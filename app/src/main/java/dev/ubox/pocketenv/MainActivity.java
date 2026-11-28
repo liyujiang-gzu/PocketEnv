@@ -8,7 +8,6 @@ import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.util.Async;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -39,6 +38,8 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AppCompatActivity;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.view.TerminalView;
@@ -47,7 +48,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
-public class MainActivity extends Activity {
+public class MainActivity extends AppCompatActivity {
   private static final String TAG = "PocketEnv";
   private static final int REQUEST_SETTINGS = 2;
   /** 第二行单字符符号键额外权重：估算宽度 10，加宽到 14，降低相邻键误触。 */
@@ -89,7 +90,7 @@ public class MainActivity extends Activity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
-    setActionBar(findViewById(R.id.toolbar));
+    setSupportActionBar(findViewById(R.id.toolbar));
     EdgeToEdge.padForSystemBars(findViewById(R.id.root));
     terminalView = findViewById(R.id.terminal);
     installPanel = findViewById(R.id.install_panel);
@@ -121,16 +122,25 @@ public class MainActivity extends Activity {
             != PackageManager.PERMISSION_GRANTED)
       requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
 
+    // 返回键：抽屉展开时先关抽屉，否则交回系统默认（走预测性返回手势）
+    getOnBackPressedDispatcher().addCallback(this, backCallback);
+
     ensureInstalledThenStart();
   }
 
-  @Override
-  public void onBackPressed() {
-    if (sessionDrawer != null && sessionDrawer.getVisibility() == View.VISIBLE) {
-      closeSessionDrawer();
-      return;
-    }
-    super.onBackPressed();
+  /** 抽屉展开时拦截返回键关闭抽屉；未展开时不启用，返回键交给系统处理。 */
+  private final OnBackPressedCallback backCallback =
+      new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+          closeSessionDrawer();
+        }
+      };
+
+  /** 按当前抽屉状态同步返回键回调是否启用。 */
+  private void refreshBackCallback() {
+    backCallback.setEnabled(sessionDrawer != null
+        && sessionDrawer.getVisibility() == View.VISIBLE);
   }
 
   @Override
@@ -426,6 +436,7 @@ public class MainActivity extends Activity {
     refreshSessionList();
     sessionDrawer.setVisibility(View.VISIBLE);
     drawerScrim.setVisibility(View.VISIBLE);
+    refreshBackCallback(); // 抽屉展开，启用返回键拦截
     // 视图刚从 gone 变可见，宽度尚未量出，布局后再做滑入动画
     sessionDrawer.post(
         () -> {
@@ -438,6 +449,7 @@ public class MainActivity extends Activity {
 
   private void closeSessionDrawer() {
     if (sessionDrawer.getVisibility() != View.VISIBLE) return;
+    refreshBackCallback(); // 抽屉收起中，先停用返回键拦截
     sessionDrawer
         .animate()
         .translationX(sessionDrawer.getWidth())

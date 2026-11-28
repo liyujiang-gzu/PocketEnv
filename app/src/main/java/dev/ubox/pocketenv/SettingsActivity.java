@@ -12,7 +12,8 @@ import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
 
-import android.app.Activity;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -31,7 +32,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.Toolbar;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -49,7 +49,7 @@ import java.util.Map;
  *
  *  <p>工具目录数据在 {@link Toolbox}，软件源模型在 {@link MirrorOption}，本类只负责 UI 组装与交互。
  */
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends AppCompatActivity {
   static final String EXTRA_NAME = "name";
   static final String EXTRA_COMMAND = "command";
   static final String EXTRA_RESET = "reset";
@@ -202,9 +202,9 @@ public class SettingsActivity extends Activity {
     root.addView(scroll, new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
     setContentView(root);
-    setActionBar(toolbar);
+    setSupportActionBar(toolbar);
     setTitle("设置");
-    getActionBar().setDisplayHomeAsUpEnabled(true);
+    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     EdgeToEdge.padForSystemBars(root);
     bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
   }
