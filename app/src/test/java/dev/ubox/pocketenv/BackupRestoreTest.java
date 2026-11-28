@@ -10,7 +10,7 @@ import org.junit.Test;
 public class BackupRestoreTest {
 
   @Test public void 接受tar_gz和tgz备份() {
-    assertTrue(SettingsActivity.isBackupFile("backup-20261127-171500.tar.gz"));
+    assertTrue(SettingsActivity.isBackupFile("ubuntu-delta-20261127-171500.tar.gz"));
     assertTrue(SettingsActivity.isBackupFile("BACKUP.TGZ"));
   }
 

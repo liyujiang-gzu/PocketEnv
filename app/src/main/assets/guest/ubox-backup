@@ -1,7 +1,7 @@
 #!/bin/bash
 # Ubuntu 增量备份：打包 Ubuntu Base 之上新增的文件、改动的 Base 文件和空目录。
 # 用法: ubox-backup
-# 输出: /sdcard/Download/backups/backup-YYYYmmdd-HHMMSS.tar.gz
+# 输出: /sdcard/Download/backups/ubuntu-delta-YYYYmmdd-HHMMSS.tar.gz
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
@@ -22,7 +22,7 @@ done
 
 echo "==> 准备输出目录 $BACKUP_DIR"
 mkdir -p "$BACKUP_DIR" || { echo "无法创建 $BACKUP_DIR，请先在设置页授权访问 /sdcard"; exit 1; }
-out="$BACKUP_DIR/backup-$(date +%Y%m%d-%H%M%S).tar.gz"
+out="$BACKUP_DIR/ubuntu-delta-$(date +%Y%m%d-%H%M%S).tar.gz"
 
 # 相对 Ubuntu Base 新增的包清单，随归档一起保存，便于恢复时参考
 dpkg-query -W -f='${Package}\n' 2>/dev/null | sort -u > "$tmp/all-packages"
