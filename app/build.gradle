@@ -235,7 +235,7 @@ tasks.register('generateLicenseReport') {
             md.append('\n## ⚠️ 许可待确认\n\n以下组件许可无法确证，对外分发前请人工核实：\n\n')
             unknown.each { md.append("- **${it.name}**：${it.license}\n") }
         }
-        def report = reportDir.get().file('THIRD-PARTY-NOTICES.md').asFile
+        def report = reportDir.get().file('THIRD_PARTY_NOTICES.md').asFile
         report.parentFile.mkdirs()
         report.text = md.toString()
         logger.lifecycle("generateLicenseReport: 报告已写入 ${report}")
