@@ -9,7 +9,12 @@ pluginManagement {
     }
 }
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // PREFER_SETTINGS：settings 里已声明阿里云 google/central/public 镜像 + jitpack。
+    // 设置页「Gradle 源」写入的全局 init.gradle 用 allprojects 注入项目级仓库，若用
+    // FAIL_ON_PROJECT_REPOS 会直接报错；用 PREFER_PROJECT 会因项目级只有一个 public 源
+    // 而挤掉 settings 里的 jitpack/google，导致 terminal-view 等解析失败。
+    // PREFER_SETTINGS 忽略 init.gradle 的重复注入，仍走本文件 curated 仓库列表（镜像已含）。
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         maven { url = uri("https://maven.aliyun.com/repository/google") }
         maven { url = uri("https://maven.aliyun.com/repository/public") }
