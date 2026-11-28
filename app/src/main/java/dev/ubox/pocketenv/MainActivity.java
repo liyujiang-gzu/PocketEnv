@@ -8,7 +8,6 @@ import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.util.Async;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
@@ -30,16 +29,17 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatButton;
+import androidx.appcompat.widget.AppCompatEditText;
+import androidx.appcompat.widget.AppCompatRadioButton;
+import androidx.appcompat.widget.AppCompatTextView;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.view.TerminalView;
@@ -58,14 +58,14 @@ public class MainActivity extends AppCompatActivity {
   private View installPanel, extraKeysScroll;
   private View drawerScrim;
   private LinearLayout sessionDrawer, sessionList;
-  private TextView installStatus;
+  private AppCompatTextView installStatus;
   private ProgressBar installProgress;
-  private Button installRetry;
+  private AppCompatButton installRetry;
   private TerminalService service;
   private boolean bound;
   private int textSize;
   private boolean ctrlDown, altDown, shiftDown;
-  private Button ctrlButton, altButton, shiftButton;
+  private AppCompatButton ctrlButton, altButton, shiftButton;
 
   private final ServiceConnection connection =
       new ServiceConnection() {
@@ -176,14 +176,14 @@ public class MainActivity extends AppCompatActivity {
     int pad = (int) (16 * getResources().getDisplayMetrics().density);
     panel.setPadding(pad, pad, pad, 0);
 
-    TextView listTitle = new TextView(this);
+    AppCompatTextView listTitle = new AppCompatTextView(this);
     listTitle.setText("选择 Ubuntu rootfs 下载源：");
     listTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
     panel.addView(listTitle);
 
     RadioGroup group = new RadioGroup(this);
     for (int i = 0; i < sources.length; i++) {
-      RadioButton button = new RadioButton(this);
+      AppCompatRadioButton button = new AppCompatRadioButton(this);
       button.setText(sources[i].name);
       button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
       button.setChecked(i == 0);
@@ -195,11 +195,11 @@ public class MainActivity extends AppCompatActivity {
     }
     panel.addView(group);
 
-    TextView hint = new TextView(this);
+    AppCompatTextView hint = new AppCompatTextView(this);
     hint.setText("内置镜像不可用时，可填自定义 rootfs 下载地址（留空使用上方所选源）：");
     hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
     panel.addView(hint);
-    EditText customInput = new EditText(this);
+    AppCompatEditText customInput = new AppCompatEditText(this);
     customInput.setHint("https://…/ubuntu-base-24.04-base-arm64.tar.gz");
     customInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
     panel.addView(customInput);
@@ -437,10 +437,10 @@ public class MainActivity extends AppCompatActivity {
     sessionDrawer.setVisibility(View.VISIBLE);
     drawerScrim.setVisibility(View.VISIBLE);
     refreshBackCallback(); // 抽屉展开，启用返回键拦截
-    // 视图刚从 gone 变可见，宽度尚未量出，布局后再做滑入动画
+    // 视图刚从 gone 变可见，宽度尚未量出，布局后再做滑入动画（左侧抽屉从屏左滑入）
     sessionDrawer.post(
         () -> {
-          sessionDrawer.setTranslationX(sessionDrawer.getWidth());
+          sessionDrawer.setTranslationX(-sessionDrawer.getWidth());
           sessionDrawer.animate().translationX(0f).setDuration(200).start();
           drawerScrim.setAlpha(0f);
           drawerScrim.animate().alpha(1f).setDuration(200).start();
@@ -452,7 +452,7 @@ public class MainActivity extends AppCompatActivity {
     refreshBackCallback(); // 抽屉收起中，先停用返回键拦截
     sessionDrawer
         .animate()
-        .translationX(sessionDrawer.getWidth())
+        .translationX(-sessionDrawer.getWidth())
         .setDuration(200)
         .withEndAction(
             () -> {
@@ -478,7 +478,7 @@ public class MainActivity extends AppCompatActivity {
     row.setGravity(Gravity.CENTER_VERTICAL);
 
     String name = sessionLabel(sessionNumber(session), session.mSessionName, session.getTitle());
-    TextView label = new TextView(this);
+    AppCompatTextView label = new AppCompatTextView(this);
     label.setText(name + (session.isRunning() ? "" : "（已退出）"));
     label.setSingleLine(true);
     label.setEllipsize(TextUtils.TruncateAt.END);
@@ -497,8 +497,8 @@ public class MainActivity extends AppCompatActivity {
   }
 
   /** 会话管理行的可点击文本操作：无按钮背景，仅主题色文字 + 水波纹反馈。 */
-  private TextView clickableText(String label, int color, View.OnClickListener listener) {
-    TextView view = new TextView(this);
+  private AppCompatTextView clickableText(String label, int color, View.OnClickListener listener) {
+    AppCompatTextView view = new AppCompatTextView(this);
     view.setText(label);
     view.setTextColor(color);
     TypedValue ripple = new TypedValue();
@@ -593,14 +593,18 @@ public class MainActivity extends AppCompatActivity {
     addKey(row2, "PASTE", v -> sessionClient.onPasteTextFromClipboard(terminalView.getCurrentSession()));
   }
 
-  private Button addKey(LinearLayout row, String label, View.OnClickListener listener) {
+  private AppCompatButton addKey(LinearLayout row, String label, View.OnClickListener listener) {
     return addKey(row, label, 0f, listener);
   }
 
   /** extraWeight 在标签估算宽度之外额外加宽，用于避免相邻的单字符符号键太窄而误触。 */
-  private Button addKey(LinearLayout row, String label, float extraWeight,
+  private AppCompatButton addKey(LinearLayout row, String label, float extraWeight,
       View.OnClickListener listener) {
-    Button button = new Button(this, null, 0, android.R.style.Widget_DeviceDefault_Button_Borderless);
+    AppCompatButton button = new AppCompatButton(this, null, 0);
+    // AppCompatButton 无 borderless defStyleRes 构造：手动套水波纹背景复刻 borderless 观感
+    TypedValue ripple = new TypedValue();
+    getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+    button.setBackgroundResource(ripple.resourceId);
     button.setText(label);
     button.setAllCaps(false);
     button.setTextColor(Theme.TEXT);
