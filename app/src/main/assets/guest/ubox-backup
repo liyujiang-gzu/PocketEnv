@@ -29,20 +29,27 @@ dpkg-query -W -f='${Package}\n' 2>/dev/null | sort -u > "$tmp/all-packages"
 comm -23 "$tmp/all-packages" "$BASE_PACKAGES" > "$ADDED_PACKAGES"
 echo "==> 新增软件包：$(wc -l < "$ADDED_PACKAGES") 个"
 
-# 开发构建产物目录名：扫描时直接不下钻，避免把可重建的产物打进备份。
-# 取舍原则（防误伤）：只列「名字几乎不可能是手写源码」的产物/缓存/可重建依赖目录；
+# ============ 第一层：无歧义产物目录（无条件剪枝）============
+# 名字本身就证明是产物/缓存，绝不可能是手写源码，直接不下钻。
 # 刻意不排除 bin、obj、vendor、Pods、src、.git——它们可能是真实源码或无法重新拉取的依赖。
-# Go 无标准产物目录（编译产物在仓库根，构建缓存在 ~/.cache/go-build，已被 /root/.cache 覆盖）。
 ARTIFACT_DIRS=(
   # Node.js / 前端
-  node_modules .next .nuxt .output .svelte-kit .astro .turbo .parcel-cache .nyc_output coverage
+  node_modules .next .nuxt .output .svelte-kit .astro .turbo .parcel-cache .nyc_output
   # Python
-  __pycache__ .pytest_cache .mypy_cache .ruff_cache .tox .nox .hypothesis .venv venv
-  # JVM（Gradle/Maven/通用）
-  .gradle target build out
-  # 通用产物 / 缓存
-  dist .cache
+  __pycache__ .pytest_cache .mypy_cache .ruff_cache .tox .nox .hypothesis .venv
+  # JVM（Gradle）
+  .gradle
+  # 通用缓存
+  .cache
 )
+
+# ============ 第二层：有歧义的目录名（父目录有项目标记时才剪）============
+# build/target/dist/out/coverage/venv 这些名字也可能是真实源码，例如：
+#   Go 项目的 build/ target/ dist/ 常放手写源码（Go 无标准产物目录）；
+#   Python 项目 src/build/__init__.py 是包源码（父目录无构建标记）。
+# 因此只在「父目录存在对应生态的项目标记文件」时才认定为构建物，防误伤。
+# 各名字的授权标记按生态严格匹配（go.mod 不授权剪 build/target/dist）。
+# 形态：-type d -name <名> -exec sh -c '检查父目录是否含任一标记' _ {} \;
 
 # 排除清单：虚拟文件系统、缓存、手机共享存储；Base 文件是否纳入由基线清单决定
 {
@@ -72,7 +79,7 @@ if [ ! -f "$BASE_MANIFEST" ]; then
   sed 's|^|/|' "$BASE_FILES" >> "$tmp/excludes"
 fi
 
-# 把产物目录名拼成 find 内层表达式：-name a -o -name b ...（首元素不带 -o）
+# 把第一层名字拼成 find 内层表达式：-name a -o -name b ...（首元素不带 -o）
 # 名字都不含空格，靠分词拆开即可；不要加字面引号（不加引号展开时引号不会被剥离）。
 artifact_prune=""
 for d in "${ARTIFACT_DIRS[@]}"; do
@@ -84,7 +91,7 @@ for d in "${ARTIFACT_DIRS[@]}"; do
 done
 
 # 列出文件、符号链接和空目录；非空目录由归档内的文件自动带出。
-# 第一组 -prune 跳过顶层虚拟目录；第二组 -prune 跳过开发构建产物（按目录名，任意深度）。
+# 第一组 -prune 跳过顶层虚拟目录；第二组 -prune 跳过构建产物（第一层无条件 + 第二层父目录标记确认）。
 # shellcheck disable=SC2086
 echo "==> 扫描新增或修改的内容"
 find / -xdev \
@@ -92,7 +99,15 @@ find / -xdev \
      -o -path /sdcard -o -path /data -o -path /system -o -path /apex -o -path /storage \
      -o -path /.l2s \) \
   -prune -o \
-  \( -type d \( ${artifact_prune# } -o -name '*.egg-info' \) \) \
+  \( -type d \
+       \( ${artifact_prune} -o -name '*.egg-info' \) -o \
+       -name target -exec sh -c 'p=${1%/*}; for m in pom.xml build.gradle build.gradle.kts Cargo.toml; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+       -name build  -exec sh -c 'p=${1%/*}; for m in build.gradle build.gradle.kts CMakeLists.txt meson.build Makefile GNUmakefile makefile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+       -name dist   -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+       -name out    -exec sh -c 'p=${1%/*}; [ -e "$p/package.json" ]' _ {} \; -o \
+       -name coverage -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py .coveragerc; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+       -name venv   -exec sh -c 'p=${1%/*}; for m in pyproject.toml setup.py setup.cfg requirements.txt Pipfile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; \
+  \) \
   -prune -o \
   \( -type f -o -type l -o \( -type d -empty \) \) \
   -printf '%y\t%s\t%T@\t%p\n' 2>/dev/null \
