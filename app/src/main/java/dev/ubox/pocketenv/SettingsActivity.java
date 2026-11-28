@@ -5,7 +5,6 @@ import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.model.UpdateMeta;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
-import dev.ubox.pocketenv.util.AndroidCompat;
 import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.SshSection;
 import dev.ubox.pocketenv.ui.Theme;
@@ -554,8 +553,8 @@ public class SettingsActivity extends Activity {
   /** 返回设置页时刷新授权与电池优化状态。 */
   private void updatePermissionUi() {
     if (storageButton != null) {
-      boolean granted = AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)
-          && Environment.isExternalStorageManager();
+      // 内联 SDK_INT 判断而非走 AndroidCompat，便于 lint 流分析识别 API 30 守卫
+      boolean granted = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager();
       styleGrantButton(storageButton, granted);
     }
     if (batteryButton != null) styleGrantButton(batteryButton, ignoringBatteryOptimizations());
@@ -572,7 +571,7 @@ public class SettingsActivity extends Activity {
   }
 
   private void requestAllFilesAccess() {
-    if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
+    if (Build.VERSION.SDK_INT < 30) {
        Toast.makeText(this, "Android 10 及以下不需要该权限", Toast.LENGTH_SHORT).show();
        return;
      }
