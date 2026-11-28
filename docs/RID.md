@@ -41,29 +41,26 @@
 - **Gradle 9**（用 wrapper `./gradlew`，勿用系统 gradle）
 - **Android SDK 36**，`local.properties` 的 `sdk.dir` 指向之（已 gitignore）
 - **NDK**：仅在改动 `native/termux-jni` 时需要
-- **rootfs 资产**：`app/src/main/assets/rootfs.tar.gz.bin`（已 gitignore），缺失时 `preBuild` 会失败
+- **rootfs 资产**：无需本地预置。rootfs 在运行时按需下载（见下方「常用命令」说明）
 
 ---
 
 ## 四、常用命令
 
 ```sh
-# 1) 首次/缺失 rootfs 时：下载并校验 Ubuntu Base 24.04.5 arm64
-./scripts/fetch-rootfs.sh
-
-# 2) 构建 Debug APK（日常开发）
+# 1) 构建 Debug APK（rootfs 运行时下载，无需本地预置资产）
 ./gradlew assembleDebug
 
-# 3) 构建 Release APK（需 keystore.properties 提供签名，已 gitignore）
+# 2) 构建 Release APK（需 keystore.properties 提供签名，已 gitignore）
 ./gradlew assembleRelease
 
-# 4) 清理
+# 3) 清理
 ./gradlew clean
 ```
 
 ### 构建前置自检
 
-`preBuild` 依赖 `checkRootfs`：若 `rootfs.tar.gz.bin` 不存在则直接失败，先跑 `./scripts/fetch-rootfs.sh`。
+无需本地 rootfs 资产。rootfs 由 `RootfsDownloader` 在应用首次启动时从内置源（清华镜像 + 官方兜底）或用户自定义地址下载，SHA256 校验后解压，APK 本身不含 rootfs。
 
 ---
 
@@ -123,7 +120,7 @@ ANDROID_NDK_HOME=<ndk路径> ./native/termux-jni/build.sh
 ## 九、关键约定
 
 - **arm64-only**：abiFilters 仅 `arm64-v8a`，packaging 已 exclude x86/x86_64/armeabi-v7a。
-- **rootfs 不压缩**：`androidResources.noCompress += ['bin']`，`rootfs.tar.gz.bin` 命名为 `.bin` 防止 aapt 二次压缩。
+- **rootfs 不打进 APK**：rootfs 外置，由 `RootfsDownloader` 运行时下载并解压到 `files/ubox/rootfs`；仅 Ubuntu 24.04.5 arm64（gzip）。
 - **release 资源优化已关闭**：`gradle.properties` 设 `android.enableResourceOptimizations=false`，规避 ARM64 aapt2 bug（详见 `docs/pitfalls.md`）。
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls.md`，排查前先查阅。

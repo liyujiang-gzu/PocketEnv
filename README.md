@@ -1,6 +1,6 @@
 # PocketEnv - Development Environment in Your Pocket
 
-口袋里的开发环境：在 Android 上运行一个完整的 Ubuntu 24.04，免 root、免 Termux，内置 TypeScript/Python/Java/Go/C 等语言编译环境和 OpenCode/Codex/CodeBuddy/QwenCode 等编程智能体。
+口袋里的开发环境：在 Android 上运行一个完整的 Ubuntu 24.04，免 root、免 Termux，内置 TypeScript/Python/Java/Go/C/C++ 等语言编译环境和 OpenCode/Codex/Copilot/CodeBuddy/QwenCode 等编程智能体。
 
 本项目基于 [biyan113/ubuntu-box](https://github.com/biyan113/ubuntu-box)（MIT 许可）重构开发，增加了大量的易用特性。从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「编辑 → 构建 → 打包 → 安装 → 运行」全流水线。
 
@@ -8,21 +8,19 @@
 
 - 完整 Ubuntu 24.04 环境运行在 Android 上
 - 无需 root 权限，无需安装 Termux
+- Ubuntu 基础系统外置按需下载，可自定义下载源
 - 支持 Ubuntu 系统访问安卓文件系统
 - 支持安卓文件管理器直接访问 Ubuntu 文件系统
 - 内置 SSH 服务，方便局域网远程访问，锁屏/熄屏不中断
 - 支持切换中国大陆友好的软件源（APT、NPM、PyPI 等）
 - 内置 Git、Node.js 22、Python 3、OpenJDK 17、Maven 3、Gradle 9、Android SDK 36、Go、C/C++ 等开发环境
-- 内置 OpenCode、Claude Code、Codex、CodeBuddy、QwenCode 等编程智能体
-- 支持 Ubuntu 系统重置、备份与恢复
+- 内置 OpenCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
+- 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
 
 ## 构建
 
 ```sh
-# 下载并校验 Ubuntu Base 24.04.5 arm64
-./scripts/fetch-rootfs.sh
-
-# 构建 Debug 版 APK
+# 构建 Debug 版 APK（rootfs 运行时按需下载，无需本地预置资产）
 ./gradlew assembleDebug
 ```
 
@@ -36,8 +34,8 @@
 
 ### 首次启动
 
-1. 安装 APK（见 GitHub Release）并打开应用
-2. 等待 rootfs 自动解压完成（约 1-5 分钟，视设备性能而定）
+1. 安装 APK（见 GitEE 发行版及 GitHub Release）并打开应用
+2. 等待 rootfs 下载并自动解压完成（约 1-5 分钟，视设备性能而定）
 3. 自动进入终端界面
 
 ### 在文件管理器里访问 Ubuntu
