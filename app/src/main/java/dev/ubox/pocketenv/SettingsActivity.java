@@ -12,9 +12,12 @@ import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatButton;
+import androidx.appcompat.widget.AppCompatTextView;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -27,10 +30,8 @@ import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.View;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileInputStream;
@@ -111,9 +112,9 @@ public class SettingsActivity extends AppCompatActivity {
       "https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/update.json";
 
   private final Map<String, Boolean> installed = new HashMap<>();
-  private final Map<String, Button> buttons = new HashMap<>();
-  private TextView mirrorValue, npmRegistryValue, pypiMirrorValue, goProxyValue, statusLine;
-  private Button storageButton, batteryButton;
+  private final Map<String, AppCompatButton> buttons = new HashMap<>();
+  private AppCompatTextView mirrorValue, npmRegistryValue, pypiMirrorValue, goProxyValue, statusLine;
+  private SwitchCompat storageSwitch, batterySwitch;
   private TerminalService service;
   private SshSection sshSection;
   private final android.content.ServiceConnection connection =
@@ -170,7 +171,7 @@ public class SettingsActivity extends AppCompatActivity {
     for (Toolbox.Section section : Toolbox.SECTIONS) {
       list.addView(header(section.title()));
       for (Toolbox.Tool tool : section.tools()) {
-        Button action = actionButton();
+        AppCompatButton action = actionButton();
         action.setOnClickListener(v -> onToolClicked(tool));
         buttons.put(tool.id(), action);
         LinearLayout row = row(tool.title(), action);
@@ -297,7 +298,7 @@ public class SettingsActivity extends AppCompatActivity {
     goProxyValue.setText(describeGoProxy(goProxy));
     sshSection.updateStatus(
         Boolean.TRUE.equals(result.get("sshd")), keys, Boolean.TRUE.equals(result.get("sshpw")));
-    for (Map.Entry<String, Button> entry : buttons.entrySet())
+    for (Map.Entry<String, AppCompatButton> entry : buttons.entrySet())
       styleButton(entry.getValue(), Boolean.TRUE.equals(installed.get(entry.getKey())));
     statusLine.setText("安装会在新的终端会话中进行，完成后返回这里即可看到状态");
   }
@@ -386,17 +387,17 @@ public class SettingsActivity extends AppCompatActivity {
   private void buildPermissionSection(LinearLayout list) {
     list.addView(header("权限与数据"));
 
-    storageButton = actionButton();
-    storageButton.setOnClickListener(v -> requestAllFilesAccess());
-    LinearLayout storageRow = row("授权访问 /sdcard", storageButton);
-    subtitle(storageRow).setText("开启后新会话可读写手机存储");
+    storageSwitch = new SwitchCompat(this);
+    storageSwitch.setOnClickListener(v -> requestAllFilesAccess());
+    LinearLayout storageRow = row("授权访问 /sdcard", storageSwitch);
+    subtitle(storageRow).setText("开启后新会话可读写手机存储；关闭即撤销授权");
     storageRow.setOnClickListener(v -> requestAllFilesAccess());
     list.addView(storageRow);
 
-    batteryButton = actionButton();
-    batteryButton.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
-    LinearLayout batteryRow = row("忽略电池优化", batteryButton);
-    subtitle(batteryRow).setText("避免系统后台限制导致会话中断");
+    batterySwitch = new SwitchCompat(this);
+    batterySwitch.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
+    LinearLayout batteryRow = row("忽略电池优化", batterySwitch);
+    subtitle(batteryRow).setText("避免系统后台限制导致会话中断；关闭即恢复系统优化");
     batteryRow.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
     list.addView(batteryRow);
 
@@ -550,19 +551,14 @@ public class SettingsActivity extends AppCompatActivity {
     return "'" + value.replace("'", "'\\''") + "'";
   }
 
-  /** 返回设置页时刷新授权与电池优化状态。 */
+  /** 返回设置页时刷新授权与电池优化状态（从系统页返回后同步开关真实状态）。 */
   private void updatePermissionUi() {
-    if (storageButton != null) {
+    if (storageSwitch != null) {
       // 内联 SDK_INT 判断而非走 AndroidCompat，便于 lint 流分析识别 API 30 守卫
       boolean granted = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager();
-      styleGrantButton(storageButton, granted);
+      storageSwitch.setChecked(granted);
     }
-    if (batteryButton != null) styleGrantButton(batteryButton, ignoringBatteryOptimizations());
-  }
-
-  private static void styleGrantButton(Button button, boolean granted) {
-    button.setText(granted ? "已开启 ✓" : "开启");
-    button.setTextColor(granted ? Theme.OK : Theme.ACCENT);
+    if (batterySwitch != null) batterySwitch.setChecked(ignoringBatteryOptimizations());
   }
 
   private boolean ignoringBatteryOptimizations() {
@@ -570,23 +566,25 @@ public class SettingsActivity extends AppCompatActivity {
     return power != null && power.isIgnoringBatteryOptimizations(getPackageName());
   }
 
+  /** 授权/撤销「所有文件访问」：系统无编程撤销接口，统一跳系统页由用户开/关，返回后 onResume 同步。 */
   private void requestAllFilesAccess() {
     if (Build.VERSION.SDK_INT < 30) {
-       Toast.makeText(this, "Android 10 及以下不需要该权限", Toast.LENGTH_SHORT).show();
-       return;
-     }
-    if (Environment.isExternalStorageManager()) {
-      Toast.makeText(this, "已授权，新会话中可访问 /sdcard", Toast.LENGTH_SHORT).show();
+      Toast.makeText(this, "Android 10 及以下不需要该权限", Toast.LENGTH_SHORT).show();
+      // 系统无此权限概念，开关复位为关
+      if (storageSwitch != null) storageSwitch.setChecked(false);
       return;
     }
+    // 该系统页带本应用的开关，用户可在此开启或撤销；真实状态由 onResume 回读
     startActivity(
         new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
             .setData(Uri.parse("package:" + getPackageName())));
   }
 
+  /** 忽略/恢复电池优化：开启走授权弹窗，撤销走系统电池优化列表（无编程撤销接口）。 */
   private void requestIgnoreBatteryOptimizations() {
     if (ignoringBatteryOptimizations()) {
-      Toast.makeText(this, "已忽略电池优化", Toast.LENGTH_SHORT).show();
+      // 已忽略 → 跳系统电池优化列表，用户找到本应用改回「优化」即撤销
+      startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
       return;
     }
     startActivity(
@@ -767,14 +765,14 @@ public class SettingsActivity extends AppCompatActivity {
     }
   }
 
-  private TextView subtitle(LinearLayout row) {
+  private AppCompatTextView subtitle(LinearLayout row) {
     return UiViews.subtitle(row);
   }
 
   // ---------------------------------------------------------------- 视图
 
-  private TextView header(String title) {
-    TextView view = text(title, 13, Theme.ACCENT);
+  private AppCompatTextView header(String title) {
+    AppCompatTextView view = text(title, 13, Theme.ACCENT);
     view.setTypeface(Typeface.DEFAULT_BOLD);
     view.setPadding(0, dp(24), 0, dp(4));
     return view;
@@ -784,20 +782,24 @@ public class SettingsActivity extends AppCompatActivity {
     return UiViews.row(this, title, action);
   }
 
-  private Button actionButton() {
-    Button button = new Button(this, null, 0, android.R.style.Widget_DeviceDefault_Button_Borderless);
+  private AppCompatButton actionButton() {
+    AppCompatButton button = new AppCompatButton(this, null, 0);
+    // AppCompatButton 无 borderless defStyleRes 构造：手动套水波纹背景复刻 borderless 观感
+    TypedValue ripple = new TypedValue();
+    getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+    button.setBackgroundResource(ripple.resourceId);
     button.setAllCaps(false);
     button.setText("…");
     button.setTextColor(Theme.TEXT_DIM);
     return button;
   }
 
-  private static void styleButton(Button button, boolean isInstalled) {
+  private static void styleButton(AppCompatButton button, boolean isInstalled) {
     button.setText(isInstalled ? "已安装 ✓" : "安装");
     button.setTextColor(isInstalled ? Theme.OK : Theme.ACCENT);
   }
 
-  private TextView text(String value, int sp, int color) {
+  private AppCompatTextView text(String value, int sp, int color) {
     return UiViews.text(this, value, sp, color);
   }
 
