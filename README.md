@@ -8,7 +8,7 @@
 
 - 完整 Ubuntu 24.04 环境运行在 Android 上
 - 无需 root 权限，无需安装 Termux
-- Ubuntu 基础系统外置按需下载，可自定义下载源
+- Ubuntu rootfs 外置按需下载，可自定义下载源
 - 支持 Ubuntu 系统访问安卓文件系统
 - 支持安卓文件管理器直接访问 Ubuntu 文件系统
 - 内置 SSH 服务，方便局域网远程访问，锁屏/熄屏不中断
