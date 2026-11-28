@@ -344,9 +344,41 @@ public class MainActivity extends Activity {
       startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
     else if (id == R.id.menu_keyboard) showKeyboard();
     else if (id == R.id.menu_wakelock && service != null) service.setWakeLock(!item.isChecked());
-    else if (id == R.id.menu_exit && service != null) service.exit();
+    else if (id == R.id.menu_restart && service != null) confirmRestart();
+    else if (id == R.id.menu_exit && service != null) confirmExit();
     else return super.onOptionsItemSelected(item);
     return true;
+  }
+
+  /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */
+  private void confirmRestart() {
+    new AlertDialog.Builder(this)
+        .setTitle("重启环境？")
+        .setMessage("将结束当前全部会话，并启动一个全新会话。\n\n"
+            + "运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。")
+        .setNegativeButton("取消", null)
+        .setPositiveButton("重启", (d, w) -> restartAll())
+        .show();
+  }
+
+  /** 结束全部会话，再开一个新会话；前台服务不停止。 */
+  private void restartAll() {
+    if (service == null) return;
+    for (TerminalSession s : List.copyOf(service.sessions())) service.removeSession(s);
+    newSession();
+  }
+
+  /** 退出：确认后结束全部会话并停止前台服务（onExit 回调 finishAndRemoveTask）。 */
+  private void confirmExit() {
+    new AlertDialog.Builder(this)
+        .setTitle("退出？")
+        .setMessage("将结束全部会话并退出应用。\n\n"
+            + "运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。")
+        .setNegativeButton("取消", null)
+        .setPositiveButton("退出", (d, w) -> {
+          if (service != null) service.exit();
+        })
+        .show();
   }
 
   @Override
