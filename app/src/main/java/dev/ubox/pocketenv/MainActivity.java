@@ -368,17 +368,33 @@ public class MainActivity extends Activity {
     newSession();
   }
 
-  /** 退出：确认后结束全部会话并停止前台服务（onExit 回调 finishAndRemoveTask）。 */
+  /** 退出：确认后结束全部会话、停止前台服务，并杀掉应用进程（彻底退出 JVM）。 */
   private void confirmExit() {
     new AlertDialog.Builder(this)
         .setTitle("退出？")
-        .setMessage("将结束全部会话并退出应用。\n\n"
+        .setMessage("将结束全部会话、退出并结束应用进程。\n\n"
             + "运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。")
         .setNegativeButton("取消", null)
-        .setPositiveButton("退出", (d, w) -> {
-          if (service != null) service.exit();
-        })
+        .setPositiveButton("退出", (d, w) -> exitApp())
         .show();
+  }
+
+  /** 结束全部会话并杀掉应用进程；service 已断连时也兜底直接杀进程。 */
+  private void exitApp() {
+    if (service != null) {
+      // onExit 在 service.exit() 末尾触发：先 finish 移除任务，再彻底结束进程
+      service.setOnExit(this::finishAndKillProcess);
+      service.exit();
+    } else {
+      finishAndKillProcess();
+    }
+  }
+
+  /** 从最近任务移除并杀掉当前进程，确保 JVM/ART 真正退出、不留后台残留。 */
+  private void finishAndKillProcess() {
+    finishAndRemoveTask();
+    android.os.Process.killProcess(android.os.Process.myPid());
+    System.exit(0);
   }
 
   @Override
