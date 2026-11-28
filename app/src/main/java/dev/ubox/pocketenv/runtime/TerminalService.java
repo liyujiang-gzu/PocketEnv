@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.Build;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import java.io.File;
@@ -44,8 +45,15 @@ public class TerminalService extends Service {
     NotificationManager manager = getSystemService(NotificationManager.class);
     manager.createNotificationChannel(
         new NotificationChannel(CHANNEL, "终端会话", NotificationManager.IMPORTANCE_LOW));
-    startForeground(
-        NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    Notification notification = buildNotification();
+    if (Build.VERSION.SDK_INT >= 34) {
+      startForeground(
+          NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    } else if (Build.VERSION.SDK_INT >= 29) {
+      startForeground(NOTIFICATION_ID, notification, 0);
+    } else {
+      startForeground(NOTIFICATION_ID, notification);
+    }
     sshManager = new SshManager(this, this::updateNotification);
     sshManager.autostartIfNeeded();
   }

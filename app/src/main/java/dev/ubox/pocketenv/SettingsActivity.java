@@ -5,6 +5,7 @@ import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.model.UpdateMeta;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
+import dev.ubox.pocketenv.util.AndroidCompat;
 import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.SshSection;
 import dev.ubox.pocketenv.ui.Theme;
@@ -552,8 +553,11 @@ public class SettingsActivity extends Activity {
 
   /** 返回设置页时刷新授权与电池优化状态。 */
   private void updatePermissionUi() {
-    if (storageButton != null)
-      styleGrantButton(storageButton, Environment.isExternalStorageManager());
+    if (storageButton != null) {
+      boolean granted = AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)
+          && Environment.isExternalStorageManager();
+      styleGrantButton(storageButton, granted);
+    }
     if (batteryButton != null) styleGrantButton(batteryButton, ignoringBatteryOptimizations());
   }
 
@@ -568,9 +572,9 @@ public class SettingsActivity extends Activity {
   }
 
   private void requestAllFilesAccess() {
-    if (Build.VERSION.SDK_INT < 30) { 
-       Toast.makeText(this, "Android 10 及以下不需要该权限", Toast.LENGTH_SHORT).show(); 
-       return; 
+    if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
+       Toast.makeText(this, "Android 10 及以下不需要该权限", Toast.LENGTH_SHORT).show();
+       return;
      }
     if (Environment.isExternalStorageManager()) {
       Toast.makeText(this, "已授权，新会话中可访问 /sdcard", Toast.LENGTH_SHORT).show();
