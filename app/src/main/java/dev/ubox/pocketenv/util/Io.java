@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * 流读写工具，命名与签名对齐 API 33 才加入的
@@ -36,5 +37,10 @@ public final class Io {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     transferTo(in, out);
     return out.toByteArray();
+  }
+
+  /** 使用兼容所有支持 Android 版本的标准实现解码 UTF-8 文本。 */
+  public static String decodeUtf8(byte[] bytes) {
+    return new String(bytes, StandardCharsets.UTF_8);
   }
 }

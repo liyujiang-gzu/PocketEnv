@@ -142,7 +142,7 @@ public final class Proot {
       throw new IOException("命令超时");
     }
     reader.join(2000);
-    return output.toString(java.nio.charset.StandardCharsets.UTF_8);
+    return Io.decodeUtf8(output.toByteArray());
   }
 
   /** 实测当前存储能否创建硬链接；部分 Android 版本的 SELinux 策略会拒绝。 */
