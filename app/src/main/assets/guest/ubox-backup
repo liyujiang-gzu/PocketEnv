@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ubuntu 增量备份：打包 Ubuntu Base 之上新增的文件、改动的 Base 文件和空目录。
+# Ubuntu 增量备份：打包 Ubuntu Base 之上新增的文件、改动的 Base 文件（空目录不纳入备份）。
 # 用法: ubox-backup
 # 输出: /sdcard/Download/backups/ubuntu-delta-YYYYmmdd-HHMMSS.tar.gz
 set -uo pipefail
@@ -90,7 +90,7 @@ for d in "${ARTIFACT_DIRS[@]}"; do
   fi
 done
 
-# 列出文件、符号链接和空目录；非空目录由归档内的文件自动带出。
+# 列出新增或改动的文件与符号链接（空目录不纳入备份）。
 # 第一组 -prune 跳过顶层虚拟目录；第二组 -prune 跳过构建产物。
 # 构建物剪枝只在用户目录 /home、/root 下生效：系统常规目录（/usr、/etc、/opt、/var 等）
 # 一律不剪，避免误伤系统里同名的 build/target/dist 等目录。两层判断同受此作用域约束。
@@ -134,12 +134,19 @@ find / -xdev \
         }
       }' > "$tmp/files" || true
 count=$(wc -l < "$tmp/files")
-echo "==> 待打包文件/目录：$count 个"
+echo "==> 待打包文件：$count 个"
 
 [ "$count" -gt 0 ] || { echo "没有需要备份的新增或修改内容"; exit 1; }
 
 echo "==> 生成归档 $out"
 tar --no-recursion -czf "$out" -T "$tmp/files" || { echo "归档失败"; exit 1; }
+
+# 断言：归档内不含目录条目（tar 目录条目以 / 结尾）。本脚本只打包文件与符号链接，
+# 空目录已排除。若今后把目录加回 find 输出，这里会失败，提醒同步更新相关文案。
+if tar -tzf "$out" | grep -q '/$'; then
+  echo "⚠️ 归档内发现目录条目，与「空目录不纳入备份」的设计不符，请检查 find 输出与相关文案"
+  exit 1
+fi
 
 echo "==> 生成 SHA-256 校验文件"
 if ( cd "$BACKUP_DIR" && sha256sum "$(basename "$out")" > "$(basename "$out").sha256" ); then
@@ -151,4 +158,4 @@ fi
 echo
 echo "✅ 增量备份完成"
 ls -lh "$out" "$out.sha256" 2>/dev/null
-echo "包含：$count 个新增/修改文件或空目录、$(wc -l < "$ADDED_PACKAGES") 个新增软件包（清单见归档内 added-packages.txt）"
+echo "包含：$count 个新增/修改文件、$(wc -l < "$ADDED_PACKAGES") 个新增软件包（清单见归档内 added-packages.txt）"
