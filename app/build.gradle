@@ -166,10 +166,11 @@ tasks.register('generateLicenseReport') {
     dependsOn 'processDebugResources' // 确保 configuration 可解析
 
     def outputFile = file('src/main/assets/licenses/licenses.json')
-    def reportDir = layout.buildDirectory.dir('reports/licenses')
+    // Markdown 报告输出到项目根目录，与 README.md 同级，便于随源码分发查看
+    def reportFile = rootProject.file('THIRD_PARTY_NOTICES.md')
     inputs.files file('jniLibs') // 原生库变化时重新生成
     outputs.file(outputFile)
-    outputs.dir(reportDir)
+    outputs.file(reportFile)
 
     // doLast 闭包里的 `ext` 指向 task，取不到 project ext；这里在配置期捕获成局部变量
     def licenseByArtifact = project.ext.licenseByArtifact
@@ -235,7 +236,7 @@ tasks.register('generateLicenseReport') {
             md.append('\n## ⚠️ 许可待确认\n\n以下组件许可无法确证，对外分发前请人工核实：\n\n')
             unknown.each { md.append("- **${it.name}**：${it.license}\n") }
         }
-        def report = reportDir.get().file('THIRD_PARTY_NOTICES.md').asFile
+        def report = reportFile
         report.parentFile.mkdirs()
         report.text = md.toString()
         logger.lifecycle("generateLicenseReport: 报告已写入 ${report}")

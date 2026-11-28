@@ -75,4 +75,4 @@
 - **Termux terminal-view 及 libtermux.so（native/termux-jni/termux.c）**：来源同 DSHA，Apache 2.0（见 `assets/licenses/Termux-terminal-Apache-2.0.txt`），直接用的官方原版 v0.118.0，未做任何修改。
 - **随包的其他第三方组件**：分别遵循其许可，不因 APK 顶层许可变成 MulanPSL v2 许可。
 
-完整清单由 Gradle 任务 `generateLicenseReport` 自动枚举打包进 APK 的全部依赖（含传递依赖）与原生库生成，运行 `./gradlew generateLicenseReport` 后输出到 `app/build/reports/licenses/THIRD_PARTY_NOTICES.md`，也可在应用内「设置 → 第三方开源许可」查看。
+完整清单由 Gradle 任务 `generateLicenseReport` 自动枚举打包进 APK 的全部依赖（含传递依赖）与原生库生成，运行 `./gradlew generateLicenseReport` 后输出到仓库根目录的 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，也可在应用内「设置 → 第三方开源许可」查看。
