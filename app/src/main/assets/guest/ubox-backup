@@ -112,24 +112,21 @@ find / -xdev \
        \) \
   \) \
   -prune -o \
-  \( -type f -o -type l -o \( -type d -empty \) \) \
+  \( -type f -o -type l \) \
   -printf '%y\t%s\t%T@\t%p\n' 2>/dev/null \
   | awk -F'\t' -v excludes="$tmp/excludes" -v manifest="$BASE_MANIFEST" '
       BEGIN {
         while ((getline line < excludes) > 0) skip[line] = 1
         while ((getline line < manifest) > 0) {
           split(line, f, "\t")
-          if (f[1] == "d") baseDir[f[4]] = 1
-          else base[f[4]] = f[2] "\t" f[3]
+          base[f[4]] = f[2] "\t" f[3]
         }
       }
       {
         if ($4 in skip) next
         path = $4
         sub(/^\//, "", path)
-        if ($1 == "d") {
-          if (!(path in baseDir)) print $4
-        } else if (path in base) {
+        if (path in base) {
           split(base[path], b, "\t")
           if ($2 != b[1] || int($3) != int(b[2])) print $4
         } else {
