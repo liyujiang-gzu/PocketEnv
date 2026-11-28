@@ -76,6 +76,17 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    lint {
+        // Lint 护栏：把「新增 API 误用」提为 error，minSdk 26 上调用 API 33+ 方法
+        // （如 InputStream.transferTo / readAllBytes）会抛 NoSuchMethodError，
+        // 构建期直接失败，避免这类崩溃进 release。
+        checkDependencies false
+        abortOnError true
+        error 'NewApi', 'InlinedApi', 'ObsoleteSdkInt'
+        // 这些项按需处理，先不阻断构建
+        disable 'MissingTranslation', 'ContentDescription', 'InvalidPackage'
+    }
 }
 
 dependencies {
