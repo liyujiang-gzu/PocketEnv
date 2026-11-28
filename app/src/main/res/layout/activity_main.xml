@@ -1,95 +1,156 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF000000"
-    android:orientation="vertical">
-
-    <Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#FF1E1E1E"
-        android:minHeight="48dp"
-        android:titleTextAppearance="@android:style/TextAppearance.DeviceDefault.Medium"
-        android:titleTextColor="#FFFFFFFF" />
+    android:background="#FF000000">
 
     <LinearLayout
-        android:id="@+id/install_panel"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="32dp"
-        android:visibility="gone">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/install_status"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:gravity="center"
-            android:textColor="#FFFFFFFF"
-            android:textSize="16sp" />
-
-        <ProgressBar
-            android:id="@+id/install_progress"
-            style="@android:style/Widget.DeviceDefault.ProgressBar.Horizontal"
+        <Toolbar
+            android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:max="1000" />
+            android:background="#FF1E1E1E"
+            android:minHeight="48dp"
+            android:titleTextAppearance="@android:style/TextAppearance.DeviceDefault.Medium"
+            android:titleTextColor="#FFFFFFFF" />
 
-        <Button
-            android:id="@+id/install_retry"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="重试"
+        <LinearLayout
+            android:id="@+id/install_panel"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/install_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:gravity="center"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp" />
+
+            <ProgressBar
+                android:id="@+id/install_progress"
+                style="@android:style/Widget.DeviceDefault.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="1000" />
+
+            <Button
+                android:id="@+id/install_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="重试"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <com.termux.view.TerminalView
+            android:id="@+id/terminal"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/extra_keys_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FF1E1E1E"
+            android:orientation="vertical"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/extra_keys"
+                android:layout_width="match_parent"
+                android:layout_height="80dp"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/extra_row_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:orientation="horizontal" />
+
+                <LinearLayout
+                    android:id="@+id/extra_row_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <com.termux.view.TerminalView
-        android:id="@+id/terminal"
+    <View
+        android:id="@+id/drawer_scrim"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
+        android:layout_height="match_parent"
+        android:background="#88000000"
+        android:clickable="true"
         android:visibility="gone" />
 
     <LinearLayout
-        android:id="@+id/extra_keys_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:id="@+id/session_drawer"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
         android:background="#FF1E1E1E"
         android:orientation="vertical"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
         android:visibility="gone">
 
-        <LinearLayout
-            android:id="@+id/extra_keys"
+        <TextView
             android:layout_width="match_parent"
-            android:layout_height="80dp"
-            android:orientation="vertical">
+            android:layout_height="wrap_content"
+            android:padding="16dp"
+            android:text="会话"
+            android:textColor="#FFFFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#FF333333" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
             <LinearLayout
-                android:id="@+id/extra_row_1"
+                android:id="@+id/session_list"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:orientation="horizontal" />
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
 
-            <LinearLayout
-                android:id="@+id/extra_row_2"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:orientation="horizontal" />
-        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#FF333333" />
+
+        <Button
+            android:id="@+id/drawer_new_session"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="8dp"
+            android:text="新建会话" />
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

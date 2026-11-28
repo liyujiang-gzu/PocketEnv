@@ -37,7 +37,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.termux.terminal.TerminalSession;
@@ -56,6 +55,8 @@ public class MainActivity extends Activity {
 
   private TerminalView terminalView;
   private View installPanel, extraKeysScroll;
+  private View drawerScrim;
+  private LinearLayout sessionDrawer, sessionList;
   private TextView installStatus;
   private ProgressBar installProgress;
   private Button installRetry;
@@ -96,6 +97,16 @@ public class MainActivity extends Activity {
     installProgress = findViewById(R.id.install_progress);
     installRetry = findViewById(R.id.install_retry);
     extraKeysScroll = findViewById(R.id.extra_keys_scroll);
+    drawerScrim = findViewById(R.id.drawer_scrim);
+    sessionDrawer = findViewById(R.id.session_drawer);
+    sessionList = findViewById(R.id.session_list);
+    drawerScrim.setOnClickListener(v -> closeSessionDrawer());
+    findViewById(R.id.drawer_new_session)
+        .setOnClickListener(
+            v -> {
+              closeSessionDrawer();
+              newSession();
+            });
 
     textSize = (int) TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_SP, 12, getResources().getDisplayMetrics());
@@ -111,6 +122,15 @@ public class MainActivity extends Activity {
       requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
 
     ensureInstalledThenStart();
+  }
+
+  @Override
+  public void onBackPressed() {
+    if (sessionDrawer != null && sessionDrawer.getVisibility() == View.VISIBLE) {
+      closeSessionDrawer();
+      return;
+    }
+    super.onBackPressed();
   }
 
   @Override
@@ -348,47 +368,51 @@ public class MainActivity extends Activity {
     }
   }
 
-  /** 会话管理弹窗：每行一个会话，可切换或结束。 */
+  /** 会话管理侧边栏抽屉：从右侧滑入，每行一个会话，可切换或结束。 */
   private void manageSessions() {
     if (service == null) return;
     if (service.sessions().isEmpty()) {
       newSession();
       return;
     }
-    LinearLayout list = new LinearLayout(this);
-    list.setOrientation(LinearLayout.VERTICAL);
-    int pad = (int) (8 * getResources().getDisplayMetrics().density);
-    list.setPadding(pad, pad, pad, pad);
-    ScrollView scroll = new ScrollView(this);
-    scroll.addView(list);
-
-    AlertDialog dialog =
-        new AlertDialog.Builder(this)
-            .setTitle("会话管理")
-            .setView(scroll)
-            .setPositiveButton("新建会话", (d, which) -> newSession())
-            .setNegativeButton("取消", null)
-            .create();
-
-    Runnable[] refresh = new Runnable[1];
-    refresh[0] =
+    refreshSessionList();
+    sessionDrawer.setVisibility(View.VISIBLE);
+    drawerScrim.setVisibility(View.VISIBLE);
+    // 视图刚从 gone 变可见，宽度尚未量出，布局后再做滑入动画
+    sessionDrawer.post(
         () -> {
-          list.removeAllViews();
-          List<TerminalSession> sessions = service.sessions();
-          if (sessions.isEmpty()) {
-            dialog.dismiss();
-            return;
-          }
-          for (TerminalSession session : List.copyOf(sessions)) {
-            list.addView(sessionRow(session, dialog, refresh[0]));
-          }
-        };
-    refresh[0].run();
-    dialog.show();
+          sessionDrawer.setTranslationX(sessionDrawer.getWidth());
+          sessionDrawer.animate().translationX(0f).setDuration(200).start();
+          drawerScrim.setAlpha(0f);
+          drawerScrim.animate().alpha(1f).setDuration(200).start();
+        });
   }
 
-  /** 管理弹窗的一行：名称 + 切换 + 结束。 */
-  private View sessionRow(TerminalSession session, AlertDialog dialog, Runnable refresh) {
+  private void closeSessionDrawer() {
+    if (sessionDrawer.getVisibility() != View.VISIBLE) return;
+    sessionDrawer
+        .animate()
+        .translationX(sessionDrawer.getWidth())
+        .setDuration(200)
+        .withEndAction(
+            () -> {
+              sessionDrawer.setVisibility(View.GONE);
+              drawerScrim.setVisibility(View.GONE);
+            })
+        .start();
+    drawerScrim.animate().alpha(0f).setDuration(200).start();
+  }
+
+  /** 重新填充抽屉里的会话列表。 */
+  private void refreshSessionList() {
+    sessionList.removeAllViews();
+    for (TerminalSession session : List.copyOf(service.sessions())) {
+      sessionList.addView(sessionRow(session));
+    }
+  }
+
+  /** 抽屉的一行：名称 + 切换 + 结束。 */
+  private View sessionRow(TerminalSession session) {
     LinearLayout row = new LinearLayout(this);
     row.setOrientation(LinearLayout.HORIZONTAL);
     row.setGravity(Gravity.CENTER_VERTICAL);
@@ -404,11 +428,11 @@ public class MainActivity extends Activity {
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-    row.addView(clickableText("切换", Theme.ACCENT, v -> {
+    row.addView(clickableText("切换", Theme.OK, v -> {
       attach(session);
-      dialog.dismiss();
+      closeSessionDrawer();
     }));
-    row.addView(clickableText("结束", Theme.DANGER, v -> deleteSession(session, dialog, refresh)));
+    row.addView(clickableText("结束", Theme.DANGER, v -> deleteSession(session)));
     return row;
   }
 
@@ -427,7 +451,7 @@ public class MainActivity extends Activity {
   }
 
   /** 结束会话；运行中的会话先确认，避免误点终止正在执行的安装或编译。 */
-  private void deleteSession(TerminalSession session, AlertDialog dialog, Runnable refresh) {
+  private void deleteSession(TerminalSession session) {
     if (service == null) return;
     if (session.isRunning()) {
       String sessionTitle = sessionLabel(sessionNumber(session), session.mSessionName, session.getTitle());
@@ -435,19 +459,19 @@ public class MainActivity extends Activity {
           .setTitle("结束运行中的会话？")
           .setMessage("会话：" + sessionTitle + "\n\n将终止该会话正在执行的命令（如安装或编译），未保存的输出会丢失。")
           .setNegativeButton("取消", null)
-          .setPositiveButton("结束", (d, which) -> doDeleteSession(session, dialog, refresh))
+          .setPositiveButton("结束", (d, which) -> doDeleteSession(session))
           .show();
       return;
     }
-    doDeleteSession(session, dialog, refresh);
+    doDeleteSession(session);
   }
 
-  private void doDeleteSession(TerminalSession session, AlertDialog dialog, Runnable refresh) {
+  private void doDeleteSession(TerminalSession session) {
     if (service == null) return;
     boolean current = session == terminalView.getCurrentSession();
     service.removeSession(session);
-    if (afterSessionRemoved(current)) dialog.dismiss();
-    refresh.run();
+    if (afterSessionRemoved(current)) closeSessionDrawer();
+    refreshSessionList();
   }
 
   /** 设置页确认重置后回调：删除整个环境并重新解压。 */
