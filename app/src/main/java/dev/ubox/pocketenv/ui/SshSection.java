@@ -6,17 +6,17 @@ import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.util.Async;
 
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.AppCompatButton;
+import androidx.appcompat.widget.AppCompatEditText;
+import androidx.appcompat.widget.AppCompatTextView;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileInputStream;
@@ -36,8 +36,8 @@ import java.util.List;
 public final class SshSection {
   private final SettingsActivity host;
 
-  private Button sshButton;
-  private TextView sshState, sshCommand, sshKeys, sshPassword;
+  private AppCompatButton sshButton;
+  private AppCompatTextView sshState, sshCommand, sshKeys, sshPassword;
   private TerminalService service;
   private boolean installed;
   private int keyCount;
@@ -72,7 +72,7 @@ public final class SshSection {
     stateRow.setOnClickListener(v -> toggle());
     list.addView(stateRow);
 
-    Button copy = actionButton();
+    AppCompatButton copy = actionButton();
     copy.setText("复制");
     copy.setTextColor(Theme.ACCENT);
     copy.setOnClickListener(v -> copyCommand());
@@ -98,7 +98,7 @@ public final class SshSection {
     logRow.setOnClickListener(v -> showLog());
     list.addView(logRow);
 
-    TextView note = text(
+    AppCompatTextView note = text(
         "手机开着代理 VPN 时，局域网可能连不上：VPN 会把口袋环境的回包也送进隧道。"
             + "可在 VPN 应用里把口袋环境加入绕过列表，或开启「绕过局域网」。",
         12, Theme.TEXT_DIM);
@@ -230,7 +230,7 @@ public final class SshSection {
   }
 
   private void addPublicKey() {
-    EditText input = new EditText(host);
+    AppCompatEditText input = new AppCompatEditText(host);
     input.setHint("ssh-ed25519 AAAA... user@host");
     input.setTypeface(Typeface.MONOSPACE);
     input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -279,7 +279,7 @@ public final class SshSection {
   }
 
   private void setRootPassword() {
-    EditText input = new EditText(host);
+    AppCompatEditText input = new AppCompatEditText(host);
     input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
         | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
     input.setHint("至少 6 位");
@@ -331,7 +331,7 @@ public final class SshSection {
         log = "";
       }
     }
-    TextView view = text(log.isEmpty() ? "（暂无日志）" : log, 11, Theme.TEXT);
+    AppCompatTextView view = text(log.isEmpty() ? "（暂无日志）" : log, 11, Theme.TEXT);
     view.setTypeface(Typeface.MONOSPACE);
     view.setTextIsSelectable(true);
     view.setPadding(dp(16), dp(8), dp(16), dp(8));
@@ -343,8 +343,8 @@ public final class SshSection {
 
   // ---------------------------------------------------------------- 视图工具
 
-  private TextView header(String title) {
-    TextView view = text(title, 13, Theme.ACCENT);
+  private AppCompatTextView header(String title) {
+    AppCompatTextView view = text(title, 13, Theme.ACCENT);
     view.setTypeface(Typeface.DEFAULT_BOLD);
     view.setPadding(0, UiViews.dp(host, 24), 0, UiViews.dp(host, 4));
     return view;
@@ -354,20 +354,23 @@ public final class SshSection {
     return UiViews.row(host, title, action);
   }
 
-  private TextView subtitle(LinearLayout row) {
+  private AppCompatTextView subtitle(LinearLayout row) {
     return UiViews.subtitle(row);
   }
 
-  private Button actionButton() {
-    Button button = new Button(host, null, 0,
-        android.R.style.Widget_DeviceDefault_Button_Borderless);
+  private AppCompatButton actionButton() {
+    AppCompatButton button = new AppCompatButton(host, null, 0);
+    // AppCompatButton 无 borderless defStyleRes 构造：手动套水波纹背景复刻 borderless 观感
+    TypedValue ripple = new TypedValue();
+    host.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+    button.setBackgroundResource(ripple.resourceId);
     button.setAllCaps(false);
     button.setText("…");
     button.setTextColor(Theme.TEXT_DIM);
     return button;
   }
 
-  private TextView text(String value, int sp, int color) {
+  private AppCompatTextView text(String value, int sp, int color) {
     return UiViews.text(host, value, sp, color);
   }
 

@@ -1,10 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 应用统一暗黑主题：背景纯黑、状态/导航栏深灰、品牌橙作强调色 -->
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:statusBarColor">#FF1E1E1E</item>
         <item name="android:navigationBarColor">#FF1E1E1E</item>
         <item name="android:colorPrimary">#FFE95420</item>
         <item name="android:colorAccent">#FFE95420</item>
+        <!-- 所有弹窗走统一的暗色 Alert 主题（按钮白色） -->
+        <item name="alertDialogTheme">@style/AppAlertDialog</item>
+    </style>
+
+    <!-- 暗色弹窗主题：背景深灰，取消/中性/正向按钮文字统一白色 -->
+    <style name="AppAlertDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">#FF1E1E1E</item>
+        <item name="android:colorBackgroundFloating">#FF1E1E1E</item>
+        <item name="colorAccent">#FFE95420</item>
+        <item name="buttonBarPositiveButtonStyle">@style/AppDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/AppDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/AppDialogButton</item>
+    </style>
+
+    <!-- 弹窗按钮：统一白色文字，去掉默认的全大写 -->
+    <style name="AppDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="textAllCaps">false</item>
     </style>
 </resources>

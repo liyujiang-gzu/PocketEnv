@@ -4,13 +4,13 @@ import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.ui.UiViews;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.Toolbar;
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -41,7 +41,7 @@ public class LicensesActivity extends AppCompatActivity {
 
     List<Component> components = loadComponents();
     if (components.isEmpty()) {
-      TextView empty = UiViews.text(this, "未能加载许可清单（assets/licenses/licenses.json 缺失或损坏）。\n"
+      AppCompatTextView empty = UiViews.text(this, "未能加载许可清单（assets/licenses/licenses.json 缺失或损坏）。\n"
           + "请运行 ./gradlew generateLicenseReport 重新生成。", 13, Theme.TEXT_DIM);
       empty.setPadding(0, UiViews.dp(this, 8), 0, 0);
       list.addView(empty);
@@ -132,7 +132,7 @@ public class LicensesActivity extends AppCompatActivity {
     }
 
     ScrollView scroll = new ScrollView(this);
-    TextView view = UiViews.text(this, body.toString(), 13, 0xFFDDDDDD);
+    AppCompatTextView view = UiViews.text(this, body.toString(), 13, 0xFFDDDDDD);
     view.setTextIsSelectable(true);
     view.setPadding(UiViews.dp(this, 16), UiViews.dp(this, 12), UiViews.dp(this, 16), UiViews.dp(this, 12));
     scroll.addView(view);

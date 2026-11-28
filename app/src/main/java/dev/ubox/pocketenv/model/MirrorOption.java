@@ -4,8 +4,8 @@ import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.util.Async;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 
 /**
  * 一类软件源（APT/NPM/PyPI/GO）的可选项与切换逻辑。
