@@ -91,7 +91,9 @@ for d in "${ARTIFACT_DIRS[@]}"; do
 done
 
 # 列出文件、符号链接和空目录；非空目录由归档内的文件自动带出。
-# 第一组 -prune 跳过顶层虚拟目录；第二组 -prune 跳过构建产物（第一层无条件 + 第二层父目录标记确认）。
+# 第一组 -prune 跳过顶层虚拟目录；第二组 -prune 跳过构建产物。
+# 构建物剪枝只在用户目录 /home、/root 下生效：系统常规目录（/usr、/etc、/opt、/var 等）
+# 一律不剪，避免误伤系统里同名的 build/target/dist 等目录。两层判断同受此作用域约束。
 # shellcheck disable=SC2086
 echo "==> 扫描新增或修改的内容"
 find / -xdev \
@@ -99,14 +101,15 @@ find / -xdev \
      -o -path /sdcard -o -path /data -o -path /system -o -path /apex -o -path /storage \
      -o -path /.l2s \) \
   -prune -o \
-  \( -type d \
-       \( ${artifact_prune} -o -name '*.egg-info' \) -o \
-       -name target -exec sh -c 'p=${1%/*}; for m in pom.xml build.gradle build.gradle.kts Cargo.toml; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-       -name build  -exec sh -c 'p=${1%/*}; for m in build.gradle build.gradle.kts CMakeLists.txt meson.build Makefile GNUmakefile makefile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-       -name dist   -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-       -name out    -exec sh -c 'p=${1%/*}; [ -e "$p/package.json" ]' _ {} \; -o \
-       -name coverage -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py .coveragerc; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-       -name venv   -exec sh -c 'p=${1%/*}; for m in pyproject.toml setup.py setup.cfg requirements.txt Pipfile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; \
+  \( \( -path '/home/*' -o -path '/root/*' \) -a -type d -a \
+       \( \( ${artifact_prune} \) -o -name '*.egg-info' -o \
+          -name target -exec sh -c 'p=${1%/*}; for m in pom.xml build.gradle build.gradle.kts Cargo.toml; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+          -name build  -exec sh -c 'p=${1%/*}; for m in build.gradle build.gradle.kts CMakeLists.txt meson.build Makefile GNUmakefile makefile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+          -name dist   -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+          -name out    -exec sh -c 'p=${1%/*}; [ -e "$p/package.json" ]' _ {} \; -o \
+          -name coverage -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py .coveragerc; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+          -name venv   -exec sh -c 'p=${1%/*}; for m in pyproject.toml setup.py setup.cfg requirements.txt Pipfile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; \
+       \) \
   \) \
   -prune -o \
   \( -type f -o -type l -o \( -type d -empty \) \) \
