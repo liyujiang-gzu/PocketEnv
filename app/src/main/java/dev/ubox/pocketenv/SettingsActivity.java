@@ -154,15 +154,15 @@ public class SettingsActivity extends AppCompatActivity {
     buildEnvSection(envList);
     buildSystemSection(systemList);
     buildAboutSection(aboutList);
-    tabContainers = new LinearLayout[] {envList, systemList, aboutList};
+    tabContainers = new LinearLayout[] {systemList, envList, aboutList};
 
     Toolbar toolbar = new Toolbar(this);
     toolbar.setBackgroundColor(Theme.SURFACE);
     toolbar.setTitleTextColor(Theme.TEXT);
     toolbar.setMinimumHeight(dp(48));
 
-    // 分区标签页：环境（常用工具+开发环境+数据库+AI Agent）/
-    // 系统（软件源+局域网访问+权限与数据）/ 关于（关于应用）
+    // 分区标签页：系统（软件源+局域网访问+权限与数据）/
+    // 环境（常用工具+开发环境+数据库+AI Agent）/ 关于（关于应用）
     // Material TabLayout 默认按主题解析背景与文字色；AppTheme 缺 Material 的 colorPrimary 等
     // 属性时 tab 会渲染成浅色背景+浅色文字，在纯黑背景上看不见。故显式设暗背景、文字色与
     // 指示器色（这些 setter 不依赖主题解析），确保 tab 在暗色主题下可见。
@@ -176,8 +176,8 @@ public class SettingsActivity extends AppCompatActivity {
       @Override public void onTabUnselected(TabLayout.Tab tab) {}
       @Override public void onTabReselected(TabLayout.Tab tab) {}
     });
-    tabs.addTab(tabs.newTab().setText("环境"));
     tabs.addTab(tabs.newTab().setText("系统"));
+    tabs.addTab(tabs.newTab().setText("环境"));
     tabs.addTab(tabs.newTab().setText("关于"));
 
     ScrollView scroll = new ScrollView(this);
