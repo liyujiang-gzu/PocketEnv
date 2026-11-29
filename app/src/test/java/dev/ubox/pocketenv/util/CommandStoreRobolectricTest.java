@@ -45,10 +45,11 @@ public class CommandStoreRobolectricTest {
 
   @Test
   public void 坏持久化数据回退为空() {
+    // 用真实键写入坏数据，避免复制常量导致改名后测试假绿
     RuntimeEnvironment.getApplication()
-        .getSharedPreferences("command_store", Context.MODE_PRIVATE)
+        .getSharedPreferences(CommandStore.PREF, Context.MODE_PRIVATE)
         .edit()
-        .putString("commands", "[\"a\", bad]")
+        .putString(CommandStore.KEY, "[\"a\", bad]")
         .commit();
     assertTrue(store.load().isEmpty());
   }

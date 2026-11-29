@@ -6,6 +6,7 @@ import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.util.Async;
+import dev.ubox.pocketenv.util.CommandExecutor;
 import dev.ubox.pocketenv.util.CommandStore;
 
 import android.Manifest;
@@ -62,6 +63,7 @@ public class MainActivity extends AppCompatActivity {
   private View drawerScrim;
   private LinearLayout sessionDrawer, sessionList, commandList;
   private CommandStore commandStore;
+  private CommandExecutor commandExecutor;
   private AppCompatTextView installStatus;
   private ProgressBar installProgress;
   private AppCompatButton installRetry;
@@ -107,6 +109,15 @@ public class MainActivity extends AppCompatActivity {
     sessionList = findViewById(R.id.session_list);
     commandList = findViewById(R.id.command_list);
     commandStore = new CommandStore(this);
+    // 命令执行协作：当前会话 / 新建会话 / 写入（追加换行 + UTF-8）
+    commandExecutor =
+        new CommandExecutor(
+            () -> terminalView.getCurrentSession(),
+            this::createSessionAttached,
+            (session, command) -> {
+              byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
+              session.write(data, 0, data.length);
+            });
     drawerScrim.setOnClickListener(v -> closeSessionDrawer());
     findViewById(R.id.drawer_new_command)
         .setOnClickListener(
@@ -519,14 +530,7 @@ public class MainActivity extends AppCompatActivity {
   /** 点击命令：写入当前会话立即执行；无运行中会话则先新建一个再写入。 */
   private void executeCommand(String command) {
     if (service == null) return;
-    TerminalSession session = terminalView.getCurrentSession();
-    if (session == null || !session.isRunning()) {
-      session = createSessionAttached();
-      if (session == null) return;
-    }
-    byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
-    session.write(data, 0, data.length);
-    closeSessionDrawer();
+    if (commandExecutor.execute(command)) closeSessionDrawer();
   }
 
   /** 新建命令：弹输入框，确定后追加到列表并持久化。 */

@@ -12,8 +12,9 @@ import java.util.List;
  * android.jar 的 org.json，便于 JVM 单元测试），坏数据一律回退为空列表。
  */
 public final class CommandStore {
-  private static final String PREF = "command_store";
-  private static final String KEY = "commands";
+  // 包级可见：测试需注入坏持久化数据（Robolectric），引用真实键而非复制
+  static final String PREF = "command_store";
+  static final String KEY = "commands";
 
   private final SharedPreferences prefs;
 
