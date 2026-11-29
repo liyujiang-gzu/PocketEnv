@@ -28,7 +28,7 @@
 | 运行时容器 | proot（Termux 分支） | GPL-2.0，随 `jniLibs` 分发 |
 | 终端 UI | termux-app `terminal-view` | 0.118.0 |
 | 解/压缩 | commons-compress | 1.27.1 |
-| 单元测试 | JUnit + Robolectric | 4.13.2 / 4.18 |
+| 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18 / 5.14.2 |
 | 覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
@@ -81,7 +81,7 @@ app/build/reports/tests/testDebugUnitTest/index.html
 
 ### 单测技术栈与规范
 
-- **框架**：纯逻辑测试用 JUnit 4；依赖 Android framework（如 `SharedPreferences`）的用 Robolectric（`@RunWith(RobolectricTestRunner.class)`）。
+- **框架**：纯逻辑测试用 JUnit 4；依赖 Android framework（如 `SharedPreferences`）的用 Robolectric（`@RunWith(RobolectricTestRunner.class)`）；需要 mock 协作对象（如 `TerminalSession` 是 final 类）的用 Mockito。
 - **命名**：测试方法名用中文描述「场景 + 期望」，如 `编码空列表为空数组`、`坏持久化数据回退为空`；断言失败时无需额外消息字符串即可定位。
 - **Robolectric 版本限制**：构建环境 JVM 为 Java 17（arm64），而 Robolectric 测 SDK 36 需 Java 21，故 Robolectric 测试统一 `@Config(sdk = 35)`。仅当被测行为确实依赖特定 SDK 时才需提高版本（并同步升级构建 JVM）。
 - **已知限制**：JaCoCo 不统计 Robolectric 加载的类——Robolectric 用独立 classloader 加载被测类，agent 不插桩；此类代码的功能正确性以测试通过为准，覆盖率报告会略低。
