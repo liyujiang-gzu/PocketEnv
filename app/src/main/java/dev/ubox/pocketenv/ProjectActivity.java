@@ -26,6 +26,8 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -95,6 +97,27 @@ public class ProjectActivity extends AppCompatActivity {
 
   // ================================================================ 项目启动台
 
+  /** 右上角菜单：必须通过 Activity 回调填充，setSupportActionBar 会清空 toolbar 自带菜单。 */
+  @Override
+  public boolean onCreateOptionsMenu(Menu menu) {
+    getMenuInflater().inflate(R.menu.project, menu);
+    return true;
+  }
+
+  @Override
+  public boolean onOptionsItemSelected(MenuItem item) {
+    int id = item.getItemId();
+    if (id == R.id.action_settings) {
+      startActivity(new Intent(this, SettingsActivity.class));
+      return true;
+    }
+    if (id == R.id.menu_exit) {
+      AppExit.confirm(this, null);
+      return true;
+    }
+    return super.onOptionsItemSelected(item);
+  }
+
   /** rootfs 已就绪：构建并展示项目启动台。 */
   private void showHub() {
     workspace = prefs().getString(KEY_WORKSPACE, Projects.DEFAULT_WORKSPACE);
@@ -103,19 +126,6 @@ public class ProjectActivity extends AppCompatActivity {
     toolbar.setBackgroundColor(Theme.SURFACE);
     toolbar.setTitleTextColor(Theme.TEXT);
     toolbar.setTitle(R.string.project_title);
-    toolbar.inflateMenu(R.menu.project);
-    toolbar.setOnMenuItemClickListener(item -> {
-      int id = item.getItemId();
-      if (id == R.id.action_settings) {
-        startActivity(new Intent(this, SettingsActivity.class));
-        return true;
-      }
-      if (id == R.id.menu_exit) {
-        AppExit.confirm(this, null);
-        return true;
-      }
-      return false;
-    });
 
     LinearLayout content = new LinearLayout(this);
     content.setOrientation(LinearLayout.VERTICAL);

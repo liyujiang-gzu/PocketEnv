@@ -2,6 +2,7 @@ package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.view.Menu;
@@ -12,6 +13,7 @@ import androidx.appcompat.view.menu.MenuBuilder;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -45,5 +47,15 @@ public class ProjectMenuTest {
     MenuItem settings = inflateProjectMenu().findItem(R.id.action_settings);
     assertNotNull(settings);
     assertEquals(context.getString(R.string.menu_settings), settings.getTitle().toString());
+  }
+
+  @Test public void 启动页回调填充右上角菜单() {
+    // 只测 XML 会漏掉 setSupportActionBar 清空 toolbar 菜单的问题，必须测 Activity 回调
+    ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
+    Menu menu = new MenuBuilder(activity);
+    assertTrue(activity.onCreateOptionsMenu(menu));
+    assertEquals(2, menu.size());
+    assertNotNull(menu.findItem(R.id.action_settings));
+    assertNotNull(menu.findItem(R.id.menu_exit));
   }
 }
