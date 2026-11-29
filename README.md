@@ -7,15 +7,17 @@
 ## 功能特性
 
 - 完整的 Ubuntu 24.04 环境运行在 Android 上
+- 适配 Android 8（API 26） - Android 16 (36)
 - 无需 root 权限，无需安装 Termux，无需 Virtual Machine
 - Ubuntu rootfs 外置按需下载，可自定义下载源
 - 支持 Ubuntu 系统访问安卓文件系统
 - 支持安卓文件管理器直接访问 Ubuntu 文件系统
 - 内置 SSH 服务，方便局域网远程访问，锁屏/熄屏不中断
-- 支持切换中国大陆友好的软件源（APT、NPM、PyPI 等）
+- 支持国际化（默认中文），可切换中国大陆友好的软件源（APT、NPM、PyPI 等）
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
+- 支持快捷命令管理
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
-- 内置 OpenCode、Codex、Copilot、Pi、CodeBuddy、QwenCode 等编程智能体
+- 内置 OpenCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 MySQL、PostgreSQL、Redis 等数据库
 
 ## 构建
