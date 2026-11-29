@@ -521,7 +521,7 @@ public class MainActivity extends AppCompatActivity {
     return view;
   }
 
-  /** 抽屉里一条命令：点命令本体立即执行，右侧「编辑」「删除」。 */
+  /** 抽屉里一条命令：点命令本体或「执行」立即运行，右侧「编辑」「删除」。 */
   private View commandRow(String command, int index) {
     LinearLayout row = new LinearLayout(this);
     row.setOrientation(LinearLayout.HORIZONTAL);
@@ -538,6 +538,7 @@ public class MainActivity extends AppCompatActivity {
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
+    row.addView(clickableText("执行", Theme.ACCENT, v -> executeCommand(command)));
     row.addView(clickableText("编辑", Theme.TEXT_DIM, v -> editCommand(index)));
     row.addView(clickableText("删除", Theme.DANGER, v -> deleteCommand(index)));
     return row;
