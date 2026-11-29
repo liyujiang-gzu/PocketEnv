@@ -162,7 +162,7 @@ public class SettingsActivity extends AppCompatActivity {
     toolbar.setMinimumHeight(dp(48));
 
     // 分区标签页：系统（软件源+局域网访问+权限与数据）/
-    // 环境（常用工具+开发环境+数据库+AI Agent）/ 关于（关于应用）
+    // 环境（常用工具+开发环境+数据库+AI Agent）/ 关于（应用介绍+版权声明）
     // Material TabLayout 默认按主题解析背景与文字色；AppTheme 缺 Material 的 colorPrimary 等
     // 属性时 tab 会渲染成浅色背景+浅色文字，在纯黑背景上看不见。故显式设暗背景、文字色与
     // 指示器色（这些 setter 不依赖主题解析），确保 tab 在暗色主题下可见。
@@ -719,9 +719,8 @@ public class SettingsActivity extends AppCompatActivity {
   // ---------------------------------------------------------------- 关于
 
   private void buildAboutSection(LinearLayout list) {
-    list.addView(header("关于应用"));
+    list.addView(header("应用介绍"));
 
-    // 应用介绍，置于项目地址之前
     AppCompatTextView summary = text(
         "口袋里的开发环境：在 Android 上免 root 运行完整的 Ubuntu 24.04，"
             + "内置多语言运行环境与主流编程智能体，开箱即用。",
@@ -740,20 +739,37 @@ public class SettingsActivity extends AppCompatActivity {
     feedbackRow.setOnClickListener(v -> chooseFeedbackPlatform());
     list.addView(feedbackRow);
 
-    LinearLayout licenseRow = row("第三方开源许可", null);
-    subtitle(licenseRow).setText("查看本应用使用的第三方组件及其许可证");
-    licenseRow.setOnClickListener(v -> startActivity(new Intent(this, LicensesActivity.class)));
+    LinearLayout versionRow = row("版本更新", null);
+    subtitle(versionRow).setText(appVersion());
+    versionRow.setOnClickListener(v -> chooseUpdateSource());
+    list.addView(versionRow);
+
+    list.addView(header("版权声明"));
+
+    AppCompatTextView copyright = text(
+        "Copyright © 2026 PocketEnv, gzu-liyujiang (" + AUTHOR_EMAIL + "), "
+            + "Licensed under MulanPSL-2.0.",
+        12, Theme.TEXT_DIM);
+    copyright.setLineSpacing(0, 1.3f);
+    list.addView(copyright);
+
+    LinearLayout licenseRow = row("许可协议", null);
+    subtitle(licenseRow).setText("查看本应用自身的许可协议（木兰宽松许可证第 2 版）");
+    licenseRow.setOnClickListener(
+        v -> startActivity(new Intent(this, AppLicenseActivity.class)));
     list.addView(licenseRow);
+
+    // 第三方组件清单仍保留入口（README 有引用，也是分发时的合规义务）。
+    LinearLayout thirdPartyRow = row("第三方开源许可", null);
+    subtitle(thirdPartyRow).setText("查看本应用使用的第三方组件及其许可证");
+    thirdPartyRow.setOnClickListener(
+        v -> startActivity(new Intent(this, LicensesActivity.class)));
+    list.addView(thirdPartyRow);
 
     LinearLayout contactRow = row("联系作者", null);
     subtitle(contactRow).setText(AUTHOR_EMAIL);
     contactRow.setOnClickListener(v -> openUrl("mailto:" + AUTHOR_EMAIL));
     list.addView(contactRow);
-
-    LinearLayout versionRow = row("版本更新", null);
-    subtitle(versionRow).setText(appVersion());
-    versionRow.setOnClickListener(v -> chooseUpdateSource());
-    list.addView(versionRow);
   }
 
   /** 版本名称 + 内部版本号，来自 Gradle 打包时注入的 BuildConfig 常量。 */
