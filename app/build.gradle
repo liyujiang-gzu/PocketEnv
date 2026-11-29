@@ -111,6 +111,8 @@ dependencies {
     // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.activity:activity:1.9.3'
+    // Material：设置页 TabLayout（分区改标签页），需配套 MaterialComponents 主题
+    implementation 'com.google.android.material:material:1.12.0'
     testImplementation 'junit:junit:4.13.2'
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
     testImplementation 'org.robolectric:robolectric:4.18'

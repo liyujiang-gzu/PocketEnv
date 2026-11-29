@@ -18,6 +18,7 @@ import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
+import com.google.android.material.tabs.TabLayout;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -30,6 +31,7 @@ import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Toast;
@@ -120,6 +122,8 @@ public class SettingsActivity extends AppCompatActivity {
   private SwitchCompat storageSwitch, batterySwitch;
   private TerminalService service;
   private SshSection sshSection;
+  /** 三个分区标签页的内容容器，selectTab() 切换 visibility。 */
+  private LinearLayout[] tabContainers;
   private final android.content.ServiceConnection connection =
       new android.content.ServiceConnection() {
         @Override
@@ -138,14 +142,80 @@ public class SettingsActivity extends AppCompatActivity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
 
+    statusLine = text("正在检查安装状态…", 13, Theme.TEXT_DIM);
+    statusLine.setPadding(dp(16), dp(8), dp(16), 0);
+
+    // 三个分区容器：TabLayout 切换 visibility（复用 SshSection 的 visibility 模式），
+    // 状态字段（mirrorValue/buttons/sshSection/storageSwitch）全部留在本 Activity，
+    // applyStatus 直接更新这些 view 引用，与原单条 list 的数据流一致。
+    LinearLayout envList = tabContent();
+    LinearLayout devList = tabContent();
+    LinearLayout sysList = tabContent();
+    buildEnvSection(envList);
+    buildDevSection(devList);
+    buildSystemSection(sysList);
+    tabContainers = new LinearLayout[] {envList, devList, sysList};
+
+    Toolbar toolbar = new Toolbar(this);
+    toolbar.setBackgroundColor(Theme.SURFACE);
+    toolbar.setTitleTextColor(Theme.TEXT);
+    toolbar.setMinimumHeight(dp(48));
+
+    // 分区标签页：环境（软件源+常用工具）/ 开发（开发环境+数据库+AI Agent）/ 系统（SSH+权限+关于）
+    TabLayout tabs = new TabLayout(this);
+    tabs.setTabGravity(TabLayout.GRAVITY_FILL);
+    tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+      @Override public void onTabSelected(TabLayout.Tab tab) { selectTab(tab.getPosition()); }
+      @Override public void onTabUnselected(TabLayout.Tab tab) {}
+      @Override public void onTabReselected(TabLayout.Tab tab) {}
+    });
+    tabs.addTab(tabs.newTab().setText("环境"));
+    tabs.addTab(tabs.newTab().setText("开发"));
+    tabs.addTab(tabs.newTab().setText("系统"));
+
+    ScrollView scroll = new ScrollView(this);
+    scroll.setBackgroundColor(Theme.BACKGROUND);
+    FrameLayout content = new FrameLayout(this);
+    for (LinearLayout container : tabContainers)
+      content.addView(container, new FrameLayout.LayoutParams(
+          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setBackgroundColor(Theme.BACKGROUND);
+    root.addView(toolbar, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    root.addView(tabs, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    root.addView(statusLine, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    root.addView(scroll, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+    setContentView(root);
+    setSupportActionBar(toolbar);
+    setTitle("设置");
+    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+    EdgeToEdge.padForSystemBars(root);
+    selectTab(0);
+    bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
+  }
+
+  /** 一个分区标签页的内容容器，padding 从原单条 list 移到每个容器。 */
+  private LinearLayout tabContent() {
     LinearLayout list = new LinearLayout(this);
     list.setOrientation(LinearLayout.VERTICAL);
     list.setPadding(dp(16), dp(8), dp(16), dp(24));
+    return list;
+  }
 
-    statusLine = text("正在检查安装状态…", 13, Theme.TEXT_DIM);
-    statusLine.setPadding(0, dp(8), 0, dp(4));
-    list.addView(statusLine);
+  /** 选中某个分区标签页，显示对应容器、隐藏其余。 */
+  private void selectTab(int index) {
+    for (int i = 0; i < tabContainers.length; i++)
+      tabContainers[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
+  }
 
+  /** 环境页：软件源（APT/NPM/PyPI/GO）+ 常用工具。 */
+  private void buildEnvSection(LinearLayout list) {
     list.addView(header("软件源"));
     LinearLayout mirrorRow = row("APT 源", null);
     mirrorValue = subtitle(mirrorRow);
@@ -171,46 +241,37 @@ public class SettingsActivity extends AppCompatActivity {
     goRow.setOnClickListener(v -> chooseGoProxy());
     list.addView(goRow);
 
-    for (Toolbox.Section section : Toolbox.SECTIONS) {
-      list.addView(header(section.title()));
-      for (Toolbox.Tool tool : section.tools()) {
-        AppCompatButton action = actionButton();
-        action.setOnClickListener(v -> onToolClicked(tool));
-        buttons.put(tool.id(), action);
-        LinearLayout row = row(tool.title(), action);
-        subtitle(row).setText(tool.summary());
-        row.setOnClickListener(v -> onToolClicked(tool));
-        list.addView(row);
-      }
-    }
+    buildToolboxSection(list, 0);
+  }
 
+  /** 开发页：开发环境 + 数据库 + AI Agent。 */
+  private void buildDevSection(LinearLayout list) {
+    buildToolboxSection(list, 1);
+    buildToolboxSection(list, 2);
+    buildToolboxSection(list, 3);
+  }
+
+  /** 系统页：SSH + 权限与数据 + 关于应用。 */
+  private void buildSystemSection(LinearLayout list) {
     sshSection = new SshSection(this);
     sshSection.build(list);
-
     buildPermissionSection(list);
     buildAboutSection(list);
+  }
 
-    Toolbar toolbar = new Toolbar(this);
-    toolbar.setBackgroundColor(Theme.SURFACE);
-    toolbar.setTitleTextColor(Theme.TEXT);
-    toolbar.setMinimumHeight(dp(48));
-
-    ScrollView scroll = new ScrollView(this);
-    scroll.addView(list);
-
-    LinearLayout root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.VERTICAL);
-    root.setBackgroundColor(Theme.BACKGROUND);
-    root.addView(toolbar, new LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-    root.addView(scroll, new LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-    setContentView(root);
-    setSupportActionBar(toolbar);
-    setTitle("设置");
-    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-    EdgeToEdge.padForSystemBars(root);
-    bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
+  /** 渲染一个工具目录分区（含分区标题与每个工具的安装/卸载行）。 */
+  private void buildToolboxSection(LinearLayout list, int sectionIndex) {
+    Toolbox.Section section = Toolbox.SECTIONS[sectionIndex];
+    list.addView(header(section.title()));
+    for (Toolbox.Tool tool : section.tools()) {
+      AppCompatButton action = actionButton();
+      action.setOnClickListener(v -> onToolClicked(tool));
+      buttons.put(tool.id(), action);
+      LinearLayout toolRow = row(tool.title(), action);
+      subtitle(toolRow).setText(tool.summary());
+      toolRow.setOnClickListener(v -> onToolClicked(tool));
+      list.addView(toolRow);
+    }
   }
 
   @Override
