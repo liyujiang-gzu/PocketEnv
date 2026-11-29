@@ -630,6 +630,14 @@ public class SettingsActivity extends AppCompatActivity {
   private void buildAboutSection(LinearLayout list) {
     list.addView(header("关于软件"));
 
+    // 软件摘要介绍，置于项目地址之前
+    AppCompatTextView summary = text(
+        "口袋里的开发环境：在 Android 上免 root 运行完整 Ubuntu 24.04，"
+            + "内置多语言编译环境与主流编程智能体，开箱即用。",
+        13, Theme.TEXT_DIM);
+    summary.setLineSpacing(0, 1.3f);
+    list.addView(summary);
+
     LinearLayout sourceRow = row("项目源码", null);
     subtitle(sourceRow).setText("GitEE：https://gitee.com/li_yu_jiang/PocketEnv\n"
         + "GitHub：https://github.com/liyujiang-gzu/PocketEnv");
