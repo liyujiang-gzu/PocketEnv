@@ -36,6 +36,12 @@ ext.licenseByGroupPrefix = [
         homepage: 'https://commons.apache.org/', licenseFile: 'licenses/Apache-2.0.txt'],
     'com.google.guava' : [name: null, license: 'Apache-2.0',
         homepage: 'https://github.com/google/guava', licenseFile: 'licenses/Apache-2.0.txt'],
+    'com.google.android.material' : [name: null, license: 'Apache-2.0',
+        homepage: 'https://github.com/material-components/material-components-android',
+        licenseFile: 'licenses/Apache-2.0.txt'],
+    'com.google.errorprone' : [name: null, license: 'Apache-2.0',
+        homepage: 'https://github.com/google/error-prone',
+        licenseFile: 'licenses/Apache-2.0.txt'],
 ]
 
 // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。
