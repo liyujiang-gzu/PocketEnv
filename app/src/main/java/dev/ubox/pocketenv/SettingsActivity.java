@@ -101,8 +101,9 @@ public class SettingsActivity extends AppCompatActivity {
   private static final String GITHUB_URL = "https://github.com/liyujiang-gzu/PocketEnv";
   /** 项目 GitEE 开源地址，项目源码跳转用。 */
   private static final String GITEE_URL = "https://gitee.com/li_yu_jiang/PocketEnv";
-  /** 意见反馈地址，跳转 GitEE Issues。 */
-  private static final String FEEDBACK_URL = "https://gitee.com/li_yu_jiang/PocketEnv/issues";
+  /** 意见反馈地址，按平台跳转对应 Issues。 */
+  private static final String FEEDBACK_URL_GITEE = "https://gitee.com/li_yu_jiang/PocketEnv/issues";
+  private static final String FEEDBACK_URL_GITHUB = "https://github.com/liyujiang-gzu/PocketEnv/issues";
   /** 作者联系邮箱，联系作者跳转用。 */
   private static final String AUTHOR_EMAIL = "1032694760@qq.com";
   /** 版本更新地址，跳转 GitHub Releases。 */
@@ -665,8 +666,8 @@ public class SettingsActivity extends AppCompatActivity {
     list.addView(sourceRow);
 
     LinearLayout feedbackRow = row("意见反馈", null);
-    subtitle(feedbackRow).setText("点此在 GitEE 提交问题或建议");
-    feedbackRow.setOnClickListener(v -> openUrl(FEEDBACK_URL));
+    subtitle(feedbackRow).setText("点此提交问题或建议");
+    feedbackRow.setOnClickListener(v -> chooseFeedbackPlatform());
     list.addView(feedbackRow);
 
     LinearLayout licenseRow = row("第三方开源许可", null);
@@ -701,6 +702,21 @@ public class SettingsActivity extends AppCompatActivity {
           int selected = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
           checkUpdate(selected == 1 ? META_URL_GITHUB : META_URL_GITEE,
               selected == 1 ? UpdateSource.GITHUB : UpdateSource.GITEE);
+        })
+        .setNegativeButton("取消", null)
+        .show();
+  }
+
+  /** 弹窗选择意见反馈平台（默认 GitEE），选定后跳转对应 Issues 页。 */
+  private void chooseFeedbackPlatform() {
+    String[] labels = {"GitEE（推荐）", "GitHub"};
+    int checked = 0; // 默认 Gitee
+    new AlertDialog.Builder(this)
+        .setTitle("选择反馈平台")
+        .setSingleChoiceItems(labels, checked, null)
+        .setPositiveButton("打开", (dialog, which) -> {
+          int selected = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
+          openUrl(selected == 1 ? FEEDBACK_URL_GITHUB : FEEDBACK_URL_GITEE);
         })
         .setNegativeButton("取消", null)
         .show();
