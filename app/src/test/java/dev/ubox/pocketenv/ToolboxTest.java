@@ -181,4 +181,34 @@ public class ToolboxTest {
           || remove.endsWith("&& echo 已卸载 OpenCode"));
     }
   }
+
+  // ---------------------------------------------------------------- 未覆盖分支补全
+
+  @Test public void 脚本安装类的安装命令为固定脚本() {
+    assertEquals("ubox-install node", tool("node").installCommand());
+    assertEquals("ubox-install uv", tool("uv").installCommand());
+    assertEquals("ubox-install go", tool("golang").installCommand());
+    assertEquals("ubox-install gradle", tool("gradle9").installCommand());
+    assertEquals("ubox-install android-sdk", tool("androidsdk").installCommand());
+  }
+
+  @Test public void 脚本安装类的卸载命令显式清理各自目录() {
+    assertTrue(tool("uv").removeCommand().contains("rm -f /usr/local/bin/uv"));
+    assertTrue(tool("golang").removeCommand().contains("/usr/local/go"));
+    assertTrue(tool("gradle9").removeCommand().contains("/usr/local/gradle"));
+    assertTrue(tool("androidsdk").removeCommand().contains("ubox-install android-sdk remove"));
+    assertTrue(tool("node").removeCommand().contains("rm -rf /usr/local/bin/node"));
+  }
+
+  @Test public void curl卸载未识别工具抛错() {
+    // 新 curl 工具若没显式配卸载命令，必须报错而非误用别人的卸载逻辑
+    Toolbox.Tool unknown = new Toolbox.Tool("newtool", "t", "s",
+        Toolbox.Kind.CURL, new String[] {"https://x/install.sh"}, "x", null);
+    try {
+      unknown.removeCommand();
+      org.junit.Assert.fail("应当抛出未处理的 curl 卸载异常");
+    } catch (IllegalStateException expected) {
+      // 预期
+    }
+  }
 }
