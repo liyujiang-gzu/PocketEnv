@@ -41,6 +41,12 @@
             android:label="第三方开源许可"
             android:parentActivityName=".SettingsActivity" />
 
+        <activity
+            android:name=".AppLicenseActivity"
+            android:exported="false"
+            android:label="许可协议"
+            android:parentActivityName=".SettingsActivity" />
+
         <service
             android:name=".runtime.TerminalService"
             android:exported="false"
