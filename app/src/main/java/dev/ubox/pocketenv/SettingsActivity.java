@@ -149,19 +149,20 @@ public class SettingsActivity extends AppCompatActivity {
     // 状态字段（mirrorValue/buttons/sshSection/storageSwitch）全部留在本 Activity，
     // applyStatus 直接更新这些 view 引用，与原单条 list 的数据流一致。
     LinearLayout envList = tabContent();
-    LinearLayout devList = tabContent();
-    LinearLayout sysList = tabContent();
+    LinearLayout systemList = tabContent();
+    LinearLayout aboutList = tabContent();
     buildEnvSection(envList);
-    buildDevSection(devList);
-    buildSystemSection(sysList);
-    tabContainers = new LinearLayout[] {envList, devList, sysList};
+    buildSystemSection(systemList);
+    buildAboutSection(aboutList);
+    tabContainers = new LinearLayout[] {envList, systemList, aboutList};
 
     Toolbar toolbar = new Toolbar(this);
     toolbar.setBackgroundColor(Theme.SURFACE);
     toolbar.setTitleTextColor(Theme.TEXT);
     toolbar.setMinimumHeight(dp(48));
 
-    // 分区标签页：环境（软件源+常用工具）/ 开发（开发环境+数据库+AI Agent）/ 系统（SSH+权限+关于）
+    // 分区标签页：环境（常用工具+开发环境+数据库+AI Agent）/
+    // 系统（软件源+局域网访问+权限与数据）/ 关于（关于应用）
     // Material TabLayout 默认按主题解析背景与文字色；AppTheme 缺 Material 的 colorPrimary 等
     // 属性时 tab 会渲染成浅色背景+浅色文字，在纯黑背景上看不见。故显式设暗背景、文字色与
     // 指示器色（这些 setter 不依赖主题解析），确保 tab 在暗色主题下可见。
@@ -176,8 +177,8 @@ public class SettingsActivity extends AppCompatActivity {
       @Override public void onTabReselected(TabLayout.Tab tab) {}
     });
     tabs.addTab(tabs.newTab().setText("环境"));
-    tabs.addTab(tabs.newTab().setText("开发"));
     tabs.addTab(tabs.newTab().setText("系统"));
+    tabs.addTab(tabs.newTab().setText("关于"));
 
     ScrollView scroll = new ScrollView(this);
     scroll.setBackgroundColor(Theme.BACKGROUND);
@@ -223,8 +224,16 @@ public class SettingsActivity extends AppCompatActivity {
       tabContainers[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
   }
 
-  /** 环境页：软件源（APT/NPM/PyPI/GO）+ 常用工具。 */
+  /** 环境页：常用工具 + 开发环境 + 数据库 + AI Agent（常用工具排在最前）。 */
   private void buildEnvSection(LinearLayout list) {
+    buildToolboxSection(list, 0);
+    buildToolboxSection(list, 1);
+    buildToolboxSection(list, 2);
+    buildToolboxSection(list, 3);
+  }
+
+  /** 软件源分区（APT/NPM/PyPI/GO），渲染进「系统」页并排在局域网访问之前。 */
+  private void buildMirrorSection(LinearLayout list) {
     list.addView(header("软件源"));
     LinearLayout mirrorRow = row("APT 源", null);
     mirrorValue = subtitle(mirrorRow);
@@ -249,23 +258,14 @@ public class SettingsActivity extends AppCompatActivity {
     goProxyValue.setText("读取中…");
     goRow.setOnClickListener(v -> chooseGoProxy());
     list.addView(goRow);
-
-    buildToolboxSection(list, 0);
   }
 
-  /** 开发页：开发环境 + 数据库 + AI Agent。 */
-  private void buildDevSection(LinearLayout list) {
-    buildToolboxSection(list, 1);
-    buildToolboxSection(list, 2);
-    buildToolboxSection(list, 3);
-  }
-
-  /** 系统页：SSH + 权限与数据 + 关于应用。 */
+  /** 系统页：软件源 + 局域网访问 + 权限与数据。 */
   private void buildSystemSection(LinearLayout list) {
+    buildMirrorSection(list);
     sshSection = new SshSection(this);
     sshSection.build(list);
     buildPermissionSection(list);
-    buildAboutSection(list);
   }
 
   /** 渲染一个工具目录分区（含分区标题与每个工具的安装/卸载行）。 */
