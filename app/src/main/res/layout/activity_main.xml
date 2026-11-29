@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
     <!-- DrawerLayout 约定：第一个子视图是正文，抽屉必须带 layout_gravity="start" -->
 
     <LinearLayout

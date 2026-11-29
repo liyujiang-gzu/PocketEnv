@@ -2,7 +2,6 @@ package dev.ubox.pocketenv;
 
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
-import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.CommandExecutor;
@@ -94,7 +93,6 @@ public class MainActivity extends AppCompatActivity {
     setContentView(R.layout.activity_main);
     setSupportActionBar(findViewById(R.id.toolbar));
     drawerLayout = findViewById(R.id.root);
-    EdgeToEdge.padForSystemBars(drawerLayout);
     terminalView = findViewById(R.id.terminal);
     installPanel = findViewById(R.id.install_panel);
     installStatus = findViewById(R.id.install_status);
