@@ -68,13 +68,10 @@ public class ToolboxTest {
         tool("opencode").installCommand());
   }
 
-  @Test public void rust走rustup非交互安装且卸载兜底() {
-    // 安装：rustup 非交互 + minimal 档 + 稳定版工具链
-    String install = tool("rust").installCommand();
-    assertTrue(install.startsWith("curl -fsSL https://sh.rustup.rs | bash -s --"));
-    assertTrue(install.contains("-y"));
-    assertTrue(install.contains("--profile minimal"));
-    assertTrue(install.contains("--default-toolchain stable"));
+  @Test public void rust走官方加固安装且卸载兜底() {
+    // 安装：官方安全命令，强制 HTTPS + TLS 1.2 以上
+    assertEquals("curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | bash",
+        tool("rust").installCommand());
     // 状态检测：回退检查 ~/.cargo/bin/cargo
     assertTrue(tool("rust").statusCheck().contains("$HOME/.cargo/bin/cargo"));
     // 卸载：优先 rustup 官方卸载，兜底删 ~/.cargo 与 ~/.rustup

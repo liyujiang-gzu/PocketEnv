@@ -39,11 +39,10 @@ public final class Toolbox {
         case GRADLE: return "ubox-install gradle";
         case ANDROID_SDK: return "ubox-install android-sdk";
         case CURL:
-          // rustup 需非交互安装并指定工具链档位，给 bash 传参（-y 跳过确认，minimal 精简）。
-          // 不加 --no-modify-path，让 rustup 把 ~/.cargo/bin 写进 shell 配置，新会话才能用 cargo
+          // rust 用官方加固后的安全安装命令：强制 HTTPS 与 TLS 1.2 以上，交互式安装，
+          // 由 rustup 写入 ~/.cargo/bin 到 shell 配置（新会话即可用 cargo）。
           if (id.equals("rust"))
-            return "curl -fsSL " + packages[0]
-                + " | bash -s -- -y --profile minimal --default-toolchain stable";
+            return "curl --proto '=https' --tlsv1.2 -sSf " + packages[0] + " | bash";
           return "curl -fsSL " + packages[0] + " | bash";
         case NODE: return "ubox-install node";
         default: throw new IllegalStateException("未处理的安装类型: " + kind);
