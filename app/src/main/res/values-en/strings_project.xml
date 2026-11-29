@@ -5,6 +5,7 @@
     <string name="project_workspace_label">Working directory</string>
     <string name="project_workspace_hint">Tap to change; AI Agents launch under this path</string>
     <string name="project_section_projects">Projects</string>
+    <string name="project_open_terminal">Open terminal</string>
     <string name="project_empty">No projects in the working directory yet. Open the terminal from the top right to create a directory</string>
     <string name="project_loading">Scanning projects…</string>
     <string name="project_open_with">Open with</string>

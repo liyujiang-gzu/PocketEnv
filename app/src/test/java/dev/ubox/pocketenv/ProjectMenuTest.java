@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.Intent;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -19,11 +20,12 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
 
-/** 项目启动页右上角菜单：条目只为「设置 / 退出」，复用终端页的退出项与文案。 */
+/** 项目启动页右上角菜单：依次为「设置 / 打开终端 / 退出」，复用终端页的退出项与文案。 */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 public class ProjectMenuTest {
@@ -35,11 +37,12 @@ public class ProjectMenuTest {
     return menu;
   }
 
-  @Test public void 菜单只有设置和退出两项() {
+  @Test public void 菜单依次是设置打开终端退出() {
     Menu menu = inflateProjectMenu();
-    assertEquals(2, menu.size());
+    assertEquals(3, menu.size());
     assertEquals(R.id.action_settings, menu.getItem(0).getItemId());
-    assertEquals(R.id.menu_exit, menu.getItem(1).getItemId());
+    assertEquals(R.id.action_open_terminal, menu.getItem(1).getItemId());
+    assertEquals(R.id.menu_exit, menu.getItem(2).getItemId());
   }
 
   @Test public void 退出项复用终端页文案() {
@@ -52,6 +55,21 @@ public class ProjectMenuTest {
     MenuItem settings = inflateProjectMenu().findItem(R.id.action_settings);
     assertNotNull(settings);
     assertEquals(context.getString(R.string.menu_settings), settings.getTitle().toString());
+  }
+
+  @Test public void 打开终端项使用项目页文案() {
+    MenuItem terminal = inflateProjectMenu().findItem(R.id.action_open_terminal);
+    assertNotNull(terminal);
+    assertEquals(context.getString(R.string.project_open_terminal), terminal.getTitle().toString());
+  }
+
+  @Test public void 点打开终端跳转到终端页() {
+    ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
+    assertTrue(activity.onOptionsItemSelected(
+        inflateProjectMenu().findItem(R.id.action_open_terminal)));
+    Intent intent = Shadows.shadowOf(activity).getNextStartedActivity();
+    assertNotNull(intent);
+    assertEquals(TerminalActivity.class.getName(), intent.getComponent().getClassName());
   }
 
   @Test public void 安装流程不填充右上角菜单() {
@@ -72,8 +90,9 @@ public class ProjectMenuTest {
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
     ViewGroup content = activity.findViewById(android.R.id.content);
     Toolbar toolbar = (Toolbar) ((ViewGroup) content.getChildAt(0)).getChildAt(0);
-    assertEquals(2, toolbar.getMenu().size());
+    assertEquals(3, toolbar.getMenu().size());
     assertNotNull(toolbar.getMenu().findItem(R.id.action_settings));
+    assertNotNull(toolbar.getMenu().findItem(R.id.action_open_terminal));
     assertNotNull(toolbar.getMenu().findItem(R.id.menu_exit));
   }
 }

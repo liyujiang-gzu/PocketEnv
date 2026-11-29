@@ -48,7 +48,7 @@ import java.util.Map;
  * <p><b>已安装</b>：展示项目启动台——顶部设置工作区路径（默认 {@code ~/work/}，可改、持久化），
  * 下方列出该工作区下的子目录作为项目并自动识别类型；点某个项目弹出「使用 X 打开」菜单，
  * 列出已安装的 AI Agent（复用 {@link Toolbox} 状态检测），选中即在项目目录里拉起对应 agent 的终端会话。
- * 右上角菜单可进 {@link SettingsActivity} 或复用终端页流程退出应用。
+ * 右上角菜单可直接打开终端、进 {@link SettingsActivity} 或复用终端页流程退出应用。
  *
  * <p>lint 的 CustomSplashScreen 会把「launcher 且跳转下一屏」的页误判为自定义闪屏；本页是首启
  * 安装宿主 + 常驻启动台（非冗余闪屏），属误报，予以抑制。
@@ -110,6 +110,10 @@ public class ProjectActivity extends AppCompatActivity {
   @Override
   public boolean onOptionsItemSelected(MenuItem item) {
     int id = item.getItemId();
+    if (id == R.id.action_open_terminal) {
+      enterTerminal(null, null);
+      return true;
+    }
     if (id == R.id.action_settings) {
       startActivity(new Intent(this, SettingsActivity.class));
       return true;
