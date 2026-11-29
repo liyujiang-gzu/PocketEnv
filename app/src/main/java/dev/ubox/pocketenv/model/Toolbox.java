@@ -178,6 +178,13 @@ public final class Toolbox {
 
   public record Section(String title, Tool... tools) {}
 
+  /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
+  public static java.util.List<Tool> aiAgents() {
+    for (Section section : SECTIONS)
+      if (section.title().equals("AI Agent")) return java.util.List.of(section.tools());
+    return java.util.List.of();
+  }
+
   private static Tool apt(String id, String title, String summary, String... packages) {
     return new Tool(id, title, summary, Kind.APT, packages, null, null);
   }

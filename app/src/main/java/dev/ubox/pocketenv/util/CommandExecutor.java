@@ -6,7 +6,7 @@ import com.termux.terminal.TerminalSession;
  * 命令执行协作：选择目标会话（当前运行中的会话，否则新建一个）并写入命令。
  *
  * <p>依赖通过构造注入的抽象提供，便于 JVM 单测（Mockito 可 mock final 的
- * {@link TerminalSession}）；MainActivity 只需接线真实实现。
+ * {@link TerminalSession}）；TerminalActivity 只需接线真实实现。
  */
 public final class CommandExecutor {
   /** 当前附加的会话（可能为 null）。 */

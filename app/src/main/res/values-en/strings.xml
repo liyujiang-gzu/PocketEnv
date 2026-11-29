@@ -3,32 +3,32 @@
     <string name="app_name">PocketEnv</string>
 
     <!-- Main screen: drawer, menu -->
-    <string name="retry">Retry</string>
-    <string name="drawer_title">Commands &amp; sessions</string>
-    <string name="section_commands">Commands</string>
-    <string name="section_sessions">Sessions</string>
-    <string name="action_new_command">New command</string>
-    <string name="action_new_session">New session</string>
+    <string name="project_retry">Retry</string>
+    <string name="terminal_drawer_title">Commands &amp; sessions</string>
+    <string name="terminal_section_commands">Commands</string>
+    <string name="terminal_section_sessions">Sessions</string>
+    <string name="terminal_action_new_command">New command</string>
+    <string name="terminal_action_new_session">New session</string>
     <string name="menu_settings">Settings</string>
-    <string name="menu_keyboard">Keyboard</string>
-    <string name="menu_keep_awake">Keep CPU awake</string>
-    <string name="menu_restart">Restart</string>
-    <string name="menu_exit">Exit</string>
+    <string name="terminal_menu_keyboard">Keyboard</string>
+    <string name="terminal_menu_keep_awake">Keep CPU awake</string>
+    <string name="terminal_menu_restart">Restart</string>
+    <string name="terminal_menu_exit">Exit</string>
 
     <!-- rootfs installation -->
-    <string name="mirror_pick_title">Choose an Ubuntu rootfs download source:</string>
-    <string name="mirror_custom_hint">If the built-in mirror is unavailable, enter a custom rootfs download URL (leave blank to use the source above):</string>
-    <string name="rootfs_downloading">Downloading Ubuntu rootfs…</string>
-    <string name="install_failed">Installation failed: %1$s</string>
-    <string name="delete_failed">Deletion failed: %1$s</string>
-    <string name="session_exited">%1$s (exited)</string>
+    <string name="project_mirror_pick_title">Choose an Ubuntu rootfs download source:</string>
+    <string name="project_mirror_custom_hint">If the built-in mirror is unavailable, enter a custom rootfs download URL (leave blank to use the source above):</string>
+    <string name="project_rootfs_downloading">Downloading Ubuntu rootfs…</string>
+    <string name="project_install_failed">Installation failed: %1$s</string>
+    <string name="terminal_delete_failed">Deletion failed: %1$s</string>
+    <string name="terminal_session_exited">%1$s (exited)</string>
 
     <!-- Settings -->
-    <string name="status_check_failed">Failed to check installation status: %1$s</string>
-    <string name="backup_desc">Back up new or modified content and empty directories to /sdcard/Download/backups as a .tar.gz</string>
-    <string name="restore_desc">Restore from a .tar.gz backup, overwriting existing files with the same name. Grant access to /sdcard first</string>
-    <string name="reset_desc">Ends all sessions and deletes the entire Ubuntu environment, resetting to the base system. This cannot be undone</string>
-    <string name="about_source_repos">GitEE: https://gitee.com/li_yu_jiang/PocketEnv\nGitHub: https://github.com/liyujiang-gzu/PocketEnv</string>
+    <string name="settings_status_check_failed">Failed to check installation status: %1$s</string>
+    <string name="settings_backup_desc">Back up new or modified content and empty directories to /sdcard/Download/backups as a .tar.gz</string>
+    <string name="settings_restore_desc">Restore from a .tar.gz backup, overwriting existing files with the same name. Grant access to /sdcard first</string>
+    <string name="settings_reset_desc">Ends all sessions and deletes the entire Ubuntu environment, resetting to the base system. This cannot be undone</string>
+    <string name="settings_about_source_repos">GitEE: https://gitee.com/li_yu_jiang/PocketEnv\nGitHub: https://github.com/liyujiang-gzu/PocketEnv</string>
     <string name="ssh_log_desc">sshd startup information and login records</string>
     <string name="ssh_not_installed">openssh-server is not installed</string>
 
@@ -161,36 +161,36 @@
     <string name="platform_github">GitHub</string>
 
     <!-- Main screen -->
-    <string name="main_install_title">Install Ubuntu environment</string>
-    <string name="main_download_install">Download &amp; install</string>
-    <string name="main_backup_first_title">Back up old environment first</string>
-    <string name="main_backup_first_message">Environment data created by an older version was detected. Installing the new environment overwrites the old directory without migrating it.\n\nIf you have files to keep under /root, export them first via the old version’s “Settings → Back up”, or copy them out with a file manager (SAF), then continue.</string>
-    <string name="main_backup_done_continue">I’ve backed up, continue</string>
-    <string name="main_preparing_download">Preparing to download Ubuntu rootfs…</string>
-    <string name="main_start_failed">Failed to start: %1$s</string>
-    <string name="main_title_exited">%1$s (exited, press Enter to close)</string>
-    <string name="main_session_unnamed">Session %1$d</string>
-    <string name="main_session_numbered">%1$d. %2$s</string>
-    <string name="main_restart_title">Restart environment?</string>
-    <string name="main_restart_message">Ends all current sessions and starts a fresh one.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
-    <string name="main_restart">Restart</string>
-    <string name="main_exit_title">Exit?</string>
-    <string name="main_exit_message">Ends all sessions, exits, and stops the app process.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
-    <string name="main_exit">Exit</string>
-    <string name="main_no_commands">No commands yet. Tap “New command” at the bottom right to add one</string>
-    <string name="main_run">Run</string>
-    <string name="main_edit">Edit</string>
-    <string name="main_delete">Delete</string>
-    <string name="main_new_command">New command</string>
-    <string name="main_edit_command">Edit command</string>
-    <string name="main_delete_command_title">Delete command?</string>
-    <string name="main_command_hint">e.g. cd ~/work/PocketEnv</string>
-    <string name="main_ok">OK</string>
-    <string name="main_switch">Switch</string>
-    <string name="main_stop">Stop</string>
-    <string name="main_stop_running_title">Stop the running session?</string>
-    <string name="main_stop_running_message">Session: %1$s\n\nTerminates the command this session is running (e.g. an install or build); unsaved output is lost.</string>
-    <string name="main_deleting_old">Deleting old environment…</string>
+    <string name="project_install_title">Install Ubuntu environment</string>
+    <string name="project_download_install">Download &amp; install</string>
+    <string name="project_backup_first_title">Back up old environment first</string>
+    <string name="project_backup_first_message">Environment data created by an older version was detected. Installing the new environment overwrites the old directory without migrating it.\n\nIf you have files to keep under /root, export them first via the old version’s “Settings → Back up”, or copy them out with a file manager (SAF), then continue.</string>
+    <string name="project_backup_done_continue">I’ve backed up, continue</string>
+    <string name="project_preparing_download">Preparing to download Ubuntu rootfs…</string>
+    <string name="terminal_start_failed">Failed to start: %1$s</string>
+    <string name="terminal_title_exited">%1$s (exited, press Enter to close)</string>
+    <string name="terminal_session_unnamed">Session %1$d</string>
+    <string name="terminal_session_numbered">%1$d. %2$s</string>
+    <string name="terminal_restart_title">Restart environment?</string>
+    <string name="terminal_restart_message">Ends all current sessions and starts a fresh one.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
+    <string name="terminal_restart">Restart</string>
+    <string name="terminal_exit_title">Exit?</string>
+    <string name="terminal_exit_message">Ends all sessions, exits, and stops the app process.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
+    <string name="terminal_exit">Exit</string>
+    <string name="terminal_no_commands">No commands yet. Tap “New command” at the bottom right to add one</string>
+    <string name="terminal_run">Run</string>
+    <string name="terminal_edit">Edit</string>
+    <string name="terminal_delete">Delete</string>
+    <string name="terminal_new_command">New command</string>
+    <string name="terminal_edit_command">Edit command</string>
+    <string name="terminal_delete_command_title">Delete command?</string>
+    <string name="terminal_command_hint">e.g. cd ~/work/PocketEnv</string>
+    <string name="terminal_ok">OK</string>
+    <string name="terminal_switch">Switch</string>
+    <string name="terminal_stop">Stop</string>
+    <string name="terminal_stop_running_title">Stop the running session?</string>
+    <string name="terminal_stop_running_message">Session: %1$s\n\nTerminates the command this session is running (e.g. an install or build); unsaved output is lost.</string>
+    <string name="terminal_deleting_old">Deleting old environment…</string>
 
     <!-- Download sources (RootfsDownloader.SOURCES, shown in the main source picker) -->
     <string name="source_tuna">Tsinghua mirror (recommended)</string>

@@ -333,7 +333,7 @@ public class SettingsActivity extends AppCompatActivity {
     Async.run(this, "settings-status",
         () -> UbuntuProcess.runScript(this, statusScript, UbuntuProcess.timeoutMs(30)),
         output -> applyStatus(output),
-        error -> statusLine.setText(getString(R.string.status_check_failed, error.getMessage())));
+        error -> statusLine.setText(getString(R.string.settings_status_check_failed, error.getMessage())));
   }
 
   /** 解析状态脚本输出并刷新 UI。 */
@@ -483,7 +483,7 @@ public class SettingsActivity extends AppCompatActivity {
         .show();
   }
 
-  /** 交给 MainActivity 在新会话中执行，便于看到实时输出。 */
+  /** 交给 TerminalActivity 在新会话中执行，便于看到实时输出。 */
   public void runInTerminal(String name, String command) {
     setResult(RESULT_OK, new Intent().putExtra(EXTRA_NAME, name).putExtra(EXTRA_COMMAND, command));
     finish();
@@ -509,17 +509,17 @@ public class SettingsActivity extends AppCompatActivity {
     list.addView(batteryRow);
 
     LinearLayout backupRow = row(R.string.settings_row_backup, null);
-    subtitle(backupRow).setText(R.string.backup_desc);
+    subtitle(backupRow).setText(R.string.settings_backup_desc);
     backupRow.setOnClickListener(v -> runInTerminal(getString(R.string.settings_backup_action), "ubox-backup"));
     list.addView(backupRow);
 
     LinearLayout restoreRow = row(R.string.settings_row_restore, null);
-    subtitle(restoreRow).setText(R.string.restore_desc);
+    subtitle(restoreRow).setText(R.string.settings_restore_desc);
     restoreRow.setOnClickListener(v -> pickBackup());
     list.addView(restoreRow);
 
     LinearLayout resetRow = row(R.string.settings_row_reset, null);
-    subtitle(resetRow).setText(R.string.reset_desc);
+    subtitle(resetRow).setText(R.string.settings_reset_desc);
     resetRow.setOnClickListener(v -> confirmReset());
     list.addView(resetRow);
   }
@@ -743,7 +743,7 @@ public class SettingsActivity extends AppCompatActivity {
     list.addView(summary);
 
     LinearLayout sourceRow = row(R.string.settings_row_source, null);
-    subtitle(sourceRow).setText(R.string.about_source_repos);
+    subtitle(sourceRow).setText(R.string.settings_about_source_repos);
     sourceRow.setOnClickListener(v -> chooseSourceRepo());
     list.addView(sourceRow);
 
