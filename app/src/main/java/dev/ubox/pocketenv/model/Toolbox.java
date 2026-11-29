@@ -247,7 +247,7 @@ public final class Toolbox {
         npm("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
             "codebuddy", "@tencent-ai/codebuddy-code"),
         curl("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
-            "https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/installation/install-qwen-standalone.sh",
+            "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
             "qwen")),
   };
 
