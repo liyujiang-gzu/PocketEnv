@@ -108,7 +108,7 @@ dependencies {
 //   2) 合并 jniLibs 原生库、随包 assets 许可等「无包管理元数据」的组件（靠下方映射表）；
 //   3) 产出两份产物：
 //        - app/src/main/assets/licenses/licenses.json：应用内「第三方开源许可」页读取渲染
-//        - build/reports/licenses/THIRD-PARTY-NOTICES.md：人工核对用的人类可读报告
+//        - THIRD_PARTY_NOTICES.md：人工核对用的人类可读报告
 //
 // 许可归属严格照 README「许可协议」章节记录；无法确证的如实标 UNKNOWN，绝不臆造。
 // 依赖发生增删后重跑 `./gradlew generateLicenseReport` 即可让清单与代码重新同步。
@@ -117,27 +117,27 @@ dependencies {
 // Gradle 依赖 → 许可。key 为 "group:name"；未命中时按 group 前缀兜底；再未命中标 UNKNOWN。
 ext.licenseByArtifact = [
     'com.termux.termux-app:terminal-view' : [name: 'Termux terminal-view', license: 'Apache-2.0',
-        homepage: 'https://github.com/termux/termux-app', licenseFile: 'licenses/Termux-terminal-Apache-2.0.txt'],
+        homepage: 'https://github.com/termux/termux-app', licenseFile: 'licenses/Apache-2.0.txt'],
     'org.apache.commons:commons-compress' : [name: 'Apache Commons Compress', license: 'Apache-2.0',
-        homepage: 'https://commons.apache.org/proper/commons-compress/', licenseFile: null],
+        homepage: 'https://commons.apache.org/proper/commons-compress/', licenseFile: 'licenses/Apache-2.0.txt'],
 ]
 // group 前缀兜底（覆盖 appcompat/activity 及其传递依赖；这些库统一 Apache-2.0）
 ext.licenseByGroupPrefix = [
     'androidx.' : [name: null, license: 'Apache-2.0',
-        homepage: 'https://developer.android.com/jetpack/androidx', licenseFile: null],
+        homepage: 'https://developer.android.com/jetpack/androidx', licenseFile: 'licenses/Apache-2.0.txt'],
     'org.jetbrains.kotlin.' : [name: null, license: 'Apache-2.0',
-        homepage: 'https://github.com/JetBrains/kotlin', licenseFile: null],
+        homepage: 'https://github.com/JetBrains/kotlin', licenseFile: 'licenses/Apache-2.0.txt'],
     // 注意不带尾点：annotations 的 group 恰好是 org.jetbrains
     'org.jetbrains' : [name: null, license: 'Apache-2.0',
-        homepage: 'https://github.com/JetBrains/java-annotations', licenseFile: null],
+        homepage: 'https://github.com/JetBrains/java-annotations', licenseFile: 'licenses/Apache-2.0.txt'],
     'com.termux.' : [name: null, license: 'Apache-2.0',
-        homepage: 'https://github.com/termux/termux-app', licenseFile: null],
+        homepage: 'https://github.com/termux/termux-app', licenseFile: 'licenses/Apache-2.0.txt'],
     'org.apache.commons' : [name: null, license: 'Apache-2.0',
-        homepage: 'https://commons.apache.org/', licenseFile: null],
+        homepage: 'https://commons.apache.org/', licenseFile: 'licenses/Apache-2.0.txt'],
     'commons-' : [name: null, license: 'Apache-2.0',
-        homepage: 'https://commons.apache.org/', licenseFile: null],
+        homepage: 'https://commons.apache.org/', licenseFile: 'licenses/Apache-2.0.txt'],
     'com.google.guava' : [name: null, license: 'Apache-2.0',
-        homepage: 'https://github.com/google/guava', licenseFile: null],
+        homepage: 'https://github.com/google/guava', licenseFile: 'licenses/Apache-2.0.txt'],
 ]
 
 // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。
@@ -146,15 +146,15 @@ ext.licenseBundledComponents = [
      license: 'GPL-2.0', homepage: 'https://github.com/proot-me/proot',
      licenseFile: 'licenses/proot-COPYING.txt', type: 'native'],
     [name: 'talloc (libtalloc.so)', version: null,
-     license: 'UNKNOWN (LGPL family; exact binary revision unverified)', homepage: 'https://talloc.samba.org/',
-     licenseFile: null, type: 'native'],
+     license: 'LGPL-v3', homepage: 'https://talloc.samba.org',
+     licenseFile: 'licenses/LGPL-v3.txt', type: 'native'],
     [name: 'android-shmem (libandroidshmem.so)', version: null,
-     license: 'UNKNOWN (origin/license for this binary unverified)', homepage: null,
-     licenseFile: null, type: 'native'],
+     license: 'BSD 3-Clause', homepage: 'https://github.com/termux/libandroid-shmem',
+     licenseFile: 'licenses/android-shmem-LICENSE.txt', type: 'native'],
     [name: 'Termux JNI (libtermux.so, native/termux-jni/termux.c)', version: '0.118.0',
      license: 'Apache-2.0', homepage: 'https://github.com/termux/termux-app',
-     licenseFile: 'licenses/Termux-terminal-Apache-2.0.txt', type: 'native'],
-    [name: 'ubuntu-box (基线代码)', version: null,
+     licenseFile: 'licenses/Apache-2.0.txt', type: 'native'],
+    [name: 'ubuntu-box (基线代码，剥离自 DSHA)', version: null,
      license: 'MIT', homepage: 'https://github.com/biyan113/ubuntu-box',
      licenseFile: 'licenses/DSHA-LICENSE.txt', type: 'bundled'],
 ]

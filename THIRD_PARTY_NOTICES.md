@@ -4,7 +4,7 @@
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
-| ubuntu-box (基线代码) | — | MIT | bundled | https://github.com/biyan113/ubuntu-box |
+| ubuntu-box (基线代码，剥离自 DSHA) | — | MIT | bundled | https://github.com/biyan113/ubuntu-box |
 | activity | 1.9.3 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotation-experimental | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotation-jvm | 1.6.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -53,14 +53,7 @@
 | vectordrawable-animated | 1.1.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | versionedparcelable | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | viewpager | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| android-shmem (libandroidshmem.so) | — | UNKNOWN (origin/license for this binary unverified) | native | — |
+| android-shmem (libandroidshmem.so) | — | BSD 3-Clause | native | https://github.com/termux/libandroid-shmem |
 | proot (libproot.so / libprootloader.so / libprootloader32.so) | — | GPL-2.0 | native | https://github.com/proot-me/proot |
-| talloc (libtalloc.so) | — | UNKNOWN (LGPL family; exact binary revision unverified) | native | https://talloc.samba.org/ |
+| talloc (libtalloc.so) | — | LGPL-v3 | native | https://talloc.samba.org |
 | Termux JNI (libtermux.so, native/termux-jni/termux.c) | 0.118.0 | Apache-2.0 | native | https://github.com/termux/termux-app |
-
-## ⚠️ 许可待确认
-
-以下组件许可无法确证，对外分发前请人工核实：
-
-- **android-shmem (libandroidshmem.so)**：UNKNOWN (origin/license for this binary unverified)
-- **talloc (libtalloc.so)**：UNKNOWN (LGPL family; exact binary revision unverified)
