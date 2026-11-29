@@ -521,7 +521,7 @@ public class MainActivity extends AppCompatActivity {
     return view;
   }
 
-  /** 抽屉里一条命令：点命令本体或「执行」立即运行，右侧「编辑」「删除」。 */
+  /** 抽屉里一条命令：点「执行」运行，右侧「编辑」「删除」；点击命令文本本身不触发执行。 */
   private View commandRow(String command, int index) {
     LinearLayout row = new LinearLayout(this);
     row.setOrientation(LinearLayout.HORIZONTAL);
@@ -533,7 +533,6 @@ public class MainActivity extends AppCompatActivity {
     label.setEllipsize(TextUtils.TruncateAt.END);
     int pad = (int) (8 * getResources().getDisplayMetrics().density);
     label.setPadding(pad, pad, pad, pad);
-    label.setOnClickListener(v -> executeCommand(command));
     row.addView(
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
