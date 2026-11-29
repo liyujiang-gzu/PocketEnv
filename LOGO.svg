@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c5799"/>
+      <stop offset="100%" stop-color="#704fc9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bgGrad)"/>
+  <path d="M256 110L370 174v128L256 366L142 302V174Z" fill="none" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/>
+  <g fill="#ffffff">
+    <path d="M204 200l-44 56 44 56 22-16l-28-40 28-40z"/>
+    <path d="M308 200l44 56-44 56-22-16l28-40-28-40z"/>
+    <path d="M268 184l-24 112h20l24-112z"/>
+  </g>
+  <g transform="translate(324,336) scale(0.82)">
+    <rect x="-70" y="-36" width="140" height="72" rx="14" fill="#fff"/>
+    <rect x="-70" y="-36" width="140" height="24" rx="14" fill="#f0f2f5"/>
+    <circle cx="-52" cy="-24" r="4" fill="#ef5350"/>
+    <circle cx="-38" cy="-24" r="4" fill="#ffca28"/>
+    <circle cx="-24" cy="-24" r="4" fill="#66bb6a"/>
+    <text x="-60" y="18" font-family="monospace" font-size="22" fill="#222">PocketEnv</text>
+  </g>
+</svg>
