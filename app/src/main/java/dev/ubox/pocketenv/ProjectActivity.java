@@ -77,6 +77,8 @@ public class ProjectActivity extends AppCompatActivity {
   private AgentLoadState agentLoadState = AgentLoadState.LOADING;
   /** 最近一次 agent 检测失败的错误消息，用于失败提示展示。 */
   private String lastAgentError;
+  /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
+  private boolean hubReady;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -100,6 +102,7 @@ public class ProjectActivity extends AppCompatActivity {
   /** 右上角菜单：必须通过 Activity 回调填充，setSupportActionBar 会清空 toolbar 自带菜单。 */
   @Override
   public boolean onCreateOptionsMenu(Menu menu) {
+    if (!hubReady) return false;
     getMenuInflater().inflate(R.menu.project, menu);
     return true;
   }
@@ -120,6 +123,7 @@ public class ProjectActivity extends AppCompatActivity {
 
   /** rootfs 已就绪：构建并展示项目启动台。 */
   private void showHub() {
+    hubReady = true;
     workspace = prefs().getString(KEY_WORKSPACE, Projects.DEFAULT_WORKSPACE);
 
     Toolbar toolbar = new Toolbar(this);
