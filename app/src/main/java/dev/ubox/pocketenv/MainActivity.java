@@ -146,9 +146,9 @@ public class MainActivity extends AppCompatActivity {
     // 返回键：抽屉展开时先关抽屉，否则交回系统默认（走预测性返回手势）
     getOnBackPressedDispatcher().addCallback(this, backCallback);
 
-    // 启动页（SplashActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
+    // 启动页（ProjectActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
     if (!new Rootfs(this).isInstalled()) {
-      startActivity(new Intent(this, SplashActivity.class));
+      startActivity(new Intent(this, ProjectActivity.class));
       finish();
       return;
     }
@@ -589,7 +589,7 @@ public class MainActivity extends AppCompatActivity {
         ignored -> {
           if (service != null) service.setOnExit(MainActivity.this::finishAndRemoveTask);
           // 重装流程统一走启动页（源选择 + 下载 + 解压）
-          startActivity(new Intent(this, SplashActivity.class));
+          startActivity(new Intent(this, ProjectActivity.class));
           finish();
         },
         error -> installStatus.setText(getString(R.string.delete_failed, error.getMessage())));

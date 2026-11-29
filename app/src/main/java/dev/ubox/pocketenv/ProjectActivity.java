@@ -33,7 +33,7 @@ import java.io.File;
  * 安装宿主（非冗余闪屏），属误报，予以抑制。
  */
 @SuppressLint("CustomSplashScreen")
-public class SplashActivity extends AppCompatActivity {
+public class ProjectActivity extends AppCompatActivity {
   private AppCompatTextView status;
   private ProgressBar progress;
   private AppCompatButton retry;
