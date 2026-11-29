@@ -4,6 +4,7 @@ import dev.ubox.pocketenv.model.Toolbox;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -81,6 +82,21 @@ public class ToolboxTest {
     assertTrue(remove.contains("rustup\" self uninstall -y"));
     assertTrue(remove.contains("$HOME/.cargo"));
     assertTrue(remove.contains("$HOME/.rustup"));
+  }
+
+  @Test public void 数据库分区三项且用户数据指向var_lib() {
+    Toolbox.Section db = null;
+    for (Toolbox.Section s : Toolbox.SECTIONS)
+      if (s.title().equals("数据库")) db = s;
+    assertNotNull(db);
+    assertEquals(3, db.tools().length);
+    assertEquals("mysql", db.tools()[0].id());
+    assertEquals("postgres", db.tools()[1].id());
+    assertEquals("redis", db.tools()[2].id());
+    // 三者都走 apt 卸载 + 可清理 /var/lib 数据目录
+    assertTrue(db.tools()[0].dataPurgeCommand().contains("/var/lib/mysql"));
+    assertTrue(db.tools()[1].dataPurgeCommand().contains("/var/lib/postgresql"));
+    assertTrue(db.tools()[2].dataPurgeCommand().contains("/var/lib/redis"));
   }
 
   @Test public void 状态检测输出键值对() {

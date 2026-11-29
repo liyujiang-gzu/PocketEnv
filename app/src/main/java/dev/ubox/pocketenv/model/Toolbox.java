@@ -217,6 +217,14 @@ public final class Toolbox {
         curl("rust", "Rust", "rustup 官方脚本装最新稳定版（minimal 档），含 cargo，装到 ~/.cargo",
             "https://sh.rustup.rs", "cargo")),
     new Section(
+        "数据库",
+        aptData("mysql", "MySQL 8.0", "关系型数据库；apt 自带，装完需初始化并启动服务",
+            new String[] {"/var/lib/mysql"}, "mysql-server-8.0"),
+        aptData("postgres", "PostgreSQL 16", "对象关系型数据库；apt 自带，装完需启动服务",
+            new String[] {"/var/lib/postgresql"}, "postgresql"),
+        aptData("redis", "Redis 7", "内存键值数据库；apt 自带，装完即作为服务运行",
+            new String[] {"/var/lib/redis"}, "redis-server")),
+    new Section(
         "编程智能体",
         curl("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",
             "https://opencode.ai/v2/install", "opencode"),
