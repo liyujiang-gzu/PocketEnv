@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:ignore="MergeRootFrame">
-    <!-- 不能用 <merge>：MainActivity 需要 findViewById(R.id.root) 引用根视图 -->
+    android:layout_height="match_parent">
+    <!-- DrawerLayout 约定：第一个子视图是正文，抽屉必须带 layout_gravity="start" -->
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -103,22 +102,14 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View
-        android:id="@+id/drawer_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#88000000"
-        android:clickable="true"
-        android:visibility="gone" />
-
     <LinearLayout
         android:id="@+id/session_drawer"
         android:layout_width="280dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:background="#FF1E1E1E"
-        android:orientation="vertical"
-        android:visibility="gone">
+        android:contentDescription="@string/drawer_title"
+        android:orientation="vertical">
 
         <TextView
             android:layout_width="match_parent"
@@ -214,4 +205,4 @@
                 android:text="@string/action_new_session" />
         </LinearLayout>
     </LinearLayout>
-</FrameLayout>
+</androidx.drawerlayout.widget.DrawerLayout>

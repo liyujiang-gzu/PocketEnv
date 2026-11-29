@@ -42,6 +42,7 @@ import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatRadioButton;
 import androidx.appcompat.widget.AppCompatTextView;
+import androidx.drawerlayout.widget.DrawerLayout;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.view.TerminalView;
@@ -60,7 +61,7 @@ public class MainActivity extends AppCompatActivity {
 
   private TerminalView terminalView;
   private View installPanel, extraKeysScroll;
-  private View drawerScrim;
+  private DrawerLayout drawerLayout;
   private LinearLayout sessionDrawer, sessionList, commandList;
   private CommandStore commandStore;
   private CommandExecutor commandExecutor;
@@ -97,14 +98,14 @@ public class MainActivity extends AppCompatActivity {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_main);
     setSupportActionBar(findViewById(R.id.toolbar));
-    EdgeToEdge.padForSystemBars(findViewById(R.id.root));
+    drawerLayout = findViewById(R.id.root);
+    EdgeToEdge.padForSystemBars(drawerLayout);
     terminalView = findViewById(R.id.terminal);
     installPanel = findViewById(R.id.install_panel);
     installStatus = findViewById(R.id.install_status);
     installProgress = findViewById(R.id.install_progress);
     installRetry = findViewById(R.id.install_retry);
     extraKeysScroll = findViewById(R.id.extra_keys_scroll);
-    drawerScrim = findViewById(R.id.drawer_scrim);
     sessionDrawer = findViewById(R.id.session_drawer);
     sessionList = findViewById(R.id.session_list);
     commandList = findViewById(R.id.command_list);
@@ -118,7 +119,12 @@ public class MainActivity extends AppCompatActivity {
               byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
               session.write(data, 0, data.length);
             });
-    drawerScrim.setOnClickListener(v -> closeSessionDrawer());
+    // 遮罩点击关闭、滑入滑出动画都由 DrawerLayout 内置处理，颜色对齐原来的手写值
+    drawerLayout.setScrimColor(0x88000000);
+    drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+      @Override public void onDrawerOpened(View drawerView) { refreshBackCallback(); }
+      @Override public void onDrawerClosed(View drawerView) { refreshBackCallback(); }
+    });
     findViewById(R.id.drawer_new_command)
         .setOnClickListener(
             v -> {
@@ -161,8 +167,8 @@ public class MainActivity extends AppCompatActivity {
 
   /** 按当前抽屉状态同步返回键回调是否启用。 */
   private void refreshBackCallback() {
-    backCallback.setEnabled(sessionDrawer != null
-        && sessionDrawer.getVisibility() == View.VISIBLE);
+    backCallback.setEnabled(drawerLayout != null
+        && drawerLayout.isDrawerOpen(sessionDrawer));
   }
 
   @Override
@@ -464,33 +470,13 @@ public class MainActivity extends AppCompatActivity {
     }
     refreshCommandList();
     refreshSessionList();
-    sessionDrawer.setVisibility(View.VISIBLE);
-    drawerScrim.setVisibility(View.VISIBLE);
+    drawerLayout.openDrawer(sessionDrawer);
     refreshBackCallback(); // 抽屉展开，启用返回键拦截
-    // 视图刚从 gone 变可见，宽度尚未量出，布局后再做滑入动画（左侧抽屉从屏左滑入）
-    sessionDrawer.post(
-        () -> {
-          sessionDrawer.setTranslationX(-sessionDrawer.getWidth());
-          sessionDrawer.animate().translationX(0f).setDuration(200).start();
-          drawerScrim.setAlpha(0f);
-          drawerScrim.animate().alpha(1f).setDuration(200).start();
-        });
   }
 
   private void closeSessionDrawer() {
-    if (sessionDrawer.getVisibility() != View.VISIBLE) return;
-    refreshBackCallback(); // 抽屉收起中，先停用返回键拦截
-    sessionDrawer
-        .animate()
-        .translationX(-sessionDrawer.getWidth())
-        .setDuration(200)
-        .withEndAction(
-            () -> {
-              sessionDrawer.setVisibility(View.GONE);
-              drawerScrim.setVisibility(View.GONE);
-            })
-        .start();
-    drawerScrim.animate().alpha(0f).setDuration(200).start();
+    if (!drawerLayout.isDrawerOpen(sessionDrawer)) return;
+    drawerLayout.closeDrawer(sessionDrawer);
   }
 
   // ---------------------------------------------------------------- 命令与会话（命令区）
