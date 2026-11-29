@@ -77,10 +77,15 @@ public final class Toolbox {
         case CURL:
           if (id.equals("qwen"))
             // qwen 装到 ~/.local/bin/qwen + ~/.local/lib/qwen-code；PATH block 写进 .bashrc，
-            // 无 .bashrc 时兜底写 .bash_profile，两处都清
+            // 无 .bashrc 时兜底写 .bash_profile，两处都清。
+            // 注意：sed 一次传多个文件时，任一文件缺失会报「can't read」并非 0 退出，导致整条
+            // 卸载命令失败；故先用 [ -f ] 只对存在的文件执行，缺失即跳过，sed 真失败仍中断。
             return "rm -f \"$HOME/.local/bin/qwen\" && rm -rf \"$HOME/.local/lib/qwen-code\""
-                + " && sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d'"
-                + " \"$HOME/.bashrc\" \"$HOME/.bash_profile\" && echo 已卸载 QwenCode";
+                + " && for f in \"$HOME/.bashrc\" \"$HOME/.bash_profile\"; do"
+                + " if [ -f \"$f\" ]; then"
+                + " sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d' \"$f\";"
+                + " fi; done"
+                + " && echo 已卸载 QwenCode";
           if (id.equals("pi"))
             // pi 由官方脚本装到 ~/.pi/agent（managed install），启动器在 ~/.pi/agent/bin/pi，
             // 并往 shell 配置写「# Pi」注释 + 紧跟的 export PATH 行；整目录删除 + 精确清这两行
@@ -92,9 +97,12 @@ public final class Toolbox {
             // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
             // 「# opencode」注释 + 紧跟 export PATH 行。候选文件都清，精确匹配这两行避免误删。
             // 用户数据 ~/.config/opencode 不在此删，交由卸载弹窗按 userData 决定是否清理。
+            // 同 qwen：先用 [ -f ] 过滤存在文件，避免 sed 因某个候选缺失而报错中断整条命令。
             return "rm -rf \"$HOME/.opencode\""
-                + " && sed -i '/^# opencode$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\$PATH$/d}'"
-                + " \"$HOME/.bashrc\" \"$HOME/.bash_profile\" \"$HOME/.profile\""
+                + " && for f in \"$HOME/.bashrc\" \"$HOME/.bash_profile\" \"$HOME/.profile\"; do"
+                + " if [ -f \"$f\" ]; then"
+                + " sed -i '/^# opencode$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\$PATH$/d}' \"$f\";"
+                + " fi; done"
                 + " && echo 已卸载 OpenCode";
           if (id.equals("rust"))
             // rustup 官方卸载命令优先（清 ~/.cargo、~/.rustup 及 .bashrc 的 PATH 行）；

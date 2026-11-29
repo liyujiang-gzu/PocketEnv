@@ -170,4 +170,16 @@ public class ToolboxTest {
     assertTrue(remove.contains("$HOME/.opencode"));
     assertFalse(remove.contains("$HOME/.config/opencode"));
   }
+
+  @Test public void 卸载只对存在的shell配置执行sed() {
+    // sed 一次传多个文件时，任一缺失会报 can't read 并非 0 退出，令整条卸载命令失败。
+    // qwen 与 opencode 都必须先 [ -f ] 过滤，才交给 sed。
+    for (String id : new String[] {"qwen", "opencode"}) {
+      String remove = tool(id).removeCommand();
+      assertTrue(id + " 缺少 [ -f ] 存在性过滤", remove.contains("if [ -f \"$f\" ]; then"));
+      assertTrue(id + " 未清理 .bashrc", remove.contains("\"$HOME/.bashrc\""));
+      assertTrue(id + " 卸载后未输出成功提示", remove.endsWith("&& echo 已卸载 QwenCode")
+          || remove.endsWith("&& echo 已卸载 OpenCode"));
+    }
+  }
 }
