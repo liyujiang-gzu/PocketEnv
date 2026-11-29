@@ -3,10 +3,10 @@
     <!-- Project launcher: entry + first-run rootfs install -->
     <string name="project_title">Projects</string>
     <string name="project_open_terminal">Open terminal</string>
-    <string name="project_workspace_label">Workspace path</string>
+    <string name="project_workspace_label">Working directory path</string>
     <string name="project_workspace_hint">Tap to change; AI Agents launch under this path</string>
     <string name="project_section_projects">Projects</string>
-    <string name="project_empty">No projects in the workspace yet. Open the terminal from the top right to create a directory</string>
+    <string name="project_empty">No projects in the working directory yet. Open the terminal from the top right to create a directory</string>
     <string name="project_loading">Scanning projects…</string>
     <string name="project_open_with">Open with AI Agent</string>
     <string name="project_open_with_format">Open with %1$s</string>

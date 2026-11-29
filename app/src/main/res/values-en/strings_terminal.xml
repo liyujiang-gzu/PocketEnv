@@ -2,8 +2,8 @@
 <resources>
     <!-- 终端界面：抽屉、命令、会话、菜单 -->
     <string name="terminal_drawer_title">Commands &amp; sessions</string>
-    <string name="terminal_section_commands">Commands</string>
-    <string name="terminal_section_sessions">Sessions</string>
+    <string name="terminal_section_commands">Quick commands</string>
+    <string name="terminal_section_sessions">Active sessions</string>
     <string name="terminal_action_new_command">New command</string>
     <string name="terminal_action_new_session">New session</string>
     <string name="terminal_menu_keyboard">Keyboard</string>
