@@ -80,7 +80,7 @@
 
     <!-- 设置页：关于 -->
     <string name="settings_section_intro">应用介绍</string>
-    <string name="settings_about_intro">口袋里的开发环境：在 Android 上免 root 运行完整的 Ubuntu 24.04，内置多语言运行环境与主流编程智能体，开箱即用。</string>
+    <string name="settings_about_intro">口袋里的智能体编程环境：在 Android 上免 root 运行完整的 Ubuntu 系统，内置开箱即用的多语言运行时、数据库与主流编程智能体。</string>
     <string name="settings_about_source_repos">GitEE：https://gitee.com/li_yu_jiang/PocketEnv\nGitHub：https://github.com/liyujiang-gzu/PocketEnv</string>
     <string name="settings_row_source">项目源码</string>
     <string name="settings_row_feedback">意见反馈</string>

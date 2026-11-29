@@ -80,7 +80,7 @@
 
     <!-- 设置页：关于 -->
     <string name="settings_section_intro">About</string>
-    <string name="settings_about_intro">A development environment in your pocket: run a full Ubuntu 24.04 on Android without root, with popular language runtimes and coding agents built in, ready out of the box.</string>
+    <string name="settings_about_intro">An agentic programming environment in your pocket: run a full Ubuntu system on Android without root, featuring out-of-the-box multi-language runtimes, databases, and mainstream coding agents.</string>
     <string name="settings_about_source_repos">GitEE: https://gitee.com/li_yu_jiang/PocketEnv\nGitHub: https://github.com/liyujiang-gzu/PocketEnv</string>
     <string name="settings_row_source">Source code</string>
     <string name="settings_row_feedback">Feedback</string>
