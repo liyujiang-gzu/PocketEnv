@@ -189,6 +189,7 @@ public final class Toolbox {
             Kind.UV, new String[0], "uv", null),
         apt("build", "C/C++", "gcc、g++、make；原生模块编译工具链", "build-essential"),
         apt("jdk17", "OpenJDK 17", "Java/Kotlin 开发工具包；Gradle 9 运行需要", "openjdk-17-jdk"),
+        apt("jdk21", "OpenJDK 21", "Java/Kotlin 开发工具包（LTS 新版）；与 17 可并存", "openjdk-21-jdk"),
         androidSdk("androidsdk", "Android SDK 36", "platform-36 + build-tools 36.0.0（已适配 arm64）"),
         aptData("maven3", "Maven 3", "Java 项目构建与依赖管理（apt 自带 3.x）",
             new String[] {"$HOME/.m2"}, "maven"),
