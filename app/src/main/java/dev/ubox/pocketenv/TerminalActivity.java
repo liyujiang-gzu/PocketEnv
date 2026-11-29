@@ -655,10 +655,10 @@ public class TerminalActivity extends AppCompatActivity {
     addKey(row1, "DEL", v -> sendKey(KeyEvent.KEYCODE_FORWARD_DEL));
 
     // 方向键从第一行移到第二行，替掉原来的符号键
-    addKey(row2, "←", v -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT));
-    addKey(row2, "↓", v -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN));
-    addKey(row2, "↑", v -> sendKey(KeyEvent.KEYCODE_DPAD_UP));
-    addKey(row2, "→", v -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT));
+    addKey(row2, "  ←  ", v -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT));
+    addKey(row2, "  ↓  ", v -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN));
+    addKey(row2, "  ↑  ", v -> sendKey(KeyEvent.KEYCODE_DPAD_UP));
+    addKey(row2, "  →  ", v -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT));
     addKey(row2, "HOME", v -> sendKey(KeyEvent.KEYCODE_MOVE_HOME));
     addKey(row2, "END", v -> sendKey(KeyEvent.KEYCODE_MOVE_END));
     // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
