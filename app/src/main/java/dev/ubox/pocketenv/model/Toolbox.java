@@ -206,7 +206,9 @@ public final class Toolbox {
           "@tencent-ai/codebuddy-code"),
       curlData("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
           "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
-          "qwen", new String[] {"$HOME/.qwen"})};
+          "qwen", new String[] {"$HOME/.qwen"}),
+      npmData("kilo", "Kilo Code", "Anaconda · npm @kilocode/cli，命令 kilo", "kilo",
+          new String[] {"$HOME/.config/kilo"}, "@kilocode/cli")};
 
   /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
   public static java.util.List<Tool> aiAgents() {
