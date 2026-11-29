@@ -669,7 +669,7 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** 弹窗选择更新源（默认 Gitee），选定后拉取对应平台的版本元数据。 */
   private void chooseUpdateSource() {
-    String[] labels = {"Gitee（推荐，国内可达）", "GitHub"};
+    String[] labels = {"GitEE（推荐）", "GitHub"};
     int checked = 0; // 默认 Gitee
     new AlertDialog.Builder(this)
         .setTitle("选择更新源")
