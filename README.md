@@ -1,6 +1,6 @@
 # PocketEnv - Development Environment in Your Pocket
 
-口袋里的开发环境：在 Android 上运行一个完整的 Ubuntu 24.04，免 root、免 Termux，内置 TypeScript/Python/Java/Go/C/C++ 等语言编译环境和 OpenCode/Codex/Copilot/CodeBuddy/QwenCode 等编程智能体。
+口袋里的开发环境：在 Android 上运行一个完整的 Ubuntu 24.04，免 root、免 Termux、免 VM，内置 TypeScript/Python/Java/Go/PHP/C/C++ 等语言运行环境和 OpenCode/ClaudeCode/Codex/Copilot/Pi/CodeBuddy/QwenCode 等编程智能体。
 
 本项目基于 [biyan113/ubuntu-box](https://github.com/biyan113/ubuntu-box)（MIT 许可）重构开发，增加了大量的易用特性。从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「编辑 → 构建 → 打包 → 安装 → 运行」全流水线。
 
