@@ -73,6 +73,19 @@ public class TerminalActivity extends AppCompatActivity {
   private boolean ctrlDown, altDown, shiftDown;
   private AppCompatButton ctrlButton, altButton, shiftButton;
 
+  /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。冷启动与温启动共用。 */
+  private void runCommandSession(String command, String name) {
+    try {
+      TerminalSession session = service.createSession(sessionClient, name, command);
+      attach(session);
+    } catch (IOException | RuntimeException error) {
+      Log.e(TAG, "agent session failed", error);
+      Toast.makeText(this,
+          getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      newSession();
+    }
+  }
+
   private final ServiceConnection connection =
       new ServiceConnection() {
         @Override
@@ -98,19 +111,6 @@ public class TerminalActivity extends AppCompatActivity {
         @Override
         public void onServiceDisconnected(ComponentName name) {
           service = null;
-        }
-
-        /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。 */
-        private void runCommandSession(String command, String name) {
-          try {
-            TerminalSession session = service.createSession(sessionClient, name, command);
-            attach(session);
-          } catch (IOException | RuntimeException error) {
-            Log.e(TAG, "agent session failed", error);
-            Toast.makeText(TerminalActivity.this,
-                getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
-            newSession();
-          }
         }
       };
 
@@ -172,8 +172,7 @@ public class TerminalActivity extends AppCompatActivity {
     getOnBackPressedDispatcher().addCallback(this, backCallback);
 
     // 项目页「用某 agent 打开某项目」跳转进来时，携带了要在项目目录执行的命令
-    pendingCommand = getIntent().getStringExtra(EXTRA_COMMAND);
-    pendingName = getIntent().getStringExtra(EXTRA_NAME);
+    consumeLaunchCommand(getIntent());
 
     // 启动页（ProjectActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
     if (!new Rootfs(this).isInstalled()) {
@@ -182,6 +181,33 @@ public class TerminalActivity extends AppCompatActivity {
       return;
     }
     startTerminal();
+  }
+
+  /**
+   * 读取并暂存 intent 里的启动命令（项目页「用某 agent 打开某项目」）。
+   * 命令在 {@link #connection} 连接服务后消费一次。冷启动（onCreate）与温启动
+   * （onNewIntent，singleTask 复用已存活实例）都走这里，避免温启动丢命令。
+   */
+  private void consumeLaunchCommand(Intent intent) {
+    if (intent == null) return;
+    pendingCommand = intent.getStringExtra(EXTRA_COMMAND);
+    pendingName = intent.getStringExtra(EXTRA_NAME);
+  }
+
+  /** singleTask 温启动：实例已存在时走 onNewIntent，需重新读取并消费启动命令。 */
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    consumeLaunchCommand(intent);
+    // 服务通常已连接，直接消费；若尚未连接，留待 onServiceConnected 消费
+    if (pendingCommand != null && service != null) {
+      String command = pendingCommand;
+      String sessionName = pendingName;
+      pendingCommand = null;
+      pendingName = null;
+      runCommandSession(command, sessionName);
+    }
   }
 
   /** 抽屉展开时拦截返回键关闭抽屉；未展开时不启用，返回键交给系统处理。 */

@@ -23,6 +23,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -51,6 +52,7 @@ import java.util.Map;
  */
 @SuppressLint("CustomSplashScreen")
 public class ProjectActivity extends AppCompatActivity {
+  private static final String TAG = "PocketEnv";
   /** 工作区路径持久化（默认 ~/work/）。 */
   private static final String PREF = "project";
   private static final String KEY_WORKSPACE = "workspace";
@@ -67,6 +69,11 @@ public class ProjectActivity extends AppCompatActivity {
   private final List<Projects.Project> projects = new ArrayList<>();
   /** 已安装的 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
   private final Map<String, Toolbox.Tool> installedAgents = new HashMap<>();
+  /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
+  private enum AgentLoadState { LOADING, DONE, FAILED }
+  private AgentLoadState agentLoadState = AgentLoadState.LOADING;
+  /** 最近一次 agent 检测失败的错误消息，用于失败提示展示。 */
+  private String lastAgentError;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -157,6 +164,7 @@ public class ProjectActivity extends AppCompatActivity {
 
   /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
   private void refreshAgents() {
+    agentLoadState = AgentLoadState.LOADING;
     StringBuilder script = new StringBuilder();
     for (Toolbox.Tool tool : Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n');
     Async.run(this, "project-agents",
@@ -166,8 +174,14 @@ public class ProjectActivity extends AppCompatActivity {
           Map<String, Boolean> installed = Toolbox.parseInstalled(output);
           for (Toolbox.Tool tool : Toolbox.aiAgents())
             if (Boolean.TRUE.equals(installed.get(tool.id()))) installedAgents.put(tool.id(), tool);
+          agentLoadState = AgentLoadState.DONE;
         },
-        error -> { /* 检测失败不阻塞浏览项目；点开项目时菜单会显示无可用 agent */ });
+        error -> {
+          // 检测失败与「未安装」不同：记日志与错误消息，点开项目时提示检测失败而非「未安装」
+          agentLoadState = AgentLoadState.FAILED;
+          lastAgentError = error.getMessage();
+          Log.w(TAG, "agent detection failed", error);
+        });
   }
 
   /** 扫描工作区下的项目并渲染列表。 */
@@ -209,6 +223,24 @@ public class ProjectActivity extends AppCompatActivity {
 
   /** 点项目：弹出「使用 X 打开」菜单，列出已安装的 AI Agent。 */
   private void showOpenWith(Projects.Project project) {
+    // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
+    if (agentLoadState == AgentLoadState.LOADING) {
+      new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_open_with))
+          .setMessage(R.string.project_checking_agents)
+          .setPositiveButton(R.string.dialog_cancel, null)
+          .show();
+      return;
+    }
+    if (agentLoadState == AgentLoadState.FAILED) {
+      new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_open_with))
+          .setMessage(getString(R.string.project_agents_check_failed, lastAgentError))
+          .setPositiveButton(R.string.project_retry, (d, w) -> refreshAgents())
+          .setNegativeButton(R.string.dialog_cancel, null)
+          .show();
+      return;
+    }
     if (installedAgents.isEmpty()) {
       new AlertDialog.Builder(this)
           .setTitle(getString(R.string.project_open_with))

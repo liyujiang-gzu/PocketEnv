@@ -64,7 +64,11 @@ public final class Projects {
 
   /**
    * 生成枚举工作区子目录项目的 guest 脚本：确保目录存在，遍历一级非隐藏子目录，
-   * 每个输出一行 {@code 名称|标记1,标记2,…}（无标记则标记段为空）。.git 作为目录标记。
+   * 每个输出一行 {@code 标记1,标记2,…|名称}（无标记则标记段为空）。.git 作为目录标记。
+   *
+   * <p>标记段放在前、目录名放在后，且解析时按第一个 {@code |} 切分：目录名可含
+   * {@code |}（Linux 合法），而标记名是固定集合、必不含 {@code |}，故这样取「名字
+   * = 第一个 | 之后全部」不会被目录名里的 {@code |} 截断。
    */
   public static String listingScript(String resolvedDir) {
     StringBuilder files = new StringBuilder();
@@ -83,24 +87,24 @@ public final class Projects {
         + "    [ -e \"$d$f\" ] && m=\"$m$f,\"\n"
         + "  done\n"
         + "  [ -d \"$d.git\" ] && m=\"$m.git,\"\n"
-        + "  echo \"$n|$m\"\n"
+        + "  echo \"$m|$n\"\n"
         + "done\n";
   }
 
-  /** 解析枚举脚本输出（仅 名称|标记 行）为项目列表。 */
+  /** 解析枚举脚本输出（仅 标记|名称 行）为项目列表。按第一个 | 切分，名字段取其后全部。 */
   public static List<Project> parse(String output) {
     List<Project> projects = new ArrayList<>();
     if (output == null) return projects;
     for (String line : output.split("\n")) {
       int bar = line.indexOf('|');
-      if (bar <= 0) continue;
-      String name = line.substring(0, bar).trim();
-      if (name.isEmpty()) continue;
+      if (bar < 0) continue;
       Set<String> markers = new HashSet<>();
-      for (String marker : line.substring(bar + 1).split(",")) {
+      for (String marker : line.substring(0, bar).split(",")) {
         String trimmed = marker.trim();
         if (!trimmed.isEmpty()) markers.add(trimmed);
       }
+      String name = line.substring(bar + 1).trim();
+      if (name.isEmpty()) continue;
       projects.add(new Project(name, detectType(markers)));
     }
     return projects;

@@ -92,8 +92,8 @@ public class ProjectsTest {
     assertTrue("应检查 git 目录标记", script.contains("\"$d.git\""));
     // 文件标记应出现（package.json 为例）
     assertTrue(script.contains("package.json"));
-    // 输出 名称|标记 行
-    assertTrue(script.contains("echo \"$n|$m\""));
+    // 输出 标记|名称 行（标记段在前，目录名在后，避免目录名含 | 被截断）
+    assertTrue(script.contains("echo \"$m|$n\""));
   }
 
   @Test
@@ -106,7 +106,7 @@ public class ProjectsTest {
 
   @Test
   public void parse_basic() {
-    String output = "web|package.json,\napi|go.mod,\nnote|\n";
+    String output = "package.json,|web\ngo.mod,|api\n|note\n";
     List<Project> projects = Projects.parse(output);
     assertEquals(3, projects.size());
     assertEquals(new Project("web", "Node.js"), projects.get(0));
@@ -116,14 +116,24 @@ public class ProjectsTest {
 
   @Test
   public void parse_multipleMarkers() {
-    List<Project> projects = Projects.parse("app|pyproject.toml,.git,\n");
+    List<Project> projects = Projects.parse("pyproject.toml,.git,|app\n");
     assertEquals(1, projects.size());
     assertEquals("Python", projects.get(0).type());
   }
 
   @Test
+  public void parse_nameContainingBar() {
+    // 目录名本身含 |（Linux 合法）：按第一个 | 切分，名字段取其后全部，不被截断
+    List<Project> projects = Projects.parse("package.json,|a|weird|name\n");
+    assertEquals(1, projects.size());
+    assertEquals("a|weird|name", projects.get(0).name());
+    assertEquals("Node.js", projects.get(0).type());
+  }
+
+  @Test
   public void parse_skipsMalformedAndEmptyLines() {
-    List<Project> projects = Projects.parse("\n\nno-bar-here\n|missing-name\nok|Cargo.toml,\n");
+    // "no-bar-here" 无分隔符 → 跳过；"Cargo.toml,|" 名字段为空 → 跳过；其余计入
+    List<Project> projects = Projects.parse("\n\nno-bar-here\nCargo.toml,|\nCargo.toml,|ok\n");
     assertEquals(1, projects.size());
     assertEquals("ok", projects.get(0).name());
   }

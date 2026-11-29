@@ -11,6 +11,8 @@
     <string name="project_open_with">使用 AI Agent 打开</string>
     <string name="project_open_with_format">使用 %1$s 打开</string>
     <string name="project_no_agent">尚未安装 AI Agent，请到设置页安装</string>
+    <string name="project_checking_agents">正在检测已安装的 AI Agent…</string>
+    <string name="project_agents_check_failed">检测 AI Agent 失败：%1$s</string>
     <string name="project_scan_failed">扫描项目失败：%1$s</string>
     <string name="project_install_title">安装 Ubuntu 环境</string>
     <string name="project_download_install">下载并安装</string>
