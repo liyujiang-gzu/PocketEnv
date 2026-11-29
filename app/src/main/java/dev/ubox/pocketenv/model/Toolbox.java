@@ -225,7 +225,7 @@ public final class Toolbox {
         aptData("redis", "Redis 7", "内存键值数据库；apt 自带，装完即作为服务运行",
             new String[] {"/var/lib/redis"}, "redis-server")),
     new Section(
-        "编程智能体",
+        "AI Agent",
         curl("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",
             "https://opencode.ai/v2/install", "opencode"),
         npm("claude", "Claude Code", "Anthropic · npm @anthropic-ai/claude-code", "claude",
@@ -235,7 +235,7 @@ public final class Toolbox {
             "@google/gemini-cli"),
         npm("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
             "@github/copilot"),
-        curl("pi", "Earendil 的 Pi", "Earendil · 官方脚本安装，命令 pi",
+        curl("pi", "Pi", "Earendil · 官方脚本安装，命令 pi",
             "https://pi.dev/install.sh", "pi"),
         npm("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
             "codebuddy", "@tencent-ai/codebuddy-code"),

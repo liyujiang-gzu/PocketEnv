@@ -648,12 +648,12 @@ public class SettingsActivity extends AppCompatActivity {
   // ---------------------------------------------------------------- 关于
 
   private void buildAboutSection(LinearLayout list) {
-    list.addView(header("关于软件"));
+    list.addView(header("关于应用"));
 
-    // 软件摘要介绍，置于项目地址之前
+    // 应用介绍，置于项目地址之前
     AppCompatTextView summary = text(
-        "口袋里的开发环境：在 Android 上免 root 运行完整 Ubuntu 24.04，"
-            + "内置多语言编译环境与主流编程智能体，开箱即用。",
+        "口袋里的开发环境：在 Android 上免 root 运行完整的 Ubuntu 24.04，"
+            + "内置多语言运行环境与主流编程智能体，开箱即用。",
         13, Theme.TEXT_DIM);
     summary.setLineSpacing(0, 1.3f);
     list.addView(summary);

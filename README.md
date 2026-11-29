@@ -6,20 +6,21 @@
 
 ## 功能特性
 
-- 完整 Ubuntu 24.04 环境运行在 Android 上
-- 无需 root 权限，无需安装 Termux
+- 完整的 Ubuntu 24.04 环境运行在 Android 上
+- 无需 root 权限，无需安装 Termux，无需 Virtual Machine
 - Ubuntu rootfs 外置按需下载，可自定义下载源
 - 支持 Ubuntu 系统访问安卓文件系统
 - 支持安卓文件管理器直接访问 Ubuntu 文件系统
 - 内置 SSH 服务，方便局域网远程访问，锁屏/熄屏不中断
 - 支持切换中国大陆友好的软件源（APT、NPM、PyPI 等）
-- 内置 Git、Node.js 22、Python 3、OpenJDK 17、Maven 3、Gradle 9、Android SDK 36、Go、C/C++ 等开发环境
-- 内置 OpenCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
+- 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
+- 内置 OpenCode、Codex、Copilot、Pi、CodeBuddy、QwenCode 等编程智能体
+- 内置 MySQL、PostgreSQL、Redis 等数据库
 
 ## 构建
 
-```sh
+```bash
 # 构建 Debug 版 APK（rootfs 运行时按需下载，无需本地预置资产）
 ./gradlew assembleDebug
 ```
@@ -35,7 +36,7 @@
 ### 首次启动
 
 1. 安装 APK（见 GitEE 发行版及 GitHub Release）并打开应用
-2. 等待 rootfs 下载并自动解压完成（约 1-5 分钟，视设备性能而定）
+2. 等待 rootfs 下载并自动解压完成（约 1-10 分钟，视设备性能而定）
 3. 自动进入终端界面
 
 ### 在文件管理器里访问 Ubuntu
@@ -67,12 +68,16 @@
 
 > 合规注意事项：本项目用了 GPL 协议的 proot 动态链接库，主程序没有使用进程隔离手段，可能有被认定为“衍生作品”而非“聚合体”的风险。由于 GPL 协议的传染性，即使你只用其二进制库、一行代码都没抄，只要对外分发，就得提供完整的源代码才没有法律风险。
 
-- **本项目自有代码**：采用国内通行的 MulanPSL v2 许可（见 `LICENSE`），木兰宽松许可证的法律条款以中文为准。
+- **本项目自有代码**：采用国内通行的 MulanPSL-2.0 许可（见 `LICENSE`），木兰宽松许可证的法律条款以中文为准。
 - **ubuntu-box 基线代码**：原仓库声明沿用 DSHA 的 MIT 许可（见 `assets/licenses/DSHA-LICENSE.txt`）。
 - **libproot.so / libprootloader.so / libprootloader32.so**：Termux 分支的 [proot](https://github.com/proot-me/proot)，GPL-2.0（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时需要按 GPL 提供[对应源码](https://github.com/termux/proot)。
-- **libtalloc.so**：来源同 DSHA，原仓库标注“LGPL family; exact binary revision unverified”。
-- **libandroidshmem.so**：来源同 DSHA，原仓库标注“unknown origin/license for this original binary”。
+- **libtalloc.so**：来源同 DSHA，原仓库标注“LGPL family; exact binary revision unverified”，已核实为 LGPL-3.0。
+- **libandroidshmem.so**：来源同 DSHA，原仓库标注“unknown origin/license for this original binary”，已核实为 GPL-2.0。
 - **Termux terminal-view 及 libtermux.so（native/termux-jni/termux.c）**：来源同 DSHA，Apache 2.0（见 `assets/licenses/Termux-terminal-Apache-2.0.txt`），直接用的官方原版 v0.118.0，未做任何修改。
-- **随包的其他第三方组件**：分别遵循其许可，不因 APK 顶层许可变成 MulanPSL v2 许可。
+- **随包的其他第三方组件**：分别遵循其许可，不因 APK 顶层许可变成 MulanPSL-2.0 许可。
 
 完整清单由 Gradle 任务 `generateLicenseReport` 自动枚举打包进 APK 的全部依赖（含传递依赖）与原生库生成，运行 `./gradlew generateLicenseReport` 后输出到仓库根目录的 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，也可在应用内「设置 → 第三方开源许可」查看。
+
+## 版权声明
+
+Copyright © 2026 PocketEnv, gzu-liyujiang (1032694760@qq.com), Licensed under MulanPSL-2.0.

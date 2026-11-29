@@ -55,5 +55,5 @@
 | viewpager | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | android-shmem (libandroidshmem.so) | — | BSD 3-Clause | native | https://github.com/termux/libandroid-shmem |
 | proot (libproot.so / libprootloader.so / libprootloader32.so) | — | GPL-2.0 | native | https://github.com/proot-me/proot |
-| talloc (libtalloc.so) | — | LGPL-v3 | native | https://talloc.samba.org |
+| talloc (libtalloc.so) | — | LGPL-3.0 | native | https://talloc.samba.org |
 | Termux JNI (libtermux.so, native/termux-jni/termux.c) | 0.118.0 | Apache-2.0 | native | https://github.com/termux/termux-app |
