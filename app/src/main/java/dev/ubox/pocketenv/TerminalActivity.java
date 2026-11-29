@@ -55,8 +55,6 @@ public class TerminalActivity extends AppCompatActivity {
   /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_NAME = "name";
-  /** 第二行单字符符号键额外权重：估算宽度 10，加宽到 14，降低相邻键误触。 */
-  private static final float SYMBOL_EXTRA_WEIGHT = 4f;
 
   private TerminalView terminalView;
   /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
@@ -653,19 +651,20 @@ public class TerminalActivity extends AppCompatActivity {
       refreshModifiers();
     });
     addKey(row1, "ENTER", v -> sendKey(KeyEvent.KEYCODE_ENTER));
-    addKey(row1, "←", v -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT));
-    addKey(row1, "↓", v -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN));
-    addKey(row1, "↑", v -> sendKey(KeyEvent.KEYCODE_DPAD_UP));
-    addKey(row1, "→", v -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT));
+    addKey(row1, "BKSPACE", v -> sendKey(KeyEvent.KEYCODE_DEL));
+    addKey(row1, "DEL", v -> sendKey(KeyEvent.KEYCODE_FORWARD_DEL));
 
-    for (String symbol : new String[] {"-", "/", "|", "~", "*", "$", "&"})
-      addKey(row2, symbol, SYMBOL_EXTRA_WEIGHT,
-          v -> terminalView.inputCodePoint(symbol.codePointAt(0), false, false));
+    // 方向键从第一行移到第二行，替掉原来的符号键
+    addKey(row2, "←", v -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT));
+    addKey(row2, "↓", v -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN));
+    addKey(row2, "↑", v -> sendKey(KeyEvent.KEYCODE_DPAD_UP));
+    addKey(row2, "→", v -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT));
     addKey(row2, "HOME", v -> sendKey(KeyEvent.KEYCODE_MOVE_HOME));
     addKey(row2, "END", v -> sendKey(KeyEvent.KEYCODE_MOVE_END));
-    addKey(row2, "PGUP", v -> sendKey(KeyEvent.KEYCODE_PAGE_UP));
-    addKey(row2, "PGDN", v -> sendKey(KeyEvent.KEYCODE_PAGE_DOWN));
-    addKey(row2, "PASTE", v -> sessionClient.onPasteTextFromClipboard(terminalView.getCurrentSession()));
+    // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
+    addKey(row2, "CLEAR", v -> terminalView.inputCodePoint('L', true, false));
+    addKey(row2, "BREAK", v -> terminalView.inputCodePoint('C', true, false));
+    addKey(row2, "SEARCH", v -> terminalView.inputCodePoint('R', true, false));
   }
 
   private AppCompatButton addKey(LinearLayout row, String label, View.OnClickListener listener) {
