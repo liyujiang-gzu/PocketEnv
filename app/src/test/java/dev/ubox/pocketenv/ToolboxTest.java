@@ -4,6 +4,7 @@ import dev.ubox.pocketenv.model.Toolbox;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -25,6 +26,33 @@ public class ToolboxTest {
 
   @Test public void apt卸载走apt_remove() {
     assertTrue(tool("net").removeCommand().startsWith("ubox-install apt-remove "));
+  }
+
+  @Test public void npm卸载清兜底软链() {
+    // install 阶段兜底会在 /usr/local/bin/<bin> 补建软链，卸载必须一并清掉
+    String command = tool("claude").removeCommand();
+    assertTrue(command.startsWith("ubox-install npm-remove "));
+    assertTrue(command.contains("rm -f /usr/local/bin/claude"));
+  }
+
+  @Test public void go卸载含config目录且用户数据可清理() {
+    // Go 卸载本体 + 用户数据含 ~/.config/go
+    assertTrue(tool("golang").removeCommand().contains("/usr/local/go"));
+    String purge = tool("golang").dataPurgeCommand();
+    assertTrue(purge.contains("$HOME/.config/go"));
+    assertTrue(purge.contains("$HOME/go"));
+    assertTrue(purge.contains("$HOME/.cache/go-build"));
+    // 工具本体卸载不含用户数据，两者由弹窗决定是否拼接
+    assertFalse(tool("golang").removeCommand().contains(".config/go"));
+  }
+
+  @Test public void 无用户数据的工具dataPurge返回null() {
+    assertNull(tool("net").dataPurgeCommand());
+    assertNull(tool("opencode").dataPurgeCommand());
+  }
+
+  @Test public void maven用户数据指向m2() {
+    assertTrue(tool("maven3").dataPurgeCommand().contains("$HOME/.m2"));
   }
 
   @Test public void npm安装带软链兜底() {

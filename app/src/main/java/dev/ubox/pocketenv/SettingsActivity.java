@@ -368,13 +368,31 @@ public class SettingsActivity extends AppCompatActivity {
   }
 
   private void confirmRemove(Toolbox.Tool tool) {
+    String purge = tool.dataPurgeCommand();
+    if (purge == null) {
+      // 无用户数据的工具，直接确认卸载
+      new AlertDialog.Builder(this)
+          .setTitle("卸载 " + tool.title() + "？")
+          .setMessage(tool.kind() == Toolbox.Kind.APT
+              ? "将执行 apt-get remove " + String.join(" ", tool.packages()) + "，依赖它们的其他软件也可能被一起移除。"
+              : "将从 /usr/local 中移除。")
+          .setNegativeButton("取消", null)
+          .setPositiveButton("卸载", (d, w) -> runInTerminal("卸载 " + tool.title(), tool.removeCommand()))
+          .show();
+      return;
+    }
+    // 有用户数据（编译/项目缓存等）的开发环境：先问是否一并清理
     new AlertDialog.Builder(this)
         .setTitle("卸载 " + tool.title() + "？")
-        .setMessage(tool.kind() == Toolbox.Kind.APT
-            ? "将执行 apt-get remove " + String.join(" ", tool.packages()) + "，依赖它们的其他软件也可能被一起移除。"
-            : "将从 /usr/local 中移除。")
+        .setMessage("是否保留该工具产生的用户数据（编译缓存、项目数据等）？\n"
+            + "保留：仅卸载工具本体，数据留在原处。\n"
+            + "不保留：连同用户数据一起删除，释放空间但不可恢复。")
         .setNegativeButton("取消", null)
-        .setPositiveButton("卸载", (d, w) -> runInTerminal("卸载 " + tool.title(), tool.removeCommand()))
+        .setNeutralButton("保留数据", (d, w) ->
+            runInTerminal("卸载 " + tool.title(), tool.removeCommand()))
+        .setPositiveButton("不保留，全部删除", (d, w) ->
+            runInTerminal("卸载 " + tool.title() + "（含用户数据）",
+                tool.removeCommand() + " && " + purge))
         .show();
   }
 

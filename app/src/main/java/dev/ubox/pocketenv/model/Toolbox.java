@@ -12,7 +12,8 @@ public final class Toolbox {
   public enum Kind { APT, NODE, NPM, UV, GO, CURL, GRADLE, ANDROID_SDK }
 
   /** packages：apt/npm 包名；check：NODE/NPM 用来判断是否已安装的命令名。 */
-  public record Tool(String id, String title, String summary, Kind kind, String[] packages, String check) {
+  public record Tool(String id, String title, String summary, Kind kind, String[] packages, String check,
+                     String[] userData) {
     public String installCommand() {
       switch (kind) {
         case APT: return "ubox-install apt " + String.join(" ", packages);
@@ -39,7 +40,12 @@ public final class Toolbox {
     public String removeCommand() {
       switch (kind) {
         case APT: return "ubox-install apt-remove " + String.join(" ", packages);
-        case NPM: return "ubox-install npm-remove " + String.join(" ", packages);
+        case NPM:
+          // npm uninstall -g 只清 npm 自己建的 bin 软链；install 阶段的兜底会在
+          // /usr/local/bin/<bin> 补建软链（仅当包没声明 bin 字段时触发），npm 不管它。
+          // 卸载时一并删掉，避免孤儿软链残留。
+          return "ubox-install npm-remove " + String.join(" ", packages)
+              + " && rm -f /usr/local/bin/" + check;
         case UV: return "rm -f /usr/local/bin/uv \"$HOME/.local/bin/uv\" \"$HOME/.local/bin/uvx\""
             + " && echo 已卸载 uv";
         case GO: return "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt"
@@ -49,10 +55,11 @@ public final class Toolbox {
         case ANDROID_SDK: return "ubox-install android-sdk remove";
         case CURL:
           if (id.equals("qwen"))
-            // qwen 装到 ~/.local/bin/qwen + ~/.local/lib/qwen-code，PATH block 写进 .bashrc
+            // qwen 装到 ~/.local/bin/qwen + ~/.local/lib/qwen-code；PATH block 写进 .bashrc，
+            // 无 .bashrc 时兜底写 .bash_profile，两处都清
             return "rm -f \"$HOME/.local/bin/qwen\" && rm -rf \"$HOME/.local/lib/qwen-code\""
                 + " && sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d'"
-                + " \"$HOME/.bashrc\" && echo 已卸载 QwenCode";
+                + " \"$HOME/.bashrc\" \"$HOME/.bash_profile\" && echo 已卸载 QwenCode";
           if (id.equals("pi"))
             // pi 由官方脚本装到 ~/.pi/agent（managed install），启动器在 ~/.pi/agent/bin/pi，
             // 并往 shell 配置写「# Pi」注释 + 紧跟的 export PATH 行；整目录删除 + 精确清这两行
@@ -60,9 +67,12 @@ public final class Toolbox {
                 + " && sed -i '/^# Pi$/{N;/\\nexport PATH=/d}' \"$HOME/.bashrc\""
                 + " && echo 已卸载 Pi";
           if (id.equals("opencode"))
-            // opencode 二进制在 ~/.opencode/bin，运行时配置在 ~/.config/opencode，PATH block 写进 .bashrc
+            // opencode 二进制在 ~/.opencode/bin，运行时配置在 ~/.config/opencode；PATH 写进
+            // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
+            // 「# opencode」注释 + 紧跟 export PATH 行。候选文件都清，精确匹配这两行避免误删
             return "rm -rf \"$HOME/.opencode\" \"$HOME/.config/opencode\""
-                + " && sed -i '/# opencode/d; /\\.opencode\\/bin/d' \"$HOME/.bashrc\""
+                + " && sed -i '/^# opencode$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\$PATH$/d}'"
+                + " \"$HOME/.bashrc\" \"$HOME/.bash_profile\" \"$HOME/.profile\""
                 + " && echo 已卸载 OpenCode";
           // 每种 curl 脚本安装的工具安装位置不同，必须显式给出卸载命令，
           // 兜底抛错以免新工具误用别的工具的卸载逻辑
@@ -72,6 +82,18 @@ public final class Toolbox {
             + " && echo 已卸载 Node.js";
         default: throw new IllegalStateException("未处理的卸载类型: " + kind);
       }
+    }
+
+    /**
+     * 生成清理用户编译/项目数据的命令（卸载弹窗选「不保留」时拼在 removeCommand 后执行）。
+     * 无用户数据的工具返回 null，弹窗据此决定是否询问。
+     */
+    public String dataPurgeCommand() {
+      if (userData == null || userData.length == 0) return null;
+      StringBuilder sb = new StringBuilder("rm -rf");
+      for (String dir : userData) sb.append(" \"").append(dir).append("\"");
+      sb.append(" && echo 已清理用户数据");
+      return sb.toString();
     }
 
     public String statusCheck() {
@@ -115,28 +137,37 @@ public final class Toolbox {
   public record Section(String title, Tool... tools) {}
 
   private static Tool apt(String id, String title, String summary, String... packages) {
-    return new Tool(id, title, summary, Kind.APT, packages, null);
+    return new Tool(id, title, summary, Kind.APT, packages, null, null);
+  }
+
+  /** apt 包但卸载时可能需连带清理用户数据（如 Maven 的 ~/.m2）。 */
+  private static Tool aptData(String id, String title, String summary, String[] userData,
+                              String... packages) {
+    return new Tool(id, title, summary, Kind.APT, packages, null, userData);
   }
 
   private static Tool npm(String id, String title, String summary, String bin, String pkg) {
-    return new Tool(id, title, summary, Kind.NPM, new String[] {pkg}, bin);
+    return new Tool(id, title, summary, Kind.NPM, new String[] {pkg}, bin, null);
   }
 
   private static Tool go(String id, String title, String summary) {
-    return new Tool(id, title, summary, Kind.GO, new String[0], "go");
+    return new Tool(id, title, summary, Kind.GO, new String[0], "go",
+        new String[] {"$HOME/go", "$HOME/.cache/go-build", "$HOME/.config/go"});
   }
 
   private static Tool gradle(String id, String title, String summary) {
-    return new Tool(id, title, summary, Kind.GRADLE, new String[0], "gradle");
+    return new Tool(id, title, summary, Kind.GRADLE, new String[0], "gradle",
+        new String[] {"$HOME/.gradle"});
   }
 
   private static Tool androidSdk(String id, String title, String summary) {
-    return new Tool(id, title, summary, Kind.ANDROID_SDK, new String[0], null);
+    return new Tool(id, title, summary, Kind.ANDROID_SDK, new String[0], null,
+        new String[] {"$HOME/.android"});
   }
 
   /** curl 官方脚本安装（packages[0] = 安装脚本 URL），check = 装完的命令名。 */
   private static Tool curl(String id, String title, String summary, String url, String bin) {
-    return new Tool(id, title, summary, Kind.CURL, new String[] {url}, bin);
+    return new Tool(id, title, summary, Kind.CURL, new String[] {url}, bin, null);
   }
 
   public static final Section[] SECTIONS = {
@@ -152,14 +183,15 @@ public final class Toolbox {
         "开发环境",
         apt("git", "Git", "版本管理，AI Agent 改代码基本都需要", "git", "ca-certificates"),
         new Tool("node", "Node.js 22", "官方 linux-arm64 版本，含 npm；大多数 AI Agent 依赖它",
-            Kind.NODE, new String[0], "node"),
+            Kind.NODE, new String[0], "node", null),
         apt("python", "Python 3", "python3、pip、venv；AI 时代吃香的喝辣的", "python3", "python3-pip", "python3-venv"),
         new Tool("uv", "uv", "Astral 出品的高速 Python 包管理器（替代 pip/venv），需先装 Python 3",
-            Kind.UV, new String[0], "uv"),
+            Kind.UV, new String[0], "uv", null),
         apt("build", "C/C++", "gcc、g++、make；原生模块编译工具链", "build-essential"),
         apt("jdk17", "OpenJDK 17", "Java/Kotlin 开发工具包；Gradle 9 运行需要", "openjdk-17-jdk"),
         androidSdk("androidsdk", "Android SDK 36", "platform-36 + build-tools 36.0.0（已适配 arm64）"),
-        apt("maven3", "Maven 3", "Java 项目构建与依赖管理（apt 自带 3.x）", "maven"),
+        aptData("maven3", "Maven 3", "Java 项目构建与依赖管理（apt 自带 3.x）",
+            new String[] {"$HOME/.m2"}, "maven"),
         gradle("gradle9", "Gradle 9", "官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17"),
         go("golang", "Go", "官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt")),
     new Section(
