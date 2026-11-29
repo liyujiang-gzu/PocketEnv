@@ -87,6 +87,20 @@ app/build/reports/tests/testDebugUnitTest/index.html
 - **已知限制**：JaCoCo 不统计 Robolectric 加载的类——Robolectric 用独立 classloader 加载被测类，agent 不插桩；此类代码的功能正确性以测试通过为准，覆盖率报告会略低。
 - **覆盖率范围**：`jacocoTestReport` 统计 debug 单测，生产代码排除 `R`/`BuildConfig`/`Manifest`/测试类等生成代码；报告输出见上。
 
+### 静态检查（Lint）
+
+```sh
+# Android Lint（Debug 变体）
+./gradlew :app:lintDebug
+
+# 报告（HTML 可读性最好，另有 txt/xml）
+app/build/reports/lint-results-debug.html
+app/build/reports/lint-results-debug.txt
+```
+
+- 判定口径：**0 error 视为通过**；warning 不阻断构建。
+- 当前基线 0 error，warning 属既知项（如 `HardcodedText`、`ScopedStorage`、`SdCardPath` 等）。新增代码不应引入新的 error；warning 视情况处理，不做无差别清零。
+
 ---
 
 ## 六、打包与产物验证
