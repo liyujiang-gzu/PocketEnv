@@ -25,14 +25,11 @@ public final class Toolbox {
           // 这里在 npm 装完后补建软链（仅当命令缺失且包内二进制存在时），自带 bin
           // 的包不会触发，不影响正常安装。
           String bin = check, pkg = packages[0];
-          // 兜底软链路径用 npm 实际落地的包目录名。scoped 包（如 pi 的
-          // @earendil-works/pi-coding-agent）会剥掉 scope，落地为 node_modules/pi-coding-agent，
-          // 故取最后一个 / 之后的包名部分；非 scoped 包该表达式原样返回包名
+          // 兜底软链路径用 npm 实际落地的包目录名。scoped 包会剥掉 scope（如
+          // @scope/foo 落地为 node_modules/foo），故取最后一个 / 之后的包名部分；
+          // 非 scoped 包该表达式原样返回包名
           String pkgDir = pkg.substring(pkg.lastIndexOf('/') + 1);
-          // pi 需 --ignore-scripts：官方推荐标志，跳过依赖的生命周期脚本（Pi 正常安装不需要）；
-          // 其余 npm 工具不带该标志
-          String installFlags = id.equals("pi") ? "--ignore-scripts " : "";
-          return "ubox-install npm " + installFlags + pkg
+          return "ubox-install npm " + pkg
               + " && command -v " + bin + " >/dev/null 2>&1 || { f=$(npm root -g)"
               + "/" + pkgDir + "/bin/" + bin
               + "; [ -x \"$f\" ] && ln -sf \"$f\" /usr/local/bin/" + bin
@@ -86,12 +83,6 @@ public final class Toolbox {
                 + " sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d' \"$f\";"
                 + " fi; done"
                 + " && echo 已卸载 QwenCode";
-          if (id.equals("pi"))
-            // pi 由官方脚本装到 ~/.pi/agent（managed install），启动器在 ~/.pi/agent/bin/pi，
-            // 并往 shell 配置写「# Pi」注释 + 紧跟的 export PATH 行；整目录删除 + 精确清这两行
-            return "rm -rf \"$HOME/.pi\""
-                + " && sed -i '/^# Pi$/{N;/\\nexport PATH=/d}' \"$HOME/.bashrc\""
-                + " && echo 已卸载 Pi";
           if (id.equals("opencode"))
             // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
             // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
@@ -287,8 +278,6 @@ public final class Toolbox {
             new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
         npmData("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
             new String[] {"$HOME/.copilot"}, "@github/copilot"),
-        npmData("pi", "Pi", "Earendil · npm @earendil-works/pi-coding-agent", "pi",
-            new String[] {"$HOME/.pi"}, "@earendil-works/pi-coding-agent"),
         npmData("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
             "codebuddy",
             new String[] {"$HOME/.codebuddy", "$HOME/.workbuddy"},

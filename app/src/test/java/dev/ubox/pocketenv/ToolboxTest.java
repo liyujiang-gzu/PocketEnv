@@ -133,7 +133,7 @@ public class ToolboxTest {
 
   @Test public void AI卸载均提供用户数据清理() {
     // 需求：所有 AI agent 卸载都弹窗询问是否保留用户数据，故每个都须配 userData（purge 非 null）
-    String[] agents = {"opencode", "claude", "codex", "gemini", "copilot", "pi", "codebuddy", "qwen"};
+    String[] agents = {"opencode", "claude", "codex", "gemini", "copilot", "codebuddy", "qwen"};
     for (String id : agents)
       assertNotNull(id + " 未配用户数据目录", tool(id).dataPurgeCommand());
   }
@@ -144,7 +144,6 @@ public class ToolboxTest {
     assertTrue(tool("codex").dataPurgeCommand().contains("$HOME/.codex"));
     assertTrue(tool("gemini").dataPurgeCommand().contains("$HOME/.gemini"));
     assertTrue(tool("copilot").dataPurgeCommand().contains("$HOME/.copilot"));
-    assertTrue(tool("pi").dataPurgeCommand().contains("$HOME/.pi"));
     assertTrue(tool("qwen").dataPurgeCommand().contains("$HOME/.qwen"));
   }
 
