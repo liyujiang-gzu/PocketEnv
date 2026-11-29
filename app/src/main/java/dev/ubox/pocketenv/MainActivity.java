@@ -500,9 +500,25 @@ public class MainActivity extends AppCompatActivity {
   private void refreshCommandList() {
     commandList.removeAllViews();
     List<String> commands = commandStore.load();
+    if (commands.isEmpty()) {
+      // 无命令时用暗灰占位文本提示，避免「命令」标题下留一片空白
+      commandList.addView(emptyHint("暂无命令，点右下角「新建命令」添加"));
+      return;
+    }
     for (int i = 0; i < commands.size(); i++) {
       commandList.addView(commandRow(commands.get(i), i));
     }
+  }
+
+  /** 抽屉列表的空态占位：不可点击的暗灰说明文字。 */
+  private AppCompatTextView emptyHint(String text) {
+    AppCompatTextView view = new AppCompatTextView(this);
+    view.setText(text);
+    view.setTextColor(Theme.TEXT_DIM);
+    view.setTextSize(13);
+    int pad = (int) (16 * getResources().getDisplayMetrics().density);
+    view.setPadding(pad, pad / 2, pad, pad / 2);
+    return view;
   }
 
   /** 抽屉里一条命令：点命令本体立即执行，右侧「编辑」「删除」。 */
@@ -522,7 +538,7 @@ public class MainActivity extends AppCompatActivity {
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-    row.addView(clickableText("编辑", Theme.ACCENT, v -> editCommand(index)));
+    row.addView(clickableText("编辑", Theme.TEXT_DIM, v -> editCommand(index)));
     row.addView(clickableText("删除", Theme.DANGER, v -> deleteCommand(index)));
     return row;
   }
