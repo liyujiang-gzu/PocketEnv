@@ -21,6 +21,7 @@ import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
 import com.google.android.material.tabs.TabLayout;
+import androidx.annotation.StringRes;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -62,42 +63,47 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** APT 源：切换走 ubox-mirror。 */
   private static final MirrorOption[] MIRRORS = {
-    new MirrorOption("official", "官方（默认）", "ports.ubuntu.com", "ports.ubuntu.com", "mirror"),
-    new MirrorOption("tuna", "清华（推荐）", "mirrors.tuna.tsinghua.edu.cn",
+    new MirrorOption("official", R.string.mirror_official, "ports.ubuntu.com",
+        "ports.ubuntu.com", "mirror"),
+    new MirrorOption("tuna", R.string.mirror_tuna, "mirrors.tuna.tsinghua.edu.cn",
         "mirrors.tuna.tsinghua.edu.cn", "mirror"),
-    new MirrorOption("ustc", "中科大", "mirrors.ustc.edu.cn", "mirrors.ustc.edu.cn", "mirror"),
-    new MirrorOption("aliyun", "阿里云", "mirrors.aliyun.com", "mirrors.aliyun.com", "mirror"),
+    new MirrorOption("ustc", R.string.mirror_ustc, "mirrors.ustc.edu.cn",
+        "mirrors.ustc.edu.cn", "mirror"),
+    new MirrorOption("aliyun", R.string.mirror_aliyun, "mirrors.aliyun.com",
+        "mirrors.aliyun.com", "mirror"),
   };
 
   /** npm 源（registry）：切换走 ubox-npm-registry。 */
   private static final MirrorOption[] NPM_REGISTRIES = {
-    new MirrorOption("official", "官方（默认）", "https://registry.npmjs.org",
+    new MirrorOption("official", R.string.mirror_official, "https://registry.npmjs.org",
         "https://registry.npmjs.org", "npm-registry"),
-    new MirrorOption("aliyun", "阿里云（推荐）", "https://registry.npmmirror.com",
+    new MirrorOption("aliyun", R.string.mirror_npm_aliyun, "https://registry.npmmirror.com",
         "https://registry.npmmirror.com", "npm-registry"),
-    new MirrorOption("tencent", "腾讯云", "https://mirrors.cloud.tencent.com/npm",
+    new MirrorOption("tencent", R.string.mirror_tencent, "https://mirrors.cloud.tencent.com/npm",
         "https://mirrors.cloud.tencent.com/npm", "npm-registry"),
-    new MirrorOption("huawei", "华为云", "https://repo.huaweicloud.com/repository/npm",
+    new MirrorOption("huawei", R.string.mirror_npm_huawei,
+        "https://repo.huaweicloud.com/repository/npm",
         "https://repo.huaweicloud.com/repository/npm", "npm-registry"),
   };
 
   /** PyPI 源：切换走 ubox-pypi-mirror（同时配 pip 和 uv）。 */
   private static final MirrorOption[] PYPI_MIRRORS = {
-    new MirrorOption("official", "官方（默认）", "https://pypi.org/simple",
+    new MirrorOption("official", R.string.mirror_official, "https://pypi.org/simple",
         "https://pypi.org/simple", "pypi-mirror"),
-    new MirrorOption("tuna", "清华（推荐）", "https://pypi.tuna.tsinghua.edu.cn/simple",
+    new MirrorOption("tuna", R.string.mirror_tuna, "https://pypi.tuna.tsinghua.edu.cn/simple",
         "https://pypi.tuna.tsinghua.edu.cn/simple", "pypi-mirror"),
-    new MirrorOption("aliyun", "阿里云", "https://mirrors.aliyun.com/pypi/simple",
+    new MirrorOption("aliyun", R.string.mirror_aliyun, "https://mirrors.aliyun.com/pypi/simple",
         "https://mirrors.aliyun.com/pypi/simple", "pypi-mirror"),
-    new MirrorOption("tencent", "腾讯云", "https://mirrors.cloud.tencent.com/pypi/simple",
+    new MirrorOption("tencent", R.string.mirror_tencent,
+        "https://mirrors.cloud.tencent.com/pypi/simple",
         "https://mirrors.cloud.tencent.com/pypi/simple", "pypi-mirror"),
   };
 
   /** GO 源（Go 模块代理 GOPROXY）：切换走 ubox-goproxy。 */
   private static final MirrorOption[] GO_PROXIES = {
-    new MirrorOption("official", "官方（默认）", "https://proxy.golang.org",
+    new MirrorOption("official", R.string.mirror_official, "https://proxy.golang.org",
         "https://proxy.golang.org", "goproxy"),
-    new MirrorOption("goproxy", "七牛云（推荐）", "https://goproxy.cn",
+    new MirrorOption("goproxy", R.string.mirror_go_goproxy, "https://goproxy.cn",
         "https://goproxy.cn", "goproxy"),
   };
 
@@ -144,7 +150,7 @@ public class SettingsActivity extends AppCompatActivity {
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
 
-    statusLine = text("正在检查安装状态…", 13, Theme.TEXT_DIM);
+    statusLine = text(getString(R.string.settings_checking_status), 13, Theme.TEXT_DIM);
     statusLine.setPadding(dp(16), dp(8), dp(16), 0);
 
     // 三个分区容器：TabLayout 切换 visibility（复用 SshSection 的 visibility 模式），
@@ -178,9 +184,9 @@ public class SettingsActivity extends AppCompatActivity {
       @Override public void onTabUnselected(TabLayout.Tab tab) {}
       @Override public void onTabReselected(TabLayout.Tab tab) {}
     });
-    tabs.addTab(tabs.newTab().setText("系统"));
-    tabs.addTab(tabs.newTab().setText("环境"));
-    tabs.addTab(tabs.newTab().setText("关于"));
+    tabs.addTab(tabs.newTab().setText(R.string.settings_tab_system));
+    tabs.addTab(tabs.newTab().setText(R.string.settings_tab_env));
+    tabs.addTab(tabs.newTab().setText(R.string.settings_tab_about));
 
     ScrollView scroll = new ScrollView(this);
     scroll.setBackgroundColor(Theme.BACKGROUND);
@@ -205,7 +211,7 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
     setContentView(root);
     setSupportActionBar(toolbar);
-    setTitle("设置");
+    setTitle(R.string.title_settings);
     getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     EdgeToEdge.padForSystemBars(root);
     selectTab(0);
@@ -236,28 +242,28 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** 软件源分区（APT/NPM/PyPI/GO），渲染进「系统」页并排在局域网访问之前。 */
   private void buildMirrorSection(LinearLayout list) {
-    list.addView(header("软件源"));
-    LinearLayout mirrorRow = row("APT 源", null);
+    list.addView(header(R.string.settings_section_sources));
+    LinearLayout mirrorRow = row(R.string.settings_row_apt, null);
     mirrorValue = subtitle(mirrorRow);
-    mirrorValue.setText("读取中…");
+    mirrorValue.setText(R.string.settings_reading);
     mirrorRow.setOnClickListener(v -> chooseMirror());
     list.addView(mirrorRow);
 
-    LinearLayout npmRow = row("NPM 源", null);
+    LinearLayout npmRow = row(R.string.settings_row_npm, null);
     npmRegistryValue = subtitle(npmRow);
-    npmRegistryValue.setText("读取中…");
+    npmRegistryValue.setText(R.string.settings_reading);
     npmRow.setOnClickListener(v -> chooseNpmRegistry());
     list.addView(npmRow);
 
-    LinearLayout pypiRow = row("PyPI 源", null);
+    LinearLayout pypiRow = row(R.string.settings_row_pypi, null);
     pypiMirrorValue = subtitle(pypiRow);
-    pypiMirrorValue.setText("读取中…");
+    pypiMirrorValue.setText(R.string.settings_reading);
     pypiRow.setOnClickListener(v -> choosePypiMirror());
     list.addView(pypiRow);
 
-    LinearLayout goRow = row("GO 源", null);
+    LinearLayout goRow = row(R.string.settings_row_go, null);
     goProxyValue = subtitle(goRow);
-    goProxyValue.setText("读取中…");
+    goProxyValue.setText(R.string.settings_reading);
     goRow.setOnClickListener(v -> chooseGoProxy());
     list.addView(goRow);
   }
@@ -312,7 +318,7 @@ public class SettingsActivity extends AppCompatActivity {
     Uri uri = data.getData();
     String name = displayName(uri);
     if (name != null && !isBackupFile(name)) {
-      Toast.makeText(this, "请选择 .tar.gz 或 .tgz 格式的备份文件", Toast.LENGTH_LONG).show();
+      Toast.makeText(this, R.string.settings_backup_pick_hint, Toast.LENGTH_LONG).show();
       return;
     }
     confirmRestore(uri, safeFileName(name));
@@ -387,55 +393,61 @@ public class SettingsActivity extends AppCompatActivity {
     }
   }
 
-  private static String describeMirror(String uri) {
-    return MirrorOption.describe(MIRRORS, uri);
+  private String describeMirror(String uri) {
+    return MirrorOption.describe(this, MIRRORS, uri);
   }
 
   // ---------------------------------------------------------------- 操作
 
   private void chooseMirror() {
-    MirrorOption.choose(this, "选择 APT 源", MIRRORS, "，下次安装时会自动 apt update",
-        () -> mirrorValue.setText("切换中…"), this::refreshStatus);
+    MirrorOption.choose(this, R.string.settings_mirror_pick_apt, MIRRORS,
+        getString(R.string.settings_mirror_pick_apt_suffix),
+        () -> mirrorValue.setText(R.string.settings_switching), this::refreshStatus);
   }
 
-  private static String describeNpmRegistry(String url) {
-    return MirrorOption.describeByPrefix(NPM_REGISTRIES, url, "未安装 Node.js");
+  private String describeNpmRegistry(String url) {
+    return MirrorOption.describeByPrefix(this, NPM_REGISTRIES, url,
+        R.string.settings_mirror_npm_not_installed);
   }
 
   private void chooseNpmRegistry() {
-    MirrorOption.choose(this, "选择 NPM 源", NPM_REGISTRIES, "",
-        () -> npmRegistryValue.setText("切换中…"), this::refreshStatus);
+    MirrorOption.choose(this, R.string.settings_mirror_pick_npm, NPM_REGISTRIES, "",
+        () -> npmRegistryValue.setText(R.string.settings_switching), this::refreshStatus);
   }
 
-  private static String describePypiMirror(String url) {
-    return MirrorOption.describeByPrefix(PYPI_MIRRORS, url, "pip 默认（未配置）");
+  private String describePypiMirror(String url) {
+    return MirrorOption.describeByPrefix(this, PYPI_MIRRORS, url,
+        R.string.settings_mirror_pypi_default);
   }
 
   private void choosePypiMirror() {
-    MirrorOption.choose(this, "选择 PyPI 源（pip + uv）", PYPI_MIRRORS, "（pip + uv）",
-        () -> pypiMirrorValue.setText("切换中…"), this::refreshStatus);
+    MirrorOption.choose(this, R.string.settings_mirror_pick_pypi, PYPI_MIRRORS,
+        getString(R.string.settings_mirror_pick_pypi_suffix),
+        () -> pypiMirrorValue.setText(R.string.settings_switching), this::refreshStatus);
   }
 
-  private static String describeGoProxy(String url) {
-    return MirrorOption.describeByPrefix(GO_PROXIES, url, "官方默认（未配置）");
+  private String describeGoProxy(String url) {
+    return MirrorOption.describeByPrefix(this, GO_PROXIES, url,
+        R.string.settings_mirror_go_default);
   }
 
   private void chooseGoProxy() {
-    MirrorOption.choose(this, "选择 GO 源（Go 模块代理）", GO_PROXIES, "（GOPROXY）",
-        () -> goProxyValue.setText("切换中…"), this::refreshStatus);
+    MirrorOption.choose(this, R.string.settings_mirror_pick_go, GO_PROXIES,
+        getString(R.string.settings_mirror_pick_go_suffix),
+        () -> goProxyValue.setText(R.string.settings_switching), this::refreshStatus);
   }
 
   private void onToolClicked(Toolbox.Tool tool) {
     if (!Boolean.TRUE.equals(installed.get(tool.id()))) {
-      runInTerminal("安装 " + tool.title(), tool.installCommand());
+      runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand());
       return;
     }
     new AlertDialog.Builder(this)
-        .setTitle(tool.title() + " 已安装")
+        .setTitle(getString(R.string.settings_tool_installed_title, tool.title()))
         .setItems(
-            new String[] {"重新安装 / 更新", "卸载"},
+            new String[] {getString(R.string.settings_reinstall), getString(R.string.settings_uninstall)},
             (dialog, which) -> {
-              if (which == 0) runInTerminal("安装 " + tool.title(), tool.installCommand());
+              if (which == 0) runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand());
               else confirmRemove(tool);
             })
         .show();
@@ -446,26 +458,25 @@ public class SettingsActivity extends AppCompatActivity {
     if (purge == null) {
       // 无用户数据的工具，直接确认卸载
       new AlertDialog.Builder(this)
-          .setTitle("卸载 " + tool.title() + "？")
+          .setTitle(getString(R.string.settings_uninstall_title, tool.title()))
           .setMessage(tool.kind() == Toolbox.Kind.APT
-              ? "将执行 apt-get remove " + String.join(" ", tool.packages()) + "，依赖它们的其他软件也可能被一起移除。"
-              : "将从 /usr/local 中移除。")
-          .setNegativeButton("取消", null)
-          .setPositiveButton("卸载", (d, w) -> runInTerminal("卸载 " + tool.title(), tool.removeCommand()))
+              ? getString(R.string.settings_uninstall_apt_message, String.join(" ", tool.packages()))
+              : getString(R.string.settings_uninstall_local_message))
+          .setNegativeButton(R.string.dialog_cancel, null)
+          .setPositiveButton(R.string.settings_uninstall,
+              (d, w) -> runInTerminal(getString(R.string.settings_uninstall_title, tool.title()), tool.removeCommand()))
           .show();
       return;
     }
     // 有用户数据（编译/项目缓存等）的开发环境：先问是否一并清理
     new AlertDialog.Builder(this)
-        .setTitle("卸载 " + tool.title() + "？")
-        .setMessage("是否保留该工具产生的用户数据（编译缓存、项目数据等）？\n"
-            + "保留：仅卸载工具本体，数据留在原处。\n"
-            + "不保留：连同用户数据一起删除，释放空间但不可恢复。")
-        .setNegativeButton("取消", null)
-        .setNeutralButton("保留数据", (d, w) ->
-            runInTerminal("卸载 " + tool.title(), tool.removeCommand()))
-        .setPositiveButton("不保留，全部删除", (d, w) ->
-            runInTerminal("卸载 " + tool.title() + "（含用户数据）",
+        .setTitle(getString(R.string.settings_uninstall_title, tool.title()))
+        .setMessage(R.string.settings_uninstall_data_message)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setNeutralButton(R.string.settings_keep_data, (d, w) ->
+            runInTerminal(getString(R.string.settings_uninstall_title, tool.title()), tool.removeCommand()))
+        .setPositiveButton(R.string.settings_discard_data, (d, w) ->
+            runInTerminal(getString(R.string.settings_uninstall_with_data, tool.title()),
                 tool.removeCommand() + " && " + purge))
         .show();
   }
@@ -479,33 +490,33 @@ public class SettingsActivity extends AppCompatActivity {
   // ---------------------------------------------------------------- 权限与数据
 
   private void buildPermissionSection(LinearLayout list) {
-    list.addView(header("权限与数据"));
+    list.addView(header(R.string.settings_section_permissions));
 
     storageSwitch = new SwitchCompat(this);
     storageSwitch.setOnClickListener(v -> requestAllFilesAccess());
-    LinearLayout storageRow = row("授权访问 /sdcard", storageSwitch);
-    subtitle(storageRow).setText("开启后新会话可读写手机存储；关闭即撤销授权");
+    LinearLayout storageRow = row(R.string.settings_row_storage, storageSwitch);
+    subtitle(storageRow).setText(R.string.settings_storage_desc);
     storageRow.setOnClickListener(v -> requestAllFilesAccess());
     list.addView(storageRow);
 
     batterySwitch = new SwitchCompat(this);
     batterySwitch.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
-    LinearLayout batteryRow = row("忽略电池优化", batterySwitch);
-    subtitle(batteryRow).setText("避免系统后台限制导致会话中断；关闭即恢复系统优化");
+    LinearLayout batteryRow = row(R.string.settings_row_battery, batterySwitch);
+    subtitle(batteryRow).setText(R.string.settings_battery_desc);
     batteryRow.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
     list.addView(batteryRow);
 
-    LinearLayout backupRow = row("备份 Ubuntu 数据", null);
+    LinearLayout backupRow = row(R.string.settings_row_backup, null);
     subtitle(backupRow).setText(R.string.backup_desc);
-    backupRow.setOnClickListener(v -> runInTerminal("备份 Ubuntu 新增内容", "ubox-backup"));
+    backupRow.setOnClickListener(v -> runInTerminal(getString(R.string.settings_backup_action), "ubox-backup"));
     list.addView(backupRow);
 
-    LinearLayout restoreRow = row("恢复 Ubuntu 备份", null);
+    LinearLayout restoreRow = row(R.string.settings_row_restore, null);
     subtitle(restoreRow).setText(R.string.restore_desc);
     restoreRow.setOnClickListener(v -> pickBackup());
     list.addView(restoreRow);
 
-    LinearLayout resetRow = row("重置 Ubuntu 环境", null);
+    LinearLayout resetRow = row(R.string.settings_row_reset, null);
     subtitle(resetRow).setText(R.string.reset_desc);
     resetRow.setOnClickListener(v -> confirmReset());
     list.addView(resetRow);
@@ -528,32 +539,30 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void confirmRestore(Uri uri, String name) {
     new AlertDialog.Builder(this)
-        .setTitle("恢复 Ubuntu 备份")
-        .setMessage("将从「" + name + "」恢复备份：\n\n"
-            + "• 覆盖当前环境中的同名文件，备份之后新增的文件会保留\n"
-            + "• 正在运行的 SSH 服务会先停止\n"
-            + "• 恢复不可撤销，建议先做一次 Ubuntu 备份\n\n确定继续吗？")
-        .setNegativeButton("取消", null)
-        .setPositiveButton("确认恢复", (dialog, which) -> copyAndRestore(uri, name))
+        .setTitle(R.string.settings_restore_title)
+        .setMessage(getString(R.string.settings_restore_message, name))
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.settings_restore_confirm, (dialog, which) -> copyAndRestore(uri, name))
         .show();
   }
 
   private void copyAndRestore(Uri uri, String name) {
     File external = getExternalFilesDir(null);
     if (external == null) {
-      Toast.makeText(this, "外部存储不可用，无法准备备份文件", Toast.LENGTH_LONG).show();
+      Toast.makeText(this, R.string.settings_restore_no_storage, Toast.LENGTH_LONG).show();
       return;
     }
     File dir = new File(external, "restore");
     if (!dir.isDirectory() && !dir.mkdirs()) {
-      Toast.makeText(this, "无法创建临时目录：" + dir, Toast.LENGTH_LONG).show();
+      Toast.makeText(this, getString(R.string.settings_restore_mktmp_failed, dir), Toast.LENGTH_LONG).show();
       return;
     }
     File archive = new File(dir, name);
     File partial = new File(dir, name + ".part");
     AlertDialog progress = new AlertDialog.Builder(this)
-        .setTitle("准备恢复")
-        .setMessage("正在复制备份文件…\n\n文件较大时可能需要一段时间，请勿退出。")
+        .setTitle(R.string.settings_restore_preparing)
+        .setMessage(getString(R.string.settings_restore_copying) + "\n\n"
+            + getString(R.string.settings_restore_copy_hint))
         .setCancelable(false)
         .create();
     progress.show();
@@ -563,11 +572,12 @@ public class SettingsActivity extends AppCompatActivity {
           sidecar.delete(); // 避免上一次选择留下的旧校验文件误伤本次归档
           try (InputStream in = getContentResolver().openInputStream(uri);
               OutputStream out = new FileOutputStream(partial)) {
-            if (in == null) throw new IOException("无法读取所选文件");
+            if (in == null) throw new IOException(getString(R.string.settings_restore_read_failed));
             Io.transferTo(in, out);
           }
           archive.delete();
-          if (!partial.renameTo(archive)) throw new IOException("无法写入 " + archive);
+          if (!partial.renameTo(archive)) throw new IOException(
+              getString(R.string.settings_restore_write_failed, archive));
           copyChecksum(uri, archive);
           return null;
         },
@@ -578,7 +588,8 @@ public class SettingsActivity extends AppCompatActivity {
         error -> {
           progress.dismiss();
           partial.delete();
-          Toast.makeText(this, "复制失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+          Toast.makeText(this, getString(R.string.settings_restore_copy_failed, error.getMessage()),
+              Toast.LENGTH_LONG).show();
         });
   }
 
@@ -605,8 +616,9 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void stopSshThenRestore(File archive) {
     String command = "ubox-restore " + shellQuote(archive.getAbsolutePath());
+    String action = getString(R.string.settings_restore_action);
     if (service == null || !service.isSshRunning()) {
-      runInTerminal("恢复 Ubuntu 备份文件", command);
+      runInTerminal(action, command);
       return;
     }
     Async.run(this, "restore-stop-ssh",
@@ -614,8 +626,8 @@ public class SettingsActivity extends AppCompatActivity {
           service.stopSsh();
           return null;
         },
-        ignored -> runInTerminal("恢复 Ubuntu 备份文件", command),
-        error -> runInTerminal("恢复 Ubuntu 备份文件", command));
+        ignored -> runInTerminal(action, command),
+        error -> runInTerminal(action, command));
   }
 
   private String displayName(Uri uri) {
@@ -663,7 +675,7 @@ public class SettingsActivity extends AppCompatActivity {
   /** 授权/撤销「所有文件访问」：系统无编程撤销接口，统一跳系统页由用户开/关，返回后 onResume 同步。 */
   private void requestAllFilesAccess() {
     if (Build.VERSION.SDK_INT < 30) {
-      Toast.makeText(this, "Android 10 及以下不需要该权限", Toast.LENGTH_SHORT).show();
+      Toast.makeText(this, R.string.settings_storage_not_needed, Toast.LENGTH_SHORT).show();
       // 系统无此权限概念，开关复位为关
       if (storageSwitch != null) storageSwitch.setChecked(false);
       return;
@@ -685,21 +697,21 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void confirmReset() {
     new AlertDialog.Builder(this)
-        .setTitle("重置 Ubuntu 环境")
-        .setMessage("将结束所有会话并删除整个 Ubuntu 环境（包括 /root 下的所有文件和已安装的软件），然后重新解压。此操作不可恢复，建议先备份。")
-        .setNegativeButton("取消", null)
-        .setPositiveButton("删除并重置", (dialog, which) -> confirmResetAgain())
+        .setTitle(R.string.settings_row_reset)
+        .setMessage(R.string.settings_reset_message)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.settings_reset_positive, (dialog, which) -> confirmResetAgain())
         .show();
   }
 
   /** 重置不可恢复，再确认一次。 */
   private void confirmResetAgain() {
     new AlertDialog.Builder(this)
-        .setTitle("风险提示")
-        .setMessage("删除后无法恢复 /root/ 下的文件和已安装的软件，确定继续重置吗？")
-        .setNegativeButton("取消", null)
+        .setTitle(R.string.settings_reset_risk_title)
+        .setMessage(R.string.settings_reset_risk_message)
+        .setNegativeButton(R.string.dialog_cancel, null)
         .setPositiveButton(
-            "确认重置",
+            R.string.settings_reset_confirm,
             (dialog, which) -> {
               setResult(RESULT_OK, new Intent().putExtra(EXTRA_RESET, true));
               finish();
@@ -711,12 +723,10 @@ public class SettingsActivity extends AppCompatActivity {
   public boolean maybeWarnBatteryOptimization() {
     if (isFinishing() || ignoringBatteryOptimizations()) return false;
     new AlertDialog.Builder(this)
-        .setTitle("锁屏后保持 SSH 连接")
-        .setMessage(
-            "Android 会在锁屏后休眠 CPU 并限制后台网络，SSH 可能因此断开。"
-                + "建议把口袋环境加入电池优化白名单。")
-        .setNegativeButton("稍后", null)
-        .setPositiveButton("去设置", (dialog, which) -> requestIgnoreBatteryOptimizations())
+        .setTitle(R.string.settings_battery_warn_title)
+        .setMessage(R.string.settings_battery_warn_message)
+        .setNegativeButton(R.string.settings_battery_warn_later, null)
+        .setPositiveButton(R.string.settings_battery_warn_go, (dialog, which) -> requestIgnoreBatteryOptimizations())
         .show();
     return true;
   }
@@ -724,31 +734,28 @@ public class SettingsActivity extends AppCompatActivity {
   // ---------------------------------------------------------------- 关于
 
   private void buildAboutSection(LinearLayout list) {
-    list.addView(header("应用介绍"));
+    list.addView(header(R.string.settings_section_intro));
 
-    AppCompatTextView summary = text(
-        "口袋里的开发环境：在 Android 上免 root 运行完整的 Ubuntu 24.04，"
-            + "内置多语言运行环境与主流编程智能体，开箱即用。",
-        13, Theme.TEXT_DIM);
+    AppCompatTextView summary = text(getString(R.string.settings_about_intro), 13, Theme.TEXT_DIM);
     summary.setLineSpacing(0, 1.3f);
     list.addView(summary);
 
-    LinearLayout sourceRow = row("项目源码", null);
+    LinearLayout sourceRow = row(R.string.settings_row_source, null);
     subtitle(sourceRow).setText(R.string.about_source_repos);
     sourceRow.setOnClickListener(v -> chooseSourceRepo());
     list.addView(sourceRow);
 
-    LinearLayout feedbackRow = row("意见反馈", null);
-    subtitle(feedbackRow).setText("点此提交问题或建议");
+    LinearLayout feedbackRow = row(R.string.settings_row_feedback, null);
+    subtitle(feedbackRow).setText(R.string.settings_feedback_desc);
     feedbackRow.setOnClickListener(v -> chooseFeedbackPlatform());
     list.addView(feedbackRow);
 
-    LinearLayout versionRow = row("版本更新", null);
+    LinearLayout versionRow = row(R.string.settings_row_version, null);
     subtitle(versionRow).setText(appVersion());
     versionRow.setOnClickListener(v -> chooseUpdateSource());
     list.addView(versionRow);
 
-    list.addView(header("版权声明"));
+    list.addView(header(R.string.settings_section_copyright));
 
     AppCompatTextView copyright = text(
         "Copyright © 2026 PocketEnv, gzu-liyujiang (" + AUTHOR_EMAIL + "), "
@@ -757,20 +764,20 @@ public class SettingsActivity extends AppCompatActivity {
     copyright.setLineSpacing(0, 1.3f);
     list.addView(copyright);
 
-    LinearLayout licenseRow = row("许可协议", null);
-    subtitle(licenseRow).setText("查看本应用自身的许可协议（木兰宽松许可证第 2 版）");
+    LinearLayout licenseRow = row(R.string.settings_row_license, null);
+    subtitle(licenseRow).setText(R.string.settings_license_desc);
     licenseRow.setOnClickListener(
         v -> startActivity(new Intent(this, AppLicenseActivity.class)));
     list.addView(licenseRow);
 
     // 第三方组件清单仍保留入口（README 有引用，也是分发时的合规义务）。
-    LinearLayout thirdPartyRow = row("第三方开源许可", null);
-    subtitle(thirdPartyRow).setText("查看本应用使用的第三方组件及其许可证");
+    LinearLayout thirdPartyRow = row(R.string.settings_row_third_party, null);
+    subtitle(thirdPartyRow).setText(R.string.settings_third_party_desc);
     thirdPartyRow.setOnClickListener(
         v -> startActivity(new Intent(this, LicensesActivity.class)));
     list.addView(thirdPartyRow);
 
-    LinearLayout contactRow = row("联系作者", null);
+    LinearLayout contactRow = row(R.string.settings_row_contact, null);
     subtitle(contactRow).setText(AUTHOR_EMAIL);
     contactRow.setOnClickListener(v -> openUrl("mailto:" + AUTHOR_EMAIL));
     list.addView(contactRow);
@@ -778,37 +785,38 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** 版本名称 + 内部版本号，来自 Gradle 打包时注入的 BuildConfig 常量。 */
   private String appVersion() {
-    return BuildConfig.VERSION_NAME + "（内部版本号 " + BuildConfig.VERSION_CODE + "）";
+    return getString(R.string.settings_version_with_code,
+        BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE);
   }
 
   /** 弹窗选择更新源（默认 Gitee），选定后拉取对应平台的版本元数据。 */
   private void chooseUpdateSource() {
-    String[] labels = {"GitEE（推荐）", "GitHub"};
+    String[] labels = platformLabels();
     int checked = 0; // 默认 Gitee
     new AlertDialog.Builder(this)
-        .setTitle("选择更新源")
+        .setTitle(R.string.settings_pick_update_source)
         .setSingleChoiceItems(labels, checked, null)
-        .setPositiveButton("检查更新", (dialog, which) -> {
+        .setPositiveButton(R.string.settings_check_update, (dialog, which) -> {
           int selected = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
           checkUpdate(selected == 1 ? META_URL_GITHUB : META_URL_GITEE,
               selected == 1 ? UpdateSource.GITHUB : UpdateSource.GITEE);
         })
-        .setNegativeButton("取消", null)
+        .setNegativeButton(R.string.dialog_cancel, null)
         .show();
   }
 
   /** 弹窗选择意见反馈平台（默认 GitEE），选定后跳转对应 Issues 页。 */
   private void chooseFeedbackPlatform() {
-    String[] labels = {"GitEE（推荐）", "GitHub"};
+    String[] labels = platformLabels();
     int checked = 0; // 默认 Gitee
     new AlertDialog.Builder(this)
-        .setTitle("选择反馈平台")
+        .setTitle(R.string.settings_pick_feedback_platform)
         .setSingleChoiceItems(labels, checked, null)
-        .setPositiveButton("打开", (dialog, which) -> {
+        .setPositiveButton(R.string.settings_open, (dialog, which) -> {
           int selected = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
           openUrl(selected == 1 ? FEEDBACK_URL_GITHUB : FEEDBACK_URL_GITEE);
         })
-        .setNegativeButton("取消", null)
+        .setNegativeButton(R.string.dialog_cancel, null)
         .show();
   }
 
@@ -817,22 +825,27 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** 弹窗选择项目源码托管平台（默认 GitEE），选定后跳转对应仓库主页。 */
   private void chooseSourceRepo() {
-    String[] labels = {"GitEE（推荐）", "GitHub"};
+    String[] labels = platformLabels();
     int checked = 0; // 默认 Gitee
     new AlertDialog.Builder(this)
-        .setTitle("选择源码平台")
+        .setTitle(R.string.settings_pick_source_repo)
         .setSingleChoiceItems(labels, checked, null)
-        .setPositiveButton("打开", (dialog, which) -> {
+        .setPositiveButton(R.string.settings_open, (dialog, which) -> {
           int selected = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
           openUrl(selected == 1 ? GITHUB_URL : GITEE_URL);
         })
-        .setNegativeButton("取消", null)
+        .setNegativeButton(R.string.dialog_cancel, null)
         .show();
+  }
+
+  /** 「GitEE（推荐）/ GitHub」二选一弹窗共用的候选标签。 */
+  private String[] platformLabels() {
+    return new String[] {getString(R.string.platform_gitee), getString(R.string.platform_github)};
   }
 
   /** 后台拉取版本元数据并解析，有新版本时弹窗提示。 */
   private void checkUpdate(String metaUrl, UpdateSource source) {
-    statusLine.setText("正在检查更新…");
+    statusLine.setText(R.string.settings_checking_update);
     Async.run(this, "check-update",
         () -> fetchText(metaUrl),
         json -> {
@@ -840,19 +853,20 @@ public class SettingsActivity extends AppCompatActivity {
           try {
             UpdateMeta meta = parseUpdateMeta(json);
             if (!meta.isNewer(BuildConfig.VERSION_CODE)) {
-              Toast.makeText(this, "已是最新版本（" + BuildConfig.VERSION_NAME + "）",
-                  Toast.LENGTH_SHORT).show();
+              Toast.makeText(this, getString(R.string.settings_already_latest,
+                  BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show();
               return;
             }
             showUpdateDialog(meta, source);
           } catch (Exception error) {
-            Toast.makeText(this, "解析更新信息失败：" + error.getMessage(),
-                Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.settings_parse_update_failed,
+                error.getMessage()), Toast.LENGTH_LONG).show();
           }
         },
         error -> {
           statusLine.setText("");
-          Toast.makeText(this, "检查更新失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+          Toast.makeText(this, getString(R.string.settings_check_update_failed,
+              error.getMessage()), Toast.LENGTH_LONG).show();
         });
   }
 
@@ -891,13 +905,14 @@ public class SettingsActivity extends AppCompatActivity {
   /** 弹窗展示新版本与更新说明，确认后跳转所选平台的发布页。 */
   private void showUpdateDialog(UpdateMeta meta, UpdateSource source) {
     String url = source == UpdateSource.GITHUB ? meta.releaseUrlGithub() : meta.releaseUrlGitee();
-    String notes = meta.releaseNotes().isEmpty() ? "无更新说明" : meta.releaseNotes();
+    String notes = meta.releaseNotes().isEmpty()
+        ? getString(R.string.settings_no_release_notes) : meta.releaseNotes();
     new AlertDialog.Builder(this)
-        .setTitle("发现新版本 " + meta.versionName())
-        .setMessage(notes + "\n\n当前版本：" + BuildConfig.VERSION_NAME
-            + "\n最新版本：" + meta.versionName())
-        .setPositiveButton("立即更新", (dialog, which) -> openUrl(url))
-        .setNegativeButton("稍后再说", null)
+        .setTitle(getString(R.string.settings_new_version_title, meta.versionName()))
+        .setMessage(notes + "\n\n" + getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
+            + "\n" + getString(R.string.settings_latest_version, meta.versionName()))
+        .setPositiveButton(R.string.settings_update_now, (dialog, which) -> openUrl(url))
+        .setNegativeButton(R.string.settings_update_later, null)
         .show();
   }
 
@@ -905,7 +920,7 @@ public class SettingsActivity extends AppCompatActivity {
     try {
       startActivity(new Intent(Intent.ACTION_VIEW).setData(Uri.parse(url)));
     } catch (Exception error) {
-      Toast.makeText(this, "无法打开链接：" + url, Toast.LENGTH_LONG).show();
+      Toast.makeText(this, getString(R.string.settings_open_link_failed, url), Toast.LENGTH_LONG).show();
     }
   }
 
@@ -922,8 +937,16 @@ public class SettingsActivity extends AppCompatActivity {
     return view;
   }
 
+  private AppCompatTextView header(@StringRes int titleRes) {
+    return header(getString(titleRes));
+  }
+
   private LinearLayout row(String title, View action) {
     return UiViews.row(this, title, action);
+  }
+
+  private LinearLayout row(@StringRes int titleRes, View action) {
+    return row(getString(titleRes), action);
   }
 
   private AppCompatButton actionButton() {
@@ -939,7 +962,7 @@ public class SettingsActivity extends AppCompatActivity {
   }
 
   private static void styleButton(AppCompatButton button, boolean isInstalled) {
-    button.setText(isInstalled ? "已安装 ✓" : "安装");
+    button.setText(isInstalled ? R.string.settings_installed : R.string.settings_install);
     button.setTextColor(isInstalled ? Theme.OK : Theme.ACCENT);
   }
 

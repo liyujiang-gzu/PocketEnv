@@ -1,9 +1,11 @@
 package dev.ubox.pocketenv.model;
 
+import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.util.Async;
 
 import android.app.Activity;
+import android.content.Context;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 
@@ -15,7 +17,8 @@ import androidx.appcompat.app.AlertDialog;
  */
 public final class MirrorOption {
   public final String id;
-  public final String label;
+  /** 标签的 string 资源 id（如 mirror_tuna），用 context.getString 取本地化文案。 */
+  public final int labelRes;
   /** 展示用的第二行文字（域名或 URL）。 */
   public final String detail;
   /** 切换脚本参数（ubox-mirror 等）。 */
@@ -23,34 +26,39 @@ public final class MirrorOption {
   /** 切换脚本名：mirror / npm-registry / pypi-mirror / goproxy。 */
   public final String script;
 
-  public MirrorOption(String id, String label, String detail, String value, String script) {
+  public MirrorOption(String id, int labelRes, String detail, String value, String script) {
     this.id = id;
-    this.label = label;
+    this.labelRes = labelRes;
     this.detail = detail;
     this.value = value;
     this.script = script;
   }
 
   /** 弹窗条目：名称 + 域名两行。 */
-  public String dialogLabel() {
-    return label + "\n" + detail;
+  public String dialogLabel(Context context) {
+    return label(context) + "\n" + detail;
+  }
+
+  /** 本地化标签。 */
+  public String label(Context context) {
+    return context.getString(labelRes);
   }
 
   /**
    * 弹出选择框并应用所选源。
    *
-   * @param title     弹窗标题，如「选择 APT 源」
+   * @param titleRes  弹窗标题资源，如 R.string.settings_mirror_pick_apt
    * @param options   可选源列表
    * @param suffix    成功提示的补充说明（可为空串），如「，下次安装时会自动 apt update」
    * @param onApplying 选中后、切换开始前的回调（调用方把对应行设为「切换中…」）
    * @param onChanged 切换结束后（无论成败）的刷新回调
    */
-  public static void choose(Activity activity, String title, MirrorOption[] options, String suffix,
+  public static void choose(Activity activity, int titleRes, MirrorOption[] options, String suffix,
       Runnable onApplying, Runnable onChanged) {
     String[] labels = new String[options.length];
-    for (int i = 0; i < options.length; i++) labels[i] = options[i].dialogLabel();
+    for (int i = 0; i < options.length; i++) labels[i] = options[i].dialogLabel(activity);
     new AlertDialog.Builder(activity)
-        .setTitle(title)
+        .setTitle(titleRes)
         .setItems(labels, (dialog, which) ->
             apply(activity, options[which], suffix, onApplying, onChanged))
         .show();
@@ -63,29 +71,32 @@ public final class MirrorOption {
         () -> UbuntuProcess.runScript(activity, "ubox-" + option.script + " " + option.id,
             UbuntuProcess.timeoutMs(15)),
         () -> {
-          Toast.makeText(activity, "已切换到" + option.label + suffix, Toast.LENGTH_LONG).show();
+          Toast.makeText(activity, activity.getString(R.string.settings_mirror_switched,
+              option.label(activity)) + suffix, Toast.LENGTH_LONG).show();
           onChanged.run();
         },
         error -> {
-          Toast.makeText(activity, "切换失败：" + error.getMessage(), Toast.LENGTH_LONG)
+          Toast.makeText(activity, activity.getString(R.string.settings_mirror_switch_failed,
+              error.getMessage()), Toast.LENGTH_LONG)
               .show();
           onChanged.run();
         });
   }
 
   /** 按包含关系匹配选项（域名型源，如 APT），未匹配时返回原值。 */
-  public static String describe(MirrorOption[] options, String value) {
-    if (value.isEmpty()) return "未知";
+  public static String describe(Context context, MirrorOption[] options, String value) {
+    if (value.isEmpty()) return context.getString(R.string.mirror_unknown);
     for (MirrorOption option : options)
-      if (value.contains(option.value)) return option.label + " · " + option.detail;
+      if (value.contains(option.value)) return option.label(context) + " · " + option.detail;
     return value;
   }
 
   /** 按前缀匹配（URL 型源），未配置时返回 fallback 文案。 */
-  public static String describeByPrefix(MirrorOption[] options, String value, String emptyText) {
-    if (value.isEmpty()) return emptyText;
+  public static String describeByPrefix(Context context, MirrorOption[] options, String value,
+      int emptyRes) {
+    if (value.isEmpty()) return context.getString(emptyRes);
     for (MirrorOption option : options)
-      if (value.startsWith(option.value)) return option.label + " · " + option.detail;
+      if (value.startsWith(option.value)) return option.label(context) + " · " + option.detail;
     return value;
   }
 }

@@ -206,7 +206,7 @@ public class MainActivity extends AppCompatActivity {
     RadioGroup group = new RadioGroup(this);
     for (int i = 0; i < sources.length; i++) {
       AppCompatRadioButton button = new AppCompatRadioButton(this);
-      button.setText(sources[i].name);
+      button.setText(sources[i].name(this));
       button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
       button.setChecked(i == 0);
       final int index = i;
@@ -227,10 +227,10 @@ public class MainActivity extends AppCompatActivity {
     panel.addView(customInput);
 
     new AlertDialog.Builder(this)
-        .setTitle("安装 Ubuntu 环境")
+        .setTitle(R.string.main_install_title)
         .setView(panel)
         .setCancelable(false)
-        .setPositiveButton("下载并安装", (d, w) ->
+        .setPositiveButton(R.string.main_download_install, (d, w) ->
             onSourceSelected(selected[0], customInput.getText().toString().trim()))
         .show();
   }
@@ -240,12 +240,10 @@ public class MainActivity extends AppCompatActivity {
     File legacy = new File(new File(getFilesDir(), "ubox"), "rootfs");
     if (legacy.isDirectory()) {
       new AlertDialog.Builder(this)
-          .setTitle("先备份旧环境数据")
-          .setMessage("检测到旧版本创建的环境数据。安装新环境会覆盖旧目录且不会自动迁移。\n\n"
-              + "如 /root 下有需要保留的文件，请先用旧版本的「设置 → 备份」导出，"
-              + "或通过文件管理器（SAF）拷出，再继续安装。")
-          .setNegativeButton("取消", (d, w) -> finish())
-          .setPositiveButton("我已备份，继续安装", (d, w) -> install(sourceIndex, customUrl))
+          .setTitle(R.string.main_backup_first_title)
+          .setMessage(R.string.main_backup_first_message)
+          .setNegativeButton(R.string.dialog_cancel, (d, w) -> finish())
+          .setPositiveButton(R.string.main_backup_done_continue, (d, w) -> install(sourceIndex, customUrl))
           .setCancelable(false)
           .show();
     } else {
@@ -255,7 +253,7 @@ public class MainActivity extends AppCompatActivity {
 
   /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址。 */
   private void install(int sourceIndex, String customUrl) {
-    showInstall("准备下载 Ubuntu rootfs…");
+    showInstall(getString(R.string.main_preparing_download));
     Async.run(this, "rootfs-install", () -> {
           File tarball =
               new RootfsDownloader(this)
@@ -310,7 +308,7 @@ public class MainActivity extends AppCompatActivity {
       return session;
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "session failed", error);
-      Toast.makeText(this, "启动失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+      Toast.makeText(this, getString(R.string.main_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
       return null;
     }
   }
@@ -324,8 +322,8 @@ public class MainActivity extends AppCompatActivity {
   private void updateTitle() {
     TerminalSession session = terminalView.getCurrentSession();
     if (session == null) return;
-    String name = sessionLabel(sessionNumber(session), session.mSessionName, session.getTitle());
-    setTitle(session.isRunning() ? name : name + "（已退出，回车关闭）");
+    String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
+    setTitle(session.isRunning() ? name : getString(R.string.main_title_exited, name));
   }
 
   /** 会话在当前列表中的序号（从 1 开始）；回调时会话可能已被移除，兜底为 1。 */
@@ -336,11 +334,14 @@ public class MainActivity extends AppCompatActivity {
   }
 
   /** 无标题文字显示「会话N」，有标题文字显示「N. 名称 · 标题」（名称为安装任务的自定义名）。 */
-  static String sessionLabel(int number, String name, String title) {
+  static String sessionLabel(Context context, int number, String name, String title) {
     String custom = name == null ? "" : name;
     String hint = title == null ? "" : title;
-    if (custom.isEmpty()) return hint.isEmpty() ? "会话" + number : number + ". " + hint;
-    return number + ". " + custom + (hint.isEmpty() ? "" : " · " + hint);
+    if (custom.isEmpty()) return hint.isEmpty()
+        ? context.getString(R.string.main_session_unnamed, number)
+        : context.getString(R.string.main_session_numbered, number, hint);
+    String label = context.getString(R.string.main_session_numbered, number, custom);
+    return hint.isEmpty() ? label : label + " · " + hint;
   }
 
   /** 结束会话后统一选择接替会话；返回是否因没有剩余会话而新建了会话。 */
@@ -393,11 +394,10 @@ public class MainActivity extends AppCompatActivity {
   /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */
   private void confirmRestart() {
     new AlertDialog.Builder(this)
-        .setTitle("重启环境？")
-        .setMessage("将结束当前全部会话，并启动一个全新会话。\n\n"
-            + "运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。")
-        .setNegativeButton("取消", null)
-        .setPositiveButton("重启", (d, w) -> restartAll())
+        .setTitle(R.string.main_restart_title)
+        .setMessage(R.string.main_restart_message)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.main_restart, (d, w) -> restartAll())
         .show();
   }
 
@@ -411,11 +411,10 @@ public class MainActivity extends AppCompatActivity {
   /** 退出：确认后结束全部会话、停止前台服务，并杀掉应用进程（彻底退出 JVM）。 */
   private void confirmExit() {
     new AlertDialog.Builder(this)
-        .setTitle("退出？")
-        .setMessage("将结束全部会话、退出并结束应用进程。\n\n"
-            + "运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。")
-        .setNegativeButton("取消", null)
-        .setPositiveButton("退出", (d, w) -> exitApp())
+        .setTitle(R.string.main_exit_title)
+        .setMessage(R.string.main_exit_message)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.main_exit, (d, w) -> exitApp())
         .show();
   }
 
@@ -452,7 +451,7 @@ public class MainActivity extends AppCompatActivity {
       attach(service.createSession(sessionClient, name, command));
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "install session failed", error);
-      Toast.makeText(this, "启动失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+      Toast.makeText(this, getString(R.string.main_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
     }
   }
 
@@ -502,7 +501,7 @@ public class MainActivity extends AppCompatActivity {
     List<String> commands = commandStore.load();
     if (commands.isEmpty()) {
       // 无命令时用暗灰占位文本提示，避免「命令」标题下留一片空白
-      commandList.addView(emptyHint("暂无命令，点右下角「新建命令」添加"));
+      commandList.addView(emptyHint(getString(R.string.main_no_commands)));
       return;
     }
     for (int i = 0; i < commands.size(); i++) {
@@ -537,9 +536,9 @@ public class MainActivity extends AppCompatActivity {
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-    row.addView(clickableText("执行", Theme.ACCENT, v -> executeCommand(command)));
-    row.addView(clickableText("编辑", Theme.TEXT_DIM, v -> editCommand(index)));
-    row.addView(clickableText("删除", Theme.DANGER, v -> deleteCommand(index)));
+    row.addView(clickableText(getString(R.string.main_run), Theme.ACCENT, v -> executeCommand(command)));
+    row.addView(clickableText(getString(R.string.main_edit), Theme.TEXT_DIM, v -> editCommand(index)));
+    row.addView(clickableText(getString(R.string.main_delete), Theme.DANGER, v -> deleteCommand(index)));
     return row;
   }
 
@@ -551,14 +550,14 @@ public class MainActivity extends AppCompatActivity {
 
   /** 新建命令：弹输入框，确定后追加到列表并持久化。 */
   private void newCommand() {
-    promptCommand("新建命令", "", this::addCommand);
+    promptCommand(getString(R.string.main_new_command), "", this::addCommand);
   }
 
   /** 编辑命令：预填原命令，确定后原位更新。 */
   private void editCommand(int index) {
     List<String> commands = commandStore.load();
     if (index < 0 || index >= commands.size()) return;
-    promptCommand("编辑命令", commands.get(index), text -> updateCommand(index, text));
+    promptCommand(getString(R.string.main_edit_command), commands.get(index), text -> updateCommand(index, text));
   }
 
   /** 删除命令：确认后移除并持久化。 */
@@ -567,11 +566,11 @@ public class MainActivity extends AppCompatActivity {
     if (index < 0 || index >= commands.size()) return;
     String command = commands.get(index);
     new AlertDialog.Builder(this)
-        .setTitle("删除命令？")
+        .setTitle(R.string.main_delete_command_title)
         .setMessage(command)
-        .setNegativeButton("取消", null)
+        .setNegativeButton(R.string.dialog_cancel, null)
         .setPositiveButton(
-            "删除",
+            R.string.main_delete,
             (d, w) -> {
               List<String> next = new ArrayList<>(commandStore.load());
               if (index < next.size()) next.remove(index);
@@ -586,13 +585,13 @@ public class MainActivity extends AppCompatActivity {
     AppCompatEditText input = new AppCompatEditText(this);
     input.setText(initial);
     input.setSingleLine(true);
-    input.setHint("如：cd ~/work/PocketEnv");
+    input.setHint(R.string.main_command_hint);
     new AlertDialog.Builder(this)
         .setTitle(title)
         .setView(input)
-        .setNegativeButton("取消", null)
+        .setNegativeButton(R.string.dialog_cancel, null)
         .setPositiveButton(
-            "确定",
+            R.string.main_ok,
             (d, w) -> {
               String text = input.getText().toString().trim();
               if (!text.isEmpty()) onOk.onResult(text);
@@ -634,7 +633,7 @@ public class MainActivity extends AppCompatActivity {
     row.setOrientation(LinearLayout.HORIZONTAL);
     row.setGravity(Gravity.CENTER_VERTICAL);
 
-    String name = sessionLabel(sessionNumber(session), session.mSessionName, session.getTitle());
+    String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
     AppCompatTextView label = new AppCompatTextView(this);
     label.setText(session.isRunning() ? name : getString(R.string.session_exited, name));
     label.setSingleLine(true);
@@ -645,11 +644,11 @@ public class MainActivity extends AppCompatActivity {
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-    row.addView(clickableText("切换", Theme.OK, v -> {
+    row.addView(clickableText(getString(R.string.main_switch), Theme.OK, v -> {
       attach(session);
       closeSessionDrawer();
     }));
-    row.addView(clickableText("结束", Theme.DANGER, v -> deleteSession(session)));
+    row.addView(clickableText(getString(R.string.main_stop), Theme.DANGER, v -> deleteSession(session)));
     return row;
   }
 
@@ -671,12 +670,12 @@ public class MainActivity extends AppCompatActivity {
   private void deleteSession(TerminalSession session) {
     if (service == null) return;
     if (session.isRunning()) {
-      String sessionTitle = sessionLabel(sessionNumber(session), session.mSessionName, session.getTitle());
+      String sessionTitle = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
       new AlertDialog.Builder(this)
-          .setTitle("结束运行中的会话？")
-          .setMessage("会话：" + sessionTitle + "\n\n将终止该会话正在执行的命令（如安装或编译），未保存的输出会丢失。")
-          .setNegativeButton("取消", null)
-          .setPositiveButton("结束", (d, which) -> doDeleteSession(session))
+          .setTitle(R.string.main_stop_running_title)
+          .setMessage(getString(R.string.main_stop_running_message, sessionTitle))
+          .setNegativeButton(R.string.dialog_cancel, null)
+          .setPositiveButton(R.string.main_stop, (d, which) -> doDeleteSession(session))
           .show();
       return;
     }
@@ -697,7 +696,7 @@ public class MainActivity extends AppCompatActivity {
       service.setOnExit(null);
       for (TerminalSession s : List.copyOf(service.sessions())) service.removeSession(s);
     }
-    showInstall("正在删除旧环境…");
+    showInstall(getString(R.string.main_deleting_old));
     Async.run(this, "rootfs-reset",
         () -> {
           new Rootfs(this).delete();

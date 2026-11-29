@@ -7,6 +7,7 @@ import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.util.Async;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatEditText;
@@ -64,45 +65,42 @@ public final class SshSection {
 
   /** 向 list 追加本分区的全部视图。 */
   public void build(LinearLayout list) {
-    list.addView(header("局域网访问"));
+    list.addView(header(R.string.ssh_section_title));
 
     sshButton = actionButton();
     sshButton.setOnClickListener(v -> toggle());
-    LinearLayout stateRow = row("SSH 服务（端口 " + TerminalService.SSH_PORT + "）", sshButton);
+    LinearLayout stateRow = row(host.getString(R.string.ssh_service_row, TerminalService.SSH_PORT), sshButton);
     sshState = subtitle(stateRow);
     stateRow.setOnClickListener(v -> toggle());
     list.addView(stateRow);
 
     AppCompatButton copy = actionButton();
-    copy.setText("复制");
+    copy.setText(R.string.ssh_copy);
     copy.setTextColor(Theme.ACCENT);
     copy.setOnClickListener(v -> copyCommand());
-    LinearLayout commandRow = row("连接命令", copy);
+    LinearLayout commandRow = row(R.string.ssh_command_row, copy);
     sshCommand = subtitle(commandRow);
     sshCommand.setTypeface(Typeface.MONOSPACE);
     sshCommand.setTextIsSelectable(true);
     commandRow.setOnClickListener(v -> copyCommand());
     list.addView(commandRow);
 
-    LinearLayout keysRow = row("添加公钥", null);
+    LinearLayout keysRow = row(R.string.ssh_add_key_row, null);
     sshKeys = subtitle(keysRow);
     keysRow.setOnClickListener(v -> addPublicKey());
     list.addView(keysRow);
 
-    LinearLayout passwordRow = row("设置 root 密码", null);
+    LinearLayout passwordRow = row(R.string.ssh_password_row, null);
     sshPassword = subtitle(passwordRow);
     passwordRow.setOnClickListener(v -> setRootPassword());
     list.addView(passwordRow);
 
-    LinearLayout logRow = row("查看 SSH 日志", null);
+    LinearLayout logRow = row(R.string.ssh_log_row, null);
     subtitle(logRow).setText(R.string.ssh_log_desc);
     logRow.setOnClickListener(v -> showLog());
     list.addView(logRow);
 
-    AppCompatTextView note = text(
-        "手机开着代理 VPN 时，局域网可能连不上：VPN 会把口袋环境的回包也送进隧道。"
-            + "可在 VPN 应用里把口袋环境加入绕过列表，或开启「绕过局域网」。",
-        12, Theme.TEXT_DIM);
+    AppCompatTextView note = text(host.getString(R.string.ssh_vpn_note), 12, Theme.TEXT_DIM);
     note.setPadding(0, dp(4), 0, 0);
     list.addView(note);
     updateUi();
@@ -113,15 +111,15 @@ public final class SshSection {
     boolean running = service != null && service.isSshRunning();
     if (!installed) {
       sshState.setText(R.string.ssh_not_installed);
-      sshButton.setText("安装");
+      sshButton.setText(R.string.ssh_install);
       sshButton.setTextColor(Theme.ACCENT);
     } else if (running) {
-      sshState.setText("运行中");
-      sshButton.setText("停止");
+      sshState.setText(R.string.ssh_running);
+      sshButton.setText(R.string.ssh_stop);
       sshButton.setTextColor(Theme.DANGER);
     } else {
-      sshState.setText("已停止");
-      sshButton.setText("启动");
+      sshState.setText(R.string.ssh_stopped);
+      sshButton.setText(R.string.ssh_start);
       sshButton.setTextColor(Theme.ACCENT);
     }
     List<String> addresses = lanAddresses();
@@ -130,11 +128,12 @@ public final class SshSection {
       if (commands.length() > 0) commands.append('\n');
       commands.append(commandFor(address));
     }
-    sshCommand.setText(addresses.isEmpty() ? "未连接 Wi-Fi，暂无局域网地址" : commands);
+    if (addresses.isEmpty()) sshCommand.setText(R.string.ssh_no_wifi);
+    else sshCommand.setText(commands);
     sshKeys.setText(keyCount > 0
-        ? "已有 " + keyCount + " 个公钥（/root/.ssh/authorized_keys）"
-        : "粘贴电脑上的 ~/.ssh/id_ed25519.pub，用公钥免密登录（推荐）");
-    sshPassword.setText(hasPassword ? "已设置，可用密码登录" : "未设置，只能用公钥登录");
+        ? host.getString(R.string.ssh_keys_count, keyCount)
+        : host.getString(R.string.ssh_keys_hint));
+    sshPassword.setText(hasPassword ? R.string.ssh_password_set : R.string.ssh_password_unset);
   }
 
   private static String commandFor(String address) {
@@ -165,14 +164,14 @@ public final class SshSection {
     // 按钮和整行都可点击，启停进行中时忽略重复点击
     if (!sshButton.isEnabled()) return;
     if (!installed) {
-      host.runInTerminal("安装 SSH 服务", "ubox-install apt openssh-server");
+      host.runInTerminal(host.getString(R.string.ssh_install_action), "ubox-install apt openssh-server");
       return;
     }
     TerminalService bound = service;
     if (bound == null) return;
     sshButton.setEnabled(false);
     if (bound.isSshRunning()) {
-      sshState.setText("停止中…");
+      sshState.setText(R.string.ssh_stopping);
       Async.run(host, "settings-ssh-stop",
           bound::stopSsh,
           freed -> {
@@ -180,7 +179,7 @@ public final class SshSection {
             updateUi();
             if (!freed)
               Toast.makeText(host,
-                  "端口 " + TerminalService.SSH_PORT + " 仍被其他程序占用", Toast.LENGTH_LONG)
+                  host.getString(R.string.ssh_port_busy, TerminalService.SSH_PORT), Toast.LENGTH_LONG)
                   .show();
           },
           error -> {
@@ -189,7 +188,7 @@ public final class SshSection {
           });
       return;
     }
-    sshState.setText("启动中…");
+    sshState.setText(R.string.ssh_starting);
     Async.run(host, "settings-ssh-start",
         () -> {
           bound.startSsh();
@@ -198,7 +197,7 @@ public final class SshSection {
         ignored -> {
           sshButton.setEnabled(true);
           // sshd 启动需要一两秒，之后检查它是否还活着
-          sshState.setText("启动中…");
+          sshState.setText(R.string.ssh_starting);
           sshState.postDelayed(() -> {
             updateUi();
             if (service != null && !service.isSshRunning()) {
@@ -206,7 +205,7 @@ public final class SshSection {
             } else {
               boolean warned = host.maybeWarnBatteryOptimization();
               if (!warned && keyCount == 0 && !hasPassword)
-                Toast.makeText(host, "SSH 已启动，请先添加公钥或设置密码", Toast.LENGTH_LONG)
+                Toast.makeText(host, R.string.ssh_started_hint, Toast.LENGTH_LONG)
                     .show();
             }
           }, 2500);
@@ -214,20 +213,20 @@ public final class SshSection {
         error -> {
           sshButton.setEnabled(true);
           updateUi();
-          Toast.makeText(host, "启动失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+          Toast.makeText(host, host.getString(R.string.ssh_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
         });
   }
 
   private void copyCommand() {
     List<String> addresses = lanAddresses();
     if (addresses.isEmpty()) {
-      Toast.makeText(host, "未连接 Wi-Fi", Toast.LENGTH_SHORT).show();
+      Toast.makeText(host, R.string.ssh_not_connected, Toast.LENGTH_SHORT).show();
       return;
     }
     String command = commandFor(addresses.get(0));
     host.getSystemService(ClipboardManager.class)
         .setPrimaryClip(ClipData.newPlainText("ssh", command));
-    Toast.makeText(host, "已复制：" + command, Toast.LENGTH_SHORT).show();
+    Toast.makeText(host, host.getString(R.string.ssh_copied, command), Toast.LENGTH_SHORT).show();
   }
 
   private void addPublicKey() {
@@ -243,11 +242,11 @@ public final class SshSection {
         input.setText(copied.toString().trim());
     }
     new AlertDialog.Builder(host)
-        .setTitle("添加公钥")
-        .setMessage("在电脑上运行 cat ~/.ssh/id_ed25519.pub，把输出粘贴到这里（每行一个）。")
+        .setTitle(R.string.ssh_add_key_row)
+        .setMessage(R.string.ssh_add_key_message)
         .setView(input)
-        .setNegativeButton("取消", null)
-        .setPositiveButton("添加", (d, w) -> savePublicKeys(input.getText().toString()))
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.ssh_add, (d, w) -> savePublicKeys(input.getText().toString()))
         .show();
   }
 
@@ -259,8 +258,7 @@ public final class SshSection {
         keys.append(line).append('\n');
     }
     if (keys.length() == 0) {
-      Toast.makeText(host, "没有识别到公钥（应以 ssh-ed25519 / ssh-rsa / ecdsa- 开头）",
-          Toast.LENGTH_LONG).show();
+      Toast.makeText(host, R.string.ssh_no_key_found, Toast.LENGTH_LONG).show();
       return;
     }
     File ssh = new File(new Rootfs(host).rootfs, "root/.ssh");
@@ -272,9 +270,9 @@ public final class SshSection {
         out.write(keys.toString().getBytes(StandardCharsets.UTF_8));
       }
       android.system.Os.chmod(file.getAbsolutePath(), 0600);
-      Toast.makeText(host, "已添加", Toast.LENGTH_SHORT).show();
+      Toast.makeText(host, R.string.ssh_key_added, Toast.LENGTH_SHORT).show();
     } catch (IOException | android.system.ErrnoException error) {
-      Toast.makeText(host, "写入失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+      Toast.makeText(host, host.getString(R.string.ssh_key_write_failed, error.getMessage()), Toast.LENGTH_LONG).show();
     }
     host.refreshStatus();
   }
@@ -283,19 +281,19 @@ public final class SshSection {
     AppCompatEditText input = new AppCompatEditText(host);
     input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
         | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-    input.setHint("至少 6 位");
+    input.setHint(R.string.ssh_password_hint);
     new AlertDialog.Builder(host)
-        .setTitle("设置 root 密码")
-        .setMessage("设置后可以用 ssh 密码登录，同一局域网内的设备都能尝试连接，请使用强密码。")
+        .setTitle(R.string.ssh_password_title)
+        .setMessage(R.string.ssh_password_message)
         .setView(input)
-        .setNegativeButton("取消", null)
-        .setPositiveButton("保存", (d, w) -> savePassword(input.getText().toString()))
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.ssh_save, (d, w) -> savePassword(input.getText().toString()))
         .show();
   }
 
   private void savePassword(String password) {
     if (password.length() < 6 || password.contains("\n") || password.contains(":")) {
-      Toast.makeText(host, "密码至少 6 位，且不能包含冒号或换行", Toast.LENGTH_LONG).show();
+      Toast.makeText(host, R.string.ssh_password_too_short, Toast.LENGTH_LONG).show();
       return;
     }
     // base64 传入，避免密码中的特殊字符被 shell 解释
@@ -308,12 +306,13 @@ public final class SshSection {
             UbuntuProcess.timeoutMs(20)),
         output -> {
           Toast.makeText(host,
-              output.trim().endsWith("ok") ? "密码已设置" : "设置失败：" + output.trim(),
+              output.trim().endsWith("ok") ? host.getString(R.string.ssh_password_saved)
+                  : host.getString(R.string.ssh_password_failed, output.trim()),
               Toast.LENGTH_LONG).show();
           host.refreshStatus();
         },
         error -> {
-          Toast.makeText(host, "设置失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+          Toast.makeText(host, host.getString(R.string.ssh_password_failed, error.getMessage()), Toast.LENGTH_LONG).show();
           host.refreshStatus();
         });
   }
@@ -332,14 +331,15 @@ public final class SshSection {
         log = "";
       }
     }
-    AppCompatTextView view = text(log.isEmpty() ? "（暂无日志）" : log, 11, Theme.TEXT);
+    AppCompatTextView view = text(
+        log.isEmpty() ? host.getString(R.string.ssh_no_log) : log, 11, Theme.TEXT);
     view.setTypeface(Typeface.MONOSPACE);
     view.setTextIsSelectable(true);
     view.setPadding(dp(16), dp(8), dp(16), dp(8));
     ScrollView scroll = new ScrollView(host);
     scroll.addView(view);
     new AlertDialog.Builder(host)
-        .setTitle("SSH 日志").setView(scroll).setPositiveButton("关闭", null).show();
+        .setTitle(R.string.ssh_log_title).setView(scroll).setPositiveButton(R.string.ssh_close, null).show();
   }
 
   // ---------------------------------------------------------------- 视图工具
@@ -351,8 +351,16 @@ public final class SshSection {
     return view;
   }
 
+  private AppCompatTextView header(@StringRes int titleRes) {
+    return header(host.getString(titleRes));
+  }
+
   private LinearLayout row(String title, View action) {
     return UiViews.row(host, title, action);
+  }
+
+  private LinearLayout row(@StringRes int titleRes, View action) {
+    return row(host.getString(titleRes), action);
   }
 
   private AppCompatTextView subtitle(LinearLayout row) {

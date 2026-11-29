@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.runtime;
 
+import dev.ubox.pocketenv.R;
 import android.content.Context;
 import java.io.File;
 import java.io.FileInputStream;
@@ -30,14 +31,21 @@ public final class RootfsDownloader {
     void update(long done, long total);
   }
 
-  /** 一个内置下载源：显示名 + URL + 预期 SHA256（Ubuntu Base 发布时固定）。 */
+  /** 一个内置下载源：显示名资源 + URL + 预期 SHA256（Ubuntu Base 发布时固定）。 */
   public static final class Source {
-    public final String name, url, sha256;
+    /** 显示名的 string 资源 id（如 source_tuna），用 context.getString 取本地化文案。 */
+    public final int nameRes;
+    public final String url, sha256;
 
-    Source(String name, String url, String sha256) {
-      this.name = name;
+    Source(int nameRes, String url, String sha256) {
+      this.nameRes = nameRes;
       this.url = url;
       this.sha256 = sha256;
+    }
+
+    /** 本地化显示名。 */
+    public String name(Context context) {
+      return context.getString(nameRes);
     }
   }
 
@@ -47,12 +55,12 @@ public final class RootfsDownloader {
   /** 内置源：国内镜像优先，官方兜底。 */
   public static final Source[] SOURCES = {
     new Source(
-        "清华镜像（推荐）",
+        R.string.source_tuna,
         "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
             + "ubuntu-base-24.04.5-base-arm64.tar.gz",
         SHA256),
     new Source(
-        "官方源",
+        R.string.source_official,
         "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/"
             + "ubuntu-base-24.04.5-base-arm64.tar.gz",
         SHA256),

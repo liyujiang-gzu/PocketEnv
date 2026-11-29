@@ -36,4 +36,206 @@
     <string name="title_settings">设置</string>
     <string name="title_licenses">第三方开源许可</string>
     <string name="title_app_license">许可协议</string>
+
+    <!-- 通用按钮 -->
+    <string name="dialog_cancel">取消</string>
+
+    <!-- 镜像源标签（MirrorOption.labelRes） -->
+    <string name="mirror_official">官方（默认）</string>
+    <string name="mirror_tuna">清华（推荐）</string>
+    <string name="mirror_ustc">中科大</string>
+    <string name="mirror_aliyun">阿里云</string>
+    <string name="mirror_tencent">腾讯云</string>
+    <string name="mirror_npm_aliyun">阿里云（推荐）</string>
+    <string name="mirror_npm_huawei">华为云</string>
+    <string name="mirror_go_goproxy">七牛云（推荐）</string>
+    <string name="mirror_unknown">未知</string>
+
+    <!-- 设置页：软件源 -->
+    <string name="settings_checking_status">正在检查安装状态…</string>
+    <string name="settings_tab_env">环境</string>
+    <string name="settings_tab_system">系统</string>
+    <string name="settings_tab_about">关于</string>
+    <string name="settings_section_sources">软件源</string>
+    <string name="settings_row_apt">APT 源</string>
+    <string name="settings_row_npm">NPM 源</string>
+    <string name="settings_row_pypi">PyPI 源</string>
+    <string name="settings_row_go">GO 源</string>
+    <string name="settings_reading">读取中…</string>
+    <string name="settings_switching">切换中…</string>
+    <string name="settings_mirror_pick_apt">选择 APT 源</string>
+    <string name="settings_mirror_pick_apt_suffix">，下次安装时会自动 apt update</string>
+    <string name="settings_mirror_pick_npm">选择 NPM 源</string>
+    <string name="settings_mirror_pick_pypi">选择 PyPI 源（pip + uv）</string>
+    <string name="settings_mirror_pick_pypi_suffix">（pip + uv）</string>
+    <string name="settings_mirror_pick_go">选择 GO 源（Go 模块代理）</string>
+    <string name="settings_mirror_pick_go_suffix">（GOPROXY）</string>
+    <string name="settings_mirror_npm_not_installed">未安装 Node.js</string>
+    <string name="settings_mirror_pypi_default">pip 默认（未配置）</string>
+    <string name="settings_mirror_go_default">官方默认（未配置）</string>
+    <string name="settings_mirror_switched">已切换到%1$s</string>
+    <string name="settings_mirror_switch_failed">切换失败：%1$s</string>
+
+    <!-- 设置页：工具安装 / 卸载 -->
+    <string name="settings_install">安装</string>
+    <string name="settings_installed">已安装 ✓</string>
+    <string name="settings_install_action">安装 %1$s</string>
+    <string name="settings_tool_installed_title">%1$s 已安装</string>
+    <string name="settings_reinstall">重新安装 / 更新</string>
+    <string name="settings_uninstall">卸载</string>
+    <string name="settings_uninstall_title">卸载 %1$s？</string>
+    <string name="settings_uninstall_apt_message">将执行 apt-get remove %1$s，依赖它们的其他软件也可能被一起移除。</string>
+    <string name="settings_uninstall_local_message">将从 /usr/local 中移除。</string>
+    <string name="settings_uninstall_data_message">是否保留该工具产生的用户数据（编译缓存、项目数据等）？\n保留：仅卸载工具本体，数据留在原处。\n不保留：连同用户数据一起删除，释放空间但不可恢复。</string>
+    <string name="settings_keep_data">保留数据</string>
+    <string name="settings_discard_data">不保留，全部删除</string>
+    <string name="settings_uninstall_with_data">卸载 %1$s（含用户数据）</string>
+
+    <!-- 设置页：权限与数据 -->
+    <string name="settings_section_permissions">权限与数据</string>
+    <string name="settings_row_storage">授权访问 /sdcard</string>
+    <string name="settings_storage_desc">开启后新会话可读写手机存储；关闭即撤销授权</string>
+    <string name="settings_row_battery">忽略电池优化</string>
+    <string name="settings_battery_desc">避免系统后台限制导致会话中断；关闭即恢复系统优化</string>
+    <string name="settings_row_backup">备份 Ubuntu 数据</string>
+    <string name="settings_backup_action">备份 Ubuntu 新增内容</string>
+    <string name="settings_row_restore">恢复 Ubuntu 备份</string>
+    <string name="settings_row_reset">重置 Ubuntu 环境</string>
+    <string name="settings_backup_pick_hint">请选择 .tar.gz 或 .tgz 格式的备份文件</string>
+    <string name="settings_restore_title">恢复 Ubuntu 备份</string>
+    <string name="settings_restore_message">将从「%1$s」恢复备份：\n\n• 覆盖当前环境中的同名文件，备份之后新增的文件会保留\n• 正在运行的 SSH 服务会先停止\n• 恢复不可撤销，建议先做一次 Ubuntu 备份\n\n确定继续吗？</string>
+    <string name="settings_restore_confirm">确认恢复</string>
+    <string name="settings_restore_no_storage">外部存储不可用，无法准备备份文件</string>
+    <string name="settings_restore_mktmp_failed">无法创建临时目录：%1$s</string>
+    <string name="settings_restore_preparing">准备恢复</string>
+    <string name="settings_restore_copying">正在复制备份文件…</string>
+    <string name="settings_restore_copy_hint">文件较大时可能需要一段时间，请勿退出。</string>
+    <string name="settings_restore_read_failed">无法读取所选文件</string>
+    <string name="settings_restore_write_failed">无法写入 %1$s</string>
+    <string name="settings_restore_copy_failed">复制失败：%1$s</string>
+    <string name="settings_restore_action">恢复 Ubuntu 备份文件</string>
+    <string name="settings_storage_not_needed">Android 10 及以下不需要该权限</string>
+    <string name="settings_reset_message">将结束所有会话并删除整个 Ubuntu 环境（包括 /root 下的所有文件和已安装的软件），然后重新解压。此操作不可恢复，建议先备份。</string>
+    <string name="settings_reset_positive">删除并重置</string>
+    <string name="settings_reset_risk_title">风险提示</string>
+    <string name="settings_reset_risk_message">删除后无法恢复 /root/ 下的文件和已安装的软件，确定继续重置吗？</string>
+    <string name="settings_reset_confirm">确认重置</string>
+    <string name="settings_battery_warn_title">锁屏后保持 SSH 连接</string>
+    <string name="settings_battery_warn_message">Android 会在锁屏后休眠 CPU 并限制后台网络，SSH 可能因此断开。建议把口袋环境加入电池优化白名单。</string>
+    <string name="settings_battery_warn_later">稍后</string>
+    <string name="settings_battery_warn_go">去设置</string>
+
+    <!-- 设置页：关于 -->
+    <string name="settings_section_intro">应用介绍</string>
+    <string name="settings_about_intro">口袋里的开发环境：在 Android 上免 root 运行完整的 Ubuntu 24.04，内置多语言运行环境与主流编程智能体，开箱即用。</string>
+    <string name="settings_row_source">项目源码</string>
+    <string name="settings_row_feedback">意见反馈</string>
+    <string name="settings_feedback_desc">点此提交问题或建议</string>
+    <string name="settings_row_version">版本更新</string>
+    <string name="settings_section_copyright">版权声明</string>
+    <string name="settings_row_license">许可协议</string>
+    <string name="settings_license_desc">查看本应用自身的许可协议（木兰宽松许可证第 2 版）</string>
+    <string name="settings_row_third_party">第三方开源许可</string>
+    <string name="settings_third_party_desc">查看本应用使用的第三方组件及其许可证</string>
+    <string name="settings_row_contact">联系作者</string>
+    <string name="settings_pick_update_source">选择更新源</string>
+    <string name="settings_check_update">检查更新</string>
+    <string name="settings_pick_feedback_platform">选择反馈平台</string>
+    <string name="settings_open">打开</string>
+    <string name="settings_pick_source_repo">选择源码平台</string>
+    <string name="settings_checking_update">正在检查更新…</string>
+    <string name="settings_already_latest">已是最新版本（%1$s）</string>
+    <string name="settings_parse_update_failed">解析更新信息失败：%1$s</string>
+    <string name="settings_check_update_failed">检查更新失败：%1$s</string>
+    <string name="settings_no_release_notes">无更新说明</string>
+    <string name="settings_new_version_title">发现新版本 %1$s</string>
+    <string name="settings_current_version">当前版本：%1$s</string>
+    <string name="settings_latest_version">最新版本：%1$s</string>
+    <string name="settings_update_now">立即更新</string>
+    <string name="settings_update_later">稍后再说</string>
+    <string name="settings_open_link_failed">无法打开链接：%1$s</string>
+    <string name="settings_version_with_code">%1$s（内部版本号 %2$d）</string>
+
+    <!-- 更新源 / 反馈平台 / 源码平台候选标签 -->
+    <string name="platform_gitee">GitEE（推荐）</string>
+    <string name="platform_github">GitHub</string>
+
+    <!-- 主界面 -->
+    <string name="main_install_title">安装 Ubuntu 环境</string>
+    <string name="main_download_install">下载并安装</string>
+    <string name="main_backup_first_title">先备份旧环境数据</string>
+    <string name="main_backup_first_message">检测到旧版本创建的环境数据。安装新环境会覆盖旧目录且不会自动迁移。\n\n如 /root 下有需要保留的文件，请先用旧版本的「设置 → 备份」导出，或通过文件管理器（SAF）拷出，再继续安装。</string>
+    <string name="main_backup_done_continue">我已备份，继续安装</string>
+    <string name="main_preparing_download">准备下载 Ubuntu rootfs…</string>
+    <string name="main_start_failed">启动失败：%1$s</string>
+    <string name="main_title_exited">%1$s（已退出，回车关闭）</string>
+    <string name="main_session_unnamed">会话%1$d</string>
+    <string name="main_session_numbered">%1$d. %2$s</string>
+    <string name="main_restart_title">重启环境？</string>
+    <string name="main_restart_message">将结束当前全部会话，并启动一个全新会话。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
+    <string name="main_restart">重启</string>
+    <string name="main_exit_title">退出？</string>
+    <string name="main_exit_message">将结束全部会话、退出并结束应用进程。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
+    <string name="main_exit">退出</string>
+    <string name="main_no_commands">暂无命令，点右下角「新建命令」添加</string>
+    <string name="main_run">执行</string>
+    <string name="main_edit">编辑</string>
+    <string name="main_delete">删除</string>
+    <string name="main_new_command">新建命令</string>
+    <string name="main_edit_command">编辑命令</string>
+    <string name="main_delete_command_title">删除命令？</string>
+    <string name="main_command_hint">如：cd ~/work/PocketEnv</string>
+    <string name="main_ok">确定</string>
+    <string name="main_switch">切换</string>
+    <string name="main_stop">结束</string>
+    <string name="main_stop_running_title">结束运行中的会话？</string>
+    <string name="main_stop_running_message">会话：%1$s\n\n将终止该会话正在执行的命令（如安装或编译），未保存的输出会丢失。</string>
+    <string name="main_deleting_old">正在删除旧环境…</string>
+
+    <!-- 下载源（RootfsDownloader.SOURCES，主界面源选择弹窗展示） -->
+    <string name="source_tuna">清华镜像（推荐）</string>
+    <string name="source_official">官方源</string>
+
+    <!-- SSH 分区 -->
+    <string name="ssh_section_title">局域网访问</string>
+    <string name="ssh_service_row">SSH 服务（端口 %1$d）</string>
+    <string name="ssh_copy">复制</string>
+    <string name="ssh_command_row">连接命令</string>
+    <string name="ssh_add_key_row">添加公钥</string>
+    <string name="ssh_password_row">设置 root 密码</string>
+    <string name="ssh_log_row">查看 SSH 日志</string>
+    <string name="ssh_vpn_note">手机开着代理 VPN 时，局域网可能连不上：VPN 会把口袋环境的回包也送进隧道。可在 VPN 应用里把口袋环境加入绕过列表，或开启「绕过局域网」。</string>
+    <string name="ssh_install">安装</string>
+    <string name="ssh_running">运行中</string>
+    <string name="ssh_stopped">已停止</string>
+    <string name="ssh_start">启动</string>
+    <string name="ssh_stop">停止</string>
+    <string name="ssh_no_wifi">未连接 Wi-Fi，暂无局域网地址</string>
+    <string name="ssh_keys_count">已有 %1$d 个公钥（/root/.ssh/authorized_keys）</string>
+    <string name="ssh_keys_hint">粘贴电脑上的 ~/.ssh/id_ed25519.pub，用公钥免密登录（推荐）</string>
+    <string name="ssh_password_set">已设置，可用密码登录</string>
+    <string name="ssh_password_unset">未设置，只能用公钥登录</string>
+    <string name="ssh_install_action">安装 SSH 服务</string>
+    <string name="ssh_stopping">停止中…</string>
+    <string name="ssh_starting">启动中…</string>
+    <string name="ssh_port_busy">端口 %1$d 仍被其他程序占用</string>
+    <string name="ssh_started_hint">SSH 已启动，请先添加公钥或设置密码</string>
+    <string name="ssh_start_failed">启动失败：%1$s</string>
+    <string name="ssh_not_connected">未连接 Wi-Fi</string>
+    <string name="ssh_copied">已复制：%1$s</string>
+    <string name="ssh_add_key_message">在电脑上运行 cat ~/.ssh/id_ed25519.pub，把输出粘贴到这里（每行一个）。</string>
+    <string name="ssh_add">添加</string>
+    <string name="ssh_no_key_found">没有识别到公钥（应以 ssh-ed25519 / ssh-rsa / ecdsa- 开头）</string>
+    <string name="ssh_key_added">已添加</string>
+    <string name="ssh_key_write_failed">写入失败：%1$s</string>
+    <string name="ssh_password_hint">至少 6 位</string>
+    <string name="ssh_password_title">设置 root 密码</string>
+    <string name="ssh_password_message">设置后可以用 ssh 密码登录，同一局域网内的设备都能尝试连接，请使用强密码。</string>
+    <string name="ssh_save">保存</string>
+    <string name="ssh_password_too_short">密码至少 6 位，且不能包含冒号或换行</string>
+    <string name="ssh_password_saved">密码已设置</string>
+    <string name="ssh_password_failed">设置失败：%1$s</string>
+    <string name="ssh_no_log">（暂无日志）</string>
+    <string name="ssh_log_title">SSH 日志</string>
+    <string name="ssh_close">关闭</string>
 </resources>
