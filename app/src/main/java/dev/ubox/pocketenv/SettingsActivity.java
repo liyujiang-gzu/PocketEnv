@@ -580,13 +580,8 @@ public class SettingsActivity extends AppCompatActivity {
             .setData(Uri.parse("package:" + getPackageName())));
   }
 
-  /** 忽略/恢复电池优化：开启走授权弹窗，撤销走系统电池优化列表（无编程撤销接口）。 */
+  /** 忽略/恢复电池优化：统一跳本应用专属授权弹窗，用户可在此开启或撤销。 */
   private void requestIgnoreBatteryOptimizations() {
-    if (ignoringBatteryOptimizations()) {
-      // 已忽略 → 跳系统电池优化列表，用户找到本应用改回「优化」即撤销
-      startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
-      return;
-    }
     startActivity(
         new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
             .setData(Uri.parse("package:" + getPackageName())));
