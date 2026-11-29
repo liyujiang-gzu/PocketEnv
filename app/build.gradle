@@ -161,6 +161,8 @@ dependencies {
     // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.activity:activity:1.9.3'
+    // SplashScreen API：启动页品牌闪屏（图标+背景），首启下载 rootfs 的宿主
+    implementation 'androidx.core:core-splashscreen:1.0.1'
     // Material：设置页 TabLayout（分区改标签页），需配套 MaterialComponents 主题
     implementation 'com.google.android.material:material:1.12.0'
     testImplementation 'junit:junit:4.13.2'
