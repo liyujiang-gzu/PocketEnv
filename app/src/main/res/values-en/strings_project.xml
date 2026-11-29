@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Project launcher: entry + first-run rootfs install -->
+    <string name="project_title">Projects</string>
+    <string name="project_open_terminal">Open terminal</string>
+    <string name="project_workspace_label">Workspace path</string>
+    <string name="project_workspace_hint">Tap to change; AI agents launch under this path</string>
+    <string name="project_section_projects">Projects</string>
+    <string name="project_empty">No projects in the workspace yet. Open the terminal from the top right to create a directory</string>
+    <string name="project_loading">Scanning projects…</string>
+    <string name="project_open_with">Open with AI agent</string>
+    <string name="project_open_with_format">Open with %1$s</string>
+    <string name="project_no_agent">No AI agent installed yet. Install one from Settings</string>
+    <string name="project_scan_failed">Failed to scan projects: %1$s</string>
+    <string name="project_install_title">Install Ubuntu environment</string>
+    <string name="project_download_install">Download &amp; install</string>
+    <string name="project_backup_first_title">Back up old environment first</string>
+    <string name="project_backup_first_message">Environment data created by an older version was detected. Installing the new environment overwrites the old directory without migrating it.\n\nIf you have files to keep under /root, export them first via the old version’s “Settings → Back up”, or copy them out with a file manager (SAF), then continue.</string>
+    <string name="project_backup_done_continue">I’ve backed up, continue</string>
+    <string name="project_preparing_download">Preparing to download Ubuntu rootfs…</string>
+    <string name="project_mirror_pick_title">Choose an Ubuntu rootfs download source:</string>
+    <string name="project_mirror_custom_hint">If the built-in mirror is unavailable, enter a custom rootfs download URL (leave blank to use the source above):</string>
+    <string name="project_rootfs_downloading">Downloading Ubuntu rootfs…</string>
+    <string name="project_install_failed">Installation failed: %1$s</string>
+    <string name="project_retry">Retry</string>
+</resources>

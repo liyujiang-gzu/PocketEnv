@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SSH 分区（SshSection） -->
+    <string name="ssh_section_title">LAN access</string>
+    <string name="ssh_service_row">SSH service (port %1$d)</string>
+    <string name="ssh_copy">Copy</string>
+    <string name="ssh_command_row">Connect command</string>
+    <string name="ssh_add_key_row">Add public key</string>
+    <string name="ssh_password_row">Set root password</string>
+    <string name="ssh_log_row">View SSH log</string>
+    <string name="ssh_vpn_note">With a proxy VPN on, the LAN connection may fail: the VPN tunnels PocketEnv’s replies too. Add PocketEnv to the VPN’s bypass list, or enable “bypass LAN”.</string>
+    <string name="ssh_install">Install</string>
+    <string name="ssh_running">Running</string>
+    <string name="ssh_stopped">Stopped</string>
+    <string name="ssh_start">Start</string>
+    <string name="ssh_stop">Stop</string>
+    <string name="ssh_no_wifi">Not on Wi-Fi; no LAN address available</string>
+    <string name="ssh_keys_count">Public keys in /root/.ssh/authorized_keys: %1$d</string>
+    <string name="ssh_keys_hint">Paste your computer’s ~/.ssh/id_ed25519.pub for passwordless login (recommended)</string>
+    <string name="ssh_password_set">Set; password login available</string>
+    <string name="ssh_password_unset">Not set; public key login only</string>
+    <string name="ssh_install_action">Install SSH service</string>
+    <string name="ssh_stopping">Stopping…</string>
+    <string name="ssh_starting">Starting…</string>
+    <string name="ssh_port_busy">Port %1$d is still used by another program</string>
+    <string name="ssh_started_hint">SSH is up. Add a public key or set a password first</string>
+    <string name="ssh_start_failed">Failed to start: %1$s</string>
+    <string name="ssh_not_connected">Not on Wi-Fi</string>
+    <string name="ssh_copied">Copied: %1$s</string>
+    <string name="ssh_add_key_message">On your computer run cat ~/.ssh/id_ed25519.pub and paste the output here (one per line).</string>
+    <string name="ssh_add">Add</string>
+    <string name="ssh_no_key_found">No public key recognized (should start with ssh-ed25519 / ssh-rsa / ecdsa-)</string>
+    <string name="ssh_key_added">Added</string>
+    <string name="ssh_key_write_failed">Write failed: %1$s</string>
+    <string name="ssh_password_hint">At least 6 characters</string>
+    <string name="ssh_password_title">Set root password</string>
+    <string name="ssh_password_message">Allows password login over ssh. Any device on the same LAN can try to connect, so use a strong password.</string>
+    <string name="ssh_save">Save</string>
+    <string name="ssh_password_too_short">Password must be at least 6 characters and contain no colon or newline</string>
+    <string name="ssh_password_saved">Password set</string>
+    <string name="ssh_password_failed">Failed to set: %1$s</string>
+    <string name="ssh_no_log">(no log yet)</string>
+    <string name="ssh_log_title">SSH log</string>
+    <string name="ssh_log_desc">sshd startup information and login records</string>
+    <string name="ssh_not_installed">openssh-server is not installed</string>
+    <string name="ssh_close">Close</string>
+</resources>
