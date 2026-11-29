@@ -8,7 +8,7 @@
     <string name="project_section_projects">项目</string>
     <string name="project_empty">工作目录下暂无项目，点击右上角打开终端创建目录</string>
     <string name="project_loading">正在扫描项目…</string>
-    <string name="project_open_with">使用 AI Agent 打开</string>
+    <string name="project_open_with">打开方式</string>
     <string name="project_open_with_format">使用 %1$s 打开</string>
     <string name="project_no_agent">尚未安装 AI Agent，请到设置页安装</string>
     <string name="project_checking_agents">正在检测已安装的 AI Agent…</string>

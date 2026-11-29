@@ -8,7 +8,7 @@
     <string name="project_section_projects">Projects</string>
     <string name="project_empty">No projects in the working directory yet. Open the terminal from the top right to create a directory</string>
     <string name="project_loading">Scanning projects…</string>
-    <string name="project_open_with">Open with AI Agent</string>
+    <string name="project_open_with">Open with</string>
     <string name="project_open_with_format">Open with %1$s</string>
     <string name="project_no_agent">No AI Agent installed yet. Install one from Settings</string>
     <string name="project_checking_agents">Checking installed AI Agents…</string>
