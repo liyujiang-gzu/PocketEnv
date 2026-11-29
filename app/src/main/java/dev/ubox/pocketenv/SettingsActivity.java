@@ -60,6 +60,8 @@ public class SettingsActivity extends AppCompatActivity {
   static final String EXTRA_COMMAND = "command";
   static final String EXTRA_RESET = "reset";
   private static final int REQUEST_PICK_BACKUP = 3;
+  /** APP 自身许可全文随包 asset（由仓库根 LICENSE 拷贝，单测校验一致性）。 */
+  private static final String APP_LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
 
   /** APT 源：切换走 ubox-mirror。 */
   private static final MirrorOption[] MIRRORS = {
@@ -766,15 +768,14 @@ public class SettingsActivity extends AppCompatActivity {
 
     LinearLayout licenseRow = row(R.string.settings_row_license, null);
     subtitle(licenseRow).setText(R.string.settings_license_desc);
-    licenseRow.setOnClickListener(
-        v -> startActivity(new Intent(this, AppLicenseActivity.class)));
+    licenseRow.setOnClickListener(v -> showAppLicense());
     list.addView(licenseRow);
 
     // 第三方组件清单仍保留入口（README 有引用，也是分发时的合规义务）。
     LinearLayout thirdPartyRow = row(R.string.settings_row_third_party, null);
     subtitle(thirdPartyRow).setText(R.string.settings_third_party_desc);
     thirdPartyRow.setOnClickListener(
-        v -> startActivity(new Intent(this, LicensesActivity.class)));
+        v -> startActivity(new Intent(this, ThirdPartyActivity.class)));
     list.addView(thirdPartyRow);
 
     LinearLayout contactRow = row(R.string.settings_row_contact, null);
@@ -787,6 +788,21 @@ public class SettingsActivity extends AppCompatActivity {
   private String appVersion() {
     return getString(R.string.settings_version_with_code,
         BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE);
+  }
+
+  /** 跳转 APP 自身许可详情页：读随包的 MulanPSL-2.0 全文，交给共用的 LicenseDetailActivity 渲染。 */
+  private void showAppLicense() {
+    String title = getString(R.string.title_app_license);
+    StringBuilder body = new StringBuilder();
+    try (java.io.BufferedReader reader = new java.io.BufferedReader(
+        new java.io.InputStreamReader(getAssets().open(APP_LICENSE_ASSET)))) {
+      String line;
+      while ((line = reader.readLine()) != null) body.append(line).append('\n');
+    } catch (Exception error) {
+      body.append("未能加载许可协议原文，请在项目仓库查看 LICENSE。\n（")
+          .append(error.getMessage()).append("）");
+    }
+    startActivity(LicenseDetailActivity.intent(this, title, body.toString()));
   }
 
   /** 弹窗选择更新源（默认 Gitee），选定后拉取对应平台的版本元数据。 */

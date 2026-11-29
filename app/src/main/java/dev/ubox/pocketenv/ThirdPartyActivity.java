@@ -4,7 +4,6 @@ import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.ui.UiViews;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.Toolbar;
@@ -22,13 +21,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 第三方开源许可列表，点击条目弹窗查看许可全文。
+ * 第三方开源许可列表，点击条目跳转详情页查看许可全文。
  *
  * <p>组件清单来自 {@code assets/licenses/licenses.json}，由 Gradle 任务
  * {@code generateLicenseReport} 自动枚举打包进 APK 的依赖（含传递依赖）+ 原生库生成，
  * 不再硬编码，避免随依赖变化漂移。许可标 UNKNOWN 的条目会在详情里提示待人工核实。
+ *
+ * <p>详情页 {@link LicenseDetailActivity} 与 APP 自身许可详情共用，本类只负责组装正文。
  */
-public class LicensesActivity extends AppCompatActivity {
+public class ThirdPartyActivity extends AppCompatActivity {
   private static final String MANIFEST_ASSET = "licenses/licenses.json";
 
   @Override
@@ -108,7 +109,7 @@ public class LicensesActivity extends AppCompatActivity {
     return out;
   }
 
-  /** 弹出单个组件的许可详情：许可 + 版本 + 主页 + 完整协议全文（若有）。 */
+  /** 跳转单个组件的许可详情页：许可 + 版本 + 主页 + 完整协议全文（若有）。 */
   private void showLicenseDetail(Component c) {
     StringBuilder body = new StringBuilder();
     body.append("许可：").append(c.license);
@@ -131,17 +132,7 @@ public class LicensesActivity extends AppCompatActivity {
       body.append("\n该组件的完整许可协议可在其主页查看。\n");
     }
 
-    ScrollView scroll = new ScrollView(this);
-    AppCompatTextView view = UiViews.text(this, body.toString(), 13, 0xFFDDDDDD);
-    view.setTextIsSelectable(true);
-    view.setPadding(UiViews.dp(this, 16), UiViews.dp(this, 12), UiViews.dp(this, 16), UiViews.dp(this, 12));
-    scroll.addView(view);
-
-    new AlertDialog.Builder(this)
-        .setTitle(c.name)
-        .setView(scroll)
-        .setPositiveButton("关闭", null)
-        .show();
+    startActivity(LicenseDetailActivity.intent(this, c.name, body.toString()));
   }
 
   /** 一个第三方组件的许可元数据（对应 licenses.json 里的一个对象）。 */
