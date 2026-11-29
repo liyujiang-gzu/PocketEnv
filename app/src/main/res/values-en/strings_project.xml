@@ -2,7 +2,6 @@
 <resources>
     <!-- Project launcher: entry + first-run rootfs install -->
     <string name="project_title">Projects</string>
-    <string name="project_open_terminal">Open terminal</string>
     <string name="project_workspace_label">Working directory path</string>
     <string name="project_workspace_hint">Tap to change; AI Agents launch under this path</string>
     <string name="project_section_projects">Projects</string>

@@ -25,6 +25,7 @@ import java.util.List;
 /** 持有所有终端会话；前台服务保证切到后台后 Agent 仍在运行。SSH 进程管理委托给 SshManager。 */
 public class TerminalService extends Service {
   public static final String ACTION_EXIT = "dev.ubox.pocketenv.EXIT";
+  private static volatile TerminalService instance;
   private static final String CHANNEL = "sessions";
   private static final int NOTIFICATION_ID = 1;
 
@@ -43,6 +44,7 @@ public class TerminalService extends Service {
   @Override
   public void onCreate() {
     super.onCreate();
+    instance = this;
     NotificationManager manager = getSystemService(NotificationManager.class);
     manager.createNotificationChannel(
         new NotificationChannel(CHANNEL, "终端会话", NotificationManager.IMPORTANCE_LOW));
@@ -75,6 +77,7 @@ public class TerminalService extends Service {
 
   @Override
   public void onDestroy() {
+    instance = null;
     if (sshManager != null) sshManager.stopQuietly();
     for (TerminalSession session : sessions) session.finishIfRunning();
     sessions.clear();
@@ -144,6 +147,11 @@ public class TerminalService extends Service {
 
   public void setOnExit(Runnable onExit) {
     this.onExit = onExit;
+  }
+
+  /** 同进程内的服务实例；未绑定服务的页面据此复用同一套退出流程。 */
+  public static TerminalService instance() {
+    return instance;
   }
 
   public void exit() {

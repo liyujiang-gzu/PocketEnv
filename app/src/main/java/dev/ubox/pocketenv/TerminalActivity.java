@@ -3,6 +3,7 @@ package dev.ubox.pocketenv;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.ui.Theme;
+import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.CommandExecutor;
 import dev.ubox.pocketenv.util.CommandStore;
@@ -367,32 +368,9 @@ public class TerminalActivity extends AppCompatActivity {
     newSession();
   }
 
-  /** 退出：确认后结束全部会话、停止前台服务，并杀掉应用进程（彻底退出 JVM）。 */
+  /** 退出：与项目页共用确认弹窗、结束会话与杀进程流程。 */
   private void confirmExit() {
-    new AlertDialog.Builder(this)
-        .setTitle(R.string.terminal_exit_title)
-        .setMessage(R.string.terminal_exit_message)
-        .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(R.string.terminal_exit, (d, w) -> exitApp())
-        .show();
-  }
-
-  /** 结束全部会话并杀掉应用进程；service 已断连时也兜底直接杀进程。 */
-  private void exitApp() {
-    if (service != null) {
-      // onExit 在 service.exit() 末尾触发：先 finish 移除任务，再彻底结束进程
-      service.setOnExit(this::finishAndKillProcess);
-      service.exit();
-    } else {
-      finishAndKillProcess();
-    }
-  }
-
-  /** 从最近任务移除并杀掉当前进程，确保 JVM/ART 真正退出、不留后台残留。 */
-  private void finishAndKillProcess() {
-    finishAndRemoveTask();
-    android.os.Process.killProcess(android.os.Process.myPid());
-    System.exit(0);
+    AppExit.confirm(this, service);
   }
 
   @Override
