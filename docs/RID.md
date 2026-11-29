@@ -109,18 +109,22 @@ app/build/reports/lint-results-debug.txt
 ```sh
 # Release 打包
 ./gradlew assembleRelease
-# 产物：app/build/outputs/apk/release/app-release.apk
+# 产物：app/build/outputs/apk/release/PocketEnv-<versionName>.apk（versionName 由 app/build.gradle 动态决定）
 ```
 
 **务必验证产物**（`BUILD SUCCESSFUL ≠ 产物正确`，见 `docs/pitfalls.md`）：
 
 ```bash
+# versionName 是动态的，先按 app/build.gradle 拼出实际产物路径
+VER=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+APK="app/build/outputs/apk/release/PocketEnv-${VER}.apk"
+
 # 检查 APK 是否含 manifest / 资源
-python3 -c "import zipfile; z=zipfile.ZipFile('app/build/outputs/apk/release/app-release.apk'); \
+python3 -c "import zipfile; z=zipfile.ZipFile('$APK'); \
   n=z.namelist(); print(len(n), 'AndroidManifest.xml' in n, 'resources.arsc' in n)"
 
 # 检查签名 scheme（本项目启用 v2/v3，v1/v4 关闭）
-apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
+apksigner verify --verbose "$APK"
 ```
 
 ---
