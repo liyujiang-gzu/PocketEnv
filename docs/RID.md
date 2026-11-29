@@ -32,7 +32,7 @@
 | 覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
-> 仓库镜像：`settings.gradle` 用 Aliyun 镜像 + `repositoriesMode=FAIL_ON_PROJECT_REPOS`（禁止 init/插件偷偷加仓库，勿关）。Gradle wrapper 走腾讯镜像。
+> 仓库镜像：`settings.gradle` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。
 
 ---
 
