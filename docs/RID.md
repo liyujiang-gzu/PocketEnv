@@ -136,4 +136,5 @@ ANDROID_NDK_HOME=<ndk路径> ./native/termux-jni/build.sh
 - **rootfs 不打进 APK**：rootfs 外置，由 `RootfsDownloader` 运行时下载并解压到 `files/ubox/rootfs`；仅 Ubuntu 24.04.5 arm64（gzip）。
 - **release 资源优化已关闭**：`gradle.properties` 设 `android.enableResourceOptimizations=false`，规避 ARM64 aapt2 bug（详见 `docs/pitfalls.md`）。
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
+- **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle`，由 `app/build.gradle` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls.md`，排查前先查阅。
