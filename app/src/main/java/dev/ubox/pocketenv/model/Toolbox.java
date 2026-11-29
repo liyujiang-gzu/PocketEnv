@@ -53,10 +53,20 @@ public final class Toolbox {
             return "rm -f \"$HOME/.local/bin/qwen\" && rm -rf \"$HOME/.local/lib/qwen-code\""
                 + " && sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d'"
                 + " \"$HOME/.bashrc\" && echo 已卸载 QwenCode";
-          // opencode 装到 ~/.opencode
-          return "rm -rf \"$HOME/.opencode\""
-              + " && sed -i '/# opencode/d; /\\.opencode\\/bin/d' \"$HOME/.bashrc\""
-              + " && echo 已卸载 OpenCode";
+          if (id.equals("pi"))
+            // pi 由官方脚本装到 ~/.pi/agent（managed install），启动器在 ~/.pi/agent/bin/pi，
+            // 并往 shell 配置写「# Pi」注释 + 紧跟的 export PATH 行；整目录删除 + 精确清这两行
+            return "rm -rf \"$HOME/.pi\""
+                + " && sed -i '/^# Pi$/{N;/\\nexport PATH=/d}' \"$HOME/.bashrc\""
+                + " && echo 已卸载 Pi";
+          if (id.equals("opencode"))
+            // opencode 二进制在 ~/.opencode/bin，运行时配置在 ~/.config/opencode，PATH block 写进 .bashrc
+            return "rm -rf \"$HOME/.opencode\" \"$HOME/.config/opencode\""
+                + " && sed -i '/# opencode/d; /\\.opencode\\/bin/d' \"$HOME/.bashrc\""
+                + " && echo 已卸载 OpenCode";
+          // 每种 curl 脚本安装的工具安装位置不同，必须显式给出卸载命令，
+          // 兜底抛错以免新工具误用别的工具的卸载逻辑
+          throw new IllegalStateException("未处理的 curl 卸载工具: " + id);
         case NODE: return "rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx"
             + " /usr/local/bin/corepack /usr/local/lib/node_modules/npm /usr/local/include/node"
             + " && echo 已卸载 Node.js";
