@@ -65,4 +65,36 @@ public class CommandStoreTest {
     assertEquals(List.of("a\\b"), CommandStore.decode("[\"a\\\\b\"]"));
     assertEquals(List.of("x\ny"), CommandStore.decode("[\"x\\ny\"]"));
   }
+
+  @Test
+  public void 编解码控制字符往返() {
+    // 退格/换页/回车/制表与小于 0x20 的 unicode 转义都要正确往返
+    String cmd = "a\bb\fc\rd\te\u0001f";
+    assertEquals(List.of(cmd), CommandStore.decode(CommandStore.encode(List.of(cmd))));
+  }
+
+  @Test
+  public void 解码unicode转义还原() {
+    assertEquals(List.of("a\u0001b"), CommandStore.decode("[\"a\\u0001b\"]"));
+  }
+
+  @Test
+  public void 解码末尾悬空反斜杠返回空() {
+    assertTrue(CommandStore.decode("[\"a\\").isEmpty());
+  }
+
+  @Test
+  public void 解码未知转义返回空() {
+    assertTrue(CommandStore.decode("[\"a\\x\"]").isEmpty());
+  }
+
+  @Test
+  public void 解码斜杠转义还原() {
+    assertEquals(List.of("a/b"), CommandStore.decode("[\"a\\/b\"]"));
+  }
+
+  @Test
+  public void 解码非法unicode转义返回空() {
+    assertTrue(CommandStore.decode("[\"a\\uZZZZ\"]").isEmpty());
+  }
 }

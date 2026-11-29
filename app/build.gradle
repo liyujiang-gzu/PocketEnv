@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'jacoco'
 }
 
 // 签名信息放在本地 keystore.properties（已 gitignore），不入库
@@ -72,6 +73,19 @@ android {
         buildConfig true
     }
 
+    testOptions {
+        unitTests {
+            // Robolectric 需要 Android 资源/主题支持（SharedPreferences 测试无需，但主题相关断言需要）
+            includeAndroidResources = true
+            all {
+                jacoco {
+                    // 单元测试启用 JaCoCo，供 jacocoTestReport 生成覆盖率
+                    enabled = true
+                }
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -98,6 +112,8 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.activity:activity:1.9.3'
     testImplementation 'junit:junit:4.13.2'
+    // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
+    testImplementation 'org.robolectric:robolectric:4.18'
 }
 
 // ---------------------------------------------------------------------------
@@ -241,4 +257,43 @@ tasks.register('generateLicenseReport') {
         report.text = md.toString()
         logger.lifecycle("generateLicenseReport: 报告已写入 ${report}")
     }
+}
+
+// ---------------------------------------------------------------------------
+// 单元测试覆盖率（JaCoCo）
+//
+// `jacocoTestReport` 生成 debug 单测的覆盖率报告（HTML + XML）：
+//   ./gradlew jacocoTestReport
+// 报告输出到 app/build/reports/jacoco/jacocoTestReport/。
+// 生产代码来自 AGP 9 的 debug 编译输出；排除 R/BuildConfig/测试类等生成代码。
+// ---------------------------------------------------------------------------
+tasks.register('jacocoTestReport', JacocoReport) {
+    group = 'verification'
+    description = '生成 debug 单元测试的 JaCoCo 覆盖率报告'
+    dependsOn 'testDebugUnitTest'
+
+    reports {
+        xml.required = true
+        html.required = true
+    }
+
+    def excludes = [
+        '**/R.class',
+        '**/R$*.class',
+        '**/BuildConfig.*',
+        '**/Manifest*.*',
+        '**/*Test*.*',
+        '**/licenses/**',
+    ]
+    def classesTree = fileTree(
+        dir: "$buildDir/intermediates/javac/debug/compileDebugJavaWithJavac/classes",
+        excludes: excludes)
+    sourceDirectories.setFrom(files("$projectDir/src/main/java"))
+    classDirectories.setFrom(files([classesTree]))
+    // AGP 9 单测执行数据位置，兼容两种常见输出
+    executionData.setFrom(fileTree(dir: "$buildDir", includes: [
+        'outputs/code-coverage/debugUnitTest/*.exec',
+        'jacoco/testDebugUnitTest.exec',
+        'test-results/testDebugUnitTest/*.exec',
+    ]))
 }
