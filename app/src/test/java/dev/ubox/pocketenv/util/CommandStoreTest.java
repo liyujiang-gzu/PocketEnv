@@ -53,6 +53,10 @@ public class CommandStoreTest {
     assertTrue(CommandStore.decode("{\"a\":1}").isEmpty());
     assertTrue(CommandStore.decode("[\"unterminated").isEmpty());
     assertTrue(CommandStore.decode("[\\\"bad").isEmpty());
+    // 前段合法、后段非法：不得返回部分结果，须整体回退为空
+    assertTrue(CommandStore.decode("[\"a\", bad]").isEmpty());
+    assertTrue(CommandStore.decode("[\"a\", 1]").isEmpty());
+    assertTrue(CommandStore.decode("[\"a\", \"b\"").isEmpty());
   }
 
   @Test

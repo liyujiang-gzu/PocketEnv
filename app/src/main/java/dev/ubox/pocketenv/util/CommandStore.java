@@ -51,14 +51,14 @@ public final class CommandStore {
     while (i < inner.length()) {
       while (i < inner.length() && Character.isWhitespace(inner.charAt(i))) i++;
       if (i >= inner.length()) break;
-      if (inner.charAt(i) != '"') return out; // 只接受字符串数组
+      if (inner.charAt(i) != '"') return new ArrayList<>(); // 只接受字符串数组
       i++;
       StringBuilder item = new StringBuilder();
       boolean closed = false;
       while (i < inner.length()) {
         char c = inner.charAt(i);
         if (c == '\\') {
-          if (i + 1 >= inner.length()) return out;
+          if (i + 1 >= inner.length()) return new ArrayList<>();
           char e = inner.charAt(i + 1);
           switch (e) {
             case '"': item.append('"'); break;
@@ -70,16 +70,16 @@ public final class CommandStore {
             case 'r': item.append('\r'); break;
             case 't': item.append('\t'); break;
             case 'u':
-              if (i + 5 >= inner.length()) return out;
+              if (i + 5 >= inner.length()) return new ArrayList<>();
               try {
                 item.append((char) Integer.parseInt(inner.substring(i + 2, i + 6), 16));
               } catch (NumberFormatException e2) {
-                return out;
+                return new ArrayList<>();
               }
               i += 4; // 外层再 +2，跳过 unicode 转义共 6 位
               break;
             default:
-              return out;
+              return new ArrayList<>();
           }
           i += 2;
         } else if (c == '"') {
@@ -91,11 +91,11 @@ public final class CommandStore {
           i++;
         }
       }
-      if (!closed) return out;
+      if (!closed) return new ArrayList<>();
       out.add(item.toString());
       while (i < inner.length() && Character.isWhitespace(inner.charAt(i))) i++;
       if (i >= inner.length()) break;
-      if (inner.charAt(i) != ',') return out;
+      if (inner.charAt(i) != ',') return new ArrayList<>();
       i++;
     }
     return out;

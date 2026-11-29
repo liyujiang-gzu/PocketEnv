@@ -288,11 +288,19 @@ public class MainActivity extends AppCompatActivity {
 
   private void newSession() {
     if (service == null) return;
+    createSessionAttached();
+  }
+
+  /** 新建会话并附加到终端；失败时提示并返回 null。 */
+  private TerminalSession createSessionAttached() {
     try {
-      attach(service.createSession(sessionClient));
+      TerminalSession session = service.createSession(sessionClient);
+      attach(session);
+      return session;
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "session failed", error);
       Toast.makeText(this, "启动失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+      return null;
     }
   }
 
@@ -513,14 +521,8 @@ public class MainActivity extends AppCompatActivity {
     if (service == null) return;
     TerminalSession session = terminalView.getCurrentSession();
     if (session == null || !session.isRunning()) {
-      try {
-        session = service.createSession(sessionClient);
-        attach(session);
-      } catch (IOException | RuntimeException error) {
-        Log.e(TAG, "session failed", error);
-        Toast.makeText(this, "启动失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
-        return;
-      }
+      session = createSessionAttached();
+      if (session == null) return;
     }
     byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
     session.write(data, 0, data.length);
