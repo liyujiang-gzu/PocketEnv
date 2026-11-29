@@ -22,9 +22,16 @@ public final class Toolbox {
           // 这里在 npm 装完后补建软链（仅当命令缺失且包内二进制存在时），自带 bin
           // 的包不会触发，不影响正常安装。
           String bin = check, pkg = packages[0];
-          return "ubox-install npm " + pkg
+          // 兜底软链路径用 npm 实际落地的包目录名。scoped 包（如 pi 的
+          // @earendil-works/pi-coding-agent）会剥掉 scope，落地为 node_modules/pi-coding-agent，
+          // 故取最后一个 / 之后的包名部分；非 scoped 包该表达式原样返回包名
+          String pkgDir = pkg.substring(pkg.lastIndexOf('/') + 1);
+          // pi 需 --ignore-scripts：官方推荐标志，跳过依赖的生命周期脚本（Pi 正常安装不需要）；
+          // 其余 npm 工具不带该标志
+          String installFlags = id.equals("pi") ? "--ignore-scripts " : "";
+          return "ubox-install npm " + installFlags + pkg
               + " && command -v " + bin + " >/dev/null 2>&1 || { f=$(npm root -g)"
-              + "/" + pkg + "/bin/" + bin
+              + "/" + pkgDir + "/bin/" + bin
               + "; [ -x \"$f\" ] && ln -sf \"$f\" /usr/local/bin/" + bin
               + " && echo 已为 " + bin + " 创建命令链接 || echo 未找到 " + bin + " 二进制; }";
         case UV: return "ubox-install uv";
@@ -235,8 +242,8 @@ public final class Toolbox {
             "@google/gemini-cli"),
         npm("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
             "@github/copilot"),
-        curl("pi", "Pi", "Earendil · 官方脚本安装，命令 pi",
-            "https://pi.dev/install.sh", "pi"),
+        npm("pi", "Pi", "Earendil · npm @earendil-works/pi-coding-agent", "pi",
+            "@earendil-works/pi-coding-agent"),
         npm("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
             "codebuddy", "@tencent-ai/codebuddy-code"),
         curl("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
