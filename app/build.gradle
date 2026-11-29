@@ -113,6 +113,34 @@ android {
     }
 }
 
+// ---------------------------------------------------------------------------
+// 产物命名：正式包（release）按 PocketEnv-<versionName>.apk 命名，
+// 便于对外分发与版本归档；debug 包保持默认 app-debug.apk 以示区分。
+// 注：AGP 9 已移除 applicationVariants，且 onVariants 里 outputFileName 不可写，
+// 故把重命名挂到聚合任务 assembleRelease（每次必执行且晚于 packageRelease）：
+// 先清掉同目录下旧的 PocketEnv-*.apk（规避版本升级残留），再把 app-release.apk 改名。
+// versionName 配置期已静态确定，从 defaultConfig 读取。
+// ---------------------------------------------------------------------------
+def releaseApkDir = file("${buildDir}/outputs/apk/release")
+def releaseApkName = "PocketEnv-${android.defaultConfig.versionName}.apk"
+tasks.configureEach { task ->
+    if (task.name == 'assembleRelease') {
+        task.doLast {
+            // 清掉历史版本的 PocketEnv-*.apk，避免发新版后残留旧文件
+            if (releaseApkDir.isDirectory()) {
+                releaseApkDir.listFiles()
+                    ?.findAll { it.name ==~ /PocketEnv-.*\.apk/ && it.name != releaseApkName }
+                    ?.each { it.delete() }
+            }
+            def src = file("${releaseApkDir}/app-release.apk")
+            def dst = file("${releaseApkDir}/${releaseApkName}")
+            if (src.exists() && src != dst) {
+                src.renameTo(dst)
+            }
+        }
+    }
+}
+
 // 编译时强制执行 lint：打包 APK / AAB 之前先跑对应变体的 lint，
 // 有 error（warningsAsErrors 打开后包含全部 warning）即中断构建。
 tasks.configureEach { task ->
