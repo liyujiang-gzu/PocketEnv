@@ -68,9 +68,13 @@ public class ToolboxTest {
         tool("opencode").installCommand());
   }
 
-  @Test public void rust走官方加固安装且卸载兜底() {
-    // 安装：官方安全命令，强制 HTTPS + TLS 1.2 以上
-    assertEquals("curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | bash",
+  @Test public void rust走镜像加固安装且卸载兜底() {
+    // 安装：脚本走 rsproxy（与官方字节一致），强制 HTTPS + TLS 1.2 以上，
+    // 对瞬断连接自动重试；dist/update root 也切镜像，避免工具链从境外站慢速下载。
+    assertEquals("export RUSTUP_DIST_SERVER=https://rsproxy.cn"
+            + " RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup;"
+            + " curl --proto '=https' --tlsv1.2 -sSf --retry 3 --retry-delay 1 --retry-all-errors"
+            + " https://rsproxy.cn/rustup-init.sh | bash",
         tool("rust").installCommand());
     // 状态检测：回退检查 ~/.cargo/bin/cargo
     assertTrue(tool("rust").statusCheck().contains("$HOME/.cargo/bin/cargo"));

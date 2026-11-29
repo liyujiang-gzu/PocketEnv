@@ -39,10 +39,15 @@ public final class Toolbox {
         case GRADLE: return "ubox-install gradle";
         case ANDROID_SDK: return "ubox-install android-sdk";
         case CURL:
-          // rust 用官方加固后的安全安装命令：强制 HTTPS 与 TLS 1.2 以上，交互式安装，
+          // rust 走加固后的镜像安装：脚本取 rsproxy（与 sh.rustup.rs 字节一致），
+          // 强制 HTTPS + TLS 1.2 以上，并对瞬断连接自动重试；dist/update root 也切
+          // 国内镜像，避免工具链从 static.rust-lang.org 慢速下载。
           // 由 rustup 写入 ~/.cargo/bin 到 shell 配置（新会话即可用 cargo）。
           if (id.equals("rust"))
-            return "curl --proto '=https' --tlsv1.2 -sSf " + packages[0] + " | bash";
+            return "export RUSTUP_DIST_SERVER=https://rsproxy.cn"
+                + " RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup;"
+                + " curl --proto '=https' --tlsv1.2 -sSf --retry 3 --retry-delay 1 --retry-all-errors "
+                + packages[0] + " | bash";
           return "curl -fsSL " + packages[0] + " | bash";
         case NODE: return "ubox-install node";
         default: throw new IllegalStateException("未处理的安装类型: " + kind);
@@ -284,8 +289,8 @@ public final class Toolbox {
             new String[] {"$HOME/.m2"}, "maven"),
         gradle("gradle9", "Gradle 9", "官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17"),
         go("golang", "Go 1.27", "官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt"),
-        curl("rust", "Rust", "rustup 官方脚本装最新稳定版（minimal 档），含 cargo，装到 ~/.cargo",
-            "https://sh.rustup.rs", "cargo")),
+        curl("rust", "Rust", "rustup 镜像脚本（与官方字节一致）装最新稳定版（minimal 档），含 cargo，装到 ~/.cargo",
+            "https://rsproxy.cn/rustup-init.sh", "cargo")),
     new Section(
         "数据库",
         aptData("mysql", "MySQL 8.0", "关系型数据库；apt 自带，装完需初始化并启动服务",
