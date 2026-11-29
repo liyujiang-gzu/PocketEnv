@@ -7,35 +7,48 @@ import dev.ubox.pocketenv.ui.UiViews;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.Toolbar;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Toast;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 
 /**
- * 应用自身的许可协议页：展示随包的木兰宽松许可证第 2 版（MulanPSL-2.0）全文。
+ * 许可详情页（通用）：APP 自身许可与第三方组件许可共用。
  *
- * <p>文本来自 {@code assets/licenses/MulanPSL-2.0.txt}，该文件由仓库根 {@code LICENSE} 拷贝而来；
- * 单测会校验两者一致，避免拷贝漂移。
+ * <p>调用方通过 {@link #putExtras(Intent, String, String)} 传入标题与正文，本页只负责
+ * 渲染成可滚动、可复制的页面，不关心正文从哪来（随包 asset、licenses.json 关联的
+ * 许可文件等）。正文较长时放进 ScrollView，字体等视觉规范与其它设置子页一致。
  */
-public class AppLicenseActivity extends AppCompatActivity {
-  private static final String LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
+public class LicenseDetailActivity extends AppCompatActivity {
+  /** 正文标题（页面标题 + 工具栏标题）。 */
+  public static final String EXTRA_TITLE = "title";
+  /** 正文内容（许可全文 / 元数据 + 全文）。 */
+  public static final String EXTRA_BODY = "body";
+
+  /** 组装跳转详情页的 Intent，标题为空时回退到应用名。 */
+  public static Intent intent(Context context, String title, String body) {
+    return new Intent(context, LicenseDetailActivity.class)
+        .putExtra(EXTRA_TITLE, title)
+        .putExtra(EXTRA_BODY, body);
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
 
-    AppCompatTextView body = UiViews.text(this, loadLicense(), 13, 0xFFDDDDDD);
-    body.setTextIsSelectable(true);
-    body.setPadding(
+    Intent intent = getIntent();
+    String title = intent.getStringExtra(EXTRA_TITLE);
+    String body = intent.getStringExtra(EXTRA_BODY);
+
+    AppCompatTextView view = UiViews.text(this, body != null ? body : "", 13, 0xFFDDDDDD);
+    view.setTextIsSelectable(true);
+    view.setPadding(
         UiViews.dp(this, 16), UiViews.dp(this, 8), UiViews.dp(this, 16), UiViews.dp(this, 24));
 
     ScrollView scroll = new ScrollView(this);
     scroll.setBackgroundColor(Theme.BACKGROUND);
-    scroll.addView(body);
+    scroll.addView(view);
 
     Toolbar toolbar = new Toolbar(this);
     toolbar.setBackgroundColor(Theme.SURFACE);
@@ -52,7 +65,7 @@ public class AppLicenseActivity extends AppCompatActivity {
     root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
     setContentView(root);
     setSupportActionBar(toolbar);
-    setTitle("许可协议");
+    setTitle(title != null && !title.isEmpty() ? title : getString(R.string.app_name));
     getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     EdgeToEdge.padForSystemBars(root);
   }
@@ -61,19 +74,5 @@ public class AppLicenseActivity extends AppCompatActivity {
   public boolean onNavigateUp() {
     finish();
     return true;
-  }
-
-  /** 读取随包的许可全文；缺失时给出提示而不是崩溃。 */
-  private String loadLicense() {
-    StringBuilder text = new StringBuilder();
-    try (BufferedReader reader = new BufferedReader(
-        new InputStreamReader(getAssets().open(LICENSE_ASSET)))) {
-      String line;
-      while ((line = reader.readLine()) != null) text.append(line).append('\n');
-    } catch (Exception error) {
-      Toast.makeText(this, "加载许可协议失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
-      return "未能加载许可协议原文，请在项目仓库查看 LICENSE。";
-    }
-    return text.toString();
   }
 }
