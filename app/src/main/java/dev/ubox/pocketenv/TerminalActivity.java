@@ -55,8 +55,6 @@ public class TerminalActivity extends AppCompatActivity {
   /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_NAME = "name";
-  /** 单字符符号键额外权重：估算宽度 10，加宽到 14，降低相邻键误触。 */
-  private static final float SYMBOL_EXTRA_WEIGHT = 4f;
 
   private TerminalView terminalView;
   /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
@@ -656,11 +654,7 @@ public class TerminalActivity extends AppCompatActivity {
     addKey(row1, "BKSPACE", v -> sendKey(KeyEvent.KEYCODE_DEL));
     addKey(row1, "DEL", v -> sendKey(KeyEvent.KEYCODE_FORWARD_DEL));
 
-    // 常用符号置前，沿用单字符键加宽权重避免误触
-    addKey(row2, "-", SYMBOL_EXTRA_WEIGHT,
-        v -> terminalView.inputCodePoint('-', false, false));
-    addKey(row2, "/", SYMBOL_EXTRA_WEIGHT,
-        v -> terminalView.inputCodePoint('/', false, false));
+    // 方向键从第一行移到第二行，替掉原来的符号键
     addKey(row2, "←", v -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT));
     addKey(row2, "↓", v -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN));
     addKey(row2, "↑", v -> sendKey(KeyEvent.KEYCODE_DPAD_UP));
