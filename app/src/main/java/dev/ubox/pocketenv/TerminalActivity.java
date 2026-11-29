@@ -118,6 +118,7 @@ public class TerminalActivity extends AppCompatActivity {
     super.onCreate(savedInstanceState);
     setContentView(R.layout.activity_terminal);
     setSupportActionBar(findViewById(R.id.toolbar));
+    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     drawerLayout = findViewById(R.id.root);
     terminalView = findViewById(R.id.terminal);
     installPanel = findViewById(R.id.install_panel);
@@ -222,6 +223,13 @@ public class TerminalActivity extends AppCompatActivity {
   private void refreshBackCallback() {
     backCallback.setEnabled(drawerLayout != null
         && drawerLayout.isDrawerOpen(sessionDrawer));
+  }
+
+  /** 标题栏返回箭头：复用返回键逻辑，抽屉展开时先关抽屉，否则退回上一页。 */
+  @Override
+  public boolean onNavigateUp() {
+    getOnBackPressedDispatcher().onBackPressed();
+    return true;
   }
 
   @Override
