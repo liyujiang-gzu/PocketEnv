@@ -11,6 +11,13 @@
         <item name="alertDialogTheme">@style/AppAlertDialog</item>
     </style>
 
+    <!-- 启动页闪屏主题：SplashScreen API，品牌图标 + 黑底（与应用内容背景一致，避免闪色/overdraw） -->
+    <style name="Theme.PocketSplash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@android:color/black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+
     <!-- 暗色弹窗主题：背景深灰，取消/中性/正向按钮文字统一白色 -->
     <style name="AppAlertDialog" parent="Theme.AppCompat.Dialog.Alert">
         <item name="android:windowBackground">#FF1E1E1E</item>

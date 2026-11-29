@@ -1,7 +1,6 @@
 package dev.ubox.pocketenv;
 
 import dev.ubox.pocketenv.runtime.Rootfs;
-import dev.ubox.pocketenv.runtime.RootfsDownloader;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.Theme;
@@ -33,21 +32,18 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.RadioGroup;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatEditText;
-import androidx.appcompat.widget.AppCompatRadioButton;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.drawerlayout.widget.DrawerLayout;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.view.TerminalView;
 import com.termux.view.TerminalViewClient;
-import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -67,7 +63,6 @@ public class MainActivity extends AppCompatActivity {
   private CommandExecutor commandExecutor;
   private AppCompatTextView installStatus;
   private ProgressBar installProgress;
-  private AppCompatButton installRetry;
   private TerminalService service;
   private boolean bound;
   private int textSize;
@@ -104,7 +99,6 @@ public class MainActivity extends AppCompatActivity {
     installPanel = findViewById(R.id.install_panel);
     installStatus = findViewById(R.id.install_status);
     installProgress = findViewById(R.id.install_progress);
-    installRetry = findViewById(R.id.install_retry);
     extraKeysScroll = findViewById(R.id.extra_keys_scroll);
     sessionDrawer = findViewById(R.id.session_drawer);
     sessionList = findViewById(R.id.session_list);
@@ -143,7 +137,6 @@ public class MainActivity extends AppCompatActivity {
     terminalView.setTextSize(textSize);
     terminalView.setTypeface(Typeface.MONOSPACE);
     buildExtraKeys();
-    installRetry.setOnClickListener(v -> ensureInstalledThenStart());
 
     if (Build.VERSION.SDK_INT >= 33
         && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -153,7 +146,13 @@ public class MainActivity extends AppCompatActivity {
     // 返回键：抽屉展开时先关抽屉，否则交回系统默认（走预测性返回手势）
     getOnBackPressedDispatcher().addCallback(this, backCallback);
 
-    ensureInstalledThenStart();
+    // 启动页（SplashActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
+    if (!new Rootfs(this).isInstalled()) {
+      startActivity(new Intent(this, SplashActivity.class));
+      finish();
+      return;
+    }
+    startTerminal();
   }
 
   /** 抽屉展开时拦截返回键关闭抽屉；未展开时不启用，返回键交给系统处理。 */
@@ -182,109 +181,8 @@ public class MainActivity extends AppCompatActivity {
     super.onDestroy();
   }
 
-  // ---------------------------------------------------------------- 安装与启动
-
-  private void ensureInstalledThenStart() {
-    Rootfs rootfs = new Rootfs(this);
-    if (rootfs.isInstalled()) {
-      startTerminal();
-      return;
-    }
-    // 未安装：先让用户选下载源（或自定义地址）再下载
-    showSourcePicker();
-  }
-
-  /** 首次使用的下载源选择弹窗：内置镜像或自定义地址，选好后下载安装。 */
-  private void showSourcePicker() {
-    RootfsDownloader.Source[] sources = RootfsDownloader.SOURCES;
-    final int[] selected = {0}; // 默认选第一个源
-
-    LinearLayout panel = new LinearLayout(this);
-    panel.setOrientation(LinearLayout.VERTICAL);
-    int pad = (int) (16 * getResources().getDisplayMetrics().density);
-    panel.setPadding(pad, pad, pad, 0);
-
-    AppCompatTextView listTitle = new AppCompatTextView(this);
-    listTitle.setText(R.string.mirror_pick_title);
-    listTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-    panel.addView(listTitle);
-
-    RadioGroup group = new RadioGroup(this);
-    for (int i = 0; i < sources.length; i++) {
-      AppCompatRadioButton button = new AppCompatRadioButton(this);
-      button.setText(sources[i].name(this));
-      button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-      button.setChecked(i == 0);
-      final int index = i;
-      button.setOnCheckedChangeListener((b, checked) -> {
-        if (checked) selected[0] = index;
-      });
-      group.addView(button);
-    }
-    panel.addView(group);
-
-    AppCompatTextView hint = new AppCompatTextView(this);
-    hint.setText(R.string.mirror_custom_hint);
-    hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-    panel.addView(hint);
-    AppCompatEditText customInput = new AppCompatEditText(this);
-    customInput.setHint("https://…/ubuntu-base-24.04-base-arm64.tar.gz");
-    customInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
-    panel.addView(customInput);
-
-    new AlertDialog.Builder(this)
-        .setTitle(R.string.main_install_title)
-        .setView(panel)
-        .setCancelable(false)
-        .setPositiveButton(R.string.main_download_install, (d, w) ->
-            onSourceSelected(selected[0], customInput.getText().toString().trim()))
-        .show();
-  }
-
-  /** 选好下载源后：若存在旧版本数据，先提示备份再安装（旧目录不迁移、将被覆盖）。 */
-  private void onSourceSelected(int sourceIndex, String customUrl) {
-    File legacy = new File(new File(getFilesDir(), "ubox"), "rootfs");
-    if (legacy.isDirectory()) {
-      new AlertDialog.Builder(this)
-          .setTitle(R.string.main_backup_first_title)
-          .setMessage(R.string.main_backup_first_message)
-          .setNegativeButton(R.string.dialog_cancel, (d, w) -> finish())
-          .setPositiveButton(R.string.main_backup_done_continue, (d, w) -> install(sourceIndex, customUrl))
-          .setCancelable(false)
-          .show();
-    } else {
-      install(sourceIndex, customUrl);
-    }
-  }
-
-  /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址。 */
-  private void install(int sourceIndex, String customUrl) {
-    showInstall(getString(R.string.main_preparing_download));
-    Async.run(this, "rootfs-install", () -> {
-          File tarball =
-              new RootfsDownloader(this)
-                  .download(sourceIndex, customUrl,
-                      (done, total) -> runOnUiThread(() -> {
-                        installStatus.setText(R.string.rootfs_downloading);
-                        installProgress.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
-                      }));
-          new Rootfs(this).install(this, tarball, (stage, done, total) ->
-              runOnUiThread(() -> {
-                installStatus.setText(stage);
-                installProgress.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
-              }));
-          return null;
-        },
-        ignored -> startTerminal(),
-        error -> {
-          installStatus.setText(getString(R.string.install_failed, error.getMessage()));
-          installRetry.setVisibility(View.VISIBLE);
-        });
-  }
-
   private void showInstall(String text) {
     installPanel.setVisibility(View.VISIBLE);
-    installRetry.setVisibility(View.GONE);
     terminalView.setVisibility(View.GONE);
     extraKeysScroll.setVisibility(View.GONE);
     installStatus.setText(text);
@@ -676,7 +574,7 @@ public class MainActivity extends AppCompatActivity {
     refreshSessionList();
   }
 
-  /** 设置页确认重置后回调：删除整个环境并重新解压。 */
+  /** 设置页确认重置后回调：删除整个环境，再回启动页重新解压安装。 */
   private void resetEnvironment() {
     if (service != null) {
       service.setOnExit(null);
@@ -690,7 +588,9 @@ public class MainActivity extends AppCompatActivity {
         },
         ignored -> {
           if (service != null) service.setOnExit(MainActivity.this::finishAndRemoveTask);
-          ensureInstalledThenStart();
+          // 重装流程统一走启动页（源选择 + 下载 + 解压）
+          startActivity(new Intent(this, SplashActivity.class));
+          finish();
         },
         error -> installStatus.setText(getString(R.string.delete_failed, error.getMessage())));
   }
