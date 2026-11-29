@@ -188,7 +188,7 @@ public final class Toolbox {
    * {@link #SECTIONS} 初始化（SECTIONS 复用此数组）。
    */
   private static final Tool[] AI_AGENT_TOOLS = {
-      curlData("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",
+      curlData("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖）",
           "https://opencode.ai/v2/install", "opencode",
           new String[] {"$HOME/.config/opencode"}),
       npmData("claude", "Claude Code", "Anthropic · npm @anthropic-ai/claude-code", "claude",
@@ -200,15 +200,15 @@ public final class Toolbox {
           new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
       npmData("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
           new String[] {"$HOME/.copilot"}, "@github/copilot"),
+      npmData("kilo", "Kilo CLI", "Anaconda · npm @kilocode/cli", "kilo",
+          new String[] {"$HOME/.config/kilo"}, "@kilocode/cli"),
       npmData("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
           "codebuddy",
           new String[] {"$HOME/.codebuddy", "$HOME/.workbuddy"},
           "@tencent-ai/codebuddy-code"),
-      curlData("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
+      curlData("qwen", "QwenCode", "Alibaba · 官方脚本安装（融合了 Qoder 运行底座）",
           "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
-          "qwen", new String[] {"$HOME/.qwen"}),
-      npmData("kilo", "Kilo Code", "Anaconda · npm @kilocode/cli，命令 kilo", "kilo",
-          new String[] {"$HOME/.config/kilo"}, "@kilocode/cli")};
+          "qwen", new String[] {"$HOME/.qwen"})};
 
   /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
   public static java.util.List<Tool> aiAgents() {
