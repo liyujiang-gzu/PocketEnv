@@ -9,14 +9,14 @@
 | annotation-experimental | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotation-jvm | 1.6.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotations | 13.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
-| Apache Commons Compress | 1.27.1 | Apache-2.0 | gradle | https://commons.apache.org/proper/commons-compress/ |
+| Apache Commons Compress | 1.28.0 | Apache-2.0 | gradle | https://commons.apache.org/proper/commons-compress/ |
 | appcompat | 1.7.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | appcompat-resources | 1.7.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | cardview | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | collection | 1.1.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| commons-codec | 1.17.1 | Apache-2.0 | gradle | https://commons.apache.org/ |
-| commons-io | 2.16.1 | Apache-2.0 | gradle | https://commons.apache.org/ |
-| commons-lang3 | 3.16.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
+| commons-codec | 1.19.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
+| commons-io | 2.20.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
+| commons-lang3 | 3.18.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
 | concurrent-futures | 1.1.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | constraintlayout | 2.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | constraintlayout-solver | 2.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |

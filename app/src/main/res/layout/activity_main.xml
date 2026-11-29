@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF000000">
+    tools:ignore="MergeRootFrame">
+    <!-- 不能用 <merge>：MainActivity 需要 findViewById(R.id.root) 引用根视图 -->
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -51,7 +53,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="重试"
+                android:text="@string/retry"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -76,11 +78,13 @@
             android:paddingEnd="4dp"
             android:visibility="gone">
 
+            <!-- 不能删除：ScrollView 只允许一个直接子视图，这里承担容器职责 -->
             <LinearLayout
                 android:id="@+id/extra_keys"
                 android:layout_width="match_parent"
                 android:layout_height="80dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                tools:ignore="UselessParent">
 
                 <LinearLayout
                     android:id="@+id/extra_row_1"
@@ -120,7 +124,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:padding="16dp"
-            android:text="命令与会话"
+            android:text="@string/drawer_title"
             android:textColor="#FFFFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -147,7 +151,7 @@
                     android:paddingEnd="16dp"
                     android:paddingTop="12dp"
                     android:paddingBottom="4dp"
-                    android:text="命令"
+                    android:text="@string/section_commands"
                     android:textColor="#FF888888"
                     android:textSize="12sp" />
 
@@ -170,7 +174,7 @@
                     android:paddingEnd="16dp"
                     android:paddingTop="12dp"
                     android:paddingBottom="4dp"
-                    android:text="会话"
+                    android:text="@string/section_sessions"
                     android:textColor="#FF888888"
                     android:textSize="12sp" />
 
@@ -199,7 +203,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginEnd="4dp"
-                android:text="新建命令" />
+                android:text="@string/action_new_command" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/drawer_new_session"
@@ -207,7 +211,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="4dp"
-                android:text="新建会话" />
+                android:text="@string/action_new_session" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

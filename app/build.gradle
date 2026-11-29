@@ -92,11 +92,19 @@ android {
     }
 
     lint {
-        // Lint 护栏：把「新增 API 误用」提为 error，minSdk 26 上调用 API 33+ 方法
-        // （如 InputStream.transferTo / readAllBytes）会抛 NoSuchMethodError，
-        // 构建期直接失败，避免这类崩溃进 release。
+        // Lint 护栏：把「新增 API 误用」等问题提为 error，构建期直接失败，
+        // 避免这类崩溃进 release。
         checkDependencies false
         abortOnError true
+        // 任何 warning 都按 error 处理：新增问题在编译期暴露，不允许带病合入
+        warningsAsErrors true
+        // 以下三项逐一提升为 error：
+        // NewApi：调用了高于 minSdk 的 API（如 API 33+），在 API 26 设备上会抛
+        //   NoSuchMethodError / NoClassDefFoundError，属必现崩溃，构建期直接拦下。
+        // InlinedApi：编译期内联了旧系统不存在的常量，运行时同样会找不到符号，
+        //   风险与 NewApi 同类，一并拦截。
+        // ObsoleteSdkInt：SDK_INT 判断已被 minSdk 覆盖、永远为真/假，
+        //   保留会误导维护者，提示后应删除死分支而非放任累积。
         error 'NewApi', 'InlinedApi', 'ObsoleteSdkInt'
         // GestureBackNavigation：已迁移到 OnBackPressedDispatcher（预测性返回），保持 error 护栏
         error 'GestureBackNavigation'
@@ -105,9 +113,23 @@ android {
     }
 }
 
+// 编译时强制执行 lint：打包 APK / AAB 之前先跑对应变体的 lint，
+// 有 error（warningsAsErrors 打开后包含全部 warning）即中断构建。
+tasks.configureEach { task ->
+    switch (task.name) {
+        case 'assembleDebug':
+            task.dependsOn 'lintDebug'
+            break
+        case 'assembleRelease':
+        case 'bundleRelease':
+            task.dependsOn 'lintRelease'
+            break
+    }
+}
+
 dependencies {
     implementation 'com.termux.termux-app:terminal-view:0.118.0'
-    implementation 'org.apache.commons:commons-compress:1.27.1'
+    implementation 'org.apache.commons:commons-compress:1.28.0'
     // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.activity:activity:1.9.3'
@@ -115,9 +137,9 @@ dependencies {
     implementation 'com.google.android.material:material:1.12.0'
     testImplementation 'junit:junit:4.13.2'
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
-    testImplementation 'org.robolectric:robolectric:4.18'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
     // Mockito：mock final 类（TerminalSession）与协作对象，测 CommandExecutor 分支
-    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'org.mockito:mockito-core:5.25.0'
 }
 
 // ---------------------------------------------------------------------------

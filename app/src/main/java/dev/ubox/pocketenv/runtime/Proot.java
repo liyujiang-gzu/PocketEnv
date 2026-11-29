@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.runtime;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -41,6 +42,8 @@ public final class Proot {
   }
 
   /** 完整 argv（argv[0] 为 proot 本身），guest 内用 env -i 得到干净的环境再执行命令。 */
+  // 这里把宿主的共享存储映射进 guest 的 /sdcard，是 proot 容器的既定布局，属有意设计。
+  @SuppressLint("SdCardPath")
   String[] argv(String... guestCommand) {
     List<String> argv = new ArrayList<>();
     argv.add(executable().getAbsolutePath());

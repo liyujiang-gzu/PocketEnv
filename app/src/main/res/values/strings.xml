@@ -1,4 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">口袋环境</string>
+
+    <!-- 主界面：抽屉、菜单 -->
+    <string name="retry">重试</string>
+    <string name="drawer_title">命令与会话</string>
+    <string name="section_commands">命令</string>
+    <string name="section_sessions">会话</string>
+    <string name="action_new_command">新建命令</string>
+    <string name="action_new_session">新建会话</string>
+    <string name="menu_settings">设置</string>
+    <string name="menu_keyboard">键盘</string>
+    <string name="menu_keep_awake">保持 CPU 唤醒</string>
+    <string name="menu_restart">重启</string>
+    <string name="menu_exit">退出</string>
+
+    <!-- rootfs 安装 -->
+    <string name="mirror_pick_title">选择 Ubuntu rootfs 下载源：</string>
+    <string name="mirror_custom_hint">内置镜像不可用时，可填自定义 rootfs 下载地址（留空使用上方所选源）：</string>
+    <string name="rootfs_downloading">正在下载 Ubuntu rootfs…</string>
+    <string name="install_failed">安装失败：%1$s</string>
+    <string name="delete_failed">删除失败：%1$s</string>
+    <string name="session_exited">%1$s（已退出）</string>
+
+    <!-- 设置页 -->
+    <string name="status_check_failed">检查安装状态失败：%1$s</string>
+    <string name="backup_desc">备份新增或修改的内容与空目录，输出到 /sdcard/Download/backups，打包为 .tar.gz</string>
+    <string name="restore_desc">从 .tar.gz 备份文件恢复，覆盖现有同名文件，请先授权访问 /sdcard</string>
+    <string name="reset_desc">结束所有会话并删除整个 Ubuntu 环境后重置到初始的 Base 系统，数据不可恢复</string>
+    <string name="about_source_repos">GitEE：https://gitee.com/li_yu_jiang/PocketEnv\nGitHub：https://github.com/liyujiang-gzu/PocketEnv</string>
+    <string name="ssh_log_desc">sshd 的启动信息和登录记录</string>
+    <string name="ssh_not_installed">未安装 openssh-server</string>
+
+    <!-- 页面标题（manifest） -->
+    <string name="title_settings">设置</string>
+    <string name="title_licenses">第三方开源许可</string>
+    <string name="title_app_license">许可协议</string>
 </resources>

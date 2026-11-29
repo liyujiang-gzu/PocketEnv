@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.runtime;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
@@ -129,6 +130,8 @@ public final class SshManager {
    * SSH 运行期间保持 CPU 与 Wi-Fi 唤醒：锁屏后设备会休眠 CPU，sshd 虽然活着却无法响应连接。
    * 与菜单里手动开启的「保持 CPU 唤醒」相互独立。
    */
+  // SSH 会话需要在锁屏后长期保持唤醒，不设超时是有意为之。
+  @SuppressLint("WakelockTimeout")
   private void acquireLocks() {
     if (!wakeLock.isHeld()) wakeLock.acquire();
     if (wifiLock != null && !wifiLock.isHeld()) wifiLock.acquire();

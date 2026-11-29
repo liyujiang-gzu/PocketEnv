@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -7,14 +8,21 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- 本应用核心用例是管理用户存储（导入/导出文件、rootfs 目录映射），
+         超出 Play 默认允许范围，属有意设计；不计划上架 Play 时按此豁免。 -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:extractNativeLibs="true"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
+        android:supportsRtl="false"
         android:theme="@style/AppTheme">
 
         <activity
@@ -32,19 +40,19 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
-            android:label="设置"
+            android:label="@string/title_settings"
             android:parentActivityName=".MainActivity" />
 
         <activity
             android:name=".LicensesActivity"
             android:exported="false"
-            android:label="第三方开源许可"
+            android:label="@string/title_licenses"
             android:parentActivityName=".SettingsActivity" />
 
         <activity
             android:name=".AppLicenseActivity"
             android:exported="false"
-            android:label="许可协议"
+            android:label="@string/title_app_license"
             android:parentActivityName=".SettingsActivity" />
 
         <service

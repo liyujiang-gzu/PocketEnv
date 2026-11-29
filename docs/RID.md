@@ -27,8 +27,8 @@
 | ABI | abiFilters | 仅 `arm64-v8a` |
 | 运行时容器 | proot（Termux 分支） | GPL-2.0，随 `jniLibs` 分发 |
 | 终端 UI | termux-app `terminal-view` | 0.118.0 |
-| 解/压缩 | commons-compress | 1.27.1 |
-| 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18 / 5.14.2 |
+| 解/压缩 | commons-compress | 1.28.0 |
+| 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
 | 覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
@@ -98,8 +98,9 @@ app/build/reports/lint-results-debug.html
 app/build/reports/lint-results-debug.txt
 ```
 
-- 判定口径：**0 error 视为通过**；warning 不阻断构建。
-- 当前基线 0 error，warning 属既知项（如 `HardcodedText`、`ScopedStorage`、`SdCardPath` 等）。新增代码不应引入新的 error；warning 视情况处理，不做无差别清零。
+- 判定口径：**0 issue 视为通过**。`app/build.gradle` 已开启 `warningsAsErrors true`，且 `assembleDebug` / `assembleRelease` / `bundleRelease` 会先跑对应变体的 lint，任何 lint 问题都会中断构建。
+- 定向忽略放在 `app/lint.xml`，每条需注明原因（当前为上游 AAR 无法修复的 `Aligned16KB`、有意裁剪的 `ChromeOsAbiSupport`、暂缓升级的 `androidx.activity`）。其余问题不设基线、不静默忽略。
+- 多语言：`values/strings.xml` 为默认中文，`values-en/strings.xml` 为英文；新增文案两处键必须一一对应。
 
 ---
 

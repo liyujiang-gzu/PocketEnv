@@ -1,4 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PocketEnv</string>
+
+    <!-- Main screen: drawer, menu -->
+    <string name="retry">Retry</string>
+    <string name="drawer_title">Commands &amp; sessions</string>
+    <string name="section_commands">Commands</string>
+    <string name="section_sessions">Sessions</string>
+    <string name="action_new_command">New command</string>
+    <string name="action_new_session">New session</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_keyboard">Keyboard</string>
+    <string name="menu_keep_awake">Keep CPU awake</string>
+    <string name="menu_restart">Restart</string>
+    <string name="menu_exit">Exit</string>
+
+    <!-- rootfs installation -->
+    <string name="mirror_pick_title">Choose an Ubuntu rootfs download source:</string>
+    <string name="mirror_custom_hint">If the built-in mirror is unavailable, enter a custom rootfs download URL (leave blank to use the source above):</string>
+    <string name="rootfs_downloading">Downloading Ubuntu rootfs…</string>
+    <string name="install_failed">Installation failed: %1$s</string>
+    <string name="delete_failed">Deletion failed: %1$s</string>
+    <string name="session_exited">%1$s (exited)</string>
+
+    <!-- Settings -->
+    <string name="status_check_failed">Failed to check installation status: %1$s</string>
+    <string name="backup_desc">Back up new or modified content and empty directories to /sdcard/Download/backups as a .tar.gz</string>
+    <string name="restore_desc">Restore from a .tar.gz backup, overwriting existing files with the same name. Grant access to /sdcard first</string>
+    <string name="reset_desc">Ends all sessions and deletes the entire Ubuntu environment, resetting to the base system. This cannot be undone</string>
+    <string name="about_source_repos">GitEE: https://gitee.com/li_yu_jiang/PocketEnv\nGitHub: https://github.com/liyujiang-gzu/PocketEnv</string>
+    <string name="ssh_log_desc">sshd startup information and login records</string>
+    <string name="ssh_not_installed">openssh-server is not installed</string>
+
+    <!-- Screen titles (manifest) -->
+    <string name="title_settings">Settings</string>
+    <string name="title_licenses">Third-party licenses</string>
+    <string name="title_app_license">License</string>
 </resources>

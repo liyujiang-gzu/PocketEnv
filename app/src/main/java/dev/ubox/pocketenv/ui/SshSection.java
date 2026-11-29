@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.ui;
 
+import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.SettingsActivity;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
@@ -94,7 +95,7 @@ public final class SshSection {
     list.addView(passwordRow);
 
     LinearLayout logRow = row("查看 SSH 日志", null);
-    subtitle(logRow).setText("sshd 的启动信息和登录记录");
+    subtitle(logRow).setText(R.string.ssh_log_desc);
     logRow.setOnClickListener(v -> showLog());
     list.addView(logRow);
 
@@ -111,7 +112,7 @@ public final class SshSection {
     if (sshButton == null) return;
     boolean running = service != null && service.isSshRunning();
     if (!installed) {
-      sshState.setText("未安装 openssh-server");
+      sshState.setText(R.string.ssh_not_installed);
       sshButton.setText("安装");
       sshButton.setTextColor(Theme.ACCENT);
     } else if (running) {
