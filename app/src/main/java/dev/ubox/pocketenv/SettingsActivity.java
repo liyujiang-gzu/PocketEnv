@@ -373,7 +373,8 @@ public class SettingsActivity extends AppCompatActivity {
         Boolean.TRUE.equals(result.get("sshd")), keys, Boolean.TRUE.equals(result.get("sshpw")));
     for (Map.Entry<String, AppCompatButton> entry : buttons.entrySet())
       styleButton(entry.getValue(), Boolean.TRUE.equals(installed.get(entry.getKey())));
-    statusLine.setText("安装会在新的终端会话中进行，完成后返回这里即可看到状态");
+    // 状态已刷新，清掉加载中的占位提示，不再常驻「安装会在新的终端会话中进行」这类说明。
+    statusLine.setText("");
   }
 
   private static int parseInt(String value) {
