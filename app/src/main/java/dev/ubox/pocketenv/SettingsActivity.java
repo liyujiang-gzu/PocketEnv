@@ -99,6 +99,8 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** 项目 GitHub 开源地址，项目源码跳转用。 */
   private static final String GITHUB_URL = "https://github.com/liyujiang-gzu/PocketEnv";
+  /** 项目 GitEE 开源地址，项目源码跳转用。 */
+  private static final String GITEE_URL = "https://gitee.com/li_yu_jiang/PocketEnv";
   /** 意见反馈地址，跳转 GitEE Issues。 */
   private static final String FEEDBACK_URL = "https://gitee.com/li_yu_jiang/PocketEnv/issues";
   /** 作者联系邮箱，联系作者跳转用。 */
@@ -641,7 +643,7 @@ public class SettingsActivity extends AppCompatActivity {
     LinearLayout sourceRow = row("项目源码", null);
     subtitle(sourceRow).setText("GitEE：https://gitee.com/li_yu_jiang/PocketEnv\n"
         + "GitHub：https://github.com/liyujiang-gzu/PocketEnv");
-    sourceRow.setOnClickListener(v -> openUrl(GITHUB_URL));
+    sourceRow.setOnClickListener(v -> chooseSourceRepo());
     list.addView(sourceRow);
 
     LinearLayout feedbackRow = row("意见反馈", null);
@@ -688,6 +690,21 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** 更新源枚举，决定有新版本时跳转哪个平台的发布页。 */
   private enum UpdateSource { GITEE, GITHUB }
+
+  /** 弹窗选择项目源码托管平台（默认 GitEE），选定后跳转对应仓库主页。 */
+  private void chooseSourceRepo() {
+    String[] labels = {"GitEE（推荐）", "GitHub"};
+    int checked = 0; // 默认 Gitee
+    new AlertDialog.Builder(this)
+        .setTitle("选择源码平台")
+        .setSingleChoiceItems(labels, checked, null)
+        .setPositiveButton("打开", (dialog, which) -> {
+          int selected = ((AlertDialog) dialog).getListView().getCheckedItemPosition();
+          openUrl(selected == 1 ? GITHUB_URL : GITEE_URL);
+        })
+        .setNegativeButton("取消", null)
+        .show();
+  }
 
   /** 后台拉取版本元数据并解析，有新版本时弹窗提示。 */
   private void checkUpdate(String metaUrl, UpdateSource source) {
