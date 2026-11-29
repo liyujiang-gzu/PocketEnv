@@ -28,6 +28,7 @@ public class ProjectsTest {
   @Test
   public void go_gradle_maven_rust() {
     assertEquals("Go", Projects.detectType(Set.of("go.mod")));
+    assertEquals("Go", Projects.detectType(Set.of("go.work")));
     assertEquals("Gradle", Projects.detectType(Set.of("build.gradle")));
     assertEquals("Gradle", Projects.detectType(Set.of("build.gradle.kts")));
     assertEquals("Maven", Projects.detectType(Set.of("pom.xml")));
@@ -90,8 +91,9 @@ public class ProjectsTest {
     assertTrue("应进入工作区目录", script.contains("cd '/root/work'"));
     assertTrue("应遍历一级子目录", script.contains("for d in */"));
     assertTrue("应检查 git 目录标记", script.contains("\"$d.git\""));
-    // 文件标记应出现（package.json 为例）
+    // 文件标记应出现（package.json、go.work 为例）
     assertTrue(script.contains("package.json"));
+    assertTrue(script.contains("go.work"));
     // 输出 标记|名称 行（标记段在前，目录名在后，避免目录名含 | 被截断）
     assertTrue(script.contains("echo \"$m|$n\""));
   }

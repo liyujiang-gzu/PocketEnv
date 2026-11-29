@@ -33,7 +33,7 @@ public final class Projects {
   static {
     RULES.put("Node.js", new String[] {"package.json"});
     RULES.put("Python", new String[] {"pyproject.toml", "requirements.txt", "setup.py"});
-    RULES.put("Go", new String[] {"go.mod"});
+    RULES.put("Go", new String[] {"go.mod", "go.work"});
     RULES.put("Gradle", new String[] {"build.gradle", "build.gradle.kts"});
     RULES.put("Maven", new String[] {"pom.xml"});
     RULES.put("Rust", new String[] {"Cargo.toml"});
