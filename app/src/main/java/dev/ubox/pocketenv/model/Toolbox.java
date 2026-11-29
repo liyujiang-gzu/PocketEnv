@@ -31,7 +31,13 @@ public final class Toolbox {
         case GO: return "ubox-install go";
         case GRADLE: return "ubox-install gradle";
         case ANDROID_SDK: return "ubox-install android-sdk";
-        case CURL: return "curl -fsSL " + packages[0] + " | bash";
+        case CURL:
+          // rustup 需非交互安装并指定工具链档位，给 bash 传参（-y 跳过确认，minimal 精简）。
+          // 不加 --no-modify-path，让 rustup 把 ~/.cargo/bin 写进 shell 配置，新会话才能用 cargo
+          if (id.equals("rust"))
+            return "curl -fsSL " + packages[0]
+                + " | bash -s -- -y --profile minimal --default-toolchain stable";
+          return "curl -fsSL " + packages[0] + " | bash";
         case NODE: return "ubox-install node";
         default: throw new IllegalStateException("未处理的安装类型: " + kind);
       }
@@ -74,6 +80,13 @@ public final class Toolbox {
                 + " && sed -i '/^# opencode$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\$PATH$/d}'"
                 + " \"$HOME/.bashrc\" \"$HOME/.bash_profile\" \"$HOME/.profile\""
                 + " && echo 已卸载 OpenCode";
+          if (id.equals("rust"))
+            // rustup 官方卸载命令优先（清 ~/.cargo、~/.rustup 及 .bashrc 的 PATH 行）；
+            // rustup 不存在或失败时手动兜底删两个目录 + 精确清 .bashrc 的「# Rust」PATH 两行
+            return "if [ -x \"$HOME/.cargo/bin/rustup\" ]; then \"$HOME/.cargo/bin/rustup\" self uninstall -y; fi"
+                + " ; rm -rf \"$HOME/.cargo\" \"$HOME/.rustup\""
+                + " && sed -i '/^# Rust$/{N;/\\nexport PATH=/d}' \"$HOME/.bashrc\""
+                + " && echo 已卸载 Rust";
           // 每种 curl 脚本安装的工具安装位置不同，必须显式给出卸载命令，
           // 兜底抛错以免新工具误用别的工具的卸载逻辑
           throw new IllegalStateException("未处理的 curl 卸载工具: " + id);
@@ -125,8 +138,9 @@ public final class Toolbox {
       if (kind == Kind.CURL) {
         // curl 脚本装到各自目录并把该目录写进 .bashrc 的 PATH。非交互 shell 不一定
         // source .bashrc，故再回退检查实际二进制：opencode 在 ~/.opencode/bin，
-        // qwen 在 ~/.local/bin。
-        String curlBin = id.equals("qwen") ? "$HOME/.local/bin" : "$HOME/.opencode/bin";
+        // qwen 在 ~/.local/bin，rust（cargo）在 ~/.cargo/bin。
+        String curlBin = id.equals("qwen") ? "$HOME/.local/bin"
+            : id.equals("rust") ? "$HOME/.cargo/bin" : "$HOME/.opencode/bin";
         return "if command -v " + check + " >/dev/null 2>&1 || [ -x \"" + curlBin + "/" + check + "\" ]; "
             + "then echo " + id + "=1; else echo " + id + "=0; fi";
       }
@@ -199,7 +213,9 @@ public final class Toolbox {
         aptData("maven3", "Maven 3", "Java 项目构建与依赖管理（apt 自带 3.x）",
             new String[] {"$HOME/.m2"}, "maven"),
         gradle("gradle9", "Gradle 9", "官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17"),
-        go("golang", "Go", "官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt")),
+        go("golang", "Go", "官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt"),
+        curl("rust", "Rust", "rustup 官方脚本装最新稳定版（minimal 档），含 cargo，装到 ~/.cargo",
+            "https://sh.rustup.rs", "cargo")),
     new Section(
         "编程智能体",
         curl("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",

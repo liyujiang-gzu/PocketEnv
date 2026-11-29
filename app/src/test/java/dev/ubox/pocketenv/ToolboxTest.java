@@ -67,6 +67,22 @@ public class ToolboxTest {
         tool("opencode").installCommand());
   }
 
+  @Test public void rust走rustup非交互安装且卸载兜底() {
+    // 安装：rustup 非交互 + minimal 档 + 稳定版工具链
+    String install = tool("rust").installCommand();
+    assertTrue(install.startsWith("curl -fsSL https://sh.rustup.rs | bash -s --"));
+    assertTrue(install.contains("-y"));
+    assertTrue(install.contains("--profile minimal"));
+    assertTrue(install.contains("--default-toolchain stable"));
+    // 状态检测：回退检查 ~/.cargo/bin/cargo
+    assertTrue(tool("rust").statusCheck().contains("$HOME/.cargo/bin/cargo"));
+    // 卸载：优先 rustup 官方卸载，兜底删 ~/.cargo 与 ~/.rustup
+    String remove = tool("rust").removeCommand();
+    assertTrue(remove.contains("rustup\" self uninstall -y"));
+    assertTrue(remove.contains("$HOME/.cargo"));
+    assertTrue(remove.contains("$HOME/.rustup"));
+  }
+
   @Test public void 状态检测输出键值对() {
     String check = tool("git").statusCheck();
     // 输出必须以 id=1 / id=0 结尾，供 SettingsActivity 解析
