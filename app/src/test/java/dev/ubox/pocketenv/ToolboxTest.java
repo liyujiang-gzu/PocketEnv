@@ -49,7 +49,7 @@ public class ToolboxTest {
 
   @Test public void 无用户数据的工具dataPurge返回null() {
     assertNull(tool("net").dataPurgeCommand());
-    assertNull(tool("opencode").dataPurgeCommand());
+    assertNull(tool("rust").dataPurgeCommand());
   }
 
   @Test public void maven用户数据指向m2() {
@@ -129,5 +129,45 @@ public class ToolboxTest {
     assertEquals(false, installed.get("node"));
     // 非布尔键也会进 map，但值不是 1 时为 false
     assertEquals(false, installed.get("sshkeys"));
+  }
+
+  @Test public void AI卸载均提供用户数据清理() {
+    // 需求：所有 AI agent 卸载都弹窗询问是否保留用户数据，故每个都须配 userData（purge 非 null）
+    String[] agents = {"opencode", "claude", "codex", "gemini", "copilot", "pi", "codebuddy", "qwen"};
+    for (String id : agents)
+      assertNotNull(id + " 未配用户数据目录", tool(id).dataPurgeCommand());
+  }
+
+  @Test public void AI用户数据指向各自配置目录() {
+    // 各 agent purge 指向官方真实数据目录（~/.local/ 下的归本体，不在此）
+    assertTrue(tool("opencode").dataPurgeCommand().contains("$HOME/.config/opencode"));
+    assertTrue(tool("codex").dataPurgeCommand().contains("$HOME/.codex"));
+    assertTrue(tool("gemini").dataPurgeCommand().contains("$HOME/.gemini"));
+    assertTrue(tool("copilot").dataPurgeCommand().contains("$HOME/.copilot"));
+    assertTrue(tool("pi").dataPurgeCommand().contains("$HOME/.pi"));
+    assertTrue(tool("qwen").dataPurgeCommand().contains("$HOME/.qwen"));
+  }
+
+  @Test public void claude清理含散文件claude点json() {
+    // Claude 除 ~/.claude 目录外还有散文件 ~/.claude.json，purge 须用 rm -f 覆盖
+    String purge = tool("claude").dataPurgeCommand();
+    assertTrue(purge.contains("rm -rf \"$HOME/.claude\""));
+    assertTrue(purge.contains("rm -f \"$HOME/.claude.json\""));
+  }
+
+  @Test public void codebuddy清理含workbuddy且本体含localShare() {
+    // codebuddy 用户数据含 ~/.codebuddy 与 ~/.workbuddy；~/.local/share/codebuddy 属本体
+    String purge = tool("codebuddy").dataPurgeCommand();
+    assertTrue(purge.contains("$HOME/.codebuddy"));
+    assertTrue(purge.contains("$HOME/.workbuddy"));
+    assertTrue(tool("codebuddy").removeCommand().contains("$HOME/.local/share/codebuddy"));
+  }
+
+  @Test public void 本体卸载不连带删AI用户数据目录() {
+    // 本体卸载只删二进制/服务依赖，用户数据目录留给弹窗决定；opencode 本体删 ~/.opencode
+    // 但不删 ~/.config/opencode
+    String remove = tool("opencode").removeCommand();
+    assertTrue(remove.contains("$HOME/.opencode"));
+    assertFalse(remove.contains("$HOME/.config/opencode"));
   }
 }

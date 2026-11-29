@@ -9,6 +9,9 @@ package dev.ubox.pocketenv.model;
 public final class Toolbox {
   private Toolbox() {}
 
+  /** userData 里标记散文件（非目录）的前缀，purge 时用 rm -f 而非 rm -rf。 */
+  private static final String FILE_MARKER = ":file:";
+
   public enum Kind { APT, NODE, NPM, UV, GO, CURL, GRADLE, ANDROID_SDK }
 
   /** packages：apt/npm 包名；check：NODE/NPM 用来判断是否已安装的命令名。 */
@@ -57,8 +60,13 @@ public final class Toolbox {
           // npm uninstall -g 只清 npm 自己建的 bin 软链；install 阶段的兜底会在
           // /usr/local/bin/<bin> 补建软链（仅当包没声明 bin 字段时触发），npm 不管它。
           // 卸载时一并删掉，避免孤儿软链残留。
-          return "ubox-install npm-remove " + String.join(" ", packages)
+          // codebuddy 另在 ~/.local/share/codebuddy 落运行时数据（属本体，非用户配置），
+          // 与 npm 包一并无条件删；用户配置 ~/.codebuddy、~/.workbuddy 交 userData 弹窗决定。
+          String npmRemove = "ubox-install npm-remove " + String.join(" ", packages)
               + " && rm -f /usr/local/bin/" + check;
+          if (id.equals("codebuddy"))
+            npmRemove += " && rm -rf \"$HOME/.local/share/codebuddy\"";
+          return npmRemove;
         case UV: return "rm -f /usr/local/bin/uv \"$HOME/.local/bin/uv\" \"$HOME/.local/bin/uvx\""
             + " && echo 已卸载 uv";
         case GO: return "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt"
@@ -80,10 +88,11 @@ public final class Toolbox {
                 + " && sed -i '/^# Pi$/{N;/\\nexport PATH=/d}' \"$HOME/.bashrc\""
                 + " && echo 已卸载 Pi";
           if (id.equals("opencode"))
-            // opencode 二进制在 ~/.opencode/bin，运行时配置在 ~/.config/opencode；PATH 写进
+            // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
             // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
-            // 「# opencode」注释 + 紧跟 export PATH 行。候选文件都清，精确匹配这两行避免误删
-            return "rm -rf \"$HOME/.opencode\" \"$HOME/.config/opencode\""
+            // 「# opencode」注释 + 紧跟 export PATH 行。候选文件都清，精确匹配这两行避免误删。
+            // 用户数据 ~/.config/opencode 不在此删，交由卸载弹窗按 userData 决定是否清理。
+            return "rm -rf \"$HOME/.opencode\""
                 + " && sed -i '/^# opencode$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\$PATH$/d}'"
                 + " \"$HOME/.bashrc\" \"$HOME/.bash_profile\" \"$HOME/.profile\""
                 + " && echo 已卸载 OpenCode";
@@ -106,12 +115,25 @@ public final class Toolbox {
 
     /**
      * 生成清理用户编译/项目数据的命令（卸载弹窗选「不保留」时拼在 removeCommand 后执行）。
-     * 无用户数据的工具返回 null，弹窗据此决定是否询问。
+     * userData 里以「:file:」前缀标记的是散文件（如 Claude 的 ~/.claude.json），删除时
+     * 用 rm -f 而非 rm -rf；其余按目录 rm -rf。返回 null 表示无用户数据可清理。
      */
     public String dataPurgeCommand() {
       if (userData == null || userData.length == 0) return null;
-      StringBuilder sb = new StringBuilder("rm -rf");
-      for (String dir : userData) sb.append(" \"").append(dir).append("\"");
+      StringBuilder dirs = new StringBuilder();
+      StringBuilder files = new StringBuilder();
+      for (String path : userData) {
+        if (path.startsWith(FILE_MARKER))
+          files.append(" \"").append(path.substring(FILE_MARKER.length())).append("\"");
+        else
+          dirs.append(" \"").append(path).append("\"");
+      }
+      StringBuilder sb = new StringBuilder();
+      if (dirs.length() > 0) sb.append("rm -rf").append(dirs);
+      if (files.length() > 0) {
+        if (sb.length() > 0) sb.append(" && ");
+        sb.append("rm -f").append(files);
+      }
       sb.append(" && echo 已清理用户数据");
       return sb.toString();
     }
@@ -168,7 +190,13 @@ public final class Toolbox {
   }
 
   private static Tool npm(String id, String title, String summary, String bin, String pkg) {
-    return new Tool(id, title, summary, Kind.NPM, new String[] {pkg}, bin, null);
+    return npmData(id, title, summary, bin, null, pkg);
+  }
+
+  /** npm 包且卸载时可连带清理用户数据（AI agent 的配置/会话目录）。 */
+  private static Tool npmData(String id, String title, String summary, String bin,
+                              String[] userData, String pkg) {
+    return new Tool(id, title, summary, Kind.NPM, new String[] {pkg}, bin, userData);
   }
 
   private static Tool go(String id, String title, String summary) {
@@ -188,7 +216,13 @@ public final class Toolbox {
 
   /** curl 官方脚本安装（packages[0] = 安装脚本 URL），check = 装完的命令名。 */
   private static Tool curl(String id, String title, String summary, String url, String bin) {
-    return new Tool(id, title, summary, Kind.CURL, new String[] {url}, bin, null);
+    return curlData(id, title, summary, url, bin, null);
+  }
+
+  /** curl 脚本安装且卸载时可连带清理用户数据（AI agent 的配置/会话目录）。 */
+  private static Tool curlData(String id, String title, String summary, String url, String bin,
+                               String[] userData) {
+    return new Tool(id, title, summary, Kind.CURL, new String[] {url}, bin, userData);
   }
 
   public static final Section[] SECTIONS = {
@@ -233,22 +267,27 @@ public final class Toolbox {
             new String[] {"/var/lib/redis"}, "redis-server")),
     new Section(
         "AI Agent",
-        curl("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",
-            "https://opencode.ai/v2/install", "opencode"),
-        npm("claude", "Claude Code", "Anthropic · npm @anthropic-ai/claude-code", "claude",
+        curlData("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",
+            "https://opencode.ai/v2/install", "opencode",
+            new String[] {"$HOME/.config/opencode"}),
+        npmData("claude", "Claude Code", "Anthropic · npm @anthropic-ai/claude-code", "claude",
+            new String[] {"$HOME/.claude", FILE_MARKER + "$HOME/.claude.json"},
             "@anthropic-ai/claude-code"),
-        npm("codex", "Codex CLI", "OpenAI · npm @openai/codex", "codex", "@openai/codex"),
-        npm("gemini", "Gemini CLI", "Google · npm @google/gemini-cli", "gemini",
-            "@google/gemini-cli"),
-        npm("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
-            "@github/copilot"),
-        npm("pi", "Pi", "Earendil · npm @earendil-works/pi-coding-agent", "pi",
-            "@earendil-works/pi-coding-agent"),
-        npm("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
-            "codebuddy", "@tencent-ai/codebuddy-code"),
-        curl("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
+        npmData("codex", "Codex CLI", "OpenAI · npm @openai/codex", "codex",
+            new String[] {"$HOME/.codex"}, "@openai/codex"),
+        npmData("gemini", "Gemini CLI", "Google · npm @google/gemini-cli", "gemini",
+            new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
+        npmData("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
+            new String[] {"$HOME/.copilot"}, "@github/copilot"),
+        npmData("pi", "Pi", "Earendil · npm @earendil-works/pi-coding-agent", "pi",
+            new String[] {"$HOME/.pi"}, "@earendil-works/pi-coding-agent"),
+        npmData("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
+            "codebuddy",
+            new String[] {"$HOME/.codebuddy", "$HOME/.workbuddy"},
+            "@tencent-ai/codebuddy-code"),
+        curlData("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
             "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
-            "qwen")),
+            "qwen", new String[] {"$HOME/.qwen"})),
   };
 
   /** 状态检测脚本里 SSH 相关的固定行。 */
