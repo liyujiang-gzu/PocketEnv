@@ -12,6 +12,8 @@ import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
 
+import android.annotation.SuppressLint;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
@@ -323,7 +325,7 @@ public class SettingsActivity extends AppCompatActivity {
     Async.run(this, "settings-status",
         () -> UbuntuProcess.runScript(this, statusScript, UbuntuProcess.timeoutMs(30)),
         output -> applyStatus(output),
-        error -> statusLine.setText("检查安装状态失败：" + error.getMessage()));
+        error -> statusLine.setText(getString(R.string.status_check_failed, error.getMessage())));
   }
 
   /** 解析状态脚本输出并刷新 UI。 */
@@ -494,17 +496,17 @@ public class SettingsActivity extends AppCompatActivity {
     list.addView(batteryRow);
 
     LinearLayout backupRow = row("备份 Ubuntu 数据", null);
-    subtitle(backupRow).setText("备份新增或修改的内容与空目录，输出到 /sdcard/Download/backups，打包为 .tar.gz");
+    subtitle(backupRow).setText(R.string.backup_desc);
     backupRow.setOnClickListener(v -> runInTerminal("备份 Ubuntu 新增内容", "ubox-backup"));
     list.addView(backupRow);
 
     LinearLayout restoreRow = row("恢复 Ubuntu 备份", null);
-    subtitle(restoreRow).setText("从 .tar.gz 备份文件恢复，覆盖现有同名文件，请先授权访问 /sdcard");
+    subtitle(restoreRow).setText(R.string.restore_desc);
     restoreRow.setOnClickListener(v -> pickBackup());
     list.addView(restoreRow);
 
     LinearLayout resetRow = row("重置 Ubuntu 环境", null);
-    subtitle(resetRow).setText("结束所有会话并删除整个 Ubuntu 环境后重置到初始的 Base 系统，数据不可恢复");
+    subtitle(resetRow).setText(R.string.reset_desc);
     resetRow.setOnClickListener(v -> confirmReset());
     list.addView(resetRow);
   }
@@ -673,6 +675,8 @@ public class SettingsActivity extends AppCompatActivity {
   }
 
   /** 忽略/恢复电池优化：统一跳本应用专属授权弹窗，用户可在此开启或撤销。 */
+  // 终端类应用的会话必须绕过系统电池优化，否则后台长连接会被杀，属有意设计。
+  @SuppressLint("BatteryLife")
   private void requestIgnoreBatteryOptimizations() {
     startActivity(
         new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
@@ -730,8 +734,7 @@ public class SettingsActivity extends AppCompatActivity {
     list.addView(summary);
 
     LinearLayout sourceRow = row("项目源码", null);
-    subtitle(sourceRow).setText("GitEE：https://gitee.com/li_yu_jiang/PocketEnv\n"
-        + "GitHub：https://github.com/liyujiang-gzu/PocketEnv");
+    subtitle(sourceRow).setText(R.string.about_source_repos);
     sourceRow.setOnClickListener(v -> chooseSourceRepo());
     list.addView(sourceRow);
 

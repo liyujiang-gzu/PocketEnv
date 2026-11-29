@@ -9,6 +9,7 @@ import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
+import android.os.storage.StorageManager;
 import android.provider.DocumentsContract.Document;
 import android.provider.DocumentsContract.Root;
 import java.io.File;
@@ -96,7 +97,7 @@ public final class RootfsProvider extends DocumentsProvider {
           row.add("*/*");
           break;
         case Root.COLUMN_AVAILABLE_BYTES:
-          row.add(rootfs.rootfs.getUsableSpace());
+          row.add(allocatableBytes());
           break;
         default:
           row.add(null);
@@ -339,5 +340,18 @@ public final class RootfsProvider extends DocumentsProvider {
   /** 供设置/菜单跳转时构造初始目录 URI。 */
   static Uri rootUri() {
     return android.provider.DocumentsContract.buildDocumentUri(AUTHORITY, ROOT_ID);
+  }
+
+  /**
+   * 可用空间：优先用 StorageManager 的可分配字节（已扣除系统预留空间），
+   * 比 {@code File.getUsableSpace()} 更准确；查询失败时返回 0。
+   */
+  private long allocatableBytes() {
+    try {
+      StorageManager storage = getContext().getSystemService(StorageManager.class);
+      return storage == null ? 0 : storage.getAllocatableBytes(StorageManager.UUID_DEFAULT);
+    } catch (IOException e) {
+      return 0;
+    }
   }
 }

@@ -3,6 +3,7 @@ package dev.ubox.pocketenv.runtime;
 import dev.ubox.pocketenv.MainActivity;
 import dev.ubox.pocketenv.R;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -159,6 +160,8 @@ public class TerminalService extends Service {
     return wakeLock != null && wakeLock.isHeld();
   }
 
+  // 终端会话需要长时间保持唤醒，由用户显式开关控制，不设超时。
+  @SuppressLint("WakelockTimeout")
   public void setWakeLock(boolean hold) {
     if (hold && !isWakeLockHeld()) {
       wakeLock =

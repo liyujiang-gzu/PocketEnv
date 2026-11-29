@@ -199,7 +199,7 @@ public class MainActivity extends AppCompatActivity {
     panel.setPadding(pad, pad, pad, 0);
 
     AppCompatTextView listTitle = new AppCompatTextView(this);
-    listTitle.setText("选择 Ubuntu rootfs 下载源：");
+    listTitle.setText(R.string.mirror_pick_title);
     listTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
     panel.addView(listTitle);
 
@@ -218,7 +218,7 @@ public class MainActivity extends AppCompatActivity {
     panel.addView(group);
 
     AppCompatTextView hint = new AppCompatTextView(this);
-    hint.setText("内置镜像不可用时，可填自定义 rootfs 下载地址（留空使用上方所选源）：");
+    hint.setText(R.string.mirror_custom_hint);
     hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
     panel.addView(hint);
     AppCompatEditText customInput = new AppCompatEditText(this);
@@ -261,7 +261,7 @@ public class MainActivity extends AppCompatActivity {
               new RootfsDownloader(this)
                   .download(sourceIndex, customUrl,
                       (done, total) -> runOnUiThread(() -> {
-                        installStatus.setText("正在下载 Ubuntu rootfs…");
+                        installStatus.setText(R.string.rootfs_downloading);
                         installProgress.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
                       }));
           new Rootfs(this).install(this, tarball, (stage, done, total) ->
@@ -273,7 +273,7 @@ public class MainActivity extends AppCompatActivity {
         },
         ignored -> startTerminal(),
         error -> {
-          installStatus.setText("安装失败：" + error.getMessage());
+          installStatus.setText(getString(R.string.install_failed, error.getMessage()));
           installRetry.setVisibility(View.VISIBLE);
         });
   }
@@ -636,7 +636,7 @@ public class MainActivity extends AppCompatActivity {
 
     String name = sessionLabel(sessionNumber(session), session.mSessionName, session.getTitle());
     AppCompatTextView label = new AppCompatTextView(this);
-    label.setText(name + (session.isRunning() ? "" : "（已退出）"));
+    label.setText(session.isRunning() ? name : getString(R.string.session_exited, name));
     label.setSingleLine(true);
     label.setEllipsize(TextUtils.TruncateAt.END);
     int pad = (int) (8 * getResources().getDisplayMetrics().density);
@@ -707,7 +707,7 @@ public class MainActivity extends AppCompatActivity {
           if (service != null) service.setOnExit(MainActivity.this::finishAndRemoveTask);
           ensureInstalledThenStart();
         },
-        error -> installStatus.setText("删除失败：" + error.getMessage()));
+        error -> installStatus.setText(getString(R.string.delete_failed, error.getMessage())));
   }
 
   private void showKeyboard() {

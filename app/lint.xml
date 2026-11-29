@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  定向忽略的 lint 项。只允许放「本仓库无法修复」或「经评估有意不跟」的问题，
+  每一条都要写明原因；其余 warning 一律由 build.gradle 的 warningsAsErrors 拦住。
+-->
+<lint>
+    <!-- libtermux.so 来自 termux 预编译 AAR（terminal-emulator:0.118.0），
+         对齐问题需上游重发，本仓库无法修复。 -->
+    <issue id="Aligned16KB" severity="ignore" />
+
+    <!-- 应用只发布 arm64-v8a（见 defaultConfig.ndk.abiFilters），
+         不提供 ChromeOS x86_64 支持属有意裁剪。 -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+
+    <!-- androidx.activity 1.13.0 涉及行为变更，待单独回归后再升级；
+         其余依赖的新版本提示仍然保留。 -->
+    <issue id="GradleDependency" severity="ignore">
+        <ignore regexp="androidx\.activity:activity" />
+    </issue>
+</lint>
