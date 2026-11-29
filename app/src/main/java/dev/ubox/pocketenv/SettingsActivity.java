@@ -162,7 +162,13 @@ public class SettingsActivity extends AppCompatActivity {
     toolbar.setMinimumHeight(dp(48));
 
     // 分区标签页：环境（软件源+常用工具）/ 开发（开发环境+数据库+AI Agent）/ 系统（SSH+权限+关于）
+    // Material TabLayout 默认按主题解析背景与文字色；AppTheme 缺 Material 的 colorPrimary 等
+    // 属性时 tab 会渲染成浅色背景+浅色文字，在纯黑背景上看不见。故显式设暗背景、文字色与
+    // 指示器色（这些 setter 不依赖主题解析），确保 tab 在暗色主题下可见。
     TabLayout tabs = new TabLayout(this);
+    tabs.setBackgroundColor(Theme.SURFACE);
+    tabs.setTabTextColors(Theme.TEXT_DIM, Theme.ACCENT); // 未选中暗灰，选中橙
+    tabs.setSelectedTabIndicatorColor(Theme.ACCENT);
     tabs.setTabGravity(TabLayout.GRAVITY_FILL);
     tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
       @Override public void onTabSelected(TabLayout.Tab tab) { selectTab(tab.getPosition()); }
