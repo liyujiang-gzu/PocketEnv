@@ -20,28 +20,28 @@ public class SessionLabelTest {
   }
 
   @Test public void 默认会话无标题显示会话编号() {
-    assertEquals(ctx().getString(R.string.main_session_unnamed, 1),
-        MainActivity.sessionLabel(ctx(), 1, null, null));
+    assertEquals(ctx().getString(R.string.terminal_session_unnamed, 1),
+        TerminalActivity.sessionLabel(ctx(), 1, null, null));
   }
 
   @Test public void 默认会话有标题只显示编号和标题() {
-    assertEquals("2. bash", MainActivity.sessionLabel(ctx(), 2, null, "bash"));
+    assertEquals("2. bash", TerminalActivity.sessionLabel(ctx(), 2, null, "bash"));
   }
 
   @Test public void 自定义名称无标题显示编号和名称() {
-    assertEquals("3. 安装 curl", MainActivity.sessionLabel(ctx(), 3, "安装 curl", null));
+    assertEquals("3. 安装 curl", TerminalActivity.sessionLabel(ctx(), 3, "安装 curl", null));
   }
 
   @Test public void 自定义名称有标题显示编号名称和标题() {
-    assertEquals("3. 安装 curl · bash", MainActivity.sessionLabel(ctx(), 3, "安装 curl", "bash"));
+    assertEquals("3. 安装 curl · bash", TerminalActivity.sessionLabel(ctx(), 3, "安装 curl", "bash"));
   }
 
   @Test public void 空标题视为无标题() {
-    assertEquals(ctx().getString(R.string.main_session_unnamed, 4),
-        MainActivity.sessionLabel(ctx(), 4, null, ""));
+    assertEquals(ctx().getString(R.string.terminal_session_unnamed, 4),
+        TerminalActivity.sessionLabel(ctx(), 4, null, ""));
   }
 
   @Test public void 自定义名称配空标题只显示名称() {
-    assertEquals("5. 卸载 vim", MainActivity.sessionLabel(ctx(), 5, "卸载 vim", ""));
+    assertEquals("5. 卸载 vim", TerminalActivity.sessionLabel(ctx(), 5, "卸载 vim", ""));
   }
 }

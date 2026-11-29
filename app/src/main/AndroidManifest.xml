@@ -39,7 +39,7 @@
         </activity>
 
         <activity
-            android:name=".MainActivity"
+            android:name=".TerminalActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="false"
             android:launchMode="singleTask"
@@ -50,7 +50,7 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="@string/title_settings"
-            android:parentActivityName=".MainActivity" />
+            android:parentActivityName=".TerminalActivity" />
 
         <activity
             android:name=".ThirdPartyActivity"

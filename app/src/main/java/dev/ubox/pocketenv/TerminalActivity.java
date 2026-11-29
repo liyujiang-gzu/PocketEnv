@@ -48,13 +48,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MainActivity extends AppCompatActivity {
+public class TerminalActivity extends AppCompatActivity {
   private static final String TAG = "PocketEnv";
   private static final int REQUEST_SETTINGS = 2;
+  /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
+  public static final String EXTRA_COMMAND = "command";
+  public static final String EXTRA_NAME = "name";
   /** 第二行单字符符号键额外权重：估算宽度 10，加宽到 14，降低相邻键误触。 */
   private static final float SYMBOL_EXTRA_WEIGHT = 4f;
 
   private TerminalView terminalView;
+  /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
+  private String pendingCommand, pendingName;
   private View installPanel, extraKeysScroll;
   private DrawerLayout drawerLayout;
   private LinearLayout sessionDrawer, sessionList, commandList;
@@ -68,14 +73,36 @@ public class MainActivity extends AppCompatActivity {
   private boolean ctrlDown, altDown, shiftDown;
   private AppCompatButton ctrlButton, altButton, shiftButton;
 
+  /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。冷启动与温启动共用。 */
+  private void runCommandSession(String command, String name) {
+    try {
+      TerminalSession session = service.createSession(sessionClient, name, command);
+      attach(session);
+    } catch (IOException | RuntimeException error) {
+      Log.e(TAG, "agent session failed", error);
+      Toast.makeText(this,
+          getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      newSession();
+    }
+  }
+
   private final ServiceConnection connection =
       new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder binder) {
           service = ((TerminalService.LocalBinder) binder).service();
-          service.setOnExit(MainActivity.this::finishAndRemoveTask);
+          service.setOnExit(TerminalActivity.this::finishAndRemoveTask);
           for (TerminalSession session : service.sessions())
             session.updateTerminalSessionClient(sessionClient);
+          // 项目页拉起：用传入命令在指定目录开一个会话（无既有会话时），否则走默认逻辑
+          if (pendingCommand != null) {
+            String command = pendingCommand;
+            String sessionName = pendingName;
+            pendingCommand = null;
+            pendingName = null;
+            runCommandSession(command, sessionName);
+            return;
+          }
           List<TerminalSession> sessions = service.sessions();
           if (sessions.isEmpty()) newSession();
           else attach(sessions.get(sessions.size() - 1));
@@ -90,7 +117,7 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.activity_main);
+    setContentView(R.layout.activity_terminal);
     setSupportActionBar(findViewById(R.id.toolbar));
     drawerLayout = findViewById(R.id.root);
     terminalView = findViewById(R.id.terminal);
@@ -144,6 +171,9 @@ public class MainActivity extends AppCompatActivity {
     // 返回键：抽屉展开时先关抽屉，否则交回系统默认（走预测性返回手势）
     getOnBackPressedDispatcher().addCallback(this, backCallback);
 
+    // 项目页「用某 agent 打开某项目」跳转进来时，携带了要在项目目录执行的命令
+    consumeLaunchCommand(getIntent());
+
     // 启动页（ProjectActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
     if (!new Rootfs(this).isInstalled()) {
       startActivity(new Intent(this, ProjectActivity.class));
@@ -151,6 +181,33 @@ public class MainActivity extends AppCompatActivity {
       return;
     }
     startTerminal();
+  }
+
+  /**
+   * 读取并暂存 intent 里的启动命令（项目页「用某 agent 打开某项目」）。
+   * 命令在 {@link #connection} 连接服务后消费一次。冷启动（onCreate）与温启动
+   * （onNewIntent，singleTask 复用已存活实例）都走这里，避免温启动丢命令。
+   */
+  private void consumeLaunchCommand(Intent intent) {
+    if (intent == null) return;
+    pendingCommand = intent.getStringExtra(EXTRA_COMMAND);
+    pendingName = intent.getStringExtra(EXTRA_NAME);
+  }
+
+  /** singleTask 温启动：实例已存在时走 onNewIntent，需重新读取并消费启动命令。 */
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    setIntent(intent);
+    consumeLaunchCommand(intent);
+    // 服务通常已连接，直接消费；若尚未连接，留待 onServiceConnected 消费
+    if (pendingCommand != null && service != null) {
+      String command = pendingCommand;
+      String sessionName = pendingName;
+      pendingCommand = null;
+      pendingName = null;
+      runCommandSession(command, sessionName);
+    }
   }
 
   /** 抽屉展开时拦截返回键关闭抽屉；未展开时不启用，返回键交给系统处理。 */
@@ -210,7 +267,7 @@ public class MainActivity extends AppCompatActivity {
       return session;
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "session failed", error);
-      Toast.makeText(this, getString(R.string.main_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      Toast.makeText(this, getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
       return null;
     }
   }
@@ -225,7 +282,7 @@ public class MainActivity extends AppCompatActivity {
     TerminalSession session = terminalView.getCurrentSession();
     if (session == null) return;
     String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
-    setTitle(session.isRunning() ? name : getString(R.string.main_title_exited, name));
+    setTitle(session.isRunning() ? name : getString(R.string.terminal_title_exited, name));
   }
 
   /** 会话在当前列表中的序号（从 1 开始）；回调时会话可能已被移除，兜底为 1。 */
@@ -240,9 +297,9 @@ public class MainActivity extends AppCompatActivity {
     String custom = name == null ? "" : name;
     String hint = title == null ? "" : title;
     if (custom.isEmpty()) return hint.isEmpty()
-        ? context.getString(R.string.main_session_unnamed, number)
-        : context.getString(R.string.main_session_numbered, number, hint);
-    String label = context.getString(R.string.main_session_numbered, number, custom);
+        ? context.getString(R.string.terminal_session_unnamed, number)
+        : context.getString(R.string.terminal_session_numbered, number, hint);
+    String label = context.getString(R.string.terminal_session_numbered, number, custom);
     return hint.isEmpty() ? label : label + " · " + hint;
   }
 
@@ -269,7 +326,7 @@ public class MainActivity extends AppCompatActivity {
 
   @Override
   public boolean onCreateOptionsMenu(Menu menu) {
-    getMenuInflater().inflate(R.menu.main, menu);
+    getMenuInflater().inflate(R.menu.terminal, menu);
     return true;
   }
 
@@ -296,10 +353,10 @@ public class MainActivity extends AppCompatActivity {
   /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */
   private void confirmRestart() {
     new AlertDialog.Builder(this)
-        .setTitle(R.string.main_restart_title)
-        .setMessage(R.string.main_restart_message)
+        .setTitle(R.string.terminal_restart_title)
+        .setMessage(R.string.terminal_restart_message)
         .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(R.string.main_restart, (d, w) -> restartAll())
+        .setPositiveButton(R.string.terminal_restart, (d, w) -> restartAll())
         .show();
   }
 
@@ -313,10 +370,10 @@ public class MainActivity extends AppCompatActivity {
   /** 退出：确认后结束全部会话、停止前台服务，并杀掉应用进程（彻底退出 JVM）。 */
   private void confirmExit() {
     new AlertDialog.Builder(this)
-        .setTitle(R.string.main_exit_title)
-        .setMessage(R.string.main_exit_message)
+        .setTitle(R.string.terminal_exit_title)
+        .setMessage(R.string.terminal_exit_message)
         .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(R.string.main_exit, (d, w) -> exitApp())
+        .setPositiveButton(R.string.terminal_exit, (d, w) -> exitApp())
         .show();
   }
 
@@ -353,7 +410,7 @@ public class MainActivity extends AppCompatActivity {
       attach(service.createSession(sessionClient, name, command));
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "install session failed", error);
-      Toast.makeText(this, getString(R.string.main_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      Toast.makeText(this, getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
     }
   }
 
@@ -383,7 +440,7 @@ public class MainActivity extends AppCompatActivity {
     List<String> commands = commandStore.load();
     if (commands.isEmpty()) {
       // 无命令时用暗灰占位文本提示，避免「命令」标题下留一片空白
-      commandList.addView(emptyHint(getString(R.string.main_no_commands)));
+      commandList.addView(emptyHint(getString(R.string.terminal_no_commands)));
       return;
     }
     for (int i = 0; i < commands.size(); i++) {
@@ -418,9 +475,9 @@ public class MainActivity extends AppCompatActivity {
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-    row.addView(clickableText(getString(R.string.main_run), Theme.ACCENT, v -> executeCommand(command)));
-    row.addView(clickableText(getString(R.string.main_edit), Theme.TEXT_DIM, v -> editCommand(index)));
-    row.addView(clickableText(getString(R.string.main_delete), Theme.DANGER, v -> deleteCommand(index)));
+    row.addView(clickableText(getString(R.string.terminal_run), Theme.ACCENT, v -> executeCommand(command)));
+    row.addView(clickableText(getString(R.string.terminal_edit), Theme.TEXT_DIM, v -> editCommand(index)));
+    row.addView(clickableText(getString(R.string.terminal_delete), Theme.DANGER, v -> deleteCommand(index)));
     return row;
   }
 
@@ -432,14 +489,14 @@ public class MainActivity extends AppCompatActivity {
 
   /** 新建命令：弹输入框，确定后追加到列表并持久化。 */
   private void newCommand() {
-    promptCommand(getString(R.string.main_new_command), "", this::addCommand);
+    promptCommand(getString(R.string.terminal_new_command), "", this::addCommand);
   }
 
   /** 编辑命令：预填原命令，确定后原位更新。 */
   private void editCommand(int index) {
     List<String> commands = commandStore.load();
     if (index < 0 || index >= commands.size()) return;
-    promptCommand(getString(R.string.main_edit_command), commands.get(index), text -> updateCommand(index, text));
+    promptCommand(getString(R.string.terminal_edit_command), commands.get(index), text -> updateCommand(index, text));
   }
 
   /** 删除命令：确认后移除并持久化。 */
@@ -448,11 +505,11 @@ public class MainActivity extends AppCompatActivity {
     if (index < 0 || index >= commands.size()) return;
     String command = commands.get(index);
     new AlertDialog.Builder(this)
-        .setTitle(R.string.main_delete_command_title)
+        .setTitle(R.string.terminal_delete_command_title)
         .setMessage(command)
         .setNegativeButton(R.string.dialog_cancel, null)
         .setPositiveButton(
-            R.string.main_delete,
+            R.string.terminal_delete,
             (d, w) -> {
               List<String> next = new ArrayList<>(commandStore.load());
               if (index < next.size()) next.remove(index);
@@ -467,13 +524,13 @@ public class MainActivity extends AppCompatActivity {
     AppCompatEditText input = new AppCompatEditText(this);
     input.setText(initial);
     input.setSingleLine(true);
-    input.setHint(R.string.main_command_hint);
+    input.setHint(R.string.terminal_command_hint);
     new AlertDialog.Builder(this)
         .setTitle(title)
         .setView(input)
         .setNegativeButton(R.string.dialog_cancel, null)
         .setPositiveButton(
-            R.string.main_ok,
+            R.string.terminal_ok,
             (d, w) -> {
               String text = input.getText().toString().trim();
               if (!text.isEmpty()) onOk.onResult(text);
@@ -517,7 +574,7 @@ public class MainActivity extends AppCompatActivity {
 
     String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
     AppCompatTextView label = new AppCompatTextView(this);
-    label.setText(session.isRunning() ? name : getString(R.string.session_exited, name));
+    label.setText(session.isRunning() ? name : getString(R.string.terminal_session_exited, name));
     label.setSingleLine(true);
     label.setEllipsize(TextUtils.TruncateAt.END);
     int pad = (int) (8 * getResources().getDisplayMetrics().density);
@@ -526,11 +583,11 @@ public class MainActivity extends AppCompatActivity {
         label,
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-    row.addView(clickableText(getString(R.string.main_switch), Theme.OK, v -> {
+    row.addView(clickableText(getString(R.string.terminal_switch), Theme.OK, v -> {
       attach(session);
       closeSessionDrawer();
     }));
-    row.addView(clickableText(getString(R.string.main_stop), Theme.DANGER, v -> deleteSession(session)));
+    row.addView(clickableText(getString(R.string.terminal_stop), Theme.DANGER, v -> deleteSession(session)));
     return row;
   }
 
@@ -554,10 +611,10 @@ public class MainActivity extends AppCompatActivity {
     if (session.isRunning()) {
       String sessionTitle = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
       new AlertDialog.Builder(this)
-          .setTitle(R.string.main_stop_running_title)
-          .setMessage(getString(R.string.main_stop_running_message, sessionTitle))
+          .setTitle(R.string.terminal_stop_running_title)
+          .setMessage(getString(R.string.terminal_stop_running_message, sessionTitle))
           .setNegativeButton(R.string.dialog_cancel, null)
-          .setPositiveButton(R.string.main_stop, (d, which) -> doDeleteSession(session))
+          .setPositiveButton(R.string.terminal_stop, (d, which) -> doDeleteSession(session))
           .show();
       return;
     }
@@ -578,19 +635,19 @@ public class MainActivity extends AppCompatActivity {
       service.setOnExit(null);
       for (TerminalSession s : List.copyOf(service.sessions())) service.removeSession(s);
     }
-    showInstall(getString(R.string.main_deleting_old));
+    showInstall(getString(R.string.terminal_deleting_old));
     Async.run(this, "rootfs-reset",
         () -> {
           new Rootfs(this).delete();
           return null;
         },
         ignored -> {
-          if (service != null) service.setOnExit(MainActivity.this::finishAndRemoveTask);
+          if (service != null) service.setOnExit(TerminalActivity.this::finishAndRemoveTask);
           // 重装流程统一走启动页（源选择 + 下载 + 解压）
           startActivity(new Intent(this, ProjectActivity.class));
           finish();
         },
-        error -> installStatus.setText(getString(R.string.delete_failed, error.getMessage())));
+        error -> installStatus.setText(getString(R.string.terminal_delete_failed, error.getMessage())));
   }
 
   private void showKeyboard() {
@@ -846,7 +903,7 @@ public class MainActivity extends AppCompatActivity {
         public void onPasteTextFromClipboard(TerminalSession session) {
           ClipData clip = getSystemService(ClipboardManager.class).getPrimaryClip();
           if (clip == null || clip.getItemCount() == 0 || session == null) return;
-          CharSequence text = clip.getItemAt(0).coerceToText(MainActivity.this);
+          CharSequence text = clip.getItemAt(0).coerceToText(TerminalActivity.this);
           if (text != null && session.getEmulator() != null)
             session.getEmulator().paste(text.toString());
         }

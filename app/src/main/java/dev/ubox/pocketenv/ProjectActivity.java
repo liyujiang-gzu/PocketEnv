@@ -1,7 +1,13 @@
 package dev.ubox.pocketenv;
 
+import dev.ubox.pocketenv.model.Projects;
+import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.RootfsDownloader;
+import dev.ubox.pocketenv.runtime.UbuntuProcess;
+import dev.ubox.pocketenv.ui.EdgeToEdge;
+import dev.ubox.pocketenv.ui.Theme;
+import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.Async;
 
 import androidx.appcompat.app.AlertDialog;
@@ -10,51 +16,305 @@ import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatRadioButton;
 import androidx.appcompat.widget.AppCompatTextView;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.splashscreen.SplashScreen;
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.text.InputType;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * 启动页：品牌闪屏（SplashScreen API）+ 首次 rootfs 下载/安装宿主。
+ * 项目启动页（launcher 入口）：品牌闪屏后按 rootfs 是否就绪分两态。
  *
- * <p>作为 launcher 入口。闪屏展示应用图标后检查 rootfs：已安装则直接进 {@link MainActivity}；
- * 未安装（首次使用，或重置后重装）则在本页完成「源选择 → 下载 → 解压安装」，成功后进主界面。
- * SplashScreen API 只支持图标 + 背景色，下载进度用本页内容（状态文本 + 进度条）展示。
+ * <p><b>未安装</b>（首次使用或重置后）：走「源选择 → 下载 → 解压安装」宿主流程，成功后进本页项目视图。
+ *
+ * <p><b>已安装</b>：展示项目启动台——顶部设置工作区路径（默认 {@code ~/work/}，可改、持久化），
+ * 下方列出该工作区下的子目录作为项目并自动识别类型；点某个项目弹出「使用 X 打开」菜单，
+ * 列出已安装的 AI Agent（复用 {@link Toolbox} 状态检测），选中即在项目目录里拉起对应 agent 的终端会话。
+ * 右上角菜单可绕过项目直接进 {@link TerminalActivity} 或进 {@link SettingsActivity}。
  *
  * <p>lint 的 CustomSplashScreen 会把「launcher 且跳转下一屏」的页误判为自定义闪屏；本页是首启
- * 安装宿主（非冗余闪屏），属误报，予以抑制。
+ * 安装宿主 + 常驻启动台（非冗余闪屏），属误报，予以抑制。
  */
 @SuppressLint("CustomSplashScreen")
 public class ProjectActivity extends AppCompatActivity {
+  private static final String TAG = "PocketEnv";
+  /** 工作区路径持久化（默认 ~/work/）。 */
+  private static final String PREF = "project";
+  private static final String KEY_WORKSPACE = "workspace";
+
+  // —— 首次安装流程视图（activity_project.xml）——
   private AppCompatTextView status;
   private ProgressBar progress;
   private AppCompatButton retry;
+
+  // —— 项目启动台视图（代码构建）——
+  private String workspace;                 // 用户可见的工作区路径（未解析，如 ~/work/）
+  private LinearLayout projectContainer;
+  private AppCompatTextView workspaceValue;
+  private final List<Projects.Project> projects = new ArrayList<>();
+  /** 已安装的 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
+  private final Map<String, Toolbox.Tool> installedAgents = new HashMap<>();
+  /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
+  private enum AgentLoadState { LOADING, DONE, FAILED }
+  private AgentLoadState agentLoadState = AgentLoadState.LOADING;
+  /** 最近一次 agent 检测失败的错误消息，用于失败提示展示。 */
+  private String lastAgentError;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     SplashScreen.installSplashScreen(this);
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.activity_splash);
+    if (new Rootfs(this).isInstalled()) {
+      showHub();
+      return;
+    }
+    setContentView(R.layout.activity_project);
     status = findViewById(R.id.splash_status);
     progress = findViewById(R.id.splash_progress);
     retry = findViewById(R.id.splash_retry);
     retry.setOnClickListener(v -> ensureInstalled());
-    status.setText(R.string.main_preparing_download);
+    status.setText(R.string.project_preparing_download);
     ensureInstalled();
   }
 
-  /** 检查 rootfs：已安装进主界面，否则走首次安装流程。 */
+  // ================================================================ 项目启动台
+
+  /** rootfs 已就绪：构建并展示项目启动台。 */
+  private void showHub() {
+    workspace = prefs().getString(KEY_WORKSPACE, Projects.DEFAULT_WORKSPACE);
+
+    Toolbar toolbar = new Toolbar(this);
+    toolbar.setBackgroundColor(Theme.SURFACE);
+    toolbar.setTitleTextColor(Theme.TEXT);
+    toolbar.setTitle(R.string.project_title);
+    toolbar.inflateMenu(R.menu.project);
+    toolbar.setOnMenuItemClickListener(item -> {
+      int id = item.getItemId();
+      if (id == R.id.action_open_terminal) {
+        enterTerminal(null, null);
+        return true;
+      }
+      if (id == R.id.action_settings) {
+        startActivity(new Intent(this, SettingsActivity.class));
+        return true;
+      }
+      return false;
+    });
+
+    LinearLayout content = new LinearLayout(this);
+    content.setOrientation(LinearLayout.VERTICAL);
+    int pad = UiViews.dp(this, 16);
+    content.setPadding(pad, UiViews.dp(this, 8), pad, UiViews.dp(this, 24));
+
+    // 工作区路径行
+    addSectionHeader(content, getString(R.string.project_workspace_label));
+    LinearLayout workspaceRow = UiViews.row(this, workspace, null);
+    workspaceValue = UiViews.subtitle(workspaceRow);
+    workspaceValue.setText(R.string.project_workspace_hint);
+    workspaceRow.setOnClickListener(v -> editWorkspace());
+    content.addView(workspaceRow);
+
+    // 项目列表
+    addSectionHeader(content, getString(R.string.project_section_projects));
+    projectContainer = new LinearLayout(this);
+    projectContainer.setOrientation(LinearLayout.VERTICAL);
+    content.addView(projectContainer);
+
+    ScrollView scroll = new ScrollView(this);
+    scroll.setBackgroundColor(Theme.BACKGROUND);
+    scroll.addView(content, new ScrollView.LayoutParams(
+        ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setBackgroundColor(Theme.BACKGROUND);
+    root.addView(toolbar, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    root.addView(scroll, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+
+    setContentView(root);
+    setSupportActionBar(toolbar);
+    EdgeToEdge.padForSystemBars(root);
+    refreshAgents();
+    refreshProjects();
+  }
+
+  private void addSectionHeader(LinearLayout parent, String title) {
+    AppCompatTextView view = UiViews.text(this, title, 13, Theme.ACCENT);
+    view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+    view.setPadding(0, UiViews.dp(this, 24), 0, UiViews.dp(this, 4));
+    parent.addView(view);
+  }
+
+  /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
+  private void refreshAgents() {
+    agentLoadState = AgentLoadState.LOADING;
+    StringBuilder script = new StringBuilder();
+    for (Toolbox.Tool tool : Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n');
+    Async.run(this, "project-agents",
+        () -> UbuntuProcess.runScript(this, script.toString(), UbuntuProcess.timeoutMs(30)),
+        output -> {
+          installedAgents.clear();
+          Map<String, Boolean> installed = Toolbox.parseInstalled(output);
+          for (Toolbox.Tool tool : Toolbox.aiAgents())
+            if (Boolean.TRUE.equals(installed.get(tool.id()))) installedAgents.put(tool.id(), tool);
+          agentLoadState = AgentLoadState.DONE;
+        },
+        error -> {
+          // 检测失败与「未安装」不同：记日志与错误消息，点开项目时提示检测失败而非「未安装」
+          agentLoadState = AgentLoadState.FAILED;
+          lastAgentError = error.getMessage();
+          Log.w(TAG, "agent detection failed", error);
+        });
+  }
+
+  /** 扫描工作区下的项目并渲染列表。 */
+  private void refreshProjects() {
+    projectContainer.removeAllViews();
+    AppCompatTextView loading = UiViews.text(this, getString(R.string.project_loading), 13, Theme.TEXT_DIM);
+    projectContainer.addView(loading);
+    String resolved = Projects.resolveWorkspace(workspace);
+    Async.run(this, "scan-projects",
+        () -> UbuntuProcess.runScript(this, Projects.listingScript(resolved), UbuntuProcess.timeoutMs(20)),
+        output -> {
+          projects.clear();
+          projects.addAll(Projects.parse(output));
+          renderProjects();
+        },
+        error -> {
+          projectContainer.removeAllViews();
+          projectContainer.addView(UiViews.text(this,
+              getString(R.string.project_scan_failed, error.getMessage()), 13, Theme.DANGER));
+        });
+  }
+
+  /** 按当前 projects 渲染项目行；空则显示空态提示。 */
+  private void renderProjects() {
+    projectContainer.removeAllViews();
+    if (projects.isEmpty()) {
+      AppCompatTextView empty = UiViews.text(this, getString(R.string.project_empty), 13, Theme.TEXT_DIM);
+      empty.setPadding(0, UiViews.dp(this, 8), 0, 0);
+      projectContainer.addView(empty);
+      return;
+    }
+    for (Projects.Project project : projects) {
+      LinearLayout row = UiViews.row(this, project.name(), null);
+      UiViews.subtitle(row).setText(project.type());
+      row.setOnClickListener(v -> showOpenWith(project));
+      projectContainer.addView(row);
+    }
+  }
+
+  /** 点项目：弹出「使用 X 打开」菜单，列出已安装的 AI Agent。 */
+  private void showOpenWith(Projects.Project project) {
+    // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
+    if (agentLoadState == AgentLoadState.LOADING) {
+      new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_open_with))
+          .setMessage(R.string.project_checking_agents)
+          .setPositiveButton(R.string.dialog_cancel, null)
+          .show();
+      return;
+    }
+    if (agentLoadState == AgentLoadState.FAILED) {
+      new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_open_with))
+          .setMessage(getString(R.string.project_agents_check_failed, lastAgentError))
+          .setPositiveButton(R.string.project_retry, (d, w) -> refreshAgents())
+          .setNegativeButton(R.string.dialog_cancel, null)
+          .show();
+      return;
+    }
+    if (installedAgents.isEmpty()) {
+      new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_open_with))
+          .setMessage(R.string.project_no_agent)
+          .setPositiveButton(R.string.menu_settings, (d, w) ->
+              startActivity(new Intent(this, SettingsActivity.class)))
+          .setNegativeButton(R.string.dialog_cancel, null)
+          .show();
+      return;
+    }
+    List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
+    String[] labels = new String[agents.size()];
+    for (int i = 0; i < agents.size(); i++)
+      labels[i] = getString(R.string.project_open_with_format, agents.get(i).title());
+    new AlertDialog.Builder(this)
+        .setTitle(getString(R.string.project_open_with))
+        .setItems(labels, (d, which) -> {
+          Toolbox.Tool agent = agents.get(which);
+          String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
+          enterTerminal(project.name() + " · " + agent.title(),
+              "cd " + shellQuote(dir) + " && " + agent.check());
+        })
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .show();
+  }
+
+  /** 编辑工作区路径：弹窗输入，确认后持久化并刷新列表。 */
+  private void editWorkspace() {
+    AppCompatEditText input = new AppCompatEditText(this);
+    input.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+    input.setText(workspace);
+    int pad = UiViews.dp(this, 16);
+    input.setPadding(pad, 0, pad, 0);
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.project_workspace_label)
+        .setMessage(R.string.project_workspace_hint)
+        .setView(input)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.terminal_ok, (d, w) -> {
+          String value = input.getText().toString().trim();
+          if (value.isEmpty()) return;
+          workspace = value;
+          prefs().edit().putString(KEY_WORKSPACE, value).apply();
+          workspaceValue.setText(R.string.project_workspace_hint);
+          refreshProjects();
+        })
+        .show();
+  }
+
+  private SharedPreferences prefs() {
+    return getSharedPreferences(PREF, MODE_PRIVATE);
+  }
+
+  /** 进入终端：command 为空则开普通会话，否则在指定目录执行该命令（拉起 agent）。 */
+  private void enterTerminal(String name, String command) {
+    Intent intent = new Intent(this, TerminalActivity.class);
+    if (command != null) {
+      intent.putExtra(TerminalActivity.EXTRA_COMMAND, command);
+      intent.putExtra(TerminalActivity.EXTRA_NAME, name);
+    }
+    startActivity(intent);
+    finish();
+  }
+
+  private static String shellQuote(String value) {
+    return "'" + value.replace("'", "'\\''") + "'";
+  }
+
+  // ================================================================ 首次安装流程（rootfs 未就绪）
+
+  /** 检查 rootfs：已安装进项目台，否则走首次安装流程。 */
   private void ensureInstalled() {
     if (new Rootfs(this).isInstalled()) {
-      enterMain();
+      showHub();
       return;
     }
     showSourcePicker();
@@ -71,7 +331,7 @@ public class ProjectActivity extends AppCompatActivity {
     panel.setPadding(pad, pad, pad, 0);
 
     AppCompatTextView listTitle = new AppCompatTextView(this);
-    listTitle.setText(R.string.mirror_pick_title);
+    listTitle.setText(R.string.project_mirror_pick_title);
     listTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
     panel.addView(listTitle);
 
@@ -90,19 +350,19 @@ public class ProjectActivity extends AppCompatActivity {
     panel.addView(group);
 
     AppCompatTextView hint = new AppCompatTextView(this);
-    hint.setText(R.string.mirror_custom_hint);
+    hint.setText(R.string.project_mirror_custom_hint);
     hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
     panel.addView(hint);
     AppCompatEditText customInput = new AppCompatEditText(this);
     customInput.setHint("https://…/ubuntu-base-24.04-base-arm64.tar.gz");
-    customInput.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
+    customInput.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
     panel.addView(customInput);
 
     new AlertDialog.Builder(this)
-        .setTitle(R.string.main_install_title)
+        .setTitle(R.string.project_install_title)
         .setView(panel)
         .setCancelable(false)
-        .setPositiveButton(R.string.main_download_install, (d, w) ->
+        .setPositiveButton(R.string.project_download_install, (d, w) ->
             onSourceSelected(selected[0], customInput.getText().toString().trim()))
         .show();
   }
@@ -112,10 +372,10 @@ public class ProjectActivity extends AppCompatActivity {
     File legacy = new File(new File(getFilesDir(), "ubox"), "rootfs");
     if (legacy.isDirectory()) {
       new AlertDialog.Builder(this)
-          .setTitle(R.string.main_backup_first_title)
-          .setMessage(R.string.main_backup_first_message)
+          .setTitle(R.string.project_backup_first_title)
+          .setMessage(R.string.project_backup_first_message)
           .setNegativeButton(R.string.dialog_cancel, (d, w) -> finish())
-          .setPositiveButton(R.string.main_backup_done_continue, (d, w) -> install(sourceIndex, customUrl))
+          .setPositiveButton(R.string.project_backup_done_continue, (d, w) -> install(sourceIndex, customUrl))
           .setCancelable(false)
           .show();
     } else {
@@ -123,15 +383,15 @@ public class ProjectActivity extends AppCompatActivity {
     }
   }
 
-  /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进主界面。 */
+  /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进项目台。 */
   private void install(int sourceIndex, String customUrl) {
-    showStatus(getString(R.string.main_preparing_download));
+    showStatus(getString(R.string.project_preparing_download));
     Async.run(this, "rootfs-install", () -> {
           File tarball =
               new RootfsDownloader(this)
                   .download(sourceIndex, customUrl,
                       (done, total) -> runOnUiThread(() -> {
-                        status.setText(R.string.rootfs_downloading);
+                        status.setText(R.string.project_rootfs_downloading);
                         progress.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
                       }));
           new Rootfs(this).install(this, tarball, (stage, done, total) ->
@@ -141,9 +401,9 @@ public class ProjectActivity extends AppCompatActivity {
               }));
           return null;
         },
-        ignored -> enterMain(),
+        ignored -> showHub(),
         error -> {
-          status.setText(getString(R.string.install_failed, error.getMessage()));
+          status.setText(getString(R.string.project_install_failed, error.getMessage()));
           retry.setVisibility(View.VISIBLE);
         });
   }
@@ -152,10 +412,5 @@ public class ProjectActivity extends AppCompatActivity {
     status.setText(text);
     progress.setProgress(0);
     retry.setVisibility(View.GONE);
-  }
-
-  private void enterMain() {
-    startActivity(new Intent(this, MainActivity.class));
-    finish();
   }
 }

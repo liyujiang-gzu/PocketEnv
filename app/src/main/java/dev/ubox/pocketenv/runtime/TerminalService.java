@@ -1,6 +1,6 @@
 package dev.ubox.pocketenv.runtime;
 
-import dev.ubox.pocketenv.MainActivity;
+import dev.ubox.pocketenv.TerminalActivity;
 import dev.ubox.pocketenv.R;
 
 import android.annotation.SuppressLint;
@@ -102,7 +102,7 @@ public class TerminalService extends Service {
     TerminalSession session =
         new TerminalSession(
             argv[0], rootfs.base.getAbsolutePath(), argv, proot.environment(), 5000, client);
-    // 默认会话不设名称，展示时由 MainActivity 按列表序号补「会话N / N. 标题」
+    // 默认会话不设名称，展示时由 TerminalActivity 按列表序号补「会话N / N. 标题」
     session.mSessionName = name;
     sessions.add(session);
     updateNotification();
@@ -188,7 +188,7 @@ public class TerminalService extends Service {
         PendingIntent.getActivity(
             this,
             0,
-            new Intent(this, MainActivity.class),
+            new Intent(this, TerminalActivity.class),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     PendingIntent exit =
         PendingIntent.getService(

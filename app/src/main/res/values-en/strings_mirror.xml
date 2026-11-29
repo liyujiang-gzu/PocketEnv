@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 镜像源标签（MirrorOption.labelRes） -->
+    <string name="mirror_official">Official (default)</string>
+    <string name="mirror_tuna">Tsinghua (recommended)</string>
+    <string name="mirror_ustc">USTC</string>
+    <string name="mirror_aliyun">Aliyun</string>
+    <string name="mirror_tencent">Tencent Cloud</string>
+    <string name="mirror_npm_aliyun">Aliyun (recommended)</string>
+    <string name="mirror_npm_huawei">Huawei Cloud</string>
+    <string name="mirror_go_goproxy">Qiniu (recommended)</string>
+    <string name="mirror_unknown">Unknown</string>
+</resources>

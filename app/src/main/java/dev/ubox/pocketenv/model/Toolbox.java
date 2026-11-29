@@ -178,6 +178,37 @@ public final class Toolbox {
 
   public record Section(String title, Tool... tools) {}
 
+  /**
+   * AI Agent 分区的工具集，单独持有以便 {@link #aiAgents()} 按引用取用，
+   * 避免用展示标题「AI Agent」作查找键（标题改动会静默失效）。须先于
+   * {@link #SECTIONS} 初始化（SECTIONS 复用此数组）。
+   */
+  private static final Tool[] AI_AGENT_TOOLS = {
+      curlData("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",
+          "https://opencode.ai/v2/install", "opencode",
+          new String[] {"$HOME/.config/opencode"}),
+      npmData("claude", "Claude Code", "Anthropic · npm @anthropic-ai/claude-code", "claude",
+          new String[] {"$HOME/.claude", FILE_MARKER + "$HOME/.claude.json"},
+          "@anthropic-ai/claude-code"),
+      npmData("codex", "Codex CLI", "OpenAI · npm @openai/codex", "codex",
+          new String[] {"$HOME/.codex"}, "@openai/codex"),
+      npmData("gemini", "Gemini CLI", "Google · npm @google/gemini-cli", "gemini",
+          new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
+      npmData("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
+          new String[] {"$HOME/.copilot"}, "@github/copilot"),
+      npmData("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
+          "codebuddy",
+          new String[] {"$HOME/.codebuddy", "$HOME/.workbuddy"},
+          "@tencent-ai/codebuddy-code"),
+      curlData("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
+          "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
+          "qwen", new String[] {"$HOME/.qwen"})};
+
+  /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
+  public static java.util.List<Tool> aiAgents() {
+    return java.util.List.of(AI_AGENT_TOOLS);
+  }
+
   private static Tool apt(String id, String title, String summary, String... packages) {
     return new Tool(id, title, summary, Kind.APT, packages, null, null);
   }
@@ -266,25 +297,7 @@ public final class Toolbox {
             new String[] {"/var/lib/redis"}, "redis-server")),
     new Section(
         "AI Agent",
-        curlData("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖），装到 ~/.opencode",
-            "https://opencode.ai/v2/install", "opencode",
-            new String[] {"$HOME/.config/opencode"}),
-        npmData("claude", "Claude Code", "Anthropic · npm @anthropic-ai/claude-code", "claude",
-            new String[] {"$HOME/.claude", FILE_MARKER + "$HOME/.claude.json"},
-            "@anthropic-ai/claude-code"),
-        npmData("codex", "Codex CLI", "OpenAI · npm @openai/codex", "codex",
-            new String[] {"$HOME/.codex"}, "@openai/codex"),
-        npmData("gemini", "Gemini CLI", "Google · npm @google/gemini-cli", "gemini",
-            new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
-        npmData("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
-            new String[] {"$HOME/.copilot"}, "@github/copilot"),
-        npmData("codebuddy", "CodeBuddy Code", "Tencent · npm @tencent-ai/codebuddy-code",
-            "codebuddy",
-            new String[] {"$HOME/.codebuddy", "$HOME/.workbuddy"},
-            "@tencent-ai/codebuddy-code"),
-        curlData("qwen", "QwenCode", "Alibaba · 官方脚本安装 QwenCode，装到 ~/.local",
-            "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
-            "qwen", new String[] {"$HOME/.qwen"})),
+        AI_AGENT_TOOLS),
   };
 
   /** 状态检测脚本里 SSH 相关的固定行。 */

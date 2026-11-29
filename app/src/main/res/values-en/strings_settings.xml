@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 设置页：软件源 -->
+    <string name="settings_checking_status">Checking installation status…</string>
+    <string name="settings_status_check_failed">Failed to check installation status: %1$s</string>
+    <string name="settings_tab_env">Environment</string>
+    <string name="settings_tab_system">System</string>
+    <string name="settings_tab_about">About</string>
+    <string name="settings_section_sources">Software sources</string>
+    <string name="settings_row_apt">APT mirror</string>
+    <string name="settings_row_npm">NPM registry</string>
+    <string name="settings_row_pypi">PyPI mirror</string>
+    <string name="settings_row_go">Go proxy</string>
+    <string name="settings_reading">Reading…</string>
+    <string name="settings_switching">Switching…</string>
+    <string name="settings_mirror_pick_apt">Choose APT mirror</string>
+    <string name="settings_mirror_pick_apt_suffix">. apt update runs automatically on next install</string>
+    <string name="settings_mirror_pick_npm">Choose NPM registry</string>
+    <string name="settings_mirror_pick_pypi">Choose PyPI mirror (pip + uv)</string>
+    <string name="settings_mirror_pick_pypi_suffix"> (pip + uv)</string>
+    <string name="settings_mirror_pick_go">Choose Go proxy (Go module proxy)</string>
+    <string name="settings_mirror_pick_go_suffix"> (GOPROXY)</string>
+    <string name="settings_mirror_npm_not_installed">Node.js not installed</string>
+    <string name="settings_mirror_pypi_default">pip default (not configured)</string>
+    <string name="settings_mirror_go_default">Official default (not configured)</string>
+    <string name="settings_mirror_switched">Switched to %1$s</string>
+    <string name="settings_mirror_switch_failed">Switch failed: %1$s</string>
+
+    <!-- 设置页：工具安装 / 卸载 -->
+    <string name="settings_install">Install</string>
+    <string name="settings_installed">Installed ✓</string>
+    <string name="settings_install_action">Install %1$s</string>
+    <string name="settings_tool_installed_title">%1$s is installed</string>
+    <string name="settings_reinstall">Reinstall / update</string>
+    <string name="settings_uninstall">Uninstall</string>
+    <string name="settings_uninstall_title">Uninstall %1$s?</string>
+    <string name="settings_uninstall_apt_message">Runs apt-get remove %1$s. Other software depending on these packages may be removed too.</string>
+    <string name="settings_uninstall_local_message">Will be removed from /usr/local.</string>
+    <string name="settings_uninstall_data_message">Keep the user data this tool produced (build caches, project data, etc.)?\nKeep: removes the tool only, data stays in place.\nDiscard: deletes the tool together with its data to free space. This cannot be undone.</string>
+    <string name="settings_keep_data">Keep data</string>
+    <string name="settings_discard_data">Discard, delete everything</string>
+    <string name="settings_uninstall_with_data">Uninstall %1$s (with user data)</string>
+
+    <!-- 设置页：权限与数据 -->
+    <string name="settings_section_permissions">Permissions &amp; data</string>
+    <string name="settings_row_storage">Allow /sdcard access</string>
+    <string name="settings_storage_desc">New sessions can read/write phone storage when on; turn off to revoke</string>
+    <string name="settings_row_battery">Ignore battery optimizations</string>
+    <string name="settings_battery_desc">Prevents system background limits from interrupting sessions; turn off to restore optimizations</string>
+    <string name="settings_row_backup">Back up Ubuntu data</string>
+    <string name="settings_backup_action">Back up new Ubuntu content</string>
+    <string name="settings_backup_desc">Back up new or modified content and empty directories to /sdcard/Download/backups as a .tar.gz</string>
+    <string name="settings_row_restore">Restore Ubuntu backup</string>
+    <string name="settings_restore_desc">Restore from a .tar.gz backup, overwriting existing files with the same name. Grant access to /sdcard first</string>
+    <string name="settings_row_reset">Reset Ubuntu environment</string>
+    <string name="settings_reset_desc">Ends all sessions and deletes the entire Ubuntu environment, resetting to the base system. This cannot be undone</string>
+    <string name="settings_backup_pick_hint">Choose a .tar.gz or .tgz backup file</string>
+    <string name="settings_restore_title">Restore Ubuntu backup</string>
+    <string name="settings_restore_message">Will restore from “%1$s”:\n\n• Files with the same name in the current environment are overwritten; files added after the backup are kept\n• A running SSH service is stopped first\n• Restore cannot be undone; a prior Ubuntu backup is recommended\n\nContinue?</string>
+    <string name="settings_restore_confirm">Restore</string>
+    <string name="settings_restore_no_storage">External storage unavailable; cannot prepare the backup file</string>
+    <string name="settings_restore_mktmp_failed">Cannot create temp directory: %1$s</string>
+    <string name="settings_restore_preparing">Preparing restore</string>
+    <string name="settings_restore_copying">Copying backup file…</string>
+    <string name="settings_restore_copy_hint">Large files may take a while. Please don’t leave this screen.</string>
+    <string name="settings_restore_read_failed">Cannot read the selected file</string>
+    <string name="settings_restore_write_failed">Cannot write %1$s</string>
+    <string name="settings_restore_copy_failed">Copy failed: %1$s</string>
+    <string name="settings_restore_action">Restore Ubuntu backup file</string>
+    <string name="settings_storage_not_needed">Not required on Android 10 and below</string>
+    <string name="settings_reset_message">Ends all sessions and deletes the entire Ubuntu environment (including everything under /root and installed software), then re-extracts. This cannot be undone; back up first.</string>
+    <string name="settings_reset_positive">Delete &amp; reset</string>
+    <string name="settings_reset_risk_title">Warning</string>
+    <string name="settings_reset_risk_message">Files under /root/ and installed software cannot be recovered after deletion. Continue with the reset?</string>
+    <string name="settings_reset_confirm">Reset</string>
+    <string name="settings_battery_warn_title">Keep SSH alive after screen off</string>
+    <string name="settings_battery_warn_message">Android sleeps the CPU and limits background network after the screen turns off, which may drop SSH. Consider adding PocketEnv to the battery optimization whitelist.</string>
+    <string name="settings_battery_warn_later">Later</string>
+    <string name="settings_battery_warn_go">Settings</string>
+
+    <!-- 设置页：关于 -->
+    <string name="settings_section_intro">About</string>
+    <string name="settings_about_intro">A development environment in your pocket: run a full Ubuntu 24.04 on Android without root, with popular language runtimes and coding agents built in, ready out of the box.</string>
+    <string name="settings_about_source_repos">GitEE: https://gitee.com/li_yu_jiang/PocketEnv\nGitHub: https://github.com/liyujiang-gzu/PocketEnv</string>
+    <string name="settings_row_source">Source code</string>
+    <string name="settings_row_feedback">Feedback</string>
+    <string name="settings_feedback_desc">Tap to submit issues or suggestions</string>
+    <string name="settings_row_version">Updates</string>
+    <string name="settings_section_copyright">Copyright</string>
+    <string name="settings_row_license">License</string>
+    <string name="settings_license_desc">View this app’s own license (Mulan PSL v2)</string>
+    <string name="settings_row_third_party">Third-party licenses</string>
+    <string name="settings_third_party_desc">View third-party components used by this app and their licenses</string>
+    <string name="settings_row_contact">Contact the author</string>
+    <string name="settings_pick_update_source">Choose update source</string>
+    <string name="settings_check_update">Check for updates</string>
+    <string name="settings_pick_feedback_platform">Choose feedback platform</string>
+    <string name="settings_open">Open</string>
+    <string name="settings_pick_source_repo">Choose source host</string>
+    <string name="settings_checking_update">Checking for updates…</string>
+    <string name="settings_already_latest">Already up to date (%1$s)</string>
+    <string name="settings_parse_update_failed">Failed to parse update info: %1$s</string>
+    <string name="settings_check_update_failed">Update check failed: %1$s</string>
+    <string name="settings_no_release_notes">No release notes</string>
+    <string name="settings_new_version_title">New version %1$s available</string>
+    <string name="settings_current_version">Current version: %1$s</string>
+    <string name="settings_latest_version">Latest version: %1$s</string>
+    <string name="settings_update_now">Update now</string>
+    <string name="settings_update_later">Later</string>
+    <string name="settings_open_link_failed">Cannot open link: %1$s</string>
+    <string name="settings_version_with_code">%1$s (build %2$d)</string>
+</resources>

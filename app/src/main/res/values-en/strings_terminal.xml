@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 终端界面：抽屉、命令、会话、菜单 -->
+    <string name="terminal_drawer_title">Commands &amp; sessions</string>
+    <string name="terminal_section_commands">Commands</string>
+    <string name="terminal_section_sessions">Sessions</string>
+    <string name="terminal_action_new_command">New command</string>
+    <string name="terminal_action_new_session">New session</string>
+    <string name="terminal_menu_keyboard">Keyboard</string>
+    <string name="terminal_menu_keep_awake">Keep CPU awake</string>
+    <string name="terminal_menu_restart">Restart</string>
+    <string name="terminal_menu_exit">Exit</string>
+    <string name="terminal_start_failed">Failed to start: %1$s</string>
+    <string name="terminal_title_exited">%1$s (exited, press Enter to close)</string>
+    <string name="terminal_session_unnamed">Session %1$d</string>
+    <string name="terminal_session_numbered">%1$d. %2$s</string>
+    <string name="terminal_restart_title">Restart environment?</string>
+    <string name="terminal_restart_message">Ends all current sessions and starts a fresh one.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
+    <string name="terminal_restart">Restart</string>
+    <string name="terminal_exit_title">Exit?</string>
+    <string name="terminal_exit_message">Ends all sessions, exits, and stops the app process.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
+    <string name="terminal_exit">Exit</string>
+    <string name="terminal_no_commands">No commands yet. Tap “New command” at the bottom left to add one</string>
+    <string name="terminal_run">Run</string>
+    <string name="terminal_edit">Edit</string>
+    <string name="terminal_delete">Delete</string>
+    <string name="terminal_new_command">New command</string>
+    <string name="terminal_edit_command">Edit command</string>
+    <string name="terminal_delete_command_title">Delete command?</string>
+    <string name="terminal_command_hint">e.g. cd ~/work/PocketEnv</string>
+    <string name="terminal_ok">OK</string>
+    <string name="terminal_switch">Switch</string>
+    <string name="terminal_stop">Stop</string>
+    <string name="terminal_stop_running_title">Stop the running session?</string>
+    <string name="terminal_stop_running_message">Session: %1$s\n\nTerminates the command this session is running (e.g. an install or build); unsaved output is lost.</string>
+    <string name="terminal_deleting_old">Deleting old environment…</string>
+    <string name="terminal_delete_failed">Deletion failed: %1$s</string>
+    <string name="terminal_session_exited">%1$s (exited)</string>
+</resources>
