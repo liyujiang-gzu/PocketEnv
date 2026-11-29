@@ -6,6 +6,7 @@ import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.util.Async;
+import dev.ubox.pocketenv.util.CommandStore;
 
 import android.Manifest;
 import android.content.ClipData;
@@ -46,6 +47,8 @@ import com.termux.view.TerminalView;
 import com.termux.view.TerminalViewClient;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
@@ -57,7 +60,8 @@ public class MainActivity extends AppCompatActivity {
   private TerminalView terminalView;
   private View installPanel, extraKeysScroll;
   private View drawerScrim;
-  private LinearLayout sessionDrawer, sessionList;
+  private LinearLayout sessionDrawer, sessionList, commandList;
+  private CommandStore commandStore;
   private AppCompatTextView installStatus;
   private ProgressBar installProgress;
   private AppCompatButton installRetry;
@@ -101,7 +105,14 @@ public class MainActivity extends AppCompatActivity {
     drawerScrim = findViewById(R.id.drawer_scrim);
     sessionDrawer = findViewById(R.id.session_drawer);
     sessionList = findViewById(R.id.session_list);
+    commandList = findViewById(R.id.command_list);
+    commandStore = new CommandStore(this);
     drawerScrim.setOnClickListener(v -> closeSessionDrawer());
+    findViewById(R.id.drawer_new_command)
+        .setOnClickListener(
+            v -> {
+              newCommand();
+            });
     findViewById(R.id.drawer_new_session)
         .setOnClickListener(
             v -> {
@@ -277,11 +288,19 @@ public class MainActivity extends AppCompatActivity {
 
   private void newSession() {
     if (service == null) return;
+    createSessionAttached();
+  }
+
+  /** 新建会话并附加到终端；失败时提示并返回 null。 */
+  private TerminalSession createSessionAttached() {
     try {
-      attach(service.createSession(sessionClient));
+      TerminalSession session = service.createSession(sessionClient);
+      attach(session);
+      return session;
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "session failed", error);
       Toast.makeText(this, "启动失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+      return null;
     }
   }
 
@@ -433,6 +452,7 @@ public class MainActivity extends AppCompatActivity {
       newSession();
       return;
     }
+    refreshCommandList();
     refreshSessionList();
     sessionDrawer.setVisibility(View.VISIBLE);
     drawerScrim.setVisibility(View.VISIBLE);
@@ -461,6 +481,123 @@ public class MainActivity extends AppCompatActivity {
             })
         .start();
     drawerScrim.animate().alpha(0f).setDuration(200).start();
+  }
+
+  // ---------------------------------------------------------------- 命令与会话（命令区）
+
+  /** 重新填充抽屉里的命令列表（位于会话列表之前）。 */
+  private void refreshCommandList() {
+    commandList.removeAllViews();
+    List<String> commands = commandStore.load();
+    for (int i = 0; i < commands.size(); i++) {
+      commandList.addView(commandRow(commands.get(i), i));
+    }
+  }
+
+  /** 抽屉里一条命令：点命令本体立即执行，右侧「编辑」「删除」。 */
+  private View commandRow(String command, int index) {
+    LinearLayout row = new LinearLayout(this);
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+
+    AppCompatTextView label = new AppCompatTextView(this);
+    label.setText(command);
+    label.setSingleLine(true);
+    label.setEllipsize(TextUtils.TruncateAt.END);
+    int pad = (int) (8 * getResources().getDisplayMetrics().density);
+    label.setPadding(pad, pad, pad, pad);
+    label.setOnClickListener(v -> executeCommand(command));
+    row.addView(
+        label,
+        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+    row.addView(clickableText("编辑", Theme.ACCENT, v -> editCommand(index)));
+    row.addView(clickableText("删除", Theme.DANGER, v -> deleteCommand(index)));
+    return row;
+  }
+
+  /** 点击命令：写入当前会话立即执行；无运行中会话则先新建一个再写入。 */
+  private void executeCommand(String command) {
+    if (service == null) return;
+    TerminalSession session = terminalView.getCurrentSession();
+    if (session == null || !session.isRunning()) {
+      session = createSessionAttached();
+      if (session == null) return;
+    }
+    byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
+    session.write(data, 0, data.length);
+    closeSessionDrawer();
+  }
+
+  /** 新建命令：弹输入框，确定后追加到列表并持久化。 */
+  private void newCommand() {
+    promptCommand("新建命令", "", this::addCommand);
+  }
+
+  /** 编辑命令：预填原命令，确定后原位更新。 */
+  private void editCommand(int index) {
+    List<String> commands = commandStore.load();
+    if (index < 0 || index >= commands.size()) return;
+    promptCommand("编辑命令", commands.get(index), text -> updateCommand(index, text));
+  }
+
+  /** 删除命令：确认后移除并持久化。 */
+  private void deleteCommand(int index) {
+    List<String> commands = commandStore.load();
+    if (index < 0 || index >= commands.size()) return;
+    String command = commands.get(index);
+    new AlertDialog.Builder(this)
+        .setTitle("删除命令？")
+        .setMessage(command)
+        .setNegativeButton("取消", null)
+        .setPositiveButton(
+            "删除",
+            (d, w) -> {
+              List<String> next = new ArrayList<>(commandStore.load());
+              if (index < next.size()) next.remove(index);
+              commandStore.save(next);
+              refreshCommandList();
+            })
+        .show();
+  }
+
+  /** 命令输入弹窗：新建预填为空，编辑预填原命令；空输入不保存。 */
+  private void promptCommand(String title, String initial, CommandCallback onOk) {
+    AppCompatEditText input = new AppCompatEditText(this);
+    input.setText(initial);
+    input.setSingleLine(true);
+    input.setHint("如：cd ~/work/PocketEnv");
+    new AlertDialog.Builder(this)
+        .setTitle(title)
+        .setView(input)
+        .setNegativeButton("取消", null)
+        .setPositiveButton(
+            "确定",
+            (d, w) -> {
+              String text = input.getText().toString().trim();
+              if (!text.isEmpty()) onOk.onResult(text);
+            })
+        .show();
+  }
+
+  private void addCommand(String command) {
+    List<String> commands = new ArrayList<>(commandStore.load());
+    commands.add(command);
+    commandStore.save(commands);
+    refreshCommandList();
+  }
+
+  private void updateCommand(int index, String command) {
+    List<String> commands = new ArrayList<>(commandStore.load());
+    if (index < 0 || index >= commands.size()) return;
+    commands.set(index, command);
+    commandStore.save(commands);
+    refreshCommandList();
+  }
+
+  /** 命令输入回调，避免依赖 java.util.function（desugar 差异）。 */
+  private interface CommandCallback {
+    void onResult(String command);
   }
 
   /** 重新填充抽屉里的会话列表。 */
