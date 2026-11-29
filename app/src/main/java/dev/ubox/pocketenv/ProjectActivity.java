@@ -25,6 +25,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -32,6 +33,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.Toast;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -136,15 +138,15 @@ public class ProjectActivity extends AppCompatActivity {
     content.setPadding(pad, UiViews.dp(this, 8), pad, UiViews.dp(this, 24));
 
     // 工作区路径行
-    addSectionHeader(content, getString(R.string.project_workspace_label));
+    addSectionHeader(content, getString(R.string.project_workspace_label), null);
     LinearLayout workspaceRow = UiViews.row(this, workspace, null);
     workspaceValue = UiViews.subtitle(workspaceRow);
     workspaceValue.setText(R.string.project_workspace_hint);
     workspaceRow.setOnClickListener(v -> editWorkspace());
     content.addView(workspaceRow);
 
-    // 项目列表
-    addSectionHeader(content, getString(R.string.project_section_projects));
+    // 项目列表：标题右侧「新建项目」是占位入口，暂只弹模板菜单与提示
+    addSectionHeader(content, getString(R.string.project_section_projects), newProjectButton());
     projectContainer = new LinearLayout(this);
     projectContainer.setOrientation(LinearLayout.VERTICAL);
     content.addView(projectContainer);
@@ -169,11 +171,39 @@ public class ProjectActivity extends AppCompatActivity {
     refreshProjects();
   }
 
-  private void addSectionHeader(LinearLayout parent, String title) {
+  /** 分区标题：右侧可挂操作视图（如「新建项目」），与标题同一行。 */
+  private void addSectionHeader(LinearLayout parent, String title, View action) {
+    LinearLayout header = new LinearLayout(this);
+    header.setOrientation(LinearLayout.HORIZONTAL);
+    header.setGravity(Gravity.CENTER_VERTICAL);
+    header.setPadding(0, UiViews.dp(this, 24), 0, UiViews.dp(this, 4));
     AppCompatTextView view = UiViews.text(this, title, 13, Theme.ACCENT);
     view.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-    view.setPadding(0, UiViews.dp(this, 24), 0, UiViews.dp(this, 4));
-    parent.addView(view);
+    header.addView(view, new LinearLayout.LayoutParams(
+        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+    if (action != null) header.addView(action);
+    parent.addView(header);
+  }
+
+  /** 标题右侧的「新建项目」：点击选模板（占位，暂提示开发中）。 */
+  private View newProjectButton() {
+    AppCompatTextView button = UiViews.text(this, getString(R.string.project_new), 13, Theme.ACCENT);
+    button.setPadding(UiViews.dp(this, 8), 0, 0, 0);
+    button.setOnClickListener(v -> showNewProjectMenu());
+    return button;
+  }
+
+  private void showNewProjectMenu() {
+    String[] templates = {
+        getString(R.string.project_template_vite),
+        getString(R.string.project_template_gradle),
+        getString(R.string.project_template_go)
+    };
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.project_new)
+        .setItems(templates, (dialog, which) ->
+            Toast.makeText(this, R.string.project_coming_soon, Toast.LENGTH_SHORT).show())
+        .show();
   }
 
   /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */

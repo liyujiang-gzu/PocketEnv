@@ -5,6 +5,11 @@
     <string name="project_workspace_label">Working directory</string>
     <string name="project_workspace_hint">Tap to change; AI Agents launch under this path</string>
     <string name="project_section_projects">Projects</string>
+    <string name="project_new">New project</string>
+    <string name="project_template_vite">Vite project</string>
+    <string name="project_template_gradle">Gradle project</string>
+    <string name="project_template_go">Go project</string>
+    <string name="project_coming_soon">Coming soon — stay tuned</string>
     <string name="project_open_terminal">Open terminal</string>
     <string name="project_empty">No projects in the working directory yet. Open the terminal from the top right to create a directory</string>
     <string name="project_loading">Scanning projects…</string>
