@@ -242,7 +242,7 @@ public class SettingsActivity extends AppCompatActivity {
 
   /** 软件源分区（APT/NPM/PyPI/GO），渲染进「系统」页并排在局域网访问之前。 */
   private void buildMirrorSection(LinearLayout list) {
-    list.addView(header(R.string.settings_section_sources));
+    addHeader(list, R.string.settings_section_sources);
     LinearLayout mirrorRow = row(R.string.settings_row_apt, null);
     mirrorValue = subtitle(mirrorRow);
     mirrorValue.setText(R.string.settings_reading);
@@ -279,7 +279,7 @@ public class SettingsActivity extends AppCompatActivity {
   /** 渲染一个工具目录分区（含分区标题与每个工具的安装/卸载行）。 */
   private void buildToolboxSection(LinearLayout list, int sectionIndex) {
     Toolbox.Section section = Toolbox.SECTIONS[sectionIndex];
-    list.addView(header(section.title()));
+    addHeader(list, section.title());
     for (Toolbox.Tool tool : section.tools()) {
       AppCompatButton action = actionButton();
       action.setOnClickListener(v -> onToolClicked(tool));
@@ -490,7 +490,7 @@ public class SettingsActivity extends AppCompatActivity {
   // ---------------------------------------------------------------- 权限与数据
 
   private void buildPermissionSection(LinearLayout list) {
-    list.addView(header(R.string.settings_section_permissions));
+    addHeader(list, R.string.settings_section_permissions);
 
     storageSwitch = new SwitchCompat(this);
     storageSwitch.setOnClickListener(v -> requestAllFilesAccess());
@@ -734,7 +734,7 @@ public class SettingsActivity extends AppCompatActivity {
   // ---------------------------------------------------------------- 关于
 
   private void buildAboutSection(LinearLayout list) {
-    list.addView(header(R.string.settings_section_intro));
+    addHeader(list, R.string.settings_section_intro);
 
     AppCompatTextView summary = text(getString(R.string.settings_about_intro), 13, Theme.TEXT_DIM);
     summary.setLineSpacing(0, 1.3f);
@@ -755,7 +755,7 @@ public class SettingsActivity extends AppCompatActivity {
     versionRow.setOnClickListener(v -> chooseUpdateSource());
     list.addView(versionRow);
 
-    list.addView(header(R.string.settings_section_copyright));
+    addHeader(list, R.string.settings_section_copyright);
 
     AppCompatTextView copyright = text(
         "Copyright © 2026 PocketEnv, gzu-liyujiang (" + AUTHOR_EMAIL + "), "
@@ -939,6 +939,20 @@ public class SettingsActivity extends AppCompatActivity {
 
   private AppCompatTextView header(@StringRes int titleRes) {
     return header(getString(titleRes));
+  }
+
+  /**
+   * 添加分区标题。容器里的第一个标题紧跟 Tab 栏，去掉上间距，
+   * 避免 Tab 与正文之间出现过大空白；后续标题仍保留 24dp 作为分区间隔。
+   */
+  private void addHeader(LinearLayout list, String title) {
+    AppCompatTextView view = header(title);
+    if (list.getChildCount() == 0) view.setPadding(0, 0, 0, dp(4));
+    list.addView(view);
+  }
+
+  private void addHeader(LinearLayout list, @StringRes int titleRes) {
+    addHeader(list, getString(titleRes));
   }
 
   private LinearLayout row(String title, View action) {
