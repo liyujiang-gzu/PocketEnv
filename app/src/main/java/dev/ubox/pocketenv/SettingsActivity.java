@@ -185,6 +185,9 @@ public class SettingsActivity extends AppCompatActivity {
     for (LinearLayout container : tabContainers)
       content.addView(container, new FrameLayout.LayoutParams(
           FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+    // 三个 tab 容器挂在 content 上，content 必须放进 ScrollView，否则正文全空。
+    scroll.addView(content, new FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
 
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
