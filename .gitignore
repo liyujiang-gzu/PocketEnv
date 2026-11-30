@@ -23,6 +23,16 @@
 
 # Agentic Coding
 **/.opencode/
+**/.kilo/
+**/.claude/
+**/.codex/
+**/.gemini/
+**/.copilot/
+**/.codebuddy/
+**/.workbuddy/
+**/.qwen/
+**/.qoder*/
+**/.trae*/
 **/.thinkrail/
 **/.dsh-write-probe
 **/.opencodereview/
