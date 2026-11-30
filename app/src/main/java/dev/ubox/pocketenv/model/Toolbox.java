@@ -87,6 +87,10 @@ public final class Toolbox {
                 + " sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d' \"$f\";"
                 + " fi; done"
                 + " && echo 已卸载 QwenCode";
+          if (id.equals("antigravity"))
+            // 官方脚本无卸载命令，本体只是 ~/.local/bin/agy 单个二进制（不改 shell 配置）；
+            // 用户数据 ~/.cache/antigravity（含安装 staging）交 userData 弹窗决定是否清理。
+            return "rm -f \"$HOME/.local/bin/agy\" && echo 已卸载 Antigravity CLI";
           if (id.equals("opencode"))
             // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
             // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
@@ -171,7 +175,7 @@ public final class Toolbox {
         // curl 脚本装到各自目录并把该目录写进 .bashrc 的 PATH。非交互 shell 不一定
         // source .bashrc，故再回退检查实际二进制：opencode 在 ~/.opencode/bin，
         // qwen 在 ~/.local/bin，rust（cargo）在 ~/.cargo/bin。
-        String curlBin = id.equals("qwen") ? "$HOME/.local/bin"
+        String curlBin = id.equals("qwen") || id.equals("antigravity") ? "$HOME/.local/bin"
             : id.equals("rust") ? "$HOME/.cargo/bin" : "$HOME/.opencode/bin";
         return "if command -v " + check + " >/dev/null 2>&1 || [ -x \"" + curlBin + "/" + check + "\" ]; "
             + "then echo " + id + "=1; else echo " + id + "=0; fi";
@@ -194,6 +198,7 @@ public final class Toolbox {
           switch (id) {
             case "opencode": return "\"$HOME/.opencode/bin/opencode\"";
             case "qwen": return "\"$HOME/.local/bin/qwen\"";
+            case "antigravity": return "\"$HOME/.local/bin/agy\"";
             default: throw new IllegalStateException("未处理的 curl agent: " + id);
           }
         default:
@@ -220,6 +225,9 @@ public final class Toolbox {
           new String[] {"$HOME/.codex"}, "@openai/codex"),
       npmData("gemini", "Gemini CLI", "Google · npm @google/gemini-cli", "gemini",
           new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
+      curlData("antigravity", "Antigravity CLI", "Google · 个人版 · 官方脚本安装（命令 agy）",
+          "https://antigravity.google/cli/install.sh",
+          "agy", new String[] {"$HOME/.cache/antigravity"}),
       npmData("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
           new String[] {"$HOME/.copilot"}, "@github/copilot"),
       npmData("kilo", "Kilo CLI", "Anaconda · npm @kilocode/cli", "kilo",

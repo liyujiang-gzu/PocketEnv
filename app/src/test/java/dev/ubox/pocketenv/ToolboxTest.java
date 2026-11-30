@@ -134,8 +134,8 @@ public class ToolboxTest {
 
   @Test public void AI卸载均提供用户数据清理() {
     // 需求：所有 AI agent 卸载都弹窗询问是否保留用户数据，故每个都须配 userData（purge 非 null）
-    String[] agents = {"opencode", "claude", "codex", "gemini", "copilot", "codebuddy", "qwen",
-        "kilo"};
+    String[] agents = {"opencode", "claude", "codex", "gemini", "antigravity", "copilot", "codebuddy",
+        "qwen", "kilo"};
     for (String id : agents)
       assertNotNull(id + " 未配用户数据目录", tool(id).dataPurgeCommand());
   }
@@ -234,6 +234,21 @@ public class ToolboxTest {
     // npm 全局安装的 agent 已在 PATH，直接用命令名
     assertEquals("claude", tool("claude").launchCommand());
     assertEquals("codex", tool("codex").launchCommand());
+  }
+
+  @Test public void antigravity走脚本安装且launch用absBin() {
+    // Google Antigravity CLI 官方脚本把本体落到 ~/.local/bin/agy，命令名 agy
+    Toolbox.Tool tool = tool("antigravity");
+    assertEquals("curl -fsSL https://antigravity.google/cli/install.sh | bash",
+        tool.installCommand());
+    assertEquals("\"$HOME/.local/bin/agy\"", tool.launchCommand());
+    // 用户数据指向官方 staging 缓存目录
+    String purge = tool("antigravity").dataPurgeCommand();
+    assertTrue(purge.contains("$HOME/.cache/antigravity"));
+    // 本体卸载删 ~/.local/bin/agy，但不连带删用户数据
+    String remove = tool("antigravity").removeCommand();
+    assertTrue(remove.contains("rm -f \"$HOME/.local/bin/agy\""));
+    assertFalse(remove.contains("$HOME/.cache/antigravity"));
   }
 
   @Test public void curlUnknown_launchThrows_notFallbackOpencode() {
