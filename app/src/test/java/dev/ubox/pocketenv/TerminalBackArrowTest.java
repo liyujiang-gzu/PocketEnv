@@ -8,9 +8,10 @@ import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.view.View;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.widget.Toolbar;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import dev.ubox.pocketenv.runtime.TerminalService;
 
@@ -24,9 +25,14 @@ import org.robolectric.annotation.Config;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.concurrent.atomic.AtomicBoolean;
 
-/** 终端标题栏返回箭头：与物理返回键共用一套「抽屉优先」的返回逻辑。 */
+/**
+ * 终端标题栏返回箭头 {@link TerminalActivity#onNavigateUp()} 的行为：
+ * 抽屉展开时先关抽屉、未展开时退回上一页（finish）。
+ *
+ * <p>只测方法逻辑本身——「箭头点击 → onSupportNavigateUp → onNavigateUp」这条 framework 接线由
+ * AppCompat 提供，与设置页一致（设置页箭头可用），不在 Robolectric 覆盖范围。
+ */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 public class TerminalBackArrowTest {
@@ -54,21 +60,20 @@ public class TerminalBackArrowTest {
     assertNotNull(toolbar.getNavigationIcon());
   }
 
-  @Test public void 点箭头交给返回键回调处理而不是直接退出() throws IOException {
+  /** 抽屉展开时点箭头：不退出终端页（抽屉由 DrawerLayout 关闭，动画不在 Robolectric 覆盖范围）。 */
+  @Test public void 抽屉展开时点箭头先关抽屉而不是直接退出() throws IOException {
     TerminalActivity activity = launchTerminal();
-    AtomicBoolean handled = new AtomicBoolean(false);
-    // 代表「抽屉已展开」时启用的回调：箭头必须走 dispatcher，不能像设置页那样直接 finish
-    activity.getOnBackPressedDispatcher().addCallback(activity, new OnBackPressedCallback(true) {
-      @Override public void handleOnBackPressed() {
-        handled.set(true);
-      }
-    });
+    DrawerLayout drawerLayout = activity.findViewById(R.id.root);
+    View sessionDrawer = activity.findViewById(R.id.session_drawer);
+    drawerLayout.openDrawer(sessionDrawer, false); // 无动画，使打开状态同步生效（测试布置）
+    assertTrue(drawerLayout.isDrawerOpen(sessionDrawer));
 
     assertTrue(activity.onNavigateUp());
-    assertTrue(handled.get());
+    // 核心行为：抽屉开着点箭头不应退出终端页（关抽屉交给 DrawerLayout）
     assertFalse(activity.isFinishing());
   }
 
+  /** 抽屉关闭时点箭头：退回上一页（finish），不能空转。 */
   @Test public void 抽屉关闭时点箭头退出终端页() throws IOException {
     TerminalActivity activity = launchTerminal();
     assertTrue(activity.onNavigateUp());

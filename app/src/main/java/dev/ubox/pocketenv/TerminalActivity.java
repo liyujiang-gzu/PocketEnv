@@ -225,10 +225,14 @@ public class TerminalActivity extends AppCompatActivity {
         && drawerLayout.isDrawerOpen(sessionDrawer));
   }
 
-  /** 标题栏返回箭头：复用返回键逻辑，抽屉展开时先关抽屉，否则退回上一页。 */
+  /** 标题栏返回箭头：抽屉展开时先关抽屉，否则直接退回上一页（与设置页一致）。 */
   @Override
   public boolean onNavigateUp() {
-    getOnBackPressedDispatcher().onBackPressed();
+    if (drawerLayout != null && drawerLayout.isDrawerOpen(sessionDrawer)) {
+      closeSessionDrawer();
+    } else {
+      finish();
+    }
     return true;
   }
 
