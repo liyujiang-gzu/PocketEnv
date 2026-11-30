@@ -6,6 +6,11 @@
     <string name="project_workspace_hint">Tap to change; AI Agents launch under this path</string>
     <string name="project_section_projects">Projects</string>
     <string name="project_new">New project</string>
+    <string name="project_clone">Clone project</string>
+    <string name="project_clone_hint">Enter a git repository URL</string>
+    <string name="project_clone_confirm">Clone</string>
+    <string name="project_clone_started">Cloning repository…</string>
+    <string name="project_clone_failed">Clone failed: %1$s</string>
     <string name="project_template_vite">Vite project</string>
     <string name="project_template_gradle">Gradle project</string>
     <string name="project_template_go">Go project</string>
