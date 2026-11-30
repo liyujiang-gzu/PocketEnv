@@ -91,6 +91,7 @@
     <string name="settings_feedback_desc">点此提交问题或建议</string>
     <string name="settings_row_version">版本更新</string>
     <string name="settings_section_copyright">版权声明</string>
+    <string name="settings_copyright_text">Copyright © %1$d 口袋环境（PocketEnv）, gzu-liyujiang (%2$s), Licensed under MulanPSL-2.0.</string>
     <string name="settings_row_license">许可协议</string>
     <string name="settings_license_desc">查看本应用自身的许可协议（木兰宽松许可证第 2 版）</string>
     <string name="settings_app_license_load_failed">未能加载许可协议原文，请在项目仓库查看 LICENSE。\n（%1$s）</string>    <string name="settings_row_third_party">第三方开源许可</string>

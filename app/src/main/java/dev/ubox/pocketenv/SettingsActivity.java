@@ -760,8 +760,8 @@ public class SettingsActivity extends AppCompatActivity {
     addHeader(list, R.string.settings_section_copyright);
 
     AppCompatTextView copyright = text(
-        "Copyright © 2026 PocketEnv, gzu-liyujiang (" + AUTHOR_EMAIL + "), "
-            + "Licensed under MulanPSL-2.0.",
+        getString(R.string.settings_copyright_text,
+            java.util.Calendar.getInstance().get(java.util.Calendar.YEAR), AUTHOR_EMAIL),
         12, Theme.TEXT_DIM);
     copyright.setLineSpacing(0, 1.3f);
     list.addView(copyright);
