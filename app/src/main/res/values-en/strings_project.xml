@@ -23,6 +23,8 @@
     <string name="project_action_pull">Pull (git pull)</string>
     <string name="project_action_push">Push (git push)</string>
     <string name="project_action_delete">Delete project</string>
+    <string name="project_action_delete_menu">Delete</string>
+    <string name="project_action_delete_button">Confirm delete</string>
     <string name="project_action_pull_started">Pulling…</string>
     <string name="project_action_push_started">Pushing…</string>
     <string name="project_action_delete_started">Deleting project…</string>

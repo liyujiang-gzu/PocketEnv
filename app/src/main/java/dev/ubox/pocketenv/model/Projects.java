@@ -109,12 +109,12 @@ public final class Projects {
       file("Helm", "Chart.yaml"),
       dir("Git 仓库", ".git"));
 
-  /** Git 仓库类型标签前缀；type 可能是组合（如「Git 仓库 · Node.js」），据此前缀判断。 */
+  /** Git 仓库类型标签；detectType 把 Git 目录排在其组合标签的末尾（如「Node.js · Git 仓库」）。 */
   public static final String GIT_LABEL = "Git 仓库";
 
-  /** 项目类型是否为 Git 仓库（含组合标签）。 */
+  /** 项目类型是否为 Git 仓库。type 是组合标签且 Git 排末尾，故用包含判断而非前缀匹配。 */
   public static boolean isGitType(String type) {
-    return type != null && type.startsWith(GIT_LABEL);
+    return type != null && type.contains(GIT_LABEL);
   }
 
   /** 无任何标记命中时的类型标签。 */

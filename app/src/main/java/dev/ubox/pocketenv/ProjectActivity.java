@@ -410,7 +410,7 @@ public class ProjectActivity extends AppCompatActivity {
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
     for (Toolbox.Tool agent : agents)
       labels.add(getString(R.string.project_open_with_format, agent.title()));
-    labels.add(getString(R.string.project_action_delete));
+    labels.add(getString(R.string.project_action_delete_menu));
 
     return new AlertDialog.Builder(this)
         .setTitle(getString(R.string.project_actions))
@@ -445,14 +445,14 @@ public class ProjectActivity extends AppCompatActivity {
         .setTitle(getString(R.string.project_action_delete))
         .setMessage(getString(R.string.project_action_delete_confirm, name))
         .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(R.string.project_action_delete, (d, w) -> {
+        .setPositiveButton(R.string.project_action_delete_button, (d, w) -> {
           // 先关掉第一个确认框再弹第二个：确保第二个成为真正的「最近弹窗」
           d.dismiss();
           AlertDialog second = new AlertDialog.Builder(this)
               .setTitle(getString(R.string.project_action_delete))
               .setMessage(getString(R.string.project_action_delete_confirm2, name))
               .setNegativeButton(R.string.dialog_cancel, null)
-              .setPositiveButton(R.string.project_action_delete, (d2, w2) -> doDelete(name, dir))
+              .setPositiveButton(R.string.project_action_delete_button, (d2, w2) -> doDelete(name, dir))
               .show();
           // 显示阶段再装饰按钮，确保点击触发删除（Robolectric 下 create 阶段 listener 可能被覆盖）
           second.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> doDelete(name, dir));
@@ -471,7 +471,7 @@ public class ProjectActivity extends AppCompatActivity {
         .setTitle(getString(R.string.project_action_delete))
         .setMessage(getString(R.string.project_action_delete_confirm2, name))
         .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(R.string.project_action_delete, (d2, w2) -> doDelete(name, dir))
+        .setPositiveButton(R.string.project_action_delete_button, (d2, w2) -> doDelete(name, dir))
         .show();
   }
 

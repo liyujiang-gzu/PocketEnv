@@ -105,7 +105,8 @@ public class ProjectActionsMenuTest {
   @Test public void git项目操作菜单依次为拉取推送打开删除() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库 · Node.js");
-    AlertDialog dialog = openActions(activity, "web", "Git 仓库 · Node.js");
+    // 贴近真实 detectType 顺序：Git 仓库排在组合标签末尾，验证 isGitType 用包含判断仍识别
+    AlertDialog dialog = openActions(activity, "web", "Node.js · Git 仓库");
     assertNotNull(findText(dialog.getWindow().getDecorView(),
         context.getString(R.string.project_actions)));
     ListView list = dialog.getListView();
@@ -114,7 +115,7 @@ public class ProjectActionsMenuTest {
     assertEquals(context.getString(R.string.project_action_push), list.getItemAtPosition(1).toString());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
         list.getItemAtPosition(2).toString());
-    assertEquals(context.getString(R.string.project_action_delete), list.getItemAtPosition(3).toString());
+    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(3).toString());
   }
 
   @Test public void 非git项目操作菜单无拉取推送() throws IOException {
@@ -125,7 +126,7 @@ public class ProjectActionsMenuTest {
     assertEquals(2, list.getAdapter().getCount());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
         list.getItemAtPosition(0).toString());
-    assertEquals(context.getString(R.string.project_action_delete), list.getItemAtPosition(1).toString());
+    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(1).toString());
   }
 
   @Test public void 删除项目需两次确认才执行() throws IOException {
