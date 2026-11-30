@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "skills": {
+    "mobile-android-design": {
+      "source": "wshobson/agents",
+      "commit": "c96b5f6552dba32e4492307493ee613581430715",
+      "sourceType": "github",
+      "skillPath": "plugins/ui-design/skills/mobile-android-design/SKILL.md",
+      "computedHash": "55efd53301a7dedb208b426587aa66672e3450449c59f4729340f5fa1b96f7ff"
+    },
+    "robolectric": {
+      "source": "trancee/skills",
+      "commit": "20a9aee9306ce52c87262620c1ba2f84ec7c9d82",
+      "sourceType": "github",
+      "skillPath": "robolectric/SKILL.md",
+      "computedHash": "160147a1724ce2fcd86fbcd141a8e2706fe41736723fa80af466e39dc42a9099"
+    }
+  }
+}
