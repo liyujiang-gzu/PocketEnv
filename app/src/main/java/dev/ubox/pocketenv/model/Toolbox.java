@@ -227,7 +227,10 @@ public final class Toolbox {
           new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
       curlData("antigravity", "Antigravity CLI", "Google · 个人版 · 官方脚本安装（命令 agy）",
           "https://antigravity.google/cli/install.sh",
-          "agy", new String[] {"$HOME/.cache/antigravity"}),
+          // 用户数据两处：安装 staging 在 ~/.cache/antigravity；运行时（登录后）在
+          // ~/.gemini/antigravity（含 brain，硬编码在二进制里）。注意 ~/.gemini 可能被
+          // Gemini CLI 共用，只能精确删 antigravity 子目录，不可整删 ~/.gemini。
+          "agy", new String[] {"$HOME/.cache/antigravity", "$HOME/.gemini/antigravity"}),
       npmData("copilot", "Copilot CLI", "GitHub · npm @github/copilot", "copilot",
           new String[] {"$HOME/.copilot"}, "@github/copilot"),
       npmData("kilo", "Kilo CLI", "Anaconda · npm @kilocode/cli", "kilo",
