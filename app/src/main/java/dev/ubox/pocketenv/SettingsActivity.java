@@ -172,7 +172,7 @@ public class SettingsActivity extends AppCompatActivity {
     toolbar.setMinimumHeight(dp(48));
 
     // 分区标签页：系统（软件源+局域网访问+权限与数据）/
-    // 环境（常用工具+开发环境+数据库+AI Agent）/ 关于（应用介绍+版权声明）
+    // 环境（常用工具+开发工具+数据库+AI Agent）/ 关于（应用介绍+版权声明）
     // Material TabLayout 默认按主题解析背景与文字色；AppTheme 缺 Material 的 colorPrimary 等
     // 属性时 tab 会渲染成浅色背景+浅色文字，在纯黑背景上看不见。故显式设暗背景、文字色与
     // 指示器色（这些 setter 不依赖主题解析），确保 tab 在暗色主题下可见。
@@ -234,7 +234,7 @@ public class SettingsActivity extends AppCompatActivity {
       tabContainers[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
   }
 
-  /** 环境页：常用工具 + 开发环境 + 数据库 + AI Agent（常用工具排在最前）。 */
+  /** 环境页：常用工具 + 开发工具 + 数据库 + AI Agent（常用工具排在最前）。 */
   private void buildEnvSection(LinearLayout list) {
     buildToolboxSection(list, 0);
     buildToolboxSection(list, 1);

@@ -293,7 +293,7 @@ public final class Toolbox {
             "procps", "tmux"),
         apt("editor", "编辑器", "nano、vim", "nano", "vim")),
     new Section(
-        "开发环境",
+        "开发工具",
         apt("git", "Git", "版本管理，AI Agent 改代码基本都需要", "git", "ca-certificates"),
         new Tool("node", "Node.js 22", "官方 linux-arm64 版本，含 npm；大多数 AI Agent 依赖它",
             Kind.NODE, new String[0], "node", null),
