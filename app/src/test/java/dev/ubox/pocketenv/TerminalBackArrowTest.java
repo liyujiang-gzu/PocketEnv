@@ -60,8 +60,8 @@ public class TerminalBackArrowTest {
     assertNotNull(toolbar.getNavigationIcon());
   }
 
-  /** 抽屉展开时点箭头：不退出终端页（抽屉由 DrawerLayout 关闭，动画不在 Robolectric 覆盖范围）。 */
-  @Test public void 抽屉展开时点箭头先关抽屉而不是直接退出() throws IOException {
+  /** 抽屉展开时点箭头：不退出终端页（关抽屉交给 DrawerLayout，动画不在 Robolectric 覆盖范围）。 */
+  @Test public void 抽屉展开时点箭头不退出终端页() throws IOException {
     TerminalActivity activity = launchTerminal();
     DrawerLayout drawerLayout = activity.findViewById(R.id.root);
     View sessionDrawer = activity.findViewById(R.id.session_drawer);

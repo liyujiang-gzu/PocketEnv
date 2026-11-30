@@ -219,16 +219,20 @@ public class TerminalActivity extends AppCompatActivity {
         }
       };
 
+  /** 会话抽屉是否展开（判定单点化：返回键回调与标题栏箭头共用）。 */
+  private boolean isSessionDrawerOpen() {
+    return drawerLayout != null && drawerLayout.isDrawerOpen(sessionDrawer);
+  }
+
   /** 按当前抽屉状态同步返回键回调是否启用。 */
   private void refreshBackCallback() {
-    backCallback.setEnabled(drawerLayout != null
-        && drawerLayout.isDrawerOpen(sessionDrawer));
+    backCallback.setEnabled(isSessionDrawerOpen());
   }
 
   /** 标题栏返回箭头：抽屉展开时先关抽屉，否则直接退回上一页（与设置页一致）。 */
   @Override
   public boolean onNavigateUp() {
-    if (drawerLayout != null && drawerLayout.isDrawerOpen(sessionDrawer)) {
+    if (isSessionDrawerOpen()) {
       closeSessionDrawer();
     } else {
       finish();
