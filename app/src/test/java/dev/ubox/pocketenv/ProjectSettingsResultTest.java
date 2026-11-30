@@ -91,7 +91,8 @@ public class ProjectSettingsResultTest {
     assertNotNull(started);
     assertEquals(TerminalActivity.class.getName(), started.getComponent().getClassName());
     assertEquals("ubox-install nodejs", started.getStringExtra(TerminalActivity.EXTRA_COMMAND));
-    assertTrue(activity.isFinishing());
+    // 进入终端后项目页保留在返回栈：从终端返回可回到项目页
+    assertFalse(activity.isFinishing());
   }
 
   @Test public void 设置页回传重置标志会触发项目页重置() throws IOException {

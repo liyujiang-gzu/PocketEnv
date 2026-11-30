@@ -196,8 +196,8 @@ public class ProjectActivity extends AppCompatActivity {
     workspaceRow.setOnClickListener(v -> editWorkspace());
     content.addView(workspaceRow);
 
-    // 项目列表：标题右侧「新建项目」是占位入口，暂只弹模板菜单与提示
-    addSectionHeader(content, getString(R.string.project_section_projects), newProjectButton());
+    // 项目列表：标题右侧「新建项目」「克隆项目」入口
+    addSectionHeader(content, getString(R.string.project_section_projects), projectActionButtons());
     projectContainer = new LinearLayout(this);
     projectContainer.setOrientation(LinearLayout.VERTICAL);
     content.addView(projectContainer);
@@ -243,6 +243,54 @@ public class ProjectActivity extends AppCompatActivity {
     parent.addView(header);
   }
 
+  /** 标题右侧的操作按钮：「克隆项目」在左、「新建项目」在右，并排。 */
+  private View projectActionButtons() {
+    LinearLayout bar = new LinearLayout(this);
+    bar.setOrientation(LinearLayout.HORIZONTAL);
+    bar.setGravity(Gravity.CENTER_VERTICAL);
+    LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+    bar.addView(cloneProjectButton(), left);
+    bar.addView(newProjectButton());
+    return bar;
+  }
+
+  /** 「克隆项目」：弹窗输 git URL，clone 进工作区。 */
+  private View cloneProjectButton() {
+    AppCompatTextView button = UiViews.text(this, getString(R.string.project_clone), 13, Theme.ACCENT);
+    button.setPadding(UiViews.dp(this, 8), 0, 0, 0);
+    button.setOnClickListener(v -> showCloneDialog());
+    return button;
+  }
+
+  private void showCloneDialog() {
+    AppCompatEditText input = new AppCompatEditText(this);
+    input.setHint(R.string.project_clone_hint);
+    input.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.project_clone)
+        .setView(input)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.project_clone_confirm, (d, w) -> {
+          String url = input.getText().toString().trim();
+          if (!url.isEmpty()) cloneProject(url);
+        })
+        .show();
+  }
+
+  /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */
+  private void cloneProject(String url) {
+    String dir = Projects.resolveWorkspace(workspace);
+    String quoted = shellQuote(dir);
+    Toast.makeText(this, R.string.project_clone_started, Toast.LENGTH_LONG).show();
+    Async.run(this, "clone-project",
+        () -> UbuntuProcess.runScript(this, "cd " + quoted + " && git clone " + shellQuote(url),
+            UbuntuProcess.timeoutMs(120)),
+        ignored -> refreshProjects(),
+        error -> Toast.makeText(this,
+            getString(R.string.project_clone_failed, error.getMessage()), Toast.LENGTH_LONG).show());
+  }
+
   /** 标题右侧的「新建项目」：点击选模板（占位，暂提示开发中）。 */
   private View newProjectButton() {
     AppCompatTextView button = UiViews.text(this, getString(R.string.project_new), 13, Theme.ACCENT);
@@ -253,9 +301,9 @@ public class ProjectActivity extends AppCompatActivity {
 
   private void showNewProjectMenu() {
     String[] templates = {
-        getString(R.string.project_template_vite),
-        getString(R.string.project_template_gradle),
-        getString(R.string.project_template_go)
+        getString(R.string.project_template_vue),
+        getString(R.string.project_template_android),
+        getString(R.string.project_template_goio)
     };
     new AlertDialog.Builder(this)
         .setTitle(R.string.project_new)
@@ -403,8 +451,8 @@ public class ProjectActivity extends AppCompatActivity {
       intent.putExtra(TerminalActivity.EXTRA_COMMAND, command);
       intent.putExtra(TerminalActivity.EXTRA_NAME, name);
     }
+    // 不 finish 本页：从终端按返回/返回箭头可回到项目页（本页保留在返回栈）
     startActivity(intent);
-    finish();
   }
 
   private static String shellQuote(String value) {

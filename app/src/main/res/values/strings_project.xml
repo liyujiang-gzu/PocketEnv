@@ -6,9 +6,14 @@
     <string name="project_workspace_hint">点击修改，AI Agent 将在此路径下启动</string>
     <string name="project_section_projects">项目</string>
     <string name="project_new">新建项目</string>
-    <string name="project_template_vite">Vue 项目</string>
-    <string name="project_template_gradle">Android 项目</string>
-    <string name="project_template_go">Gio 项目</string>
+    <string name="project_clone">克隆项目</string>
+    <string name="project_clone_hint">输入 git 仓库地址</string>
+    <string name="project_clone_confirm">克隆</string>
+    <string name="project_clone_started">正在克隆仓库…</string>
+    <string name="project_clone_failed">克隆失败：%1$s</string>
+    <string name="project_template_vue">Vue 3 项目</string>
+    <string name="project_template_android">Android 项目</string>
+    <string name="project_template_goio">Gio 项目</string>
     <string name="project_coming_soon">开发中，敬请期待</string>
     <string name="project_open_terminal">打开终端</string>
     <string name="project_empty">工作目录下暂无项目，点击右上角打开终端创建目录</string>
