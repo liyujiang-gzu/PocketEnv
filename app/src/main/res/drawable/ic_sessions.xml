@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 命令与会话入口图标：Material 风格列表，白色填充以适配深色工具栏 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,14h4v-4H4V14z M4,19h4v-4H4V19z M4,9h4V5H4V9z M10,5v4h11V5H10z M10,19h11v-4H10V19z M10,14h11v-4H10V14z" />
+</vector>
