@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.util.Log;
 import android.widget.Toast;
 
+import dev.ubox.pocketenv.R;
+
 /** 「后台线程执行 → 主线程回调」的统一模板，替代散落各处的裸 new Thread。 */
 public final class Async {
   private static final String TAG = "PocketEnv";
@@ -29,7 +31,7 @@ public final class Async {
             Log.e(TAG, threadName + " failed", error);
             Callback<Exception> handler =
                 onError != null ? onError : e -> Toast.makeText(
-                    activity, "操作失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                    activity, activity.getString(R.string.async_operation_failed, e.getMessage()), Toast.LENGTH_LONG).show();
             activity.runOnUiThread(() -> handler.run(error));
             return;
           }

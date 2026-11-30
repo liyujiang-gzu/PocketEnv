@@ -42,8 +42,7 @@ public class ThirdPartyActivity extends AppCompatActivity {
 
     List<Component> components = loadComponents();
     if (components.isEmpty()) {
-      AppCompatTextView empty = UiViews.text(this, "未能加载许可清单（assets/licenses/licenses.json 缺失或损坏）。\n"
-          + "请运行 ./gradlew generateLicenseReport 重新生成。", 13, Theme.TEXT_DIM);
+      AppCompatTextView empty = UiViews.text(this, getString(R.string.third_party_empty), 13, Theme.TEXT_DIM);
       empty.setPadding(0, UiViews.dp(this, 8), 0, 0);
       list.addView(empty);
     }
@@ -73,7 +72,7 @@ public class ThirdPartyActivity extends AppCompatActivity {
     root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
     setContentView(root);
     setSupportActionBar(toolbar);
-    setTitle("第三方开源许可");
+    setTitle(R.string.title_licenses);
     getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     EdgeToEdge.padForSystemBars(root);
   }
@@ -104,7 +103,7 @@ public class ThirdPartyActivity extends AppCompatActivity {
         if (!c.name.isEmpty()) out.add(c);
       }
     } catch (Exception error) {
-      Toast.makeText(this, "加载许可清单失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
+      Toast.makeText(this, getString(R.string.third_party_load_failed, error.getMessage()), Toast.LENGTH_LONG).show();
     }
     return out;
   }
@@ -112,24 +111,24 @@ public class ThirdPartyActivity extends AppCompatActivity {
   /** 跳转单个组件的许可详情页：许可 + 版本 + 主页 + 完整协议全文（若有）。 */
   private void showLicenseDetail(Component c) {
     StringBuilder body = new StringBuilder();
-    body.append("许可：").append(c.license);
-    if (c.version != null) body.append("\n版本：").append(c.version);
-    if (c.homepage != null) body.append("\n主页：").append(c.homepage);
+    body.append(getString(R.string.third_party_license_label)).append(c.license);
+    if (c.version != null) body.append(getString(R.string.third_party_version_line)).append(c.version);
+    if (c.homepage != null) body.append(getString(R.string.third_party_homepage_line)).append(c.homepage);
     body.append('\n');
 
     if (c.licenseFile != null) {
-      body.append("\n──────── 许可协议全文 ────────\n\n");
+      body.append(getString(R.string.third_party_fulltext_header));
       try (BufferedReader reader = new BufferedReader(
           new InputStreamReader(getAssets().open(c.licenseFile)))) {
         String line;
         while ((line = reader.readLine()) != null) body.append(line).append('\n');
       } catch (Exception error) {
-        body.append("（许可文件读取失败：").append(error.getMessage()).append("）\n");
+        body.append(getString(R.string.third_party_read_failed, error.getMessage()));
       }
     } else if (c.license.startsWith("UNKNOWN")) {
-      body.append("\n⚠️ 该组件的许可无法确证，对外分发前请人工核实。\n");
+      body.append(getString(R.string.third_party_unknown_license));
     } else if (c.homepage != null) {
-      body.append("\n该组件的完整许可协议可在其主页查看。\n");
+      body.append(getString(R.string.third_party_see_homepage));
     }
 
     startActivity(LicenseDetailActivity.intent(this, c.name, body.toString()));

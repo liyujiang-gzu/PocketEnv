@@ -36,4 +36,9 @@
     <string name="terminal_deleting_old">正在删除旧环境…</string>
     <string name="terminal_delete_failed">删除失败：%1$s</string>
     <string name="terminal_session_exited">%1$s（已退出）</string>
+
+    <!-- 前台通知：渠道名、运行中会话数、保持唤醒标记 -->
+    <string name="terminal_channel">终端会话</string>
+    <string name="terminal_notification_running">%1$d 个会话运行中</string>
+    <string name="terminal_notification_wakelock"> · 保持唤醒</string>
 </resources>

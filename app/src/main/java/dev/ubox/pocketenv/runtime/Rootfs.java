@@ -4,6 +4,7 @@ import android.content.Context;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.StructStat;
+import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.util.Io;
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -90,11 +91,11 @@ public final class Rootfs {
         // 设备节点、FIFO 在 proot 里由宿主 /dev 提供，直接跳过
         if (counted.count - lastReport > 256 * 1024) {
           lastReport = counted.count;
-          progress.update("正在解压 Ubuntu…", counted.count, total);
+          progress.update(context.getString(R.string.settings_install_extracting), counted.count, total);
         }
       }
     }
-    progress.update("正在配置环境…", total, total);
+    progress.update(context.getString(R.string.settings_install_configuring), total, total);
     for (String[] link : hardlinks) {
       File source = new File(staging, link[0]);
       File target = new File(staging, link[1]);

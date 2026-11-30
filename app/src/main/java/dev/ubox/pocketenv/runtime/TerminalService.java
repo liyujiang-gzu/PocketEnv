@@ -47,7 +47,7 @@ public class TerminalService extends Service {
     instance = this;
     NotificationManager manager = getSystemService(NotificationManager.class);
     manager.createNotificationChannel(
-        new NotificationChannel(CHANNEL, "终端会话", NotificationManager.IMPORTANCE_LOW));
+        new NotificationChannel(CHANNEL, getString(R.string.terminal_channel), NotificationManager.IMPORTANCE_LOW));
     Notification notification = buildNotification();
     if (Build.VERSION.SDK_INT >= 34) {
       startForeground(
@@ -205,17 +205,16 @@ public class TerminalService extends Service {
             new Intent(this, TerminalService.class).setAction(ACTION_EXIT),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     String text =
-        sessions.size()
-            + " 个会话运行中"
+        getString(R.string.terminal_notification_running, sessions.size())
             + (isSshRunning() ? " · SSH :" + SSH_PORT : "")
-            + (isWakeLockHeld() ? " · 保持唤醒" : "");
+            + (isWakeLockHeld() ? getString(R.string.terminal_notification_wakelock) : "");
     return new Notification.Builder(this, CHANNEL)
         .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle("口袋环境")
+        .setContentTitle(getString(R.string.app_name))
         .setContentText(text)
         .setContentIntent(open)
         .setOngoing(true)
-        .addAction(new Notification.Action.Builder(null, "退出", exit).build())
+        .addAction(new Notification.Action.Builder(null, getString(R.string.terminal_menu_exit), exit).build())
         .build();
   }
 }

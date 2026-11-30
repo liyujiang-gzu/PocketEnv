@@ -41,6 +41,10 @@
     <string name="settings_discard_data">Discard, delete everything</string>
     <string name="settings_uninstall_with_data">Uninstall %1$s (with user data)</string>
 
+    <!-- Environment install progress (Rootfs extract/configure phases) -->
+    <string name="settings_install_extracting">Extracting Ubuntu…</string>
+    <string name="settings_install_configuring">Configuring environment…</string>
+
     <!-- 设置页：权限与数据 -->
     <string name="settings_section_permissions">Permissions &amp; data</string>
     <string name="settings_row_storage">Allow /sdcard access</string>
@@ -89,6 +93,7 @@
     <string name="settings_section_copyright">Copyright</string>
     <string name="settings_row_license">License</string>
     <string name="settings_license_desc">View this app’s own license (Mulan PSL v2)</string>
+    <string name="settings_app_license_load_failed">Failed to load the full license text; see the LICENSE file in the project repository.\n(%1$s)</string>
     <string name="settings_row_third_party">Third-party licenses</string>
     <string name="settings_third_party_desc">View third-party components used by this app and their licenses</string>
     <string name="settings_row_contact">Contact the author</string>

@@ -799,8 +799,7 @@ public class SettingsActivity extends AppCompatActivity {
       String line;
       while ((line = reader.readLine()) != null) body.append(line).append('\n');
     } catch (Exception error) {
-      body.append("未能加载许可协议原文，请在项目仓库查看 LICENSE。\n（")
-          .append(error.getMessage()).append("）");
+      body.append(getString(R.string.settings_app_license_load_failed, error.getMessage()));
     }
     startActivity(LicenseDetailActivity.intent(this, title, body.toString()));
   }

@@ -41,6 +41,10 @@
     <string name="settings_discard_data">不保留，全部删除</string>
     <string name="settings_uninstall_with_data">卸载 %1$s（含用户数据）</string>
 
+    <!-- 环境安装进度（Rootfs 解压/配置阶段） -->
+    <string name="settings_install_extracting">正在解压 Ubuntu…</string>
+    <string name="settings_install_configuring">正在配置环境…</string>
+
     <!-- 设置页：权限与数据 -->
     <string name="settings_section_permissions">权限与数据</string>
     <string name="settings_row_storage">授权访问 /sdcard</string>
@@ -89,7 +93,7 @@
     <string name="settings_section_copyright">版权声明</string>
     <string name="settings_row_license">许可协议</string>
     <string name="settings_license_desc">查看本应用自身的许可协议（木兰宽松许可证第 2 版）</string>
-    <string name="settings_row_third_party">第三方开源许可</string>
+    <string name="settings_app_license_load_failed">未能加载许可协议原文，请在项目仓库查看 LICENSE。\n（%1$s）</string>    <string name="settings_row_third_party">第三方开源许可</string>
     <string name="settings_third_party_desc">查看本应用使用的第三方组件及其许可证</string>
     <string name="settings_row_contact">联系作者</string>
     <string name="settings_pick_update_source">选择更新源</string>
