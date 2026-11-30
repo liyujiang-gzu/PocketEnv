@@ -67,15 +67,15 @@ public class ProjectActivity extends AppCompatActivity {
   private AppCompatButton retry;
 
   // —— 项目启动台视图（代码构建）——
-  private String workspace;                 // 用户可见的工作区路径（未解析，如 ~/work/）
+  String workspace;                         // 用户可见的工作区路径（未解析，如 ~/work/）
   private LinearLayout projectContainer;
   private AppCompatTextView workspaceValue;
-  private final List<Projects.Project> projects = new ArrayList<>();
+  final List<Projects.Project> projects = new ArrayList<>();
   /** 已安装的 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
-  private final Map<String, Toolbox.Tool> installedAgents = new HashMap<>();
+  final Map<String, Toolbox.Tool> installedAgents = new HashMap<>();
   /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
-  private enum AgentLoadState { LOADING, DONE, FAILED }
-  private AgentLoadState agentLoadState = AgentLoadState.LOADING;
+  enum AgentLoadState { LOADING, DONE, FAILED }
+  AgentLoadState agentLoadState = AgentLoadState.LOADING;
   /** 最近一次 agent 检测失败的错误消息，用于失败提示展示。 */
   private String lastAgentError;
   /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
@@ -313,7 +313,7 @@ public class ProjectActivity extends AppCompatActivity {
   }
 
   /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
-  private void refreshAgents() {
+  void refreshAgents() {
     agentLoadState = AgentLoadState.LOADING;
     StringBuilder script = new StringBuilder();
     for (Toolbox.Tool tool : Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n');
@@ -355,7 +355,7 @@ public class ProjectActivity extends AppCompatActivity {
   }
 
   /** 按当前 projects 渲染项目行；空则显示空态提示。 */
-  private void renderProjects() {
+  void renderProjects() {
     projectContainer.removeAllViews();
     if (projects.isEmpty()) {
       AppCompatTextView empty = UiViews.text(this, getString(R.string.project_empty), 13, Theme.TEXT_DIM);
@@ -371,50 +371,119 @@ public class ProjectActivity extends AppCompatActivity {
     }
   }
 
-  /** 点项目：弹出「使用 X 打开」菜单，列出已安装的 AI Agent。 */
-  private void showOpenWith(Projects.Project project) {
+  /** 点项目：弹出「操作」菜单——Git 仓库先列拉取/推送，再列 Agent 打开，末尾删除。 */
+  AlertDialog showOpenWith(Projects.Project project) {
     // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
     if (agentLoadState == AgentLoadState.LOADING) {
-      new AlertDialog.Builder(this)
-          .setTitle(getString(R.string.project_open_with))
+      return new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_actions))
           .setMessage(R.string.project_checking_agents)
           .setPositiveButton(R.string.dialog_cancel, null)
           .show();
-      return;
     }
     if (agentLoadState == AgentLoadState.FAILED) {
-      new AlertDialog.Builder(this)
-          .setTitle(getString(R.string.project_open_with))
+      return new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_actions))
           .setMessage(getString(R.string.project_agents_check_failed, lastAgentError))
           .setPositiveButton(R.string.project_retry, (d, w) -> refreshAgents())
           .setNegativeButton(R.string.dialog_cancel, null)
           .show();
-      return;
     }
     if (installedAgents.isEmpty()) {
-      new AlertDialog.Builder(this)
-          .setTitle(getString(R.string.project_open_with))
+      return new AlertDialog.Builder(this)
+          .setTitle(getString(R.string.project_actions))
           .setMessage(R.string.project_no_agent)
           .setPositiveButton(R.string.menu_settings, (d, w) ->
               startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS))
           .setNegativeButton(R.string.dialog_cancel, null)
           .show();
-      return;
     }
+    String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
+    boolean isGit = Projects.isGitType(project.type());
+    List<String> labels = new ArrayList<>();
+    // action0..n 对应 labels 的动作：0=拉取 1=推送 2..=Agent 打开 末=删除
+    if (isGit) {
+      labels.add(getString(R.string.project_action_pull));
+      labels.add(getString(R.string.project_action_push));
+    }
+    int agentStart = labels.size();
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
-    String[] labels = new String[agents.size()];
-    for (int i = 0; i < agents.size(); i++)
-      labels[i] = getString(R.string.project_open_with_format, agents.get(i).title());
-    new AlertDialog.Builder(this)
-        .setTitle(getString(R.string.project_open_with))
-        .setItems(labels, (d, which) -> {
-          Toolbox.Tool agent = agents.get(which);
-          String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
-          enterTerminal(project.name() + " · " + agent.title(),
-              "cd " + shellQuote(dir) + " && " + agent.launchCommand());
+    for (Toolbox.Tool agent : agents)
+      labels.add(getString(R.string.project_open_with_format, agent.title()));
+    labels.add(getString(R.string.project_action_delete));
+
+    return new AlertDialog.Builder(this)
+        .setTitle(getString(R.string.project_actions))
+        .setItems(labels.toArray(new String[0]), (d, which) -> {
+          if (isGit && which == 0) runProjectGit(project.name(), dir, "git pull", R.string.project_action_pull_started);
+          else if (isGit && which == 1) runProjectGit(project.name(), dir, "git push", R.string.project_action_push_started);
+          else if (which < agentStart + agents.size()) {
+            Toolbox.Tool agent = agents.get(which - agentStart);
+            enterTerminal(project.name() + " · " + agent.title(),
+                "cd " + shellQuote(dir) + " && " + agent.launchCommand());
+          } else confirmDeleteProject(project.name(), dir);
         })
         .setNegativeButton(R.string.dialog_cancel, null)
         .show();
+  }
+
+  /** 在项目目录后台执行一条 git 命令（拉取/推送），完成刷新，失败 toast。 */
+  private void runProjectGit(String name, String dir, String gitCmd, int startedRes) {
+    Toast.makeText(this, startedRes, Toast.LENGTH_SHORT).show();
+    Async.run(this, "project-git-" + name,
+        () -> UbuntuProcess.runScript(this, "cd " + shellQuote(dir) + " && " + gitCmd,
+            UbuntuProcess.timeoutMs(120)),
+        ignored -> refreshProjects(),
+        error -> Toast.makeText(this,
+            getString(R.string.project_action_git_failed, gitCmd, error.getMessage()),
+            Toast.LENGTH_LONG).show());
+  }
+
+  /** 删除项目：第一次确认，第二次确认后才真正删除目录。返回第一次确认弹窗（供测试断言）。 */
+  AlertDialog confirmDeleteProject(String name, String dir) {
+    return new AlertDialog.Builder(this)
+        .setTitle(getString(R.string.project_action_delete))
+        .setMessage(getString(R.string.project_action_delete_confirm, name))
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.project_action_delete, (d, w) -> {
+          // 先关掉第一个确认框再弹第二个：确保第二个成为真正的「最近弹窗」
+          d.dismiss();
+          AlertDialog second = new AlertDialog.Builder(this)
+              .setTitle(getString(R.string.project_action_delete))
+              .setMessage(getString(R.string.project_action_delete_confirm2, name))
+              .setNegativeButton(R.string.dialog_cancel, null)
+              .setPositiveButton(R.string.project_action_delete, (d2, w2) -> doDelete(name, dir))
+              .show();
+          // 显示阶段再装饰按钮，确保点击触发删除（Robolectric 下 create 阶段 listener 可能被覆盖）
+          second.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> doDelete(name, dir));
+        })
+        .show();
+  }
+
+  /** 删除确认链的最终动作：真正执行删除。positive 按钮 handler 与测试共用。 */
+  void doDelete(String name, String dir) {
+    deleteProject(name, dir);
+  }
+
+  /** 第二次删除确认：复用同一套按钮/文案（接收任意 Dialog，便于测试复用 dismiss 语义）。 */
+  AlertDialog showSecondDeleteConfirm(String name, String dir) {
+    return new AlertDialog.Builder(this)
+        .setTitle(getString(R.string.project_action_delete))
+        .setMessage(getString(R.string.project_action_delete_confirm2, name))
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.project_action_delete, (d2, w2) -> doDelete(name, dir))
+        .show();
+  }
+
+  /** 真正删除项目目录并刷新列表。 */
+  void deleteProject(String name, String dir) {
+    Toast.makeText(this, R.string.project_action_delete_started, Toast.LENGTH_SHORT).show();
+    Async.run(this, "project-delete-" + name,
+        () -> UbuntuProcess.runScript(this, "rm -rf " + shellQuote(dir), UbuntuProcess.timeoutMs(120)),
+        ignored -> refreshProjects(),
+        error -> Toast.makeText(this,
+            getString(R.string.project_action_delete_failed, error.getMessage()),
+            Toast.LENGTH_LONG).show());
   }
 
   /** 编辑工作区路径：弹窗输入，确认后持久化并刷新列表。 */

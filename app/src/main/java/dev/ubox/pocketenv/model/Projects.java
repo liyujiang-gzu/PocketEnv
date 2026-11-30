@@ -109,6 +109,14 @@ public final class Projects {
       file("Helm", "Chart.yaml"),
       dir("Git 仓库", ".git"));
 
+  /** Git 仓库类型标签前缀；type 可能是组合（如「Git 仓库 · Node.js」），据此前缀判断。 */
+  public static final String GIT_LABEL = "Git 仓库";
+
+  /** 项目类型是否为 Git 仓库（含组合标签）。 */
+  public static boolean isGitType(String type) {
+    return type != null && type.startsWith(GIT_LABEL);
+  }
+
   /** 无任何标记命中时的类型标签。 */
   private static final String GENERIC = "通用目录";
 

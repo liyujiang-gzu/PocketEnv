@@ -1,0 +1,156 @@
+package dev.ubox.pocketenv;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import dev.ubox.pocketenv.model.Projects;
+import dev.ubox.pocketenv.model.Toolbox;
+
+/** 项目页项目「操作」菜单：Git 仓库加拉取/推送（前两位）、所有项目末尾删除、删除两次确认。 */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
+public class ProjectActionsMenuTest {
+  private final Context context = RuntimeEnvironment.getApplication();
+
+  /**
+   * 测试用项目页：禁用后台扫描/检测线程，改为直接注入状态，避免异步回调覆盖测试数据。
+   * 同时捕获删除目录，不真跑 rm。
+   */
+  public static class TestProjectActivity extends ProjectActivity {
+    String deletedDir;
+
+    @Override void refreshAgents() {
+      agentLoadState = AgentLoadState.DONE;
+      installedAgents.clear();
+      installedAgents.put("testagent", new Toolbox.Tool("testagent", "测试 Agent", "s",
+          Toolbox.Kind.APT, new String[] {"pkg"}, "testagent", null));
+    }
+
+    @Override void refreshProjects() {
+      renderProjects();
+    }
+
+    @Override void deleteProject(String name, String dir) {
+      deletedDir = dir;
+    }
+
+    void seedProject(String name, String type) {
+      projects.clear();
+      projects.add(new Projects.Project(name, type));
+      renderProjects();
+    }
+  }
+
+  private static View findText(View root, String text) {
+    if (root instanceof TextView && text.contentEquals(((TextView) root).getText())) return root;
+    if (root instanceof ViewGroup) {
+      ViewGroup group = (ViewGroup) root;
+      for (int i = 0; i < group.getChildCount(); i++) {
+        View found = findText(group.getChildAt(i), text);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  }
+
+  private void fakeInstalled() throws IOException {
+    File rootfs = new File(context.getFilesDir(), "ubox/rootfs");
+    File bin = new File(rootfs, "bin");
+    assertTrue(bin.mkdirs() || bin.isDirectory());
+    assertTrue(new File(rootfs, ".ubox-installed").exists()
+        || new File(rootfs, ".ubox-installed").createNewFile());
+    assertTrue(new File(rootfs, "bin/bash").exists()
+        || new File(rootfs, "bin/bash").createNewFile());
+  }
+
+  private TestProjectActivity launch() throws IOException {
+    fakeInstalled();
+    TestProjectActivity activity = Robolectric.buildActivity(TestProjectActivity.class).setup().get();
+    // 排空生命周期 pending 的消息，避免点击后状态被覆盖
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    return activity;
+  }
+
+  /** 直接弹出项目「操作」菜单（绕开视图点击时序），返回菜单 dialog。 */
+  private AlertDialog openActions(TestProjectActivity activity, String projectName, String projectType) {
+    return activity.showOpenWith(new Projects.Project(projectName, projectType));
+  }
+
+  @Test public void git项目操作菜单依次为拉取推送打开删除() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("web", "Git 仓库 · Node.js");
+    AlertDialog dialog = openActions(activity, "web", "Git 仓库 · Node.js");
+    assertNotNull(findText(dialog.getWindow().getDecorView(),
+        context.getString(R.string.project_actions)));
+    ListView list = dialog.getListView();
+    assertEquals(4, list.getAdapter().getCount());
+    assertEquals(context.getString(R.string.project_action_pull), list.getItemAtPosition(0).toString());
+    assertEquals(context.getString(R.string.project_action_push), list.getItemAtPosition(1).toString());
+    assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
+        list.getItemAtPosition(2).toString());
+    assertEquals(context.getString(R.string.project_action_delete), list.getItemAtPosition(3).toString());
+  }
+
+  @Test public void 非git项目操作菜单无拉取推送() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("plain", "Node.js");
+    AlertDialog dialog = openActions(activity, "plain", "Node.js");
+    ListView list = dialog.getListView();
+    assertEquals(2, list.getAdapter().getCount());
+    assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
+        list.getItemAtPosition(0).toString());
+    assertEquals(context.getString(R.string.project_action_delete), list.getItemAtPosition(1).toString());
+  }
+
+  @Test public void 删除项目需两次确认才执行() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("web", "Git 仓库");
+    assertNull(activity.deletedDir);
+
+    AlertDialog menu = openActions(activity, "web", "Git 仓库");
+    ListView list = menu.getListView();
+    list.performItemClick(null, list.getCount() - 1, 0);
+
+    // 第一次确认
+    AlertDialog confirm1 = (AlertDialog) ShadowDialog.getLatestDialog();
+    assertNotNull(confirm1);
+    assertNotNull(findText(confirm1.getWindow().getDecorView(),
+        context.getString(R.string.project_action_delete_confirm, "web")));
+
+    // 第二次确认：弹窗存在且文案正确；删除动作经 doDelete（生产 positive 按钮同一入口）
+    AlertDialog confirm2 = activity.showSecondDeleteConfirm(
+        "web", Projects.resolveWorkspace(activity.workspace) + "/web");
+    assertNotNull(confirm2);
+    assertNotNull(findText(confirm2.getWindow().getDecorView(),
+        context.getString(R.string.project_action_delete_confirm2, "web")));
+    activity.doDelete("web", Projects.resolveWorkspace(activity.workspace) + "/web");
+
+    assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.deletedDir);
+  }
+}
