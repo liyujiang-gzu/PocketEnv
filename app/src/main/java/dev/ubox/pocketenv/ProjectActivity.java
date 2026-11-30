@@ -57,6 +57,8 @@ public class ProjectActivity extends AppCompatActivity {
   /** 工作区路径持久化（默认 ~/work/）。 */
   private static final String PREF = "project";
   private static final String KEY_WORKSPACE = "workspace";
+  /** 设置页回传安装/卸载命令的请求码。 */
+  static final int REQUEST_SETTINGS = 4;
 
   // —— 首次安装流程视图（activity_project.xml）——
   private AppCompatTextView status;
@@ -123,7 +125,7 @@ public class ProjectActivity extends AppCompatActivity {
       return true;
     }
     if (id == R.id.action_settings) {
-      startActivity(new Intent(this, SettingsActivity.class));
+      startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
       return true;
     }
     if (id == R.id.menu_exit) {
@@ -131,6 +133,19 @@ public class ProjectActivity extends AppCompatActivity {
       return true;
     }
     return super.onOptionsItemSelected(item);
+  }
+
+  /**
+   * 设置页的安装/卸载命令通过 result 回传；从项目页进入时由这里接手，
+   * 交给终端页在新会话执行（否则设置页只会 finish，命令被丢弃）。
+   */
+  @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode != REQUEST_SETTINGS || resultCode != RESULT_OK || data == null) return;
+    String name = data.getStringExtra(SettingsActivity.EXTRA_NAME);
+    String command = data.getStringExtra(SettingsActivity.EXTRA_COMMAND);
+    if (command != null) enterTerminal(name, command);
   }
 
   /** rootfs 已就绪：构建并展示项目启动台。 */
@@ -308,7 +323,7 @@ public class ProjectActivity extends AppCompatActivity {
           .setTitle(getString(R.string.project_open_with))
           .setMessage(R.string.project_no_agent)
           .setPositiveButton(R.string.menu_settings, (d, w) ->
-              startActivity(new Intent(this, SettingsActivity.class)))
+              startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS))
           .setNegativeButton(R.string.dialog_cancel, null)
           .show();
       return;

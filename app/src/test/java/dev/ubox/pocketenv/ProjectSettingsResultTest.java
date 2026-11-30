@@ -1,0 +1,79 @@
+package dev.ubox.pocketenv;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.view.Menu;
+import android.view.MenuInflater;
+
+import androidx.appcompat.view.menu.MenuBuilder;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowActivity;
+
+import java.io.File;
+import java.io.IOException;
+
+/** 项目页进设置页安装：设置页通过 result 回传命令，项目页必须消费并交给终端执行。 */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
+public class ProjectSettingsResultTest {
+  private final Context context = RuntimeEnvironment.getApplication();
+
+  /** 暴露 onActivityResult 以模拟设置页回传。 */
+  public static class ResultProjectActivity extends ProjectActivity {
+    void deliver(int requestCode, int resultCode, Intent data) {
+      onActivityResult(requestCode, resultCode, data);
+    }
+  }
+
+  private void fakeInstalled() throws IOException {
+    File rootfs = new File(context.getFilesDir(), "ubox/rootfs");
+    File bin = new File(rootfs, "bin");
+    assertTrue(bin.mkdirs() || bin.isDirectory());
+    assertTrue(new File(rootfs, ".ubox-installed").exists()
+        || new File(rootfs, ".ubox-installed").createNewFile());
+    assertTrue(new File(rootfs, "bin/bash").exists()
+        || new File(rootfs, "bin/bash").createNewFile());
+  }
+
+  @Test public void 从项目页打开设置页会等待结果() throws IOException {
+    fakeInstalled();
+    ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
+    Menu menu = new MenuBuilder(activity);
+    new MenuInflater(activity).inflate(R.menu.project, menu);
+    assertTrue(activity.onOptionsItemSelected(menu.findItem(R.id.action_settings)));
+    ShadowActivity.IntentForResult started =
+        Shadows.shadowOf(activity).getNextStartedActivityForResult();
+    assertNotNull(started);
+    assertEquals(SettingsActivity.class.getName(), started.intent.getComponent().getClassName());
+    assertEquals(ProjectActivity.REQUEST_SETTINGS, started.requestCode);
+  }
+
+  @Test public void 设置页回传安装命令会启动终端执行() throws IOException {
+    fakeInstalled();
+    ActivityController<ResultProjectActivity> controller =
+        Robolectric.buildActivity(ResultProjectActivity.class).setup();
+    ResultProjectActivity activity = controller.get();
+    Intent data = new Intent()
+        .putExtra(SettingsActivity.EXTRA_NAME, "安装 Node.js")
+        .putExtra(SettingsActivity.EXTRA_COMMAND, "ubox-install nodejs");
+    activity.deliver(ProjectActivity.REQUEST_SETTINGS, Activity.RESULT_OK, data);
+    Intent started = Shadows.shadowOf(activity).getNextStartedActivity();
+    assertNotNull(started);
+    assertEquals(TerminalActivity.class.getName(), started.getComponent().getClassName());
+    assertEquals("ubox-install nodejs", started.getStringExtra(TerminalActivity.EXTRA_COMMAND));
+    assertTrue(activity.isFinishing());
+  }
+}
