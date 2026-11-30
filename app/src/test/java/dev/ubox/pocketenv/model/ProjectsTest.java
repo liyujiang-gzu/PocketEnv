@@ -48,8 +48,55 @@ public class ProjectsTest {
 
   @Test
   public void specificBeatsGit() {
-    // 既是 node 项目又是 git 仓库时，应识别为 Node.js 而非 Git 仓库
-    assertEquals("Node.js", Projects.detectType(Set.of("package.json", ".git")));
+    // 既是 node 项目又是 git 仓库时，两个语言级命中都返回（Node.js 规则在前）
+    assertEquals("Node.js · Git 仓库", Projects.detectType(Set.of("package.json", ".git")));
+  }
+
+  // ---------------------------------------------------------- 两级识别（框架 > 语言）
+
+  @Test
+  public void framework_priority_overLanguage() {
+    // Spring Boot（框架）+ Maven（语言）+ pom.xml → 框架排语言前
+    assertEquals("Spring Boot · Maven",
+        Projects.detectType(Set.of("src/main/resources/application.yml", "pom.xml")));
+  }
+
+  @Test
+  public void multi_hit_joins_withDot() {
+    // Flutter 框架 + Dart/Flutter 语言 → 两个命中都返回
+    assertEquals("Flutter · Dart / Flutter", Projects.detectType(Set.of("pubspec.yaml")));
+  }
+
+  @Test
+  public void springBoot_anyOf_yamlProps() {
+    assertEquals("Spring Boot", Projects.detectType(Set.of("src/main/resources/application.properties")));
+    assertEquals("Spring Boot", Projects.detectType(Set.of("src/main/resources/application.yaml")));
+    assertEquals("Spring Boot", Projects.detectType(Set.of("src/main/resources/application.yml")));
+  }
+
+  @Test
+  public void subdirectory_marker_matches() {
+    // 子目录路径标记命中框架
+    assertEquals("Next.js", Projects.detectType(Set.of("next.config.mjs")));
+    assertEquals("Android 原生", Projects.detectType(Set.of("app/src/main/AndroidManifest.xml")));
+    assertEquals("Tauri", Projects.detectType(Set.of("src-tauri/tauri.conf.json")));
+  }
+
+  @Test
+  public void directory_marker_requiresDirFlag() {
+    // .git、wp-content、wp-includes 是目录标记；同样路径存在即命中
+    assertEquals("Git 仓库", Projects.detectType(Set.of(".git")));
+    assertEquals("WordPress", Projects.detectType(Set.of("wp-config.php")));
+    assertEquals("WordPress", Projects.detectType(Set.of("wp-content")));
+    assertEquals("WordPress", Projects.detectType(Set.of("wp-includes")));
+  }
+
+  @Test
+  public void multipleFrameworks_orderedByRule() {
+    // Spring Boot + Spring Cloud 都命中 → 按规则顺序
+    assertEquals("Spring Boot · Spring Cloud",
+        Projects.detectType(Set.of("src/main/resources/bootstrap.yml",
+            "src/main/resources/application.yml")));
   }
 
   // ---------------------------------------------------------- resolveWorkspace
@@ -104,6 +151,38 @@ public class ProjectsTest {
     assertTrue(script.contains("'/root/it'\\''s'"));
   }
 
+  @Test
+  public void script_subdirectoryMarkers_withDollarD() {
+    // 子目录路径标记以 "$d" 前缀拼接判断存在
+    String script = Projects.listingScript("/root/work");
+    assertTrue("子路径应拼到 $d 后", script.contains("\"$dsrc/main/resources/application.yml\""));
+    assertTrue("根级标记同样带 $d", script.contains("\"$dpackage.json\""));
+  }
+
+  @Test
+  public void script_directoryMarkers_useDashD() {
+    String script = Projects.listingScript("/root/work");
+    assertTrue("git 目录标记用 -d", script.contains("[ -d \"$d.git\" ]"));
+    assertTrue("wp-content 目录标记用 -d", script.contains("[ -d \"$dwp-content\" ]"));
+    assertTrue("wp-includes 目录标记用 -d", script.contains("[ -d \"$dwp-includes\" ]"));
+  }
+
+  @Test
+  public void script_caseVariant_probesLowercase() {
+    // 含大写字符的文件标记（Makefile/Dockerfile/CMakeLists.txt）应同时探测小写变体
+    String script = Projects.listingScript("/root/work");
+    assertTrue("Makefile 应探测 makefile", script.contains("\"$dmakefile\""));
+    assertTrue("Dockerfile 应探测 dockerfile", script.contains("\"$ddockerfile\""));
+  }
+
+  @Test
+  public void script_lowercaseHits_stillRecordCanonical() {
+    // 小写变体命中时，标记段仍记规范路径（供 detectType 匹配）
+    String script = Projects.listingScript("/root/work");
+    // 规范路径 Makefile 出现；小写探测行把 Makefile 追加进 m
+    assertTrue(script.contains("m=\"$mMakefile,\""));
+  }
+
   // ---------------------------------------------------------- parse
 
   @Test
@@ -120,7 +199,7 @@ public class ProjectsTest {
   public void parse_multipleMarkers() {
     List<Project> projects = Projects.parse("pyproject.toml,.git,|app\n");
     assertEquals(1, projects.size());
-    assertEquals("Python", projects.get(0).type());
+    assertEquals("Python · Git 仓库", projects.get(0).type());
   }
 
   @Test
