@@ -4,6 +4,7 @@ import dev.ubox.pocketenv.model.Projects;
 import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.RootfsDownloader;
+import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.ui.EdgeToEdge;
 import dev.ubox.pocketenv.ui.Theme;
@@ -136,16 +137,40 @@ public class ProjectActivity extends AppCompatActivity {
   }
 
   /**
-   * 设置页的安装/卸载命令通过 result 回传；从项目页进入时由这里接手，
-   * 交给终端页在新会话执行（否则设置页只会 finish，命令被丢弃）。
+   * 设置页的安装/卸载命令与重置请求都通过 result 回传；从项目页进入时由这里接手，
+   * 否则设置页只会 finish，命令或重置意图被丢弃。
    */
   @Override
   protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
     if (requestCode != REQUEST_SETTINGS || resultCode != RESULT_OK || data == null) return;
+    if (data.getBooleanExtra(SettingsActivity.EXTRA_RESET, false)) {
+      resetEnvironment();
+      return;
+    }
     String name = data.getStringExtra(SettingsActivity.EXTRA_NAME);
     String command = data.getStringExtra(SettingsActivity.EXTRA_COMMAND);
     if (command != null) enterTerminal(name, command);
+  }
+
+  /**
+   * 重置环境：停掉可能仍在运行的服务与会话，删除 rootfs 后重建页面，
+   * 让 onCreate 按「未安装」走源选择 → 下载 → 安装的首次流程。
+   */
+  void resetEnvironment() {
+    TerminalService service = TerminalService.instance();
+    if (service != null) {
+      service.setOnExit(null); // 退出服务时不要触发终端页的 finishAndRemoveTask
+      service.exit();
+    }
+    Async.run(this, "rootfs-reset",
+        () -> {
+          new Rootfs(this).delete();
+          return null;
+        },
+        ignored -> recreate(),
+        error -> Toast.makeText(this,
+            getString(R.string.terminal_delete_failed, error.getMessage()), Toast.LENGTH_LONG).show());
   }
 
   /** rootfs 已就绪：构建并展示项目启动台。 */

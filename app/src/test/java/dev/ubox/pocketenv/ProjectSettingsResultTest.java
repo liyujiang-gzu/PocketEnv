@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -11,6 +12,8 @@ import android.view.Menu;
 import android.view.MenuInflater;
 
 import androidx.appcompat.view.menu.MenuBuilder;
+
+import dev.ubox.pocketenv.runtime.Rootfs;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -31,8 +34,22 @@ import java.io.IOException;
 public class ProjectSettingsResultTest {
   private final Context context = RuntimeEnvironment.getApplication();
 
-  /** 暴露 onActivityResult 以模拟设置页回传。 */
+  /** 暴露 onActivityResult 以模拟设置页回传；重置只计数，不真正删除文件。 */
   public static class ResultProjectActivity extends ProjectActivity {
+    int resetCount;
+
+    @Override
+    void resetEnvironment() {
+      resetCount++;
+    }
+
+    void deliver(int requestCode, int resultCode, Intent data) {
+      onActivityResult(requestCode, resultCode, data);
+    }
+  }
+
+  /** 暴露 onActivityResult，走真实重置逻辑以验证文件删除。 */
+  public static class PlainProjectActivity extends ProjectActivity {
     void deliver(int requestCode, int resultCode, Intent data) {
       onActivityResult(requestCode, resultCode, data);
     }
@@ -75,5 +92,27 @@ public class ProjectSettingsResultTest {
     assertEquals(TerminalActivity.class.getName(), started.getComponent().getClassName());
     assertEquals("ubox-install nodejs", started.getStringExtra(TerminalActivity.EXTRA_COMMAND));
     assertTrue(activity.isFinishing());
+  }
+
+  @Test public void 设置页回传重置标志会触发项目页重置() throws IOException {
+    fakeInstalled();
+    ResultProjectActivity activity =
+        Robolectric.buildActivity(ResultProjectActivity.class).setup().get();
+    activity.deliver(ProjectActivity.REQUEST_SETTINGS, Activity.RESULT_OK,
+        new Intent().putExtra(SettingsActivity.EXTRA_RESET, true));
+    assertEquals(1, activity.resetCount);
+  }
+
+  @Test public void 项目页重置会删除rootfs回到安装态() throws IOException, InterruptedException {
+    fakeInstalled();
+    PlainProjectActivity activity =
+        Robolectric.buildActivity(PlainProjectActivity.class).setup().get();
+    assertTrue(new Rootfs(activity).isInstalled());
+    activity.deliver(ProjectActivity.REQUEST_SETTINGS, Activity.RESULT_OK,
+        new Intent().putExtra(SettingsActivity.EXTRA_RESET, true));
+    long deadline = System.currentTimeMillis() + 3000;
+    while (new Rootfs(activity).isInstalled() && System.currentTimeMillis() < deadline)
+      Thread.sleep(20);
+    assertFalse(new Rootfs(activity).isInstalled());
   }
 }
