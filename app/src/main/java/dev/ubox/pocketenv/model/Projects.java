@@ -3,9 +3,8 @@ package dev.ubox.pocketenv.model;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -25,29 +24,108 @@ public final class Projects {
   public record Project(String name, String type) {}
 
   /**
-   * 标记 → 类型规则，按插入顺序匹配，命中即返回（先具体后通用，.git 兜底排最后）。
-   * 值为该类型对应的标记文件名（.git 是目录，其余是文件）。
+   * 识别规则：标签 + 相对根路径（可含子目录）+ 是否目录标记。
+   * 仅按路径存在性判断，不读内容。
    */
-  private static final Map<String, String[]> RULES = new LinkedHashMap<>();
+  private record Rule(String label, String[] paths, boolean isDir) {}
 
-  static {
-    RULES.put("Node.js", new String[] {"package.json"});
-    RULES.put("Python", new String[] {"pyproject.toml", "requirements.txt", "setup.py"});
-    RULES.put("Go", new String[] {"go.mod", "go.work"});
-    RULES.put("Gradle", new String[] {"build.gradle", "build.gradle.kts"});
-    RULES.put("Maven", new String[] {"pom.xml"});
-    RULES.put("Rust", new String[] {"Cargo.toml"});
-    RULES.put("Git 仓库", new String[] {".git"});
+  private static Rule file(String label, String... paths) {
+    return new Rule(label, paths, false);
   }
+
+  private static Rule dir(String label, String... paths) {
+    return new Rule(label, paths, true);
+  }
+
+  /** 主流框架（高优先级），按序收集命中项。 */
+  private static final List<Rule> FRAMEWORKS = List.of(
+      file("Spring Boot", "src/main/resources/application.yml",
+          "src/main/resources/application.properties", "src/main/resources/application.yaml"),
+      file("Spring Cloud", "src/main/resources/bootstrap.yml", "src/main/resources/bootstrap.properties"),
+      file("Spring MVC", "src/main/webapp/WEB-INF/web.xml"),
+      file("Micronaut", "micronaut-cli.yml"),
+      file("Struts2", "src/main/resources/struts.xml"),
+      file("Java EE / Servlet", "src/main/webapp/WEB-INF/web.xml"),
+      file("Vaadin", "vaadin.gradle"),
+      file("Solon", "src/main/resources/solon.app.yml"),
+      file("Scrapy", "scrapy.cfg"),
+      file("Streamlit", ".streamlit/config.toml"),
+      file("React", "src/App.jsx", "src/App.tsx"),
+      file("Vue.js", "vue.config.js"),
+      file("Nuxt.js", "nuxt.config.js", "nuxt.config.ts"),
+      file("Next.js", "next.config.js", "next.config.mjs"),
+      file("Angular", "angular.json"),
+      file("Svelte", "svelte.config.js"),
+      file("NestJS", "nest-cli.json"),
+      file("Vite", "vite.config.js", "vite.config.ts"),
+      file("Webpack", "webpack.config.js", "webpack.common.js"),
+      file("Rollup", "rollup.config.js", "rollup.config.mjs"),
+      file("Electron", "electron-builder.yml"),
+      file("Tauri", "src-tauri/tauri.conf.json", "src-tauri/Cargo.toml"),
+      file("ThinkPHP", "think"),
+      file("Symfony", "symfony.lock"),
+      file("Yii", "yii"),
+      dir("WordPress", "wp-content", "wp-includes"),
+      file("WordPress", "wp-config.php"),
+      file("GoFrame", "manifest/config/config.yaml"),
+      file("ASP.NET Core", "Program.cs"),
+      file("ASP.NET MVC", "Global.asax"),
+      file("Ruby on Rails", "config/routes.rb", "bin/rails"),
+      file("Flutter", "pubspec.yaml", "lib/main.dart"),
+      file("Ionic", "ionic.config.json", "capacitor.config.ts"),
+      file("Android 原生", "app/src/main/AndroidManifest.xml"),
+      file("LangChain", "langchain.json"));
+
+  /** 语言 / 构建工具（低优先级，作框架上下文补充），按序收集命中项。 */
+  private static final List<Rule> LANGUAGES = List.of(
+      file("Maven", "pom.xml", "mvnw"),
+      file("Gradle", "build.gradle", "build.gradle.kts", "gradlew", "settings.gradle"),
+      file("Scala", "build.sbt", "project/build.properties"),
+      file("Clojure", "project.clj", "deps.edn"),
+      file("Groovy", "Jenkinsfile"),
+      file("C / C++", "CMakeLists.txt", "Makefile", "configure.ac", "CMakePresets.json",
+          "meson.build"),
+      file("Node.js", "package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
+          "bun.lockb"),
+      file("TypeScript", "tsconfig.json"),
+      file("Python", "pyproject.toml", "requirements.txt", "setup.py", "setup.cfg", "Pipfile",
+          "poetry.lock", "uv.toml"),
+      file("Go", "go.mod", "go.sum", "go.work"),
+      file("Rust", "Cargo.toml", "Cargo.lock"),
+      file("Ruby", "Gemfile", "Rakefile"),
+      file("PHP", "composer.json"),
+      file("Swift", "Package.swift"),
+      file("Dart / Flutter", "pubspec.yaml"),
+      file("Elixir", "mix.exs"),
+      file("Erlang", "rebar.config"),
+      file("Haskell", "stack.yaml", "cabal.project"),
+      file("Zig", "build.zig"),
+      file("Perl", "Makefile.PL", "Build.PL"),
+      file("R", "DESCRIPTION"),
+      file("Julia", "Project.toml", "Manifest.toml"),
+      file("OCaml", "dune-project"),
+      file("Lua", ".luarocks"),
+      file("Docker", "Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"),
+      file("Helm", "Chart.yaml"),
+      dir("Git 仓库", ".git"));
 
   /** 无任何标记命中时的类型标签。 */
   private static final String GENERIC = "通用目录";
 
-  /** 按目录内存在的标记集合推断项目类型。 */
+  /** 按目录内存在的标记集合推断项目类型：框架全部命中项在前，语言/工具作上下文附后，· 连接。 */
   public static String detectType(Collection<String> markers) {
-    for (Map.Entry<String, String[]> rule : RULES.entrySet())
-      for (String marker : rule.getValue()) if (markers.contains(marker)) return rule.getKey();
-    return GENERIC;
+    Set<String> result = new LinkedHashSet<>();
+    for (Rule rule : FRAMEWORKS)
+      if (matches(rule, markers)) result.add(rule.label);
+    for (Rule rule : LANGUAGES)
+      if (matches(rule, markers)) result.add(rule.label);
+    return result.isEmpty() ? GENERIC : String.join(" · ", result);
+  }
+
+  private static boolean matches(Rule rule, Collection<String> markers) {
+    for (String path : rule.paths)
+      if (markers.contains(path)) return true;
+    return false;
   }
 
   /**
@@ -64,17 +142,17 @@ public final class Projects {
 
   /**
    * 生成枚举工作区子目录项目的 guest 脚本：确保目录存在，遍历一级非隐藏子目录，
-   * 每个输出一行 {@code 标记1,标记2,…|名称}（无标记则标记段为空）。.git 作为目录标记。
+   * 每个输出一行 {@code 标记1,标记2,…|名称}（无标记则标记段为空）。
    *
-   * <p>标记段放在前、目录名放在后，且解析时按第一个 {@code |} 切分：目录名可含
-   * {@code |}（Linux 合法），而标记名是固定集合、必不含 {@code |}，故这样取「名字
-   * = 第一个 | 之后全部」不会被目录名里的 {@code |} 截断。
+   * <p>每个标记 = 从项目根出发的相对路径（可含子目录）。文件标记用 {@code -e}、
+   * 目录标记（.git / wp-content / wp-includes）用 {@code -d} 判断存在性；命中即把
+   * 规范路径追加进标记段。文件标记含大写字符时，再探测一次小写变体（大小写统一），
+   * 命中仍记规范路径，供 {@link #detectType} 匹配。
    */
   public static String listingScript(String resolvedDir) {
-    StringBuilder files = new StringBuilder();
-    for (String[] markers : RULES.values())
-      for (String marker : markers)
-        if (!marker.startsWith(".")) files.append(marker).append(' ');
+    StringBuilder body = new StringBuilder();
+    for (Rule rule : FRAMEWORKS) body.append(ruleLines(rule));
+    for (Rule rule : LANGUAGES) body.append(ruleLines(rule));
     String quoted = shellQuote(resolvedDir);
     return "mkdir -p " + quoted + " 2>/dev/null\n"
         + "cd " + quoted + " 2>/dev/null || exit 0\n"
@@ -83,12 +161,25 @@ public final class Projects {
         + "  n=\"${d%/}\"\n"
         + "  case \"$n\" in .*) continue ;; esac\n"
         + "  m=\"\"\n"
-        + "  for f in " + files.toString().trim() + " ; do\n"
-        + "    [ -e \"$d$f\" ] && m=\"$m$f,\"\n"
-        + "  done\n"
-        + "  [ -d \"$d.git\" ] && m=\"$m.git,\"\n"
+        + body
         + "  echo \"$m|$n\"\n"
         + "done\n";
+  }
+
+  /** 一条规则的全部路径判断语句：命中把规范路径 append 进标记段 m。 */
+  private static String ruleLines(Rule rule) {
+    StringBuilder sb = new StringBuilder();
+    for (String path : rule.paths) {
+      String test = rule.isDir ? "-d" : "-e";
+      sb.append("  [ ").append(test).append(" \"").append("$d").append(path).append("\" ]")
+          .append(" && m=\"$m").append(path).append(",\"\n");
+      if (!rule.isDir && !path.equals(path.toLowerCase(java.util.Locale.ROOT))) {
+        // 大小写统一：探测小写变体，命中仍记规范路径
+        sb.append("  [ ").append(test).append(" \"$d").append(path.toLowerCase(java.util.Locale.ROOT)).append("\" ]")
+            .append(" && m=\"$m").append(path).append(",\"\n");
+      }
+    }
+    return sb.toString();
   }
 
   /** 解析枚举脚本输出（仅 标记|名称 行）为项目列表。按第一个 | 切分，名字段取其后全部。 */
