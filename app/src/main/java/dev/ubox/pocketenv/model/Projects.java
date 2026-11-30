@@ -171,12 +171,14 @@ public final class Projects {
     StringBuilder sb = new StringBuilder();
     for (String path : rule.paths) {
       String test = rule.isDir ? "-d" : "-e";
-      sb.append("  [ ").append(test).append(" \"").append("$d").append(path).append("\" ]")
-          .append(" && m=\"$m").append(path).append(",\"\n");
+      // 用 ${d} / ${m} 花括号包裹：变量名会贪婪吞掉后续字母，直接 "$d$path" 会把
+      // "package.json" 的 p 并进变量名（$dpackage 未定义→空），导致字母开头标记失效。
+      sb.append("  [ ").append(test).append(" \"${d}").append(path).append("\" ]")
+          .append(" && m=\"${m}").append(path).append(",\"\n");
       if (!rule.isDir && !path.equals(path.toLowerCase(java.util.Locale.ROOT))) {
         // 大小写统一：探测小写变体，命中仍记规范路径
-        sb.append("  [ ").append(test).append(" \"$d").append(path.toLowerCase(java.util.Locale.ROOT)).append("\" ]")
-            .append(" && m=\"$m").append(path).append(",\"\n");
+        sb.append("  [ ").append(test).append(" \"${d}").append(path.toLowerCase(java.util.Locale.ROOT)).append("\" ]")
+            .append(" && m=\"${m}").append(path).append(",\"\n");
       }
     }
     return sb.toString();

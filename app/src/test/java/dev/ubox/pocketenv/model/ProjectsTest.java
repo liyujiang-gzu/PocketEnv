@@ -137,7 +137,7 @@ public class ProjectsTest {
     assertTrue("应先确保目录存在", script.contains("mkdir -p '/root/work'"));
     assertTrue("应进入工作区目录", script.contains("cd '/root/work'"));
     assertTrue("应遍历一级子目录", script.contains("for d in */"));
-    assertTrue("应检查 git 目录标记", script.contains("\"$d.git\""));
+    assertTrue("应检查 git 目录标记", script.contains("\"${d}.git\""));
     // 文件标记应出现（package.json、go.work 为例）
     assertTrue(script.contains("package.json"));
     assertTrue(script.contains("go.work"));
@@ -153,26 +153,26 @@ public class ProjectsTest {
 
   @Test
   public void script_subdirectoryMarkers_withDollarD() {
-    // 子目录路径标记以 "$d" 前缀拼接判断存在
+    // 子目录路径标记以 ${d} 前缀拼接判断存在（花括号避免变量名吞字母）
     String script = Projects.listingScript("/root/work");
-    assertTrue("子路径应拼到 $d 后", script.contains("\"$dsrc/main/resources/application.yml\""));
-    assertTrue("根级标记同样带 $d", script.contains("\"$dpackage.json\""));
+    assertTrue("子路径应拼到 ${d} 后", script.contains("\"${d}src/main/resources/application.yml\""));
+    assertTrue("根级标记同样带 ${d}", script.contains("\"${d}package.json\""));
   }
 
   @Test
   public void script_directoryMarkers_useDashD() {
     String script = Projects.listingScript("/root/work");
-    assertTrue("git 目录标记用 -d", script.contains("[ -d \"$d.git\" ]"));
-    assertTrue("wp-content 目录标记用 -d", script.contains("[ -d \"$dwp-content\" ]"));
-    assertTrue("wp-includes 目录标记用 -d", script.contains("[ -d \"$dwp-includes\" ]"));
+    assertTrue("git 目录标记用 -d", script.contains("[ -d \"${d}.git\" ]"));
+    assertTrue("wp-content 目录标记用 -d", script.contains("[ -d \"${d}wp-content\" ]"));
+    assertTrue("wp-includes 目录标记用 -d", script.contains("[ -d \"${d}wp-includes\" ]"));
   }
 
   @Test
   public void script_caseVariant_probesLowercase() {
     // 含大写字符的文件标记（Makefile/Dockerfile/CMakeLists.txt）应同时探测小写变体
     String script = Projects.listingScript("/root/work");
-    assertTrue("Makefile 应探测 makefile", script.contains("\"$dmakefile\""));
-    assertTrue("Dockerfile 应探测 dockerfile", script.contains("\"$ddockerfile\""));
+    assertTrue("Makefile 应探测 makefile", script.contains("\"${d}makefile\""));
+    assertTrue("Dockerfile 应探测 dockerfile", script.contains("\"${d}dockerfile\""));
   }
 
   @Test
@@ -180,7 +180,7 @@ public class ProjectsTest {
     // 小写变体命中时，标记段仍记规范路径（供 detectType 匹配）
     String script = Projects.listingScript("/root/work");
     // 规范路径 Makefile 出现；小写探测行把 Makefile 追加进 m
-    assertTrue(script.contains("m=\"$mMakefile,\""));
+    assertTrue(script.contains("m=\"${m}Makefile,\""));
   }
 
   // ---------------------------------------------------------- parse
