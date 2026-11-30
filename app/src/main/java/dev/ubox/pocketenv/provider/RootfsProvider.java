@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv.provider;
 
 import dev.ubox.pocketenv.R;
+import dev.ubox.pocketenv.util.SafAccess;
 import dev.ubox.pocketenv.runtime.Rootfs;
 
 import android.provider.DocumentsProvider;
@@ -63,6 +64,8 @@ public final class RootfsProvider extends DocumentsProvider {
   public Cursor queryRoots(String[] projection) {
     String[] columns = projection == null ? ROOT_COLUMNS : projection;
     MatrixCursor cursor = new MatrixCursor(columns);
+    // 「授权访问 Ubuntu」关闭时不声明 root，第三方 SAF 客户端看不到「口袋环境」。
+    if (!safAccessGranted()) return cursor;
     MatrixCursor.RowBuilder row = cursor.newRow();
     for (String column : columns) {
       switch (column) {
@@ -109,8 +112,10 @@ public final class RootfsProvider extends DocumentsProvider {
   @Override
   public Cursor queryDocument(String documentId, String[] projection)
       throws FileNotFoundException {
+    // 关闭时不只隐藏 root：已缓存 documentId 的客户端仍不该读到内容
     File file = fileFor(documentId);
-    if (file == null || !file.exists()) throw new FileNotFoundException(documentId);
+    if (!safAccessGranted() || file == null || !file.exists())
+      throw new FileNotFoundException(documentId);
     String[] columns = projection == null ? DOCUMENT_COLUMNS : projection;
     MatrixCursor cursor = new MatrixCursor(columns);
     addDocument(cursor, columns, documentId, file);
@@ -120,8 +125,10 @@ public final class RootfsProvider extends DocumentsProvider {
   @Override
   public Cursor queryChildDocuments(String parentDocumentId, String[] projection, String sortOrder)
       throws FileNotFoundException {
+    // 关闭时不只隐藏 root：已缓存 parentDocumentId 的客户端仍不该读到内容
     File parent = fileFor(parentDocumentId);
-    if (parent == null || !parent.isDirectory()) throw new FileNotFoundException(parentDocumentId);
+    if (!safAccessGranted() || parent == null || !parent.isDirectory())
+      throw new FileNotFoundException(parentDocumentId);
     String[] columns = projection == null ? DOCUMENT_COLUMNS : projection;
     MatrixCursor cursor = new MatrixCursor(columns);
     File[] children = parent.listFiles();
@@ -143,8 +150,10 @@ public final class RootfsProvider extends DocumentsProvider {
   @Override
   public ParcelFileDescriptor openDocument(String documentId, String mode, CancellationSignal signal)
       throws FileNotFoundException {
+    // 关闭时不只隐藏 root：已缓存 documentId 的客户端仍不该读到内容
     File file = fileFor(documentId);
-    if (file == null || !file.isFile()) throw new FileNotFoundException(documentId);
+    if (!safAccessGranted() || file == null || !file.isFile())
+      throw new FileNotFoundException(documentId);
     if (!"r".equals(mode) && !writable(file)) throw new FileNotFoundException("/root 以外为只读");
     return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode));
   }
@@ -225,6 +234,14 @@ public final class RootfsProvider extends DocumentsProvider {
     } catch (IOException error) {
       return false;
     }
+  }
+
+  /**
+   * 「授权访问 Ubuntu」开关是否开启。各查询入口先调：关闭即隐藏 root、第三方读不到内容。
+   * 只管第三方 SAF 可见性，不影响 proot/终端对文件的读写（走 Rootfs 内部路径，不经 SAF）。
+   */
+  private boolean safAccessGranted() {
+    return SafAccess.granted(getContext());
   }
 
   private static String childId(String parentId, String name) {

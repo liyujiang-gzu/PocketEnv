@@ -49,6 +49,8 @@
     <string name="settings_section_permissions">权限与数据</string>
     <string name="settings_row_storage">授权访问 /sdcard</string>
     <string name="settings_storage_desc">开启后新会话可读写手机存储；关闭即撤销授权</string>
+    <string name="settings_row_ubuntu">授权访问 Ubuntu</string>
+    <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件；关闭即隐藏</string>
     <string name="settings_row_battery">忽略电池优化</string>
     <string name="settings_battery_desc">避免系统后台限制导致会话中断；关闭即恢复系统优化</string>
     <string name="settings_row_backup">备份 Ubuntu 数据</string>

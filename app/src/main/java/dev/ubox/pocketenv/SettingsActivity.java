@@ -11,6 +11,7 @@ import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
+import dev.ubox.pocketenv.util.SafAccess;
 
 import android.annotation.SuppressLint;
 
@@ -129,7 +130,7 @@ public class SettingsActivity extends AppCompatActivity {
   private final Map<String, Boolean> installed = new HashMap<>();
   private final Map<String, AppCompatButton> buttons = new HashMap<>();
   private AppCompatTextView mirrorValue, npmRegistryValue, pypiMirrorValue, goProxyValue, statusLine;
-  private SwitchCompat storageSwitch, batterySwitch;
+  private SwitchCompat storageSwitch, batterySwitch, ubuntuSwitch;
   private TerminalService service;
   private SshSection sshSection;
   /** 三个分区标签页的内容容器，selectTab() 切换 visibility。 */
@@ -501,6 +502,15 @@ public class SettingsActivity extends AppCompatActivity {
     storageRow.setOnClickListener(v -> requestAllFilesAccess());
     list.addView(storageRow);
 
+    // 「授权访问 Ubuntu」：纯软件控制，点击即切换并即时生效（不像 /sdcard 需跳系统页）。
+    // 开启后第三方应用可通过 SAF 看到「口袋环境」root；默认不暴露。
+    ubuntuSwitch = new SwitchCompat(this);
+    ubuntuSwitch.setOnClickListener(v -> toggleUbuntuAccess());
+    LinearLayout ubuntuRow = row(R.string.settings_row_ubuntu, ubuntuSwitch);
+    subtitle(ubuntuRow).setText(R.string.settings_ubuntu_desc);
+    ubuntuRow.setOnClickListener(v -> toggleUbuntuAccess());
+    list.addView(ubuntuRow);
+
     batterySwitch = new SwitchCompat(this);
     batterySwitch.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
     LinearLayout batteryRow = row(R.string.settings_row_battery, batterySwitch);
@@ -667,6 +677,17 @@ public class SettingsActivity extends AppCompatActivity {
       storageSwitch.setChecked(granted);
     }
     if (batterySwitch != null) batterySwitch.setChecked(ignoringBatteryOptimizations());
+    if (ubuntuSwitch != null) {
+      // 纯软件控制：开关真实状态就是 prefs 标志值，直接回读同步
+      ubuntuSwitch.setChecked(SafAccess.granted(this));
+    }
+  }
+
+  /** 切换「授权访问 Ubuntu」：写 prefs 标志，provider 即时生效，回读同步开关。 */
+  private void toggleUbuntuAccess() {
+    boolean granted = !SafAccess.granted(this);
+    SafAccess.setGranted(this, granted);
+    if (ubuntuSwitch != null) ubuntuSwitch.setChecked(granted);
   }
 
   private boolean ignoringBatteryOptimizations() {

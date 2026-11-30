@@ -49,6 +49,8 @@
     <string name="settings_section_permissions">Permissions &amp; data</string>
     <string name="settings_row_storage">Allow /sdcard access</string>
     <string name="settings_storage_desc">New sessions can read/write phone storage when on; turn off to revoke</string>
+    <string name="settings_row_ubuntu">Allow Ubuntu access</string>
+    <string name="settings_ubuntu_desc">Let file managers and third-party apps access Ubuntu files through SAF; turn off to hide</string>
     <string name="settings_row_battery">Ignore battery optimizations</string>
     <string name="settings_battery_desc">Prevents system background limits from interrupting sessions; turn off to restore optimizations</string>
     <string name="settings_row_backup">Back up Ubuntu data</string>
