@@ -15,7 +15,8 @@
 - 内置 SSH 服务，方便局域网远程访问，锁屏/熄屏不中断
 - 支持国际化（默认中文），可切换中国大陆友好的软件源（APT、NPM、PyPI 等）
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
-- 支持快捷命令管理
+- 支持快捷命令与多会话切换
+- 支持 Git 克隆已有项目及按模板新建项目
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 MySQL、PostgreSQL、Redis 等数据库
