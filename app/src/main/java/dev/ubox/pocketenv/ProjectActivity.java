@@ -301,9 +301,9 @@ public class ProjectActivity extends AppCompatActivity {
 
   private void showNewProjectMenu() {
     String[] templates = {
-        getString(R.string.project_template_vite),
-        getString(R.string.project_template_gradle),
-        getString(R.string.project_template_go)
+        getString(R.string.project_template_vue),
+        getString(R.string.project_template_android),
+        getString(R.string.project_template_goio)
     };
     new AlertDialog.Builder(this)
         .setTitle(R.string.project_new)

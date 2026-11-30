@@ -72,9 +72,9 @@ public class NewProjectMenuTest {
   @Test public void 点新建项目弹出三种模板菜单() throws IOException {
     ListView list = openMenu(launchHub()).getListView();
     assertEquals(3, list.getAdapter().getCount());
-    assertEquals(context.getString(R.string.project_template_vite), list.getAdapter().getItem(0).toString());
-    assertEquals(context.getString(R.string.project_template_gradle), list.getAdapter().getItem(1).toString());
-    assertEquals(context.getString(R.string.project_template_go), list.getAdapter().getItem(2).toString());
+    assertEquals(context.getString(R.string.project_template_vue), list.getAdapter().getItem(0).toString());
+    assertEquals(context.getString(R.string.project_template_android), list.getAdapter().getItem(1).toString());
+    assertEquals(context.getString(R.string.project_template_goio), list.getAdapter().getItem(2).toString());
   }
 
   @Test public void 选择模板提示开发中敬请期待() throws IOException {

@@ -11,9 +11,9 @@
     <string name="project_clone_confirm">Clone</string>
     <string name="project_clone_started">Cloning repository…</string>
     <string name="project_clone_failed">Clone failed: %1$s</string>
-    <string name="project_template_vite">Vite project</string>
-    <string name="project_template_gradle">Gradle project</string>
-    <string name="project_template_go">Go project</string>
+    <string name="project_template_vue">Vue 3 project</string>
+    <string name="project_template_android">Android project</string>
+    <string name="project_template_goio">Gio project</string>
     <string name="project_coming_soon">Coming soon — stay tuned</string>
     <string name="project_open_terminal">Open terminal</string>
     <string name="project_empty">No projects in the working directory yet. Open the terminal from the top right to create a directory</string>
