@@ -41,12 +41,12 @@
             <path android:pathData="M308,200L352,256L308,312L286,296L314,256L286,216Z" android:fillColor="#FFFFFF" />
             <path android:pathData="M268,184L244,296L264,296L288,184Z" android:fillColor="#FFFFFF" />
 
-            <!-- 终端徽标：SVG transform="translate(324,336) scale(0.82)" -->
+            <!-- 终端徽标：SVG transform -->
             <group
-                android:translateX="324"
-                android:translateY="336"
-                android:scaleX="0.82"
-                android:scaleY="0.82">
+                android:translateX="255"
+                android:translateY="380"
+                android:scaleX="1.50"
+                android:scaleY="1.50">
 
                 <!-- 窗口底板 140x72 rx=14 -->
                 <path
