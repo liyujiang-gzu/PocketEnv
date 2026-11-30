@@ -221,4 +221,30 @@ public class ToolboxTest {
       // 预期
     }
   }
+
+  // ---------------------------------------------------------- launchCommand（项目页「用 agent 打开」）
+
+  @Test public void curlAgent_launchUsesAbsBin() {
+    // curl 安装的 opencode/qwen 在非交互登录 shell 的 PATH 之外，必须用绝对路径
+    assertEquals("\"$HOME/.opencode/bin/opencode\"", tool("opencode").launchCommand());
+    assertEquals("\"$HOME/.local/bin/qwen\"", tool("qwen").launchCommand());
+  }
+
+  @Test public void npmAgent_launchUsesCheck() {
+    // npm 全局安装的 agent 已在 PATH，直接用命令名
+    assertEquals("claude", tool("claude").launchCommand());
+    assertEquals("codex", tool("codex").launchCommand());
+  }
+
+  @Test public void curlUnknown_launchThrows_notFallbackOpencode() {
+    // 未知 curl agent 不能兜底成 opencode，必须报错
+    Toolbox.Tool unknown = new Toolbox.Tool("newtool", "t", "s",
+        Toolbox.Kind.CURL, new String[] {"https://x/install.sh"}, "x", null);
+    try {
+      unknown.launchCommand();
+      org.junit.Assert.fail("应当抛出未处理的 curl agent 异常");
+    } catch (IllegalStateException expected) {
+      // 预期
+    }
+  }
 }

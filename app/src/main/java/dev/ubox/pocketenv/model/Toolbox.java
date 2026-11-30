@@ -178,6 +178,28 @@ public final class Toolbox {
       }
       return "command -v " + check + " >/dev/null 2>&1 && echo " + id + "=1 || echo " + id + "=0";
     }
+
+    /**
+     * 返回在项目目录里拉起该 agent 的可执行命令片段（调用方在前面拼 cd）。
+     *
+     * <p>curl 脚本安装的 agent 装在 shell 配置里的目录（opencode 在 ~/.opencode/bin、
+     * qwen 在 ~/.local/bin），而项目页的会话经 {@code /bin/bash -lc} 启动——登录非交互
+     * shell 不 source .bashrc，那些目录不在 PATH，裸命令名会 command not found，故用
+     * 绝对路径。npm 全局装的 agent 已在 PATH，直接用命令名。未知 curl agent 抛错而非
+     * 兜底成 opencode，避免静默拉起错误的程序。
+     */
+    public String launchCommand() {
+      switch (kind) {
+        case CURL:
+          switch (id) {
+            case "opencode": return "\"$HOME/.opencode/bin/opencode\"";
+            case "qwen": return "\"$HOME/.local/bin/qwen\"";
+            default: throw new IllegalStateException("未处理的 curl agent: " + id);
+          }
+        default:
+          return check;
+      }
+    }
   }
 
   public record Section(String title, Tool... tools) {}

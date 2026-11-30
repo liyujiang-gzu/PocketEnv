@@ -363,7 +363,7 @@ public class ProjectActivity extends AppCompatActivity {
           Toolbox.Tool agent = agents.get(which);
           String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
           enterTerminal(project.name() + " · " + agent.title(),
-              "cd " + shellQuote(dir) + " && " + agent.check());
+              "cd " + shellQuote(dir) + " && " + agent.launchCommand());
         })
         .setNegativeButton(R.string.dialog_cancel, null)
         .show();
