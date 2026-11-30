@@ -11,6 +11,7 @@ import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
@@ -76,6 +77,8 @@ public class ProjectActivity extends AppCompatActivity {
   private String lastAgentError;
   /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
   private boolean hubReady;
+  /** 首次 onResume 由 showHub 完成首扫，跳过以免重复扫描；后续返回时刷新列表。 */
+  private boolean firstResume = true;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -92,6 +95,14 @@ public class ProjectActivity extends AppCompatActivity {
     retry.setOnClickListener(v -> ensureInstalled());
     status.setText(R.string.project_preparing_download);
     ensureInstalled();
+  }
+
+  /** 回到项目台时异步重扫工作区（如终端里新建了项目）；首次由 showHub 首扫，避免重复。 */
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (firstResume) firstResume = false;
+    else if (hubReady) refreshProjects();
   }
 
   // ================================================================ 项目启动台
@@ -167,6 +178,13 @@ public class ProjectActivity extends AppCompatActivity {
     setContentView(root);
     setSupportActionBar(toolbar);
     EdgeToEdge.padForSystemBars(root);
+    // 返回键等同右上角「退出」：只在项目台拦截，安装流程保持默认返回
+    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+      @Override
+      public void handleOnBackPressed() {
+        AppExit.confirm(ProjectActivity.this, null);
+      }
+    });
     refreshAgents();
     refreshProjects();
   }
@@ -229,7 +247,7 @@ public class ProjectActivity extends AppCompatActivity {
   }
 
   /** 扫描工作区下的项目并渲染列表。 */
-  private void refreshProjects() {
+  void refreshProjects() {
     projectContainer.removeAllViews();
     AppCompatTextView loading = UiViews.text(this, getString(R.string.project_loading), 13, Theme.TEXT_DIM);
     projectContainer.addView(loading);
