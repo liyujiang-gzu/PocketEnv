@@ -229,9 +229,15 @@ public class TerminalActivity extends AppCompatActivity {
     backCallback.setEnabled(isSessionDrawerOpen());
   }
 
-  /** 标题栏返回箭头：抽屉展开时先关抽屉，否则直接退回上一页（与设置页一致）。 */
+  /**
+   * 标题栏返回箭头：抽屉展开时先关抽屉，否则直接退回上一页。
+   *
+   * <p>必须覆写 {@link #onSupportNavigateUp()}：Toolbar 的箭头点击经
+   * {@code onMenuItemSelected(android.R.id.home)} 进入 AppCompat，最终调用的是
+   * {@code onSupportNavigateUp()}，{@code onNavigateUp()} 在这条路径上不会被调用。
+   */
   @Override
-  public boolean onNavigateUp() {
+  public boolean onSupportNavigateUp() {
     if (isSessionDrawerOpen()) {
       closeSessionDrawer();
     } else {
