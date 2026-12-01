@@ -39,8 +39,8 @@
     <string name="project_action_delete_button">确认删除</string>
     <string name="project_action_pull_started">正在拉取…</string>
     <string name="project_action_push_started">正在推送…</string>
-    <string name="project_action_commit">Git 提交</string>
-    <string name="project_commit_confirm">提交</string>
+    <string name="project_action_commit">提交（git commit）</string>
+    <string name="project_commit_confirm">确认提交</string>
     <string name="project_commit_message_hint">提交信息</string>
     <string name="project_commit_empty">没有可提交的变更</string>
     <string name="project_commit_need_file">请至少勾选一个文件</string>
