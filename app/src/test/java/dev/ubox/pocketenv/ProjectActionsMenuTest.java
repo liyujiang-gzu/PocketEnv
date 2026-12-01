@@ -9,6 +9,8 @@ import android.content.Context;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -22,9 +24,11 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
+import org.robolectric.shadows.ShadowToast;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +48,11 @@ public class ProjectActionsMenuTest {
    */
   public static class TestProjectActivity extends ProjectActivity {
     String deletedDir;
+    String commitDir;
+
+    @Override void startGitCommit(String name, String dir) {
+      commitDir = dir;
+    }
 
     @Override void refreshAgents() {
       agentLoadState = AgentLoadState.DONE;
@@ -102,7 +111,7 @@ public class ProjectActionsMenuTest {
     return activity.showOpenWith(new Projects.Project(projectName, projectType));
   }
 
-  @Test public void git项目操作菜单依次为拉取推送打开删除() throws IOException {
+  @Test public void git项目操作菜单依次为拉取推送提交打开删除() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库 · Node.js");
     // 贴近真实 detectType 顺序：Git 仓库排在组合标签末尾，验证 isGitType 用包含判断仍识别
@@ -110,12 +119,21 @@ public class ProjectActionsMenuTest {
     assertNotNull(findText(dialog.getWindow().getDecorView(),
         context.getString(R.string.project_actions)));
     ListView list = dialog.getListView();
-    assertEquals(4, list.getAdapter().getCount());
+    assertEquals(5, list.getAdapter().getCount());
     assertEquals(context.getString(R.string.project_action_pull), list.getItemAtPosition(0).toString());
     assertEquals(context.getString(R.string.project_action_push), list.getItemAtPosition(1).toString());
+    assertEquals(context.getString(R.string.project_action_commit), list.getItemAtPosition(2).toString());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
-        list.getItemAtPosition(2).toString());
-    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(3).toString());
+        list.getItemAtPosition(3).toString());
+    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(4).toString());
+  }
+
+  @Test public void git提交菜单项进入提交流程() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("web", "Git 仓库");
+    AlertDialog menu = openActions(activity, "web", "Git 仓库");
+    menu.getListView().performItemClick(null, 2, 0);
+    assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.commitDir);
   }
 
   @Test public void 非git项目操作菜单无拉取推送() throws IOException {
@@ -127,6 +145,31 @@ public class ProjectActionsMenuTest {
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
         list.getItemAtPosition(0).toString());
     assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(1).toString());
+  }
+
+  @Test public void 提交弹窗文件默认全选且缺提交信息不提交() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("web", "Git 仓库");
+    AlertDialog dialog = activity.showCommitDialog("web", "/root/work/web",
+        List.of("a.txt", "b.txt"));
+    List<CheckBox> boxes = new ArrayList<>();
+    collect(dialog.getWindow().getDecorView(), CheckBox.class, boxes);
+    assertEquals(2, boxes.size());
+    assertTrue(boxes.get(0).isChecked());
+    assertTrue(boxes.get(1).isChecked());
+
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    assertEquals(context.getString(R.string.project_commit_need_message),
+        ShadowToast.getTextOfLatestToast());
+    assertNotNull(dialog.getWindow());
+  }
+
+  private static <T> void collect(View root, Class<T> type, List<T> out) {
+    if (type.isInstance(root)) out.add(type.cast(root));
+    if (root instanceof ViewGroup) {
+      ViewGroup group = (ViewGroup) root;
+      for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), type, out);
+    }
   }
 
   @Test public void 删除项目需两次确认才执行() throws IOException {

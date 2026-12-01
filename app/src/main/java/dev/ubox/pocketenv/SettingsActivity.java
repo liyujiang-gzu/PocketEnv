@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv;
 
+import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.MirrorOption;
 import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.model.UpdateMeta;
@@ -18,6 +19,7 @@ import android.annotation.SuppressLint;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
+import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
@@ -60,6 +62,8 @@ public class SettingsActivity extends AppCompatActivity {
   static final String EXTRA_NAME = "name";
   static final String EXTRA_COMMAND = "command";
   static final String EXTRA_RESET = "reset";
+  /** 打开设置页时定位到的分区 tab 索引（0 系统 / 1 环境……）。 */
+  static final String EXTRA_TAB = "tab";
   private static final int REQUEST_PICK_BACKUP = 3;
   /** APP 自身许可全文随包 asset（由仓库根 LICENSE 拷贝，单测校验一致性）。 */
   private static final String APP_LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
@@ -129,6 +133,8 @@ public class SettingsActivity extends AppCompatActivity {
 
   private final Map<String, Boolean> installed = new HashMap<>();
   private final Map<String, AppCompatButton> buttons = new HashMap<>();
+  /** Git 条目上的「配置」入口（已安装时才可见）。 */
+  private AppCompatTextView gitConfigLink;
   private AppCompatTextView mirrorValue, npmRegistryValue, pypiMirrorValue, goProxyValue, statusLine;
   private SwitchCompat storageSwitch, batterySwitch, ubuntuSwitch;
   private TerminalService service;
@@ -217,7 +223,10 @@ public class SettingsActivity extends AppCompatActivity {
     setTitle(R.string.title_settings);
     getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     EdgeToEdge.padForSystemBars(root);
-    selectTab(0);
+    int tab = Math.max(0,
+        Math.min(tabContainers.length - 1, getIntent().getIntExtra(EXTRA_TAB, 0)));
+    if (tabs.getTabAt(tab) != null) tabs.getTabAt(tab).select();
+    selectTab(tab);
     bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
   }
 
@@ -290,6 +299,15 @@ public class SettingsActivity extends AppCompatActivity {
       LinearLayout toolRow = row(tool.title(), action);
       subtitle(toolRow).setText(tool.summary());
       toolRow.setOnClickListener(v -> onToolClicked(tool));
+      if (tool.id().equals("git")) {
+        // Git 行：已安装时在副标题下方显示可点击「配置」，用于设置全局提交署名
+        gitConfigLink = UiViews.text(this, getString(R.string.settings_git_config), 13, Theme.ACCENT);
+        gitConfigLink.setPadding(0, dp(2), 0, 0);
+        gitConfigLink.setVisibility(View.GONE);
+        gitConfigLink.setOnClickListener(v -> showGitConfigDialog());
+        // 放进 row 的文本列（与副标题同列），不改通用 UiViews.row 结构
+        ((LinearLayout) toolRow.getChildAt(0)).addView(gitConfigLink);
+      }
       list.addView(toolRow);
     }
   }
@@ -384,6 +402,9 @@ public class SettingsActivity extends AppCompatActivity {
         Boolean.TRUE.equals(result.get("sshd")), keys, Boolean.TRUE.equals(result.get("sshpw")));
     for (Map.Entry<String, AppCompatButton> entry : buttons.entrySet())
       styleButton(entry.getValue(), Boolean.TRUE.equals(installed.get(entry.getKey())));
+    if (gitConfigLink != null)
+      gitConfigLink.setVisibility(
+          Boolean.TRUE.equals(installed.get("git")) ? View.VISIBLE : View.GONE);
     // 状态已刷新，清掉加载中的占位提示，不再常驻「安装会在新的终端会话中进行」这类说明。
     statusLine.setText("");
   }
@@ -454,6 +475,52 @@ public class SettingsActivity extends AppCompatActivity {
               else confirmRemove(tool);
             })
         .show();
+  }
+
+  /** 点击 Git 行的「配置」：读取现有全局用户名/邮箱后弹窗修改。 */
+  private void showGitConfigDialog() {
+    Async.run(this, "git-config-read",
+        () -> UbuntuProcess.runScript(this, GitOps.configReadScript(), UbuntuProcess.timeoutMs(15)),
+        this::showGitConfigInput,
+        error -> showGitConfigInput(""));
+  }
+
+  /** 双输入框（用户名 / 邮箱），预填现有值，保存写回全局配置。 */
+  private void showGitConfigInput(String output) {
+    String name = GitOps.configValue(output, "name");
+    String email = GitOps.configValue(output, "email");
+    LinearLayout container = new LinearLayout(this);
+    container.setOrientation(LinearLayout.VERTICAL);
+    int pad = dp(16);
+    container.setPadding(pad, pad, pad, pad);
+    AppCompatEditText nameInput = new AppCompatEditText(this);
+    nameInput.setHint(R.string.settings_git_config_name_hint);
+    nameInput.setText(name);
+    container.addView(nameInput);
+    AppCompatEditText emailInput = new AppCompatEditText(this);
+    emailInput.setHint(R.string.settings_git_config_email_hint);
+    emailInput.setText(email);
+    container.addView(emailInput);
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.settings_git_config_title)
+        .setMessage(R.string.settings_git_config_message)
+        .setView(container)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.settings_git_config_save, (d, w) ->
+            saveGitConfig(nameInput.getText().toString().trim(),
+                emailInput.getText().toString().trim()))
+        .show();
+  }
+
+  private void saveGitConfig(String name, String email) {
+    String script = GitOps.configWriteScript(name, email);
+    if (script.isEmpty()) return;
+    Async.run(this, "git-config-write",
+        () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(15)),
+        ignored -> Toast.makeText(this, R.string.settings_git_config_saved, Toast.LENGTH_SHORT).show(),
+        error -> Toast.makeText(this,
+            getString(R.string.settings_git_config_failed, error.getMessage()),
+            Toast.LENGTH_LONG).show());
   }
 
   private void confirmRemove(Toolbox.Tool tool) {

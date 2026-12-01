@@ -3,6 +3,7 @@
     <!-- Global shared: app name, common buttons, cross-screen menu item, screen titles, platform labels -->
     <string name="app_name">PocketEnv</string>
     <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_close">Close</string>
     <string name="menu_settings">Settings</string>
 
     <!-- Screen titles (AndroidManifest) -->

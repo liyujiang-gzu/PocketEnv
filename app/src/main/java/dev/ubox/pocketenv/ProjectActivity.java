@@ -1,9 +1,12 @@
 package dev.ubox.pocketenv;
 
+import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.Projects;
+import dev.ubox.pocketenv.model.Templates;
 import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.RootfsDownloader;
+import dev.ubox.pocketenv.runtime.TemplateImport;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.ui.EdgeToEdge;
@@ -31,6 +34,8 @@ import android.view.Gravity;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioGroup;
@@ -281,17 +286,13 @@ public class ProjectActivity extends AppCompatActivity {
   /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */
   private void cloneProject(String url) {
     String dir = Projects.resolveWorkspace(workspace);
-    String quoted = shellQuote(dir);
-    Toast.makeText(this, R.string.project_clone_started, Toast.LENGTH_LONG).show();
-    Async.run(this, "clone-project",
-        () -> UbuntuProcess.runScript(this, "cd " + quoted + " && git clone " + shellQuote(url),
+    ensureGit(() -> runWithOutputDialog(getString(R.string.project_clone_started),
+        () -> UbuntuProcess.runScript(this, "cd " + shellQuote(dir) + " && git clone " + shellQuote(url),
             UbuntuProcess.timeoutMs(120)),
-        ignored -> refreshProjects(),
-        error -> Toast.makeText(this,
-            getString(R.string.project_clone_failed, error.getMessage()), Toast.LENGTH_LONG).show());
+        this::refreshProjects));
   }
 
-  /** 标题右侧的「新建项目」：点击选模板（占位，暂提示开发中）。 */
+  /** 标题右侧的「新建项目」：点击选模板。只有 Vue 3 真正创建，其余提示开发中。 */
   private View newProjectButton() {
     AppCompatTextView button = UiViews.text(this, getString(R.string.project_new), 13, Theme.ACCENT);
     button.setPadding(UiViews.dp(this, 8), 0, 0, 0);
@@ -302,14 +303,60 @@ public class ProjectActivity extends AppCompatActivity {
   private void showNewProjectMenu() {
     String[] templates = {
         getString(R.string.project_template_vue),
+        getString(R.string.project_template_springboot),
+        getString(R.string.project_template_uniappx),
+        getString(R.string.project_template_goframe),
+        getString(R.string.project_template_react),
+        getString(R.string.project_template_php),
         getString(R.string.project_template_android),
         getString(R.string.project_template_goio)
     };
     new AlertDialog.Builder(this)
         .setTitle(R.string.project_new)
-        .setItems(templates, (dialog, which) ->
-            Toast.makeText(this, R.string.project_coming_soon, Toast.LENGTH_SHORT).show())
+        .setItems(templates, (dialog, which) -> {
+          if (which == 0) showNewVue3NameDialog();
+          else Toast.makeText(this, R.string.project_coming_soon, Toast.LENGTH_SHORT).show();
+        })
         .show();
+  }
+
+  /** 输入 Vue 3 项目名，校验通过后创建骨架并 git init。 */
+  private void showNewVue3NameDialog() {
+    AppCompatEditText input = new AppCompatEditText(this);
+    input.setHint(R.string.project_name_hint);
+    input.setInputType(InputType.TYPE_CLASS_TEXT);
+    int pad = UiViews.dp(this, 16);
+    input.setPadding(pad, 0, pad, 0);
+    AlertDialog dialog = new AlertDialog.Builder(this)
+        .setTitle(R.string.project_new_vue3_title)
+        .setView(input)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.project_create, null)
+        .create();
+    dialog.show();
+    // 显示后再装 listener：Robolectric 下 create 阶段 listener 可能被覆盖
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+      String name = input.getText().toString().trim();
+      if (!Templates.isValidName(name)) {
+        Toast.makeText(this, R.string.project_name_invalid, Toast.LENGTH_SHORT).show();
+        return;
+      }
+      dialog.dismiss();
+      createVue3Project(name);
+    });
+  }
+
+  /** 解压 assets 里的 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
+  void createVue3Project(String name) {
+    ensureGit(() -> {
+      String workspaceDir = Projects.resolveWorkspace(workspace);
+      String token = "t" + System.nanoTime();
+      runWithOutputDialog(getString(R.string.project_create_started, name), () -> {
+        String staging = TemplateImport.extract(this, new Rootfs(this), Templates.VUE3_ASSET, token, name);
+        return UbuntuProcess.runScript(this,
+            Templates.createScript(workspaceDir, name, staging), UbuntuProcess.timeoutMs(60));
+      }, this::refreshProjects);
+    });
   }
 
   /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
@@ -401,10 +448,11 @@ public class ProjectActivity extends AppCompatActivity {
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
     boolean isGit = Projects.isGitType(project.type());
     List<String> labels = new ArrayList<>();
-    // action0..n 对应 labels 的动作：0=拉取 1=推送 2..=Agent 打开 末=删除
+    // action0..n 对应 labels 的动作：0=拉取 1=推送 2=提交 3..=Agent 打开 末=删除
     if (isGit) {
       labels.add(getString(R.string.project_action_pull));
       labels.add(getString(R.string.project_action_push));
+      labels.add(getString(R.string.project_action_commit));
     }
     int agentStart = labels.size();
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
@@ -415,9 +463,19 @@ public class ProjectActivity extends AppCompatActivity {
     return new AlertDialog.Builder(this)
         .setTitle(getString(R.string.project_actions))
         .setItems(labels.toArray(new String[0]), (d, which) -> {
-          if (isGit && which == 0) runProjectGit(project.name(), dir, "git pull", R.string.project_action_pull_started);
-          else if (isGit && which == 1) runProjectGit(project.name(), dir, "git push", R.string.project_action_push_started);
-          else if (which < agentStart + agents.size()) {
+          if (isGit && which == 0) {
+            runProjectGit(dir, "git pull", R.string.project_action_pull_started);
+            return;
+          }
+          if (isGit && which == 1) {
+            runProjectGit(dir, "git push", R.string.project_action_push_started);
+            return;
+          }
+          if (isGit && which == 2) {
+            startGitCommit(project.name(), dir);
+            return;
+          }
+          if (which < agentStart + agents.size()) {
             Toolbox.Tool agent = agents.get(which - agentStart);
             enterTerminal(project.name() + " · " + agent.title(),
                 "cd " + shellQuote(dir) + " && " + agent.launchCommand());
@@ -427,16 +485,85 @@ public class ProjectActivity extends AppCompatActivity {
         .show();
   }
 
-  /** 在项目目录后台执行一条 git 命令（拉取/推送），完成刷新，失败 toast。 */
-  private void runProjectGit(String name, String dir, String gitCmd, int startedRes) {
-    Toast.makeText(this, startedRes, Toast.LENGTH_SHORT).show();
-    Async.run(this, "project-git-" + name,
+  /** 在项目目录后台执行一条 git 命令（拉取/推送），弹窗展示输出，完成刷新。 */
+  private void runProjectGit(String dir, String gitCmd, int startedRes) {
+    ensureGit(() -> runWithOutputDialog(getString(startedRes),
         () -> UbuntuProcess.runScript(this, "cd " + shellQuote(dir) + " && " + gitCmd,
             UbuntuProcess.timeoutMs(120)),
-        ignored -> refreshProjects(),
+        this::refreshProjects));
+  }
+
+  /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
+  void startGitCommit(String name, String dir) {
+    ensureGit(() -> Async.run(this, "git-status-" + name,
+        () -> UbuntuProcess.runScript(this, GitOps.statusScript(dir), UbuntuProcess.timeoutMs(30)),
+        output -> {
+          List<String> files = GitOps.changedFiles(output);
+          if (files.isEmpty())
+            Toast.makeText(this, R.string.project_commit_empty, Toast.LENGTH_SHORT).show();
+          else showCommitDialog(name, dir, files);
+        },
         error -> Toast.makeText(this,
-            getString(R.string.project_action_git_failed, gitCmd, error.getMessage()),
-            Toast.LENGTH_LONG).show());
+            getString(R.string.project_action_git_failed, "git status", error.getMessage()),
+            Toast.LENGTH_LONG).show()));
+  }
+
+  /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确定后只暂存勾选项并提交。 */
+  AlertDialog showCommitDialog(String name, String dir, List<String> files) {
+    LinearLayout container = new LinearLayout(this);
+    container.setOrientation(LinearLayout.VERTICAL);
+    int pad = UiViews.dp(this, 16);
+    container.setPadding(pad, pad, pad, pad);
+    List<CheckBox> boxes = new ArrayList<>();
+    LinearLayout fileList = new LinearLayout(this);
+    fileList.setOrientation(LinearLayout.VERTICAL);
+    for (String file : files) {
+      CheckBox box = new CheckBox(this);
+      box.setText(file);
+      box.setChecked(true);
+      fileList.addView(box);
+      boxes.add(box);
+    }
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(fileList);
+    container.addView(scroll, new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, UiViews.dp(this, 180)));
+    AppCompatEditText message = new AppCompatEditText(this);
+    message.setHint(R.string.project_commit_message_hint);
+    container.addView(message);
+
+    AlertDialog dialog = new AlertDialog.Builder(this)
+        .setTitle(R.string.project_action_commit)
+        .setView(container)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.project_commit_confirm, null)
+        .create();
+    dialog.show();
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+      List<String> chosen = new ArrayList<>();
+      for (int i = 0; i < files.size(); i++)
+        if (boxes.get(i).isChecked()) chosen.add(files.get(i));
+      String text = message.getText().toString().trim();
+      if (chosen.isEmpty()) {
+        Toast.makeText(this, R.string.project_commit_need_file, Toast.LENGTH_SHORT).show();
+        return;
+      }
+      if (text.isEmpty()) {
+        Toast.makeText(this, R.string.project_commit_need_message, Toast.LENGTH_SHORT).show();
+        return;
+      }
+      dialog.dismiss();
+      runCommit(name, dir, chosen, text);
+    });
+    return dialog;
+  }
+
+  /** 执行提交（只暂存勾选文件），弹窗展示输出。 */
+  private void runCommit(String name, String dir, List<String> files, String message) {
+    runWithOutputDialog(getString(R.string.project_commit_running),
+        () -> UbuntuProcess.runScript(this, GitOps.commitScript(dir, files, message),
+            UbuntuProcess.timeoutMs(120)),
+        this::refreshProjects);
   }
 
   /** 删除项目：第一次确认，第二次确认后才真正删除目录。返回第一次确认弹窗（供测试断言）。 */
@@ -477,13 +604,71 @@ public class ProjectActivity extends AppCompatActivity {
 
   /** 真正删除项目目录并刷新列表。 */
   void deleteProject(String name, String dir) {
-    Toast.makeText(this, R.string.project_action_delete_started, Toast.LENGTH_SHORT).show();
-    Async.run(this, "project-delete-" + name,
+    runWithOutputDialog(getString(R.string.project_action_delete_started),
         () -> UbuntuProcess.runScript(this, "rm -rf " + shellQuote(dir), UbuntuProcess.timeoutMs(120)),
-        ignored -> refreshProjects(),
-        error -> Toast.makeText(this,
-            getString(R.string.project_action_delete_failed, error.getMessage()),
-            Toast.LENGTH_LONG).show());
+        this::refreshProjects);
+  }
+
+  // ================================================================ Git 可用性 / 执行反馈
+
+  /** git 已装则执行 onReady；未装弹窗引导去设置页安装。 */
+  private void ensureGit(Runnable onReady) {
+    Toolbox.Tool git = Toolbox.find("git");
+    Async.run(this, "git-check",
+        () -> UbuntuProcess.runScript(this, git.statusCheck(), UbuntuProcess.timeoutMs(15)),
+        output -> {
+          if (Boolean.TRUE.equals(Toolbox.parseInstalled(output).get("git"))) onReady.run();
+          else showGitMissingDialog();
+        },
+        error -> showGitMissingDialog());
+  }
+
+  private void showGitMissingDialog() {
+    Intent intent = new Intent(this, SettingsActivity.class);
+    intent.putExtra(SettingsActivity.EXTRA_TAB, 1);
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.git_missing_title)
+        .setMessage(R.string.git_missing_message)
+        .setPositiveButton(R.string.git_missing_install, (d, w) ->
+            startActivityForResult(intent, REQUEST_SETTINGS))
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .show();
+  }
+
+  /**
+   * 执行一个可能耗时的后台任务，弹窗等待并把输出追加展示。
+   *
+   * <p>执行中显示「执行中…」，任务返回后输出一次性填入弹窗（runScript 阻塞返回完整输出，
+   * 非流式），启用「关闭」按钮；完成后回调 onDone（如刷新列表）。
+   */
+  private void runWithOutputDialog(String title, Async.Task<String> task, Runnable onDone) {
+    AppCompatTextView output = new AppCompatTextView(this);
+    output.setText(R.string.project_running);
+    int pad = UiViews.dp(this, 16);
+    ScrollView scroll = new ScrollView(this);
+    scroll.setPadding(pad, pad, pad, pad);
+    scroll.addView(output);
+    AlertDialog dialog = new AlertDialog.Builder(this)
+        .setTitle(title)
+        .setView(scroll)
+        .setPositiveButton(R.string.dialog_close, null)
+        .create();
+    dialog.show();
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+    Async.run(this, "run-script",
+        task,
+        result -> {
+          output.setText(result == null || result.isEmpty()
+              ? getString(R.string.project_done) : result);
+          dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+          if (onDone != null) onDone.run();
+        },
+        error -> {
+          output.setText(getString(R.string.project_run_failed, error.getMessage()));
+          dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+          // 失败也可能留下半成品（如部分克隆/删除），照样刷新列表
+          if (onDone != null) onDone.run();
+        });
   }
 
   /** 编辑工作区路径：弹窗输入，确认后持久化并刷新列表。 */
