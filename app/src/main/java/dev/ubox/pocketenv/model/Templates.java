@@ -1,5 +1,7 @@
 package dev.ubox.pocketenv.model;
 
+import dev.ubox.pocketenv.util.Shell;
+
 import java.util.regex.Pattern;
 
 /**
@@ -30,15 +32,15 @@ public final class Templates {
    * （含隐藏文件）、删 staging、进目录 {@code git init}。不自动首次提交。
    */
   public static String createScript(String workspaceDir, String name, String stagingGuestDir) {
-    String target = quote(workspaceDir + "/" + name);
-    String staging = quote(stagingGuestDir);
+    String target = Shell.quote(workspaceDir + "/" + name);
+    String staging = Shell.quote(stagingGuestDir);
     // 目标目录已存在则报错退出（防覆盖），并清掉暂存目录，避免残留
     String failIfExists = "[ -e " + target + " ] && { echo "
-        + quote("创建失败：目标目录已存在 " + workspaceDir + "/" + name) + "; rm -rf " + staging
+        + Shell.quote("创建失败：目标目录已存在 " + workspaceDir + "/" + name) + "; rm -rf " + staging
         + "; exit 1; }; ";
     return failIfExists
         + "mkdir -p " + target
-        + " && cp -a " + quote(stagingGuestDir + "/.") + " " + quote(workspaceDir + "/" + name + "/")
+        + " && cp -a " + Shell.quote(stagingGuestDir + "/.") + " " + Shell.quote(workspaceDir + "/" + name + "/")
         + " && rm -rf " + staging
         + " && cd " + target
         + " && git init";
@@ -47,9 +49,5 @@ public final class Templates {
   /** 把模板 package.json 里写死的 name 字段替换为用户项目名。 */
   public static String packageJsonWithName(String json, String name) {
     return json.replace("\"name\": \"" + VUE3_PLACEHOLDER_NAME + "\"", "\"name\": \"" + name + "\"");
-  }
-
-  private static String quote(String value) {
-    return "'" + value.replace("'", "'\\''") + "'";
   }
 }

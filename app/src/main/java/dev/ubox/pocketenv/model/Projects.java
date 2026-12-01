@@ -1,5 +1,7 @@
 package dev.ubox.pocketenv.model;
 
+import dev.ubox.pocketenv.util.Shell;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -178,7 +180,7 @@ public final class Projects {
     StringBuilder body = new StringBuilder();
     for (Rule rule : FRAMEWORKS) body.append(ruleLines(rule));
     for (Rule rule : LANGUAGES) body.append(ruleLines(rule));
-    String quoted = shellQuote(resolvedDir);
+    String quoted = Shell.quote(resolvedDir);
     return "mkdir -p " + quoted + " 2>/dev/null\n"
         + "cd " + quoted + " 2>/dev/null || exit 0\n"
         + "for d in */ ; do\n"
@@ -226,9 +228,5 @@ public final class Projects {
       projects.add(new Project(name, detectType(markers)));
     }
     return projects;
-  }
-
-  private static String shellQuote(String value) {
-    return "'" + value.replace("'", "'\\''") + "'";
   }
 }

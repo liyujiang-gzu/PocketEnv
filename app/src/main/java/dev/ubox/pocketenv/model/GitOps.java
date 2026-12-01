@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.model;
 
+import dev.ubox.pocketenv.util.Shell;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,38 +13,49 @@ import java.util.List;
 public final class GitOps {
   private GitOps() {}
 
-  /** 查询工作区变更（porcelain 格式，每行 {@code XY <path>}，默认不含被 .gitignore 忽略的文件）。 */
+  /**
+   * 查询工作区变更（porcelain v1 的 {@code -z} 格式，NUL 分隔且路径不做引号转义）。
+   *
+   * <p>用 {@code -z} 而非按行输出：含换行/引号/反斜杠的路径在普通格式下会被 C 风格
+   * 转义，回传给 {@code git add} 时无法还原；{@code -z} 直接给原始字节，原样回传即可。
+   * 默认不含被 .gitignore 忽略的文件。
+   */
   public static String statusScript(String dir) {
-    // core.quotepath=false：非 ASCII 路径原样输出，避免八进制转义后无法回传给 git add
-    return "cd " + quote(dir) + " && git -c core.quotepath=false status --porcelain";
+    return "cd " + Shell.quote(dir) + " && git status --porcelain -z";
   }
 
   /**
-   * 解析 {@code git status --porcelain} 输出为变更文件路径列表。
+   * 解析 {@code git status --porcelain -z} 输出为变更文件路径列表。
    *
-   * <p>每行格式为两列状态 + 空格 + 路径；重命名行形如 {@code R  old -> new}，取新路径；
-   * 含特殊字符的路径会被 git 用双引号包裹，去掉首尾引号。空行忽略。
+   * <p>每项格式为两列状态 + 空格 + 路径，以 NUL 分隔；重命名/复制项是
+   * {@code XY new\0old\0}，取新路径并跳过紧随其后的旧路径。空项忽略。
    */
   public static List<String> changedFiles(String porcelain) {
     List<String> files = new ArrayList<>();
-    if (porcelain == null) return files;
-    for (String line : porcelain.split("\n")) {
-      if (line.length() < 4) continue;
-      // 前两列是 X/Y 状态，第 3 列是空格；路径从索引 3 起
-      String path = line.substring(3);
-      int arrow = path.indexOf(" -> ");
-      if (arrow >= 0) path = path.substring(arrow + 4);
-      path = unquote(path);
+    if (porcelain == null || porcelain.isEmpty()) return files;
+    String[] entries = porcelain.split("\0", -1);
+    for (int i = 0; i < entries.length; i++) {
+      String entry = entries[i];
+      if (entry.length() < 4) continue;
+      String path = entry.substring(3);
+      char x = entry.charAt(0), y = entry.charAt(1);
+      // -z 下重命名/复制的旧路径作为下一项单独出现，跳过它
+      if (x == 'R' || x == 'C' || y == 'R' || y == 'C') i++;
       if (!path.isEmpty()) files.add(path);
     }
     return files;
   }
 
-  /** 只暂存勾选的文件并提交：{@code git add -- <files...> && git commit -m <msg>}。 */
+  /**
+   * 只暂存勾选的文件并提交：{@code git add -- <files…> && git commit -m <msg> -- <files…>}。
+   *
+   * <p>commit 末尾必须再限定路径，否则会把索引里此前已暂存、但用户未勾选的文件一并提交。
+   */
   public static String commitScript(String dir, List<String> files, String message) {
-    StringBuilder add = new StringBuilder();
-    for (String file : files) add.append(' ').append(quote(file));
-    return "cd " + quote(dir) + " && git add --" + add + " && git commit -m " + quote(message);
+    StringBuilder paths = new StringBuilder();
+    for (String file : files) paths.append(' ').append(Shell.quote(file));
+    return "cd " + Shell.quote(dir) + " && git add --" + paths
+        + " && git commit -m " + Shell.quote(message) + " --" + paths;
   }
 
   /**
@@ -70,19 +82,9 @@ public final class GitOps {
   public static String configWriteScript(String name, String email) {
     List<String> parts = new ArrayList<>();
     if (name != null && !name.isBlank())
-      parts.add("git config --global user.name " + quote(name));
+      parts.add("git config --global user.name " + Shell.quote(name));
     if (email != null && !email.isBlank())
-      parts.add("git config --global user.email " + quote(email));
+      parts.add("git config --global user.email " + Shell.quote(email));
     return String.join(" && ", parts);
-  }
-
-  private static String unquote(String value) {
-    if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\""))
-      return value.substring(1, value.length() - 1);
-    return value;
-  }
-
-  private static String quote(String value) {
-    return "'" + value.replace("'", "'\\''") + "'";
   }
 }

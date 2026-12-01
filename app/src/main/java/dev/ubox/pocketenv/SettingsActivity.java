@@ -13,6 +13,7 @@ import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
 import dev.ubox.pocketenv.util.SafAccess;
+import dev.ubox.pocketenv.util.Shell;
 
 import android.annotation.SuppressLint;
 
@@ -694,7 +695,7 @@ public class SettingsActivity extends AppCompatActivity {
   }
 
   private void stopSshThenRestore(File archive) {
-    String command = "ubox-restore " + shellQuote(archive.getAbsolutePath());
+    String command = "ubox-restore " + Shell.quote(archive.getAbsolutePath());
     String action = getString(R.string.settings_restore_action);
     if (service == null || !service.isSshRunning()) {
       runInTerminal(action, command);
@@ -730,10 +731,6 @@ public class SettingsActivity extends AppCompatActivity {
     if (name == null) return "restore.tar.gz";
     name = name.replace('/', '_').replace('\\', '_').trim();
     return name.isEmpty() || name.equals(".") || name.equals("..") ? "restore.tar.gz" : name;
-  }
-
-  private static String shellQuote(String value) {
-    return "'" + value.replace("'", "'\\''") + "'";
   }
 
   /** 返回设置页时刷新授权与电池优化状态（从系统页返回后同步开关真实状态）。 */

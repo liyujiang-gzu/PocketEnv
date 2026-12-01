@@ -14,6 +14,7 @@ import dev.ubox.pocketenv.ui.Theme;
 import dev.ubox.pocketenv.ui.UiViews;
 import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
+import dev.ubox.pocketenv.util.Shell;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
@@ -47,6 +48,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * 项目启动页（launcher 入口）：品牌闪屏后按 rootfs 是否就绪分两态。
@@ -287,7 +289,7 @@ public class ProjectActivity extends AppCompatActivity {
   private void cloneProject(String url) {
     String dir = Projects.resolveWorkspace(workspace);
     ensureGit(() -> runWithOutputDialog(getString(R.string.project_clone_started),
-        () -> UbuntuProcess.runScript(this, "cd " + shellQuote(dir) + " && git clone " + shellQuote(url),
+        () -> UbuntuProcess.runScript(this, "cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url),
             UbuntuProcess.timeoutMs(120)),
         this::refreshProjects));
   }
@@ -436,7 +438,9 @@ public class ProjectActivity extends AppCompatActivity {
           .setNegativeButton(R.string.dialog_cancel, null)
           .show();
     }
-    if (installedAgents.isEmpty()) {
+    boolean isGit = Projects.isGitType(project.type());
+    // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
+    if (installedAgents.isEmpty() && !isGit) {
       return new AlertDialog.Builder(this)
           .setTitle(getString(R.string.project_actions))
           .setMessage(R.string.project_no_agent)
@@ -446,7 +450,6 @@ public class ProjectActivity extends AppCompatActivity {
           .show();
     }
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
-    boolean isGit = Projects.isGitType(project.type());
     List<String> labels = new ArrayList<>();
     // action0..n 对应 labels 的动作：0=拉取 1=推送 2=提交 3..=Agent 打开 末=删除
     if (isGit) {
@@ -478,7 +481,7 @@ public class ProjectActivity extends AppCompatActivity {
           if (which < agentStart + agents.size()) {
             Toolbox.Tool agent = agents.get(which - agentStart);
             enterTerminal(project.name() + " · " + agent.title(),
-                "cd " + shellQuote(dir) + " && " + agent.launchCommand());
+                "cd " + Shell.quote(dir) + " && " + agent.launchCommand());
           } else confirmDeleteProject(project.name(), dir);
         })
         .setNegativeButton(R.string.dialog_cancel, null)
@@ -488,7 +491,7 @@ public class ProjectActivity extends AppCompatActivity {
   /** 在项目目录后台执行一条 git 命令（拉取/推送），弹窗展示输出，完成刷新。 */
   private void runProjectGit(String dir, String gitCmd, int startedRes) {
     ensureGit(() -> runWithOutputDialog(getString(startedRes),
-        () -> UbuntuProcess.runScript(this, "cd " + shellQuote(dir) + " && " + gitCmd,
+        () -> UbuntuProcess.runScript(this, "cd " + Shell.quote(dir) + " && " + gitCmd,
             UbuntuProcess.timeoutMs(120)),
         this::refreshProjects));
   }
@@ -605,34 +608,42 @@ public class ProjectActivity extends AppCompatActivity {
   /** 真正删除项目目录并刷新列表。 */
   void deleteProject(String name, String dir) {
     runWithOutputDialog(getString(R.string.project_action_delete_started),
-        () -> UbuntuProcess.runScript(this, "rm -rf " + shellQuote(dir), UbuntuProcess.timeoutMs(120)),
+        () -> UbuntuProcess.runScript(this, "rm -rf " + Shell.quote(dir), UbuntuProcess.timeoutMs(120)),
         this::refreshProjects);
   }
 
   // ================================================================ Git 可用性 / 执行反馈
 
   /** git 已装则执行 onReady；未装弹窗引导去设置页安装。 */
-  private void ensureGit(Runnable onReady) {
+  void ensureGit(Runnable onReady) {
+    checkGitInstalled(installed -> {
+      if (installed) onReady.run();
+      else showGitMissingDialog();
+    });
+  }
+
+  /** 检测 git 是否已安装，结果回调到 UI 线程；包级可见以便测试注入。 */
+  void checkGitInstalled(Consumer<Boolean> callback) {
     Toolbox.Tool git = Toolbox.find("git");
     Async.run(this, "git-check",
         () -> UbuntuProcess.runScript(this, git.statusCheck(), UbuntuProcess.timeoutMs(15)),
-        output -> {
-          if (Boolean.TRUE.equals(Toolbox.parseInstalled(output).get("git"))) onReady.run();
-          else showGitMissingDialog();
-        },
-        error -> showGitMissingDialog());
+        output -> callback.accept(Boolean.TRUE.equals(Toolbox.parseInstalled(output).get("git"))),
+        error -> callback.accept(false));
   }
 
-  private void showGitMissingDialog() {
+  void showGitMissingDialog() {
     Intent intent = new Intent(this, SettingsActivity.class);
     intent.putExtra(SettingsActivity.EXTRA_TAB, 1);
-    new AlertDialog.Builder(this)
+    AlertDialog dialog = new AlertDialog.Builder(this)
         .setTitle(R.string.git_missing_title)
         .setMessage(R.string.git_missing_message)
-        .setPositiveButton(R.string.git_missing_install, (d, w) ->
-            startActivityForResult(intent, REQUEST_SETTINGS))
+        .setPositiveButton(R.string.git_missing_install, null)
         .setNegativeButton(R.string.dialog_cancel, null)
-        .show();
+        .create();
+    dialog.show();
+    // 显示后再装 listener：Robolectric 下 create 阶段 listener 可能被覆盖
+    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
+        startActivityForResult(intent, REQUEST_SETTINGS));
   }
 
   /**
@@ -641,7 +652,7 @@ public class ProjectActivity extends AppCompatActivity {
    * <p>执行中显示「执行中…」，任务返回后输出一次性填入弹窗（runScript 阻塞返回完整输出，
    * 非流式），启用「关闭」按钮；完成后回调 onDone（如刷新列表）。
    */
-  private void runWithOutputDialog(String title, Async.Task<String> task, Runnable onDone) {
+  void runWithOutputDialog(String title, Async.Task<String> task, Runnable onDone) {
     AppCompatTextView output = new AppCompatTextView(this);
     output.setText(R.string.project_running);
     int pad = UiViews.dp(this, 16);
@@ -707,10 +718,6 @@ public class ProjectActivity extends AppCompatActivity {
     }
     // 不 finish 本页：从终端按返回/返回箭头可回到项目页（本页保留在返回栈）
     startActivity(intent);
-  }
-
-  private static String shellQuote(String value) {
-    return "'" + value.replace("'", "'\\''") + "'";
   }
 
   // ================================================================ 首次安装流程（rootfs 未就绪）
