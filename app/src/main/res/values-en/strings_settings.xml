@@ -8,9 +8,7 @@
     <string name="settings_tab_about">About</string>
     <string name="settings_section_sources">Software sources</string>
     <string name="settings_row_apt">APT mirror</string>
-    <string name="settings_row_npm">NPM registry</string>
-    <string name="settings_row_pypi">PyPI mirror</string>
-    <string name="settings_row_go">Go proxy</string>
+    <string name="settings_tool_config">Configure</string>
     <string name="settings_reading">Reading…</string>
     <string name="settings_switching">Switching…</string>
     <string name="settings_mirror_pick_apt">Choose APT mirror</string>

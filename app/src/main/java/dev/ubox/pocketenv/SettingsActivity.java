@@ -136,7 +136,13 @@ public class SettingsActivity extends AppCompatActivity {
   private final Map<String, AppCompatButton> buttons = new HashMap<>();
   /** Git 条目上的「配置」入口（已安装时才可见）。 */
   private AppCompatTextView gitConfigLink;
-  private AppCompatTextView mirrorValue, npmRegistryValue, pypiMirrorValue, goProxyValue, statusLine;
+  /** Node.js 行的 npm 源配置入口（已安装时才可见）。 */
+  private AppCompatTextView npmConfigLink;
+  /** Python 行的 PyPI 源配置入口（已安装时才可见）。 */
+  private AppCompatTextView pypiConfigLink;
+  /** Go 行的 GOPROXY 源配置入口（已安装时才可见）。 */
+  private AppCompatTextView goConfigLink;
+  private AppCompatTextView mirrorValue, statusLine;
   private SwitchCompat storageSwitch, batterySwitch, ubuntuSwitch;
   private TerminalService service;
   private SshSection sshSection;
@@ -261,24 +267,7 @@ public class SettingsActivity extends AppCompatActivity {
     mirrorValue.setText(R.string.settings_reading);
     mirrorRow.setOnClickListener(v -> chooseMirror());
     list.addView(mirrorRow);
-
-    LinearLayout npmRow = row(R.string.settings_row_npm, null);
-    npmRegistryValue = subtitle(npmRow);
-    npmRegistryValue.setText(R.string.settings_reading);
-    npmRow.setOnClickListener(v -> chooseNpmRegistry());
-    list.addView(npmRow);
-
-    LinearLayout pypiRow = row(R.string.settings_row_pypi, null);
-    pypiMirrorValue = subtitle(pypiRow);
-    pypiMirrorValue.setText(R.string.settings_reading);
-    pypiRow.setOnClickListener(v -> choosePypiMirror());
-    list.addView(pypiRow);
-
-    LinearLayout goRow = row(R.string.settings_row_go, null);
-    goProxyValue = subtitle(goRow);
-    goProxyValue.setText(R.string.settings_reading);
-    goRow.setOnClickListener(v -> chooseGoProxy());
-    list.addView(goRow);
+    // npm / PyPI / GOPROXY 源已移到开发工具对应工具行（Node.js / Python / Go）的「配置」入口
   }
 
   /** 系统页：软件源 + 局域网访问 + 权限与数据。 */
@@ -309,8 +298,34 @@ public class SettingsActivity extends AppCompatActivity {
         // 放进 row 的文本列（与副标题同列），不改通用 UiViews.row 结构
         ((LinearLayout) toolRow.getChildAt(0)).addView(gitConfigLink);
       }
+      if (tool.id().equals("node")) {
+        // Node.js 行：已安装时在副标题下方显示「配置」，点击弹窗选择 npm 源
+        npmConfigLink = addConfigLink(toolRow, v -> chooseNpmRegistry());
+      }
+      if (tool.id().equals("python")) {
+        // Python 行：已安装时显示「配置」，点击弹窗选择 PyPI 源
+        pypiConfigLink = addConfigLink(toolRow, v -> choosePypiMirror());
+      }
+      if (tool.id().equals("golang")) {
+        // Go 行：已安装时显示「配置」，点击弹窗选择 GOPROXY 源
+        goConfigLink = addConfigLink(toolRow, v -> chooseGoProxy());
+      }
       list.addView(toolRow);
     }
+  }
+
+  /**
+   * 在工具行文本列（与副标题同列）下方加一个「配置」入口，默认隐藏、状态刷新时按安装状态显示。
+   * 不改通用 {@link UiViews#row} 结构。
+   */
+  private AppCompatTextView addConfigLink(LinearLayout toolRow, View.OnClickListener onClick) {
+    AppCompatTextView link =
+        UiViews.text(this, getString(R.string.settings_tool_config), 13, Theme.ACCENT);
+    link.setPadding(0, dp(2), 0, 0);
+    link.setVisibility(View.GONE);
+    link.setOnClickListener(onClick);
+    ((LinearLayout) toolRow.getChildAt(0)).addView(link);
+    return link;
   }
 
   @Override
@@ -396,9 +411,6 @@ public class SettingsActivity extends AppCompatActivity {
     installed.clear();
     installed.putAll(result);
     mirrorValue.setText(describeMirror(mirror));
-    npmRegistryValue.setText(describeNpmRegistry(npmRegistry));
-    pypiMirrorValue.setText(describePypiMirror(pypiMirror));
-    goProxyValue.setText(describeGoProxy(goProxy));
     sshSection.updateStatus(
         Boolean.TRUE.equals(result.get("sshd")), keys, Boolean.TRUE.equals(result.get("sshpw")));
     for (Map.Entry<String, AppCompatButton> entry : buttons.entrySet())
@@ -406,6 +418,22 @@ public class SettingsActivity extends AppCompatActivity {
     if (gitConfigLink != null)
       gitConfigLink.setVisibility(
           Boolean.TRUE.equals(installed.get("git")) ? View.VISIBLE : View.GONE);
+    // npm/PyPI/GOPROXY 源配置入口：装了对应工具才显示；文本固定「配置」，切换后经 refreshStatus 恢复
+    if (npmConfigLink != null) {
+      npmConfigLink.setVisibility(
+          Boolean.TRUE.equals(installed.get("node")) ? View.VISIBLE : View.GONE);
+      npmConfigLink.setText(R.string.settings_tool_config);
+    }
+    if (pypiConfigLink != null) {
+      pypiConfigLink.setVisibility(
+          Boolean.TRUE.equals(installed.get("python")) ? View.VISIBLE : View.GONE);
+      pypiConfigLink.setText(R.string.settings_tool_config);
+    }
+    if (goConfigLink != null) {
+      goConfigLink.setVisibility(
+          Boolean.TRUE.equals(installed.get("golang")) ? View.VISIBLE : View.GONE);
+      goConfigLink.setText(R.string.settings_tool_config);
+    }
     // 状态已刷新，清掉加载中的占位提示，不再常驻「安装会在新的终端会话中进行」这类说明。
     statusLine.setText("");
   }
@@ -437,7 +465,7 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void chooseNpmRegistry() {
     MirrorOption.choose(this, R.string.settings_mirror_pick_npm, NPM_REGISTRIES, "",
-        () -> npmRegistryValue.setText(R.string.settings_switching), this::refreshStatus);
+        () -> npmConfigLink.setText(R.string.settings_switching), this::refreshStatus);
   }
 
   private String describePypiMirror(String url) {
@@ -448,7 +476,7 @@ public class SettingsActivity extends AppCompatActivity {
   private void choosePypiMirror() {
     MirrorOption.choose(this, R.string.settings_mirror_pick_pypi, PYPI_MIRRORS,
         getString(R.string.settings_mirror_pick_pypi_suffix),
-        () -> pypiMirrorValue.setText(R.string.settings_switching), this::refreshStatus);
+        () -> pypiConfigLink.setText(R.string.settings_switching), this::refreshStatus);
   }
 
   private String describeGoProxy(String url) {
@@ -459,7 +487,7 @@ public class SettingsActivity extends AppCompatActivity {
   private void chooseGoProxy() {
     MirrorOption.choose(this, R.string.settings_mirror_pick_go, GO_PROXIES,
         getString(R.string.settings_mirror_pick_go_suffix),
-        () -> goProxyValue.setText(R.string.settings_switching), this::refreshStatus);
+        () -> goConfigLink.setText(R.string.settings_switching), this::refreshStatus);
   }
 
   private void onToolClicked(Toolbox.Tool tool) {

@@ -8,9 +8,7 @@
     <string name="settings_tab_about">关于</string>
     <string name="settings_section_sources">软件源</string>
     <string name="settings_row_apt">APT 源</string>
-    <string name="settings_row_npm">NPM 源</string>
-    <string name="settings_row_pypi">PyPI 源</string>
-    <string name="settings_row_go">GO 源</string>
+    <string name="settings_tool_config">配置</string>
     <string name="settings_reading">读取中…</string>
     <string name="settings_switching">切换中…</string>
     <string name="settings_mirror_pick_apt">选择 APT 源</string>
