@@ -11,19 +11,12 @@
     <string name="title_licenses">第三方开源许可</string>
     <string name="title_app_license">许可协议</string>
 
+    <string name="source_tuna">清华镜像（推荐）</string>
+    <string name="source_official">官方源</string>
+
     <!-- 更新源 / 反馈平台 / 源码平台候选标签 -->
     <string name="platform_gitee">GitEE（推荐）</string>
     <string name="platform_github">GitHub</string>
 
-    <!-- 第三方组件许可详情（正文逐行组装） -->
-    <string name="third_party_empty">未能加载许可清单（assets/licenses/licenses.json 缺失或损坏）。\n请运行 ./gradlew generateLicenseReport 重新生成。</string>
-    <string name="third_party_load_failed">加载许可清单失败：%1$s</string>
-    <string name="third_party_license_label">许可：</string>
-    <string name="third_party_version_line">\n版本：</string>
-    <string name="third_party_homepage_line">\n主页：</string>
-    <string name="third_party_fulltext_header">\n──────── 许可协议全文 ────────\n\n</string>
-    <string name="third_party_read_failed">（许可文件读取失败：%1$s）\n</string>
-    <string name="third_party_unknown_license">\n⚠️ 该组件的许可无法确证，对外分发前请人工核实。\n</string>
-    <string name="third_party_see_homepage">\n该组件的完整许可协议可在其主页查看。\n</string>
     <string name="async_operation_failed">操作失败：%1$s</string>
 </resources>

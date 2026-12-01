@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- rootfs 下载源（RootfsDownloader.SOURCES，项目页源选择弹窗展示） -->
-    <string name="source_tuna">Tsinghua mirror (recommended)</string>
-    <string name="source_official">Official source</string>
-</resources>

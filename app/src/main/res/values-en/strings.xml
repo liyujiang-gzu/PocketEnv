@@ -11,19 +11,12 @@
     <string name="title_licenses">Third-party licenses</string>
     <string name="title_app_license">License</string>
 
+    <string name="source_tuna">Tsinghua mirror (recommended)</string>
+    <string name="source_official">Official source</string>
+
     <!-- Update source / feedback platform / source host labels -->
     <string name="platform_gitee">Gitee (recommended)</string>
     <string name="platform_github">GitHub</string>
 
-    <!-- Third-party component license details (body assembled line by line) -->
-    <string name="third_party_empty">Failed to load license manifest (assets/licenses/licenses.json missing or corrupted).\nRun ./gradlew generateLicenseReport to regenerate.</string>
-    <string name="third_party_load_failed">Failed to load license manifest: %1$s</string>
-    <string name="third_party_license_label">License: </string>
-    <string name="third_party_version_line">\nVersion: </string>
-    <string name="third_party_homepage_line">\nHomepage: </string>
-    <string name="third_party_fulltext_header">\n──────── Full license text ────────\n\n</string>
-    <string name="third_party_read_failed">(Failed to read license file: %1$s)\n</string>
-    <string name="third_party_unknown_license">\n⚠️ The license of this component cannot be verified; please confirm manually before distribution.\n</string>
-    <string name="third_party_see_homepage">\nThe full license of this component is available on its homepage.\n</string>
     <string name="async_operation_failed">Operation failed: %1$s</string>
 </resources>

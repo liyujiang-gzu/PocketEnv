@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 第三方组件许可详情（正文逐行组装） -->
+    <string name="third_party_empty">未能加载许可清单（assets/licenses/licenses.json 缺失或损坏）。</string>
+    <string name="third_party_load_failed">加载许可清单失败：%1$s</string>
+    <string name="third_party_license_label">许可：</string>
+    <string name="third_party_version_line">\n版本：</string>
+    <string name="third_party_homepage_line">\n主页：</string>
+    <string name="third_party_fulltext_header">\n──────── 许可协议全文 ────────\n\n</string>
+    <string name="third_party_read_failed">（许可文件读取失败：%1$s）\n</string>
+    <string name="third_party_unknown_license">\n⚠️ 该组件的许可无法确证，对外分发前请人工核实。\n</string>
+    <string name="third_party_see_homepage">\n该组件的完整许可协议可在其主页查看。\n</string>
+</resources>
