@@ -40,9 +40,11 @@
     <string name="project_action_pull_started">Pulling…</string>
     <string name="project_action_push_started">Pushing…</string>
     <string name="project_action_commit">Commit (git commit)</string>
+    <string name="project_action_log">History (git log)</string>
     <string name="project_commit_confirm">Confirm Commit</string>
     <string name="project_commit_message_hint">Commit message</string>
     <string name="project_commit_empty">Nothing to commit</string>
+    <string name="project_log_empty">No commits yet</string>
     <string name="project_commit_need_file">Select at least one file</string>
     <string name="project_commit_need_message">Enter a commit message</string>
     <string name="project_commit_running">Committing…</string>

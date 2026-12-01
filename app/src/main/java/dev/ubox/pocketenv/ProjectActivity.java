@@ -26,6 +26,7 @@ import androidx.appcompat.widget.AppCompatTextView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.splashscreen.SplashScreen;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
@@ -451,11 +452,12 @@ public class ProjectActivity extends AppCompatActivity {
     }
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
     List<String> labels = new ArrayList<>();
-    // action0..n 对应 labels 的动作：0=拉取 1=推送 2=提交 3..=Agent 打开 末=删除
+    // action0..n 对应 labels 的动作：0=拉取 1=推送 2=提交 3=历史记录 4..=Agent 打开 末=删除
     if (isGit) {
       labels.add(getString(R.string.project_action_pull));
       labels.add(getString(R.string.project_action_push));
       labels.add(getString(R.string.project_action_commit));
+      labels.add(getString(R.string.project_action_log));
     }
     int agentStart = labels.size();
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
@@ -476,6 +478,10 @@ public class ProjectActivity extends AppCompatActivity {
           }
           if (isGit && which == 2) {
             startGitCommit(project.name(), dir);
+            return;
+          }
+          if (isGit && which == 3) {
+            startGitLog(project.name(), dir);
             return;
           }
           if (which < agentStart + agents.size()) {
@@ -567,6 +573,34 @@ public class ProjectActivity extends AppCompatActivity {
         () -> UbuntuProcess.runScript(this, GitOps.commitScript(dir, files, message),
             UbuntuProcess.timeoutMs(120)),
         this::refreshProjects);
+  }
+
+  /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
+  void startGitLog(String name, String dir) {
+    ensureGit(() -> Async.run(this, "git-log-" + name,
+        () -> UbuntuProcess.runScript(this, GitOps.logScript(dir), UbuntuProcess.timeoutMs(30)),
+        this::showGitLogDialog,
+        error -> Toast.makeText(this,
+            getString(R.string.project_action_git_failed, "git log", error.getMessage()),
+            Toast.LENGTH_LONG).show()));
+  }
+
+  /** 弹窗展示提交历史（等宽字体逐行：hash 日期 作者: 说明）；空仓库给「暂无提交」提示。 */
+  void showGitLogDialog(String output) {
+    String text = output == null ? "" : output.trim();
+    AppCompatTextView log = new AppCompatTextView(this);
+    log.setText(text.isEmpty() ? getString(R.string.project_log_empty) : text);
+    log.setTypeface(Typeface.MONOSPACE);
+    log.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+    int pad = UiViews.dp(this, 16);
+    ScrollView scroll = new ScrollView(this);
+    scroll.setPadding(pad, pad, pad, pad);
+    scroll.addView(log);
+    new AlertDialog.Builder(this)
+        .setTitle(R.string.project_action_log)
+        .setView(scroll)
+        .setPositiveButton(R.string.dialog_close, null)
+        .show();
   }
 
   /** 删除项目：第一次确认，第二次确认后才真正删除目录。返回第一次确认弹窗（供测试断言）。 */

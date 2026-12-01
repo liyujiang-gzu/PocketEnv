@@ -40,9 +40,11 @@
     <string name="project_action_pull_started">正在拉取…</string>
     <string name="project_action_push_started">正在推送…</string>
     <string name="project_action_commit">提交（git commit）</string>
+    <string name="project_action_log">历史记录（git log）</string>
     <string name="project_commit_confirm">确认提交</string>
     <string name="project_commit_message_hint">提交信息</string>
     <string name="project_commit_empty">没有可提交的变更</string>
+    <string name="project_log_empty">暂无提交历史</string>
     <string name="project_commit_need_file">请至少勾选一个文件</string>
     <string name="project_commit_need_message">请输入提交信息</string>
     <string name="project_commit_running">正在提交…</string>

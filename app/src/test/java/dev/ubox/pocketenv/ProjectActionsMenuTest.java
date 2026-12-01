@@ -52,10 +52,15 @@ public class ProjectActionsMenuTest {
   public static class TestProjectActivity extends ProjectActivity {
     String deletedDir;
     String commitDir;
+    String logDir;
     boolean gitInstalled = true;
 
     @Override void startGitCommit(String name, String dir) {
       commitDir = dir;
+    }
+
+    @Override void startGitLog(String name, String dir) {
+      logDir = dir;
     }
 
     /** 测试里不发真实检测命令，直接注入 git 安装状态。 */
@@ -132,7 +137,7 @@ public class ProjectActionsMenuTest {
     return activity.showOpenWith(new Projects.Project(projectName, projectType));
   }
 
-  @Test public void git项目操作菜单依次为拉取推送提交打开删除() throws IOException {
+  @Test public void git项目操作菜单依次为拉取推送提交历史打开删除() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库 · Node.js");
     // 贴近真实 detectType 顺序：Git 仓库排在组合标签末尾，验证 isGitType 用包含判断仍识别
@@ -140,13 +145,14 @@ public class ProjectActionsMenuTest {
     assertNotNull(findText(dialog.getWindow().getDecorView(),
         context.getString(R.string.project_actions)));
     ListView list = dialog.getListView();
-    assertEquals(5, list.getAdapter().getCount());
+    assertEquals(6, list.getAdapter().getCount());
     assertEquals(context.getString(R.string.project_action_pull), list.getItemAtPosition(0).toString());
     assertEquals(context.getString(R.string.project_action_push), list.getItemAtPosition(1).toString());
     assertEquals(context.getString(R.string.project_action_commit), list.getItemAtPosition(2).toString());
+    assertEquals(context.getString(R.string.project_action_log), list.getItemAtPosition(3).toString());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
-        list.getItemAtPosition(3).toString());
-    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(4).toString());
+        list.getItemAtPosition(4).toString());
+    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(5).toString());
   }
 
   @Test public void 无Agent时Git项目仍展示提交与删除() throws IOException {
@@ -154,11 +160,12 @@ public class ProjectActionsMenuTest {
     activity.seedProject("web", "Git 仓库");
     AlertDialog dialog = openActions(activity, "web", "Git 仓库");
     ListView list = dialog.getListView();
-    assertEquals(4, list.getAdapter().getCount());
+    assertEquals(5, list.getAdapter().getCount());
     assertEquals(context.getString(R.string.project_action_pull), list.getItemAtPosition(0).toString());
     assertEquals(context.getString(R.string.project_action_push), list.getItemAtPosition(1).toString());
     assertEquals(context.getString(R.string.project_action_commit), list.getItemAtPosition(2).toString());
-    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(3).toString());
+    assertEquals(context.getString(R.string.project_action_log), list.getItemAtPosition(3).toString());
+    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(4).toString());
   }
 
   @Test public void 无Agent时非Git项目仍提示先安装Agent() throws IOException {
@@ -219,6 +226,14 @@ public class ProjectActionsMenuTest {
     AlertDialog menu = openActions(activity, "web", "Git 仓库");
     menu.getListView().performItemClick(null, 2, 0);
     assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.commitDir);
+  }
+
+  @Test public void git历史记录菜单项进入历史流程() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("web", "Git 仓库");
+    AlertDialog menu = openActions(activity, "web", "Git 仓库");
+    menu.getListView().performItemClick(null, 3, 0);
+    assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.logDir);
   }
 
   @Test public void 非git项目操作菜单无拉取推送() throws IOException {

@@ -50,6 +50,13 @@ public class GitOpsTest {
   }
 
   @Test
+  public void logScript_usesSingleLinePrettyAndToleratesEmptyRepo() {
+    assertEquals("cd '/root/work/web' && git log -n 30"
+        + " --pretty=format:'%h %ad %an: %s' --date=short 2>/dev/null || true",
+        GitOps.logScript("/root/work/web"));
+  }
+
+  @Test
   public void configWrite_skipsBlank() {
     assertEquals("git config --global user.name 'Ada'",
         GitOps.configWriteScript("Ada", "", ""));
