@@ -305,7 +305,7 @@ public final class Toolbox {
   public static final Section[] SECTIONS = {
     new Section(
         "常用工具",
-        apt("net", "网络工具", "curl、wget、dig、ifconfig 和 HTTPS 根证书（ping 已内置）",
+        apt("net", "网络工具", "curl、wget、dig、ifconfig、ping 和 HTTPS 根证书",
             "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
         apt("cli", "常用命令", "less、htop、tree、zip/unzip、xz、jq、ripgrep、file、tmux",
             "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file",
