@@ -52,22 +52,27 @@ public class GitOpsTest {
   @Test
   public void configWrite_skipsBlank() {
     assertEquals("git config --global user.name 'Ada'",
-        GitOps.configWriteScript("Ada", ""));
+        GitOps.configWriteScript("Ada", "", ""));
     assertEquals("git config --global user.name 'Ada' && git config --global user.email 'a@b.c'",
-        GitOps.configWriteScript("Ada", "a@b.c"));
+        GitOps.configWriteScript("Ada", "a@b.c", ""));
+    assertEquals("git config --global user.name 'Ada' && git config --global user.email 'a@b.c'"
+        + " && git config --global init.defaultBranch 'main'",
+        GitOps.configWriteScript("Ada", "a@b.c", "main"));
   }
 
   @Test
   public void configRead_usesPrefixedLines() {
     assertEquals("echo \"name=$(git config --global user.name)\"; "
-        + "echo \"email=$(git config --global user.email)\"", GitOps.configReadScript());
+        + "echo \"email=$(git config --global user.email)\"; "
+        + "echo \"branch=$(git config --global init.defaultBranch)\"", GitOps.configReadScript());
   }
 
   @Test
   public void configValue_extractsByNamePrefix() {
-    String output = "name=Ada\nemail=a@b.c\n";
+    String output = "name=Ada\nemail=a@b.c\nbranch=main\n";
     assertEquals("Ada", GitOps.configValue(output, "name"));
     assertEquals("a@b.c", GitOps.configValue(output, "email"));
+    assertEquals("main", GitOps.configValue(output, "branch"));
     assertEquals("", GitOps.configValue(output, "missing"));
     assertEquals("", GitOps.configValue(null, "name"));
   }

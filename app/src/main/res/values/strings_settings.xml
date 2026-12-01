@@ -118,9 +118,10 @@
     <string name="settings_version_with_code">%1$s（内部版本号 %2$d）</string>
     <string name="settings_git_config">配置</string>
     <string name="settings_git_config_title">Git 配置</string>
-    <string name="settings_git_config_message">设置用于 Git 提交署名的全局用户名与邮箱。</string>
-    <string name="settings_git_config_name_hint">用户名 user.name</string>
-    <string name="settings_git_config_email_hint">邮箱 user.email</string>
+    <string name="settings_git_config_message">设置用于 Git 提交署名的全局用户名与邮箱，以及新建仓库的默认分支。</string>
+    <string name="settings_git_config_name_label">用户名 user.name</string>
+    <string name="settings_git_config_email_label">邮箱 user.email</string>
+    <string name="settings_git_config_branch_label">默认分支 init.defaultBranch</string>
     <string name="settings_git_config_save">保存</string>
     <string name="settings_git_config_saved">已保存 Git 配置</string>
     <string name="settings_git_config_failed">保存 Git 配置失败：%1$s</string>

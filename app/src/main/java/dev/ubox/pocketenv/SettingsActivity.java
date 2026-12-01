@@ -486,22 +486,25 @@ public class SettingsActivity extends AppCompatActivity {
         error -> showGitConfigInput(""));
   }
 
-  /** 双输入框（用户名 / 邮箱），预填现有值，保存写回全局配置。 */
+  /**
+   * 三输入框（用户名 / 邮箱 / 默认分支），预填现有值，保存写回全局配置。
+   *
+   * <p>默认分支对应 {@code init.defaultBranch}，为空时用 {@code main} 作为起步值。
+   */
   private void showGitConfigInput(String output) {
     String name = GitOps.configValue(output, "name");
     String email = GitOps.configValue(output, "email");
+    String branch = GitOps.configValue(output, "branch");
     LinearLayout container = new LinearLayout(this);
     container.setOrientation(LinearLayout.VERTICAL);
     int pad = dp(16);
     container.setPadding(pad, pad, pad, pad);
-    AppCompatEditText nameInput = new AppCompatEditText(this);
-    nameInput.setHint(R.string.settings_git_config_name_hint);
-    nameInput.setText(name);
-    container.addView(nameInput);
-    AppCompatEditText emailInput = new AppCompatEditText(this);
-    emailInput.setHint(R.string.settings_git_config_email_hint);
-    emailInput.setText(email);
-    container.addView(emailInput);
+    AppCompatEditText nameInput = addLabeledInput(container,
+        R.string.settings_git_config_name_label, name);
+    AppCompatEditText emailInput = addLabeledInput(container,
+        R.string.settings_git_config_email_label, email);
+    AppCompatEditText branchInput = addLabeledInput(container,
+        R.string.settings_git_config_branch_label, branch.isEmpty() ? "main" : branch);
     new AlertDialog.Builder(this)
         .setTitle(R.string.settings_git_config_title)
         .setMessage(R.string.settings_git_config_message)
@@ -509,12 +512,25 @@ public class SettingsActivity extends AppCompatActivity {
         .setNegativeButton(R.string.dialog_cancel, null)
         .setPositiveButton(R.string.settings_git_config_save, (d, w) ->
             saveGitConfig(nameInput.getText().toString().trim(),
-                emailInput.getText().toString().trim()))
+                emailInput.getText().toString().trim(),
+                branchInput.getText().toString().trim()))
         .show();
   }
 
-  private void saveGitConfig(String name, String email) {
-    String script = GitOps.configWriteScript(name, email);
+  /** 在 {@code container} 里加一组「label + 输入框」，返回输入框；label 在输入框上方。 */
+  private AppCompatEditText addLabeledInput(LinearLayout container, int labelRes, String value) {
+    AppCompatTextView label = UiViews.text(this, getString(labelRes), 13, Theme.TEXT_DIM);
+    label.setPadding(0, dp(12), 0, dp(2));
+    container.addView(label);
+    AppCompatEditText input = new AppCompatEditText(this);
+    input.setText(value);
+    container.addView(input, new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    return input;
+  }
+
+  private void saveGitConfig(String name, String email, String branch) {
+    String script = GitOps.configWriteScript(name, email, branch);
     if (script.isEmpty()) return;
     Async.run(this, "git-config-write",
         () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(15)),

@@ -59,14 +59,16 @@ public final class GitOps {
   }
 
   /**
-   * 读取全局 user.name / user.email，输出 {@code name=<值>} / {@code email=<值>} 两行。
+   * 读取全局 user.name / user.email / init.defaultBranch，输出 {@code name=<值>} /
+   * {@code email=<值>} / {@code branch=<值>} 三行。
    *
-   * <p>用 echo + 命令替换：未配置时 git 退出码非 0，直接串联会被当失败且丢失另一项，
+   * <p>用 echo + 命令替换：未配置时 git 退出码非 0，直接串联会被当失败且丢失其余项，
    * 加前缀后无论是否配置都能稳定解析。
    */
   public static String configReadScript() {
     return "echo \"name=$(git config --global user.name)\"; "
-        + "echo \"email=$(git config --global user.email)\"";
+        + "echo \"email=$(git config --global user.email)\"; "
+        + "echo \"branch=$(git config --global init.defaultBranch)\"";
   }
 
   /** 从 {@link #configReadScript()} 的输出里取出某项值，缺失返回空串。 */
@@ -78,13 +80,20 @@ public final class GitOps {
     return "";
   }
 
-  /** 写入全局 user.name / user.email；参数为 null 或空则跳过该项。 */
-  public static String configWriteScript(String name, String email) {
+  /**
+   * 写入全局 user.name / user.email / init.defaultBranch；参数为 null 或空则跳过该项。
+   *
+   * <p>{@code branch} 对应 {@code init.defaultBranch}，决定 {@code git init}
+   * 新建仓库时的默认分支名。
+   */
+  public static String configWriteScript(String name, String email, String branch) {
     List<String> parts = new ArrayList<>();
     if (name != null && !name.isBlank())
       parts.add("git config --global user.name " + Shell.quote(name));
     if (email != null && !email.isBlank())
       parts.add("git config --global user.email " + Shell.quote(email));
+    if (branch != null && !branch.isBlank())
+      parts.add("git config --global init.defaultBranch " + Shell.quote(branch));
     return String.join(" && ", parts);
   }
 }
