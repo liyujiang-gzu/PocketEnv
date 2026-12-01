@@ -98,7 +98,7 @@ public final class GitOps {
   }
 
   /**
-   * 查询最近提交历史，每条一行：{@code <短hash> <日期> <作者>: <说明>}。
+   * 查询最近提交历史，每条一行：{@code <说明> <日期> <作者>}（不含 hash）。
    *
    * <p>用单行 {@code %s}（subject，git 已去掉换行）等单行占位符，输出可直接逐行展示。
    * 空仓库（尚无提交）时 git 退出码非 0，加 {@code 2>/dev/null || true} 吞掉错误、
@@ -106,6 +106,6 @@ public final class GitOps {
    */
   public static String logScript(String dir) {
     return "cd " + Shell.quote(dir) + " && git log -n 30"
-        + " --pretty=format:'%h %ad %an: %s' --date=short 2>/dev/null || true";
+        + " --pretty=format:'%s %ad %an' --date=short 2>/dev/null || true";
   }
 }
