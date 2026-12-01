@@ -679,7 +679,7 @@ public class TerminalActivity extends AppCompatActivity {
     addKey(row2, "END", v -> sendKey(KeyEvent.KEYCODE_MOVE_END));
     // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
     addKey(row2, "CLEAR", v -> terminalView.inputCodePoint('L', true, false));
-    addKey(row2, "SEARCH", v -> terminalView.inputCodePoint('R', true, false));
+    addKey(row2, "BREAK", v -> terminalView.inputCodePoint('C', true, false));
   }
 
   private AppCompatButton addKey(LinearLayout row, String label, View.OnClickListener listener) {
