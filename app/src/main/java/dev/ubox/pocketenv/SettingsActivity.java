@@ -563,6 +563,13 @@ public class SettingsActivity extends AppCompatActivity {
   private void buildPermissionSection(LinearLayout list) {
     addHeader(list, R.string.settings_section_permissions);
 
+    batterySwitch = new SwitchCompat(this);
+    batterySwitch.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
+    LinearLayout batteryRow = row(R.string.settings_row_battery, batterySwitch);
+    subtitle(batteryRow).setText(R.string.settings_battery_desc);
+    batteryRow.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
+    list.addView(batteryRow);
+
     storageSwitch = new SwitchCompat(this);
     storageSwitch.setOnClickListener(v -> requestAllFilesAccess());
     LinearLayout storageRow = row(R.string.settings_row_storage, storageSwitch);
@@ -570,21 +577,12 @@ public class SettingsActivity extends AppCompatActivity {
     storageRow.setOnClickListener(v -> requestAllFilesAccess());
     list.addView(storageRow);
 
-    // 「授权访问 Ubuntu」：纯软件控制，点击即切换并即时生效（不像 /sdcard 需跳系统页）。
-    // 开启后第三方应用可通过 SAF 看到「口袋环境」root；默认不暴露。
     ubuntuSwitch = new SwitchCompat(this);
     ubuntuSwitch.setOnClickListener(v -> toggleUbuntuAccess());
     LinearLayout ubuntuRow = row(R.string.settings_row_ubuntu, ubuntuSwitch);
     subtitle(ubuntuRow).setText(R.string.settings_ubuntu_desc);
     ubuntuRow.setOnClickListener(v -> toggleUbuntuAccess());
     list.addView(ubuntuRow);
-
-    batterySwitch = new SwitchCompat(this);
-    batterySwitch.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
-    LinearLayout batteryRow = row(R.string.settings_row_battery, batterySwitch);
-    subtitle(batteryRow).setText(R.string.settings_battery_desc);
-    batteryRow.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
-    list.addView(batteryRow);
 
     LinearLayout backupRow = row(R.string.settings_row_backup, null);
     subtitle(backupRow).setText(R.string.settings_backup_desc);
