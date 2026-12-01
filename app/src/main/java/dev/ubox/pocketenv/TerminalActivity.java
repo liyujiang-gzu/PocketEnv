@@ -457,10 +457,9 @@ public class TerminalActivity extends AppCompatActivity {
     return view;
   }
 
-  /** 抽屉里一条命令：命令图标 + 文本，右侧「执行」「编辑」「删除」文字按钮。 */
+  /** 抽屉里一条命令，右侧「执行」「编辑」「删除」文字按钮。 */
   private View commandRow(String command, int index) {
     LinearLayout row = drawerRow();
-    row.addView(drawerIcon(R.drawable.ic_sessions, Theme.TEXT_DIM));
     row.addView(drawerText(command, Theme.TEXT), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
     row.addView(drawerAction(getString(R.string.terminal_run), Theme.ACCENT, v -> executeCommand(command)));
     row.addView(drawerAction(getString(R.string.terminal_edit), Theme.TEXT_DIM, v -> editCommand(index)));
@@ -563,7 +562,6 @@ public class TerminalActivity extends AppCompatActivity {
       row.setBackground(activeRowBackground());
       row.setPadding(dp(12), dp(8), dp(8), dp(8));
     }
-    row.addView(drawerIcon(R.drawable.ic_sessions, current ? Theme.ON_PRIMARY_CONTAINER : Theme.TEXT_DIM));
     row.addView(
         drawerText(session.isRunning() ? name : getString(R.string.terminal_session_exited, name),
             current ? Theme.ON_PRIMARY_CONTAINER : Theme.TEXT),
@@ -635,7 +633,7 @@ public class TerminalActivity extends AppCompatActivity {
     view.setTextColor(color);
     view.setTextSize(13);
     view.setGravity(Gravity.CENTER);
-    view.setMinWidth(dp(48));
+    view.setMinWidth(dp(22));
     view.setMinimumHeight(dp(48));
     view.setPadding(dp(10), 0, dp(10), 0);
     view.setBackgroundResource(R.drawable.row_ripple);
