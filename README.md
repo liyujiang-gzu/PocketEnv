@@ -2,7 +2,7 @@
 
 口袋里的智能体编程环境：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免 VM，内置开箱即用的TypeScript/Python/Go/Java/PHP/Rust/C等语言运行时、MySQL/PostgreSQL/Redis等数据库和OpenCode/ClaudeCode/Codex/Copilot/CodeBuddy/QwenCode等编程智能体。
 
-本项目基于 [biyan113/ubuntu-box](https://github.com/biyan113/ubuntu-box)（MIT 许可）重构开发，增加了大量的易用特性。从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「编辑 → 构建 → 打包 → 安装 → 运行」全流水线。
+本项目基于 [biyan113/ubuntu-box](https://github.com/biyan113/ubuntu-box)（MIT 许可）重构开发，增加了大量的易用特性。从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「代码编辑 → 编译构建 → 打包安装 → 运行测试」全流水线。
 
 ## 功能特性
 
@@ -24,11 +24,9 @@
 ## 应用截图
 
 <table>
-  <tr>
-    <td><img src="screenshot/Screenshot_1_dev.ubox.pocketenv.jpg" alt="截图 1" width="260"/></td>
-    <td><img src="screenshot/Screenshot_2_dev.ubox.pocketenv.jpg" alt="截图 2" width="260"/></td>
-    <td><img src="screenshot/Screenshot_3_dev.ubox.pocketenv.jpg" alt="截图 3" width="260"/></td>
-  </tr>
+  <tr><td><img src="screenshot/Screenshot_1_dev.ubox.pocketenv.jpg" alt="项目管理页" width="300"/></td></tr>
+  <tr><td><img src="screenshot/Screenshot_2_dev.ubox.pocketenv.jpg" alt="智能编程页" width="300"/></td></tr>
+  <tr><td><img src="screenshot/Screenshot_3_dev.ubox.pocketenv.jpg" alt="环境设置页" width="300"/></td></tr>
 </table>
 
 ## 构建
@@ -93,4 +91,4 @@
 
 ## 版权声明
 
-Copyright © 2026 PocketEnv, gzu-liyujiang (1032694760@qq.com), Licensed under MulanPSL-2.0.
+Copyright © 2026 口袋环境（PocketEnv）, gzu-liyujiang (1032694760@qq.com), Licensed under MulanPSL-2.0.
