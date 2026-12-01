@@ -248,6 +248,14 @@ public final class Toolbox {
     return java.util.List.of(AI_AGENT_TOOLS);
   }
 
+  /** 按 id 查找工具（跨全部分区），未找到返回 null。 */
+  public static Tool find(String id) {
+    for (Section section : SECTIONS)
+      for (Tool tool : section.tools())
+        if (tool.id().equals(id)) return tool;
+    return null;
+  }
+
   private static Tool apt(String id, String title, String summary, String... packages) {
     return new Tool(id, title, summary, Kind.APT, packages, null, null);
   }

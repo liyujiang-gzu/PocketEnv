@@ -117,4 +117,12 @@
     <string name="settings_update_later">Later</string>
     <string name="settings_open_link_failed">Cannot open link: %1$s</string>
     <string name="settings_version_with_code">%1$s (build %2$d)</string>
+    <string name="settings_git_config">Configure</string>
+    <string name="settings_git_config_title">Git configuration</string>
+    <string name="settings_git_config_message">Set the global user name and email used to sign Git commits.</string>
+    <string name="settings_git_config_name_hint">User name (user.name)</string>
+    <string name="settings_git_config_email_hint">Email (user.email)</string>
+    <string name="settings_git_config_save">Save</string>
+    <string name="settings_git_config_saved">Git configuration saved</string>
+    <string name="settings_git_config_failed">Failed to save Git configuration: %1$s</string>
 </resources>
