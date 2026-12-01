@@ -16,10 +16,20 @@
 - 支持国际化（默认中文），可切换中国大陆友好的软件源（APT、NPM、PyPI 等）
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
 - 支持快捷命令与多会话切换
-- 支持 Git 克隆已有项目及按模板新建项目
+- 支持对已有项目进行 Git 操作（clone/pull/commit/push）及按模板新建项目
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 MySQL、PostgreSQL、Redis 等数据库
+
+## 应用截图
+
+<table>
+  <tr>
+    <td><img src="screenshot/Screenshot_1_dev.ubox.pocketenv.jpg" alt="截图 1" width="260"/></td>
+    <td><img src="screenshot/Screenshot_2_dev.ubox.pocketenv.jpg" alt="截图 2" width="260"/></td>
+    <td><img src="screenshot/Screenshot_3_dev.ubox.pocketenv.jpg" alt="截图 3" width="260"/></td>
+  </tr>
+</table>
 
 ## 构建
 
