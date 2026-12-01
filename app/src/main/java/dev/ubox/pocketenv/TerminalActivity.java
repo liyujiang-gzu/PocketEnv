@@ -123,9 +123,11 @@ public class TerminalActivity extends AppCompatActivity {
     getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     drawerLayout = findViewById(R.id.root);
     // Android 15+ 强制 edge-to-edge：statusBarColor 被忽略，状态栏透明，颜色由该区域绘制的内容决定。
-    // 根 DrawerLayout 设深色背景，使状态栏区域显示黑色（与其他页面 setBackgroundColor 一致），
-    // 否则透出主题默认/动态色（淡青）。
+    // 终端页未走 EdgeToEdge.padForSystemBars，由 DrawerLayout 的 fitsSystemWindows 自行处理 insets，
+    // 它会用「状态栏背景色」绘制状态栏区域（默认取主题/动态色，为淡青）。这里显式设为黑色，
+    // 与根背景（Theme.BACKGROUND）及其他页面状态栏对齐，避免透出淡青。
     drawerLayout.setBackgroundColor(Theme.BACKGROUND);
+    drawerLayout.setStatusBarBackgroundColor(Theme.BACKGROUND);
     terminalView = findViewById(R.id.terminal);
     installPanel = findViewById(R.id.install_panel);
     installStatus = findViewById(R.id.install_status);
