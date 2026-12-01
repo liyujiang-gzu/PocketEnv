@@ -225,7 +225,7 @@ public final class Toolbox {
           new String[] {"$HOME/.codex"}, "@openai/codex"),
       npmData("gemini", "Gemini CLI", "Google · npm @google/gemini-cli", "gemini",
           new String[] {"$HOME/.gemini"}, "@google/gemini-cli"),
-      curlData("antigravity", "Antigravity CLI", "Google · 个人版 · 官方脚本安装（命令 agy）",
+      curlData("antigravity", "Antigravity CLI", "Google · 官方脚本安装，个人版（接替 Gemini）",
           "https://antigravity.google/cli/install.sh",
           // 用户数据两处：安装 staging 在 ~/.cache/antigravity；运行时（登录后）在
           // ~/.gemini/antigravity（含 brain，硬编码在二进制里）。注意 ~/.gemini 可能被

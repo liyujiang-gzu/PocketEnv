@@ -1,13 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 应用统一暗黑主题：背景纯黑、状态/导航栏深灰、品牌橙作强调色 -->
-    <style name="AppTheme" parent="Theme.MaterialComponents.NoActionBar">
+    <!-- 应用统一暗黑主题（Material 3）：背景纯黑、状态/导航栏 M3 surface、品牌橙作强调色 -->
+    <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">#FF1E1E1E</item>
-        <item name="android:navigationBarColor">#FF1E1E1E</item>
-        <item name="android:colorPrimary">#FFE95420</item>
-        <item name="android:colorAccent">#FFE95420</item>
-        <!-- 所有弹窗走统一的暗色 Alert 主题（按钮白色） -->
+        <item name="android:statusBarColor">@color/m3_surface</item>
+        <item name="android:navigationBarColor">@color/m3_surface</item>
+        <item name="android:colorPrimary">@color/m3_primary</item>
+        <item name="android:colorAccent">@color/m3_primary</item>
+        <item name="colorPrimary">@color/m3_primary</item>
+        <item name="colorOnPrimary">@color/m3_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3_on_primary_container</item>
+        <item name="colorSurface">@color/m3_surface</item>
+        <item name="colorSurfaceContainer">@color/m3_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/m3_surface_container_high</item>
+        <item name="colorOnSurface">@color/m3_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/m3_on_surface_variant</item>
+        <item name="colorOutlineVariant">@color/m3_outline_variant</item>
+        <item name="colorError">@color/m3_error</item>
+        <!-- 所有弹窗走统一的暗色 Alert 主题（M3），按钮用主色 -->
         <item name="alertDialogTheme">@style/AppAlertDialog</item>
     </style>
 
@@ -18,19 +29,19 @@
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 
-    <!-- 暗色弹窗主题：背景深灰，取消/中性/正向按钮文字统一白色 -->
-    <style name="AppAlertDialog" parent="Theme.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">#FF1E1E1E</item>
-        <item name="android:colorBackgroundFloating">#FF1E1E1E</item>
-        <item name="colorAccent">#FFE95420</item>
+    <!-- 暗色弹窗主题（M3）：背景 surfaceContainerHigh，按钮主色，取消/中性用 onSurfaceVariant -->
+    <style name="AppAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowBackground">@color/m3_surface_container_high</item>
+        <item name="android:colorBackgroundFloating">@color/m3_surface_container_high</item>
+        <item name="colorAccent">@color/m3_primary</item>
         <item name="buttonBarPositiveButtonStyle">@style/AppDialogButton</item>
         <item name="buttonBarNegativeButtonStyle">@style/AppDialogButton</item>
         <item name="buttonBarNeutralButtonStyle">@style/AppDialogButton</item>
     </style>
 
-    <!-- 弹窗按钮：统一白色文字，去掉默认的全大写 -->
-    <style name="AppDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
-        <item name="android:textColor">#FFFFFFFF</item>
+    <!-- 弹窗按钮：主色文字，去掉默认的全大写（Material3 样式已满足，此处仅去全大写） -->
+    <style name="AppDialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/m3_primary</item>
         <item name="textAllCaps">false</item>
     </style>
 </resources>

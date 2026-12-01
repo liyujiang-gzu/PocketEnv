@@ -17,6 +17,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -30,6 +31,7 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
@@ -120,6 +122,10 @@ public class TerminalActivity extends AppCompatActivity {
     setSupportActionBar(findViewById(R.id.toolbar));
     getSupportActionBar().setDisplayHomeAsUpEnabled(true);
     drawerLayout = findViewById(R.id.root);
+    // Android 15+ 强制 edge-to-edge：statusBarColor 被忽略，状态栏透明，颜色由该区域绘制的内容决定。
+    // 根 DrawerLayout 设深色背景，使状态栏区域显示黑色（与其他页面 setBackgroundColor 一致），
+    // 否则透出主题默认/动态色（淡青）。
+    drawerLayout.setBackgroundColor(Theme.BACKGROUND);
     terminalView = findViewById(R.id.terminal);
     installPanel = findViewById(R.id.install_panel);
     installStatus = findViewById(R.id.install_status);
@@ -138,8 +144,8 @@ public class TerminalActivity extends AppCompatActivity {
               byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
               session.write(data, 0, data.length);
             });
-    // 遮罩点击关闭、滑入滑出动画都由 DrawerLayout 内置处理，颜色对齐原来的手写值
-    drawerLayout.setScrimColor(0x88000000);
+    // 遮罩点击关闭、滑入滑出动画都由 DrawerLayout 内置处理；颜色用 MD3 32% 黑
+    drawerLayout.setScrimColor(Theme.SCRIM);
     drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
       @Override public void onDrawerOpened(View drawerView) { refreshBackCallback(); }
       @Override public void onDrawerClosed(View drawerView) { refreshBackCallback(); }
@@ -457,25 +463,13 @@ public class TerminalActivity extends AppCompatActivity {
     return view;
   }
 
-  /** 抽屉里一条命令：点「执行」运行，右侧「编辑」「删除」；点击命令文本本身不触发执行。 */
+  /** 抽屉里一条命令，右侧「执行」「编辑」「删除」文字按钮。 */
   private View commandRow(String command, int index) {
-    LinearLayout row = new LinearLayout(this);
-    row.setOrientation(LinearLayout.HORIZONTAL);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-
-    AppCompatTextView label = new AppCompatTextView(this);
-    label.setText(command);
-    label.setSingleLine(true);
-    label.setEllipsize(TextUtils.TruncateAt.END);
-    int pad = (int) (8 * getResources().getDisplayMetrics().density);
-    label.setPadding(pad, pad, pad, pad);
-    row.addView(
-        label,
-        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-
-    row.addView(clickableText(getString(R.string.terminal_run), Theme.ACCENT, v -> executeCommand(command)));
-    row.addView(clickableText(getString(R.string.terminal_edit), Theme.TEXT_DIM, v -> editCommand(index)));
-    row.addView(clickableText(getString(R.string.terminal_delete), Theme.DANGER, v -> deleteCommand(index)));
+    LinearLayout row = drawerRow();
+    row.addView(drawerText(command, Theme.TEXT), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+    row.addView(drawerAction(getString(R.string.terminal_run), Theme.ACCENT, v -> executeCommand(command)));
+    row.addView(drawerAction(getString(R.string.terminal_edit), Theme.TEXT_DIM, v -> editCommand(index)));
+    row.addView(drawerAction(getString(R.string.terminal_delete), Theme.DANGER, v -> deleteCommand(index)));
     return row;
   }
 
@@ -566,41 +560,96 @@ public class TerminalActivity extends AppCompatActivity {
 
   /** 抽屉的一行：名称 + 切换 + 结束。 */
   private View sessionRow(TerminalSession session) {
-    LinearLayout row = new LinearLayout(this);
-    row.setOrientation(LinearLayout.HORIZONTAL);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-
     String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
-    AppCompatTextView label = new AppCompatTextView(this);
-    label.setText(session.isRunning() ? name : getString(R.string.terminal_session_exited, name));
-    label.setSingleLine(true);
-    label.setEllipsize(TextUtils.TruncateAt.END);
-    int pad = (int) (8 * getResources().getDisplayMetrics().density);
-    label.setPadding(pad, pad, pad, pad);
+    boolean current = session == terminalView.getCurrentSession();
+    LinearLayout row = drawerRow();
+    if (current) {
+      // 当前会话激活态：primaryContainer 底 + 左侧主色竖条
+      row.setBackground(activeRowBackground());
+      row.setPadding(dp(12), dp(8), dp(8), dp(8));
+    }
     row.addView(
-        label,
+        drawerText(session.isRunning() ? name : getString(R.string.terminal_session_exited, name),
+            current ? Theme.ON_PRIMARY_CONTAINER : Theme.TEXT),
         new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-    row.addView(clickableText(getString(R.string.terminal_switch), Theme.OK, v -> {
+    row.addView(drawerAction(getString(R.string.terminal_switch), current ? Theme.ON_PRIMARY_CONTAINER : Theme.OK, v -> {
       attach(session);
       closeSessionDrawer();
     }));
-    row.addView(clickableText(getString(R.string.terminal_stop), Theme.DANGER, v -> deleteSession(session)));
+    row.addView(drawerAction(getString(R.string.terminal_stop), current ? Theme.ON_PRIMARY_CONTAINER : Theme.DANGER, v -> deleteSession(session)));
     return row;
   }
 
-  /** 会话管理行的可点击文本操作：无按钮背景，仅主题色文字 + 水波纹反馈。 */
-  private AppCompatTextView clickableText(String label, int color, View.OnClickListener listener) {
+  // ---------------------------------------------------------------- 抽屉行视觉（MD3）
+
+  /** 统一行容器：12dp 圆角 + surfaceContainer 底 + 8dp 内边距，行与行留 4dp 间距。 */
+  private LinearLayout drawerRow() {
+    LinearLayout row = new LinearLayout(this);
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(Theme.SURFACE_CONTAINER);
+    bg.setCornerRadius(dp(12));
+    row.setBackground(bg);
+    row.setMinimumHeight(dp(48));
+    row.setPadding(dp(8), dp(6), dp(8), dp(6));
+    LinearLayout.LayoutParams lp =
+        new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+    lp.setMargins(0, 0, 0, dp(4));
+    row.setLayoutParams(lp);
+    return row;
+  }
+
+  /** 激活态行背景：primaryContainer 底 + 12dp 圆角（当前会话高亮，无点击行为故无需水波纹）。 */
+  private GradientDrawable activeRowBackground() {
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(Theme.PRIMARY_CONTAINER);
+    bg.setCornerRadius(dp(12));
+    return bg;
+  }
+
+  /** 行前置图标：24dp，着色由调用方指定。 */
+  private ImageView drawerIcon(int res, int tint) {
+    ImageView icon = new ImageView(this);
+    icon.setImageResource(res);
+    icon.setColorFilter(tint);
+    icon.setContentDescription(null);
+    icon.setPadding(dp(6), 0, dp(6), 0);
+    return icon;
+  }
+
+  /** 行主体文本：单行 + 结尾省略 + 14sp。 */
+  private AppCompatTextView drawerText(String text, int color) {
+    AppCompatTextView view = new AppCompatTextView(this);
+    view.setText(text);
+    view.setTextColor(color);
+    view.setTextSize(14);
+    view.setSingleLine(true);
+    view.setEllipsize(TextUtils.TruncateAt.END);
+    view.setPadding(dp(4), 0, dp(4), 0);
+    return view;
+  }
+
+  /** 行内文字动作按钮：≥48dp 触控目标，圆角水波纹按压态。 */
+  private AppCompatTextView drawerAction(String label, int color, View.OnClickListener listener) {
     AppCompatTextView view = new AppCompatTextView(this);
     view.setText(label);
     view.setTextColor(color);
-    TypedValue ripple = new TypedValue();
-    getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
-    view.setBackgroundResource(ripple.resourceId);
-    int pad = (int) (8 * getResources().getDisplayMetrics().density);
-    view.setPadding(pad, pad, pad, pad);
+    view.setTextSize(13);
+    view.setGravity(Gravity.CENTER);
+    view.setMinWidth(dp(22));
+    view.setMinimumHeight(dp(48));
+    view.setPadding(dp(10), 0, dp(10), 0);
+    view.setBackgroundResource(R.drawable.row_ripple);
     view.setOnClickListener(listener);
     return view;
+  }
+
+  /** dp 转像素。 */
+  private int dp(int value) {
+    return (int) (value * getResources().getDisplayMetrics().density);
   }
 
   /** 结束会话；运行中的会话先确认，避免误点终止正在执行的安装或编译。 */
