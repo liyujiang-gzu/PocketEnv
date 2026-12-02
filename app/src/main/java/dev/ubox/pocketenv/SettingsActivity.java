@@ -143,6 +143,9 @@ public class SettingsActivity extends AppCompatActivity {
   /** Go 行的 GOPROXY 源配置入口（已安装时才可见）。 */
   private AppCompatTextView goConfigLink;
   private AppCompatTextView kernelValue, distroValue, mirrorValue, statusLine;
+
+  /** 当前生效的各源原始值，供源选择弹窗标注 ✓。 */
+  private String currentMirror = "", currentNpm = "", currentPypi = "", currentGo = "";
   private SwitchCompat storageSwitch, batterySwitch, ubuntuSwitch;
   private TerminalService service;
   private SshSection sshSection;
@@ -262,7 +265,7 @@ public class SettingsActivity extends AppCompatActivity {
   /** 软件源分区（APT/NPM/PyPI/GO），渲染进「系统」页并排在局域网访问之前。 */
   private void buildMirrorSection(LinearLayout list) {
     addHeader(list, R.string.settings_section_sources);
-    // 内核与发行版：只读信息行（值由 statusScript 的 uname -sr / os-release 采集）
+    // 内核与发行版：只读信息行（值由 statusScript 的 uname -srm / os-release 采集）
     LinearLayout kernelRow = row(R.string.settings_row_kernel, null);
     kernelValue = subtitle(kernelRow);
     kernelValue.setText(R.string.settings_reading);
@@ -301,7 +304,7 @@ public class SettingsActivity extends AppCompatActivity {
       if (tool.id().equals("git")) {
         // Git 行：已安装时在副标题下方显示可点击「配置」，用于设置全局提交署名
         gitConfigLink = UiViews.text(this, getString(R.string.settings_git_config), 13, Theme.ACCENT);
-        gitConfigLink.setPadding(0, dp(2), 0, 0);
+        gitConfigLink.setPadding(dp(8), dp(6), dp(8), dp(6));
         gitConfigLink.setVisibility(View.GONE);
         gitConfigLink.setOnClickListener(v -> showGitConfigDialog());
         // 放进 row 的文本列（与副标题同列），不改通用 UiViews.row 结构
@@ -330,7 +333,7 @@ public class SettingsActivity extends AppCompatActivity {
   private AppCompatTextView addConfigLink(LinearLayout toolRow, View.OnClickListener onClick) {
     AppCompatTextView link =
         UiViews.text(this, getString(R.string.settings_tool_config), 13, Theme.ACCENT);
-    link.setPadding(0, dp(2), 0, 0);
+    link.setPadding(dp(8), dp(6), dp(8), dp(6));
     link.setVisibility(View.GONE);
     link.setOnClickListener(onClick);
     ((LinearLayout) toolRow.getChildAt(0)).addView(link);
@@ -432,6 +435,10 @@ public class SettingsActivity extends AppCompatActivity {
       String pypiMirror, String goProxy, int keys) {
     installed.clear();
     installed.putAll(result);
+    currentMirror = mirror;
+    currentNpm = npmRegistry;
+    currentPypi = pypiMirror;
+    currentGo = goProxy;
     mirrorValue.setText(describeMirror(mirror));
     sshSection.updateStatus(
         Boolean.TRUE.equals(result.get("sshd")), keys, Boolean.TRUE.equals(result.get("sshpw")));
@@ -476,7 +483,7 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void chooseMirror() {
     MirrorOption.choose(this, R.string.settings_mirror_pick_apt, MIRRORS,
-        getString(R.string.settings_mirror_pick_apt_suffix),
+        currentMirror, getString(R.string.settings_mirror_pick_apt_suffix),
         () -> mirrorValue.setText(R.string.settings_switching), this::refreshStatus);
   }
 
@@ -486,7 +493,8 @@ public class SettingsActivity extends AppCompatActivity {
   }
 
   private void chooseNpmRegistry() {
-    MirrorOption.choose(this, R.string.settings_mirror_pick_npm, NPM_REGISTRIES, "",
+    MirrorOption.choose(this, R.string.settings_mirror_pick_npm, NPM_REGISTRIES,
+        currentNpm, "",
         () -> npmConfigLink.setText(R.string.settings_switching), this::refreshStatus);
   }
 
@@ -497,7 +505,7 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void choosePypiMirror() {
     MirrorOption.choose(this, R.string.settings_mirror_pick_pypi, PYPI_MIRRORS,
-        getString(R.string.settings_mirror_pick_pypi_suffix),
+        currentPypi, getString(R.string.settings_mirror_pick_pypi_suffix),
         () -> pypiConfigLink.setText(R.string.settings_switching), this::refreshStatus);
   }
 
@@ -508,7 +516,7 @@ public class SettingsActivity extends AppCompatActivity {
 
   private void chooseGoProxy() {
     MirrorOption.choose(this, R.string.settings_mirror_pick_go, GO_PROXIES,
-        getString(R.string.settings_mirror_pick_go_suffix),
+        currentGo, getString(R.string.settings_mirror_pick_go_suffix),
         () -> goConfigLink.setText(R.string.settings_switching), this::refreshStatus);
   }
 
