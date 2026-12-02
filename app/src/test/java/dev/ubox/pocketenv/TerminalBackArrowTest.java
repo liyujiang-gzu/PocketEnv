@@ -1,20 +1,12 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.view.MenuItem;
-import android.view.View;
-import android.view.Window;
-
-import androidx.appcompat.view.menu.ActionMenuItem;
-import androidx.appcompat.widget.Toolbar;
-import androidx.drawerlayout.widget.DrawerLayout;
 
 import dev.ubox.pocketenv.runtime.TerminalService;
 
@@ -30,11 +22,10 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * 终端标题栏返回箭头的行为：抽屉展开时先关抽屉、未展开时退回上一页（finish）。
+ * 终端页返回行为：抽屉展开时先关抽屉、未展开时退回上一页（finish）。
  *
- * <p>AppCompat 的接线是「箭头点击 → onMenuItemSelected(android.R.id.home) →
- * onSupportNavigateUp()」，因此覆写点必须是 {@code onSupportNavigateUp()}；
- * 这里用真实菜单项回调覆盖这条路径，避免再次误覆写 {@code onNavigateUp()}。
+ * <p>外壳已迁移 Compose，抽屉状态由 {@link TerminalActivity#ui} 承载，
+ * 这里直接验证 Activity 的回调语义（Compose 侧手势同步走同一 setDrawerOpen）。
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
@@ -57,35 +48,15 @@ public class TerminalBackArrowTest {
     return Robolectric.buildActivity(TerminalActivity.class).setup().get();
   }
 
-  /** 构造 Toolbar 箭头点击时 AppCompat 投递的 home 菜单项。 */
-  private static MenuItem homeItem(Context context) {
-    return new ActionMenuItem(context, 0, android.R.id.home, 0, 0, context.getString(R.string.app_name));
-  }
-
-  @Test public void 标题栏显示返回箭头() throws IOException {
-    TerminalActivity activity = launchTerminal();
-    Toolbar toolbar = activity.findViewById(R.id.toolbar);
-    assertNotNull(toolbar.getNavigationIcon());
-  }
-
-  /** 真实点击路径：home 菜单项回调应触发 onSupportNavigateUp 并退出终端页。 */
-  @Test public void 标题栏箭头点击经home菜单项退出终端页() throws IOException {
-    TerminalActivity activity = launchTerminal();
-    assertTrue(activity.onMenuItemSelected(Window.FEATURE_OPTIONS_PANEL, homeItem(activity)));
-    assertTrue(activity.isFinishing());
-  }
-
-  /** 抽屉展开时点箭头：不退出终端页（关抽屉交给 DrawerLayout，动画不在 Robolectric 覆盖范围）。 */
+  /** 抽屉展开时点箭头：不退出终端页，改为关闭抽屉。 */
   @Test public void 抽屉展开时点箭头不退出终端页() throws IOException {
     TerminalActivity activity = launchTerminal();
-    DrawerLayout drawerLayout = activity.findViewById(R.id.root);
-    View sessionDrawer = activity.findViewById(R.id.session_drawer);
-    drawerLayout.openDrawer(sessionDrawer, false); // 无动画，使打开状态同步生效（测试布置）
-    assertTrue(drawerLayout.isDrawerOpen(sessionDrawer));
+    activity.onDrawerChanged(true);
+    assertTrue(activity.ui.getDrawerOpen());
 
     assertTrue(activity.onSupportNavigateUp());
-    // 核心行为：抽屉开着点箭头不应退出终端页（关抽屉交给 DrawerLayout）
     assertFalse(activity.isFinishing());
+    assertFalse(activity.ui.getDrawerOpen());
   }
 
   /** 抽屉关闭时点箭头：退回上一页（finish），不能空转。 */
@@ -93,5 +64,15 @@ public class TerminalBackArrowTest {
     TerminalActivity activity = launchTerminal();
     assertTrue(activity.onSupportNavigateUp());
     assertTrue(activity.isFinishing());
+  }
+
+  /** Compose 返回回调与系统返回键共用同一入口。 */
+  @Test public void 返回回调关闭展开的抽屉() throws IOException {
+    TerminalActivity activity = launchTerminal();
+    activity.onDrawerChanged(true);
+
+    activity.onBack();
+    assertFalse(activity.isFinishing());
+    assertFalse(activity.ui.getDrawerOpen());
   }
 }

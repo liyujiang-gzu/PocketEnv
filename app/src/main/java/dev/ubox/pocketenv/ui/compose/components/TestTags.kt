@@ -20,6 +20,8 @@ object TestTags {
   const val BACK = "top_back"
   const val LICENSE_EMPTY = "license_empty"
   const val SSH_TOGGLE = "ssh_toggle"
+  const val TERMINAL_VIEW = "terminal_view"
+  const val TERMINAL_MENU = "terminal_menu"
 
   const val DIALOG_CONFIRM = "dialog_confirm"
   const val DIALOG_CANCEL = "dialog_cancel"
@@ -31,6 +33,8 @@ object TestTags {
   fun tool(id: String) = "tool_$id"
   fun toolConfig(id: String) = "tool_config_$id"
   fun settingsRow(name: String) = "settings_row_$name"
+  fun extraKey(key: String) = "extra_key_${key.trim()}"
+  fun sessionSwitch(index: Int) = "session_switch_$index"
   fun dialogItem(index: Int) = "dialog_item_$index"
   fun dialogField(index: Int) = "dialog_field_$index"
 }
