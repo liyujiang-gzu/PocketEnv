@@ -55,7 +55,7 @@ ext.licenseBundledComponents = [
     [name: 'android-shmem (libandroidshmem.so)', version: null,
      license: 'BSD 3-Clause', homepage: 'https://github.com/termux/libandroid-shmem',
      licenseFile: 'licenses/android-shmem-LICENSE.txt', type: 'native'],
-    [name: 'Termux JNI (libtermux.so, native/termux-jni/termux.c)', version: '0.118.0',
+    [name: 'Termux JNI (libtermux.so)', version: '0.118.0',
      license: 'Apache-2.0', homepage: 'https://github.com/termux/termux-app',
      licenseFile: 'licenses/Apache-2.0.txt', type: 'native'],
     [name: 'ubuntu-box (基线代码，剥离自 DSHA)', version: null,

@@ -41,7 +41,7 @@
 - **JDK 17**
 - **Gradle 9**（用 wrapper `./gradlew`，勿用系统 gradle）
 - **Android SDK 36**，`local.properties` 的 `sdk.dir` 指向之（已 gitignore）
-- **NDK**：仅在改动 `native/termux-jni` 时需要
+- **NDK**：不需要。仓库不保留 native 源码，`libtermux.so` 为已提交的预编译产物
 - **rootfs 资产**：无需本地预置。rootfs 在运行时按需下载（见下方「常用命令」说明）
 
 ---
@@ -138,12 +138,9 @@ apksigner verify --verbose "$APK"
 
 ## 八、Native（按需）
 
-仅在改动 `native/termux-jni` 时重新编译 `libtermux.so`（16KB 页对齐）：
+仓库不保留 native 源码，仅提交预编译产物 `app/src/main/jniLibs/arm64-v8a/libtermux.so`：上游 `termux.c`（v0.118.0，未修改）经 NDK 重编为 16KB 页对齐版本。
 
-```sh
-ANDROID_NDK_HOME=<ndk路径> ./native/termux-jni/build.sh
-# 产物覆盖：app/src/main/jniLibs/arm64-v8a/libtermux.so
-```
+若确需重新编译，须先获取上游 `termux.c`（https://github.com/termux/termux-app）并用 NDK 编译为 16KB 页对齐产物后覆盖上述文件。
 
 > 合规：上游 `termux.c` 未修改，Apache 2.0；若改动需按上游协议声明。proot 相关 `.so` 为 GPL-2.0，对外分发 APK 需提供对应源码（见 `README.md` 许可章节）。
 

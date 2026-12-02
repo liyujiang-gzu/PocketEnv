@@ -61,7 +61,7 @@ android {
         jniLibs {
             // proot 及其 loader 必须解压到 nativeLibraryDir 才能被 exec（W^X）
             useLegacyPackaging = true
-            // 使用 native/termux-jni 重编的 16KB 对齐版本，覆盖 AAR 自带的 4KB 版本
+            // 使用 jniLibs 内预编译的 16KB 对齐版本（上游 termux.c 未修改），覆盖 AAR 自带的 4KB 版本
             pickFirsts += ['**/libtermux.so']
             excludes += ['**/x86/**', '**/x86_64/**', '**/armeabi-v7a/**']
             keepDebugSymbols += ['**/libproot.so', '**/libprootloader.so', '**/libprootloader32.so']

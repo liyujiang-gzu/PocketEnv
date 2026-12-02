@@ -528,7 +528,7 @@
         "type": "native"
     },
     {
-        "name": "Termux JNI (libtermux.so, native/termux-jni/termux.c)",
+        "name": "Termux JNI (libtermux.so)",
         "version": "0.118.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/termux/termux-app",
