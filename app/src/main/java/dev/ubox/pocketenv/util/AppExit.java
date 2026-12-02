@@ -25,6 +25,11 @@ public final class AppExit {
         .show();
   }
 
+  /** 不弹确认框直接退出应用（首次安装页「取消」使用）。 */
+  public static void exitNow(Activity activity) {
+    kill(activity);
+  }
+
   private static void exit(Activity activity, TerminalService service) {
     // 项目页未绑定服务，取同进程实例；两条路径最终都走 service.exit() 的同一套收尾
     TerminalService target = service != null ? service : TerminalService.instance();

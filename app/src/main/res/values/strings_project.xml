@@ -66,7 +66,9 @@
     <string name="project_backup_done_continue">我已备份，继续安装</string>
     <string name="project_preparing_download">准备下载 Ubuntu rootfs…</string>
     <string name="project_mirror_pick_title">选择 Ubuntu rootfs 下载源：</string>
-    <string name="project_mirror_custom_hint">内置镜像不可用时，可填自定义 rootfs 下载地址（留空使用上方所选源）：</string>
+    <string name="project_mirror_custom">自定义</string>
+    <string name="project_mirror_custom_hint">填写完整的 rootfs 下载地址（以 .tar.gz 结尾）：</string>
+    <string name="project_mirror_custom_required">请填写自定义下载地址</string>
     <string name="project_rootfs_downloading">正在下载 Ubuntu rootfs…</string>
     <string name="project_install_failed">安装失败：%1$s</string>
     <string name="project_retry">重试</string>

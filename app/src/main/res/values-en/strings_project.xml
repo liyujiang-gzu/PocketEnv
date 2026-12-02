@@ -66,7 +66,9 @@
     <string name="project_backup_done_continue">I’ve backed up, continue</string>
     <string name="project_preparing_download">Preparing to download Ubuntu rootfs…</string>
     <string name="project_mirror_pick_title">Choose an Ubuntu rootfs download source:</string>
-    <string name="project_mirror_custom_hint">If the built-in mirror is unavailable, enter a custom rootfs download URL (leave blank to use the source above):</string>
+    <string name="project_mirror_custom">Custom</string>
+    <string name="project_mirror_custom_hint">Enter the full rootfs download URL (ending in .tar.gz):</string>
+    <string name="project_mirror_custom_required">Please enter a custom download URL</string>
     <string name="project_rootfs_downloading">Downloading Ubuntu rootfs…</string>
     <string name="project_install_failed">Installation failed: %1$s</string>
     <string name="project_retry">Retry</string>
