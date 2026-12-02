@@ -12,7 +12,12 @@
     <string name="title_licenses">第三方开源许可</string>
     <string name="title_app_license">许可协议</string>
 
-    <string name="source_tuna">清华镜像（推荐）</string>
+    <string name="source_qlu">齐鲁工业大学</string>
+    <string name="source_nju">南京大学</string>
+    <string name="source_nyist">南阳理工学院</string>
+    <string name="source_tuna">清华大学</string>
+    <string name="source_huawei">华为云</string>
+    <string name="source_ustc">中国科学技术大学</string>
     <string name="source_official">官方源</string>
 
     <!-- 更新源 / 反馈平台 / 源码平台候选标签 -->

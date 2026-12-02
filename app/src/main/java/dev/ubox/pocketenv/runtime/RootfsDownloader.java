@@ -16,9 +16,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 下载 Ubuntu rootfs tarball：内置源（清华镜像 + 官方兜底）逐个尝试，也可由用户提供自定义
- * 绝对下载地址；下载完成后做 SHA256 校验，不匹配则删除并报错，绝不把损坏的 rootfs
- * 解压进环境。
+ * 下载 Ubuntu rootfs tarball：内置源（国内高校与云镜像，按国内访问速度排序）逐个尝试，
+ * 也可由用户提供自定义绝对下载地址；下载完成后做 SHA256 校验，不匹配则删除并报错，
+ * 绝不把损坏的 rootfs 解压进环境。
  *
  * <p>rootfs 外置（不打进 APK），首次启动按需下载一次，缓存到应用私有目录，解压成功后即
  * 删除 tarball 释放空间。
@@ -52,11 +52,36 @@ public final class RootfsDownloader {
   private static final String SHA256 =
       "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2";
 
-  /** 内置源：国内镜像优先，官方兜底。 */
+  /** 内置源：国内高校与云镜像优先，按国内访问体验排序，官方源最后兜底；文件同源同哈希。 */
   public static final Source[] SOURCES = {
+    new Source(
+        R.string.source_qlu,
+        "https://mirrors.qlu.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
+            + "ubuntu-base-24.04.5-base-arm64.tar.gz",
+        SHA256),
+    new Source(
+        R.string.source_nju,
+        "https://mirrors.nju.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
+            + "ubuntu-base-24.04.5-base-arm64.tar.gz",
+        SHA256),
+    new Source(
+        R.string.source_nyist,
+        "https://mirror.nyist.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
+            + "ubuntu-base-24.04.5-base-arm64.tar.gz",
+        SHA256),
     new Source(
         R.string.source_tuna,
         "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
+            + "ubuntu-base-24.04.5-base-arm64.tar.gz",
+        SHA256),
+    new Source(
+        R.string.source_huawei,
+        "https://repo.huaweicloud.com/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
+            + "ubuntu-base-24.04.5-base-arm64.tar.gz",
+        SHA256),
+    new Source(
+        R.string.source_ustc,
+        "https://mirrors.ustc.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
             + "ubuntu-base-24.04.5-base-arm64.tar.gz",
         SHA256),
     new Source(

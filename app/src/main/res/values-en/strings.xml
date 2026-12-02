@@ -12,7 +12,12 @@
     <string name="title_licenses">Third-party licenses</string>
     <string name="title_app_license">License</string>
 
-    <string name="source_tuna">Tsinghua mirror (recommended)</string>
+    <string name="source_qlu">Qilu University of Technology</string>
+    <string name="source_nju">Nanjing University</string>
+    <string name="source_nyist">Nanyang Institute of Technology</string>
+    <string name="source_tuna">Tsinghua University</string>
+    <string name="source_huawei">Huawei Cloud</string>
+    <string name="source_ustc">University of Science and Technology of China</string>
     <string name="source_official">Official source</string>
 
     <!-- Update source / feedback platform / source host labels -->
