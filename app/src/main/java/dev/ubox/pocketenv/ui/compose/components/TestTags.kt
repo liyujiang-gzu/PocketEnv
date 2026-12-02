@@ -19,6 +19,7 @@ object TestTags {
 
   const val BACK = "top_back"
   const val LICENSE_EMPTY = "license_empty"
+  const val SSH_TOGGLE = "ssh_toggle"
 
   const val DIALOG_CONFIRM = "dialog_confirm"
   const val DIALOG_CANCEL = "dialog_cancel"
@@ -27,5 +28,9 @@ object TestTags {
   fun source(index: Int) = "install_source_$index"
   fun project(name: String) = "project_$name"
   fun license(index: Int) = "license_$index"
+  fun tool(id: String) = "tool_$id"
+  fun toolConfig(id: String) = "tool_config_$id"
+  fun settingsRow(name: String) = "settings_row_$name"
   fun dialogItem(index: Int) = "dialog_item_$index"
+  fun dialogField(index: Int) = "dialog_field_$index"
 }

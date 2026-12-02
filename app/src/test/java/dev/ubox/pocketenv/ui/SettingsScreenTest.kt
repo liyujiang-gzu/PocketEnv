@@ -1,0 +1,120 @@
+package dev.ubox.pocketenv.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.ubox.pocketenv.model.Toolbox
+import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
+import dev.ubox.pocketenv.ui.compose.settings.SettingsScreen
+import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp")
+class SettingsScreenTest {
+  @get:Rule val compose = createComposeRule()
+
+  private class RecordingCallbacks : SettingsCallbacks {
+    var back = false
+    var tool: Toolbox.Tool? = null
+    var sshToggle = false
+    var license = false
+
+    override fun onBack() { back = true }
+    override fun onSelectTab(index: Int) {}
+    override fun onChooseMirror() {}
+    override fun onToolClick(tool: Toolbox.Tool) { this.tool = tool }
+    override fun onConfigureTool(toolId: String) {}
+    override fun onSshToggle() { sshToggle = true }
+    override fun onSshCopy() {}
+    override fun onSshAddKey() {}
+    override fun onSshSetPassword() {}
+    override fun onSshLog() {}
+    override fun onBattery() {}
+    override fun onStorage() {}
+    override fun onUbuntu() {}
+    override fun onBackup() {}
+    override fun onRestore() {}
+    override fun onReset() {}
+    override fun onSourceRepo() {}
+    override fun onFeedback() {}
+    override fun onCheckUpdate() {}
+    override fun onLicense() { license = true }
+    override fun onThirdParty() {}
+    override fun onContact() {}
+  }
+
+  private fun render(state: SettingsUiState, callbacks: SettingsCallbacks = RecordingCallbacks()) {
+    compose.setContent {
+      PocketEnvTheme(useDynamicColor = false) {
+        SettingsScreen(state = state, callbacks = callbacks)
+      }
+    }
+  }
+
+  @Test
+  fun 系统页展示内核与软件源() {
+    val state = SettingsUiState().apply {
+      kernel = "Linux 6.8"
+      distro = "Ubuntu 24.04.5 LTS"
+      mirror = "清华大学 mirrors.tuna.tsinghua.edu.cn"
+    }
+    render(state)
+
+    compose.onNodeWithText("Linux 6.8").assertIsDisplayed()
+    compose.onNodeWithText("Ubuntu 24.04.5 LTS").assertIsDisplayed()
+    compose.onNodeWithText("清华大学 mirrors.tuna.tsinghua.edu.cn").assertIsDisplayed()
+  }
+
+  @Test
+  fun 环境页点击工具回调对应工具() {
+    val callbacks = RecordingCallbacks()
+    render(SettingsUiState().apply { tab = 1 }, callbacks)
+
+    compose.onNodeWithTag(TestTags.tool("git")).performClick()
+    assertEquals("git", callbacks.tool?.id())
+  }
+
+  @Test
+  fun SSH开关触发回调() {
+    val callbacks = RecordingCallbacks()
+    render(SettingsUiState().apply { sshInstalled = true }, callbacks)
+
+    compose.onNodeWithTag(TestTags.SSH_TOGGLE).performClick()
+    assertTrue(callbacks.sshToggle)
+  }
+
+  @Test
+  fun 关于页许可入口触发回调() {
+    val callbacks = RecordingCallbacks()
+    render(SettingsUiState().apply {
+      tab = 2
+      appVersion = "1.0 (1)"
+      copyright = "© 2026 PocketEnv"
+      contactEmail = "dev@example.com"
+    }, callbacks)
+
+    compose.onNodeWithText("© 2026 PocketEnv").assertIsDisplayed()
+    compose.onNodeWithTag(TestTags.settingsRow("license")).performClick()
+    assertTrue(callbacks.license)
+  }
+
+  @Test
+  fun 返回箭头触发回调() {
+    val callbacks = RecordingCallbacks()
+    render(SettingsUiState(), callbacks)
+
+    compose.onNodeWithTag(TestTags.BACK).performClick()
+    assertTrue(callbacks.back)
+  }
+}

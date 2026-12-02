@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import java.util.function.BiConsumer
@@ -84,11 +86,31 @@ sealed interface DialogState {
       val onConfirm: BiConsumer<List<String>, String>,
   ) : DialogState
 
-  data class Menu(
+  data class Menu @JvmOverloads constructor(
       val title: String,
       val items: List<String>,
       override val onDismiss: Runnable,
       val onSelect: IntConsumer,
+      val message: String? = null,
+  ) : DialogState
+
+  /** 表单字段：label + 初始值；password 掩码，multiline 多行。 */
+  data class Field @JvmOverloads constructor(
+      val label: String,
+      val initial: String = "",
+      val password: Boolean = false,
+      val multiline: Boolean = false,
+  )
+
+  /** 多字段表单（Git 署名、数据库账号、SSH 公钥/密码等）。 */
+  data class Form(
+      val title: String,
+      val message: String? = null,
+      val fields: List<Field>,
+      val confirmLabel: String,
+      val error: String? = null,
+      override val onDismiss: Runnable,
+      val onConfirm: Consumer<List<String>>,
   ) : DialogState
 
   data class Output(
@@ -109,6 +131,7 @@ fun PocketDialog(state: DialogState) {
     is DialogState.Choose -> ChooseDialog(state)
     is DialogState.Checklist -> ChecklistDialog(state)
     is DialogState.Menu -> MenuDialog(state)
+    is DialogState.Form -> FormDialog(state)
     is DialogState.Output -> OutputDialog(state)
   }
 }
@@ -219,6 +242,10 @@ private fun MenuDialog(state: DialogState.Menu) {
       title = { Text(state.title) },
       text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
+          state.message?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(bottom = 8.dp))
+          }
           state.items.forEachIndexed { index, item ->
             TextButton(
                 onClick = { state.onSelect.accept(index) },
@@ -291,9 +318,57 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
 }
 
 @Composable
-private fun OutputDialog(state: DialogState.Output) {
+private fun FormDialog(state: DialogState.Form) {
+  var values by remember(state) { mutableStateOf(state.fields.map { it.initial }) }
   AlertDialog(
       onDismissRequest = { state.onDismiss.run() },
+      title = { Text(state.title) },
+      text = {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          state.message?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall)
+          }
+          state.fields.forEachIndexed { index, field ->
+            Text(field.label, style = MaterialTheme.typography.labelMedium)
+            OutlinedTextField(
+                value = values.getOrElse(index) { "" },
+                onValueChange = { updated ->
+                  values = values.toMutableList().also { it[index] = updated }
+                },
+                singleLine = !field.multiline,
+                visualTransformation = if (field.password) PasswordVisualTransformation()
+                else VisualTransformation.None,
+                minLines = if (field.multiline) 3 else 1,
+                modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
+            )
+          }
+          state.error?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
+          }
+        }
+      },
+      confirmButton = {
+        TextButton(
+            onClick = { state.onConfirm.accept(values) },
+            modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+        ) { Text(state.confirmLabel) }
+      },
+      dismissButton = {
+        TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
+          Text(stringResource(R.string.dialog_cancel))
+        }
+      },
+  )
+}
+
+@Composable
+private fun OutputDialog(state: DialogState.Output) {
+  AlertDialog(
+      onDismissRequest = { if (!state.busy) state.onDismiss.run() },
       title = { Text(state.title) },
       text = {
         SelectionContainer {
