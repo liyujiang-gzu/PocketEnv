@@ -18,6 +18,7 @@ object TestTags {
   const val INSTALL_PROGRESS = "install_progress"
 
   const val BACK = "top_back"
+  const val LICENSE_EMPTY = "license_empty"
 
   const val DIALOG_CONFIRM = "dialog_confirm"
   const val DIALOG_CANCEL = "dialog_cancel"
@@ -25,5 +26,6 @@ object TestTags {
 
   fun source(index: Int) = "install_source_$index"
   fun project(name: String) = "project_$name"
+  fun license(index: Int) = "license_$index"
   fun dialogItem(index: Int) = "dialog_item_$index"
 }

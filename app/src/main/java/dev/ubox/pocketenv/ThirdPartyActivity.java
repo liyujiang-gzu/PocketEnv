@@ -1,16 +1,7 @@
 package dev.ubox.pocketenv;
 
-import dev.ubox.pocketenv.ui.EdgeToEdge;
-import dev.ubox.pocketenv.ui.Theme;
-import dev.ubox.pocketenv.ui.UiViews;
-
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.AppCompatTextView;
-import androidx.appcompat.widget.Toolbar;
 import android.os.Bundle;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -19,6 +10,11 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+
+import dev.ubox.pocketenv.ui.compose.license.LicenseComponent;
+import dev.ubox.pocketenv.ui.compose.license.LicenseComposeHostKt;
+import dev.ubox.pocketenv.ui.compose.license.LicenseListCallbacks;
+import dev.ubox.pocketenv.ui.compose.license.ThirdPartyUiState;
 
 /**
  * 第三方开源许可列表，点击条目跳转详情页查看许可全文。
@@ -29,53 +25,26 @@ import java.util.List;
  *
  * <p>详情页 {@link LicenseDetailActivity} 与 APP 自身许可详情共用，本类只负责组装正文。
  */
-public class ThirdPartyActivity extends AppCompatActivity {
+public class ThirdPartyActivity extends AppCompatActivity implements LicenseListCallbacks {
   private static final String MANIFEST_ASSET = "licenses/licenses.json";
+
+  final ThirdPartyUiState ui = new ThirdPartyUiState();
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
+    loadComponents();
+    LicenseComposeHostKt.showThirdPartyCompose(this, ui, this);
+  }
 
-    LinearLayout list = new LinearLayout(this);
-    list.setOrientation(LinearLayout.VERTICAL);
-    list.setPadding(UiViews.dp(this, 16), UiViews.dp(this, 8), UiViews.dp(this, 16), UiViews.dp(this, 24));
+  @Override
+  public void onBack() {
+    finish();
+  }
 
-    List<Component> components = loadComponents();
-    if (components.isEmpty()) {
-      AppCompatTextView empty = UiViews.text(this, getString(R.string.third_party_empty), 13, Theme.TEXT_DIM);
-      empty.setPadding(0, UiViews.dp(this, 8), 0, 0);
-      list.addView(empty);
-    }
-    for (final Component c : components) {
-      LinearLayout row = UiViews.row(this, c.name, null);
-      String summary = c.version != null ? c.license + " · " + c.version : c.license;
-      UiViews.subtitle(row).setText(summary);
-      row.setOnClickListener(v -> showLicenseDetail(c));
-      list.addView(row);
-    }
-
-    ScrollView scroll = new ScrollView(this);
-    scroll.addView(list);
-
-    Toolbar toolbar = new Toolbar(this);
-    toolbar.setBackgroundColor(Theme.SURFACE);
-    toolbar.setTitleTextColor(Theme.TEXT);
-    toolbar.setMinimumHeight(UiViews.dp(this, 48));
-
-    LinearLayout root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.VERTICAL);
-    // 根背景取标题栏色：edge-to-edge 下状态栏区域由根背景绘制，与标题栏同色
-    root.setBackgroundColor(Theme.SURFACE);
-    root.addView(
-        toolbar,
-        new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-    root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-    setContentView(root);
-    setSupportActionBar(toolbar);
-    setTitle(R.string.title_licenses);
-    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-    EdgeToEdge.padForSystemBars(root);
+  @Override
+  public void onComponentClick(LicenseComponent component) {
+    showLicenseDetail(component);
   }
 
   @Override
@@ -84,9 +53,9 @@ public class ThirdPartyActivity extends AppCompatActivity {
     return true;
   }
 
-  /** 从 assets 读取组件清单；解析失败返回空列表，由调用方提示。 */
-  private List<Component> loadComponents() {
-    List<Component> out = new ArrayList<>();
+  /** 从 assets 读取组件清单；解析失败时记录错误，由列表空态展示。 */
+  private void loadComponents() {
+    List<LicenseComponent> out = new ArrayList<>();
     try (BufferedReader reader = new BufferedReader(
         new InputStreamReader(getAssets().open(MANIFEST_ASSET)))) {
       StringBuilder json = new StringBuilder();
@@ -95,52 +64,44 @@ public class ThirdPartyActivity extends AppCompatActivity {
       JSONArray array = new JSONArray(json.toString());
       for (int i = 0; i < array.length(); i++) {
         JSONObject o = array.getJSONObject(i);
-        Component c = new Component();
-        c.name = o.optString("name", "");
-        c.version = o.isNull("version") ? null : o.optString("version", null);
-        c.license = o.optString("license", "UNKNOWN");
-        c.homepage = o.isNull("homepage") ? null : o.optString("homepage", null);
-        c.licenseFile = o.isNull("licenseFile") ? null : o.optString("licenseFile", null);
-        if (!c.name.isEmpty()) out.add(c);
+        String name = o.optString("name", "");
+        if (name.isEmpty()) continue;
+        out.add(new LicenseComponent(
+            name,
+            o.isNull("version") ? null : o.optString("version", null),
+            o.optString("license", "UNKNOWN"),
+            o.isNull("homepage") ? null : o.optString("homepage", null),
+            o.isNull("licenseFile") ? null : o.optString("licenseFile", null)));
       }
     } catch (Exception error) {
-      Toast.makeText(this, getString(R.string.third_party_load_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      ui.setLoadError(getString(R.string.third_party_load_failed, error.getMessage()));
     }
-    return out;
+    ui.setComponents(out);
   }
 
   /** 跳转单个组件的许可详情页：许可 + 版本 + 主页 + 完整协议全文（若有）。 */
-  private void showLicenseDetail(Component c) {
+  private void showLicenseDetail(LicenseComponent c) {
     StringBuilder body = new StringBuilder();
-    body.append(getString(R.string.third_party_license_label)).append(c.license);
-    if (c.version != null) body.append(getString(R.string.third_party_version_line)).append(c.version);
-    if (c.homepage != null) body.append(getString(R.string.third_party_homepage_line)).append(c.homepage);
+    body.append(getString(R.string.third_party_license_label)).append(c.getLicense());
+    if (c.getVersion() != null) body.append(getString(R.string.third_party_version_line)).append(c.getVersion());
+    if (c.getHomepage() != null) body.append(getString(R.string.third_party_homepage_line)).append(c.getHomepage());
     body.append('\n');
 
-    if (c.licenseFile != null) {
+    if (c.getLicenseFile() != null) {
       body.append(getString(R.string.third_party_fulltext_header));
       try (BufferedReader reader = new BufferedReader(
-          new InputStreamReader(getAssets().open(c.licenseFile)))) {
+          new InputStreamReader(getAssets().open(c.getLicenseFile())))) {
         String line;
         while ((line = reader.readLine()) != null) body.append(line).append('\n');
       } catch (Exception error) {
         body.append(getString(R.string.third_party_read_failed, error.getMessage()));
       }
-    } else if (c.license.startsWith("UNKNOWN")) {
+    } else if (c.getLicense().startsWith("UNKNOWN")) {
       body.append(getString(R.string.third_party_unknown_license));
-    } else if (c.homepage != null) {
+    } else if (c.getHomepage() != null) {
       body.append(getString(R.string.third_party_see_homepage));
     }
 
-    startActivity(LicenseDetailActivity.intent(this, c.name, body.toString()));
-  }
-
-  /** 一个第三方组件的许可元数据（对应 licenses.json 里的一个对象）。 */
-  private static class Component {
-    String name;
-    String version;
-    String license;
-    String homepage;
-    String licenseFile;
+    startActivity(LicenseDetailActivity.intent(this, c.getName(), body.toString()));
   }
 }
