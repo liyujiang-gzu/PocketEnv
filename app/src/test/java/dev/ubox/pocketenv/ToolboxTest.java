@@ -314,6 +314,23 @@ public class ToolboxTest {
     assertFalse("plpgsql 单引号包裹会二次翻倍", script.contains("''''"));
   }
 
+  @Test public void pgsql密码含EXECUTE定界符时自动换用不冲突的定界符() {
+    // 密码本身含 $q$ 时，沿用固定定界符会被提前闭合而产生畸形 SQL；实现须按内容换定界符。
+    // 期望：EXECUTE 改用 $q0$，密码原样保留、开闭定界符配对，不再被密码里的 $q$ 截断。
+    String script = Toolbox.dbUserScript("postgres", "app", "S3cure$q$x");
+    assertTrue(script.contains(
+        "EXECUTE $q0$CREATE ROLE \"app\" WITH LOGIN PASSWORD 'S3cure$q$x'$q0$;"));
+  }
+
+  @Test public void pgsql密码含DO定界符时自动换用不冲突的定界符() {
+    // 密码含 $do$ 时，外层 DO 块会被提前闭合；DO 定界符同样须按内容动态挑选。
+    String script = Toolbox.dbUserScript("postgres", "app", "x$do$y");
+    assertTrue(script.contains("DO $do0$ BEGIN"));
+    assertTrue(script.contains("END $do0$;"));
+    // EXECUTE 定界符未受牵连（本例密码不含 $q$），密码完整闭合
+    assertTrue(script.contains("PASSWORD 'x$do$y'$q$;"));
+  }
+
   @Test public void 未知数据库类型抛错() {
     try {
       Toolbox.dbUserScript("redis", "app", "secret");

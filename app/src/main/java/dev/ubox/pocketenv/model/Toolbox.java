@@ -416,16 +416,23 @@ public final class Toolbox {
             + "SQL\n";
       case "postgres":
         // peer 认证：切到 postgres 系统用户跑 psql；角色存在则改密，否则创建（幂等）。
-        // EXECUTE 的字符串用 dollar-quote（$q$…$q$）包裹：它不受单引号影响，密码只需
-        // 做一层 SQL 转义（' → ''），避免与 plpgsql 字符串字面量的引号翻倍叠加出错。
+        // EXECUTE 的字符串用 dollar-quote 包裹：不受单引号影响，密码只需做一层 SQL 转义。
+        // 但密码是任意字符串，可能本身就含某个 dollar-quote 定界符（如 $q$、$do$），把包裹
+        // 它的字符串提前闭合而产生畸形 SQL。故两层定界符都按实际内容动态挑选不冲突的那个。
+        String createSql = "CREATE ROLE \"" + u + "\" WITH LOGIN PASSWORD '" + p + "'";
+        String alterSql = "ALTER ROLE \"" + u + "\" WITH PASSWORD '" + p + "'";
+        String execTag = pgDollarTag(createSql + alterSql, "q");
+        String body =
+            "  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '" + u + "') THEN\n"
+                + "    EXECUTE " + execTag + createSql + execTag + ";\n"
+                + "  ELSE\n"
+                + "    EXECUTE " + execTag + alterSql + execTag + ";\n"
+                + "  END IF;\n";
+        String doTag = pgDollarTag(body, "do");
         return "su postgres -c psql <<'SQL'\n"
-            + "DO $do$ BEGIN\n"
-            + "  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '" + u + "') THEN\n"
-            + "    EXECUTE $q$CREATE ROLE \"" + u + "\" WITH LOGIN PASSWORD '" + p + "'$q$;\n"
-            + "  ELSE\n"
-            + "    EXECUTE $q$ALTER ROLE \"" + u + "\" WITH PASSWORD '" + p + "'$q$;\n"
-            + "  END IF;\n"
-            + "END $do$;\n"
+            + "DO " + doTag + " BEGIN\n"
+            + body
+            + "END " + doTag + ";\n"
             + "SQL\n";
       default:
         throw new IllegalStateException("未处理的数据库类型: " + toolId);
@@ -435,6 +442,18 @@ public final class Toolbox {
   /** SQL 字符串字面量转义：把单引号翻倍（{@code '} → {@code ''}），防注入。 */
   private static String sqlEscape(String value) {
     return value.replace("'", "''");
+  }
+
+  /**
+   * 为 dollar-quote 挑一个未在 {@code payload} 中出现的定界符，避免包裹被提前闭合。
+   *
+   * <p>依次尝试 {@code $base$}、{@code $base0$}、{@code $base1$}…，返回第一个不在 payload 里
+   * 的。payload 是将被包裹的实际内容（含密码），故结果定界符必然不会在内容中途出现。
+   */
+  private static String pgDollarTag(String payload, String base) {
+    String tag = "$" + base + "$";
+    for (int i = 0; payload.contains(tag); i++) tag = "$" + base + i + "$";
+    return tag;
   }
 }
 

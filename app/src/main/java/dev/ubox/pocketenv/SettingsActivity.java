@@ -615,8 +615,7 @@ public class SettingsActivity extends AppCompatActivity {
    * @param toolId {@code mysql} 或 {@code postgres}
    */
   private void showDbUserDialog(String toolId) {
-    String title = getString(R.string.settings_db_config_title,
-        toolId.equals("mysql") ? "MySQL" : "PostgreSQL");
+    String title = getString(R.string.settings_db_config_title, dbLabel(toolId));
     LinearLayout container = new LinearLayout(this);
     container.setOrientation(LinearLayout.VERTICAL);
     int pad = dp(16);
@@ -644,10 +643,15 @@ public class SettingsActivity extends AppCompatActivity {
         .show();
   }
 
+  /** 数据库工具 id → 展示用名称，供弹窗标题与 Toast 共用，避免映射写两遍。 */
+  private static String dbLabel(String toolId) {
+    return toolId.equals("mysql") ? "MySQL" : "PostgreSQL";
+  }
+
   /** 后台执行建用户/改密脚本，结果 Toast 提示（脚本经 proot 以 root 运行，无需已知口令）。 */
   private void saveDbUser(String toolId, String user, String password) {
     String script = Toolbox.dbUserScript(toolId, user, password);
-    String label = toolId.equals("mysql") ? "MySQL" : "PostgreSQL";
+    String label = dbLabel(toolId);
     Async.run(this, "db-user-" + toolId,
         () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(30)),
         ignored -> Toast.makeText(this,
