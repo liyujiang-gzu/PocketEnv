@@ -47,11 +47,11 @@ public class ProjectLifecycleTest {
 
   /** 注入 git 安装状态，并屏蔽真实工作区扫描与 agent 检测。 */
   public static class GitPromptActivity extends ProjectActivity {
-    boolean gitInstalled;
+    ProjectActivity.GitState gitState = ProjectActivity.GitState.MISSING;
 
     @Override
-    void checkGitInstalled(Consumer<Boolean> callback) {
-      callback.accept(gitInstalled);
+    void checkGitInstalled(Consumer<ProjectActivity.GitState> callback) {
+      callback.accept(gitState);
     }
 
     @Override
@@ -126,7 +126,7 @@ public class ProjectLifecycleTest {
     fakeInstalled();
     ActivityController<GitPromptActivity> controller =
         Robolectric.buildActivity(GitPromptActivity.class);
-    controller.get().gitInstalled = true;
+    controller.get().gitState = ProjectActivity.GitState.INSTALLED;
     controller.setup();
     assertNull(ShadowDialog.getLatestDialog());
   }
@@ -138,7 +138,7 @@ public class ProjectLifecycleTest {
     Dialog dialog = ShadowDialog.getLatestDialog();
     assertNotNull(dialog);
     Shadows.shadowOf(Looper.getMainLooper()).idle();
-    controller.get().gitInstalled = true;
+    controller.get().gitState = ProjectActivity.GitState.INSTALLED;
     controller.pause().resume();
     assertFalse(dialog.isShowing());
   }
@@ -153,6 +153,15 @@ public class ProjectLifecycleTest {
     controller.pause().resume();
     assertSame(dialog, ShadowDialog.getLatestDialog());
     assertTrue(dialog.isShowing());
+  }
+
+  @Test public void 进入检测失败不弹引导安装弹窗() throws IOException {
+    fakeInstalled();
+    ActivityController<GitPromptActivity> controller =
+        Robolectric.buildActivity(GitPromptActivity.class);
+    controller.get().gitState = ProjectActivity.GitState.UNKNOWN;
+    controller.setup();
+    assertNull(ShadowDialog.getLatestDialog());
   }
 
   @Test public void 项目台按返回键弹出退出确认弹窗() throws IOException {

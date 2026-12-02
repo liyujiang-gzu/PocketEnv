@@ -655,29 +655,39 @@ public class ProjectActivity extends AppCompatActivity {
 
   // ================================================================ Git 可用性 / 执行反馈
 
-  /** 检测 git 安装状态：已安装则关闭引导安装弹窗；未安装且允许提示时弹出该弹窗。 */
+  /** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
+  enum GitState { INSTALLED, MISSING, UNKNOWN }
+
+  /** 检测 git 安装状态：已安装则关闭引导安装弹窗；确认未安装且允许提示时弹出该弹窗。检测失败不弹，交由后续 git 操作时再测。 */
   void refreshGit(boolean promptIfMissing) {
-    checkGitInstalled(installed -> {
-      if (installed) dismissGitMissingDialog();
-      else if (promptIfMissing) showGitMissingDialog();
+    checkGitInstalled(state -> {
+      if (state == GitState.INSTALLED) dismissGitMissingDialog();
+      else if (state == GitState.MISSING && promptIfMissing) showGitMissingDialog();
     });
   }
 
-  /** git 已装则执行 onReady；未装弹窗引导去设置页安装。 */
+  /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
   void ensureGit(Runnable onReady) {
-    checkGitInstalled(installed -> {
-      if (installed) onReady.run();
+    checkGitInstalled(state -> {
+      if (state == GitState.INSTALLED) onReady.run();
       else showGitMissingDialog();
     });
   }
 
   /** 检测 git 是否已安装，结果回调到 UI 线程；包级可见以便测试注入。 */
-  void checkGitInstalled(Consumer<Boolean> callback) {
+  void checkGitInstalled(Consumer<GitState> callback) {
     Toolbox.Tool git = Toolbox.find("git");
     Async.run(this, "git-check",
         () -> UbuntuProcess.runScript(this, git.statusCheck(), UbuntuProcess.timeoutMs(15)),
-        output -> callback.accept(Boolean.TRUE.equals(Toolbox.parseInstalled(output).get("git"))),
-        error -> callback.accept(false));
+        output -> callback.accept(parseGitState(output)),
+        error -> callback.accept(GitState.UNKNOWN));
+  }
+
+  /** 解析状态脚本输出为三态：git=1 已装，git=0 未装，其余视为检测失败。 */
+  private static GitState parseGitState(String output) {
+    Boolean installed = Toolbox.parseInstalled(output).get("git");
+    if (installed == null) return GitState.UNKNOWN;
+    return installed ? GitState.INSTALLED : GitState.MISSING;
   }
 
   void showGitMissingDialog() {

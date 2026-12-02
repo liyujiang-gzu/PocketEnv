@@ -64,8 +64,8 @@ public class ProjectActionsMenuTest {
     }
 
     /** 测试里不发真实检测命令，直接注入 git 安装状态。 */
-    @Override void checkGitInstalled(Consumer<Boolean> callback) {
-      callback.accept(gitInstalled);
+    @Override void checkGitInstalled(Consumer<GitState> callback) {
+      callback.accept(gitInstalled ? GitState.INSTALLED : GitState.MISSING);
     }
 
     @Override void refreshAgents() {
