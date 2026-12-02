@@ -1,0 +1,407 @@
+package dev.ubox.pocketenv.ui.compose.terminal
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.termux.view.TerminalView
+import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.TerminalActivity
+import dev.ubox.pocketenv.ui.compose.components.PageScaffold
+import dev.ubox.pocketenv.ui.compose.components.PocketDialog
+import dev.ubox.pocketenv.ui.compose.components.TestTags
+import kotlinx.coroutines.flow.collectLatest
+
+/** 终端外壳：TopAppBar + 会话抽屉 + TerminalView（AndroidView）+ 额外按键。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TerminalScreen(
+    state: TerminalUiState,
+    callbacks: TerminalCallbacks,
+    terminalView: TerminalView,
+) {
+  val drawerState = rememberDrawerState(
+      initialValue = if (state.drawerOpen) DrawerValue.Open else DrawerValue.Closed
+  )
+  LaunchedEffect(state.drawerOpen) {
+    drawerState.snapTo(if (state.drawerOpen) DrawerValue.Open else DrawerValue.Closed)
+  }
+  LaunchedEffect(drawerState) {
+    snapshotFlow { drawerState.isOpen }.collectLatest { open ->
+      callbacks.onDrawerChanged(open)
+    }
+  }
+
+  Box {
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+          ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
+            DrawerContent(state, callbacks)
+          }
+        },
+    ) {
+      PageScaffold(
+          title = state.title,
+          onBack = callbacks::onBack,
+          actions = {
+            IconButton(onClick = callbacks::onToggleDrawer) {
+              Icon(
+                  painterResource(R.drawable.ic_sessions),
+                  contentDescription = stringResource(R.string.terminal_drawer_title),
+              )
+            }
+            OverflowMenu(state, callbacks)
+          },
+      ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+          if (state.installVisible) {
+            InstallPanel(state)
+          } else {
+            // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
+            // 否则抽屉内容会被终端画布遮挡。
+            if (drawerState.isOpen) {
+              Box(Modifier.weight(1f).fillMaxWidth())
+            } else {
+              AndroidView(
+                  factory = { terminalView },
+                  modifier = Modifier
+                      .weight(1f)
+                      .fillMaxWidth()
+                      .padding(horizontal = 4.dp)
+                      .testTag(TestTags.TERMINAL_VIEW),
+              )
+            }
+            if (!drawerState.isOpen) ExtraKeys(state, callbacks)
+          }
+        }
+      }
+    }
+    state.dialog?.let { PocketDialog(it) }
+  }
+}
+
+@Composable
+private fun OverflowMenu(state: TerminalUiState, callbacks: TerminalCallbacks) {
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    IconButton(onClick = { expanded = true }, modifier = Modifier.testTag(TestTags.TERMINAL_MENU)) {
+      Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.menu_settings)) },
+          onClick = {
+            expanded = false
+            callbacks.onOpenSettings()
+          },
+      )
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
+          onClick = {
+            expanded = false
+            callbacks.onShowKeyboard()
+          },
+      )
+      DropdownMenuItem(
+          text = {
+            Text(
+                stringResource(R.string.terminal_menu_keep_awake) + if (state.wakeLock) " ✓" else ""
+            )
+          },
+          onClick = {
+            expanded = false
+            callbacks.onToggleWakeLock()
+          },
+      )
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.terminal_menu_restart)) },
+          onClick = {
+            expanded = false
+            callbacks.onRestartEnvironment()
+          },
+      )
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.terminal_menu_exit)) },
+          onClick = {
+            expanded = false
+            callbacks.onExit()
+          },
+      )
+    }
+  }
+}
+
+@Composable
+private fun InstallPanel(state: TerminalUiState) {
+  Column(
+      modifier = Modifier.fillMaxSize().padding(32.dp),
+      verticalArrangement = Arrangement.Center,
+      horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Text(
+        text = state.installStatus,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(bottom = 16.dp),
+    )
+    LinearProgressIndicator(
+        progress = { state.installProgress / 1000f },
+        modifier = Modifier.fillMaxWidth(),
+    )
+  }
+}
+
+private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "ENTER", "BKSPACE", "DEL")
+private val ROW2 = listOf(" ← ", " ↓ ", " ↑ ", " → ", "HOME", "END", "CLEAR(^L)", "BREAK(^C)")
+
+@Composable
+private fun ExtraKeys(state: TerminalUiState, callbacks: TerminalCallbacks) {
+  Column(
+      modifier = Modifier
+          .fillMaxWidth()
+          .background(Color(0xFF1E1E1E))
+          .padding(horizontal = 4.dp),
+  ) {
+    KeyRow(ROW1, state, callbacks)
+    KeyRow(ROW2, state, callbacks)
+  }
+}
+
+@Composable
+private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: TerminalCallbacks) {
+  Row(Modifier.fillMaxWidth().height(40.dp)) {
+    keys.forEach { key ->
+      val active = when (key) {
+        "CTRL" -> state.ctrlDown
+        "ALT" -> state.altDown
+        "SHIFT" -> state.shiftDown
+        else -> false
+      }
+      Box(
+          modifier = Modifier
+              .weight(TerminalActivity.keyWeight(key))
+              .fillMaxHeight()
+              .padding(horizontal = 1.dp)
+              .clip(RoundedCornerShape(4.dp))
+              .clickable { callbacks.onExtraKey(key) }
+              .testTag(TestTags.extraKey(key)),
+          contentAlignment = Alignment.Center,
+      ) {
+        Text(
+            text = key,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (active) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun DrawerContent(state: TerminalUiState, callbacks: TerminalCallbacks) {
+  Column(Modifier.fillMaxSize()) {
+    Text(
+        text = stringResource(R.string.terminal_drawer_title),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
+    )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .verticalScroll(rememberScrollState()),
+    ) {
+      SectionLabel(R.string.terminal_section_commands)
+      if (state.commands.isEmpty()) {
+        Text(
+            text = stringResource(R.string.terminal_no_commands),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+      } else {
+        state.commands.forEachIndexed { index, command ->
+          CommandRow(index, command, callbacks)
+        }
+      }
+      HorizontalDivider(
+          color = MaterialTheme.colorScheme.outlineVariant,
+          modifier = Modifier.padding(top = 12.dp),
+      )
+      SectionLabel(R.string.terminal_section_sessions)
+      state.sessions.forEachIndexed { index, session ->
+        SessionRow(index, session, callbacks)
+      }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(Modifier.fillMaxWidth().padding(12.dp)) {
+      Button(
+          onClick = callbacks::onNewCommand,
+          modifier = Modifier.weight(1f).padding(end = 4.dp),
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+      ) {
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+        Text(
+            text = stringResource(R.string.terminal_action_new_command),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+      }
+      Button(
+          onClick = callbacks::onNewSession,
+          modifier = Modifier.weight(1f).padding(start = 4.dp),
+          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+      ) {
+        Icon(painterResource(R.drawable.ic_sessions), contentDescription = null)
+        Text(
+            text = stringResource(R.string.terminal_action_new_session),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun SectionLabel(titleRes: Int) {
+  Text(
+      text = stringResource(titleRes),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+  )
+}
+
+@Composable
+private fun CommandRow(index: Int, command: String, callbacks: TerminalCallbacks) {
+  Surface(
+      color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      shape = RoundedCornerShape(12.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+  ) {
+    Row(
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+          text = command,
+          style = MaterialTheme.typography.bodyMedium,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+      )
+      DrawerAction(stringResource(R.string.terminal_run), MaterialTheme.colorScheme.primary) {
+        callbacks.onRunCommand(index)
+      }
+      DrawerAction(stringResource(R.string.terminal_edit), MaterialTheme.colorScheme.onSurfaceVariant) {
+        callbacks.onEditCommand(index)
+      }
+      DrawerAction(stringResource(R.string.terminal_delete), MaterialTheme.colorScheme.error) {
+        callbacks.onDeleteCommand(index)
+      }
+    }
+  }
+}
+
+@Composable
+private fun SessionRow(index: Int, session: SessionItem, callbacks: TerminalCallbacks) {
+  val foreground = if (session.current) MaterialTheme.colorScheme.onPrimaryContainer
+  else MaterialTheme.colorScheme.onSurface
+  Surface(
+      color = if (session.current) MaterialTheme.colorScheme.primaryContainer
+      else MaterialTheme.colorScheme.surfaceContainerHigh,
+      shape = RoundedCornerShape(12.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+  ) {
+    Row(
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+          text = if (session.running) session.label
+          else stringResource(R.string.terminal_session_exited, session.label),
+          style = MaterialTheme.typography.bodyMedium,
+          color = foreground,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+      )
+      DrawerAction(
+          stringResource(R.string.terminal_switch),
+          if (session.current) foreground else MaterialTheme.colorScheme.primary,
+          Modifier.testTag(TestTags.sessionSwitch(index)),
+      ) { callbacks.onSwitchSession(index) }
+      DrawerAction(stringResource(R.string.terminal_stop), MaterialTheme.colorScheme.error) {
+        callbacks.onStopSession(index)
+      }
+    }
+  }
+}
+
+@Composable
+private fun DrawerAction(
+    label: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+  Box(
+      modifier = modifier
+          .fillMaxHeight()
+          .clip(RoundedCornerShape(8.dp))
+          .clickable(onClick = onClick)
+          .padding(horizontal = 8.dp, vertical = 12.dp),
+      contentAlignment = Alignment.Center,
+  ) {
+    Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)
+  }
+}

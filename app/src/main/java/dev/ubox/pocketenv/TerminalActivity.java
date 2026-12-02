@@ -2,7 +2,11 @@ package dev.ubox.pocketenv;
 
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
-import dev.ubox.pocketenv.ui.Theme;
+import dev.ubox.pocketenv.ui.compose.components.DialogState;
+import dev.ubox.pocketenv.ui.compose.terminal.SessionItem;
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks;
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalComposeHostKt;
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState;
 import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.CommandExecutor;
@@ -17,31 +21,17 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
-import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.MotionEvent;
-import android.view.View;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.AppCompatButton;
-import androidx.appcompat.widget.AppCompatEditText;
-import androidx.appcompat.widget.AppCompatTextView;
-import androidx.drawerlayout.widget.DrawerLayout;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.view.TerminalView;
@@ -51,30 +41,30 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-public class TerminalActivity extends AppCompatActivity {
+/**
+ * 终端页：Compose 渲染外壳（标题栏、会话抽屉、额外按键），
+ * {@link TerminalView} 由 AndroidView 承载；会话与命令操作仍在本类执行。
+ */
+public class TerminalActivity extends AppCompatActivity implements TerminalCallbacks {
   private static final String TAG = "PocketEnv";
   private static final int REQUEST_SETTINGS = 2;
-  /** 终端页标题栏色（与 activity_terminal.xml 的 toolbar 背景一致），状态栏取同色对齐。 */
+  /** 终端页标题栏色，状态栏区域取同色对齐。 */
   private static final int TITLE_BAR_COLOR = 0xFF1E1E1E;
   /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_NAME = "name";
 
+  final TerminalUiState ui = new TerminalUiState();
+
   private TerminalView terminalView;
   /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
   private String pendingCommand, pendingName;
-  private View installPanel, extraKeysScroll;
-  private DrawerLayout drawerLayout;
-  private LinearLayout sessionDrawer, sessionList, commandList;
   private CommandStore commandStore;
   private CommandExecutor commandExecutor;
-  private AppCompatTextView installStatus;
-  private ProgressBar installProgress;
   private TerminalService service;
   private boolean bound;
   private int textSize;
   private boolean ctrlDown, altDown, shiftDown;
-  private AppCompatButton ctrlButton, altButton, shiftButton;
 
   /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。冷启动与温启动共用。 */
   private void runCommandSession(String command, String name) {
@@ -109,35 +99,33 @@ public class TerminalActivity extends AppCompatActivity {
           List<TerminalSession> sessions = service.sessions();
           if (sessions.isEmpty()) newSession();
           else attach(sessions.get(sessions.size() - 1));
+          refreshSessions();
+          refreshCommands();
         }
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
           service = null;
+          refreshSessions();
         }
       };
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    setContentView(R.layout.activity_terminal);
-    setSupportActionBar(findViewById(R.id.toolbar));
-    getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-    drawerLayout = findViewById(R.id.root);
-    // Android 15+ 强制 edge-to-edge：statusBarColor 被忽略，状态栏透明，颜色由该区域绘制的内容决定。
-    // 终端页未走 EdgeToEdge.padForSystemBars，由 DrawerLayout 的 fitsSystemWindows 自行处理 insets，
-    // 它会用「状态栏背景色」绘制状态栏区域（默认取主题/动态色，为淡青）。这里显式设为标题栏色，
-    // 与标题栏背景（#FF1E1E1E）对齐，避免状态栏与标题栏出现色差、也避免透出淡青。
-    drawerLayout.setBackgroundColor(TITLE_BAR_COLOR);
-    drawerLayout.setStatusBarBackgroundColor(TITLE_BAR_COLOR);
-    terminalView = findViewById(R.id.terminal);
-    installPanel = findViewById(R.id.install_panel);
-    installStatus = findViewById(R.id.install_status);
-    installProgress = findViewById(R.id.install_progress);
-    extraKeysScroll = findViewById(R.id.extra_keys_scroll);
-    sessionDrawer = findViewById(R.id.session_drawer);
-    sessionList = findViewById(R.id.session_list);
-    commandList = findViewById(R.id.command_list);
+    // Android 15+ 强制 edge-to-edge：状态栏透明，颜色由该区域绘制的内容决定。
+    // 根视图设标题栏同色，避免状态栏透出主题默认/动态色。
+    getWindow().getDecorView().setBackgroundColor(TITLE_BAR_COLOR);
+
+    terminalView = new TerminalView(this, null);
+    terminalView.setFocusable(true);
+    terminalView.setFocusableInTouchMode(true);
+    textSize = (int) TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_SP, 12, getResources().getDisplayMetrics());
+    terminalView.setTerminalViewClient(viewClient);
+    terminalView.setTextSize(textSize);
+    terminalView.setTypeface(Typeface.MONOSPACE);
+
     commandStore = new CommandStore(this);
     // 命令执行协作：当前会话 / 新建会话 / 写入（追加换行 + UTF-8）
     commandExecutor =
@@ -148,30 +136,8 @@ public class TerminalActivity extends AppCompatActivity {
               byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
               session.write(data, 0, data.length);
             });
-    // 遮罩点击关闭、滑入滑出动画都由 DrawerLayout 内置处理；颜色用 MD3 32% 黑
-    drawerLayout.setScrimColor(Theme.SCRIM);
-    drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
-      @Override public void onDrawerOpened(View drawerView) { refreshBackCallback(); }
-      @Override public void onDrawerClosed(View drawerView) { refreshBackCallback(); }
-    });
-    findViewById(R.id.drawer_new_command)
-        .setOnClickListener(
-            v -> {
-              newCommand();
-            });
-    findViewById(R.id.drawer_new_session)
-        .setOnClickListener(
-            v -> {
-              closeSessionDrawer();
-              newSession();
-            });
 
-    textSize = (int) TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_SP, 12, getResources().getDisplayMetrics());
-    terminalView.setTerminalViewClient(viewClient);
-    terminalView.setTextSize(textSize);
-    terminalView.setTypeface(Typeface.MONOSPACE);
-    buildExtraKeys();
+    TerminalComposeHostKt.showTerminalCompose(this, ui, this, terminalView);
 
     if (Build.VERSION.SDK_INT >= 33
         && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -225,35 +191,41 @@ public class TerminalActivity extends AppCompatActivity {
       new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
-          closeSessionDrawer();
+          setDrawerOpen(false);
         }
       };
 
-  /** 会话抽屉是否展开（判定单点化：返回键回调与标题栏箭头共用）。 */
-  private boolean isSessionDrawerOpen() {
-    return drawerLayout != null && drawerLayout.isDrawerOpen(sessionDrawer);
-  }
-
-  /** 按当前抽屉状态同步返回键回调是否启用。 */
-  private void refreshBackCallback() {
-    backCallback.setEnabled(isSessionDrawerOpen());
-  }
-
-  /**
-   * 标题栏返回箭头：抽屉展开时先关抽屉，否则直接退回上一页。
-   *
-   * <p>必须覆写 {@link #onSupportNavigateUp()}：Toolbar 的箭头点击经
-   * {@code onMenuItemSelected(android.R.id.home)} 进入 AppCompat，最终调用的是
-   * {@code onSupportNavigateUp()}，{@code onNavigateUp()} 在这条路径上不会被调用。
-   */
+  /** 标题栏返回箭头：抽屉展开时先关抽屉，否则直接退回上一页。 */
   @Override
   public boolean onSupportNavigateUp() {
-    if (isSessionDrawerOpen()) {
-      closeSessionDrawer();
+    if (ui.getDrawerOpen()) {
+      setDrawerOpen(false);
     } else {
       finish();
     }
     return true;
+  }
+
+  @Override
+  public void onBack() {
+    onSupportNavigateUp();
+  }
+
+  /** 同步抽屉状态与返回键拦截（Compose 手势滑动时也会回调到这里）。 */
+  private void setDrawerOpen(boolean open) {
+    if (ui.getDrawerOpen() != open) ui.setDrawerOpen(open);
+    backCallback.setEnabled(open);
+  }
+
+  @Override
+  public void onDrawerChanged(boolean open) {
+    setDrawerOpen(open);
+  }
+
+  @Override
+  public void onToggleDrawer() {
+    if (!ui.getDrawerOpen()) manageSessions();
+    else setDrawerOpen(false);
   }
 
   @Override
@@ -268,17 +240,13 @@ public class TerminalActivity extends AppCompatActivity {
   }
 
   private void showInstall(String text) {
-    installPanel.setVisibility(View.VISIBLE);
-    terminalView.setVisibility(View.GONE);
-    extraKeysScroll.setVisibility(View.GONE);
-    installStatus.setText(text);
-    installProgress.setProgress(0);
+    ui.setInstallVisible(true);
+    ui.setInstallStatus(text);
+    ui.setInstallProgress(0);
   }
 
   private void startTerminal() {
-    installPanel.setVisibility(View.GONE);
-    terminalView.setVisibility(View.VISIBLE);
-    extraKeysScroll.setVisibility(View.VISIBLE);
+    ui.setInstallVisible(false);
     Intent intent = new Intent(this, TerminalService.class);
     startForegroundService(intent);
     if (!bound) bound = bindService(intent, connection, Context.BIND_AUTO_CREATE);
@@ -307,18 +275,21 @@ public class TerminalActivity extends AppCompatActivity {
     terminalView.attachSession(session);
     terminalView.requestFocus();
     updateTitle();
+    refreshSessions();
   }
 
   private void updateTitle() {
     TerminalSession session = terminalView.getCurrentSession();
     if (session == null) return;
     String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
-    setTitle(session.isRunning() ? name : getString(R.string.terminal_title_exited, name));
+    String title = session.isRunning() ? name : getString(R.string.terminal_title_exited, name);
+    ui.setTitle(title);
+    setTitle(title);
   }
 
   /** 会话在当前列表中的序号（从 1 开始）；回调时会话可能已被移除，兜底为 1。 */
   private int sessionNumber(TerminalSession session) {
-    List<TerminalSession> sessions = service == null ? List.of() : service.sessions();
+    List<TerminalSession> sessions = service == null ? new ArrayList<>() : service.sessions();
     int index = sessions.indexOf(session);
     return index < 0 ? 1 : index + 1;
   }
@@ -336,7 +307,7 @@ public class TerminalActivity extends AppCompatActivity {
 
   /** 结束会话后统一选择接替会话；返回是否因没有剩余会话而新建了会话。 */
   private boolean afterSessionRemoved(boolean wasCurrent) {
-    List<TerminalSession> sessions = service == null ? List.of() : service.sessions();
+    List<TerminalSession> sessions = service == null ? new ArrayList<>() : service.sessions();
     if (sessions.isEmpty()) {
       newSession();
       return true;
@@ -350,57 +321,60 @@ public class TerminalActivity extends AppCompatActivity {
     if (session == null || session.isRunning() || service == null) return false;
     service.removeSession(session);
     afterSessionRemoved(true);
+    refreshSessions();
     return true;
   }
 
-  // ---------------------------------------------------------------- 菜单
+  // ---------------------------------------------------------------- 菜单动作
 
   @Override
-  public boolean onCreateOptionsMenu(Menu menu) {
-    getMenuInflater().inflate(R.menu.terminal, menu);
-    return true;
+  public void onOpenSettings() {
+    startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
   }
 
   @Override
-  public boolean onPrepareOptionsMenu(Menu menu) {
-    menu.findItem(R.id.menu_wakelock).setChecked(service != null && service.isWakeLockHeld());
-    return super.onPrepareOptionsMenu(menu);
+  public void onShowKeyboard() {
+    showKeyboard();
   }
 
   @Override
-  public boolean onOptionsItemSelected(MenuItem item) {
-    int id = item.getItemId();
-    if (id == R.id.menu_sessions) manageSessions();
-    else if (id == R.id.menu_settings)
-      startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
-    else if (id == R.id.menu_keyboard) showKeyboard();
-    else if (id == R.id.menu_wakelock && service != null) service.setWakeLock(!item.isChecked());
-    else if (id == R.id.menu_restart && service != null) confirmRestart();
-    else if (id == R.id.menu_exit && service != null) confirmExit();
-    else return super.onOptionsItemSelected(item);
-    return true;
+  public void onToggleWakeLock() {
+    if (service == null) return;
+    service.setWakeLock(!service.isWakeLockHeld());
+    ui.setWakeLock(service.isWakeLockHeld());
+  }
+
+  @Override
+  public void onRestartEnvironment() {
+    if (service != null) confirmRestart();
+  }
+
+  @Override
+  public void onExit() {
+    if (service != null) AppExit.confirm(this, service);
   }
 
   /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */
   private void confirmRestart() {
-    new AlertDialog.Builder(this)
-        .setTitle(R.string.terminal_restart_title)
-        .setMessage(R.string.terminal_restart_message)
-        .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(R.string.terminal_restart, (d, w) -> restartAll())
-        .show();
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.terminal_restart_title),
+        getString(R.string.terminal_restart_message),
+        getString(R.string.terminal_restart),
+        true,
+        getString(R.string.dialog_cancel),
+        this::dismissDialog,
+        () -> {
+          dismissDialog();
+          restartAll();
+        }));
   }
 
   /** 结束全部会话，再开一个新会话；前台服务不停止。 */
   private void restartAll() {
     if (service == null) return;
-    for (TerminalSession s : List.copyOf(service.sessions())) service.removeSession(s);
+    for (TerminalSession s : new ArrayList<>(service.sessions())) service.removeSession(s);
     newSession();
-  }
-
-  /** 退出：与项目页共用确认弹窗、结束会话与杀进程流程。 */
-  private void confirmExit() {
-    AppExit.confirm(this, service);
+    refreshSessions();
   }
 
   @Override
@@ -422,123 +396,102 @@ public class TerminalActivity extends AppCompatActivity {
     }
   }
 
-  /** 会话管理侧边栏抽屉：从右侧滑入，每行一个会话，可切换或结束。 */
+  /** 会话管理侧边栏抽屉：每行一个会话，可切换或结束。 */
   private void manageSessions() {
     if (service == null) return;
     if (service.sessions().isEmpty()) {
       newSession();
       return;
     }
-    refreshCommandList();
-    refreshSessionList();
-    drawerLayout.openDrawer(sessionDrawer);
-    refreshBackCallback(); // 抽屉展开，启用返回键拦截
+    refreshCommands();
+    refreshSessions();
+    setDrawerOpen(true);
   }
 
-  private void closeSessionDrawer() {
-    if (!drawerLayout.isDrawerOpen(sessionDrawer)) return;
-    drawerLayout.closeDrawer(sessionDrawer);
+  // ---------------------------------------------------------------- 命令与会话
+
+  /** 刷新抽屉命令列表（从持久化存储读取）。 */
+  private void refreshCommands() {
+    ui.setCommands(commandStore.load());
   }
 
-  // ---------------------------------------------------------------- 命令与会话（命令区）
-
-  /** 重新填充抽屉里的命令列表（位于会话列表之前）。 */
-  private void refreshCommandList() {
-    commandList.removeAllViews();
-    List<String> commands = commandStore.load();
-    if (commands.isEmpty()) {
-      // 无命令时用暗灰占位文本提示，避免「命令」标题下留一片空白
-      commandList.addView(emptyHint(getString(R.string.terminal_no_commands)));
-      return;
+  /** 刷新抽屉会话快照与唤醒状态。 */
+  private void refreshSessions() {
+    List<SessionItem> items = new ArrayList<>();
+    if (service != null) {
+      TerminalSession current = terminalView.getCurrentSession();
+      for (TerminalSession session : new ArrayList<>(service.sessions())) {
+        String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
+        items.add(new SessionItem(name, session.isRunning(), session == current));
+      }
+      ui.setWakeLock(service.isWakeLockHeld());
     }
-    for (int i = 0; i < commands.size(); i++) {
-      commandList.addView(commandRow(commands.get(i), i));
-    }
+    ui.setSessions(items);
   }
 
-  /** 抽屉列表的空态占位：不可点击的暗灰说明文字。 */
-  private AppCompatTextView emptyHint(String text) {
-    AppCompatTextView view = new AppCompatTextView(this);
-    view.setText(text);
-    view.setTextColor(Theme.TEXT_DIM);
-    view.setTextSize(13);
-    int pad = (int) (16 * getResources().getDisplayMetrics().density);
-    view.setPadding(pad, pad / 2, pad, pad / 2);
-    return view;
-  }
-
-  /** 抽屉里一条命令，右侧「执行」「编辑」「删除」文字按钮。 */
-  private View commandRow(String command, int index) {
-    LinearLayout row = drawerRow();
-    row.addView(drawerText(command, Theme.TEXT), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-    row.addView(drawerAction(getString(R.string.terminal_run), Theme.ACCENT, v -> executeCommand(command)));
-    row.addView(drawerAction(getString(R.string.terminal_edit), Theme.TEXT_DIM, v -> editCommand(index)));
-    row.addView(drawerAction(getString(R.string.terminal_delete), Theme.DANGER, v -> deleteCommand(index)));
-    return row;
-  }
-
-  /** 点击命令：写入当前会话立即执行；无运行中会话则先新建一个再写入。 */
-  private void executeCommand(String command) {
+  @Override
+  public void onRunCommand(int index) {
     if (service == null) return;
-    if (commandExecutor.execute(command)) closeSessionDrawer();
+    List<String> commands = commandStore.load();
+    if (index < 0 || index >= commands.size()) return;
+    if (commandExecutor.execute(commands.get(index))) setDrawerOpen(false);
   }
 
-  /** 新建命令：弹输入框，确定后追加到列表并持久化。 */
-  private void newCommand() {
+  @Override
+  public void onNewCommand() {
     promptCommand(getString(R.string.terminal_new_command), "", this::addCommand);
   }
 
-  /** 编辑命令：预填原命令，确定后原位更新。 */
-  private void editCommand(int index) {
+  @Override
+  public void onEditCommand(int index) {
     List<String> commands = commandStore.load();
     if (index < 0 || index >= commands.size()) return;
-    promptCommand(getString(R.string.terminal_edit_command), commands.get(index), text -> updateCommand(index, text));
+    promptCommand(getString(R.string.terminal_edit_command), commands.get(index),
+        text -> updateCommand(index, text));
   }
 
-  /** 删除命令：确认后移除并持久化。 */
-  private void deleteCommand(int index) {
+  @Override
+  public void onDeleteCommand(int index) {
     List<String> commands = commandStore.load();
     if (index < 0 || index >= commands.size()) return;
     String command = commands.get(index);
-    new AlertDialog.Builder(this)
-        .setTitle(R.string.terminal_delete_command_title)
-        .setMessage(command)
-        .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(
-            R.string.terminal_delete,
-            (d, w) -> {
-              List<String> next = new ArrayList<>(commandStore.load());
-              if (index < next.size()) next.remove(index);
-              commandStore.save(next);
-              refreshCommandList();
-            })
-        .show();
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.terminal_delete_command_title),
+        command,
+        getString(R.string.terminal_delete),
+        true,
+        getString(R.string.dialog_cancel),
+        this::dismissDialog,
+        () -> {
+          dismissDialog();
+          List<String> next = new ArrayList<>(commandStore.load());
+          if (index < next.size()) next.remove(index);
+          commandStore.save(next);
+          refreshCommands();
+        }));
   }
 
   /** 命令输入弹窗：新建预填为空，编辑预填原命令；空输入不保存。 */
   private void promptCommand(String title, String initial, CommandCallback onOk) {
-    AppCompatEditText input = new AppCompatEditText(this);
-    input.setText(initial);
-    input.setSingleLine(true);
-    input.setHint(R.string.terminal_command_hint);
-    new AlertDialog.Builder(this)
-        .setTitle(title)
-        .setView(input)
-        .setNegativeButton(R.string.dialog_cancel, null)
-        .setPositiveButton(
-            R.string.terminal_ok,
-            (d, w) -> {
-              String text = input.getText().toString().trim();
-              if (!text.isEmpty()) onOk.onResult(text);
-            })
-        .show();
+    ui.setDialog(new DialogState.Input(
+        title,
+        getString(R.string.terminal_command_hint),
+        initial,
+        getString(R.string.terminal_ok),
+        null,
+        this::dismissDialog,
+        text -> {
+          dismissDialog();
+          String command = text.trim();
+          if (!command.isEmpty()) onOk.onResult(command);
+        }));
   }
 
   private void addCommand(String command) {
     List<String> commands = new ArrayList<>(commandStore.load());
     commands.add(command);
     commandStore.save(commands);
-    refreshCommandList();
+    refreshCommands();
   }
 
   private void updateCommand(int index, String command) {
@@ -546,7 +499,7 @@ public class TerminalActivity extends AppCompatActivity {
     if (index < 0 || index >= commands.size()) return;
     commands.set(index, command);
     commandStore.save(commands);
-    refreshCommandList();
+    refreshCommands();
   }
 
   /** 命令输入回调，避免依赖 java.util.function（desugar 差异）。 */
@@ -554,137 +507,63 @@ public class TerminalActivity extends AppCompatActivity {
     void onResult(String command);
   }
 
-  /** 重新填充抽屉里的会话列表。 */
-  private void refreshSessionList() {
-    sessionList.removeAllViews();
-    for (TerminalSession session : List.copyOf(service.sessions())) {
-      sessionList.addView(sessionRow(session));
-    }
+  @Override
+  public void onNewSession() {
+    setDrawerOpen(false);
+    newSession();
   }
 
-  /** 抽屉的一行：名称 + 切换 + 结束。 */
-  private View sessionRow(TerminalSession session) {
-    String name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
-    boolean current = session == terminalView.getCurrentSession();
-    LinearLayout row = drawerRow();
-    if (current) {
-      // 当前会话激活态：primaryContainer 底 + 左侧主色竖条
-      row.setBackground(activeRowBackground());
-      row.setPadding(dp(12), dp(8), dp(8), dp(8));
-    }
-    row.addView(
-        drawerText(session.isRunning() ? name : getString(R.string.terminal_session_exited, name),
-            current ? Theme.ON_PRIMARY_CONTAINER : Theme.TEXT),
-        new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-
-    row.addView(drawerAction(getString(R.string.terminal_switch), current ? Theme.ON_PRIMARY_CONTAINER : Theme.OK, v -> {
-      attach(session);
-      closeSessionDrawer();
-    }));
-    row.addView(drawerAction(getString(R.string.terminal_stop), current ? Theme.ON_PRIMARY_CONTAINER : Theme.DANGER, v -> deleteSession(session)));
-    return row;
+  @Override
+  public void onSwitchSession(int index) {
+    if (service == null) return;
+    List<TerminalSession> sessions = service.sessions();
+    if (index < 0 || index >= sessions.size()) return;
+    attach(sessions.get(index));
+    setDrawerOpen(false);
   }
 
-  // ---------------------------------------------------------------- 抽屉行视觉（MD3）
-
-  /** 统一行容器：12dp 圆角 + surfaceContainer 底 + 8dp 内边距，行与行留 4dp 间距。 */
-  private LinearLayout drawerRow() {
-    LinearLayout row = new LinearLayout(this);
-    row.setOrientation(LinearLayout.HORIZONTAL);
-    row.setGravity(Gravity.CENTER_VERTICAL);
-    GradientDrawable bg = new GradientDrawable();
-    bg.setColor(Theme.SURFACE_CONTAINER);
-    bg.setCornerRadius(dp(12));
-    row.setBackground(bg);
-    row.setMinimumHeight(dp(48));
-    row.setPadding(dp(8), dp(6), dp(8), dp(6));
-    LinearLayout.LayoutParams lp =
-        new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-    lp.setMargins(0, 0, 0, dp(4));
-    row.setLayoutParams(lp);
-    return row;
-  }
-
-  /** 激活态行背景：primaryContainer 底 + 12dp 圆角（当前会话高亮，无点击行为故无需水波纹）。 */
-  private GradientDrawable activeRowBackground() {
-    GradientDrawable bg = new GradientDrawable();
-    bg.setColor(Theme.PRIMARY_CONTAINER);
-    bg.setCornerRadius(dp(12));
-    return bg;
-  }
-
-  /** 行前置图标：24dp，着色由调用方指定。 */
-  private ImageView drawerIcon(int res, int tint) {
-    ImageView icon = new ImageView(this);
-    icon.setImageResource(res);
-    icon.setColorFilter(tint);
-    icon.setContentDescription(null);
-    icon.setPadding(dp(6), 0, dp(6), 0);
-    return icon;
-  }
-
-  /** 行主体文本：单行 + 结尾省略 + 14sp。 */
-  private AppCompatTextView drawerText(String text, int color) {
-    AppCompatTextView view = new AppCompatTextView(this);
-    view.setText(text);
-    view.setTextColor(color);
-    view.setTextSize(14);
-    view.setSingleLine(true);
-    view.setEllipsize(TextUtils.TruncateAt.END);
-    view.setPadding(dp(4), 0, dp(4), 0);
-    return view;
-  }
-
-  /** 行内文字动作按钮：≥48dp 触控目标，圆角水波纹按压态。 */
-  private AppCompatTextView drawerAction(String label, int color, View.OnClickListener listener) {
-    AppCompatTextView view = new AppCompatTextView(this);
-    view.setText(label);
-    view.setTextColor(color);
-    view.setTextSize(13);
-    view.setGravity(Gravity.CENTER);
-    view.setMinWidth(dp(22));
-    view.setMinimumHeight(dp(48));
-    view.setPadding(dp(10), 0, dp(10), 0);
-    view.setBackgroundResource(R.drawable.row_ripple);
-    view.setOnClickListener(listener);
-    return view;
-  }
-
-  /** dp 转像素。 */
-  private int dp(int value) {
-    return (int) (value * getResources().getDisplayMetrics().density);
+  @Override
+  public void onStopSession(int index) {
+    if (service == null) return;
+    List<TerminalSession> sessions = service.sessions();
+    if (index < 0 || index >= sessions.size()) return;
+    deleteSession(sessions.get(index));
   }
 
   /** 结束会话；运行中的会话先确认，避免误点终止正在执行的安装或编译。 */
   private void deleteSession(TerminalSession session) {
     if (service == null) return;
-    if (session.isRunning()) {
-      String sessionTitle = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
-      new AlertDialog.Builder(this)
-          .setTitle(R.string.terminal_stop_running_title)
-          .setMessage(getString(R.string.terminal_stop_running_message, sessionTitle))
-          .setNegativeButton(R.string.dialog_cancel, null)
-          .setPositiveButton(R.string.terminal_stop, (d, which) -> doDeleteSession(session))
-          .show();
+    if (!session.isRunning()) {
+      doDeleteSession(session);
       return;
     }
-    doDeleteSession(session);
+    String sessionTitle = sessionLabel(this, sessionNumber(session), session.mSessionName, session.getTitle());
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.terminal_stop_running_title),
+        getString(R.string.terminal_stop_running_message, sessionTitle),
+        getString(R.string.terminal_stop),
+        true,
+        getString(R.string.dialog_cancel),
+        this::dismissDialog,
+        () -> {
+          dismissDialog();
+          doDeleteSession(session);
+        }));
   }
 
   private void doDeleteSession(TerminalSession session) {
     if (service == null) return;
     boolean current = session == terminalView.getCurrentSession();
     service.removeSession(session);
-    if (afterSessionRemoved(current)) closeSessionDrawer();
-    refreshSessionList();
+    if (afterSessionRemoved(current)) setDrawerOpen(false);
+    refreshSessions();
   }
 
   /** 设置页确认重置后回调：删除整个环境，再回启动页重新解压安装。 */
   private void resetEnvironment() {
     if (service != null) {
       service.setOnExit(null);
-      for (TerminalSession s : List.copyOf(service.sessions())) service.removeSession(s);
+      for (TerminalSession s : new ArrayList<>(service.sessions())) service.removeSession(s);
     }
     showInstall(getString(R.string.terminal_deleting_old));
     Async.run(this, "rootfs-reset",
@@ -698,7 +577,7 @@ public class TerminalActivity extends AppCompatActivity {
           startActivity(new Intent(this, ProjectActivity.class));
           finish();
         },
-        error -> installStatus.setText(getString(R.string.terminal_delete_failed, error.getMessage())));
+        error -> ui.setInstallStatus(getString(R.string.terminal_delete_failed, error.getMessage())));
   }
 
   private void showKeyboard() {
@@ -708,70 +587,42 @@ public class TerminalActivity extends AppCompatActivity {
 
   // ---------------------------------------------------------------- 额外按键
 
-  private void buildExtraKeys() {
-    LinearLayout row1 = findViewById(R.id.extra_row_1);
-    LinearLayout row2 = findViewById(R.id.extra_row_2);
-    addKey(row1, "ESC", v -> sendKey(KeyEvent.KEYCODE_ESCAPE));
-    addKey(row1, "TAB", v -> sendKey(KeyEvent.KEYCODE_TAB));
-    shiftButton = addKey(row1, "SHIFT", v -> {
-      shiftDown = !shiftDown;
-      refreshModifiers();
-    });
-    ctrlButton = addKey(row1, "CTRL", v -> {
-      ctrlDown = !ctrlDown;
-      refreshModifiers();
-    });
-    altButton = addKey(row1, "ALT", v -> {
-      altDown = !altDown;
-      refreshModifiers();
-    });
-    addKey(row1, "ENTER", v -> sendKey(KeyEvent.KEYCODE_ENTER));
-    addKey(row1, "BKSPACE", v -> sendKey(KeyEvent.KEYCODE_DEL));
-    addKey(row1, "DEL", v -> sendKey(KeyEvent.KEYCODE_FORWARD_DEL));
-
-    // 方向键从第一行移到第二行，替掉原来的符号键
-    addKey(row2, " ← ", v -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT));
-    addKey(row2, " ↓ ", v -> sendKey(KeyEvent.KEYCODE_DPAD_DOWN));
-    addKey(row2, " ↑ ", v -> sendKey(KeyEvent.KEYCODE_DPAD_UP));
-    addKey(row2, " → ", v -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT));
-    addKey(row2, "HOME", v -> sendKey(KeyEvent.KEYCODE_MOVE_HOME));
-    addKey(row2, "END", v -> sendKey(KeyEvent.KEYCODE_MOVE_END));
-    // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
-    addKey(row2, "CLEAR(^L)", v -> terminalView.inputCodePoint('L', true, false));
-    addKey(row2, "BREAK(^C)", v -> terminalView.inputCodePoint('C', true, false));
-  }
-
-  private AppCompatButton addKey(LinearLayout row, String label, View.OnClickListener listener) {
-    return addKey(row, label, 0f, listener);
-  }
-
-  /** extraWeight 在标签估算宽度之外额外加宽，用于避免相邻的单字符符号键太窄而误触。 */
-  private AppCompatButton addKey(LinearLayout row, String label, float extraWeight,
-      View.OnClickListener listener) {
-    AppCompatButton button = new AppCompatButton(this, null, 0);
-    // AppCompatButton 无 borderless defStyleRes 构造：手动套水波纹背景复刻 borderless 观感
-    TypedValue ripple = new TypedValue();
-    getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
-    button.setBackgroundResource(ripple.resourceId);
-    button.setText(label);
-    button.setAllCaps(false);
-    button.setTextColor(Theme.TEXT);
-    button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-    button.setGravity(Gravity.CENTER);
-    button.setMinWidth(0);
-    button.setMinimumWidth(0);
-    int pad = (int) TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, 2, getResources().getDisplayMetrics());
-    button.setPadding(pad, 0, pad, 0);
-    button.setOnClickListener(listener);
-    // 按标签所需宽度分配权重：窄屏下 SHIFT/HOME 等长标签不被裁剪，符号键相应收窄。
-    row.addView(button, new LinearLayout.LayoutParams(
-        0, LinearLayout.LayoutParams.MATCH_PARENT, keyWeight(label) + extraWeight));
-    return button;
+  /** 额外按键点击：修饰键切换状态，其余直接发送按键/控制序列。 */
+  @Override
+  public void onExtraKey(String label) {
+    switch (label) {
+      case "SHIFT":
+        shiftDown = !shiftDown;
+        refreshModifiers();
+        break;
+      case "CTRL":
+        ctrlDown = !ctrlDown;
+        refreshModifiers();
+        break;
+      case "ALT":
+        altDown = !altDown;
+        refreshModifiers();
+        break;
+      case "ESC": sendKey(KeyEvent.KEYCODE_ESCAPE); break;
+      case "TAB": sendKey(KeyEvent.KEYCODE_TAB); break;
+      case "ENTER": sendKey(KeyEvent.KEYCODE_ENTER); break;
+      case "BKSPACE": sendKey(KeyEvent.KEYCODE_DEL); break;
+      case "DEL": sendKey(KeyEvent.KEYCODE_FORWARD_DEL); break;
+      case " ← ": sendKey(KeyEvent.KEYCODE_DPAD_LEFT); break;
+      case " ↓ ": sendKey(KeyEvent.KEYCODE_DPAD_DOWN); break;
+      case " ↑ ": sendKey(KeyEvent.KEYCODE_DPAD_UP); break;
+      case " → ": sendKey(KeyEvent.KEYCODE_DPAD_RIGHT); break;
+      case "HOME": sendKey(KeyEvent.KEYCODE_MOVE_HOME); break;
+      case "END": sendKey(KeyEvent.KEYCODE_MOVE_END); break;
+      // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
+      case "CLEAR(^L)": terminalView.inputCodePoint('L', true, false); break;
+      case "BREAK(^C)": terminalView.inputCodePoint('C', true, false); break;
+      default: break;
+    }
   }
 
   /** 标签的近似视觉宽度（dp）：中文按 12、大写字母 7.4、其余 6，再加左右各 2dp padding。 */
-  static float keyWeight(String label) {
+  public static float keyWeight(String label) {
     float width = 4;
     for (int i = 0; i < label.length(); i++) {
       char c = label.charAt(i);
@@ -785,9 +636,13 @@ public class TerminalActivity extends AppCompatActivity {
   }
 
   private void refreshModifiers() {
-    ctrlButton.setTextColor(ctrlDown ? Theme.ACCENT : Theme.TEXT);
-    altButton.setTextColor(altDown ? Theme.ACCENT : Theme.TEXT);
-    shiftButton.setTextColor(shiftDown ? Theme.ACCENT : Theme.TEXT);
+    ui.setCtrlDown(ctrlDown);
+    ui.setAltDown(altDown);
+    ui.setShiftDown(shiftDown);
+  }
+
+  private void dismissDialog() {
+    ui.setDialog(null);
   }
 
   // ---------------------------------------------------------------- Termux 回调
@@ -942,6 +797,7 @@ public class TerminalActivity extends AppCompatActivity {
         @Override
         public void onSessionFinished(TerminalSession session) {
           if (session == terminalView.getCurrentSession()) updateTitle();
+          refreshSessions();
         }
 
         @Override

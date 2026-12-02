@@ -28,13 +28,14 @@
     <string name="ssh_not_connected">未连接 Wi-Fi</string>
     <string name="ssh_copied">已复制：%1$s</string>
     <string name="ssh_add_key_message">在电脑上运行 cat ~/.ssh/id_ed25519.pub，把输出粘贴到这里（每行一个）。</string>
+    <string name="ssh_public_key_label">公钥</string>
     <string name="ssh_add">添加</string>
     <string name="ssh_no_key_found">没有识别到公钥（应以 ssh-ed25519 / ssh-rsa / ecdsa- 开头）</string>
     <string name="ssh_key_added">已添加</string>
     <string name="ssh_key_write_failed">写入失败：%1$s</string>
-    <string name="ssh_password_hint">至少 6 位</string>
     <string name="ssh_password_title">设置 root 密码</string>
     <string name="ssh_password_message">设置后可以用 ssh 密码登录，同一局域网内的设备都能尝试连接，请使用强密码。</string>
+    <string name="ssh_password_label">密码</string>
     <string name="ssh_save">保存</string>
     <string name="ssh_password_too_short">密码至少 6 位，且不能包含冒号或换行</string>
     <string name="ssh_password_saved">密码已设置</string>
@@ -43,5 +44,4 @@
     <string name="ssh_log_title">SSH 日志</string>
     <string name="ssh_log_desc">sshd 的启动信息和登录记录</string>
     <string name="ssh_not_installed">未安装 openssh-server</string>
-    <string name="ssh_close">关闭</string>
 </resources>

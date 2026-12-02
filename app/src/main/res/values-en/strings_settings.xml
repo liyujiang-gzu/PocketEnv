@@ -14,15 +14,9 @@
     <string name="settings_reading">Reading…</string>
     <string name="settings_switching">Switching…</string>
     <string name="settings_mirror_pick_apt">Choose APT mirror</string>
-    <string name="settings_mirror_pick_apt_suffix">. apt update runs automatically on next install</string>
     <string name="settings_mirror_pick_npm">Choose NPM registry</string>
     <string name="settings_mirror_pick_pypi">Choose PyPI mirror (pip + uv)</string>
-    <string name="settings_mirror_pick_pypi_suffix"> (pip + uv)</string>
     <string name="settings_mirror_pick_go">Choose Go proxy (Go module proxy)</string>
-    <string name="settings_mirror_pick_go_suffix"> (GOPROXY)</string>
-    <string name="settings_mirror_npm_not_installed">Node.js not installed</string>
-    <string name="settings_mirror_pypi_default">pip default (not configured)</string>
-    <string name="settings_mirror_go_default">Official default (not configured)</string>
     <string name="settings_mirror_switched">Switched to %1$s</string>
     <string name="settings_mirror_switch_failed">Switch failed: %1$s</string>
 

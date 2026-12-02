@@ -11,8 +11,10 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 
 ```
 ┌───────────────────────────── UI 层 ─────────────────────────────┐
-│ MainActivity(终端)  SettingsActivity(设置)  LicensesActivity      │
-│ ui/SshSection  ui/Theme  ui/UiViews  ui/EdgeToEdge               │
+│ Java Activity：Project / Terminal / Settings / ThirdParty /     │
+│ LicenseDetail（持有行为、服务与系统权限）                          │
+│ Kotlin Compose：Screen + UiState + 回调接口（纯渲染）             │
+│ ui/SshSection（SSH 操作逻辑，状态推入 Compose）                    │
 └───────────────┬─────────────────────────────────┬───────────────┘
                 │ 绑定/启动                          │ 读写
 ┌───────────────▼──────────── runtime 层 ─────────▼───────────────┐
@@ -51,8 +53,10 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 - `MirrorOption`：APT/NPM/PyPI/GO 四套软件源的「描述/选择/应用」同构逻辑收敛。
 
 ### ui
-- `MainActivity`（终端界面）、`SettingsActivity`（设置分区）、`LicensesActivity`（许可）。
-- 辅助：`SshSection`（SSH 分区 UI）、`Theme`/`UiViews`/`EdgeToEdge`（外观与系统栏）。
+- Java Activity 保留业务编排：`ProjectActivity`（项目页/安装向导）、`TerminalActivity`（终端会话与命令）、`SettingsActivity`（设置分区）、`ThirdPartyActivity`/`LicenseDetailActivity`（许可）。
+- Compose 按页面拆分在 `ui/compose/{project,install,settings,terminal,license}`：`*UiState` 持有可观察状态，`*Screen` 只渲染，交互经 `*Callbacks` 回到 Activity。
+- `TerminalView`（termux-view）通过 `AndroidView` 承载，会话与命令逻辑仍在 `TerminalActivity`；`SshSection` 负责 SSH 操作并更新设置页状态。
+- 通用组件在 `ui/compose/components`：`PageScaffold`、`SectionCard`、`ListRow`、`DialogState`/`PocketDialog`、`TestTags`。
 
 ### util
 - `Async`：后台任务与 UI 回调的轻量封装。
@@ -78,6 +82,9 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 
 6. **guest 脚本随版本刷新，rootfs 数据不重置**。
    随 APK 更新的辅助脚本在每次会话启动前刷新；用户环境与数据保持不动，兼顾「可升级」与「不丢数据」。
+
+7. **UI 单向数据流：Java 管行为，Compose 管渲染**。
+   Activity 持有 `*UiState` 并实现 `*Callbacks`；Compose 只读取状态、把点击回传 Activity。系统服务、权限、终端会话等 Android 强耦合逻辑不进入 Compose，便于 Robolectric 单测与行为回归。
 
 ---
 

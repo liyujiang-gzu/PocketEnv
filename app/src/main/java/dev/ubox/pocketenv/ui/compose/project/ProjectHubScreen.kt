@@ -1,0 +1,147 @@
+package dev.ubox.pocketenv.ui.compose.project
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.compose.components.CardDivider
+import dev.ubox.pocketenv.ui.compose.components.EmptyState
+import dev.ubox.pocketenv.ui.compose.components.ListRow
+import dev.ubox.pocketenv.ui.compose.components.PageScaffold
+import dev.ubox.pocketenv.ui.compose.components.PocketDialog
+import dev.ubox.pocketenv.ui.compose.components.SectionCard
+import dev.ubox.pocketenv.ui.compose.components.TestTags
+
+/** 项目台：工作区入口 + 项目列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
+@Composable
+fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
+  Box {
+    PageScaffold(
+        title = stringResource(R.string.project_title),
+        actions = { HubOverflowMenu(callbacks) },
+    ) { padding ->
+      Column(
+          modifier = Modifier
+              .padding(padding)
+              .verticalScroll(rememberScrollState())
+              .padding(horizontal = 16.dp, vertical = 8.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        SectionCard(title = stringResource(R.string.project_workspace_label)) {
+          ListRow(
+              title = state.workspace,
+              subtitle = stringResource(R.string.project_workspace_hint),
+              modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
+              onClick = callbacks::onEditWorkspace,
+          )
+        }
+
+        SectionCard(
+            title = stringResource(R.string.project_section_projects),
+            action = {
+              Row {
+                TextButton(
+                    onClick = callbacks::onCloneProject,
+                    modifier = Modifier.testTag(TestTags.HUB_CLONE),
+                ) { Text(stringResource(R.string.project_clone)) }
+                TextButton(
+                    onClick = callbacks::onNewProject,
+                    modifier = Modifier.testTag(TestTags.HUB_NEW),
+                ) { Text(stringResource(R.string.project_new)) }
+              }
+            },
+        ) {
+          when {
+            state.loading -> Text(
+                text = stringResource(R.string.project_loading),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+            state.scanError != null -> Text(
+                text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(16.dp),
+            )
+            state.projects.isEmpty() -> EmptyState(
+                text = stringResource(R.string.project_empty),
+                actionLabel = stringResource(R.string.project_open_terminal),
+                onAction = callbacks::onOpenTerminal,
+                modifier = Modifier.testTag(TestTags.HUB_EMPTY),
+            )
+            else -> state.projects.forEachIndexed { index, project ->
+              if (index > 0) CardDivider()
+              ListRow(
+                  title = project.name(),
+                  subtitle = project.type(),
+                  modifier = Modifier.testTag(TestTags.project(project.name())),
+                  onClick = { callbacks.onProjectClick(project) },
+              )
+            }
+          }
+        }
+      }
+    }
+
+    state.dialog?.let { PocketDialog(it) }
+  }
+}
+
+@Composable
+private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    IconButton(
+        onClick = { expanded = true },
+        modifier = Modifier.testTag(TestTags.HUB_MENU),
+    ) {
+      Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.menu_settings)) },
+          onClick = {
+            expanded = false
+            callbacks.onOpenSettings()
+          },
+      )
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.project_open_terminal)) },
+          onClick = {
+            expanded = false
+            callbacks.onOpenTerminal()
+          },
+      )
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.terminal_menu_exit)) },
+          onClick = {
+            expanded = false
+            callbacks.onExit()
+          },
+      )
+    }
+  }
+}
