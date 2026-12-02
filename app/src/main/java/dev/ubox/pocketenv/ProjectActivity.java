@@ -11,6 +11,9 @@ import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState;
+import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks;
+import dev.ubox.pocketenv.ui.compose.project.InstallPhase;
+import dev.ubox.pocketenv.ui.compose.project.InstallUiState;
 import dev.ubox.pocketenv.ui.compose.project.ProjectComposeHostKt;
 import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks;
 import dev.ubox.pocketenv.ui.compose.project.ProjectUiState;
@@ -19,23 +22,12 @@ import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Shell;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.AppCompatButton;
-import androidx.appcompat.widget.AppCompatEditText;
-import androidx.appcompat.widget.AppCompatRadioButton;
-import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.splashscreen.SplashScreen;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.text.InputType;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.RadioGroup;
 import android.widget.Toast;
 
 import java.io.File;
@@ -57,7 +49,7 @@ import java.util.function.Consumer;
  * 列出已安装的 AI Agent（复用 {@link Toolbox} 状态检测），选中即在项目目录里拉起对应 agent 的终端会话。
  * 右上角菜单可直接打开终端、进 {@link SettingsActivity} 或复用终端页流程退出应用。
  */
-public class ProjectActivity extends AppCompatActivity implements ProjectHubCallbacks {
+public class ProjectActivity extends AppCompatActivity implements ProjectHubCallbacks, InstallCallbacks {
   private static final String TAG = "PocketEnv";
   /** 工作区路径持久化（默认 ~/work/）。 */
   private static final String PREF = "project";
@@ -65,10 +57,8 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   /** 设置页回传安装/卸载命令的请求码。 */
   static final int REQUEST_SETTINGS = 4;
 
-  // —— 首次安装流程视图（activity_project.xml）——
-  private AppCompatTextView status;
-  private ProgressBar progress;
-  private AppCompatButton retry;
+  // —— 首次安装流程（Compose）——
+  final InstallUiState installUi = new InstallUiState();
 
   // —— 项目启动台状态（Compose）——
   String workspace;                         // 用户可见的工作区路径（未解析，如 ~/work/）
@@ -95,13 +85,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
       showHub();
       return;
     }
-    setContentView(R.layout.activity_project);
-    status = findViewById(R.id.splash_status);
-    progress = findViewById(R.id.splash_progress);
-    retry = findViewById(R.id.splash_retry);
-    retry.setOnClickListener(v -> ensureInstalled());
-    status.setText(R.string.project_preparing_download);
-    ensureInstalled();
+    showInstall();
   }
 
   /** 回到项目台时异步重扫工作区并重测 git；首次由 showHub 完成首扫，避免重复。 */
@@ -673,140 +657,79 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   // ================================================================ 首次安装流程（rootfs 未就绪）
 
-  /** 检查 rootfs：已安装进项目台，否则走首次安装流程。 */
-  private void ensureInstalled() {
-    if (new Rootfs(this).isInstalled()) {
-      showHub();
-      return;
-    }
-    showSourcePicker();
+  /** 挂载 Compose 安装向导，默认停在选源阶段。 */
+  private void showInstall() {
+    ProjectComposeHostKt.showInstallCompose(this, installUi, this);
+    installUi.setPhase(InstallPhase.SOURCE);
   }
 
-  /** 首次使用的下载源选择弹窗：内置镜像或自定义地址，选好后下载安装。 */
-  private void showSourcePicker() {
-    RootfsDownloader.Source[] sources = RootfsDownloader.SOURCES;
-    final int customIndex = sources.length;
-    final int[] selected = {0}; // 默认选第一个源
+  @Override
+  public void onStartInstall(int sourceIndex, String customUrl) {
+    onSourceSelected(sourceIndex, customUrl);
+  }
 
-    LinearLayout panel = new LinearLayout(this);
-    panel.setOrientation(LinearLayout.VERTICAL);
-    int pad = (int) (16 * getResources().getDisplayMetrics().density);
-    panel.setPadding(pad, pad, pad, 0);
+  @Override
+  public void onCancelInstall() {
+    AppExit.exitNow(this);
+  }
 
-    AppCompatTextView listTitle = new AppCompatTextView(this);
-    listTitle.setText(R.string.project_mirror_pick_title);
-    listTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-    panel.addView(listTitle);
-
-    // 自定义地址区域：仅选中「自定义」时显示
-    LinearLayout customPanel = new LinearLayout(this);
-    customPanel.setOrientation(LinearLayout.VERTICAL);
-    customPanel.setVisibility(View.GONE);
-    AppCompatTextView hint = new AppCompatTextView(this);
-    hint.setText(R.string.project_mirror_custom_hint);
-    hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-    customPanel.addView(hint);
-    AppCompatEditText customInput = new AppCompatEditText(this);
-    customInput.setHint("https://…/ubuntu-base-24.04-base-arm64.tar.gz");
-    customInput.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-    customPanel.addView(customInput);
-
-    RadioGroup group = new RadioGroup(this);
-    for (int i = 0; i < sources.length; i++) {
-      AppCompatRadioButton button = new AppCompatRadioButton(this);
-      // RadioGroup 靠 id 互斥选中，代码创建的按钮必须显式设置
-      button.setId(i + 1);
-      button.setText(sources[i].name(this));
-      button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-      button.setChecked(i == 0);
-      final int index = i;
-      button.setOnCheckedChangeListener((b, checked) -> {
-        if (checked) {
-          selected[0] = index;
-          customPanel.setVisibility(View.GONE);
-        }
-      });
-      group.addView(button);
-    }
-    AppCompatRadioButton customButton = new AppCompatRadioButton(this);
-    customButton.setId(customIndex + 1);
-    customButton.setText(R.string.project_mirror_custom);
-    customButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-    customButton.setOnCheckedChangeListener((b, checked) -> {
-      if (checked) {
-        selected[0] = customIndex;
-        customPanel.setVisibility(View.VISIBLE);
-      }
-    });
-    group.addView(customButton);
-    panel.addView(group);
-    panel.addView(customPanel);
-
-    AlertDialog dialog = new AlertDialog.Builder(this)
-        .setTitle(R.string.project_install_title)
-        .setView(panel)
-        .setCancelable(false)
-        .setNegativeButton(R.string.dialog_cancel, (d, w) -> AppExit.exitNow(this))
-        .setPositiveButton(R.string.project_download_install, null)
-        .create();
-    dialog.show();
-    // 自定义源必须填地址：校验通过才关闭弹窗，否则停在弹窗提示
-    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-      String customUrl = selected[0] == customIndex
-          ? customInput.getText().toString().trim() : "";
-      if (selected[0] == customIndex && customUrl.isEmpty()) {
-        Toast.makeText(this, R.string.project_mirror_custom_required, Toast.LENGTH_SHORT).show();
-        return;
-      }
-      dialog.dismiss();
-      onSourceSelected(selected[0], customUrl);
-    });
+  @Override
+  public void onRetryInstall() {
+    installUi.setDialog(null);
+    installUi.setPhase(InstallPhase.SOURCE);
   }
 
   /** 选好下载源后：若存在旧版本数据，先提示备份再安装（旧目录不迁移、将被覆盖）。 */
   private void onSourceSelected(int sourceIndex, String customUrl) {
     File legacy = new File(new File(getFilesDir(), "ubox"), "rootfs");
     if (legacy.isDirectory()) {
-      new AlertDialog.Builder(this)
-          .setTitle(R.string.project_backup_first_title)
-          .setMessage(R.string.project_backup_first_message)
-          .setNegativeButton(R.string.dialog_cancel, (d, w) -> finish())
-          .setPositiveButton(R.string.project_backup_done_continue, (d, w) -> install(sourceIndex, customUrl))
-          .setCancelable(false)
-          .show();
+      installUi.setPhase(InstallPhase.BACKUP);
+      installUi.setDialog(new DialogState.Confirm(
+          getString(R.string.project_backup_first_title),
+          getString(R.string.project_backup_first_message),
+          getString(R.string.project_backup_done_continue),
+          false,
+          getString(R.string.dialog_cancel),
+          this::finish,
+          () -> {
+            installUi.setDialog(null);
+            install(sourceIndex, customUrl);
+          }));
     } else {
       install(sourceIndex, customUrl);
     }
   }
 
   /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进项目台。 */
-  private void install(int sourceIndex, String customUrl) {
-    showStatus(getString(R.string.project_preparing_download));
+  void install(int sourceIndex, String customUrl) {
+    installUi.setPhase(InstallPhase.RUNNING);
+    installUi.setStatus(getString(R.string.project_preparing_download));
+    installUi.setProgress(0f);
     Async.run(this, "rootfs-install", () -> {
           File tarball =
               new RootfsDownloader(this)
                   .download(sourceIndex, customUrl,
                       (done, total) -> runOnUiThread(() -> {
-                        status.setText(R.string.project_rootfs_downloading);
-                        progress.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
+                        if (isFinishing() || isDestroyed()) return;
+                        installUi.setStatus(getString(R.string.project_rootfs_downloading));
+                        installUi.setProgress(total > 0 ? (float) done / total : 0f);
                       }));
           new Rootfs(this).install(this, tarball, (stage, done, total) ->
               runOnUiThread(() -> {
-                status.setText(stage);
-                progress.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
+                if (isFinishing() || isDestroyed()) return;
+                installUi.setStatus(stage);
+                installUi.setProgress(total > 0 ? (float) done / total : 0f);
               }));
           return null;
         },
-        ignored -> showHub(),
+        ignored -> {
+          if (isFinishing() || isDestroyed()) return;
+          showHub();
+        },
         error -> {
-          status.setText(getString(R.string.project_install_failed, error.getMessage()));
-          retry.setVisibility(View.VISIBLE);
+          if (isFinishing() || isDestroyed()) return;
+          installUi.setPhase(InstallPhase.FAILED);
+          installUi.setStatus(getString(R.string.project_install_failed, error.getMessage()));
         });
-  }
-
-  private void showStatus(String text) {
-    status.setText(text);
-    progress.setProgress(0);
-    retry.setVisibility(View.GONE);
   }
 }

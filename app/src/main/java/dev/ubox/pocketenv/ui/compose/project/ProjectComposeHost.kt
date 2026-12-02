@@ -15,3 +15,15 @@ fun ProjectActivity.showProjectHubCompose(
     }
   }
 }
+
+/** 首次安装流程的 Compose 入口。 */
+fun ProjectActivity.showInstallCompose(
+    state: InstallUiState,
+    callbacks: InstallCallbacks,
+) {
+  setContent {
+    PocketEnvTheme {
+      InstallScreen(state = state, callbacks = callbacks)
+    }
+  }
+}
