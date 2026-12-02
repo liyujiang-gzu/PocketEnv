@@ -6,7 +6,9 @@
     <string name="settings_tab_env">环境</string>
     <string name="settings_tab_system">系统</string>
     <string name="settings_tab_about">关于</string>
-    <string name="settings_section_sources">软件源</string>
+    <string name="settings_section_sources">内核与发行版</string>
+    <string name="settings_row_kernel">内核</string>
+    <string name="settings_row_distro">发行版</string>
     <string name="settings_row_apt">APT 源</string>
     <string name="settings_tool_config">配置</string>
     <string name="settings_reading">读取中…</string>

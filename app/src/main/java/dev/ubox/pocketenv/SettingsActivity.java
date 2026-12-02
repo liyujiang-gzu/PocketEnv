@@ -142,7 +142,7 @@ public class SettingsActivity extends AppCompatActivity {
   private AppCompatTextView pypiConfigLink;
   /** Go 行的 GOPROXY 源配置入口（已安装时才可见）。 */
   private AppCompatTextView goConfigLink;
-  private AppCompatTextView mirrorValue, statusLine;
+  private AppCompatTextView kernelValue, distroValue, mirrorValue, statusLine;
   private SwitchCompat storageSwitch, batterySwitch, ubuntuSwitch;
   private TerminalService service;
   private SshSection sshSection;
@@ -262,6 +262,15 @@ public class SettingsActivity extends AppCompatActivity {
   /** 软件源分区（APT/NPM/PyPI/GO），渲染进「系统」页并排在局域网访问之前。 */
   private void buildMirrorSection(LinearLayout list) {
     addHeader(list, R.string.settings_section_sources);
+    // 内核与发行版：只读信息行（值由 statusScript 的 uname -sr / os-release 采集）
+    LinearLayout kernelRow = row(R.string.settings_row_kernel, null);
+    kernelValue = subtitle(kernelRow);
+    kernelValue.setText(R.string.settings_reading);
+    list.addView(kernelRow);
+    LinearLayout distroRow = row(R.string.settings_row_distro, null);
+    distroValue = subtitle(distroRow);
+    distroValue.setText(R.string.settings_reading);
+    list.addView(distroRow);
     LinearLayout mirrorRow = row(R.string.settings_row_apt, null);
     mirrorValue = subtitle(mirrorRow);
     mirrorValue.setText(R.string.settings_reading);
@@ -378,6 +387,8 @@ public class SettingsActivity extends AppCompatActivity {
     String npmRegistry = "";
     String pypiMirror = "";
     String goProxy = "";
+    String kernel = "";
+    String distro = "";
     int keys = 0;
     for (String line : output.split("\n")) {
       // npm 源行是空格分隔（URL 含 = ），单独处理
@@ -395,6 +406,15 @@ public class SettingsActivity extends AppCompatActivity {
         goProxy = line.substring("goproxy ".length()).trim();
         continue;
       }
+      // 内核/发行版信息行同样空格分隔（值含空格，如 "Linux 6.8.0"、"Ubuntu 24.04.5 LTS"）
+      if (line.startsWith("kernel ")) {
+        kernel = line.substring("kernel ".length()).trim();
+        continue;
+      }
+      if (line.startsWith("distro ")) {
+        distro = line.substring("distro ".length()).trim();
+        continue;
+      }
       int split = line.indexOf('=');
       if (split <= 0) continue;
       String key = line.substring(0, split), value = line.substring(split + 1).trim();
@@ -402,6 +422,8 @@ public class SettingsActivity extends AppCompatActivity {
       else if (key.equals("sshkeys")) keys = parseInt(value);
       else result.put(key, value.equals("1"));
     }
+    kernelValue.setText(kernel.isEmpty() ? getString(R.string.settings_reading) : kernel);
+    distroValue.setText(distro.isEmpty() ? getString(R.string.settings_reading) : distro);
     applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys);
   }
 

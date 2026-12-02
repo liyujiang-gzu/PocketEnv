@@ -358,6 +358,9 @@ public final class Toolbox {
     StringBuilder script = new StringBuilder();
     script.append("grep -m1 '^URIs:' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null"
         + " | sed 's/^URIs: */mirror=/'\n");
+    // 内核与发行版信息（只读展示）：uname -sr；发行版取 os-release 的 NAME + VERSION
+    script.append("echo kernel $(uname -sr)\n");
+    script.append("echo distro $(. /etc/os-release 2>/dev/null && echo \"$NAME $VERSION\")\n");
     // npm 源用空格分隔（URL 里含 = ，不能走下面按 = 切分的那套解析）
     script.append("echo npmreg $(npm config get registry 2>/dev/null)\n");
     // PyPI 源读 pip.conf 的 index-url（uv.toml 与之同步，展示以 pip 为准），同样空格分隔
