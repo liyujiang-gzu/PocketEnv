@@ -15,10 +15,10 @@
     <string name="settings_switching">切换中…</string>
     <string name="settings_mirror_pick_apt">选择 APT 源</string>
     <string name="settings_mirror_pick_apt_suffix">，下次安装时会自动 apt update</string>
-    <string name="settings_mirror_pick_npm">选择 NPM 源</string>
+    <string name="settings_mirror_pick_npm">选择 NPM 源（npm + pnpm + yarn）</string>
     <string name="settings_mirror_pick_pypi">选择 PyPI 源（pip + uv）</string>
     <string name="settings_mirror_pick_pypi_suffix">（pip + uv）</string>
-    <string name="settings_mirror_pick_go">选择 GO 源（Go 模块代理）</string>
+    <string name="settings_mirror_pick_go">选择 Go 模块代理</string>
     <string name="settings_mirror_pick_go_suffix">（GOPROXY）</string>
     <string name="settings_mirror_npm_not_installed">未安装 Node.js</string>
     <string name="settings_mirror_pypi_default">pip 默认（未配置）</string>
