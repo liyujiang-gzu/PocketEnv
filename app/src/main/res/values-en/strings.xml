@@ -19,4 +19,6 @@
     <string name="platform_github">GitHub</string>
 
     <string name="async_operation_failed">Operation failed: %1$s</string>
+    <string name="action_back">Back</string>
+    <string name="dialog_ok">OK</string>
 </resources>
