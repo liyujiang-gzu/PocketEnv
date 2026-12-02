@@ -16,6 +16,7 @@ val PocketSurfaceContainerHigh = Color(0xFF2B2930)
 val PocketOnSurface = Color(0xFFE6E1E5)
 val PocketOnSurfaceVariant = Color(0xFFCAC4D0)
 val PocketOutline = Color(0xFF49454F)
+/** 成功态绿色，预留给后续 Toast/Snackbar 等成功反馈使用。 */
 val PocketOk = Color(0xFF81C784)
 val PocketError = Color(0xFFF2B8B5)
 val PocketOnError = Color(0xFF601410)
