@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'jacoco'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 // 签名信息放在本地 keystore.properties（已 gitignore），不入库
@@ -71,6 +72,8 @@ android {
     buildFeatures {
         // 生成 BuildConfig.VERSION_NAME / VERSION_CODE，供设置页显示版本
         buildConfig true
+        // 启用 Compose；编译参数由 org.jetbrains.kotlin.plugin.compose 注入
+        compose true
     }
 
     testOptions {
@@ -161,15 +164,29 @@ dependencies {
     // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'androidx.activity:activity:1.9.3'
+    // Compose：BOM 统一版本（1.7.6 / Material3 1.3.1）
+    def composeBom = platform('androidx.compose:compose-bom:2025.01.00')
+    implementation composeBom
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
     // SplashScreen API：启动页品牌闪屏（图标+背景），首启下载 rootfs 的宿主
     implementation 'androidx.core:core-splashscreen:1.0.1'
     // Material：设置页 TabLayout（分区改标签页），需配套 MaterialComponents 主题
     implementation 'com.google.android.material:material:1.12.0'
-    testImplementation 'junit:junit:4.13.2'
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
     testImplementation 'org.robolectric:robolectric:4.18.1'
     // Mockito：mock final 类（TerminalSession）与协作对象，测 CommandExecutor 分支
     testImplementation 'org.mockito:mockito-core:5.25.0'
+    // Compose 测试依赖
+    testImplementation composeBom
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    testImplementation 'junit:junit:4.13.2'
 }
 
 // ---------------------------------------------------------------------------
@@ -210,8 +227,11 @@ tasks.register('jacocoTestReport', JacocoReport) {
     def classesTree = fileTree(
         dir: "$buildDir/intermediates/javac/debug/compileDebugJavaWithJavac/classes",
         excludes: excludes)
+    def kotlinTree = fileTree(
+        dir: "$buildDir/tmp/kotlin-classes/debug",
+        excludes: excludes)
     sourceDirectories.setFrom(files("$projectDir/src/main/java"))
-    classDirectories.setFrom(files([classesTree]))
+    classDirectories.setFrom(files([classesTree, kotlinTree]))
     // AGP 9 单测执行数据位置，兼容两种常见输出
     executionData.setFrom(fileTree(dir: "$buildDir", includes: [
         'outputs/code-coverage/debugUnitTest/*.exec',
