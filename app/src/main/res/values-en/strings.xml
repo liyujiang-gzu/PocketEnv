@@ -5,6 +5,7 @@
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_close">Close</string>
     <string name="menu_settings">Settings</string>
+    <string name="menu_more">More</string>
 
     <!-- Screen titles (AndroidManifest) -->
     <string name="title_settings">Settings</string>

@@ -1,18 +1,17 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Dialog;
 import android.content.Context;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
 import androidx.appcompat.app.AlertDialog;
 
 import org.junit.Test;
@@ -28,6 +27,8 @@ import org.robolectric.shadows.ShadowDialog;
 import java.io.File;
 import java.io.IOException;
 import java.util.function.Consumer;
+
+import dev.ubox.pocketenv.ui.compose.components.DialogState;
 
 /** 项目页生命周期：回到项目台刷新列表、返回键弹退出确认。 */
 @RunWith(RobolectricTestRunner.class)
@@ -106,20 +107,18 @@ public class ProjectLifecycleTest {
     fakeInstalled();
     GitPromptActivity activity = Robolectric.buildActivity(GitPromptActivity.class).setup().get();
     activity.showGitMissingDialog();
-    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+    DialogState.Confirm dialog = (DialogState.Confirm) activity.ui.getDialog();
     assertNotNull(dialog);
-    assertTrue(dialog.isShowing());
-    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
-    assertFalse(dialog.isShowing());
+    dialog.getOnDismiss().run();
+    assertNull(activity.ui.getDialog());
   }
 
   @Test public void 首次进入未装会弹引导安装弹窗() throws IOException {
     fakeInstalled();
-    Robolectric.buildActivity(GitPromptActivity.class).setup().get();
-    Dialog dialog = ShadowDialog.getLatestDialog();
+    GitPromptActivity activity = Robolectric.buildActivity(GitPromptActivity.class).setup().get();
+    DialogState.Confirm dialog = (DialogState.Confirm) activity.ui.getDialog();
     assertNotNull(dialog);
-    assertNotNull(findText(dialog.getWindow().getDecorView(),
-        context.getString(R.string.git_missing_title)));
+    assertEquals(context.getString(R.string.git_missing_title), dialog.getTitle());
   }
 
   @Test public void 首次进入已装不弹引导安装弹窗() throws IOException {
@@ -128,31 +127,30 @@ public class ProjectLifecycleTest {
         Robolectric.buildActivity(GitPromptActivity.class);
     controller.get().gitState = ProjectActivity.GitState.INSTALLED;
     controller.setup();
-    assertNull(ShadowDialog.getLatestDialog());
+    assertNull(controller.get().ui.getDialog());
   }
 
   @Test public void 返回项目台已装会关闭引导安装弹窗() throws IOException {
     fakeInstalled();
     ActivityController<GitPromptActivity> controller =
         Robolectric.buildActivity(GitPromptActivity.class).setup();
-    Dialog dialog = ShadowDialog.getLatestDialog();
+    DialogState dialog = controller.get().ui.getDialog();
     assertNotNull(dialog);
     Shadows.shadowOf(Looper.getMainLooper()).idle();
     controller.get().gitState = ProjectActivity.GitState.INSTALLED;
     controller.pause().resume();
-    assertFalse(dialog.isShowing());
+    assertNull(controller.get().ui.getDialog());
   }
 
   @Test public void 返回项目台未装不重复弹窗() throws IOException {
     fakeInstalled();
     ActivityController<GitPromptActivity> controller =
         Robolectric.buildActivity(GitPromptActivity.class).setup();
-    Dialog dialog = ShadowDialog.getLatestDialog();
+    DialogState dialog = controller.get().ui.getDialog();
     assertNotNull(dialog);
     Shadows.shadowOf(Looper.getMainLooper()).idle();
     controller.pause().resume();
-    assertSame(dialog, ShadowDialog.getLatestDialog());
-    assertTrue(dialog.isShowing());
+    assertSame(dialog, controller.get().ui.getDialog());
   }
 
   @Test public void 进入检测失败不弹引导安装弹窗() throws IOException {
@@ -161,14 +159,14 @@ public class ProjectLifecycleTest {
         Robolectric.buildActivity(GitPromptActivity.class);
     controller.get().gitState = ProjectActivity.GitState.UNKNOWN;
     controller.setup();
-    assertNull(ShadowDialog.getLatestDialog());
+    assertNull(controller.get().ui.getDialog());
   }
 
   @Test public void 项目台按返回键弹出退出确认弹窗() throws IOException {
     fakeInstalled();
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
     activity.getOnBackPressedDispatcher().onBackPressed();
-    Dialog dialog = ShadowDialog.getLatestDialog();
+    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
     assertNotNull(dialog);
     View decor = dialog.getWindow().getDecorView();
     assertNotNull(findText(decor, context.getString(R.string.terminal_exit_title)));

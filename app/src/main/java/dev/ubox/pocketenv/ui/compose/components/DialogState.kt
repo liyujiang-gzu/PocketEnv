@@ -95,6 +95,8 @@ sealed interface DialogState {
       val title: String,
       val text: String,
       val monospace: Boolean = false,
+      /** 执行中时禁止关闭，避免用户以为任务已结束。 */
+      val busy: Boolean = false,
       override val onDismiss: Runnable,
   ) : DialogState
 }
@@ -304,8 +306,12 @@ private fun OutputDialog(state: DialogState.Output) {
         }
       },
       confirmButton = {
-        TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM)) {
-          Text(stringResource(R.string.dialog_ok))
+        TextButton(
+            onClick = { state.onDismiss.run() },
+            enabled = !state.busy,
+            modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+        ) {
+          Text(stringResource(R.string.dialog_close))
         }
       },
   )

@@ -1,0 +1,38 @@
+package dev.ubox.pocketenv.ui.compose.project
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.ubox.pocketenv.model.Projects
+import dev.ubox.pocketenv.model.Toolbox
+import dev.ubox.pocketenv.ui.compose.components.DialogState
+
+/** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
+enum class AgentLoadState { LOADING, DONE, FAILED }
+
+/**
+ * 项目台的可观察状态。Activity 负责业务与异步，Compose 只读取这里的状态渲染；
+ * 两边都在主线程更新，无需额外同步。
+ */
+class ProjectUiState {
+  var workspace by mutableStateOf("")
+  var projects by mutableStateOf<List<Projects.Project>>(emptyList())
+  var loading by mutableStateOf(true)
+  var scanError by mutableStateOf<String?>(null)
+  var agentState by mutableStateOf(AgentLoadState.LOADING)
+  var installedAgents by mutableStateOf<List<Toolbox.Tool>>(emptyList())
+  var agentError by mutableStateOf<String?>(null)
+  /** 当前弹窗；null 表示无弹窗。 */
+  var dialog by mutableStateOf<DialogState?>(null)
+}
+
+/** 项目台顶栏与列表的交互入口，由 Activity 实现。 */
+interface ProjectHubCallbacks {
+  fun onEditWorkspace()
+  fun onCloneProject()
+  fun onNewProject()
+  fun onProjectClick(project: Projects.Project)
+  fun onOpenTerminal()
+  fun onOpenSettings()
+  fun onExit()
+}

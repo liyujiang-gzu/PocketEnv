@@ -8,10 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.view.Menu;
-import android.view.MenuInflater;
-
-import androidx.appcompat.view.menu.MenuBuilder;
 
 import dev.ubox.pocketenv.runtime.Rootfs;
 
@@ -68,9 +64,7 @@ public class ProjectSettingsResultTest {
   @Test public void 从项目页打开设置页会等待结果() throws IOException {
     fakeInstalled();
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
-    Menu menu = new MenuBuilder(activity);
-    new MenuInflater(activity).inflate(R.menu.project, menu);
-    assertTrue(activity.onOptionsItemSelected(menu.findItem(R.id.action_settings)));
+    activity.onOpenSettings();
     ShadowActivity.IntentForResult started =
         Shadows.shadowOf(activity).getNextStartedActivityForResult();
     assertNotNull(started);

@@ -4,18 +4,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.os.Looper;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.CheckBox;
-import android.widget.EditText;
-import android.widget.ListView;
-import android.widget.TextView;
-
-import androidx.appcompat.app.AlertDialog;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -25,19 +18,17 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity;
-import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowToast;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 
 import dev.ubox.pocketenv.model.Projects;
 import dev.ubox.pocketenv.model.Toolbox;
+import dev.ubox.pocketenv.ui.compose.components.DialogState;
+import dev.ubox.pocketenv.ui.compose.project.AgentLoadState;
 
 /** 项目页项目「操作」菜单：Git 仓库加拉取/推送（前两位）、所有项目末尾删除、删除两次确认。 */
 @RunWith(RobolectricTestRunner.class)
@@ -73,11 +64,11 @@ public class ProjectActionsMenuTest {
       installedAgents.clear();
       installedAgents.put("testagent", new Toolbox.Tool("testagent", "测试 Agent", "s",
           Toolbox.Kind.APT, new String[] {"pkg"}, "testagent", null));
+      ui.setAgentState(AgentLoadState.DONE);
+      ui.setInstalledAgents(List.copyOf(installedAgents.values()));
     }
 
-    @Override void refreshProjects() {
-      renderProjects();
-    }
+    @Override void refreshProjects() { }
 
     @Override void deleteProject(String name, String dir) {
       deletedDir = dir;
@@ -86,7 +77,7 @@ public class ProjectActionsMenuTest {
     void seedProject(String name, String type) {
       projects.clear();
       projects.add(new Projects.Project(name, type));
-      renderProjects();
+      ui.setProjects(List.copyOf(projects));
     }
   }
 
@@ -95,19 +86,9 @@ public class ProjectActionsMenuTest {
     @Override void refreshAgents() {
       agentLoadState = AgentLoadState.DONE;
       installedAgents.clear();
+      ui.setAgentState(AgentLoadState.DONE);
+      ui.setInstalledAgents(List.of());
     }
-  }
-
-  private static View findText(View root, String text) {
-    if (root instanceof TextView && text.contentEquals(((TextView) root).getText())) return root;
-    if (root instanceof ViewGroup) {
-      ViewGroup group = (ViewGroup) root;
-      for (int i = 0; i < group.getChildCount(); i++) {
-        View found = findText(group.getChildAt(i), text);
-        if (found != null) return found;
-      }
-    }
-    return null;
   }
 
   private void fakeInstalled() throws IOException {
@@ -132,8 +113,8 @@ public class ProjectActionsMenuTest {
     return activity;
   }
 
-  /** 直接弹出项目「操作」菜单（绕开视图点击时序），返回菜单 dialog。 */
-  private AlertDialog openActions(ProjectActivity activity, String projectName, String projectType) {
+  /** 直接弹出项目「操作」菜单（绕开视图点击时序），返回菜单状态。 */
+  private DialogState openActions(ProjectActivity activity, String projectName, String projectType) {
     return activity.showOpenWith(new Projects.Project(projectName, projectType));
   }
 
@@ -141,39 +122,35 @@ public class ProjectActionsMenuTest {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库 · Node.js");
     // 贴近真实 detectType 顺序：Git 仓库排在组合标签末尾，验证 isGitType 用包含判断仍识别
-    AlertDialog dialog = openActions(activity, "web", "Node.js · Git 仓库");
-    assertNotNull(findText(dialog.getWindow().getDecorView(),
-        context.getString(R.string.project_actions)));
-    ListView list = dialog.getListView();
-    assertEquals(6, list.getAdapter().getCount());
-    assertEquals(context.getString(R.string.project_action_pull), list.getItemAtPosition(0).toString());
-    assertEquals(context.getString(R.string.project_action_push), list.getItemAtPosition(1).toString());
-    assertEquals(context.getString(R.string.project_action_commit), list.getItemAtPosition(2).toString());
-    assertEquals(context.getString(R.string.project_action_log), list.getItemAtPosition(3).toString());
+    DialogState.Menu menu = (DialogState.Menu) openActions(activity, "web", "Node.js · Git 仓库");
+    assertEquals(context.getString(R.string.project_actions), menu.getTitle());
+    assertEquals(6, menu.getItems().size());
+    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(0));
+    assertEquals(context.getString(R.string.project_action_push), menu.getItems().get(1));
+    assertEquals(context.getString(R.string.project_action_commit), menu.getItems().get(2));
+    assertEquals(context.getString(R.string.project_action_log), menu.getItems().get(3));
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
-        list.getItemAtPosition(4).toString());
-    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(5).toString());
+        menu.getItems().get(4));
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(5));
   }
 
   @Test public void 无Agent时Git项目仍展示提交与删除() throws IOException {
     NoAgentProjectActivity activity = launch(NoAgentProjectActivity.class);
     activity.seedProject("web", "Git 仓库");
-    AlertDialog dialog = openActions(activity, "web", "Git 仓库");
-    ListView list = dialog.getListView();
-    assertEquals(5, list.getAdapter().getCount());
-    assertEquals(context.getString(R.string.project_action_pull), list.getItemAtPosition(0).toString());
-    assertEquals(context.getString(R.string.project_action_push), list.getItemAtPosition(1).toString());
-    assertEquals(context.getString(R.string.project_action_commit), list.getItemAtPosition(2).toString());
-    assertEquals(context.getString(R.string.project_action_log), list.getItemAtPosition(3).toString());
-    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(4).toString());
+    DialogState.Menu menu = (DialogState.Menu) openActions(activity, "web", "Git 仓库");
+    assertEquals(5, menu.getItems().size());
+    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(0));
+    assertEquals(context.getString(R.string.project_action_push), menu.getItems().get(1));
+    assertEquals(context.getString(R.string.project_action_commit), menu.getItems().get(2));
+    assertEquals(context.getString(R.string.project_action_log), menu.getItems().get(3));
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(4));
   }
 
   @Test public void 无Agent时非Git项目仍提示先安装Agent() throws IOException {
     NoAgentProjectActivity activity = launch(NoAgentProjectActivity.class);
     activity.seedProject("plain", "Node.js");
-    AlertDialog dialog = openActions(activity, "plain", "Node.js");
-    assertNotNull(findText(dialog.getWindow().getDecorView(),
-        context.getString(R.string.project_no_agent)));
+    DialogState.Confirm dialog = (DialogState.Confirm) openActions(activity, "plain", "Node.js");
+    assertEquals(context.getString(R.string.project_no_agent), dialog.getMessage());
   }
 
   @Test public void git已装时ensureGit直接执行() throws IOException {
@@ -181,19 +158,18 @@ public class ProjectActionsMenuTest {
     boolean[] ran = {false};
     activity.ensureGit(() -> ran[0] = true);
     assertTrue(ran[0]);
-    assertNull(ShadowDialog.getLatestDialog());
+    assertNull(activity.ui.getDialog());
   }
 
   @Test public void git未装时ensureGit提示去安装并定位环境tab() throws IOException {
     TestProjectActivity activity = launch();
     activity.gitInstalled = false;
     activity.ensureGit(() -> {});
-    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+    DialogState.Confirm dialog = (DialogState.Confirm) activity.ui.getDialog();
     assertNotNull(dialog);
-    assertNotNull(findText(dialog.getWindow().getDecorView(),
-        context.getString(R.string.git_missing_title)));
+    assertEquals(context.getString(R.string.git_missing_title), dialog.getTitle());
 
-    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    dialog.getOnConfirm().run();
     ShadowActivity.IntentForResult started =
         Shadows.shadowOf(activity).getNextStartedActivityForResult();
     assertNotNull(started);
@@ -201,75 +177,68 @@ public class ProjectActionsMenuTest {
     assertEquals(1, started.intent.getIntExtra(SettingsActivity.EXTRA_TAB, 0));
   }
 
-  @Test public void 输出弹窗完成后展示结果并启用关闭() throws Exception {
+  @Test public void 输出弹窗完成后展示结果并允许关闭() throws Exception {
     TestProjectActivity activity = launch();
     activity.runWithOutputDialog("执行", () -> "done-output", null);
-    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-    assertNotNull(dialog);
-    assertFalse(dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
-    assertNotNull(findText(dialog.getWindow().getDecorView(),
-        context.getString(R.string.project_running)));
+    DialogState.Output running = (DialogState.Output) activity.ui.getDialog();
+    assertNotNull(running);
+    assertTrue(running.getBusy());
+    assertEquals(context.getString(R.string.project_running), running.getText());
 
     // 后台线程结束后经 runOnUiThread 投递回调，轮询排空主线程消息
-    for (int i = 0; i < 100
-        && !dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled(); i++) {
+    for (int i = 0; i < 100; i++) {
       Shadows.shadowOf(Looper.getMainLooper()).idle();
+      if (!((DialogState.Output) activity.ui.getDialog()).getBusy()) break;
       Thread.sleep(10);
     }
-    assertTrue(dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
-    assertNotNull(findText(dialog.getWindow().getDecorView(), "done-output"));
+    DialogState.Output done = (DialogState.Output) activity.ui.getDialog();
+    assertFalse(done.getBusy());
+    assertEquals("done-output", done.getText());
   }
 
   @Test public void git提交菜单项进入提交流程() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库");
-    AlertDialog menu = openActions(activity, "web", "Git 仓库");
-    menu.getListView().performItemClick(null, 2, 0);
+    ((DialogState.Menu) openActions(activity, "web", "Git 仓库")).getOnSelect().accept(2);
     assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.commitDir);
   }
 
   @Test public void git历史记录菜单项进入历史流程() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库");
-    AlertDialog menu = openActions(activity, "web", "Git 仓库");
-    menu.getListView().performItemClick(null, 3, 0);
+    ((DialogState.Menu) openActions(activity, "web", "Git 仓库")).getOnSelect().accept(3);
     assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.logDir);
   }
 
   @Test public void 非git项目操作菜单无拉取推送() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("plain", "Node.js");
-    AlertDialog dialog = openActions(activity, "plain", "Node.js");
-    ListView list = dialog.getListView();
-    assertEquals(2, list.getAdapter().getCount());
+    DialogState.Menu menu = (DialogState.Menu) openActions(activity, "plain", "Node.js");
+    assertEquals(2, menu.getItems().size());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
-        list.getItemAtPosition(0).toString());
-    assertEquals(context.getString(R.string.project_action_delete_menu), list.getItemAtPosition(1).toString());
+        menu.getItems().get(0));
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(1));
   }
 
   @Test public void 提交弹窗文件默认全选且缺提交信息不提交() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库");
-    AlertDialog dialog = activity.showCommitDialog("web", "/root/work/web",
-        List.of("a.txt", "b.txt"));
-    List<CheckBox> boxes = new ArrayList<>();
-    collect(dialog.getWindow().getDecorView(), CheckBox.class, boxes);
-    assertEquals(2, boxes.size());
-    assertTrue(boxes.get(0).isChecked());
-    assertTrue(boxes.get(1).isChecked());
+    DialogState.Checklist dialog = (DialogState.Checklist) activity.showCommitDialog(
+        "web", "/root/work/web", List.of("a.txt", "b.txt"));
+    assertEquals(2, dialog.getOptions().size());
+    assertEquals(2, dialog.getInitialSelected().size());
+    assertTrue(dialog.getInitialSelected().contains(0));
+    assertTrue(dialog.getInitialSelected().contains(1));
 
-    dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+    dialog.getOnConfirm().accept(List.of("a.txt"), "");
     assertEquals(context.getString(R.string.project_commit_need_message),
         ShadowToast.getTextOfLatestToast());
-    assertNotNull(dialog.getWindow());
-  }
+    assertSame(dialog, activity.ui.getDialog());
 
-  private static <T> void collect(View root, Class<T> type, List<T> out) {
-    if (type.isInstance(root)) out.add(type.cast(root));
-    if (root instanceof ViewGroup) {
-      ViewGroup group = (ViewGroup) root;
-      for (int i = 0; i < group.getChildCount(); i++) collect(group.getChildAt(i), type, out);
-    }
+    dialog.getOnConfirm().accept(List.of(), "fix");
+    assertEquals(context.getString(R.string.project_commit_need_file),
+        ShadowToast.getTextOfLatestToast());
+    assertSame(dialog, activity.ui.getDialog());
   }
 
   @Test public void 删除项目需两次确认才执行() throws IOException {
@@ -277,24 +246,17 @@ public class ProjectActionsMenuTest {
     activity.seedProject("web", "Git 仓库");
     assertNull(activity.deletedDir);
 
-    AlertDialog menu = openActions(activity, "web", "Git 仓库");
-    ListView list = menu.getListView();
-    list.performItemClick(null, list.getCount() - 1, 0);
+    String dir = Projects.resolveWorkspace(activity.workspace) + "/web";
+    DialogState.Confirm first = activity.confirmDeleteProject("web", dir);
+    assertEquals(context.getString(R.string.project_action_delete_confirm, "web"), first.getMessage());
 
-    // 第一次确认
-    AlertDialog confirm1 = (AlertDialog) ShadowDialog.getLatestDialog();
-    assertNotNull(confirm1);
-    assertNotNull(findText(confirm1.getWindow().getDecorView(),
-        context.getString(R.string.project_action_delete_confirm, "web")));
+    first.getOnConfirm().run();
+    DialogState.Confirm second = (DialogState.Confirm) activity.ui.getDialog();
+    assertNotNull(second);
+    assertEquals(context.getString(R.string.project_action_delete_confirm2, "web"), second.getMessage());
 
-    // 第二次确认：弹窗存在且文案正确；删除动作经 doDelete（生产 positive 按钮同一入口）
-    AlertDialog confirm2 = activity.showSecondDeleteConfirm(
-        "web", Projects.resolveWorkspace(activity.workspace) + "/web");
-    assertNotNull(confirm2);
-    assertNotNull(findText(confirm2.getWindow().getDecorView(),
-        context.getString(R.string.project_action_delete_confirm2, "web")));
-    activity.doDelete("web", Projects.resolveWorkspace(activity.workspace) + "/web");
-
-    assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.deletedDir);
+    second.getOnConfirm().run();
+    assertEquals(dir, activity.deletedDir);
+    assertNull(activity.ui.getDialog());
   }
 }
