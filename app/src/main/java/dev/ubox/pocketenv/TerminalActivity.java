@@ -54,6 +54,8 @@ import java.util.List;
 public class TerminalActivity extends AppCompatActivity {
   private static final String TAG = "PocketEnv";
   private static final int REQUEST_SETTINGS = 2;
+  /** 终端页标题栏色（与 activity_terminal.xml 的 toolbar 背景一致），状态栏取同色对齐。 */
+  private static final int TITLE_BAR_COLOR = 0xFF1E1E1E;
   /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_NAME = "name";
@@ -124,10 +126,10 @@ public class TerminalActivity extends AppCompatActivity {
     drawerLayout = findViewById(R.id.root);
     // Android 15+ 强制 edge-to-edge：statusBarColor 被忽略，状态栏透明，颜色由该区域绘制的内容决定。
     // 终端页未走 EdgeToEdge.padForSystemBars，由 DrawerLayout 的 fitsSystemWindows 自行处理 insets，
-    // 它会用「状态栏背景色」绘制状态栏区域（默认取主题/动态色，为淡青）。这里显式设为黑色，
-    // 与根背景（Theme.BACKGROUND）及其他页面状态栏对齐，避免透出淡青。
-    drawerLayout.setBackgroundColor(Theme.BACKGROUND);
-    drawerLayout.setStatusBarBackgroundColor(Theme.BACKGROUND);
+    // 它会用「状态栏背景色」绘制状态栏区域（默认取主题/动态色，为淡青）。这里显式设为标题栏色，
+    // 与标题栏背景（#FF1E1E1E）对齐，避免状态栏与标题栏出现色差、也避免透出淡青。
+    drawerLayout.setBackgroundColor(TITLE_BAR_COLOR);
+    drawerLayout.setStatusBarBackgroundColor(TITLE_BAR_COLOR);
     terminalView = findViewById(R.id.terminal);
     installPanel = findViewById(R.id.install_panel);
     installStatus = findViewById(R.id.install_status);

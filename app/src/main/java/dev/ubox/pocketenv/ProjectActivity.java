@@ -217,7 +217,8 @@ public class ProjectActivity extends AppCompatActivity {
 
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
-    root.setBackgroundColor(Theme.BACKGROUND);
+    // 根背景取标题栏色：edge-to-edge 下状态栏区域由根背景绘制，与标题栏同色
+    root.setBackgroundColor(Theme.SURFACE);
     root.addView(toolbar, new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
     root.addView(scroll, new LinearLayout.LayoutParams(
