@@ -17,8 +17,8 @@
     <string name="source_nyist">Nanyang Institute of Technology</string>
     <string name="source_tuna">Tsinghua University</string>
     <string name="source_huawei">Huawei Cloud</string>
-    <string name="source_ustc">University of Science and Technology of China</string>
-    <string name="source_official">Official source</string>
+    <string name="source_aliyun">Alibaba Cloud</string>
+    <string name="source_official">Official</string>
 
     <!-- Update source / feedback platform / source host labels -->
     <string name="platform_gitee">Gitee (recommended)</string>

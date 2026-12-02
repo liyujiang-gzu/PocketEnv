@@ -17,8 +17,8 @@
     <string name="source_nyist">南阳理工学院</string>
     <string name="source_tuna">清华大学</string>
     <string name="source_huawei">华为云</string>
-    <string name="source_ustc">中国科学技术大学</string>
-    <string name="source_official">官方源</string>
+    <string name="source_aliyun">阿里云</string>
+    <string name="source_official">官方</string>
 
     <!-- 更新源 / 反馈平台 / 源码平台候选标签 -->
     <string name="platform_gitee">GitEE（推荐）</string>

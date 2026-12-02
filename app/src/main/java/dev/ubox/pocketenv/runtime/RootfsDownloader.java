@@ -80,8 +80,8 @@ public final class RootfsDownloader {
             + "ubuntu-base-24.04.5-base-arm64.tar.gz",
         SHA256),
     new Source(
-        R.string.source_ustc,
-        "https://mirrors.ustc.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
+        R.string.source_aliyun,
+        "https://mirrors.aliyun.com/ubuntu-cdimage/ubuntu-base/releases/24.04/release/"
             + "ubuntu-base-24.04.5-base-arm64.tar.gz",
         SHA256),
     new Source(
