@@ -1,7 +1,7 @@
 {
-  "versionCode": 2026110,
-  "versionName": "1.1.0",
-  "releaseNotes": "界面全新改版，外置 rootfs 按需下载以减小包体积，增加更多易用特性，修复已知缺陷。",
+  "versionCode": 2026120,
+  "versionName": "1.2.0",
+  "releaseNotes": "数据库（MySQL/PostgreSQL）新增默认账号配置；软件源分区改名并标注当前源；状态栏颜色对齐标题栏；优化工具配置按钮的可点击范围。",
   "releaseUrlGitee": "https://gitee.com/li_yu_jiang/PocketEnv/releases",
   "releaseUrlGithub": "https://github.com/liyujiang-gzu/PocketEnv/releases"
 }
