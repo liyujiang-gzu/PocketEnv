@@ -16,7 +16,7 @@
 - 支持国际化（默认中文），可切换中国大陆友好的软件源（APT、NPM、PyPI 等）
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
 - 支持快捷命令与多会话切换
-- 支持对已有项目进行 Git 操作（clone/pull/commit/push）及按模板新建项目
+- 支持对已有项目进行 Git 操作（clone/pull/commit/push/log）及按模板新建项目
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 MySQL、PostgreSQL、Redis 等数据库
@@ -24,9 +24,9 @@
 ## 应用截图
 
 <table>
-  <tr><td><img src="screenshot/Screenshot_1_dev.ubox.pocketenv.jpg" alt="项目管理页" width="300"/></td></tr>
-  <tr><td><img src="screenshot/Screenshot_2_dev.ubox.pocketenv.jpg" alt="智能编程页" width="300"/></td></tr>
-  <tr><td><img src="screenshot/Screenshot_3_dev.ubox.pocketenv.jpg" alt="环境设置页" width="300"/></td></tr>
+  <tr><td><img src="screenshot/Screenshot_1_dev.ubox.pocketenv.jpg" alt="项目管理页" /></td></tr>
+  <tr><td><img src="screenshot/Screenshot_2_dev.ubox.pocketenv.jpg" alt="智能编程页" /></td></tr>
+  <tr><td><img src="screenshot/Screenshot_3_dev.ubox.pocketenv.jpg" alt="环境设置页" /></td></tr>
 </table>
 
 ## 构建
@@ -40,7 +40,6 @@
 - JDK 17
 - Gradle 9
 - Android SDK 36
-- NDK 仅在修改 `native/termux-jni` 时需要（运行 `native/termux-jni/build.sh` 重新生成 `libtermux.so`。注意合规性，若修改了需按上游的 Apache 2.0 协议进行说明）
 
 ## 使用方法
 
@@ -84,7 +83,7 @@
 - **libproot.so / libprootloader.so / libprootloader32.so**：Termux 分支的 [proot](https://github.com/proot-me/proot)，GPL-2.0（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时需要按 GPL 提供[对应源码](https://github.com/termux/proot)。
 - **libtalloc.so**：来源同 DSHA，原仓库标注“LGPL family; exact binary revision unverified”，已核实为 LGPL-3.0。
 - **libandroidshmem.so**：来源同 DSHA，原仓库标注“unknown origin/license for this original binary”，已核实为 GPL-2.0。
-- **Termux terminal-view 及 libtermux.so（native/termux-jni/termux.c）**：来源同 DSHA，Apache 2.0（见 `assets/licenses/Termux-terminal-Apache-2.0.txt`），直接用的官方原版 v0.118.0，未做任何修改。
+- **Termux terminal-view 及 libtermux.so**：来源同 DSHA，Apache 2.0（见 `assets/licenses/Termux-terminal-Apache-2.0.txt`），直接用的官方原版 v0.118.0，未做任何修改。
 - **随包的其他第三方组件**：分别遵循其许可，不因 APK 顶层许可变成 MulanPSL-2.0 许可。
 
 完整清单由 Gradle 任务 `generateLicenseReport` 自动枚举打包进 APK 的全部依赖（含传递依赖）与原生库生成，运行 `./gradlew generateLicenseReport` 后输出到仓库根目录的 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，也可在应用内「设置 → 第三方开源许可」查看。
