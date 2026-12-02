@@ -17,6 +17,8 @@ object TestTags {
   const val INSTALL_BACK_TO_SOURCE = "install_back_to_source"
   const val INSTALL_PROGRESS = "install_progress"
 
+  const val BACK = "top_back"
+
   const val DIALOG_CONFIRM = "dialog_confirm"
   const val DIALOG_CANCEL = "dialog_cancel"
   const val DIALOG_INPUT = "dialog_input"

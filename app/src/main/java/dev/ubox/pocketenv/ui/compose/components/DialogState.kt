@@ -34,7 +34,6 @@ import dev.ubox.pocketenv.R
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.IntConsumer
-import java.lang.Runnable
 
 /**
  * 全应用统一弹窗模型。回调使用 Java 函数式接口，便于 Java Activity 构造。
@@ -236,6 +235,7 @@ private fun MenuDialog(state: DialogState.Menu) {
 
 @Composable
 private fun ChecklistDialog(state: DialogState.Checklist) {
+  // Set 不可直接交给 rememberSaveable，弹窗存续期间用 remember 即可
   var selected by remember(state.initialSelected) { mutableStateOf(state.initialSelected) }
   var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
   AlertDialog(
@@ -247,7 +247,10 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .testTag(TestTags.dialogItem(index))
-                    .clickable { selected = selected.plus(index).minus(index) },
+                    .clickable {
+                      selected = if (selected.contains(index)) selected - index
+                      else selected + index
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
               Checkbox(
