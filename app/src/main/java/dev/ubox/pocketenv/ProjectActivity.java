@@ -90,6 +90,8 @@ public class ProjectActivity extends AppCompatActivity {
   private boolean hubReady;
   /** 首次 onResume 由 showHub 完成首扫，跳过以免重复扫描；后续返回时刷新列表。 */
   private boolean firstResume = true;
+  /** 引导安装弹窗的当前引用：装完或取消后据此关闭，避免返回项目台时残留。 */
+  private AlertDialog gitMissingDialog;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -667,6 +669,7 @@ public class ProjectActivity extends AppCompatActivity {
   }
 
   void showGitMissingDialog() {
+    dismissGitMissingDialog();
     Intent intent = new Intent(this, SettingsActivity.class);
     intent.putExtra(SettingsActivity.EXTRA_TAB, 1);
     AlertDialog dialog = new AlertDialog.Builder(this)
@@ -676,9 +679,16 @@ public class ProjectActivity extends AppCompatActivity {
         .setNegativeButton(R.string.dialog_cancel, null)
         .create();
     dialog.show();
+    gitMissingDialog = dialog;
     // 显示后再装 listener：Robolectric 下 create 阶段 listener 可能被覆盖
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
         startActivityForResult(intent, REQUEST_SETTINGS));
+    // 取消即关闭：返回项目台后不应残留该弹窗
+    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> dismissGitMissingDialog());
+  }
+
+  private void dismissGitMissingDialog() {
+    if (gitMissingDialog != null && gitMissingDialog.isShowing()) gitMissingDialog.dismiss();
   }
 
   /**

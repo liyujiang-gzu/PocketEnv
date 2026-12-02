@@ -1,26 +1,33 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.function.Consumer;
 
 /** 项目页生命周期：回到项目台刷新列表、返回键弹退出确认。 */
 @RunWith(RobolectricTestRunner.class)
@@ -36,6 +43,22 @@ public class ProjectLifecycleTest {
     void refreshProjects() {
       refreshCount++;
     }
+  }
+
+  /** 注入 git 安装状态，并屏蔽真实工作区扫描与 agent 检测。 */
+  public static class GitPromptActivity extends ProjectActivity {
+    boolean gitInstalled;
+
+    @Override
+    void checkGitInstalled(Consumer<Boolean> callback) {
+      callback.accept(gitInstalled);
+    }
+
+    @Override
+    void refreshProjects() { }
+
+    @Override
+    void refreshAgents() { }
   }
 
   private static View findText(View root, String text) {
@@ -77,6 +100,17 @@ public class ProjectLifecycleTest {
     assertEquals(0, activity.refreshCount);
     controller.pause().resume();
     assertEquals(0, activity.refreshCount);
+  }
+
+  @Test public void 点取消会关闭引导安装弹窗() throws IOException {
+    fakeInstalled();
+    GitPromptActivity activity = Robolectric.buildActivity(GitPromptActivity.class).setup().get();
+    activity.showGitMissingDialog();
+    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+    assertNotNull(dialog);
+    assertTrue(dialog.isShowing());
+    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
+    assertFalse(dialog.isShowing());
   }
 
   @Test public void 项目台按返回键弹出退出确认弹窗() throws IOException {
