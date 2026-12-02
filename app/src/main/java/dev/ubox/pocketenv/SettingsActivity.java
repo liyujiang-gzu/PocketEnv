@@ -36,6 +36,7 @@ import android.os.PowerManager;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.text.InputType;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -142,6 +143,8 @@ public class SettingsActivity extends AppCompatActivity {
   private AppCompatTextView pypiConfigLink;
   /** Go 行的 GOPROXY 源配置入口（已安装时才可见）。 */
   private AppCompatTextView goConfigLink;
+  /** MySQL / PostgreSQL 行的账号配置入口（已安装时才可见）。 */
+  private AppCompatTextView mysqlConfigLink, postgresConfigLink;
   private AppCompatTextView kernelValue, distroValue, mirrorValue, statusLine;
 
   /** 当前生效的各源原始值，供源选择弹窗标注 ✓。 */
@@ -323,6 +326,14 @@ public class SettingsActivity extends AppCompatActivity {
         // Go 行：已安装时显示「配置」，点击弹窗选择 GOPROXY 源
         goConfigLink = addConfigLink(toolRow, v -> chooseGoProxy());
       }
+      if (tool.id().equals("mysql")) {
+        // MySQL 行：已安装时显示「配置」，点击弹窗设置默认用户名/密码
+        mysqlConfigLink = addConfigLink(toolRow, v -> showDbUserDialog("mysql"));
+      }
+      if (tool.id().equals("postgres")) {
+        // PostgreSQL 行：已安装时显示「配置」，点击弹窗设置默认用户名/密码
+        postgresConfigLink = addConfigLink(toolRow, v -> showDbUserDialog("postgres"));
+      }
       list.addView(toolRow);
     }
   }
@@ -464,6 +475,13 @@ public class SettingsActivity extends AppCompatActivity {
           Boolean.TRUE.equals(installed.get("golang")) ? View.VISIBLE : View.GONE);
       goConfigLink.setText(R.string.settings_tool_config);
     }
+    // MySQL/PostgreSQL 账号配置入口：装了对应数据库才显示
+    if (mysqlConfigLink != null)
+      mysqlConfigLink.setVisibility(
+          Boolean.TRUE.equals(installed.get("mysql")) ? View.VISIBLE : View.GONE);
+    if (postgresConfigLink != null)
+      postgresConfigLink.setVisibility(
+          Boolean.TRUE.equals(installed.get("postgres")) ? View.VISIBLE : View.GONE);
     // 状态已刷新，清掉加载中的占位提示，不再常驻「安装会在新的终端会话中进行」这类说明。
     statusLine.setText("");
   }
@@ -586,6 +604,57 @@ public class SettingsActivity extends AppCompatActivity {
     container.addView(input, new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
     return input;
+  }
+
+  /**
+   * 点击 MySQL / PostgreSQL 行的「配置」：弹窗设置默认用户名与密码（方案 A，凭据落到 Ubuntu 侧数据库）。
+   *
+   * <p>两个字段均必填；保存后在后台跑 {@link Toolbox#dbUserScript} 创建/改密，成功或失败都 Toast 提示
+   * （数据库服务未启动时会失败，提示里带原始错误便于排查）。
+   *
+   * @param toolId {@code mysql} 或 {@code postgres}
+   */
+  private void showDbUserDialog(String toolId) {
+    String title = getString(R.string.settings_db_config_title,
+        toolId.equals("mysql") ? "MySQL" : "PostgreSQL");
+    LinearLayout container = new LinearLayout(this);
+    container.setOrientation(LinearLayout.VERTICAL);
+    int pad = dp(16);
+    container.setPadding(pad, pad, pad, pad);
+    AppCompatEditText userInput = addLabeledInput(container,
+        R.string.settings_db_config_user_label, "");
+    AppCompatEditText passwordInput = addLabeledInput(container,
+        R.string.settings_db_config_password_label, "");
+    passwordInput.setInputType(InputType.TYPE_CLASS_TEXT
+        | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    new AlertDialog.Builder(this)
+        .setTitle(title)
+        .setMessage(R.string.settings_db_config_message)
+        .setView(container)
+        .setNegativeButton(R.string.dialog_cancel, null)
+        .setPositiveButton(R.string.settings_db_config_save, (d, w) -> {
+          String user = userInput.getText().toString().trim();
+          String password = passwordInput.getText().toString();
+          if (user.isEmpty() || password.isEmpty()) {
+            Toast.makeText(this, R.string.settings_db_config_required, Toast.LENGTH_SHORT).show();
+            return;
+          }
+          saveDbUser(toolId, user, password);
+        })
+        .show();
+  }
+
+  /** 后台执行建用户/改密脚本，结果 Toast 提示（脚本经 proot 以 root 运行，无需已知口令）。 */
+  private void saveDbUser(String toolId, String user, String password) {
+    String script = Toolbox.dbUserScript(toolId, user, password);
+    String label = toolId.equals("mysql") ? "MySQL" : "PostgreSQL";
+    Async.run(this, "db-user-" + toolId,
+        () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(30)),
+        ignored -> Toast.makeText(this,
+            getString(R.string.settings_db_config_saved, label), Toast.LENGTH_LONG).show(),
+        error -> Toast.makeText(this,
+            getString(R.string.settings_db_config_failed, label, error.getMessage()),
+            Toast.LENGTH_LONG).show());
   }
 
   private void saveGitConfig(String name, String email, String branch) {

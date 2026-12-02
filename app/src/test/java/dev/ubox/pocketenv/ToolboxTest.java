@@ -266,4 +266,60 @@ public class ToolboxTest {
       // 预期
     }
   }
+
+  // ---------------------------------------------------------- dbUserScript（数据库默认用户/密码）
+
+  @Test public void mysql用户脚本走socket免密并含建用户与改密() {
+    String script = Toolbox.dbUserScript("mysql", "app", "secret");
+    // root 经 socket 免密连 mysql，建用户（幂等）+ 改密 + 刷新权限
+    assertTrue(script.contains("mysql "));
+    assertTrue(script.contains("CREATE USER IF NOT EXISTS 'app'@'localhost'"));
+    assertTrue(script.contains("ALTER USER 'app'@'localhost' IDENTIFIED BY"));
+    assertTrue(script.contains("'secret'"));
+    assertTrue(script.contains("FLUSH PRIVILEGES"));
+  }
+
+  @Test public void pgsql用户脚本以postgres系统用户跑psql() {
+    String script = Toolbox.dbUserScript("postgres", "app", "secret");
+    // peer 认证：root 切到 postgres 系统用户跑 psql，建角色（幂等）+ 改密
+    assertTrue(script.contains("postgres"));
+    assertTrue(script.contains("psql"));
+    assertTrue(script.contains("app"));
+    assertTrue(script.contains("secret"));
+    assertTrue(script.contains("LOGIN"));
+  }
+
+  @Test public void 数据库密码单引号按SQL标准翻倍转义() {
+    // 防注入：密码里的 ' 必须转成 ''，不能裸拼进 SQL
+    String mysql = Toolbox.dbUserScript("mysql", "app", "p'a'ss");
+    assertTrue(mysql.contains("'p''a''ss'"));
+    assertFalse(mysql.contains("'p'a'ss'"));
+    String pg = Toolbox.dbUserScript("postgres", "app", "p'a'ss");
+    assertTrue(pg.contains("'p''a''ss'"));
+  }
+
+  @Test public void 数据库用户名也做SQL转义() {
+    String script = Toolbox.dbUserScript("mysql", "a'pp", "secret");
+    assertTrue(script.contains("'a''pp'@'localhost'"));
+  }
+
+  @Test public void pgsql的EXECUTE用dollar_quote包裹避免引号叠加() {
+    // plpgsql 的 EXECUTE 字符串若用单引号包裹，密码里 SQL 转义出的 '' 会与 plpgsql 的
+    // 引号翻倍叠加，产生畸形 SQL。改用 dollar-quote（$q$…$q$）后，密码只需一层 SQL 转义。
+    String script = Toolbox.dbUserScript("postgres", "app", "p'a'ss");
+    assertTrue("EXECUTE 字符串必须用 $q$ 包裹", script.contains("EXECUTE $q$"));
+    assertTrue(script.contains("$q$;"));
+    // 密码在 EXECUTE 内只做一层 SQL 转义，不被二次翻倍
+    assertTrue(script.contains("PASSWORD 'p''a''ss'$q$"));
+    assertFalse("plpgsql 单引号包裹会二次翻倍", script.contains("''''"));
+  }
+
+  @Test public void 未知数据库类型抛错() {
+    try {
+      Toolbox.dbUserScript("redis", "app", "secret");
+      org.junit.Assert.fail("应当抛出未处理的数据库类型异常");
+    } catch (IllegalStateException expected) {
+      // 预期
+    }
+  }
 }

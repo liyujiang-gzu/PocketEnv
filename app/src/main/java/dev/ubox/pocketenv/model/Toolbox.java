@@ -386,5 +386,55 @@ public final class Toolbox {
     }
     return result;
   }
+
+  /**
+   * 生成「设置数据库默认用户名 / 密码」的脚本（方案 A：凭据落到 Ubuntu 侧数据库本身）。
+   *
+   * <p>只在已安装的 MySQL / PostgreSQL 上调用（入口在设置页对应工具行的「配置」）。脚本经
+   * proot 以 root 运行，故 MySQL 走 root 的 socket 免密、PostgreSQL 走 peer 认证切到
+   * {@code postgres} 系统用户，均无需已知口令即可管理账号。
+   *
+   * <p>用户名与密码按 SQL 标准把单引号翻倍转义（{@code '} → {@code ''}），杜绝 SQL 注入；
+   * 整段 SQL 用带引号的 heredoc（{@code <<'SQL'}）喂给客户端，避免 shell 再做变量展开。
+   * 用户已存在时改为改密（幂等），不报错。
+   *
+   * @param toolId   工具 id，仅支持 {@code mysql} / {@code postgres}
+   * @param user     登录用户名（非空）
+   * @param password 密码（非空）
+   * @return 可直接交给 {@code UbuntuProcess.runScript} 执行的脚本
+   * @throws IllegalStateException 传入不支持的数据库类型
+   */
+  public static String dbUserScript(String toolId, String user, String password) {
+    String u = sqlEscape(user), p = sqlEscape(password);
+    switch (toolId) {
+      case "mysql":
+        // root 走 socket 免密；@'localhost' 限本机连接，建用户幂等 + 改密 + 刷新权限
+        return "mysql <<'SQL'\n"
+            + "CREATE USER IF NOT EXISTS '" + u + "'@'localhost' IDENTIFIED BY '" + p + "';\n"
+            + "ALTER USER '" + u + "'@'localhost' IDENTIFIED BY '" + p + "';\n"
+            + "FLUSH PRIVILEGES;\n"
+            + "SQL\n";
+      case "postgres":
+        // peer 认证：切到 postgres 系统用户跑 psql；角色存在则改密，否则创建（幂等）。
+        // EXECUTE 的字符串用 dollar-quote（$q$…$q$）包裹：它不受单引号影响，密码只需
+        // 做一层 SQL 转义（' → ''），避免与 plpgsql 字符串字面量的引号翻倍叠加出错。
+        return "su postgres -c psql <<'SQL'\n"
+            + "DO $do$ BEGIN\n"
+            + "  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '" + u + "') THEN\n"
+            + "    EXECUTE $q$CREATE ROLE \"" + u + "\" WITH LOGIN PASSWORD '" + p + "'$q$;\n"
+            + "  ELSE\n"
+            + "    EXECUTE $q$ALTER ROLE \"" + u + "\" WITH PASSWORD '" + p + "'$q$;\n"
+            + "  END IF;\n"
+            + "END $do$;\n"
+            + "SQL\n";
+      default:
+        throw new IllegalStateException("未处理的数据库类型: " + toolId);
+    }
+  }
+
+  /** SQL 字符串字面量转义：把单引号翻倍（{@code '} → {@code ''}），防注入。 */
+  private static String sqlEscape(String value) {
+    return value.replace("'", "''");
+  }
 }
 

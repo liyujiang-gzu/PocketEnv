@@ -126,4 +126,14 @@
     <string name="settings_git_config_save">Save</string>
     <string name="settings_git_config_saved">Git configuration saved</string>
     <string name="settings_git_config_failed">Failed to save Git configuration: %1$s</string>
+
+    <!-- 设置页：数据库默认用户名 / 密码（MySQL / PostgreSQL） -->
+    <string name="settings_db_config_title">%1$s account</string>
+    <string name="settings_db_config_message">Set the default user name and password for TCP password login. The service must be running; the account is created if absent, otherwise its password is updated.</string>
+    <string name="settings_db_config_user_label">User name</string>
+    <string name="settings_db_config_password_label">Password</string>
+    <string name="settings_db_config_save">Save</string>
+    <string name="settings_db_config_required">Both user name and password are required</string>
+    <string name="settings_db_config_saved">%1$s account set</string>
+    <string name="settings_db_config_failed">Failed to set %1$s account: %2$s</string>
 </resources>
