@@ -110,12 +110,15 @@ public class ProjectActivity extends AppCompatActivity {
     ensureInstalled();
   }
 
-  /** 回到项目台时异步重扫工作区（如终端里新建了项目）；首次由 showHub 首扫，避免重复。 */
+  /** 回到项目台时异步重扫工作区并重测 git；首次由 showHub 完成首扫，避免重复。 */
   @Override
   protected void onResume() {
     super.onResume();
     if (firstResume) firstResume = false;
-    else if (hubReady) refreshProjects();
+    else if (hubReady) {
+      refreshProjects();
+      refreshGit(false);
+    }
   }
 
   // ================================================================ 项目启动台
@@ -238,6 +241,7 @@ public class ProjectActivity extends AppCompatActivity {
     });
     refreshAgents();
     refreshProjects();
+    refreshGit(true);
   }
 
   /** 分区标题：右侧可挂操作视图（如「新建项目」），与标题同一行。 */
@@ -650,6 +654,14 @@ public class ProjectActivity extends AppCompatActivity {
   }
 
   // ================================================================ Git 可用性 / 执行反馈
+
+  /** 检测 git 安装状态：已安装则关闭引导安装弹窗；未安装且允许提示时弹出该弹窗。 */
+  void refreshGit(boolean promptIfMissing) {
+    checkGitInstalled(installed -> {
+      if (installed) dismissGitMissingDialog();
+      else if (promptIfMissing) showGitMissingDialog();
+    });
+  }
 
   /** git 已装则执行 onReady；未装弹窗引导去设置页安装。 */
   void ensureGit(Runnable onReady) {

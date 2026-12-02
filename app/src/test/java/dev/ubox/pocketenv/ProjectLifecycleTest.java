@@ -113,6 +113,48 @@ public class ProjectLifecycleTest {
     assertFalse(dialog.isShowing());
   }
 
+  @Test public void 首次进入未装会弹引导安装弹窗() throws IOException {
+    fakeInstalled();
+    Robolectric.buildActivity(GitPromptActivity.class).setup().get();
+    Dialog dialog = ShadowDialog.getLatestDialog();
+    assertNotNull(dialog);
+    assertNotNull(findText(dialog.getWindow().getDecorView(),
+        context.getString(R.string.git_missing_title)));
+  }
+
+  @Test public void 首次进入已装不弹引导安装弹窗() throws IOException {
+    fakeInstalled();
+    ActivityController<GitPromptActivity> controller =
+        Robolectric.buildActivity(GitPromptActivity.class);
+    controller.get().gitInstalled = true;
+    controller.setup();
+    assertNull(ShadowDialog.getLatestDialog());
+  }
+
+  @Test public void 返回项目台已装会关闭引导安装弹窗() throws IOException {
+    fakeInstalled();
+    ActivityController<GitPromptActivity> controller =
+        Robolectric.buildActivity(GitPromptActivity.class).setup();
+    Dialog dialog = ShadowDialog.getLatestDialog();
+    assertNotNull(dialog);
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    controller.get().gitInstalled = true;
+    controller.pause().resume();
+    assertFalse(dialog.isShowing());
+  }
+
+  @Test public void 返回项目台未装不重复弹窗() throws IOException {
+    fakeInstalled();
+    ActivityController<GitPromptActivity> controller =
+        Robolectric.buildActivity(GitPromptActivity.class).setup();
+    Dialog dialog = ShadowDialog.getLatestDialog();
+    assertNotNull(dialog);
+    Shadows.shadowOf(Looper.getMainLooper()).idle();
+    controller.pause().resume();
+    assertSame(dialog, ShadowDialog.getLatestDialog());
+    assertTrue(dialog.isShowing());
+  }
+
   @Test public void 项目台按返回键弹出退出确认弹窗() throws IOException {
     fakeInstalled();
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
