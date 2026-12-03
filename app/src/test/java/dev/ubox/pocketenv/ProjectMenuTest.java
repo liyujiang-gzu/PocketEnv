@@ -61,8 +61,11 @@ public class ProjectMenuTest {
     fakeInstalled();
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
     activity.onExit();
-    assertNotNull(activity.ui.getDialog());
-    assertTrue(activity.ui.getDialog() instanceof DialogState.Confirm);
+    DialogState.Confirm confirm = (DialogState.Confirm) activity.ui.getDialog();
+    assertNotNull(confirm);
+    assertEquals(context.getString(R.string.terminal_exit_title), confirm.getTitle());
+    assertEquals(context.getString(R.string.terminal_exit_message), confirm.getMessage());
+    assertEquals(context.getString(R.string.terminal_exit), confirm.getConfirmLabel());
   }
 
   @Test public void 已安装时项目台载入工作区() throws IOException {

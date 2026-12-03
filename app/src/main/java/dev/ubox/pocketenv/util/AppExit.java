@@ -1,10 +1,15 @@
 package dev.ubox.pocketenv.util;
 
+import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.runtime.TerminalService;
+import dev.ubox.pocketenv.ui.compose.components.DialogState;
 
 import android.app.Activity;
 
-/** 应用退出：项目启动页与终端页共用同一套结束流程。 */
+/**
+ * 应用退出：项目启动页与终端页共用同一套确认弹窗与结束流程。
+ * 弹窗统一走 Compose 的 {@link DialogState.Confirm}，由调用方设置到 ui 状态上。
+ */
 public final class AppExit {
   private AppExit() {}
 
@@ -13,10 +18,34 @@ public final class AppExit {
     kill(activity);
   }
 
+  /**
+   * 构造退出确认弹窗状态，调用方负责 {@code ui.setDialog(…)}。
+   * 收敛文案与「确认后收尾」的编排，避免两个 Activity 各写一份。
+   *
+   * @param activity   当前 Activity，用于取文案
+   * @param closeDialog 关闭弹窗的回调（Activity 各自的 ui.setDialog(null)）
+   * @param service    终端页已绑定的服务；项目页未绑定传 null
+   */
+  public static DialogState.Confirm confirmState(Activity activity, Runnable closeDialog,
+      TerminalService service) {
+    return new DialogState.Confirm(
+        activity.getString(R.string.terminal_exit_title),
+        activity.getString(R.string.terminal_exit_message),
+        activity.getString(R.string.terminal_exit),
+        true,
+        activity.getString(R.string.dialog_cancel),
+        closeDialog,
+        () -> {
+          closeDialog.run();
+          exit(activity, service);
+        });
+  }
+
   /** 结束服务并杀进程；由调用方先用 Compose 弹窗确认。 */
   public static void exit(Activity activity, TerminalService service) {
-    // 项目页未绑定服务，取同进程实例；两条路径最终都走 service.exit() 的同一套收尾
-    TerminalService target = service != null ? service : TerminalService.instance();
+    // 始终优先查同进程实例；参数 service 只作兜底（弹窗打开期间 service 可能已被 unbind）
+    TerminalService target = TerminalService.instance();
+    if (target == null) target = service;
     if (target != null) {
       // onExit 在 service.exit() 末尾触发：先 finish 移除任务，再彻底结束进程
       target.setOnExit(() -> kill(activity));

@@ -148,7 +148,9 @@ public class ProjectLifecycleTest {
     fakeInstalled();
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
     activity.getOnBackPressedDispatcher().onBackPressed();
-    assertNotNull(activity.ui.getDialog());
-    assertTrue(activity.ui.getDialog() instanceof DialogState.Confirm);
+    DialogState.Confirm confirm = (DialogState.Confirm) activity.ui.getDialog();
+    assertNotNull(confirm);
+    assertEquals(context.getString(R.string.terminal_exit_title), confirm.getTitle());
+    assertEquals(context.getString(R.string.terminal_exit_message), confirm.getMessage());
   }
 }

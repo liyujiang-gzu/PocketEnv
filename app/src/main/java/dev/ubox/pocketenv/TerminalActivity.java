@@ -357,23 +357,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
 
   @Override
   public void onExit() {
-    confirmExit();
-  }
-
-  /** 退出确认弹窗（Compose）；确认后结束前台服务并杀进程。 */
-  private void confirmExit() {
-    TerminalService target = service;
-    ui.setDialog(new DialogState.Confirm(
-        getString(R.string.terminal_exit_title),
-        getString(R.string.terminal_exit_message),
-        getString(R.string.terminal_exit),
-        true,
-        getString(R.string.dialog_cancel),
-        this::dismissDialog,
-        () -> {
-          dismissDialog();
-          AppExit.exit(this, target);
-        }));
+    ui.setDialog(AppExit.confirmState(this, this::dismissDialog, service));
   }
 
   /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */
