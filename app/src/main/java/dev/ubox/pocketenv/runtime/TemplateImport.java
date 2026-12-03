@@ -2,6 +2,7 @@ package dev.ubox.pocketenv.runtime;
 
 import android.content.Context;
 import dev.ubox.pocketenv.model.Templates;
+import dev.ubox.pocketenv.runtime.Rootfs;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -42,7 +43,9 @@ public final class TemplateImport {
           ZipInputStream zip = new ZipInputStream(raw)) {
         ZipEntry entry;
         while ((entry = zip.getNextEntry()) != null) {
-          File target = new File(staging, entry.getName());
+          String entryName = Rootfs.normalize(entry.getName());
+          if (entryName == null) continue; // 拒绝 .. 与绝对路径，防御性校验
+          File target = new File(staging, entryName);
           if (entry.isDirectory()) {
             //noinspection ResultOfMethodCallIgnored
             target.mkdirs();

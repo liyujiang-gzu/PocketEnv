@@ -85,10 +85,15 @@ public final class Rootfs {
           mkdirs(target);
           directoryModes.add(new Object[] {target, entry.getMode()});
         } else if (entry.isSymbolicLink()) {
+          String linkTarget = normalize(entry.getLinkName());
+          if (linkTarget == null) {
+            // symlink 指向绝对路径或 .. 时无法安全解析，跳过该链接而非解压失败
+            continue;
+          }
           mkdirs(target.getParentFile());
           //noinspection ResultOfMethodCallIgnored
           target.delete();
-          symlink(entry.getLinkName(), target);
+          symlink(linkTarget, target);
         } else if (entry.isLink()) {
           String linked = normalize(entry.getLinkName());
           if (linked != null) hardlinks.add(new String[] {linked, name});
