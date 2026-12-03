@@ -2,12 +2,11 @@ package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -43,60 +42,68 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
         title = stringResource(R.string.project_title),
         actions = { HubOverflowMenu(callbacks) },
     ) { padding ->
-      Column(
-          modifier = Modifier
-              .padding(padding)
-              .verticalScroll(rememberScrollState())
-              .padding(horizontal = 16.dp, vertical = 8.dp),
+      LazyColumn(
+          modifier = Modifier.padding(padding),
+          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        SectionHeader(stringResource(R.string.project_workspace_label))
-        ItemCard(
-            title = state.workspace,
-            subtitle = stringResource(R.string.project_workspace_hint),
-            modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
-            onClick = callbacks::onEditWorkspace,
-        )
+        item { SectionHeader(stringResource(R.string.project_workspace_label)) }
+        item {
+          ItemCard(
+              title = state.workspace,
+              subtitle = stringResource(R.string.project_workspace_hint),
+              modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
+              onClick = callbacks::onEditWorkspace,
+          )
+        }
 
-        SectionHeader(
-            title = stringResource(R.string.project_section_projects),
-            action = {
-              Row {
-                TextButton(
-                    onClick = callbacks::onCloneProject,
-                    modifier = Modifier.testTag(TestTags.HUB_CLONE),
-                ) { Text(stringResource(R.string.project_clone)) }
-                TextButton(
-                    onClick = callbacks::onNewProject,
-                    modifier = Modifier.testTag(TestTags.HUB_NEW),
-                ) { Text(stringResource(R.string.project_new)) }
-              }
-            },
-        )
+        item {
+          SectionHeader(
+              title = stringResource(R.string.project_section_projects),
+              action = {
+                Row {
+                  TextButton(
+                      onClick = callbacks::onCloneProject,
+                      modifier = Modifier.testTag(TestTags.HUB_CLONE),
+                  ) { Text(stringResource(R.string.project_clone)) }
+                  TextButton(
+                      onClick = callbacks::onNewProject,
+                      modifier = Modifier.testTag(TestTags.HUB_NEW),
+                  ) { Text(stringResource(R.string.project_new)) }
+                }
+              },
+          )
+        }
         when {
-          state.loading -> ContentCard {
-            Text(
-                text = stringResource(R.string.project_loading),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+          state.loading -> item {
+            ContentCard {
+              Text(
+                  text = stringResource(R.string.project_loading),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
           }
-          state.scanError != null -> ContentCard {
-            Text(
-                text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
+          state.scanError != null -> item {
+            ContentCard {
+              Text(
+                  text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.error,
+              )
+            }
           }
-          state.projects.isEmpty() -> ContentCard(contentPadding = PaddingValues()) {
-            EmptyState(
-                text = stringResource(R.string.project_empty),
-                actionLabel = stringResource(R.string.project_open_terminal),
-                onAction = callbacks::onOpenTerminal,
-                modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
-            )
+          state.projects.isEmpty() -> item {
+            ContentCard(contentPadding = PaddingValues()) {
+              EmptyState(
+                  text = stringResource(R.string.project_empty),
+                  actionLabel = stringResource(R.string.project_open_terminal),
+                  onAction = callbacks::onOpenTerminal,
+                  modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
+              )
+            }
           }
-          else -> state.projects.forEach { project ->
+          else -> items(state.projects, key = { it.name() }) { project ->
             ItemCard(
                 title = project.name(),
                 subtitle = project.type(),
