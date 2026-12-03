@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -199,7 +198,7 @@ private fun InputDialog(state: DialogState.Input) {
 
 @Composable
 private fun ChooseDialog(state: DialogState.Choose) {
-  var selected by remember(state.selected) { mutableIntStateOf(state.selected) }
+  var selected by rememberSaveable(state.selected) { mutableIntStateOf(state.selected) }
   AlertDialog(
       onDismissRequest = { state.onDismiss.run() },
       title = { Text(state.title) },
@@ -264,8 +263,7 @@ private fun MenuDialog(state: DialogState.Menu) {
 
 @Composable
 private fun ChecklistDialog(state: DialogState.Checklist) {
-  // Set 不可直接交给 rememberSaveable，弹窗存续期间用 remember 即可
-  var selected by remember(state.initialSelected) { mutableStateOf(state.initialSelected) }
+  var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
   var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
   AlertDialog(
       onDismissRequest = { state.onDismiss.run() },
@@ -319,7 +317,7 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
 
 @Composable
 private fun FormDialog(state: DialogState.Form) {
-  var values by remember(state) { mutableStateOf(state.fields.map { it.initial }) }
+  var values by rememberSaveable(state.fields) { mutableStateOf(state.fields.map { it.initial }) }
   AlertDialog(
       onDismissRequest = { state.onDismiss.run() },
       title = { Text(state.title) },

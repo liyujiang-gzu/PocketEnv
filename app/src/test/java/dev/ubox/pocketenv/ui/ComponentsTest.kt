@@ -3,6 +3,7 @@ package dev.ubox.pocketenv.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -143,6 +144,82 @@ class ComponentsTest {
     }
     compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
     compose.onNodeWithText("提交说明").performTextInput("fix")
+    compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+    assertEquals(listOf("b.txt"), files)
+    assertEquals("fix", message)
+  }
+
+  @Test
+  fun 单选弹窗恢复后保留选中项() {
+    var picked = -1
+    val restoration = StateRestorationTester(compose)
+    restoration.setContent {
+      PocketEnvTheme(useDynamicColor = false) {
+        PocketDialog(
+            DialogState.Choose(
+                title = "选择源",
+                options = listOf("清华", "官方"),
+                selected = 0,
+                onDismiss = {},
+                onPick = { picked = it },
+            ))
+      }
+    }
+    compose.onNodeWithTag(TestTags.dialogItem(1)).performClick()
+    restoration.emulateSavedInstanceStateRestore()
+    compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+    assertEquals(1, picked)
+  }
+
+  @Test
+  fun 表单弹窗恢复后保留输入() {
+    var values: List<String>? = null
+    val restoration = StateRestorationTester(compose)
+    restoration.setContent {
+      PocketEnvTheme(useDynamicColor = false) {
+        PocketDialog(
+            DialogState.Form(
+                title = "Git 署名",
+                fields = listOf(DialogState.Field("名称"), DialogState.Field("邮箱")),
+                confirmLabel = "保存",
+                onDismiss = {},
+                onConfirm = { values = it },
+            ))
+      }
+    }
+    compose.onNodeWithTag(TestTags.dialogField(0)).performTextInput("pocket")
+    compose.onNodeWithTag(TestTags.dialogField(1)).performTextInput("dev@example.com")
+    restoration.emulateSavedInstanceStateRestore()
+    compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+    assertEquals(listOf("pocket", "dev@example.com"), values)
+  }
+
+  @Test
+  fun 勾选弹窗恢复后保留勾选与说明() {
+    var files: List<String>? = null
+    var message: String? = null
+    val restoration = StateRestorationTester(compose)
+    restoration.setContent {
+      PocketEnvTheme(useDynamicColor = false) {
+        PocketDialog(
+            DialogState.Checklist(
+                title = "提交",
+                options = listOf("a.txt", "b.txt"),
+                initialSelected = setOf(0, 1),
+                textHint = "提交说明",
+                initialText = "",
+                confirmLabel = "提交",
+                onDismiss = {},
+                onConfirm = { selected, text ->
+                  files = selected
+                  message = text
+                },
+            ))
+      }
+    }
+    compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
+    compose.onNodeWithText("提交说明").performTextInput("fix")
+    restoration.emulateSavedInstanceStateRestore()
     compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
     assertEquals(listOf("b.txt"), files)
     assertEquals("fix", message)

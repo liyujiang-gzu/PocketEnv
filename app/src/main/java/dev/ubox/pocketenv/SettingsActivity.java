@@ -54,6 +54,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   static final String EXTRA_RESET = "reset";
   /** 打开设置页时定位到的分区 tab 索引（0 系统 / 1 环境 / 2 关于）。 */
   static final String EXTRA_TAB = "tab";
+  /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
+  private static final String STATE_TAB = "state_tab";
   private static final int REQUEST_PICK_BACKUP = 3;
   /** APP 自身许可全文随包 asset（由仓库根 LICENSE 拷贝，单测校验一致性）。 */
   private static final String APP_LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
@@ -153,12 +155,20 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     ui.setContactEmail(AUTHOR_EMAIL);
     ui.setCopyright(getString(R.string.settings_copyright_text,
         Calendar.getInstance().get(Calendar.YEAR), AUTHOR_EMAIL));
-    int tab = Math.max(0, Math.min(2, getIntent().getIntExtra(EXTRA_TAB, 0)));
-    ui.setTab(tab);
+    int tab = savedInstanceState != null && savedInstanceState.containsKey(STATE_TAB)
+        ? savedInstanceState.getInt(STATE_TAB)
+        : getIntent().getIntExtra(EXTRA_TAB, 0);
+    ui.setTab(Math.max(0, Math.min(2, tab)));
 
     sshSection = new SshSection(this, ui);
     SettingsComposeHostKt.showSettingsCompose(this, ui, this);
     bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle outState) {
+    super.onSaveInstanceState(outState);
+    outState.putInt(STATE_TAB, ui.getTab());
   }
 
   @Override
