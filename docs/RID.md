@@ -88,6 +88,21 @@ app/build/reports/tests/testDebugUnitTest/index.html
 - **已知限制**：JaCoCo 不统计 Robolectric 加载的类——Robolectric 用独立 classloader 加载被测类，agent 不插桩；此类代码的功能正确性以测试通过为准，覆盖率报告会略低。
 - **覆盖率范围**：`jacocoTestReport` 统计 debug 单测，生产代码排除 `R`/`BuildConfig`/`Manifest`/测试类等生成代码；报告输出见上。
 
+### 仪器化测试（androidTest）
+
+```sh
+# 连接 arm64 真机（或可运行 arm64 APK 的模拟器）后执行
+./gradlew :app:connectedDebugAndroidTest
+
+# 报告
+app/build/reports/androidTests/connected/debug/index.html
+```
+
+- **覆盖**：入口页启动冒烟、设置页 Compose 渲染、TerminalService 绑定/销毁、proot guest 命令端到端。
+- **依赖**：`androidx.test` 1.7.0 + Espresso 3.7.0（3.7.0 起兼容 Android 16/API 36 移除 `InputManager.getInstance` 的变更）。
+- **ABI**：应用仅打包 `arm64-v8a`，x86_64 模拟器需启用 ARM 转译（`libndk_translation.so`）才能安装运行。
+- **proot 端到端**：设备需先完成 rootfs 安装，否则该用例自动跳过；不能替代 `TODO.md` 里的 release 真机验证。
+
 ### 静态检查（Lint）
 
 ```sh

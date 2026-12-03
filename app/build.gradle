@@ -21,6 +21,8 @@ android {
         targetSdk 36
         versionCode 2026120
         versionName "1.2.0"
+        // 仪器化测试入口：arm64 真机/模拟器上验证启动、前台服务与 proot
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -190,6 +192,14 @@ dependencies {
     testImplementation composeBom
     testImplementation 'androidx.compose.ui:ui-test-junit4'
     testImplementation 'junit:junit:4.13.2'
+    // 仪器化测试：真机/模拟器上验证 Activity、前台服务与 proot 关键路径。
+    // Espresso 3.7.0 起兼容 Android 16（API 36）移除 InputManager.getInstance 的变更。
+    androidTestImplementation 'androidx.test:core:1.7.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
+    androidTestImplementation composeBom
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
 }
 
 // ---------------------------------------------------------------------------
