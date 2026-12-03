@@ -138,6 +138,13 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
           },
       )
       DropdownMenuItem(
+          text = { Text(stringResource(R.string.terminal_menu_restart)) },
+          onClick = {
+            expanded = false
+            callbacks.onRestartEnvironment()
+          },
+      )
+      DropdownMenuItem(
           text = { Text(stringResource(R.string.terminal_menu_exit)) },
           onClick = {
             expanded = false

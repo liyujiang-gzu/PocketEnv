@@ -134,6 +134,32 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   @Override
+  public void onRestartEnvironment() {
+    TerminalService service = TerminalService.instance();
+    if (service == null) {
+      Toast.makeText(this, R.string.project_restart_unavailable, Toast.LENGTH_SHORT).show();
+      return;
+    }
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.terminal_restart_title),
+        getString(R.string.terminal_restart_message),
+        getString(R.string.terminal_restart),
+        true,
+        getString(R.string.dialog_cancel),
+        this::closeDialog,
+        () -> {
+          closeDialog();
+          restartService(service);
+        }));
+  }
+
+  /** 重启运行环境：结束全部会话与 SSH，服务保持运行；下次进终端自动新建会话。 */
+  private void restartService(TerminalService service) {
+    service.restart();
+    Toast.makeText(this, R.string.project_restart_done, Toast.LENGTH_SHORT).show();
+  }
+
+  @Override
   public void onExit() {
     AppExit.confirm(this, null);
   }

@@ -33,6 +33,7 @@ class ProjectHubScreenTest {
     var created = false
     var terminal = false
     var settings = false
+    var restart = false
     var exit = false
     var opened: Projects.Project? = null
 
@@ -42,6 +43,7 @@ class ProjectHubScreenTest {
     override fun onProjectClick(project: Projects.Project) { opened = project }
     override fun onOpenTerminal() { terminal = true }
     override fun onOpenSettings() { settings = true }
+    override fun onRestartEnvironment() { restart = true }
     override fun onExit() { exit = true }
   }
 
@@ -54,7 +56,7 @@ class ProjectHubScreenTest {
   }
 
   @Test
-  fun 顶栏菜单依次为设置终端退出() {
+  fun 顶栏菜单依次为设置终端重启退出() {
     val callbacks = RecordingCallbacks()
     render(ProjectUiState(), callbacks)
     compose.onNodeWithTag(TestTags.HUB_MENU).performClick()
@@ -64,6 +66,10 @@ class ProjectHubScreenTest {
     compose.onNodeWithTag(TestTags.HUB_MENU).performClick()
     compose.onNodeWithText(context.getString(R.string.project_open_terminal)).performClick()
     assertTrue(callbacks.terminal)
+
+    compose.onNodeWithTag(TestTags.HUB_MENU).performClick()
+    compose.onNodeWithText(context.getString(R.string.terminal_menu_restart)).performClick()
+    assertTrue(callbacks.restart)
 
     compose.onNodeWithTag(TestTags.HUB_MENU).performClick()
     compose.onNodeWithText(context.getString(R.string.terminal_menu_exit)).performClick()
