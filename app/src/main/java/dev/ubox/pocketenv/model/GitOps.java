@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.model;
 
+import android.text.TextUtils;
 import dev.ubox.pocketenv.util.Shell;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,7 +42,7 @@ public final class GitOps {
       char x = entry.charAt(0), y = entry.charAt(1);
       // -z 下重命名/复制的旧路径作为下一项单独出现，跳过它
       if (x == 'R' || x == 'C' || y == 'R' || y == 'C') i++;
-      if (!path.isEmpty()) files.add(path);
+      if (!TextUtils.isEmpty(path)) files.add(path);
     }
     return files;
   }
