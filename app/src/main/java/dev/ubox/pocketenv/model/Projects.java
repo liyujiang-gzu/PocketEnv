@@ -86,6 +86,7 @@ public final class Projects {
       dir("uniapp", "uni-modules"),
       file("uniapp", "uni.scss"),
       file("uniapp x", "main.uts", "src/App.uvue"),
+      dir("Android", "app/src/androidTest"),
       file("Android", "app/src/main/AndroidManifest.xml", "app/proguard-rules.pro"),
       dir("KMP", "shared/src/commonMain"),
       file("LangChain", "langchain.json"),
