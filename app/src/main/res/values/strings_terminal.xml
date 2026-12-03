@@ -8,6 +8,14 @@
     <string name="terminal_action_new_session">新建会话</string>
     <string name="terminal_menu_keyboard">键盘</string>
     <string name="terminal_menu_keep_awake">保持 CPU 唤醒</string>
+    <string name="terminal_menu_logcat">采集日志</string>
+    <string name="terminal_menu_view_logcat">查看日志</string>
+    <string name="terminal_logcat_title">应用日志</string>
+    <string name="terminal_logcat_empty">暂无日志，开启采集后稍等片刻再看</string>
+    <string name="terminal_logcat_truncated">（早期日志因超出缓冲已截断 %1$d 字符）</string>
+    <string name="terminal_logcat_started">已开始采集本应用日志</string>
+    <string name="terminal_logcat_stopped">已停止采集</string>
+    <string name="terminal_logcat_failed">日志采集启动失败：%1$s</string>
     <string name="terminal_menu_restart">重启</string>
     <string name="terminal_menu_exit">退出</string>
     <string name="terminal_start_failed">启动失败：%1$s</string>

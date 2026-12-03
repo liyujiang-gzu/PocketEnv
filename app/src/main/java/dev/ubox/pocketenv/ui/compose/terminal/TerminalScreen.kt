@@ -186,6 +186,26 @@ private fun OverflowMenu(state: TerminalUiState, callbacks: TerminalCallbacks) {
           },
       )
       DropdownMenuItem(
+          text = {
+            Text(
+                stringResource(R.string.terminal_menu_logcat) + if (state.logcatRunning) " ✓" else ""
+            )
+          },
+          onClick = {
+            expanded = false
+            callbacks.onToggleLogcat()
+          },
+      )
+      if (state.logcatRunning) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.terminal_menu_view_logcat)) },
+            onClick = {
+              expanded = false
+              callbacks.onViewLogcat()
+            },
+        )
+      }
+      DropdownMenuItem(
           text = { Text(stringResource(R.string.terminal_menu_restart)) },
           onClick = {
             expanded = false

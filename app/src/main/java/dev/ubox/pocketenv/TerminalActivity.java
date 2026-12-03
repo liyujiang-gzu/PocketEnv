@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
+import dev.ubox.pocketenv.ui.LogcatSection;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.terminal.SessionItem;
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks;
@@ -70,6 +71,8 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
   private CommandStore commandStore;
   private CommandExecutor commandExecutor;
   private TerminalService service;
+  /** 终端菜单「采集日志」（logcat）逻辑。 */
+  private LogcatSection logcatSection;
   private boolean bound;
   private int textSize;
   private boolean ctrlDown, altDown, shiftDown;
@@ -142,6 +145,11 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
               byte[] data = (command + "\n").getBytes(StandardCharsets.UTF_8);
               session.write(data, 0, data.length);
             });
+
+    // 菜单「采集日志」：上次为开则恢复采集
+    logcatSection = new LogcatSection(this);
+    logcatSection.restoreIfNeeded();
+    ui.setLogcatRunning(logcatSection.isRunning());
 
     TerminalComposeHostKt.showTerminalCompose(this, ui, this, terminalView);
 
@@ -236,6 +244,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
 
   @Override
   protected void onDestroy() {
+    if (logcatSection != null) logcatSection.shutdown();
     if (service != null) {
       service.setOnExit(null);
       service.detachClient(new SilentSessionClient());
@@ -348,6 +357,45 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
     if (service == null) return;
     service.setWakeLock(!service.isWakeLockHeld());
     ui.setWakeLock(service.isWakeLockHeld());
+  }
+
+  /** 菜单「采集日志」：开关 logcat 子进程，开启后提示可点「查看日志」。 */
+  @Override
+  public void onToggleLogcat() {
+    boolean running;
+    try {
+      running = logcatSection.toggle();
+    } catch (Exception error) {
+      ui.setLogcatRunning(false);
+      Toast.makeText(this,
+          getString(R.string.terminal_logcat_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      return;
+    }
+    ui.setLogcatRunning(running);
+    Toast.makeText(this,
+        running ? R.string.terminal_logcat_started : R.string.terminal_logcat_stopped,
+        Toast.LENGTH_SHORT).show();
+  }
+
+  /** 菜单「查看日志」：弹出缓冲内的本应用日志。 */
+  @Override
+  public void onViewLogcat() {
+    String log = logcatSection.snapshot();
+    long dropped = logcatSection.dropped();
+    String text;
+    if (log.isEmpty()) {
+      text = getString(R.string.terminal_logcat_empty);
+    } else {
+      text = dropped > 0
+          ? getString(R.string.terminal_logcat_truncated, dropped) + "\n\n" + log
+          : log;
+    }
+    ui.setDialog(new DialogState.Output(
+        getString(R.string.terminal_logcat_title),
+        text,
+        true,
+        false,
+        this::dismissDialog));
   }
 
   @Override
