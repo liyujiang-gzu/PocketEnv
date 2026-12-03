@@ -3,6 +3,7 @@ package dev.ubox.pocketenv.ui.compose.project
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -26,15 +27,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.ui.compose.components.CardDivider
+import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.EmptyState
-import dev.ubox.pocketenv.ui.compose.components.ListRow
+import dev.ubox.pocketenv.ui.compose.components.ItemCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
-import dev.ubox.pocketenv.ui.compose.components.SectionCard
+import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 
-/** 项目台：工作区入口 + 项目列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
+/** 项目台：工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
 fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
   Box {
@@ -49,16 +50,15 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
               .padding(horizontal = 16.dp, vertical = 8.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        SectionCard(title = stringResource(R.string.project_workspace_label)) {
-          ListRow(
-              title = state.workspace,
-              subtitle = stringResource(R.string.project_workspace_hint),
-              modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
-              onClick = callbacks::onEditWorkspace,
-          )
-        }
+        SectionHeader(stringResource(R.string.project_workspace_label))
+        ItemCard(
+            title = state.workspace,
+            subtitle = stringResource(R.string.project_workspace_hint),
+            modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
+            onClick = callbacks::onEditWorkspace,
+        )
 
-        SectionCard(
+        SectionHeader(
             title = stringResource(R.string.project_section_projects),
             action = {
               Row {
@@ -72,35 +72,37 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
                 ) { Text(stringResource(R.string.project_new)) }
               }
             },
-        ) {
-          when {
-            state.loading -> Text(
+        )
+        when {
+          state.loading -> ContentCard {
+            Text(
                 text = stringResource(R.string.project_loading),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
             )
-            state.scanError != null -> Text(
+          }
+          state.scanError != null -> ContentCard {
+            Text(
                 text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(16.dp),
             )
-            state.projects.isEmpty() -> EmptyState(
+          }
+          state.projects.isEmpty() -> ContentCard(contentPadding = PaddingValues()) {
+            EmptyState(
                 text = stringResource(R.string.project_empty),
                 actionLabel = stringResource(R.string.project_open_terminal),
                 onAction = callbacks::onOpenTerminal,
-                modifier = Modifier.testTag(TestTags.HUB_EMPTY),
+                modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
             )
-            else -> state.projects.forEachIndexed { index, project ->
-              if (index > 0) CardDivider()
-              ListRow(
-                  title = project.name(),
-                  subtitle = project.type(),
-                  modifier = Modifier.testTag(TestTags.project(project.name())),
-                  onClick = { callbacks.onProjectClick(project) },
-              )
-            }
+          }
+          else -> state.projects.forEach { project ->
+            ItemCard(
+                title = project.name(),
+                subtitle = project.type(),
+                modifier = Modifier.testTag(TestTags.project(project.name())),
+                onClick = { callbacks.onProjectClick(project) },
+            )
           }
         }
       }

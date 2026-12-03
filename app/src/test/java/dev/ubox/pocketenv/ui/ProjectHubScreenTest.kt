@@ -22,7 +22,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "w411dp-h891dp")
 class ProjectHubScreenTest {
   @get:Rule val compose = createComposeRule()
   private val context = RuntimeEnvironment.getApplication()

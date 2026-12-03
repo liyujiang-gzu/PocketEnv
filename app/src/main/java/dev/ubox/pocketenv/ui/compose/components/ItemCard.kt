@@ -1,0 +1,59 @@
+package dev.ubox.pocketenv.ui.compose.components
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+/** 独立条目卡片：标题 + 可选副标题 + 左右插槽，点击目标不小于 56dp。 */
+@Composable
+fun ItemCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+  val cardModifier = modifier.fillMaxWidth()
+  val shape = RoundedCornerShape(16.dp)
+  val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+  val content: @Composable () -> Unit = {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      if (leading != null) {
+        leading()
+        Spacer(Modifier.width(12.dp))
+      }
+      Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        subtitle?.let {
+          Text(
+              text = it,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+      trailing?.invoke()
+    }
+  }
+  if (onClick != null) {
+    Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) { content() }
+  } else {
+    Card(modifier = cardModifier, shape = shape, colors = colors) { content() }
+  }
+}

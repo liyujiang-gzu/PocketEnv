@@ -9,11 +9,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.EmptyState
-import dev.ubox.pocketenv.ui.compose.components.ListRow
+import dev.ubox.pocketenv.ui.compose.components.ItemCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
-import dev.ubox.pocketenv.ui.compose.components.SectionCard
+import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -30,11 +31,11 @@ class ComponentsTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
-  fun 列表行点击回调() {
+  fun 条目卡片点击回调() {
     var clicks = 0
     compose.setContent {
       PocketEnvTheme(useDynamicColor = false) {
-        ListRow(title = "web", subtitle = "Vue 3", onClick = { clicks++ })
+        ItemCard(title = "web", subtitle = "Vue 3", onClick = { clicks++ })
       }
     }
     compose.onNodeWithText("web").performClick()
@@ -42,10 +43,13 @@ class ComponentsTest {
   }
 
   @Test
-  fun 分区卡片显示标题与内容() {
+  fun 分区标题与内容卡片展示() {
     compose.setContent {
       PocketEnvTheme(useDynamicColor = false) {
-        SectionCard(title = "项目") { Text("内容") }
+        Column {
+          SectionHeader("项目")
+          ContentCard { Text("内容") }
+        }
       }
     }
     compose.onNodeWithText("项目").assertIsDisplayed()

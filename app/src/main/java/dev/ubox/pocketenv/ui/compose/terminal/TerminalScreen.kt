@@ -325,8 +325,8 @@ private fun SectionLabel(titleRes: Int) {
 private fun CommandRow(index: Int, command: String, callbacks: TerminalCallbacks) {
   Surface(
       color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      shape = RoundedCornerShape(12.dp),
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+      shape = RoundedCornerShape(16.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
   ) {
     Row(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -359,8 +359,8 @@ private fun SessionRow(index: Int, session: SessionItem, callbacks: TerminalCall
   Surface(
       color = if (session.current) MaterialTheme.colorScheme.primaryContainer
       else MaterialTheme.colorScheme.surfaceContainerHigh,
-      shape = RoundedCornerShape(12.dp),
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+      shape = RoundedCornerShape(16.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
   ) {
     Row(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
