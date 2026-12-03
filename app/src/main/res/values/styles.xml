@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 应用统一暗黑主题（Material 3）：窗口纯黑，状态栏/导航栏由各 Activity 的
+    <!-- 应用统一暗黑主题：窗口纯黑，状态栏/导航栏由各 Activity 的
          enableEdgeToEdge() 统一设为透明。色板（品牌橙等）由 Compose 的
          ui/compose/theme/Color.kt 单独维护，此处不再重复声明。 -->
-    <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
 

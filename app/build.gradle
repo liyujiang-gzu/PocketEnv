@@ -184,8 +184,6 @@ dependencies {
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
     // SplashScreen API：启动页品牌闪屏（图标+背景），首启下载 rootfs 的宿主
     implementation 'androidx.core:core-splashscreen:1.0.1'
-    // Material：设置页 TabLayout（分区改标签页），需配套 MaterialComponents 主题
-    implementation 'com.google.android.material:material:1.12.0'
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
     testImplementation 'org.robolectric:robolectric:4.18.1'
     // Mockito：mock final 类（TerminalSession）与协作对象，测 CommandExecutor 分支
