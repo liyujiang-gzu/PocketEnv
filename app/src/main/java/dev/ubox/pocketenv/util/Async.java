@@ -6,23 +6,53 @@ import android.widget.Toast;
 
 import dev.ubox.pocketenv.R;
 
-/** 「后台线程执行 → 主线程回调」的统一模板，替代散落各处的裸 new Thread。 */
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+/** 后台任务的统一入口：共享线程池 + 主线程回调，避免散落各处的裸 new Thread。 */
 public final class Async {
   private static final String TAG = "PocketEnv";
+  private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool(task -> {
+    Thread thread = new Thread(task, "ubox-background");
+    thread.setDaemon(true);
+    return thread;
+  });
 
   private Async() {}
 
   /**
-   * 在后台线程执行任务，结束后在 UI 线程回调。
+   * 在共享线程池执行后台任务，返回可用于取消的 Future。
+   * 任务运行期间线程名改为 threadName，便于日志定位。
+   */
+  public static Future<?> background(String threadName, Runnable task) {
+    return EXECUTOR.submit(() -> {
+      Thread current = Thread.currentThread();
+      String previous = current.getName();
+      current.setName(threadName);
+      try {
+        task.run();
+      } catch (RuntimeException error) {
+        Log.e(TAG, threadName + " failed", error);
+      } finally {
+        current.setName(previous);
+      }
+    });
+  }
+
+  /**
+   * 在后台执行任务，结束后在 UI 线程回调。
    * 异常不会静默：记录日志并交给 onError（默认 Toast 提示）。
+   * Activity 已销毁或正在结束时丢弃回调，避免悬空引用。
    *
    * @param task      后台任务，返回结果
    * @param onDone    UI 线程回调，成功时执行
    * @param onError   UI 线程回调，失败时执行；null 时默认 Toast「操作失败」
    */
-  public static <T> void run(Activity activity, String threadName, Task<T> task, Callback<T> onDone,
-      Callback<Exception> onError) {
-    new Thread(
+  public static <T> Future<?> run(Activity activity, String threadName, Task<T> task,
+      Callback<T> onDone, Callback<Exception> onError) {
+    return background(
+        threadName,
         () -> {
           T result;
           try {
@@ -31,26 +61,34 @@ public final class Async {
             Log.e(TAG, threadName + " failed", error);
             Callback<Exception> handler =
                 onError != null ? onError : e -> Toast.makeText(
-                    activity, activity.getString(R.string.async_operation_failed, e.getMessage()), Toast.LENGTH_LONG).show();
-            activity.runOnUiThread(() -> handler.run(error));
+                    activity, activity.getString(R.string.async_operation_failed, e.getMessage()),
+                    Toast.LENGTH_LONG).show();
+            post(activity, () -> handler.run(error));
             return;
           }
-          activity.runOnUiThread(() -> onDone.run(result));
-        },
-        threadName)
-        .start();
+          post(activity, () -> onDone.run(result));
+        });
   }
 
   /** 无返回值的便捷重载。 */
-  public static void run(Activity activity, String threadName, BlockingTask task, Runnable onDone,
-      Callback<Exception> onError) {
-    run(activity, threadName,
+  public static Future<?> run(Activity activity, String threadName, BlockingTask task,
+      Runnable onDone, Callback<Exception> onError) {
+    return run(activity, threadName,
         () -> {
           task.run();
           return null;
         },
         ignored -> onDone.run(),
         onError);
+  }
+
+  /** 回主线程执行；Activity 已销毁或正在结束时直接丢弃。 */
+  private static void post(Activity activity, Runnable action) {
+    if (activity.isFinishing() || activity.isDestroyed()) return;
+    activity.runOnUiThread(() -> {
+      if (activity.isFinishing() || activity.isDestroyed()) return;
+      action.run();
+    });
   }
 
   @FunctionalInterface

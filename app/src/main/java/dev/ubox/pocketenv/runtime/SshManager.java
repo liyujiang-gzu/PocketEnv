@@ -6,6 +6,7 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.PowerManager;
+import dev.ubox.pocketenv.util.Async;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -152,27 +153,24 @@ public final class SshManager {
 
   /** sshd 自行退出（配置错误、崩溃）时释放锁并刷新通知。 */
   private void watch(Process process) {
-    Thread watcher =
-        new Thread(
-            () -> {
-              try {
-                process.waitFor();
-              } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                return;
-              }
-              new Handler(context.getMainLooper())
-                  .post(
-                      () -> {
-                        if (sshProcess != process) return;
-                        sshProcess = null;
-                        releaseLocks();
-                        listener.onSshChanged();
-                      });
-            },
-            "ubox-sshd-watch");
-    watcher.setDaemon(true);
-    watcher.start();
+    Async.background(
+        "ubox-sshd-watch",
+        () -> {
+          try {
+            process.waitFor();
+          } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+          }
+          new Handler(context.getMainLooper())
+              .post(
+                  () -> {
+                    if (sshProcess != process) return;
+                    sshProcess = null;
+                    releaseLocks();
+                    listener.onSshChanged();
+                  });
+        });
   }
 
   /** /proc 里命令行含 ubox-sshd（proot 外壳）或 /usr/sbin/sshd -D（guest 内 sshd）的进程。 */

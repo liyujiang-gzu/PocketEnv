@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.system.ErrnoException;
 import android.system.Os;
+import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
 import java.io.File;
 import java.io.FileInputStream;
@@ -14,6 +15,10 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * 组装进入 rootfs 的 proot 命令行。参数与 DSHA 的 ContainerRuntime.Proot 一致：
@@ -134,22 +139,24 @@ public final class Proot {
     UbuntuProcess.applyEnvironment(builder, this);
     Process process = builder.start();
     java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
-    Thread reader =
-        new Thread(
-            () -> {
-              try (InputStream in = process.getInputStream()) {
-                Io.transferTo(in, output);
-              } catch (IOException ignored) {
-                // 进程被结束时流会关闭
-              }
-            },
-            "proot-run-output");
-    reader.start();
-    if (!process.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+    Future<?> reader = Async.background(
+        "proot-run-output",
+        () -> {
+          try (InputStream in = process.getInputStream()) {
+            Io.transferTo(in, output);
+          } catch (IOException ignored) {
+            // 进程被结束时流会关闭
+          }
+        });
+    if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
       process.destroyForcibly();
       throw new IOException("命令超时");
     }
-    reader.join(2000);
+    try {
+      reader.get(2, TimeUnit.SECONDS);
+    } catch (ExecutionException | TimeoutException ignored) {
+      reader.cancel(true);
+    }
     return Io.decodeUtf8(output.toByteArray());
   }
 
