@@ -20,8 +20,8 @@
 | 层面 | 选型 | 版本 |
 |---|---|---|
 | 语言 | Java | 17（`source/targetCompatibility`） |
-| 构建 | Gradle | 9.3.1（wrapper） |
-| Android 构建 | AGP | 9.1.0 |
+| 构建 | Gradle | 9.9.3（wrapper） |
+| Android 构建 | AGP | 9.3.3 |
 | 编译/目标 SDK | compileSdk / targetSdk | 36（Android 16） |
 | 最低支持 | minSdk | 26（Android 8.0） |
 | ABI | abiFilters | 仅 `arm64-v8a` |

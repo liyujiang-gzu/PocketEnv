@@ -1,7 +1,7 @@
 # 口袋环境开发踩坑记录
 
 > 在 aarch64（ARM64）离线工具链上构建、运行本项目时踩到的坑，逐条记录现象、根因与解法，供后续排查参考。
-> 环境：aarch64 proot Ubuntu + PocketEnv 离线工具链（OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36）。
+> 环境：aarch64 proot Ubuntu + PocketEnv 离线工具链（OpenCode 2 + OpenJDK 17 + Gradle 9.9.3 + Android SDK 36 + AGP 9.3.3）。
 > 只收「现象与根因严重错位、不点破难以定位」的坑，安装操作要点见文末附录。
 
 ---
