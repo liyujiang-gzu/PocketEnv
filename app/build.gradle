@@ -53,7 +53,10 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8 代码压缩/混淆 + 资源压缩；keep 规则见 proguard-rules.pro
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
         }
     }

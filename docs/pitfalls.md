@@ -29,7 +29,9 @@ debug 没有 `optimizeDebugResources` 任务，直接消费 `processDebugResourc
 android.enableResourceOptimizations=false
 ```
 
-代价仅是放弃 release 的资源路径混淆——本项目 `minifyEnabled false`，无影响。修复后资源全部恢复。
+代价仅是放弃 release 的资源路径混淆；代码压缩/混淆由 R8 独立完成（`minifyEnabled true`），资源压缩（`shrinkResources true`）也不依赖该优化。修复后资源全部恢复。
+
+> 开启 R8/资源压缩后，keep 规则只需覆盖 JNI 等按名称查找的入口：termux 的 `com.termux.terminal.JNI` 已显式保留；proot 是原生 ELF，不经过 JVM，无需 keep。详见 `app/proguard-rules.pro`。
 
 > 教训：
 > 1. **BUILD SUCCESSFUL ≠ 产物正确**。签名/打包类任务可能「成功」却产出残缺 APK，务必用 `apksigner verify` + 检查 zip 条目验证产物。
