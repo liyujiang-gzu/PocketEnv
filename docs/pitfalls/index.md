@@ -1,0 +1,19 @@
+# 口袋环境开发踩坑记录
+
+> 在 aarch64（ARM64）离线工具链上构建、运行本项目时踩到的坑，逐条记录现象、根因与解法，供后续排查参考。
+> 环境：aarch64 proot Ubuntu + PocketEnv 离线工具链（OpenCode 2 + OpenJDK 17 + Gradle 9.9.3 + Android SDK 36 + AGP 9.3.3）。
+> 只收「现象与根因严重错位、不点破难以定位」的坑，安装操作要点见附录。
+>
+> 按主题拆分为多篇，按需查阅：
+
+| 主题 | 文件 | 一句话 |
+|---|---|---|
+| Release APK 静默丢资源 ★ 最坑 | [release-apk-missing-resources.md](release-apk-missing-resources.md) | ARM64 aapt2 资源优化 bug，`BUILD SUCCESSFUL` 却打出空壳 APK |
+| ARM64 上搭建 Android SDK | [arm64-android-sdk.md](arm64-android-sdk.md) | 官方 build-tools 只发 x86_64，原生工具需换 arm64 版 |
+| 增量备份 tar 符号链接循环 ★ 运行时最坑 | [backup-tar-l2s-loop.md](backup-tar-l2s-loop.md) | proot `/.l2s` 私有目录是符号链接环重灾区 |
+| Robolectric 测 DocumentsProvider ★ 测试最坑 | [robolectric-documents-provider.md](robolectric-documents-provider.md) | SAF 组件的 framework 隐式契约 |
+
+附录（操作要点，非坑）：
+
+- [appendix-a-arm64-sdk-install.md](appendix-a-arm64-sdk-install.md)：arm64 SDK 安装操作要点
+- [appendix-b-verify-apk.md](appendix-b-verify-apk.md)：验证产物的常用命令

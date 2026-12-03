@@ -22,4 +22,4 @@
 -keep @kotlinx.serialization.Serializable class dev.ubox.pocketenv.** { *; }
 
 # 本项目当前没有反射、动态代理、ServiceLoader 等按名称查找的入口。
-# 若后续引入，请在此补充对应 keep 规则，并同步 docs/pitfalls.md。
+# 若后续引入，请在此补充对应 keep 规则，并同步 docs/pitfalls/。

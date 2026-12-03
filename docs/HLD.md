@@ -1,7 +1,7 @@
 # 概要设计文档（High-Level Design Document）
 
 > PocketEnv 的概要设计：分层、模块职责、关键设计决策与不变式。
-> 命令与技术栈见 `docs/RID.md`；流程协作见 `AGENTS.md`；典型坑见 `docs/pitfalls.md`。
+> 命令与技术栈见 `docs/RID.md`；流程协作见 `AGENTS.md`；典型坑见 `docs/pitfalls/`。
 
 ---
 
@@ -70,7 +70,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
    共享存储的 FUSE 不支持符号链接和执行权限，proot 无法在共享存储上运行。故容器文件保存在应用私有目录，另开 `RootfsProvider` 供文件管理器按需浏览。
 
 2. **容器运行时用 proot，非 root、非内核级虚拟化**。
-   以普通 App 权限获得「假 root」的 Ubuntu 体验，免刷机、免 Termux。代价是 ptrace 带来的性能开销与运行时产物（见 `docs/pitfalls.md`）。
+   以普通 App 权限获得「假 root」的 Ubuntu 体验，免刷机、免 Termux。代价是 ptrace 带来的性能开销与运行时产物（见 `docs/pitfalls/`）。
 
 3. **SAF 暴露面最小化且只读**。
    文件管理器改写容器系统文件会破坏 apt/dpkg 状态，故只放开用户目录 `/root` 可写。
