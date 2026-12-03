@@ -1,5 +1,7 @@
 package dev.ubox.pocketenv.model;
 
+import java.util.Objects;
+
 /**
  * 设置页「软件安装」目录：全部工具的声明与安装/卸载/检测命令生成。
  *
@@ -76,44 +78,47 @@ public final class Toolbox {
             + " && echo 已卸载 Gradle";
         case ANDROID_SDK: return "ubox-install android-sdk remove";
         case CURL:
-          if (id.equals("qwen"))
-            // qwen 装到 ~/.local/bin/qwen + ~/.local/lib/qwen-code；PATH block 写进 .bashrc，
-            // 无 .bashrc 时兜底写 .bash_profile，两处都清。
-            // 注意：sed 一次传多个文件时，任一文件缺失会报「can't read」并非 0 退出，导致整条
-            // 卸载命令失败；故先用 [ -f ] 只对存在的文件执行，缺失即跳过，sed 真失败仍中断。
-            return "rm -f \"$HOME/.local/bin/qwen\" && rm -rf \"$HOME/.local/lib/qwen-code\""
-                + " && for f in \"$HOME/.bashrc\" \"$HOME/.bash_profile\"; do"
-                + " if [ -f \"$f\" ]; then"
-                + " sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d' \"$f\";"
-                + " fi; done"
-                + " && echo 已卸载 QwenCode";
-          if (id.equals("antigravity"))
-            // 官方脚本无卸载命令，本体只是 ~/.local/bin/agy 单个二进制（不改 shell 配置）；
-            // 用户数据 ~/.cache/antigravity（含安装 staging）交 userData 弹窗决定是否清理。
-            return "rm -f \"$HOME/.local/bin/agy\" && echo 已卸载 Antigravity CLI";
-          if (id.equals("opencode"))
-            // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
-            // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
-            // 「# opencode」注释 + 紧跟 export PATH 行。候选文件都清，精确匹配这两行避免误删。
-            // 用户数据 ~/.config/opencode 不在此删，交由卸载弹窗按 userData 决定是否清理。
-            // 同 qwen：先用 [ -f ] 过滤存在文件，避免 sed 因某个候选缺失而报错中断整条命令。
-            return "rm -rf \"$HOME/.opencode\""
-                + " && for f in \"$HOME/.bashrc\" \"$HOME/.bash_profile\" \"$HOME/.profile\"; do"
-                + " if [ -f \"$f\" ]; then"
-                + " sed -i '/^# opencode$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\$PATH$/d}' \"$f\";"
-                + " fi; done"
-                + " && echo 已卸载 OpenCode";
-          if (id.equals("rust"))
-            // rustup 官方卸载命令优先（清 ~/.cargo、~/.rustup 及 .bashrc 的 PATH 行）；
-            // rustup 不存在或失败时手动兜底删两个目录 + 精确清 .bashrc 的「# Rust」PATH 两行
-            return "if [ -x \"$HOME/.cargo/bin/rustup\" ]; then \"$HOME/.cargo/bin/rustup\" self uninstall -y; fi"
-                + " ; rm -rf \"$HOME/.cargo\" \"$HOME/.rustup\""
-                + " && sed -i '/^# Rust$/{N;/\\nexport PATH=/d}' \"$HOME/.bashrc\""
-                + " && echo 已卸载 Rust";
-          // 每种 curl 脚本安装的工具安装位置不同，必须显式给出卸载命令，
-          // 兜底抛错以免新工具误用别的工具的卸载逻辑
-          throw new IllegalStateException("未处理的 curl 卸载工具: " + id);
-        case NODE: return "rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx"
+            return switch (id) {
+                case "qwen" ->
+                    // qwen 装到 ~/.local/bin/qwen + ~/.local/lib/qwen-code；PATH block 写进 .bashrc，
+                    // 无 .bashrc 时兜底写 .bash_profile，两处都清。
+                    // 注意：sed 一次传多个文件时，任一文件缺失会报「can't read」并非 0 退出，导致整条
+                    // 卸载命令失败；故先用 [ -f ] 只对存在的文件执行，缺失即跳过，sed 真失败仍中断。
+                        "rm -f \"$HOME/.local/bin/qwen\" && rm -rf \"$HOME/.local/lib/qwen-code\""
+                        + " && for f in \"$HOME/.bashrc\" \"$HOME/.bash_profile\"; do"
+                        + " if [ -f \"$f\" ]; then"
+                        + " sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d' \"$f\";"
+                        + " fi; done"
+                        + " && echo 已卸载 QwenCode";
+                case "antigravity" ->
+                    // 官方脚本无卸载命令，本体只是 ~/.local/bin/agy 单个二进制（不改 shell 配置）；
+                    // 用户数据 ~/.cache/antigravity（含安装 staging）交 userData 弹窗决定是否清理。
+                        "rm -f \"$HOME/.local/bin/agy\" && echo 已卸载 Antigravity CLI";
+                case "opencode" ->
+                    // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
+                    // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
+                    // 「# opencode」注释 + 紧跟 export PATH 行。候选文件都清，精确匹配这两行避免误删。
+                    // 用户数据 ~/.config/opencode 不在此删，交由卸载弹窗按 userData 决定是否清理。
+                    // 同 qwen：先用 [ -f ] 过滤存在文件，避免 sed 因某个候选缺失而报错中断整条命令。
+                        "rm -rf \"$HOME/.opencode\""
+                        + " && for f in \"$HOME/.bashrc\" \"$HOME/.bash_profile\" \"$HOME/.profile\"; do"
+                        + " if [ -f \"$f\" ]; then"
+                        + " sed -i '/^# opencode$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\$PATH$/d}' \"$f\";"
+                        + " fi; done"
+                        + " && echo 已卸载 OpenCode";
+                case "rust" ->
+                    // rustup 官方卸载命令优先（清 ~/.cargo、~/.rustup 及 .bashrc 的 PATH 行）；
+                    // rustup 不存在或失败时手动兜底删两个目录 + 精确清 .bashrc 的「# Rust」PATH 两行
+                        "if [ -x \"$HOME/.cargo/bin/rustup\" ]; then \"$HOME/.cargo/bin/rustup\" self uninstall -y; fi"
+                        + " ; rm -rf \"$HOME/.cargo\" \"$HOME/.rustup\""
+                        + " && sed -i '/^# Rust$/{N;/\\nexport PATH=/d}' \"$HOME/.bashrc\""
+                        + " && echo 已卸载 Rust";
+                default ->
+                    // 每种 curl 脚本安装的工具安装位置不同，必须显式给出卸载命令，
+                    // 兜底抛错以免新工具误用别的工具的卸载逻辑
+                        throw new IllegalStateException("未处理的 curl 卸载工具: " + id);
+            };
+          case NODE: return "rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx"
             + " /usr/local/bin/corepack /usr/local/lib/node_modules/npm /usr/local/include/node"
             + " && echo 已卸载 Node.js";
         default: throw new IllegalStateException("未处理的卸载类型: " + kind);
@@ -136,9 +141,9 @@ public final class Toolbox {
           dirs.append(" \"").append(path).append("\"");
       }
       StringBuilder sb = new StringBuilder();
-      if (dirs.length() > 0) sb.append("rm -rf").append(dirs);
-      if (files.length() > 0) {
-        if (sb.length() > 0) sb.append(" && ");
+      if (!dirs.toString().isEmpty()) sb.append("rm -rf").append(dirs);
+      if (!files.toString().isEmpty()) {
+        if (!sb.toString().isEmpty()) sb.append(" && ");
         sb.append("rm -f").append(files);
       }
       sb.append(" && echo 已清理用户数据");
@@ -193,17 +198,15 @@ public final class Toolbox {
      * 兜底成 opencode，避免静默拉起错误的程序。
      */
     public String launchCommand() {
-      switch (kind) {
-        case CURL:
-          switch (id) {
-            case "opencode": return "\"$HOME/.opencode/bin/opencode\"";
-            case "qwen": return "\"$HOME/.local/bin/qwen\"";
-            case "antigravity": return "\"$HOME/.local/bin/agy\"";
-            default: throw new IllegalStateException("未处理的 curl agent: " + id);
-          }
-        default:
-          return check;
-      }
+        if (Objects.requireNonNull(kind) == Kind.CURL) {
+            return switch (id) {
+                case "opencode" -> "\"$HOME/.opencode/bin/opencode\"";
+                case "qwen" -> "\"$HOME/.local/bin/qwen\"";
+                case "antigravity" -> "\"$HOME/.local/bin/agy\"";
+                default -> throw new IllegalStateException("未处理的 curl agent: " + id);
+            };
+        }
+        return check;
     }
   }
 
@@ -276,24 +279,24 @@ public final class Toolbox {
     return new Tool(id, title, summary, Kind.NPM, new String[] {pkg}, bin, userData);
   }
 
-  private static Tool go(String id, String title, String summary) {
-    return new Tool(id, title, summary, Kind.GO, new String[0], "go",
+  private static Tool go() {
+    return new Tool("golang", "Go 1.27", "官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt", Kind.GO, new String[0], "go",
         new String[] {"$HOME/go", "$HOME/.cache/go-build", "$HOME/.config/go"});
   }
 
-  private static Tool gradle(String id, String title, String summary) {
-    return new Tool(id, title, summary, Kind.GRADLE, new String[0], "gradle",
+  private static Tool gradle() {
+    return new Tool("gradle9", "Gradle 9", "官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17", Kind.GRADLE, new String[0], "gradle",
         new String[] {"$HOME/.gradle"});
   }
 
-  private static Tool androidSdk(String id, String title, String summary) {
-    return new Tool(id, title, summary, Kind.ANDROID_SDK, new String[0], null,
+  private static Tool androidSdk() {
+    return new Tool("androidsdk", "Android SDK 36", "platform-36 + build-tools 36.0.0（已适配 arm64）", Kind.ANDROID_SDK, new String[0], null,
         new String[] {"$HOME/.android"});
   }
 
   /** curl 官方脚本安装（packages[0] = 安装脚本 URL），check = 装完的命令名。 */
-  private static Tool curl(String id, String title, String summary, String url, String bin) {
-    return curlData(id, title, summary, url, bin, null);
+  private static Tool curl() {
+    return curlData("rust", "Rust", "rustup 镜像脚本装最新稳定版，含 cargo", "https://rsproxy.cn/rustup-init.sh", "cargo", null);
   }
 
   /** curl 脚本安装且卸载时可连带清理用户数据（AI agent 的配置/会话目录）。 */
@@ -327,13 +330,13 @@ public final class Toolbox {
         aptData("composer", "Composer 2", "PHP 依赖管理器（apt 自带 2.7）；依赖 PHP CLI，会自动装 PHP",
             new String[] {"$HOME/.composer", "$HOME/.config/composer", "$HOME/.cache/composer"},
             "composer"),
-        androidSdk("androidsdk", "Android SDK 36", "platform-36 + build-tools 36.0.0（已适配 arm64）"),
+        androidSdk(),
         aptData("maven3", "Maven 3", "Java 项目构建与依赖管理（apt 自带 3.x）",
             new String[] {"$HOME/.m2"}, "maven"),
-        gradle("gradle9", "Gradle 9", "官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17"),
-        go("golang", "Go 1.27", "官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt"),
-        curl("rust", "Rust", "rustup 镜像脚本装最新稳定版，含 cargo",
-            "https://rsproxy.cn/rustup-init.sh", "cargo")),
+        gradle(),
+        go(),
+        curl(
+        )),
     new Section(
         "数据库",
         aptData("mysql", "MySQL 8", "关系型数据库；apt 自带，装完需初始化并启动服务",
@@ -349,9 +352,11 @@ public final class Toolbox {
 
   /** 状态检测脚本里 SSH 相关的固定行。 */
   public static final String SSH_STATUS_CHECKS =
-      "[ -x /usr/sbin/sshd ] && echo sshd=1 || echo sshd=0\n"
-      + "echo sshkeys=$(grep -cE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null || echo 0)\n"
-      + "awk -F: '$1==\"root\"{print \"sshpw=\" (($2 ~ /^[!*]/ || $2 == \"\") ? 0 : 1)}' /etc/shadow\n";
+          """
+                  [ -x /usr/sbin/sshd ] && echo sshd=1 || echo sshd=0
+                  echo sshkeys=$(grep -cE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null || echo 0)
+                  awk -F: '$1=="root"{print "sshpw=" (($2 ~ /^[!*]/ || $2 == "") ? 0 : 1)}' /etc/shadow
+                  """;
 
   /** 组装整段状态检测脚本：软件源当前值 + 全部工具 + SSH 状态。 */
   public static String statusScript() {

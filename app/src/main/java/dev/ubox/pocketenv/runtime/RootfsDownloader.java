@@ -120,11 +120,15 @@ public final class RootfsDownloader {
       try {
         downloadOne(attempt.url, partial, progress);
         if (attempt.sha256 != null) verify(partial, attempt.sha256);
-        if (cache.exists()) cache.delete();
+        if (cache.exists()) {
+          //noinspection ResultOfMethodCallIgnored
+          cache.delete();
+        }
         if (!partial.renameTo(cache)) throw new IOException("无法保存下载的 rootfs");
         return cache;
       } catch (IOException error) {
         lastError = error;
+        //noinspection ResultOfMethodCallIgnored
         partial.delete(); // 换下一个源重新下，不残留半截数据
       }
     }

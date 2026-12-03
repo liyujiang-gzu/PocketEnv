@@ -4,7 +4,7 @@ import android.content.Context;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.StructStat;
-import dev.ubox.pocketenv.R;
+import androidx.annotation.Nullable;
 import dev.ubox.pocketenv.util.Io;
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -31,6 +31,18 @@ import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
  */
 public final class Rootfs {
   private static final String MARKER = ".ubox-installed";
+  /** 600: 所有者读写，组和其他人无权限 -> rw------- */
+  private static final int ALL_RWX = 511;
+  /** 644: 所有者读写，组和其他人只读 -> rw-r--r-- */
+  private static final int OWNER_RW_GROUP_OTHER_R = 420;
+  /** 700: 所有者读写执行，组和其他人无权限 -> rwx------ */
+  private static final int OWNER_RWX = 448;
+  /** 755: 所有者读写执行，组和其他人读执行 -> rwxr-xr-x */
+  private static final int OWNER_RWX_GROUP_OTHER_RX = 493;
+  /** 777: 所有者、组、其他人均可读写执行 -> rwxrwxrwx */
+  private static final int OWNER_RW = 384;
+  /** 1777: 粘滞位 + 所有人读写执行 -> rwxrwxrwt */
+  private static final int STICKY_ALL_RWX = 1023;
 
   public final File base, rootfs, lib, tmp;
 
@@ -74,6 +86,7 @@ public final class Rootfs {
           directoryModes.add(new Object[] {target, entry.getMode()});
         } else if (entry.isSymbolicLink()) {
           mkdirs(target.getParentFile());
+          //noinspection ResultOfMethodCallIgnored
           target.delete();
           symlink(entry.getLinkName(), target);
         } else if (entry.isLink()) {
@@ -81,25 +94,27 @@ public final class Rootfs {
           if (linked != null) hardlinks.add(new String[] {linked, name});
         } else if (entry.isFile()) {
           mkdirs(target.getParentFile());
+          //noinspection ResultOfMethodCallIgnored
           target.delete();
           try (OutputStream out = new FileOutputStream(target)) {
             int n;
             while ((n = tar.read(buffer)) != -1) out.write(buffer, 0, n);
           }
-          chmod(target, (entry.getMode() & 0777) | 0600);
+          chmod(target, (entry.getMode() & ALL_RWX) | OWNER_RW);
         }
         // 设备节点、FIFO 在 proot 里由宿主 /dev 提供，直接跳过
         if (counted.count - lastReport > 256 * 1024) {
           lastReport = counted.count;
-          progress.update(context.getString(R.string.settings_install_extracting), counted.count, total);
+          progress.update(context.getString(dev.ubox.pocketenv.R.string.settings_install_extracting), counted.count, total);
         }
       }
     }
-    progress.update(context.getString(R.string.settings_install_configuring), total, total);
+    progress.update(context.getString(dev.ubox.pocketenv.R.string.settings_install_configuring), total, total);
     for (String[] link : hardlinks) {
       File source = new File(staging, link[0]);
       File target = new File(staging, link[1]);
       mkdirs(target.getParentFile());
+      //noinspection ResultOfMethodCallIgnored
       target.delete();
       try {
         Os.link(source.getAbsolutePath(), target.getAbsolutePath());
@@ -108,7 +123,7 @@ public final class Rootfs {
       }
     }
     for (Object[] directory : directoryModes)
-      chmod((File) directory[0], ((Integer) directory[1] & 07777) | 0700);
+      chmod((File) directory[0], ((Integer) directory[1] & ALL_RWX) | OWNER_RWX);
 
     configure(staging);
     writeBaseManifest(context, staging);
@@ -121,6 +136,7 @@ public final class Rootfs {
   /** 只在首次安装时写入，之后归用户管理。 */
   private void configure(File root) throws IOException {
     File resolv = new File(root, "etc/resolv.conf");
+    //noinspection ResultOfMethodCallIgnored
     resolv.delete(); // 原本是指向 systemd-resolved 的符号链接
     write(resolv, "nameserver 223.5.5.5\nnameserver 8.8.8.8\nnameserver 1.1.1.1\n");
     write(
@@ -132,7 +148,7 @@ public final class Rootfs {
         "APT::Sandbox::User \"root\";\nAcquire::Retries \"3\";\n");
     File tmpDir = new File(root, "tmp");
     mkdirs(tmpDir);
-    chmod(tmpDir, 01777);
+    chmod(tmpDir, STICKY_ALL_RWX);
   }
 
   /**
@@ -144,7 +160,7 @@ public final class Rootfs {
   private void writeBaseManifest(Context context, File root) throws IOException {
     StringBuilder out = new StringBuilder();
     Set<String> dirs = new java.util.TreeSet<>();
-    for (String path : readAsset(context, "guest/base-files.txt").split("\n")) {
+    for (String path : readAsset(context).split("\n")) {
       path = path.trim();
       if (path.isEmpty()) continue;
       for (int slash = path.indexOf('/'); slash > 0; slash = path.indexOf('/', slash + 1))
@@ -197,27 +213,27 @@ public final class Rootfs {
     mkdirs(lib);
     mkdirs(tmp);
     File local = new File(rootfs, "usr/local/bin");
-    writeAsset(context, "guest/ubox-mirror", new File(local, "ubox-mirror"), 0755);
-    writeAsset(context, "guest/ubox-npm-registry", new File(local, "ubox-npm-registry"), 0755);
-    writeAsset(context, "guest/ubox-pypi-mirror", new File(local, "ubox-pypi-mirror"), 0755);
-    writeAsset(context, "guest/ubox-goproxy", new File(local, "ubox-goproxy"), 0755);
-    writeAsset(context, "guest/ubox-node", new File(local, "ubox-node"), 0755);
-    writeAsset(context, "guest/ubox-install", new File(local, "ubox-install"), 0755);
-    writeAsset(context, "guest/ubox-android-sdk", new File(local, "ubox-android-sdk"), 0755);
-    writeAsset(context, "guest/ubox-sshd", new File(local, "ubox-sshd"), 0755);
-    writeAsset(context, "guest/ubox-backup", new File(local, "ubox-backup"), 0755);
-    writeAsset(context, "guest/ubox-restore", new File(local, "ubox-restore"), 0755);
+    writeAsset(context, "guest/ubox-mirror", new File(local, "ubox-mirror"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-npm-registry", new File(local, "ubox-npm-registry"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-pypi-mirror", new File(local, "ubox-pypi-mirror"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-goproxy", new File(local, "ubox-goproxy"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-node", new File(local, "ubox-node"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-install", new File(local, "ubox-install"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-android-sdk", new File(local, "ubox-android-sdk"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-sshd", new File(local, "ubox-sshd"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-backup", new File(local, "ubox-backup"), OWNER_RWX_GROUP_OTHER_RX);
+    writeAsset(context, "guest/ubox-restore", new File(local, "ubox-restore"), OWNER_RWX_GROUP_OTHER_RX);
     if (new File("/system/bin/ping").exists())
-      writeAsset(context, "guest/ping", new File(local, "ping"), 0755);
+      writeAsset(context, "guest/ping", new File(local, "ping"), OWNER_RWX_GROUP_OTHER_RX);
     writeAsset(
-        context, "guest/node-compat.cjs", new File(rootfs, "usr/local/lib/ubox/node-compat.cjs"), 0644);
+        context, "guest/node-compat.cjs", new File(rootfs, "usr/local/lib/ubox/node-compat.cjs"), OWNER_RW_GROUP_OTHER_R);
     File uboxLib = new File(rootfs, "usr/local/lib/ubox");
-    writeAsset(context, "guest/base-files.txt", new File(uboxLib, "base-files.txt"), 0644);
-    writeAsset(context, "guest/base-packages.txt", new File(uboxLib, "base-packages.txt"), 0644);
+    writeAsset(context, "guest/base-files.txt", new File(uboxLib, "base-files.txt"), OWNER_RW_GROUP_OTHER_R);
+    writeAsset(context, "guest/base-packages.txt", new File(uboxLib, "base-packages.txt"), OWNER_RW_GROUP_OTHER_R);
     // 旧环境升级后补生成基线清单；新环境在 install 时已生成
     if (!new File(uboxLib, "base-manifest.txt").isFile()) writeBaseManifest(context, rootfs);
-    writeAsset(context, "guest/profile.sh", new File(rootfs, "etc/profile.d/ubox.sh"), 0644);
-    writeAsset(context, "guest/motd", new File(rootfs, "etc/ubox-motd"), 0644);
+    writeAsset(context, "guest/profile.sh", new File(rootfs, "etc/profile.d/ubox.sh"), OWNER_RW_GROUP_OTHER_R);
+    writeAsset(context, "guest/motd", new File(rootfs, "etc/ubox-motd"), OWNER_RW_GROUP_OTHER_R);
     // 授权（如存储）后应用会获得新的补充组，每次都补齐
     addAndroidGroups(rootfs);
     writeFakeProc();
@@ -232,10 +248,17 @@ public final class Rootfs {
     write(fakeProc("loadavg"), "0.12 0.07 0.02 2/165 765\n");
     write(
         fakeProc("stat"),
-        "cpu  1957 0 2877 93280 262 342 254 87 0 0\n"
-            + "cpu0 31 0 226 12027 82 10 4 9 0 0\n"
-            + "intr 63361 0 0 0 0 0 0 0 0 0\nctxt 38014093\nbtime 1694292441\n"
-            + "processes 26442\nprocs_running 1\nprocs_blocked 0\nsoftirq 75663 0 5903 6 25375 10774 0 243 11685 0 21677\n");
+            """
+                    cpu  1957 0 2877 93280 262 342 254 87 0 0
+                    cpu0 31 0 226 12027 82 10 4 9 0 0
+                    intr 63361 0 0 0 0 0 0 0 0 0
+                    ctxt 38014093
+                    btime 1694292441
+                    processes 26442
+                    procs_running 1
+                    procs_blocked 0
+                    softirq 75663 0 5903 6 25375 10774 0 243 11685 0 21677
+                    """);
     write(fakeProc("uptime"), "124.08 932.80\n");
     write(fakeProc("version"), "Linux version 6.1.0-ubox (proot) #1 SMP PREEMPT\n");
     write(fakeProc("vmstat"), "nr_free_pages 1743136\nnr_zone_inactive_anon 179281\n");
@@ -261,7 +284,9 @@ public final class Rootfs {
   public static void deleteRecursively(File file) throws IOException {
     if (!file.exists() && !isSymlink(file)) return;
     if (file.isDirectory() && !isSymlink(file)) {
+      //noinspection ResultOfMethodCallIgnored
       file.setWritable(true);
+      //noinspection ResultOfMethodCallIgnored
       file.setExecutable(true);
       File[] children = file.listFiles();
       if (children != null) for (File child : children) deleteRecursively(child);
@@ -278,7 +303,8 @@ public final class Rootfs {
     }
   }
 
-  private static void mkdirs(File directory) throws IOException {
+  private static void mkdirs(@Nullable File directory) throws IOException {
+    if (directory == null) return;
     if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory())
       throw new IOException("无法创建目录 " + directory);
   }
@@ -304,7 +330,7 @@ public final class Rootfs {
         OutputStream out = new FileOutputStream(target)) {
       Io.transferTo(in, out);
     }
-    chmod(target, source.canExecute() ? 0755 : 0644);
+    chmod(target, source.canExecute() ? OWNER_RWX_GROUP_OTHER_RX : OWNER_RW_GROUP_OTHER_R);
   }
 
   private static String read(File file) {
@@ -317,6 +343,7 @@ public final class Rootfs {
 
   private static void write(File file, String text) throws IOException {
     mkdirs(file.getParentFile());
+    //noinspection ResultOfMethodCallIgnored
     file.delete();
     try (OutputStream out = new FileOutputStream(file)) {
       out.write(text.getBytes(StandardCharsets.UTF_8));
@@ -330,8 +357,8 @@ public final class Rootfs {
     }
   }
 
-  private static String readAsset(Context context, String name) throws IOException {
-    try (InputStream in = context.getAssets().open(name)) {
+  private static String readAsset(Context context) throws IOException {
+    try (InputStream in = context.getAssets().open("guest/base-files.txt")) {
       return new String(Io.readAllBytes(in), StandardCharsets.UTF_8).trim();
     }
   }
@@ -339,6 +366,7 @@ public final class Rootfs {
   private static void writeAsset(Context context, String asset, File target, int mode)
       throws IOException {
     mkdirs(target.getParentFile());
+    //noinspection ResultOfMethodCallIgnored
     target.delete();
     try (InputStream in = context.getAssets().open(asset);
         OutputStream out = new FileOutputStream(target)) {

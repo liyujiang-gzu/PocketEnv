@@ -44,11 +44,15 @@ public final class TemplateImport {
         while ((entry = zip.getNextEntry()) != null) {
           File target = new File(staging, entry.getName());
           if (entry.isDirectory()) {
+            //noinspection ResultOfMethodCallIgnored
             target.mkdirs();
             continue;
           }
           File parent = target.getParentFile();
-          if (parent != null) parent.mkdirs();
+          if (parent != null) {
+            //noinspection ResultOfMethodCallIgnored
+            parent.mkdirs();
+          }
           try (OutputStream out = new FileOutputStream(target)) {
             copy(zip, out);
           }
@@ -78,7 +82,8 @@ public final class TemplateImport {
     try (InputStream in = new FileInputStream(file)) {
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       copy(in, out);
-      return out.toString(StandardCharsets.UTF_8.name());
+        //noinspection CharsetObjectCanBeUsed
+        return out.toString(StandardCharsets.UTF_8.name());
     }
   }
 

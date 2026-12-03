@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.provider;
 
+import android.content.Context;
 import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.util.SafAccess;
 import dev.ubox.pocketenv.runtime.Rootfs;
@@ -56,8 +57,11 @@ public final class RootfsProvider extends DocumentsProvider {
 
   @Override
   public boolean onCreate() {
-    rootfs = new Rootfs(getContext());
-    return true;
+      Context context = getContext();
+      if (context != null) {
+        rootfs = new Rootfs(context);
+      }
+      return true;
   }
 
   @Override
@@ -65,7 +69,7 @@ public final class RootfsProvider extends DocumentsProvider {
     String[] columns = projection == null ? ROOT_COLUMNS : projection;
     MatrixCursor cursor = new MatrixCursor(columns);
     // 「授权访问 Ubuntu」关闭时不声明 root，第三方 SAF 客户端看不到「口袋环境」。
-    if (!safAccessGranted()) return cursor;
+    if (safAccessNotGranted()) return cursor;
     MatrixCursor.RowBuilder row = cursor.newRow();
     for (String column : columns) {
       switch (column) {
@@ -114,7 +118,7 @@ public final class RootfsProvider extends DocumentsProvider {
       throws FileNotFoundException {
     // 关闭时不只隐藏 root：已缓存 documentId 的客户端仍不该读到内容
     File file = fileFor(documentId);
-    if (!safAccessGranted() || file == null || !file.exists())
+    if (safAccessNotGranted() || file == null || !file.exists())
       throw new FileNotFoundException(documentId);
     String[] columns = projection == null ? DOCUMENT_COLUMNS : projection;
     MatrixCursor cursor = new MatrixCursor(columns);
@@ -127,7 +131,7 @@ public final class RootfsProvider extends DocumentsProvider {
       throws FileNotFoundException {
     // 关闭时不只隐藏 root：已缓存 parentDocumentId 的客户端仍不该读到内容
     File parent = fileFor(parentDocumentId);
-    if (!safAccessGranted() || parent == null || !parent.isDirectory())
+    if (safAccessNotGranted() || parent == null || !parent.isDirectory())
       throw new FileNotFoundException(parentDocumentId);
     String[] columns = projection == null ? DOCUMENT_COLUMNS : projection;
     MatrixCursor cursor = new MatrixCursor(columns);
@@ -152,7 +156,7 @@ public final class RootfsProvider extends DocumentsProvider {
       throws FileNotFoundException {
     // 关闭时不只隐藏 root：已缓存 documentId 的客户端仍不该读到内容
     File file = fileFor(documentId);
-    if (!safAccessGranted() || file == null || !file.isFile())
+    if (safAccessNotGranted() || file == null || !file.isFile())
       throw new FileNotFoundException(documentId);
     if (!"r".equals(mode) && !writable(file)) throw new FileNotFoundException("/root 以外为只读");
     return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode));
@@ -162,7 +166,7 @@ public final class RootfsProvider extends DocumentsProvider {
   public String createDocument(String parentDocumentId, String mimeType, String displayName)
       throws FileNotFoundException {
     File parent = fileFor(parentDocumentId);
-    if (parent == null || !parent.isDirectory() || !writable(parent) || !writableId(parentDocumentId))
+    if (parent == null || !parent.isDirectory() || !writable(parent) || idCannotWrite(parentDocumentId))
       throw new FileNotFoundException("只有 /root 可写");
     String name = sanitizeName(displayName);
     if (name == null) throw new FileNotFoundException("非法文件名：" + displayName);
@@ -182,7 +186,7 @@ public final class RootfsProvider extends DocumentsProvider {
   @Override
   public void deleteDocument(String documentId) throws FileNotFoundException {
     File file = fileFor(documentId);
-    if (file == null || !writableId(documentId) || isRootDir(documentId))
+    if (file == null || idCannotWrite(documentId) || isRootDir(documentId))
       throw new FileNotFoundException("只有 /root 下的内容可删除");
     deleteTree(file);
   }
@@ -190,7 +194,7 @@ public final class RootfsProvider extends DocumentsProvider {
   @Override
   public String renameDocument(String documentId, String displayName) throws FileNotFoundException {
     File file = fileFor(documentId);
-    if (file == null || !writableId(documentId) || isRootDir(documentId))
+    if (file == null || idCannotWrite(documentId) || isRootDir(documentId))
       throw new FileNotFoundException("只有 /root 下的内容可重命名");
     String name = sanitizeName(displayName);
     if (name == null) throw new FileNotFoundException("非法文件名：" + displayName);
@@ -240,8 +244,8 @@ public final class RootfsProvider extends DocumentsProvider {
    * 「授权访问 Ubuntu」开关是否开启。各查询入口先调：关闭即隐藏 root、第三方读不到内容。
    * 只管第三方 SAF 可见性，不影响 proot/终端对文件的读写（走 Rootfs 内部路径，不经 SAF）。
    */
-  private boolean safAccessGranted() {
-    return SafAccess.granted(getContext());
+  private boolean safAccessNotGranted() {
+    return !SafAccess.granted(getContext());
   }
 
   private static String childId(String parentId, String name) {
@@ -301,7 +305,7 @@ public final class RootfsProvider extends DocumentsProvider {
   }
 
   private int flags(String documentId, File file) {
-    if (!writableId(documentId)) return 0;
+    if (idCannotWrite(documentId)) return 0;
     int flags = 0;
     if (writable(file)) {
       flags |= file.isDirectory() ? Document.FLAG_DIR_SUPPORTS_CREATE : Document.FLAG_SUPPORTS_WRITE;
@@ -312,8 +316,8 @@ public final class RootfsProvider extends DocumentsProvider {
   }
 
   /** 按路径判断是否在 /root 内；删除/改名针对链接本身，不跟随符号链接。 */
-  private static boolean writableId(String documentId) {
-    return "root".equals(documentId) || documentId.startsWith("root/");
+  private static boolean idCannotWrite(String documentId) {
+    return !"root".equals(documentId) && !documentId.startsWith("root/");
   }
 
   /**
@@ -365,8 +369,12 @@ public final class RootfsProvider extends DocumentsProvider {
    */
   private long allocatableBytes() {
     try {
-      StorageManager storage = getContext().getSystemService(StorageManager.class);
-      return storage == null ? 0 : storage.getAllocatableBytes(StorageManager.UUID_DEFAULT);
+        Context context = getContext();
+        StorageManager storage = null;
+        if (context != null) {
+            storage = context.getSystemService(StorageManager.class);
+        }
+        return storage == null ? 0 : storage.getAllocatableBytes(StorageManager.UUID_DEFAULT);
     } catch (IOException e) {
       return 0;
     }

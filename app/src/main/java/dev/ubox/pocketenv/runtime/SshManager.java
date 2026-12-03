@@ -3,6 +3,7 @@ package dev.ubox.pocketenv.runtime;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.PowerManager;
 import java.io.File;
@@ -42,8 +43,15 @@ public final class SshManager {
     wakeLock.setReferenceCounted(false);
     WifiManager wifi = context.getSystemService(WifiManager.class);
     // 极少数无 Wi-Fi 的设备（如电视盒子）wifi 可能为 null
-    wifiLock = wifi == null ? null
-        : wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ubox:sshd");
+      int lockType;
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        lockType = WifiManager.WIFI_MODE_FULL_LOW_LATENCY;
+      } else {
+          //noinspection deprecation
+          lockType = WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+      }
+      wifiLock = wifi == null ? null
+        : wifi.createWifiLock(lockType, "ubox:sshd");
   }
 
   File logFile() {
@@ -199,7 +207,8 @@ public final class SshManager {
         buffer.write(chunk, 0, read);
         if (buffer.size() >= 4096) break;
       }
-      return new String(buffer.toByteArray(), java.nio.charset.StandardCharsets.UTF_8)
+        //noinspection StringOperationCanBeSimplified
+        return new String(buffer.toByteArray(), java.nio.charset.StandardCharsets.UTF_8)
           .replace('\0', ' ');
     } catch (IOException unreadable) {
       return "";
@@ -233,7 +242,8 @@ public final class SshManager {
     while (System.currentTimeMillis() < deadline) {
       if (!isPortListening()) return true;
       try {
-        Thread.sleep(100);
+          //noinspection BusyWait
+          Thread.sleep(100);
       } catch (InterruptedException interrupted) {
         Thread.currentThread().interrupt();
         return false;

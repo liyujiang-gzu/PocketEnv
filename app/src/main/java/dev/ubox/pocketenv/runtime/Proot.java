@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -52,7 +53,10 @@ public final class Proot {
       argv.add("--link2symlink");
       // 模拟出的链接指向宿主绝对路径，容器内必须能按同一路径访问，否则 dpkg chown/stat 报 ENOENT
       File l2s = new File(rootfs.rootfs, ".l2s");
-      l2s.mkdirs();
+      if (!l2s.exists()) {
+          //noinspection ResultOfMethodCallIgnored
+          l2s.mkdirs();
+      }
       argv.add("-b");
       argv.add(l2s.getAbsolutePath());
     }
@@ -97,7 +101,7 @@ public final class Proot {
       argv.add("/bin/bash");
       argv.add("-l");
     } else {
-      for (String part : guestCommand) argv.add(part);
+      Collections.addAll(argv, guestCommand);
     }
     return argv.toArray(new String[0]);
   }
@@ -113,6 +117,7 @@ public final class Proot {
     env.add("LD_LIBRARY_PATH=" + rootfs.lib.getAbsolutePath() + ":" + nativeDir.getAbsolutePath());
     if (!hardlinksSupported()) {
       File l2s = new File(rootfs.rootfs, ".l2s");
+      //noinspection ResultOfMethodCallIgnored
       l2s.mkdirs();
       env.add("PROOT_L2S_DIR=" + l2s.getAbsolutePath());
     }
@@ -154,8 +159,11 @@ public final class Proot {
     File a = new File(rootfs.tmp, "link-probe-a"), b = new File(rootfs.tmp, "link-probe-b");
     boolean supported;
     try {
+      //noinspection ResultOfMethodCallIgnored
       rootfs.tmp.mkdirs();
+      //noinspection ResultOfMethodCallIgnored
       a.delete();
+      //noinspection ResultOfMethodCallIgnored
       b.delete();
       new FileOutputStream(a).close();
       Os.link(a.getAbsolutePath(), b.getAbsolutePath());
@@ -163,7 +171,9 @@ public final class Proot {
     } catch (IOException | ErrnoException denied) {
       supported = false;
     } finally {
+      //noinspection ResultOfMethodCallIgnored
       a.delete();
+      //noinspection ResultOfMethodCallIgnored
       b.delete();
     }
     hardlinks = supported;
@@ -179,8 +189,12 @@ public final class Proot {
   private static void copyIfChanged(File source, File target) throws IOException {
     if (target.isFile() && target.length() == source.length()
         && target.lastModified() >= source.lastModified()) return;
-    target.getParentFile().mkdirs();
-    File partial = new File(target.getPath() + ".part");
+      File parentFile = target.getParentFile();
+      if (parentFile != null) {
+        //noinspection ResultOfMethodCallIgnored
+          parentFile.mkdirs();
+      }
+      File partial = new File(target.getPath() + ".part");
     try (InputStream in = new FileInputStream(source);
         OutputStream out = new FileOutputStream(partial)) {
       Io.transferTo(in, out);
