@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv;
 
+import androidx.annotation.NonNull;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
@@ -177,7 +178,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
 
   /** singleTask 温启动：实例已存在时走 onNewIntent，需重新读取并消费启动命令。 */
   @Override
-  protected void onNewIntent(Intent intent) {
+  protected void onNewIntent(@NonNull Intent intent) {
     super.onNewIntent(intent);
     setIntent(intent);
     consumeLaunchCommand(intent);
@@ -356,7 +357,23 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
 
   @Override
   public void onExit() {
-    if (service != null) AppExit.confirm(this, service);
+    confirmExit();
+  }
+
+  /** 退出确认弹窗（Compose）；确认后结束前台服务并杀进程。 */
+  private void confirmExit() {
+    TerminalService target = service;
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.terminal_exit_title),
+        getString(R.string.terminal_exit_message),
+        getString(R.string.terminal_exit),
+        true,
+        getString(R.string.dialog_cancel),
+        this::dismissDialog,
+        () -> {
+          dismissDialog();
+          AppExit.exit(this, target);
+        }));
   }
 
   /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */

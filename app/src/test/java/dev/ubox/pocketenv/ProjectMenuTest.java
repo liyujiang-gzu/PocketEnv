@@ -6,11 +6,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
-
-import androidx.appcompat.app.AlertDialog;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -20,12 +15,12 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity;
-import org.robolectric.shadows.ShadowDialog;
 
 import java.io.File;
 import java.io.IOException;
 
 import dev.ubox.pocketenv.model.Projects;
+import dev.ubox.pocketenv.ui.compose.components.DialogState;
 
 /** 项目台顶栏回调：设置 / 打开终端 / 退出；未安装时保持安装流程。 */
 @RunWith(RobolectricTestRunner.class)
@@ -41,18 +36,6 @@ public class ProjectMenuTest {
         || new File(rootfs, ".ubox-installed").createNewFile());
     assertTrue(new File(rootfs, "bin/bash").exists()
         || new File(rootfs, "bin/bash").createNewFile());
-  }
-
-  private static View findText(View root, String text) {
-    if (root instanceof TextView && text.contentEquals(((TextView) root).getText())) return root;
-    if (root instanceof ViewGroup) {
-      ViewGroup group = (ViewGroup) root;
-      for (int i = 0; i < group.getChildCount(); i++) {
-        View found = findText(group.getChildAt(i), text);
-        if (found != null) return found;
-      }
-    }
-    return null;
   }
 
   @Test public void 点打开终端跳转到终端页() throws IOException {
@@ -78,10 +61,8 @@ public class ProjectMenuTest {
     fakeInstalled();
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
     activity.onExit();
-    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-    assertNotNull(dialog);
-    View decor = dialog.getWindow().getDecorView();
-    assertNotNull(findText(decor, context.getString(R.string.terminal_exit_title)));
+    assertNotNull(activity.ui.getDialog());
+    assertTrue(activity.ui.getDialog() instanceof DialogState.Confirm);
   }
 
   @Test public void 已安装时项目台载入工作区() throws IOException {

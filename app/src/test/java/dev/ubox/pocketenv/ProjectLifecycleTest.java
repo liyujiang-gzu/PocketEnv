@@ -8,11 +8,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.os.Looper;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
-
-import androidx.appcompat.app.AlertDialog;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -22,7 +17,6 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowDialog;
 
 import java.io.File;
 import java.io.IOException;
@@ -60,18 +54,6 @@ public class ProjectLifecycleTest {
 
     @Override
     void refreshAgents() { }
-  }
-
-  private static View findText(View root, String text) {
-    if (root instanceof TextView && text.contentEquals(((TextView) root).getText())) return root;
-    if (root instanceof ViewGroup) {
-      ViewGroup group = (ViewGroup) root;
-      for (int i = 0; i < group.getChildCount(); i++) {
-        View found = findText(group.getChildAt(i), text);
-        if (found != null) return found;
-      }
-    }
-    return null;
   }
 
   private void fakeInstalled() throws IOException {
@@ -166,10 +148,7 @@ public class ProjectLifecycleTest {
     fakeInstalled();
     ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
     activity.getOnBackPressedDispatcher().onBackPressed();
-    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-    assertNotNull(dialog);
-    View decor = dialog.getWindow().getDecorView();
-    assertNotNull(findText(decor, context.getString(R.string.terminal_exit_title)));
-    assertNotNull(findText(decor, context.getString(R.string.terminal_exit_message)));
+    assertNotNull(activity.ui.getDialog());
+    assertTrue(activity.ui.getDialog() instanceof DialogState.Confirm);
   }
 }

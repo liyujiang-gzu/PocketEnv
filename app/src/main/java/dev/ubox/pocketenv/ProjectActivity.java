@@ -170,7 +170,24 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   @Override
   public void onExit() {
-    AppExit.confirm(this, null);
+    confirmExit();
+  }
+
+  /**
+   * 退出确认弹窗（Compose）。项目页未绑定服务，交由 {@link AppExit#exit} 取同进程实例收尾。
+   */
+  private void confirmExit() {
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.terminal_exit_title),
+        getString(R.string.terminal_exit_message),
+        getString(R.string.terminal_exit),
+        true,
+        getString(R.string.dialog_cancel),
+        this::closeDialog,
+        () -> {
+          closeDialog();
+          AppExit.exit(this, null);
+        }));
   }
 
   private void closeDialog() {
@@ -222,7 +239,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override
       public void handleOnBackPressed() {
-        AppExit.confirm(ProjectActivity.this, null);
+        confirmExit();
       }
     });
     refreshAgents();
