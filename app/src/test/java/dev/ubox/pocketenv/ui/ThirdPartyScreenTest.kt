@@ -7,7 +7,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.license.LicenseComponent
-import dev.ubox.pocketenv.ui.compose.license.LicenseListCallbacks
 import dev.ubox.pocketenv.ui.compose.license.ThirdPartyScreen
 import dev.ubox.pocketenv.ui.compose.license.ThirdPartyUiState
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
@@ -24,18 +23,17 @@ import org.robolectric.annotation.Config
 class ThirdPartyScreenTest {
   @get:Rule val compose = createComposeRule()
 
-  private class RecordingCallbacks : LicenseListCallbacks {
-    var back = false
-    var clicked: LicenseComponent? = null
+  private var back = false
+  private var clicked: LicenseComponent? = null
 
-    override fun onBack() { back = true }
-    override fun onComponentClick(component: LicenseComponent) { clicked = component }
-  }
-
-  private fun render(state: ThirdPartyUiState, callbacks: LicenseListCallbacks) {
+  private fun render(state: ThirdPartyUiState) {
     compose.setContent {
       PocketEnvTheme(useDynamicColor = false) {
-        ThirdPartyScreen(state = state, callbacks = callbacks)
+        ThirdPartyScreen(
+            state = state,
+            onBack = { back = true },
+            onComponentClick = { clicked = it },
+        )
       }
     }
   }
@@ -47,8 +45,7 @@ class ThirdPartyScreenTest {
 
   @Test
   fun 列表展示组件名与许可版本() {
-    val state = ThirdPartyUiState().apply { components = sample }
-    render(state, RecordingCallbacks())
+    render(ThirdPartyUiState().apply { components = sample })
 
     compose.onNodeWithText("Retrofit").assertIsDisplayed()
     compose.onNodeWithText("Apache-2.0 · 2.11.0").assertIsDisplayed()
@@ -58,18 +55,15 @@ class ThirdPartyScreenTest {
 
   @Test
   fun 点击条目回调对应组件() {
-    val callbacks = RecordingCallbacks()
-    val state = ThirdPartyUiState().apply { components = sample }
-    render(state, callbacks)
+    render(ThirdPartyUiState().apply { components = sample })
 
     compose.onNodeWithTag(TestTags.license(1)).performClick()
-    assertEquals(sample[1], callbacks.clicked)
+    assertEquals(sample[1], clicked)
   }
 
   @Test
   fun 无数据时展示空态() {
-    val state = ThirdPartyUiState().apply { loadError = "清单损坏" }
-    render(state, RecordingCallbacks())
+    render(ThirdPartyUiState().apply { loadError = "清单损坏" })
 
     compose.onNodeWithTag(TestTags.LICENSE_EMPTY).assertIsDisplayed()
     compose.onNodeWithText("清单损坏").assertIsDisplayed()
@@ -77,10 +71,9 @@ class ThirdPartyScreenTest {
 
   @Test
   fun 返回箭头触发回调() {
-    val callbacks = RecordingCallbacks()
-    render(ThirdPartyUiState(), callbacks)
+    render(ThirdPartyUiState())
 
     compose.onNodeWithTag(TestTags.BACK).performClick()
-    assertTrue(callbacks.back)
+    assertTrue(back)
   }
 }

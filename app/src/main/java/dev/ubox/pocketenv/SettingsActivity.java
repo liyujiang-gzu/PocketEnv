@@ -10,7 +10,7 @@ import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
 import dev.ubox.pocketenv.ui.SshSection;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks;
-import dev.ubox.pocketenv.ui.compose.settings.SettingsComposeHostKt;
+import dev.ubox.pocketenv.ui.compose.settings.SettingsNavHostKt;
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
@@ -59,8 +59,6 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   static final String EXTRA_TAB = "tab";
   /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
   private static final String STATE_TAB = "state_tab";
-  /** APP 自身许可全文随包 asset（由仓库根 LICENSE 拷贝，单测校验一致性）。 */
-  private static final String APP_LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
 
   /** APT 源：切换走 ubox-mirror。 */
   private static final MirrorOption[] MIRRORS = {
@@ -138,6 +136,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   private String currentMirror = "", currentNpm = "", currentPypi = "", currentGo = "";
   private TerminalService service;
   private SshSection sshSection;
+  /** 许可清单与正文数据源，供导航图里的许可列表/详情页使用。 */
+  private LicenseSection licenseSection;
   private final android.content.ServiceConnection connection =
       new android.content.ServiceConnection() {
         @Override
@@ -171,7 +171,9 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     ui.setTab(Math.max(0, Math.min(2, tab)));
 
     sshSection = new SshSection(this, ui);
-    SettingsComposeHostKt.showSettingsCompose(this, ui, this);
+    licenseSection = new LicenseSection(this);
+    licenseSection.state(); // 提前解析许可清单，避免在 Compose 组合期写状态
+    SettingsNavHostKt.showSettingsNav(this, ui, this, licenseSection);
     bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
   }
 
@@ -782,32 +784,12 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         META_URL_GITEE, META_URL_GITHUB);
   }
 
-  @Override public void onLicense() { showAppLicense(); }
-
-  @Override public void onThirdParty() {
-    startActivity(new Intent(this, ThirdPartyActivity.class));
-  }
-
   @Override public void onContact() { openUrl("mailto:" + AUTHOR_EMAIL); }
 
   /** 版本名称 + 内部版本号，来自 Gradle 打包时注入的 BuildConfig 常量。 */
   private String appVersion() {
     return getString(R.string.settings_version_with_code,
         BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE);
-  }
-
-  /** 跳转 APP 自身许可详情页：读随包的 MulanPSL-2.0 全文，交给共用的 LicenseDetailActivity 渲染。 */
-  private void showAppLicense() {
-    String title = getString(R.string.title_app_license);
-    StringBuilder body = new StringBuilder();
-    try (java.io.BufferedReader reader = new java.io.BufferedReader(
-        new java.io.InputStreamReader(getAssets().open(APP_LICENSE_ASSET)))) {
-      String line;
-      while ((line = reader.readLine()) != null) body.append(line).append('\n');
-    } catch (Exception error) {
-      body.append(getString(R.string.settings_app_license_load_failed, error.getMessage()));
-    }
-    startActivity(LicenseDetailActivity.intent(this, title, body.toString()));
   }
 
   /** 平台二选一弹窗：更新检查选中后拉元数据，其余直接打开对应地址。 */

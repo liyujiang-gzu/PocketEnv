@@ -20,10 +20,14 @@ import dev.ubox.pocketenv.ui.compose.components.TestTags
 
 /** 第三方开源许可列表：每项一张卡片，点击进入详情。 */
 @Composable
-fun ThirdPartyScreen(state: ThirdPartyUiState, callbacks: LicenseListCallbacks) {
+fun ThirdPartyScreen(
+    state: ThirdPartyUiState,
+    onBack: () -> Unit,
+    onComponentClick: (LicenseComponent) -> Unit,
+) {
   PageScaffold(
       title = stringResource(R.string.title_licenses),
-      onBack = callbacks::onBack,
+      onBack = onBack,
   ) { padding ->
     if (state.components.isEmpty()) {
       ContentCard(
@@ -49,7 +53,7 @@ fun ThirdPartyScreen(state: ThirdPartyUiState, callbacks: LicenseListCallbacks) 
               title = component.name,
               subtitle = component.version?.let { "${component.license} · $it" } ?: component.license,
               modifier = Modifier.testTag(TestTags.license(index)),
-              onClick = { callbacks.onComponentClick(component) },
+              onClick = { onComponentClick(component) },
           )
         }
       }

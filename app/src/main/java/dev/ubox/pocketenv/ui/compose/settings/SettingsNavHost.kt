@@ -1,0 +1,113 @@
+package dev.ubox.pocketenv.ui.compose.settings
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.savedstate.serialization.SavedStateConfiguration
+import dev.ubox.pocketenv.LicenseSection
+import dev.ubox.pocketenv.SettingsActivity
+import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
+import dev.ubox.pocketenv.ui.compose.license.ThirdPartyScreen
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
+
+/** 设置页（Navigation 3 根路由）。 */
+@Serializable
+data object SettingsRoute : NavKey
+
+/** 第三方开源许可列表。 */
+@Serializable
+data object ThirdPartyRoute : NavKey
+
+/**
+ * 许可详情：只带组件名，正文由 [LicenseSection] 组装，避免长文本进出 saved state。
+ * [componentName] 为 null 表示 APP 自身许可。
+ */
+@Serializable
+data class LicenseDetailRoute(val componentName: String? = null) : NavKey
+
+/**
+ * 显式注册全部路由 key，供 Navigation 3 序列化回退栈用。
+ *
+ * 不用 Android 专用反射重载，避免 R8 混淆后按类名查 serializer 失败。
+ */
+private val SAVED_STATE_CONFIGURATION = SavedStateConfiguration {
+  serializersModule = SerializersModule {
+    polymorphic(NavKey::class) {
+      subclass(SettingsRoute::class, SettingsRoute.serializer())
+      subclass(ThirdPartyRoute::class, ThirdPartyRoute.serializer())
+      subclass(LicenseDetailRoute::class, LicenseDetailRoute.serializer())
+    }
+  }
+}
+
+/** 设置页的 Compose 入口：单 Activity 内承载设置与许可相关二级页。 */
+fun SettingsActivity.showSettingsNav(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+    section: LicenseSection,
+) {
+  setContent {
+    PocketEnvTheme {
+      SettingsNavHost(state = state, callbacks = callbacks, section = section)
+    }
+  }
+}
+
+/**
+ * 设置页导航图：设置（根）→ 第三方许可列表 → 许可详情。
+ *
+ * 根页系统返回由 Activity 默认处理（finish），二级页由 [NavDisplay] 内部返回处理弹栈。
+ */
+@Composable
+fun SettingsNavHost(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+    section: LicenseSection,
+) {
+  val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute)
+  NavDisplay(
+      backStack = backStack,
+      entryProvider = entryProvider {
+        entry<SettingsRoute> {
+          SettingsScreen(
+              state = state,
+              callbacks = callbacks,
+              onLicense = { backStack.add(LicenseDetailRoute()) },
+              onThirdParty = { backStack.add(ThirdPartyRoute) },
+          )
+        }
+        entry<ThirdPartyRoute> {
+          ThirdPartyScreen(
+              state = section.state(),
+              onBack = { backStack.removeLastOrNull() },
+              onComponentClick = { component ->
+                backStack.add(LicenseDetailRoute(component.name))
+              },
+          )
+        }
+        entry<LicenseDetailRoute> { route ->
+          val componentName = route.componentName
+          // 正文含许可全文，按组件名缓存，避免动画/重组时重复读 assets
+          val title = remember(componentName) {
+            componentName ?: section.appLicenseTitle()
+          }
+          val body = remember(componentName) {
+            componentName?.let(section::componentBody) ?: section.appLicenseBody()
+          }
+          LicenseDetailScreen(
+              title = title,
+              body = body,
+              onBack = { backStack.removeLastOrNull() },
+          )
+        }
+      },
+  )
+}

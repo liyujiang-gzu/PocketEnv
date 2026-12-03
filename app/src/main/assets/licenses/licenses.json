@@ -9,7 +9,7 @@
     },
     {
         "name": "activity",
-        "version": "1.9.3",
+        "version": "1.12.4",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -17,7 +17,7 @@
     },
     {
         "name": "activity-compose",
-        "version": "1.9.3",
+        "version": "1.12.4",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -25,7 +25,7 @@
     },
     {
         "name": "activity-ktx",
-        "version": "1.9.3",
+        "version": "1.12.4",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -33,7 +33,7 @@
     },
     {
         "name": "animation-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -41,7 +41,7 @@
     },
     {
         "name": "animation-core-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -57,7 +57,7 @@
     },
     {
         "name": "annotation-jvm",
-        "version": "1.8.1",
+        "version": "1.9.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -105,7 +105,7 @@
     },
     {
         "name": "collection-jvm",
-        "version": "1.4.4",
+        "version": "1.5.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -113,7 +113,7 @@
     },
     {
         "name": "collection-ktx",
-        "version": "1.4.4",
+        "version": "1.5.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -153,7 +153,7 @@
     },
     {
         "name": "core",
-        "version": "1.13.1",
+        "version": "1.16.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -169,7 +169,7 @@
     },
     {
         "name": "core-ktx",
-        "version": "1.13.1",
+        "version": "1.16.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -186,6 +186,14 @@
     {
         "name": "core-splashscreen",
         "version": "1.0.1",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "core-viewtree",
+        "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -216,6 +224,14 @@
         "type": "gradle"
     },
     {
+        "name": "documentfile",
+        "version": "1.0.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
         "name": "drawerlayout",
         "version": "1.0.0",
         "license": "Apache-2.0",
@@ -224,8 +240,16 @@
         "type": "gradle"
     },
     {
+        "name": "dynamicanimation",
+        "version": "1.0.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
         "name": "emoji2",
-        "version": "1.3.0",
+        "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -233,7 +257,7 @@
     },
     {
         "name": "emoji2-views-helper",
-        "version": "1.3.0",
+        "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -241,7 +265,7 @@
     },
     {
         "name": "foundation-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -249,7 +273,7 @@
     },
     {
         "name": "foundation-layout-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -280,6 +304,14 @@
         "type": "gradle"
     },
     {
+        "name": "jspecify",
+        "version": "1.0.0",
+        "license": "CC0-1.0",
+        "homepage": "https://github.com/jspecify/jspecify",
+        "licenseFile": null,
+        "type": "gradle"
+    },
+    {
         "name": "kotlin-stdlib",
         "version": "2.2.10",
         "license": "Apache-2.0",
@@ -288,40 +320,40 @@
         "type": "gradle"
     },
     {
-        "name": "kotlin-stdlib-jdk7",
-        "version": "1.8.20",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/JetBrains/java-annotations",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "kotlin-stdlib-jdk8",
-        "version": "1.8.20",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/JetBrains/java-annotations",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "kotlinx-coroutines-android",
-        "version": "1.7.3",
+        "version": "1.9.0",
         "license": "Apache-2.0",
-        "homepage": "https://github.com/JetBrains/java-annotations",
+        "homepage": "https://github.com/Kotlin",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {
         "name": "kotlinx-coroutines-core-jvm",
+        "version": "1.9.0",
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/Kotlin",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "kotlinx-serialization-core-jvm",
         "version": "1.7.3",
         "license": "Apache-2.0",
-        "homepage": "https://github.com/JetBrains/java-annotations",
+        "homepage": "https://github.com/Kotlin",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "legacy-support-core-utils",
+        "version": "1.0.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {
         "name": "lifecycle-common-java8",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -329,7 +361,7 @@
     },
     {
         "name": "lifecycle-common-jvm",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -337,7 +369,7 @@
     },
     {
         "name": "lifecycle-livedata",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -345,7 +377,7 @@
     },
     {
         "name": "lifecycle-livedata-core",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -353,7 +385,7 @@
     },
     {
         "name": "lifecycle-livedata-core-ktx",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -361,7 +393,7 @@
     },
     {
         "name": "lifecycle-process",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -369,7 +401,7 @@
     },
     {
         "name": "lifecycle-runtime-android",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -377,7 +409,7 @@
     },
     {
         "name": "lifecycle-runtime-compose-android",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -385,7 +417,7 @@
     },
     {
         "name": "lifecycle-runtime-ktx-android",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -393,7 +425,7 @@
     },
     {
         "name": "lifecycle-viewmodel",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -401,7 +433,7 @@
     },
     {
         "name": "lifecycle-viewmodel-android",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -409,15 +441,15 @@
     },
     {
         "name": "lifecycle-viewmodel-ktx",
-        "version": "2.8.7",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {
-        "name": "lifecycle-viewmodel-savedstate",
-        "version": "2.8.7",
+        "name": "lifecycle-viewmodel-savedstate-android",
+        "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -440,8 +472,8 @@
         "type": "gradle"
     },
     {
-        "name": "material-android",
-        "version": "1.7.6",
+        "name": "localbroadcastmanager",
+        "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -449,7 +481,7 @@
     },
     {
         "name": "material-icons-core-android",
-        "version": "1.7.6",
+        "version": "1.7.8",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -457,7 +489,7 @@
     },
     {
         "name": "material-ripple-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -465,7 +497,47 @@
     },
     {
         "name": "material3-android",
-        "version": "1.3.1",
+        "version": "1.4.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "navigation3-runtime-android",
+        "version": "1.2.2",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "navigation3-ui-android",
+        "version": "1.2.2",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "navigationevent-android",
+        "version": "1.1.1",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "navigationevent-compose-android",
+        "version": "1.1.1",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "print",
+        "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -473,7 +545,7 @@
     },
     {
         "name": "profileinstaller",
-        "version": "1.3.1",
+        "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -489,7 +561,23 @@
     },
     {
         "name": "runtime-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "runtime-annotation-android",
+        "version": "1.11.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "runtime-retain-android",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -497,15 +585,23 @@
     },
     {
         "name": "runtime-saveable-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {
-        "name": "savedstate",
-        "version": "1.2.1",
+        "name": "savedstate-android",
+        "version": "1.4.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "savedstate-compose-android",
+        "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -513,7 +609,7 @@
     },
     {
         "name": "savedstate-ktx",
-        "version": "1.2.1",
+        "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -545,7 +641,15 @@
     },
     {
         "name": "tracing",
-        "version": "1.0.0",
+        "version": "1.2.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "transition",
+        "version": "1.6.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -553,7 +657,7 @@
     },
     {
         "name": "ui-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -561,7 +665,7 @@
     },
     {
         "name": "ui-geometry-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -569,7 +673,7 @@
     },
     {
         "name": "ui-graphics-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -577,7 +681,7 @@
     },
     {
         "name": "ui-test-manifest",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -585,7 +689,7 @@
     },
     {
         "name": "ui-text-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -593,7 +697,7 @@
     },
     {
         "name": "ui-tooling-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -601,7 +705,7 @@
     },
     {
         "name": "ui-tooling-data-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -609,7 +713,7 @@
     },
     {
         "name": "ui-tooling-preview-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -617,7 +721,7 @@
     },
     {
         "name": "ui-unit-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -625,7 +729,7 @@
     },
     {
         "name": "ui-util-android",
-        "version": "1.7.6",
+        "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -658,6 +762,22 @@
     {
         "name": "viewpager",
         "version": "1.0.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "window",
+        "version": "1.5.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "window-core-android",
+        "version": "1.5.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",

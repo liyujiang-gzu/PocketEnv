@@ -55,18 +55,6 @@
             android:label="@string/title_settings"
             android:parentActivityName=".TerminalActivity" />
 
-        <activity
-            android:name=".ThirdPartyActivity"
-            android:exported="false"
-            android:label="@string/title_licenses"
-            android:parentActivityName=".SettingsActivity" />
-
-        <activity
-            android:name=".LicenseDetailActivity"
-            android:exported="false"
-            android:label="@string/title_app_license"
-            android:parentActivityName=".SettingsActivity" />
-
         <service
             android:name=".runtime.TerminalService"
             android:exported="false"

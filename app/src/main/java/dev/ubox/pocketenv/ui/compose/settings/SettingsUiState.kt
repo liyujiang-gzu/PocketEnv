@@ -72,7 +72,5 @@ interface SettingsCallbacks {
   fun onSourceRepo()
   fun onFeedback()
   fun onCheckUpdate()
-  fun onLicense()
-  fun onThirdParty()
   fun onContact()
 }

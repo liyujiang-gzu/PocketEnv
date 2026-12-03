@@ -28,7 +28,6 @@ class SettingsScreenTest {
     var back = false
     var tool: Toolbox.Tool? = null
     var sshToggle = false
-    var license = false
 
     override fun onBack() { back = true }
     override fun onSelectTab(index: Int) {}
@@ -49,15 +48,23 @@ class SettingsScreenTest {
     override fun onSourceRepo() {}
     override fun onFeedback() {}
     override fun onCheckUpdate() {}
-    override fun onLicense() { license = true }
-    override fun onThirdParty() {}
     override fun onContact() {}
   }
 
-  private fun render(state: SettingsUiState, callbacks: SettingsCallbacks = RecordingCallbacks()) {
+  private fun render(
+      state: SettingsUiState,
+      callbacks: SettingsCallbacks = RecordingCallbacks(),
+      onLicense: () -> Unit = {},
+      onThirdParty: () -> Unit = {},
+  ) {
     compose.setContent {
       PocketEnvTheme(useDynamicColor = false) {
-        SettingsScreen(state = state, callbacks = callbacks)
+        SettingsScreen(
+            state = state,
+            callbacks = callbacks,
+            onLicense = onLicense,
+            onThirdParty = onThirdParty,
+        )
       }
     }
   }
@@ -97,16 +104,25 @@ class SettingsScreenTest {
   @Test
   fun 关于页许可入口触发回调() {
     val callbacks = RecordingCallbacks()
-    render(SettingsUiState().apply {
-      tab = 2
-      appVersion = "1.0 (1)"
-      copyright = "© 2026 PocketEnv"
-      contactEmail = "dev@example.com"
-    }, callbacks)
+    var license = false
+    var thirdParty = false
+    render(
+        SettingsUiState().apply {
+          tab = 2
+          appVersion = "1.0 (1)"
+          copyright = "© 2026 PocketEnv"
+          contactEmail = "dev@example.com"
+        },
+        callbacks,
+        onLicense = { license = true },
+        onThirdParty = { thirdParty = true },
+    )
 
     compose.onNodeWithText("© 2026 PocketEnv").assertIsDisplayed()
     compose.onNodeWithTag(TestTags.settingsRow("license")).performClick()
-    assertTrue(callbacks.license)
+    assertTrue(license)
+    compose.onNodeWithTag(TestTags.settingsRow("third_party")).performClick()
+    assertTrue(thirdParty)
   }
 
   @Test

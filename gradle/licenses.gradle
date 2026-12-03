@@ -25,6 +25,8 @@ ext.licenseByGroupPrefix = [
         homepage: 'https://developer.android.com/jetpack/androidx', licenseFile: 'licenses/Apache-2.0.txt'],
     'org.jetbrains.kotlin.' : [name: null, license: 'Apache-2.0',
         homepage: 'https://github.com/JetBrains/kotlin', licenseFile: 'licenses/Apache-2.0.txt'],
+    'org.jetbrains.kotlinx' : [name: null, license: 'Apache-2.0',
+        homepage: 'https://github.com/Kotlin', licenseFile: 'licenses/Apache-2.0.txt'],
     // 注意不带尾点：annotations 的 group 恰好是 org.jetbrains
     'org.jetbrains' : [name: null, license: 'Apache-2.0',
         homepage: 'https://github.com/JetBrains/java-annotations', licenseFile: 'licenses/Apache-2.0.txt'],
@@ -42,6 +44,9 @@ ext.licenseByGroupPrefix = [
     'com.google.errorprone' : [name: null, license: 'Apache-2.0',
         homepage: 'https://github.com/google/error-prone',
         licenseFile: 'licenses/Apache-2.0.txt'],
+    // jspecify 仅提供注解，随 guava 传递引入；CC0 无正文文件，详情页回落到主页
+    'org.jspecify' : [name: null, license: 'CC0-1.0',
+        homepage: 'https://github.com/jspecify/jspecify', licenseFile: null],
 ]
 
 // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。

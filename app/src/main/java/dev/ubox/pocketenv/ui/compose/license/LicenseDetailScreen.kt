@@ -18,9 +18,9 @@ import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 fun LicenseDetailScreen(
     title: String,
     body: String,
-    callbacks: LicenseDetailCallbacks,
+    onBack: () -> Unit,
 ) {
-  PageScaffold(title = title, onBack = callbacks::onBack) { padding ->
+  PageScaffold(title = title, onBack = onBack) { padding ->
     Column(
         modifier = Modifier
             .padding(padding)

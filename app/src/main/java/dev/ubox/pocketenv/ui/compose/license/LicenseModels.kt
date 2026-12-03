@@ -18,14 +18,3 @@ class ThirdPartyUiState {
   var components by mutableStateOf<List<LicenseComponent>>(emptyList())
   var loadError by mutableStateOf<String?>(null)
 }
-
-/** 许可列表交互入口，由 Activity 实现。 */
-interface LicenseListCallbacks {
-  fun onBack()
-  fun onComponentClick(component: LicenseComponent)
-}
-
-/** 许可详情交互入口，由 Activity 实现。 */
-interface LicenseDetailCallbacks {
-  fun onBack()
-}

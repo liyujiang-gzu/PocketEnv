@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.ubox.pocketenv.ui.compose.components.TestTags
-import dev.ubox.pocketenv.ui.compose.license.LicenseDetailCallbacks
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import org.junit.Assert.assertTrue
@@ -21,18 +20,19 @@ import org.robolectric.annotation.Config
 class LicenseDetailScreenTest {
   @get:Rule val compose = createComposeRule()
 
-  private class RecordingCallbacks : LicenseDetailCallbacks {
-    var back = false
-    override fun onBack() { back = true }
+  private var back = false
+
+  private fun render(title: String, body: String) {
+    compose.setContent {
+      PocketEnvTheme(useDynamicColor = false) {
+        LicenseDetailScreen(title = title, body = body, onBack = { back = true })
+      }
+    }
   }
 
   @Test
   fun 展示标题与正文() {
-    compose.setContent {
-      PocketEnvTheme(useDynamicColor = false) {
-        LicenseDetailScreen("Retrofit", "许可：Apache-2.0\n版本：2.11.0", RecordingCallbacks())
-      }
-    }
+    render("Retrofit", "许可：Apache-2.0\n版本：2.11.0")
 
     compose.onNodeWithText("Retrofit").assertIsDisplayed()
     compose.onNodeWithText("许可：Apache-2.0\n版本：2.11.0").assertIsDisplayed()
@@ -40,14 +40,9 @@ class LicenseDetailScreenTest {
 
   @Test
   fun 返回箭头触发回调() {
-    val callbacks = RecordingCallbacks()
-    compose.setContent {
-      PocketEnvTheme(useDynamicColor = false) {
-        LicenseDetailScreen("标题", "正文", callbacks)
-      }
-    }
+    render("标题", "正文")
 
     compose.onNodeWithTag(TestTags.BACK).performClick()
-    assertTrue(callbacks.back)
+    assertTrue(back)
   }
 }

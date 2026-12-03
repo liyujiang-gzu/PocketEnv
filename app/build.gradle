@@ -2,6 +2,7 @@ plugins {
     id 'com.android.application'
     id 'jacoco'
     id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
 }
 
 // 签名信息放在本地 keystore.properties（已 gitignore），不入库
@@ -181,6 +182,9 @@ dependencies {
     implementation 'androidx.compose.material:material-icons-core'
     implementation 'androidx.activity:activity-compose:1.12.4'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.10.0'
+    // Navigation 3：设置页内二级页（第三方许可 / 许可详情）在同一 Activity 内切换
+    implementation 'androidx.navigation3:navigation3-runtime:1.2.2'
+    implementation 'androidx.navigation3:navigation3-ui:1.2.2'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
     // SplashScreen API：启动页品牌闪屏（图标+背景），首启下载 rootfs 的宿主

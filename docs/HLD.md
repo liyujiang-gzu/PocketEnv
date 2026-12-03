@@ -11,8 +11,8 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 
 ```
 ┌───────────────────────────── UI 层 ─────────────────────────────┐
-│ Java Activity：Project / Terminal / Settings / ThirdParty /     │
-│ LicenseDetail（持有行为、服务与系统权限）                          │
+│ Java Activity：Project / Terminal / Settings（Navigation 3 宿主）│
+│（持有行为、服务与系统权限；许可列表/详情为 Settings 内导航目的地） │
 │ Kotlin Compose：Screen + UiState + 回调接口（纯渲染）             │
 │ ui/SshSection（SSH 操作逻辑，状态推入 Compose）                    │
 └───────────────┬─────────────────────────────────┬───────────────┘
@@ -53,8 +53,9 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 - `MirrorOption`：APT/NPM/PyPI/GO 四套软件源的「描述/选择/应用」同构逻辑收敛。
 
 ### ui
-- Java Activity 保留业务编排：`ProjectActivity`（项目页/安装向导）、`TerminalActivity`（终端会话与命令）、`SettingsActivity`（设置分区）、`ThirdPartyActivity`/`LicenseDetailActivity`（许可）。
-- Compose 按页面拆分在 `ui/compose/{project,install,settings,terminal,license}`：`*UiState` 持有可观察状态，`*Screen` 只渲染，交互经 `*Callbacks` 回到 Activity。
+- Java Activity 保留业务编排：`ProjectActivity`（项目页/安装向导）、`TerminalActivity`（终端会话与命令）、`SettingsActivity`（设置分区，同时是 Navigation 3 宿主，承载「第三方许可列表 → 许可详情」两级页面）。
+- Compose 按页面拆分在 `ui/compose/{project,install,settings,terminal,license}`：`*UiState` 持有可观察状态，`*Screen` 只渲染，交互经回调/导航 lambda 回到 Activity 或导航图。
+- 设置页导航用 Navigation 3：`SettingsNavHost` 显式注册三个 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取，避免长文本进入 saved state。
 - `TerminalView`（termux-view）通过 `AndroidView` 承载，会话与命令逻辑仍在 `TerminalActivity`；`SshSection` 负责 SSH 操作并更新设置页状态。
 - 通用组件在 `ui/compose/components`：`PageScaffold`、`SectionCard`、`ListRow`、`DialogState`/`PocketDialog`、`TestTags`。
 

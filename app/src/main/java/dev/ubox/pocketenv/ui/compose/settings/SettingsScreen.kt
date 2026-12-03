@@ -36,7 +36,12 @@ import dev.ubox.pocketenv.ui.compose.components.TestTags
 
 /** 设置页：系统 / 环境 / 关于三个 Tab，SSH 分区并入系统页。 */
 @Composable
-fun SettingsScreen(state: SettingsUiState, callbacks: SettingsCallbacks) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+    onLicense: () -> Unit,
+    onThirdParty: () -> Unit,
+) {
   Box {
     PageScaffold(title = stringResource(R.string.title_settings), onBack = callbacks::onBack) { padding ->
       Column(Modifier.padding(padding).fillMaxSize()) {
@@ -67,7 +72,7 @@ fun SettingsScreen(state: SettingsUiState, callbacks: SettingsCallbacks) {
           when (state.tab) {
             0 -> SystemTab(state, callbacks)
             1 -> EnvTab(state, callbacks)
-            else -> AboutTab(state, callbacks)
+            else -> AboutTab(state, callbacks, onLicense, onThirdParty)
           }
         }
       }
@@ -279,7 +284,12 @@ private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: Settings
 }
 
 @Composable
-private fun AboutTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
+private fun AboutTab(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+    onLicense: () -> Unit,
+    onThirdParty: () -> Unit,
+) {
   SectionHeader(stringResource(R.string.settings_section_intro))
   ContentCard {
     Text(
@@ -319,13 +329,13 @@ private fun AboutTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
       title = stringResource(R.string.settings_row_license),
       subtitle = stringResource(R.string.settings_license_desc),
       modifier = Modifier.testTag(TestTags.settingsRow("license")),
-      onClick = callbacks::onLicense,
+      onClick = onLicense,
   )
   ItemCard(
       title = stringResource(R.string.settings_row_third_party),
       subtitle = stringResource(R.string.settings_third_party_desc),
       modifier = Modifier.testTag(TestTags.settingsRow("third_party")),
-      onClick = callbacks::onThirdParty,
+      onClick = onThirdParty,
   )
   ItemCard(
       title = stringResource(R.string.settings_row_contact),
