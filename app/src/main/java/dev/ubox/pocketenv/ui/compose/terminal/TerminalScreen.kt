@@ -300,7 +300,7 @@ private fun DrawerContent(state: TerminalUiState, callbacks: TerminalCallbacks) 
           modifier = Modifier.weight(1f).padding(start = 4.dp),
           contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
       ) {
-        Icon(painterResource(R.drawable.ic_sessions), contentDescription = null)
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null)
         Text(
             text = stringResource(R.string.terminal_action_new_session),
             style = MaterialTheme.typography.labelMedium,
