@@ -11,6 +11,7 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
 import dev.ubox.pocketenv.ui.compose.license.LicenseComponent;
 import dev.ubox.pocketenv.ui.compose.license.LicenseComposeHostKt;
 import dev.ubox.pocketenv.ui.compose.license.LicenseListCallbacks;
@@ -32,6 +33,7 @@ public class ThirdPartyActivity extends AppCompatActivity implements LicenseList
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    EdgeToEdgeKt.enablePocketEdgeToEdge(this);
     super.onCreate(savedInstanceState);
     loadComponents();
     LicenseComposeHostKt.showThirdPartyCompose(this, ui, this);

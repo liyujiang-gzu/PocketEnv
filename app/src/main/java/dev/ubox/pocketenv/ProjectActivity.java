@@ -9,6 +9,7 @@ import dev.ubox.pocketenv.runtime.RootfsDownloader;
 import dev.ubox.pocketenv.runtime.TemplateImport;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
+import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState;
 import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks;
@@ -87,6 +88,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     SplashScreen.installSplashScreen(this);
+    EdgeToEdgeKt.enablePocketEdgeToEdge(this);
     super.onCreate(savedInstanceState);
     if (new Rootfs(this).isInstalled()) {
       showHub();

@@ -2,6 +2,7 @@ package dev.ubox.pocketenv;
 
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
+import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.terminal.SessionItem;
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks;
@@ -49,8 +50,6 @@ import java.util.List;
  */
 public class TerminalActivity extends AppCompatActivity implements TerminalCallbacks {
   private static final String TAG = "PocketEnv";
-  /** 终端页标题栏色，状态栏区域取同色对齐。 */
-  private static final int TITLE_BAR_COLOR = 0xFF1E1E1E;
   /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_NAME = "name";
@@ -120,10 +119,8 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    EdgeToEdgeKt.enablePocketEdgeToEdge(this);
     super.onCreate(savedInstanceState);
-    // Android 15+ 强制 edge-to-edge：状态栏透明，颜色由该区域绘制的内容决定。
-    // 根视图设标题栏同色，避免状态栏透出主题默认/动态色。
-    getWindow().getDecorView().setBackgroundColor(TITLE_BAR_COLOR);
 
     terminalView = new TerminalView(this, null);
     terminalView.setFocusable(true);

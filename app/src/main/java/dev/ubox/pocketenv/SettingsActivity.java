@@ -6,6 +6,7 @@ import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.model.UpdateMeta;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
+import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
 import dev.ubox.pocketenv.ui.SshSection;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks;
@@ -153,6 +154,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    EdgeToEdgeKt.enablePocketEdgeToEdge(this);
     super.onCreate(savedInstanceState);
 
     ui.setStatus(getString(R.string.settings_checking_status));

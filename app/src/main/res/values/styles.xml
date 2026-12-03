@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 应用统一暗黑主题（Material 3）：背景纯黑、状态/导航栏 M3 surface、品牌橙作强调色 -->
+    <!-- 应用统一暗黑主题（Material 3）：背景纯黑、品牌橙作强调色；
+         状态栏/导航栏由各 Activity 的 enableEdgeToEdge() 统一设为透明。 -->
     <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:statusBarColor">@color/m3_surface</item>
-        <item name="android:navigationBarColor">@color/m3_surface</item>
         <item name="android:colorPrimary">@color/m3_primary</item>
         <item name="android:colorAccent">@color/m3_primary</item>
         <item name="colorPrimary">@color/m3_primary</item>

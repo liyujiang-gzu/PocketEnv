@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 
+import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
 import dev.ubox.pocketenv.ui.compose.license.LicenseComposeHostKt;
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailCallbacks;
 
@@ -30,6 +31,7 @@ public class LicenseDetailActivity extends AppCompatActivity implements LicenseD
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
+    EdgeToEdgeKt.enablePocketEdgeToEdge(this);
     super.onCreate(savedInstanceState);
 
     Intent intent = getIntent();
