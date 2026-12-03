@@ -1,4 +1,4 @@
-package dev.ubox.pocketenv.ui.compose.components
+﻿package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,10 +10,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 卡片流的分区标题，右侧可放分区级操作。 */
 @Composable
@@ -49,5 +52,27 @@ fun ContentCard(
       color = MaterialTheme.colorScheme.surfaceContainer,
   ) {
     Column(modifier = Modifier.padding(contentPadding), content = content)
+  }
+}
+
+@Preview(name = "SectionHeader with action")
+@Composable
+private fun SectionHeaderPreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    ContentCard {
+      SectionHeader(title = "Projects") {
+        TextButton(onClick = {}) { Text("See all") }
+      }
+    }
+  }
+}
+
+@Preview(name = "ContentCard with text")
+@Composable
+private fun ContentCardPreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    ContentCard {
+      Text("This is a content card with description text.", style = MaterialTheme.typography.bodyMedium)
+    }
   }
 }

@@ -1,4 +1,4 @@
-package dev.ubox.pocketenv.ui.compose.components
+﻿package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +10,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 列表空态：说明文案 + 可选引导操作。 */
 @Composable
@@ -30,5 +32,16 @@ fun EmptyState(
     if (actionLabel != null && onAction != null) {
       TextButton(onClick = onAction) { Text(actionLabel) }
     }
+  }
+}
+@Preview(name = "EmptyState with action")
+@Composable
+private fun EmptyStatePreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    EmptyState(
+        text = "No projects in the working directory yet",
+        actionLabel = "Create project",
+        onAction = {},
+    )
   }
 }

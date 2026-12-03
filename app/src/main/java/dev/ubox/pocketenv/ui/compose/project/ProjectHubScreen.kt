@@ -1,4 +1,4 @@
-package dev.ubox.pocketenv.ui.compose.project
+﻿package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.model.Projects
+import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.EmptyState
 import dev.ubox.pocketenv.ui.compose.components.ItemCard
@@ -33,6 +36,7 @@ import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 项目台：工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
@@ -159,5 +163,48 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
           },
       )
     }
+  }
+}
+
+/** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
+private object NoOpHubCallbacks : ProjectHubCallbacks {
+  override fun onEditWorkspace() {}
+  override fun onCloneProject() {}
+  override fun onNewProject() {}
+  override fun onProjectClick(project: Projects.Project) {}
+  override fun onOpenTerminal() {}
+  override fun onOpenSettings() {}
+  override fun onRestartEnvironment() {}
+  override fun onExit() {}
+}
+
+@Preview(name = "ProjectHub with projects")
+@Composable
+private fun ProjectHubPreview() {
+  val state = ProjectUiState().apply {
+    workspace = "~/work"
+    loading = false
+    agentState = AgentLoadState.DONE
+    projects = listOf(
+        Projects.Project("my-app", "Android"),
+        Projects.Project("web-site", "Web"),
+    )
+  }
+  PocketEnvTheme(useDynamicColor = false) {
+    ProjectHubScreen(state = state, callbacks = NoOpHubCallbacks)
+  }
+}
+
+@Preview(name = "ProjectHub empty")
+@Composable
+private fun ProjectHubEmptyPreview() {
+  val state = ProjectUiState().apply {
+    workspace = "~/work"
+    loading = false
+    agentState = AgentLoadState.DONE
+    projects = emptyList()
+  }
+  PocketEnvTheme(useDynamicColor = false) {
+    ProjectHubScreen(state = state, callbacks = NoOpHubCallbacks)
   }
 }

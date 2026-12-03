@@ -1,4 +1,4 @@
-package dev.ubox.pocketenv.ui.compose.components
+﻿package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 独立条目卡片：标题 + 可选副标题 + 左右插槽，点击目标不小于 56dp。 */
 @Composable
@@ -55,5 +57,17 @@ fun ItemCard(
     Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) { content() }
   } else {
     Card(modifier = cardModifier, shape = shape, colors = colors) { content() }
+  }
+}
+
+@Preview(name = "ItemCard with subtitle")
+@Composable
+private fun ItemCardPreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    ItemCard(
+        title = "my-project",
+        subtitle = "Android · 2 files",
+        onClick = {},
+    )
   }
 }

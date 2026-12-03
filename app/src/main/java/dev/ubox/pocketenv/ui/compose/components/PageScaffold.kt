@@ -1,8 +1,11 @@
-package dev.ubox.pocketenv.ui.compose.components
+﻿package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -10,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import kotlin.OptIn
@@ -17,7 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 二级/一级页面统一骨架：TopAppBar（可选返回）+ 状态栏/导航栏 insets。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,4 +64,30 @@ fun PageScaffold(
       bottomBar = bottomBar,
       content = content,
   )
+}
+@Preview(name = "PageScaffold with back")
+@Composable
+private fun PageScaffoldPreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    PageScaffold(
+        title = "Settings",
+        onBack = {},
+    ) { padding ->
+      Column(Modifier.padding(padding).fillMaxSize()) {
+        Text("Content", modifier = Modifier.padding(16.dp))
+      }
+    }
+  }
+}
+
+@Preview(name = "PageScaffold no back")
+@Composable
+private fun PageScaffoldNoBackPreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    PageScaffold(title = "Projects") { padding ->
+      Column(Modifier.padding(padding).fillMaxSize()) {
+        Text("Content", modifier = Modifier.padding(16.dp))
+      }
+    }
+  }
 }
