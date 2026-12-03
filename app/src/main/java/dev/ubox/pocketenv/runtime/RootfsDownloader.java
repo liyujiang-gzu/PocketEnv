@@ -23,7 +23,8 @@ import java.util.List;
  * <p>rootfs 外置（不打进 APK），首次启动按需下载一次，缓存到应用私有目录，解压成功后即
  * 删除 tarball 释放空间。
  *
- * <p>自定义地址的 SHA256 事先未知，故跳过校验和比对，改为信任用户显式提供的来源。
+ * <p>自定义地址的 SHA256 由用户按需提供：填写时同样校验，留空则跳过校验和比对，
+ * 由界面明确提示风险并信任用户显式提供的来源。
  */
 public final class RootfsDownloader {
   /** 下载进度回调：done/total 为当前已下载字节数与 tarball 总大小。 */
@@ -108,15 +109,17 @@ public final class RootfsDownloader {
    * {@link IOException}。
    *
    * @param preferredSource 用户选定的内置源下标（{@link #SOURCES}）；越界时从头开始
-   * @param customUrl       用户输入的绝对下载地址；非空时优先使用（跳过 SHA256 校验）
+   * @param customUrl       用户输入的绝对下载地址；非空时优先使用
+   * @param customSha256    自定义地址的可选 SHA256；为空时跳过校验
    */
-  public File download(int preferredSource, String customUrl, Progress progress)
+  public File download(
+      int preferredSource, String customUrl, String customSha256, Progress progress)
       throws IOException {
     File cache = new File(context.getCacheDir(), "ubuntu-rootfs.tarball");
     File partial = new File(cache.getPath() + ".part");
     IOException lastError = null;
 
-    for (Attempt attempt : attempts(preferredSource, customUrl)) {
+    for (Attempt attempt : attempts(preferredSource, customUrl, customSha256)) {
       try {
         downloadOne(attempt.url, partial, progress);
         if (attempt.sha256 != null) verify(partial, attempt.sha256);
@@ -137,11 +140,11 @@ public final class RootfsDownloader {
   }
 
   /** 组装待尝试的下载源：自定义地址优先，其次选定源，最后其余内置源兜底。 */
-  private List<Attempt> attempts(int preferredSource, String customUrl) {
+  private List<Attempt> attempts(int preferredSource, String customUrl, String customSha256) {
     List<Attempt> list = new ArrayList<>();
     if (customUrl != null && !customUrl.trim().isEmpty()) {
-      // 用户显式提供的地址，SHA256 未知，跳过校验和比对
-      list.add(new Attempt(customUrl.trim(), null));
+      // 用户可自行提供 SHA256；留空表示信任该来源并跳过校验
+      list.add(new Attempt(customUrl.trim(), normalizeSha256(customSha256)));
     }
     if (preferredSource >= 0 && preferredSource < SOURCES.length) {
       Source source = SOURCES[preferredSource];
@@ -152,6 +155,13 @@ public final class RootfsDownloader {
       list.add(new Attempt(SOURCES[i].url, SOURCES[i].sha256));
     }
     return list;
+  }
+
+  /** 空白校验值视为未填写；其余去首尾空白后交给校验逻辑。 */
+  private static String normalizeSha256(String value) {
+    if (value == null) return null;
+    String trimmed = value.trim();
+    return trimmed.isEmpty() ? null : trimmed;
   }
 
   private static final class Attempt {

@@ -696,8 +696,8 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   @Override
-  public void onStartInstall(int sourceIndex, String customUrl) {
-    onSourceSelected(sourceIndex, customUrl);
+  public void onStartInstall(int sourceIndex, String customUrl, String customSha256) {
+    onSourceSelected(sourceIndex, customUrl, customSha256);
   }
 
   @Override
@@ -712,7 +712,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 选好下载源后：若存在旧版本数据，先提示备份再安装（旧目录不迁移、将被覆盖）。 */
-  private void onSourceSelected(int sourceIndex, String customUrl) {
+  private void onSourceSelected(int sourceIndex, String customUrl, String customSha256) {
     File legacy = new File(new File(getFilesDir(), "ubox"), "rootfs");
     if (legacy.isDirectory()) {
       installUi.setPhase(InstallPhase.BACKUP);
@@ -725,22 +725,22 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           this::finish,
           () -> {
             installUi.setDialog(null);
-            install(sourceIndex, customUrl);
+            install(sourceIndex, customUrl, customSha256);
           }));
     } else {
-      install(sourceIndex, customUrl);
+      install(sourceIndex, customUrl, customSha256);
     }
   }
 
   /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进项目台。 */
-  void install(int sourceIndex, String customUrl) {
+  void install(int sourceIndex, String customUrl, String customSha256) {
     installUi.setPhase(InstallPhase.RUNNING);
     installUi.setStatus(getString(R.string.project_preparing_download));
     installUi.setProgress(0f);
     Async.run(this, "rootfs-install", () -> {
           File tarball =
               new RootfsDownloader(this)
-                  .download(sourceIndex, customUrl,
+                  .download(sourceIndex, customUrl, customSha256,
                       (done, total) -> runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         installUi.setStatus(getString(R.string.project_rootfs_downloading));

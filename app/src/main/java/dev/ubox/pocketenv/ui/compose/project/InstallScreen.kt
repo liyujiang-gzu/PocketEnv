@@ -42,6 +42,9 @@ import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 
+/** SHA-256 的十六进制形式：64 位，大小写均可。 */
+private val SHA256_HEX = Regex("^[0-9a-fA-F]{64}$")
+
 /** 首次安装向导：选源 →（可选备份提醒）→ 下载/解压 → 成功进项目台。 */
 @Composable
 fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
@@ -74,7 +77,9 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
   val customIndex = sources.size
   var selected by rememberSaveable { mutableIntStateOf(0) }
   var customUrl by rememberSaveable { mutableStateOf("") }
+  var customSha256 by rememberSaveable { mutableStateOf("") }
   var customError by rememberSaveable { mutableStateOf(false) }
+  var customShaError by rememberSaveable { mutableStateOf(false) }
 
   SectionHeader(stringResource(R.string.project_mirror_pick_title))
   sources.forEachIndexed { index, source ->
@@ -120,6 +125,33 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
             modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_ERROR),
         )
       }
+      OutlinedTextField(
+          value = customSha256,
+          onValueChange = {
+            customSha256 = it
+            customShaError = false
+          },
+          label = { Text(stringResource(R.string.project_mirror_custom_sha_label)) },
+          placeholder = { Text(stringResource(R.string.project_mirror_custom_sha_placeholder)) },
+          singleLine = true,
+          isError = customShaError,
+          modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_SHA),
+      )
+      if (customShaError) {
+        Text(
+            text = stringResource(R.string.project_mirror_custom_sha_invalid),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_ERROR),
+        )
+      } else if (customSha256.isBlank()) {
+        Text(
+            text = stringResource(R.string.project_mirror_custom_sha_warning),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_WARNING),
+        )
+      }
     }
   }
 
@@ -133,13 +165,16 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
     ) { Text(stringResource(R.string.dialog_cancel)) }
     Button(
         onClick = {
-          if (selected == customIndex && customUrl.trim().isEmpty()) {
-            customError = true
+          if (selected == customIndex) {
+            val url = customUrl.trim()
+            val sha = customSha256.trim()
+            when {
+              url.isEmpty() -> customError = true
+              sha.isNotEmpty() && !SHA256_HEX.matches(sha) -> customShaError = true
+              else -> callbacks.onStartInstall(selected, url, sha)
+            }
           } else {
-            callbacks.onStartInstall(
-                selected,
-                if (selected == customIndex) customUrl.trim() else "",
-            )
+            callbacks.onStartInstall(selected, "", "")
           }
         },
         modifier = Modifier.testTag(TestTags.INSTALL_NEXT),

@@ -71,6 +71,10 @@
     <string name="project_mirror_custom">自定义</string>
     <string name="project_mirror_custom_hint">填写完整的 rootfs 下载地址（以 .tar.gz 结尾）：</string>
     <string name="project_mirror_custom_required">请填写自定义下载地址</string>
+    <string name="project_mirror_custom_sha_label">SHA-256（可选）</string>
+    <string name="project_mirror_custom_sha_placeholder">64 位十六进制校验值</string>
+    <string name="project_mirror_custom_sha_invalid">SHA-256 应为 64 位十六进制字符</string>
+    <string name="project_mirror_custom_sha_warning">未填写 SHA-256：将跳过完整性校验，请仅使用你信任的下载地址。</string>
     <string name="project_rootfs_downloading">正在下载 Ubuntu rootfs…</string>
     <string name="project_install_failed">安装失败：%1$s</string>
     <string name="project_retry">重试</string>

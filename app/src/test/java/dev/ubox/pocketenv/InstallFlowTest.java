@@ -31,11 +31,13 @@ public class InstallFlowTest {
   public static class RecordingProjectActivity extends ProjectActivity {
     int installedSource = -1;
     String installedUrl;
+    String installedSha256;
 
     @Override
-    void install(int sourceIndex, String customUrl) {
+    void install(int sourceIndex, String customUrl, String customSha256) {
       installedSource = sourceIndex;
       installedUrl = customUrl;
+      installedSha256 = customSha256;
     }
   }
 
@@ -59,7 +61,7 @@ public class InstallFlowTest {
   @Test public void 无旧数据时直接开始安装() {
     RecordingProjectActivity activity =
         Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
-    activity.onStartInstall(0, "");
+    activity.onStartInstall(0, "", "");
     assertEquals(0, activity.installedSource);
     assertEquals("", activity.installedUrl);
     assertNull(activity.installUi.getDialog());
@@ -71,7 +73,7 @@ public class InstallFlowTest {
     RecordingProjectActivity activity =
         Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
 
-    activity.onStartInstall(1, "");
+    activity.onStartInstall(1, "", "");
     assertEquals(InstallPhase.BACKUP, activity.installUi.getPhase());
     DialogState.Confirm dialog = (DialogState.Confirm) activity.installUi.getDialog();
     assertNotNull(dialog);
@@ -88,7 +90,7 @@ public class InstallFlowTest {
     RecordingProjectActivity activity =
         Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
 
-    activity.onStartInstall(0, "");
+    activity.onStartInstall(0, "", "");
     DialogState.Confirm dialog = (DialogState.Confirm) activity.installUi.getDialog();
     dialog.getOnDismiss().run();
     assertTrue(activity.isFinishing());

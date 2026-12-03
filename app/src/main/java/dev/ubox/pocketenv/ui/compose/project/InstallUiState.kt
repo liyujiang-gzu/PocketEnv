@@ -34,8 +34,9 @@ class InstallUiState {
 
 /** 安装流程交互入口，由 Activity 实现。 */
 interface InstallCallbacks {
-  /** @param sourceIndex 内置源下标；选择自定义时为 SOURCES.size。 */
-  fun onStartInstall(sourceIndex: Int, customUrl: String)
+  /** @param sourceIndex 内置源下标；选择自定义时为 SOURCES.size。
+   *  @param customSha256 自定义源的可选 SHA-256；未填写时为空串。 */
+  fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String)
   fun onCancelInstall()
   fun onRetryInstall()
 }
