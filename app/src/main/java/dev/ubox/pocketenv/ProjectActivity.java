@@ -22,6 +22,8 @@ import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Shell;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
 import android.content.Intent;
@@ -54,8 +56,6 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   /** 工作区路径持久化（默认 ~/work/）。 */
   private static final String PREF = "project";
   private static final String KEY_WORKSPACE = "workspace";
-  /** 设置页回传安装/卸载命令的请求码。 */
-  static final int REQUEST_SETTINGS = 4;
 
   // —— 首次安装流程（Compose）——
   final InstallUiState installUi = new InstallUiState();
@@ -76,6 +76,13 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   private boolean firstResume = true;
   /** 引导安装弹窗的当前引用：装完或取消后据此关闭，避免返回项目台时残留。 */
   private DialogState gitMissingDialog;
+  /** 设置页回传安装/卸载命令或重置请求。 */
+  private final ActivityResultLauncher<Intent> settingsLauncher =
+      registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() != RESULT_OK) return;
+        Intent data = result.getData();
+        if (data != null) handleSettingsResult(data);
+      });
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -130,7 +137,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   @Override
   public void onOpenSettings() {
-    startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
+    settingsLauncher.launch(new Intent(this, SettingsActivity.class));
   }
 
   @Override
@@ -172,10 +179,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
    * 设置页的安装/卸载命令与重置请求都通过 result 回传；从项目页进入时由这里接手，
    * 否则设置页只会 finish，命令或重置意图被丢弃。
    */
-  @Override
-  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-    super.onActivityResult(requestCode, resultCode, data);
-    if (requestCode != REQUEST_SETTINGS || resultCode != RESULT_OK || data == null) return;
+  private void handleSettingsResult(Intent data) {
     if (data.getBooleanExtra(SettingsActivity.EXTRA_RESET, false)) {
       resetEnvironment();
       return;
@@ -612,7 +616,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     dismissGitMissingDialog();
     Intent intent = new Intent(this, SettingsActivity.class);
     intent.putExtra(SettingsActivity.EXTRA_TAB, 1);
-    startActivityForResult(intent, REQUEST_SETTINGS);
+    settingsLauncher.launch(intent);
   }
 
   private void dismissGitMissingDialog() {

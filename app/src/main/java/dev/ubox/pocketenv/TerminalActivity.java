@@ -31,6 +31,8 @@ import android.view.MotionEvent;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
@@ -47,7 +49,6 @@ import java.util.List;
  */
 public class TerminalActivity extends AppCompatActivity implements TerminalCallbacks {
   private static final String TAG = "PocketEnv";
-  private static final int REQUEST_SETTINGS = 2;
   /** 终端页标题栏色，状态栏区域取同色对齐。 */
   private static final int TITLE_BAR_COLOR = 0xFF1E1E1E;
   /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
@@ -55,6 +56,13 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
   public static final String EXTRA_NAME = "name";
 
   final TerminalUiState ui = new TerminalUiState();
+  /** 设置页回传安装/卸载命令或重置请求。 */
+  private final ActivityResultLauncher<Intent> settingsLauncher =
+      registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() != RESULT_OK) return;
+        Intent data = result.getData();
+        if (data != null) handleSettingsResult(data);
+      });
 
   private TerminalView terminalView;
   /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
@@ -329,7 +337,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
 
   @Override
   public void onOpenSettings() {
-    startActivityForResult(new Intent(this, SettingsActivity.class), REQUEST_SETTINGS);
+    settingsLauncher.launch(new Intent(this, SettingsActivity.class));
   }
 
   @Override
@@ -377,10 +385,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
     refreshSessions();
   }
 
-  @Override
-  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-    super.onActivityResult(requestCode, resultCode, data);
-    if (requestCode != REQUEST_SETTINGS || resultCode != RESULT_OK || data == null) return;
+  private void handleSettingsResult(Intent data) {
     if (data.getBooleanExtra(SettingsActivity.EXTRA_RESET, false)) {
       resetEnvironment();
       return;

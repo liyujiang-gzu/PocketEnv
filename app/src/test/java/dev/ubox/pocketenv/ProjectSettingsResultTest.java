@@ -61,15 +61,20 @@ public class ProjectSettingsResultTest {
         || new File(rootfs, "bin/bash").createNewFile());
   }
 
-  @Test public void 从项目页打开设置页会等待结果() throws IOException {
-    fakeInstalled();
-    ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
+  /** 打开设置页并返回注册时分配的 requestCode，供模拟 result 回传。 */
+  private int openSettings(ProjectActivity activity) {
     activity.onOpenSettings();
     ShadowActivity.IntentForResult started =
         Shadows.shadowOf(activity).getNextStartedActivityForResult();
     assertNotNull(started);
     assertEquals(SettingsActivity.class.getName(), started.intent.getComponent().getClassName());
-    assertEquals(ProjectActivity.REQUEST_SETTINGS, started.requestCode);
+    return started.requestCode;
+  }
+
+  @Test public void 从项目页打开设置页会等待结果() throws IOException {
+    fakeInstalled();
+    ProjectActivity activity = Robolectric.buildActivity(ProjectActivity.class).setup().get();
+    openSettings(activity);
   }
 
   @Test public void 设置页回传安装命令会启动终端执行() throws IOException {
@@ -77,10 +82,11 @@ public class ProjectSettingsResultTest {
     ActivityController<ResultProjectActivity> controller =
         Robolectric.buildActivity(ResultProjectActivity.class).setup();
     ResultProjectActivity activity = controller.get();
+    int requestCode = openSettings(activity);
     Intent data = new Intent()
         .putExtra(SettingsActivity.EXTRA_NAME, "安装 Node.js")
         .putExtra(SettingsActivity.EXTRA_COMMAND, "ubox-install nodejs");
-    activity.deliver(ProjectActivity.REQUEST_SETTINGS, Activity.RESULT_OK, data);
+    activity.deliver(requestCode, Activity.RESULT_OK, data);
     Intent started = Shadows.shadowOf(activity).getNextStartedActivity();
     assertNotNull(started);
     assertEquals(TerminalActivity.class.getName(), started.getComponent().getClassName());
@@ -93,7 +99,8 @@ public class ProjectSettingsResultTest {
     fakeInstalled();
     ResultProjectActivity activity =
         Robolectric.buildActivity(ResultProjectActivity.class).setup().get();
-    activity.deliver(ProjectActivity.REQUEST_SETTINGS, Activity.RESULT_OK,
+    int requestCode = openSettings(activity);
+    activity.deliver(requestCode, Activity.RESULT_OK,
         new Intent().putExtra(SettingsActivity.EXTRA_RESET, true));
     assertEquals(1, activity.resetCount);
   }
@@ -103,7 +110,8 @@ public class ProjectSettingsResultTest {
     PlainProjectActivity activity =
         Robolectric.buildActivity(PlainProjectActivity.class).setup().get();
     assertTrue(new Rootfs(activity).isInstalled());
-    activity.deliver(ProjectActivity.REQUEST_SETTINGS, Activity.RESULT_OK,
+    int requestCode = openSettings(activity);
+    activity.deliver(requestCode, Activity.RESULT_OK,
         new Intent().putExtra(SettingsActivity.EXTRA_RESET, true));
     long deadline = System.currentTimeMillis() + 3000;
     while (new Rootfs(activity).isInstalled() && System.currentTimeMillis() < deadline)

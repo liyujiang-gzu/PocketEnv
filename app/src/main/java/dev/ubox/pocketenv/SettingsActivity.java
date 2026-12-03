@@ -17,6 +17,8 @@ import dev.ubox.pocketenv.util.SafAccess;
 import dev.ubox.pocketenv.util.Shell;
 
 import android.annotation.SuppressLint;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
 import android.net.Uri;
@@ -56,7 +58,6 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   static final String EXTRA_TAB = "tab";
   /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
   private static final String STATE_TAB = "state_tab";
-  private static final int REQUEST_PICK_BACKUP = 3;
   /** APP 自身许可全文随包 asset（由仓库根 LICENSE 拷贝，单测校验一致性）。 */
   private static final String APP_LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
 
@@ -124,6 +125,13 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
       "https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/update.json";
 
   final SettingsUiState ui = new SettingsUiState();
+  /** 系统文件选择器返回的备份文件。 */
+  private final ActivityResultLauncher<Intent> backupLauncher =
+      registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+        if (result.getResultCode() != RESULT_OK) return;
+        Intent data = result.getData();
+        if (data != null && data.getData() != null) handleBackupPicked(data.getData());
+      });
 
   /** 当前生效的各源原始值，供源选择弹窗标注 ✓。 */
   private String currentMirror = "", currentNpm = "", currentPypi = "", currentGo = "";
@@ -200,12 +208,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     ui.setTab(Math.max(0, Math.min(2, index)));
   }
 
-  @Override
-  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-    super.onActivityResult(requestCode, resultCode, data);
-    if (requestCode != REQUEST_PICK_BACKUP || resultCode != RESULT_OK
-        || data == null || data.getData() == null) return;
-    Uri uri = data.getData();
+  private void handleBackupPicked(Uri uri) {
     String name = displayName(uri);
     if (name != null && !isBackupFile(name)) {
       Toast.makeText(this, R.string.settings_backup_pick_hint, Toast.LENGTH_LONG).show();
@@ -547,7 +550,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         DocumentsContract.EXTRA_INITIAL_URI,
         DocumentsContract.buildDocumentUri(
             "com.android.externalstorage.documents", "primary:Download/backups"));
-    startActivityForResult(intent, REQUEST_PICK_BACKUP);
+    backupLauncher.launch(intent);
   }
 
   private void confirmRestore(Uri uri, String name) {

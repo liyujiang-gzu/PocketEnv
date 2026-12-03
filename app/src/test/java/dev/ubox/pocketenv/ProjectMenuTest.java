@@ -72,7 +72,6 @@ public class ProjectMenuTest {
         Shadows.shadowOf(activity).getNextStartedActivityForResult();
     assertNotNull(started);
     assertEquals(SettingsActivity.class.getName(), started.intent.getComponent().getClassName());
-    assertEquals(ProjectActivity.REQUEST_SETTINGS, started.requestCode);
   }
 
   @Test public void 退出项弹出终端页同款确认弹窗() throws IOException {
