@@ -86,11 +86,11 @@ public final class Projects {
       dir("uniapp", "uni-modules"),
       file("uniapp", "uni.scss"),
       file("uniapp x", "main.uts", "src/App.uvue"),
-      file("Android 原生", "app/src/main/AndroidManifest.xml", "app/proguard-rules.pro"),
+      file("Android", "app/src/main/AndroidManifest.xml", "app/proguard-rules.pro"),
       dir("KMP", "shared/src/commonMain"),
       file("LangChain", "langchain.json"),
-      file("DSH 插件", "cordis.patch.yml"),
-      file("微信小程序/小游戏", "project.config.json", "app.wxss"));
+      file("DSH Plugin", "cordis.patch.yml"),
+      file("小程序/小游戏", "project.config.json", "app.wxss"));
 
   /** 语言 / 构建工具（低优先级，作框架上下文补充），按序收集命中项。 */
   private static final List<Rule> LANGUAGES = List.of(
@@ -121,6 +121,7 @@ public final class Projects {
       file("Julia", "Project.toml", "Manifest.toml"),
       file("OCaml", "dune-project"),
       file("Lua", ".luarocks"),
+      dir("Kotlin", ".kotlin"),
       file("Kotlin", "gradle/libs.versions.toml"),
       file("Docker", "Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"),
       file("Helm", "Chart.yaml"),

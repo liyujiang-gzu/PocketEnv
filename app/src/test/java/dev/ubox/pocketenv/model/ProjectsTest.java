@@ -33,6 +33,7 @@ public class ProjectsTest {
     assertEquals("Gradle", Projects.detectType(Set.of("build.gradle.kts")));
     assertEquals("Maven", Projects.detectType(Set.of("pom.xml")));
     assertEquals("Rust", Projects.detectType(Set.of("Cargo.toml")));
+    assertEquals("Kotlin", Projects.detectType(Set.of(".kotlin")));
   }
 
   @Test
@@ -78,7 +79,7 @@ public class ProjectsTest {
   public void subdirectory_marker_matches() {
     // 子目录路径标记命中框架
     assertEquals("Next.js", Projects.detectType(Set.of("next.config.mjs")));
-    assertEquals("Android 原生", Projects.detectType(Set.of("app/src/main/AndroidManifest.xml")));
+    assertEquals("Android", Projects.detectType(Set.of("app/src/main/AndroidManifest.xml")));
     assertEquals("Tauri", Projects.detectType(Set.of("src-tauri/tauri.conf.json")));
   }
 
