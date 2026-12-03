@@ -24,9 +24,10 @@
 ## 应用截图
 
 <table>
-  <tr><td><img src="screenshot/Screenshot_1_dev.ubox.pocketenv.jpg" alt="项目管理页" /></td></tr>
-  <tr><td><img src="screenshot/Screenshot_2_dev.ubox.pocketenv.jpg" alt="智能编程页" /></td></tr>
-  <tr><td><img src="screenshot/Screenshot_3_dev.ubox.pocketenv.jpg" alt="环境设置页" /></td></tr>
+  <tr><td><img src="screenshot/1.jpg" alt="项目管理页" /></td></tr>
+  <tr><td><img src="screenshot/2.jpg" alt="智能编程页" /></td></tr>
+  <tr><td><img src="screenshot/3.jpg" alt="系统设置页" /></td></tr>
+  <tr><td><img src="screenshot/4.jpg" alt="环境设置页" /></td></tr>
 </table>
 
 ## 构建
