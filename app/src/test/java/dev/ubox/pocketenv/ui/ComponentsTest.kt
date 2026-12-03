@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
@@ -195,6 +196,22 @@ class ComponentsTest {
     compose.onNodeWithText("暂无项目").assertIsDisplayed()
     compose.onNodeWithText("新建").performClick()
     assertTrue(clicked)
+  }
+
+  @Test
+  fun 页面骨架标题超长仍保持单行() {
+    val longTitle = "这是一个非常非常长的页面标题用于验证不会换行而是滚动展示全文"
+    val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+    compose.setContent {
+      PocketEnvTheme(useDynamicColor = false) {
+        PageScaffold(title = longTitle) { Text("内容") }
+      }
+    }
+    compose.onNodeWithText(longTitle)
+        .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) {
+          it(layouts)
+        }
+    assertEquals(1, layouts.first().lineCount)
   }
 
   @Test

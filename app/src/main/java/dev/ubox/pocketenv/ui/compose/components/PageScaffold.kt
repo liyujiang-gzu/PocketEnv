@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv.ui.compose.components
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
@@ -15,6 +16,7 @@ import kotlin.OptIn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import dev.ubox.pocketenv.R
 
 /** 二级/一级页面统一骨架：TopAppBar（可选返回）+ 状态栏/导航栏 insets。 */
@@ -32,7 +34,15 @@ fun PageScaffold(
       modifier = modifier,
       topBar = {
         TopAppBar(
-            title = { Text(title) },
+            title = {
+              // 标题只占一行：超长时先省略，再以跑马灯滚动展示全文。
+              Text(
+                  text = title,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.basicMarquee(),
+              )
+            },
             navigationIcon = {
               if (onBack != null) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) {
