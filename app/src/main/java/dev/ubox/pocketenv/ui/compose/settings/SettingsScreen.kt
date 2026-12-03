@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.Toolbox
@@ -33,6 +34,7 @@ import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 设置页：系统 / 环境 / 关于三个 Tab，SSH 分区并入系统页。 */
 @Composable
@@ -369,3 +371,71 @@ private fun PermissionCard(
       onClick = onClick,
   )
 }
+
+/** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
+private object NoOpSettingsCallbacks : SettingsCallbacks {
+  override fun onBack() {}
+  override fun onSelectTab(index: Int) {}
+  override fun onChooseMirror() {}
+  override fun onToolClick(tool: Toolbox.Tool) {}
+  override fun onConfigureTool(toolId: String) {}
+  override fun onSshToggle() {}
+  override fun onSshCopy() {}
+  override fun onSshAddKey() {}
+  override fun onSshSetPassword() {}
+  override fun onSshLog() {}
+  override fun onBattery() {}
+  override fun onStorage() {}
+  override fun onUbuntu() {}
+  override fun onBackup() {}
+  override fun onRestore() {}
+  override fun onReset() {}
+  override fun onSourceRepo() {}
+  override fun onFeedback() {}
+  override fun onCheckUpdate() {}
+  override fun onContact() {}
+}
+
+/** 预览共用的已填充状态；[tab] 指定当前分区。 */
+@Composable
+private fun SettingsPreview(tab: Int) {
+  val state = SettingsUiState().apply {
+    this.tab = tab
+    kernel = "6.8.0-generic"
+    distro = "Ubuntu 24.04.3 LTS"
+    mirror = "腾讯云（广州）"
+    sshInstalled = true
+    sshKeyCount = 2
+    sshHasPassword = true
+    sshCommands = listOf("ssh -p 8022 ubuntu@192.168.1.100")
+    battery = true
+    storage = true
+    ubuntu = false
+    appVersion = "1.2.0 (build 31)"
+    copyright = "© 2026 ubox dev"
+    contactEmail = "dev@ubox.dev"
+    installed = mapOf(
+        "git" to true,
+        "node" to true,
+        "python" to true,
+        "golang" to false,
+        "mysql" to false,
+        "postgres" to false,
+    )
+  }
+  PocketEnvTheme(useDynamicColor = false) {
+    SettingsScreen(state = state, callbacks = NoOpSettingsCallbacks, onLicense = {}, onThirdParty = {})
+  }
+}
+
+@Preview(name = "Settings system tab")
+@Composable
+private fun SettingsSystemPreview() = SettingsPreview(tab = 0)
+
+@Preview(name = "Settings env tab")
+@Composable
+private fun SettingsEnvPreview() = SettingsPreview(tab = 1)
+
+@Preview(name = "Settings about tab")
+@Composable
+private fun SettingsAboutPreview() = SettingsPreview(tab = 2)

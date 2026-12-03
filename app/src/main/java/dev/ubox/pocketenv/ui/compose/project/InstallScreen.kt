@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.RootfsDownloader
@@ -41,6 +42,7 @@ import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** SHA-256 的十六进制形式：64 位，大小写均可。 */
 private val SHA256_HEX = Regex("^[0-9a-fA-F]{64}$")
@@ -249,5 +251,35 @@ private fun FailedContent(state: InstallUiState, callbacks: InstallCallbacks) {
           modifier = Modifier.testTag(TestTags.INSTALL_RETRY),
       ) { Text(stringResource(R.string.project_retry)) }
     }
+  }
+}
+
+/** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
+private object NoOpInstallCallbacks : InstallCallbacks {
+  override fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String) {}
+  override fun onCancelInstall() {}
+  override fun onRetryInstall() {}
+}
+
+@Preview(name = "Install source picker")
+@Composable
+private fun InstallSourcePreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    InstallScreen(state = InstallUiState(), callbacks = NoOpInstallCallbacks)
+  }
+}
+
+@Preview(name = "Install downloading")
+@Composable
+private fun InstallRunningPreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    InstallScreen(
+        state = InstallUiState().apply {
+          phase = InstallPhase.RUNNING
+          status = "Downloading rootfs…"
+          progress = 0.42f
+        },
+        callbacks = NoOpInstallCallbacks,
+    )
   }
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
@@ -17,6 +18,7 @@ import dev.ubox.pocketenv.ui.compose.components.EmptyState
 import dev.ubox.pocketenv.ui.compose.components.ItemCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 第三方开源许可列表：每项一张卡片，点击进入详情。 */
 @Composable
@@ -58,5 +60,27 @@ fun ThirdPartyScreen(
         }
       }
     }
+  }
+}
+
+@Preview(name = "ThirdParty with components")
+@Composable
+private fun ThirdPartyPreview() {
+  val state = ThirdPartyUiState().apply {
+    components = listOf(
+        LicenseComponent("Termux:Boot", null, "MIT", "https://termux.dev", null),
+        LicenseComponent("libandroid-runtime", "0.16.38", "GPL-2.0", "https://android.googlesource.com/platform/bionic", null),
+    )
+  }
+  PocketEnvTheme(useDynamicColor = false) {
+    ThirdPartyScreen(state = state, onBack = {}, onComponentClick = {})
+  }
+}
+
+@Preview(name = "ThirdParty empty")
+@Composable
+private fun ThirdPartyEmptyPreview() {
+  PocketEnvTheme(useDynamicColor = false) {
+    ThirdPartyScreen(state = ThirdPartyUiState(), onBack = {}, onComponentClick = {})
   }
 }
