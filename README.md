@@ -2,7 +2,7 @@
 
 口袋里的智能体编程环境：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免 VM，内置开箱即用的TypeScript/Python/Go/Java/PHP/Rust/C等语言运行时、MySQL/PostgreSQL/Redis等数据库和OpenCode/ClaudeCode/Codex/Copilot/CodeBuddy/QwenCode等编程智能体。
 
-本项目基于 [biyan113/ubuntu-box](https://github.com/biyan113/ubuntu-box)（MIT 许可）重构开发，增加了大量的易用特性。从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「代码编辑 → 编译构建 → 打包安装 → 运行测试」全流水线。
+本项目基于 [biyan113/ubuntu-box](https://github.com/biyan113/ubuntu-box)（MIT 许可）重构开发，增加了大量的易用特性。从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
 
 ## 功能特性
 

@@ -11,7 +11,7 @@
 
 - **代码**：双平台同步，gitee 为主库，github 为从库。
 - **形态**：单个 Android 应用（`com.android.application`），无多模块。
-- **自举**：从 1.0.0 起可在自带的 Ubuntu 环境里完成自身「编辑 → 构建 → 打包 → 安装 → 真机运行」全流水线。
+- **自举**：从 1.0.0 起可在自带的 Ubuntu 环境里完成自身「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
 
 ---
 
@@ -30,7 +30,7 @@
 | 应用 UI | Jetpack Compose（Material 3） | Compose BOM 2025.01.00 / activity-compose 1.9.3 |
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
-| 覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
+| 测试覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
 > 仓库镜像：`settings.gradle` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。
