@@ -164,6 +164,19 @@ public class TerminalService extends Service {
     if (onExit != null) onExit.run();
   }
 
+  /**
+   * 重启运行环境：结束全部会话与 SSH，前台服务保持运行。
+   * 下次进入终端时由页面按需新建会话，避免 stopSelf/start 的竞态。
+   */
+  public void restart() {
+    if (sshManager != null) sshManager.stopQuietly();
+    for (TerminalSession session : new ArrayList<>(sessions)) session.finishIfRunning();
+    sessions.clear();
+    releaseWakeLock();
+    if (sshManager != null) sshManager.autostartIfNeeded();
+    updateNotification();
+  }
+
   public boolean isWakeLockHeld() {
     return wakeLock != null && wakeLock.isHeld();
   }

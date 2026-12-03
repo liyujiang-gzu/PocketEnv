@@ -1,6 +1,6 @@
 package dev.ubox.pocketenv.ui.compose.project
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,8 +34,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.RootfsDownloader
+import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
+import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 
 /** 首次安装向导：选源 →（可选备份提醒）→ 下载/解压 → 成功进项目台。 */
@@ -67,12 +72,9 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
   var customUrl by rememberSaveable { mutableStateOf("") }
   var customError by rememberSaveable { mutableStateOf(false) }
 
-  Text(
-      text = stringResource(R.string.project_mirror_pick_title),
-      style = MaterialTheme.typography.bodyMedium,
-  )
+  SectionHeader(stringResource(R.string.project_mirror_pick_title))
   sources.forEachIndexed { index, source ->
-    SourceRow(
+    SourceCard(
         label = source.name(context),
         selected = selected == index,
         tag = TestTags.source(index),
@@ -82,36 +84,38 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
         },
     )
   }
-  SourceRow(
+  SourceCard(
       label = stringResource(R.string.project_mirror_custom),
       selected = selected == customIndex,
       tag = TestTags.source(customIndex),
       onClick = { selected = customIndex },
   )
   if (selected == customIndex) {
-    Text(
-        text = stringResource(R.string.project_mirror_custom_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    OutlinedTextField(
-        value = customUrl,
-        onValueChange = {
-          customUrl = it
-          customError = false
-        },
-        placeholder = { Text("https://…/ubuntu-base-24.04-base-arm64.tar.gz") },
-        singleLine = true,
-        isError = customError,
-        modifier = Modifier.fillMaxWidth().testTag(TestTags.INSTALL_CUSTOM_URL),
-    )
-    if (customError) {
+    ContentCard {
       Text(
-          text = stringResource(R.string.project_mirror_custom_required),
+          text = stringResource(R.string.project_mirror_custom_hint),
           style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.error,
-          modifier = Modifier.testTag(TestTags.INSTALL_CUSTOM_ERROR),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+      OutlinedTextField(
+          value = customUrl,
+          onValueChange = {
+            customUrl = it
+            customError = false
+          },
+          placeholder = { Text("https://…/ubuntu-base-24.04-base-arm64.tar.gz") },
+          singleLine = true,
+          isError = customError,
+          modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_URL),
+      )
+      if (customError) {
+        Text(
+            text = stringResource(R.string.project_mirror_custom_required),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_ERROR),
+        )
+      }
     }
   }
 
@@ -139,52 +143,72 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
   }
 }
 
+/** 可选中的镜像源卡片：选中态用主色描边 + 高一层容器色。 */
 @Composable
-private fun SourceRow(
+private fun SourceCard(
     label: String,
     selected: Boolean,
     tag: String,
     onClick: () -> Unit,
 ) {
-  Row(
-      modifier = Modifier.fillMaxWidth().testTag(tag).clickable(onClick = onClick),
-      verticalAlignment = Alignment.CenterVertically,
+  Card(
+      onClick = onClick,
+      modifier = Modifier.fillMaxWidth().testTag(tag),
+      shape = RoundedCornerShape(16.dp),
+      colors = CardDefaults.cardColors(
+          containerColor = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh
+          else MaterialTheme.colorScheme.surfaceContainer,
+      ),
+      border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
   ) {
-    RadioButton(selected = selected, onClick = onClick)
-    Text(label, modifier = Modifier.padding(start = 8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      RadioButton(selected = selected, onClick = onClick)
+      Text(
+          text = label,
+          style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.padding(start = 8.dp),
+      )
+    }
   }
 }
 
 @Composable
 private fun RunningContent(state: InstallUiState) {
-  Column(
-      modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    Text(state.status, style = MaterialTheme.typography.bodyMedium)
-    LinearProgressIndicator(
-        progress = { state.progress },
-        modifier = Modifier.fillMaxWidth().testTag(TestTags.INSTALL_PROGRESS),
-    )
+  ContentCard(modifier = Modifier.padding(top = 16.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Text(state.status, style = MaterialTheme.typography.bodyMedium)
+      LinearProgressIndicator(
+          progress = { state.progress },
+          modifier = Modifier.fillMaxWidth().testTag(TestTags.INSTALL_PROGRESS),
+      )
+    }
   }
 }
 
 @Composable
 private fun FailedContent(state: InstallUiState, callbacks: InstallCallbacks) {
-  Column(
-      modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-  ) {
-    Text(
-        text = state.status,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
-    Button(
-        onClick = callbacks::onRetryInstall,
-        modifier = Modifier.testTag(TestTags.INSTALL_RETRY),
-    ) { Text(stringResource(R.string.project_retry)) }
+  ContentCard(modifier = Modifier.padding(top = 16.dp)) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Text(
+          text = state.status,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.error,
+      )
+      Button(
+          onClick = callbacks::onRetryInstall,
+          modifier = Modifier.testTag(TestTags.INSTALL_RETRY),
+      ) { Text(stringResource(R.string.project_retry)) }
+    }
   }
 }

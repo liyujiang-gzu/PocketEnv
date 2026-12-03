@@ -28,6 +28,8 @@
     <string name="project_done">完成</string>
     <string name="project_run_failed">执行失败：%1$s</string>
     <string name="project_open_terminal">打开终端</string>
+    <string name="project_restart_unavailable">环境未运行，无需重启</string>
+    <string name="project_restart_done">环境已重启</string>
     <string name="project_empty">工作目录下暂无项目，点击右上角打开终端创建目录</string>
     <string name="project_loading">正在扫描项目…</string>
     <string name="project_actions">操作</string>

@@ -1,10 +1,14 @@
 package dev.ubox.pocketenv.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.termux.view.TerminalView
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.terminal.SessionItem
@@ -21,7 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp")
+@Config(sdk = [35])
 class TerminalScreenTest {
   @get:Rule val compose = createComposeRule()
 
@@ -88,6 +92,61 @@ class TerminalScreenTest {
     render(TerminalUiState())
 
     compose.onNodeWithTag(TestTags.TERMINAL_MENU).assertIsDisplayed()
+  }
+
+  @Test
+  fun 抽屉命令状态更新后展示新命令() {
+    val state = TerminalUiState().apply { drawerOpen = true }
+    render(state)
+    compose.waitForIdle()
+    compose.mainClock.advanceTimeBy(1000)
+    compose.waitForIdle()
+
+    compose.onNodeWithText("echo hi").assertDoesNotExist()
+    compose.runOnUiThread { state.commands = listOf("echo hi") }
+    compose.waitForIdle()
+    compose.mainClock.advanceTimeBy(1000)
+    compose.waitForIdle()
+
+    compose.onNodeWithText("echo hi").assertIsDisplayed()
+  }
+
+  @Test
+  fun 水平侧滑打开抽屉() {
+    var toggles = 0
+    val callbacks = object : TerminalCallbacks by RecordingCallbacks() {
+      override fun onToggleDrawer() { toggles++ }
+    }
+    render(TerminalUiState(), callbacks)
+    compose.waitForIdle()
+
+    compose.onRoot().performTouchInput {
+      swipe(
+          start = Offset(width * 0.05f, height * 0.5f),
+          end = Offset(width * 0.8f, height * 0.5f),
+      )
+    }
+    compose.waitForIdle()
+    assertEquals(1, toggles)
+  }
+
+  @Test
+  fun 斜向滑动不打开抽屉() {
+    var toggles = 0
+    val callbacks = object : TerminalCallbacks by RecordingCallbacks() {
+      override fun onToggleDrawer() { toggles++ }
+    }
+    render(TerminalUiState(), callbacks)
+    compose.waitForIdle()
+
+    compose.onRoot().performTouchInput {
+      swipe(
+          start = Offset(width * 0.05f, height * 0.3f),
+          end = Offset(width * 0.8f, height * 0.9f),
+      )
+    }
+    compose.waitForIdle()
+    assertEquals(0, toggles)
   }
 
   @Test

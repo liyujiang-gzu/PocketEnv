@@ -2,6 +2,8 @@ package dev.ubox.pocketenv.ui.compose.terminal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +61,7 @@ import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
 
 /** 终端外壳：TopAppBar + 会话抽屉 + TerminalView（AndroidView）+ 额外按键。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,44 +86,51 @@ fun TerminalScreen(
   Box {
     ModalNavigationDrawer(
         drawerState = drawerState,
+        gesturesEnabled = false,
         drawerContent = {
           ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
             DrawerContent(state, callbacks)
           }
         },
     ) {
-      PageScaffold(
-          title = state.title,
-          onBack = callbacks::onBack,
-          actions = {
-            IconButton(onClick = callbacks::onToggleDrawer) {
-              Icon(
-                  painterResource(R.drawable.ic_sessions),
-                  contentDescription = stringResource(R.string.terminal_drawer_title),
-              )
-            }
-            OverflowMenu(state, callbacks)
-          },
-      ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-          if (state.installVisible) {
-            InstallPanel(state)
-          } else {
-            // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
-            // 否则抽屉内容会被终端画布遮挡。
-            if (drawerState.isOpen) {
-              Box(Modifier.weight(1f).fillMaxWidth())
+      Box(
+          Modifier
+              .fillMaxSize()
+              .drawerSwipe(drawerState.isOpen, callbacks::onToggleDrawer),
+      ) {
+        PageScaffold(
+            title = state.title,
+            onBack = callbacks::onBack,
+            actions = {
+              IconButton(onClick = callbacks::onToggleDrawer) {
+                Icon(
+                    painterResource(R.drawable.ic_sessions),
+                    contentDescription = stringResource(R.string.terminal_drawer_title),
+                )
+              }
+              OverflowMenu(state, callbacks)
+            },
+        ) { padding ->
+          Column(Modifier.padding(padding).fillMaxSize()) {
+            if (state.installVisible) {
+              InstallPanel(state)
             } else {
-              AndroidView(
-                  factory = { terminalView },
-                  modifier = Modifier
-                      .weight(1f)
-                      .fillMaxWidth()
-                      .padding(horizontal = 4.dp)
-                      .testTag(TestTags.TERMINAL_VIEW),
-              )
+              // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
+              // 否则抽屉内容会被终端画布遮挡。
+              if (drawerState.isOpen) {
+                Box(Modifier.weight(1f).fillMaxWidth())
+              } else {
+                AndroidView(
+                    factory = { terminalView },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                        .testTag(TestTags.TERMINAL_VIEW),
+                )
+              }
+              if (!drawerState.isOpen) ExtraKeys(state, callbacks)
             }
-            if (!drawerState.isOpen) ExtraKeys(state, callbacks)
           }
         }
       }
@@ -300,7 +312,7 @@ private fun DrawerContent(state: TerminalUiState, callbacks: TerminalCallbacks) 
           modifier = Modifier.weight(1f).padding(start = 4.dp),
           contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
       ) {
-        Icon(painterResource(R.drawable.ic_sessions), contentDescription = null)
+        Icon(painterResource(R.drawable.ic_add), contentDescription = null)
         Text(
             text = stringResource(R.string.terminal_action_new_session),
             style = MaterialTheme.typography.labelMedium,
@@ -325,8 +337,8 @@ private fun SectionLabel(titleRes: Int) {
 private fun CommandRow(index: Int, command: String, callbacks: TerminalCallbacks) {
   Surface(
       color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      shape = RoundedCornerShape(12.dp),
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+      shape = RoundedCornerShape(16.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
   ) {
     Row(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -359,8 +371,8 @@ private fun SessionRow(index: Int, session: SessionItem, callbacks: TerminalCall
   Surface(
       color = if (session.current) MaterialTheme.colorScheme.primaryContainer
       else MaterialTheme.colorScheme.surfaceContainerHigh,
-      shape = RoundedCornerShape(12.dp),
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+      shape = RoundedCornerShape(16.dp),
+      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
   ) {
     Row(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -403,5 +415,42 @@ private fun DrawerAction(
       contentAlignment = Alignment.Center,
   ) {
     Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)
+  }
+}
+
+/**
+ * 只识别水平侧滑的抽屉手势：纵向或明显斜向的滑动交给终端处理，避免误触抽屉。
+ * 在 Initial 阶段判断，能在 TerminalView 消费事件前决定是否接管。
+ */
+private fun Modifier.drawerSwipe(open: Boolean, onToggle: () -> Unit): Modifier = pointerInput(open) {
+  val slop = viewConfiguration.touchSlop
+  awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    var totalX = 0f
+    var totalY = 0f
+    var horizontal = false
+    while (true) {
+      val event = awaitPointerEvent(PointerEventPass.Initial)
+      val change = event.changes.firstOrNull { it.id == down.id } ?: break
+      if (!change.pressed) break
+      totalX = change.position.x - down.position.x
+      totalY = change.position.y - down.position.y
+      if (!horizontal) {
+        // 纵向或斜向先越界：放弃本次手势，不拦截终端滚动/选择。
+        if (abs(totalY) > slop && abs(totalY) >= abs(totalX)) break
+        if (abs(totalX) > slop) {
+          if (abs(totalX) <= abs(totalY) * 1.5f) break
+          horizontal = true
+        }
+      }
+      if (horizontal) change.consume()
+    }
+    if (horizontal && abs(totalX) > slop) {
+      if (open) {
+        if (totalX < 0) onToggle()
+      } else if (totalX > 0) {
+        onToggle()
+      }
+    }
   }
 }
