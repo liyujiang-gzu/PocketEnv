@@ -86,58 +86,63 @@ fun TerminalScreen(
   }
 
   Box {
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        gesturesEnabled = false,
-        drawerContent = {
-          ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
-            DrawerContent(state, callbacks)
-          }
-        },
+    // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：抽屉打开时 scrim 与面板
+    // 会覆盖内容层，挂在内容上收不到手势；作为祖先仍能在 Initial 阶段识别水平侧滑，
+    // 从而支持「右滑打开、左滑关闭」。纵向/斜向/点击仍放行给内容与抽屉列表。
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawerSwipe(drawerState.isOpen, callbacks::onToggleDrawer),
     ) {
-      Box(
-          Modifier
-              .fillMaxSize()
-              .drawerSwipe(drawerState.isOpen, callbacks::onToggleDrawer),
+      ModalNavigationDrawer(
+          drawerState = drawerState,
+          gesturesEnabled = false,
+          drawerContent = {
+            ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
+              DrawerContent(state, callbacks)
+            }
+          },
       ) {
-        PageScaffold(
-            title = state.title,
-            onBack = callbacks::onBack,
-            actions = {
-              IconButton(onClick = callbacks::onToggleDrawer) {
-                Icon(
-                    painterResource(R.drawable.ic_sessions),
-                    contentDescription = stringResource(R.string.terminal_drawer_title),
-                )
-              }
-              OverflowMenu(state, callbacks)
-            },
-        ) { padding ->
-          Column(
-              Modifier
-                  .padding(padding)
-                  .consumeWindowInsets(padding)
-                  .imePadding()
-                  .fillMaxSize()
-          ) {
-            if (state.installVisible) {
-              InstallPanel(state)
-            } else {
-              // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
-              // 否则抽屉内容会被终端画布遮挡。
-              if (drawerState.isOpen) {
-                Box(Modifier.weight(1f).fillMaxWidth())
+        Box(Modifier.fillMaxSize()) {
+          PageScaffold(
+              title = state.title,
+              onBack = callbacks::onBack,
+              actions = {
+                IconButton(onClick = callbacks::onToggleDrawer) {
+                  Icon(
+                      painterResource(R.drawable.ic_sessions),
+                      contentDescription = stringResource(R.string.terminal_drawer_title),
+                  )
+                }
+                OverflowMenu(state, callbacks)
+              },
+          ) { padding ->
+            Column(
+                Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePadding()
+                    .fillMaxSize()
+            ) {
+              if (state.installVisible) {
+                InstallPanel(state)
               } else {
-                AndroidView(
-                    factory = { terminalView },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
-                        .testTag(TestTags.TERMINAL_VIEW),
-                )
+                // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
+                // 否则抽屉内容会被终端画布遮挡。
+                if (drawerState.isOpen) {
+                  Box(Modifier.weight(1f).fillMaxWidth())
+                } else {
+                  AndroidView(
+                      factory = { terminalView },
+                      modifier = Modifier
+                          .weight(1f)
+                          .fillMaxWidth()
+                          .padding(horizontal = 4.dp)
+                          .testTag(TestTags.TERMINAL_VIEW),
+                  )
+                }
+                if (!drawerState.isOpen) ExtraKeys(state, callbacks)
               }
-              if (!drawerState.isOpen) ExtraKeys(state, callbacks)
             }
           }
         }

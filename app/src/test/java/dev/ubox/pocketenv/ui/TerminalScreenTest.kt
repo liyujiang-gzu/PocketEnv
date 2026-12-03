@@ -150,6 +150,26 @@ class TerminalScreenTest {
   }
 
   @Test
+  fun 左滑关闭已展开的抽屉() {
+    var toggles = 0
+    val callbacks = object : TerminalCallbacks by RecordingCallbacks() {
+      override fun onToggleDrawer() { toggles++ }
+    }
+    val state = TerminalUiState().apply { drawerOpen = true }
+    render(state, callbacks)
+    compose.waitForIdle()
+
+    compose.onRoot().performTouchInput {
+      swipe(
+          start = Offset(width * 0.8f, height * 0.5f),
+          end = Offset(width * 0.05f, height * 0.5f),
+      )
+    }
+    compose.waitForIdle()
+    assertEquals(1, toggles)
+  }
+
+  @Test
   fun 抽屉展开展示命令与会话并可切换() {
     val callbacks = RecordingCallbacks()
     val state = TerminalUiState().apply {
