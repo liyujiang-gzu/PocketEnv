@@ -5,6 +5,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -17,8 +19,11 @@ import dev.ubox.pocketenv.ui.compose.license.LicenseComponent;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
 public class LicenseSectionTest {
-  private final LicenseSection section =
-      new LicenseSection(RuntimeEnvironment.getApplication());
+  /** 木兰宽松许可证全文远大于该阈值，用于区分「加载成功」与「加载失败的兜底文案」。 */
+  private static final int APP_LICENSE_MIN_LENGTH = 1000;
+
+  private final Context context = RuntimeEnvironment.getApplication();
+  private final LicenseSection section = new LicenseSection(context);
 
   @Test public void 首次访问从资产加载许可清单() {
     assertNull(section.state().getLoadError());
@@ -33,8 +38,7 @@ public class LicenseSectionTest {
 
     assertTrue(body.contains(first.getLicense()));
     if (first.getLicenseFile() != null) {
-      assertTrue(body.contains(RuntimeEnvironment.getApplication()
-          .getString(R.string.third_party_fulltext_header)));
+      assertTrue(body.contains(context.getString(R.string.third_party_fulltext_header)));
     }
   }
 
@@ -42,13 +46,12 @@ public class LicenseSectionTest {
     String body = section.appLicenseBody();
 
     assertNotNull(body);
-    assertTrue(body.length() > 1000);
-    assertFalse(body.contains("未能加载"));
+    assertTrue(body.length() > APP_LICENSE_MIN_LENGTH);
+    assertFalse(body.startsWith(context.getString(R.string.settings_app_license_load_failed, "")));
   }
 
   @Test public void 未知组件给出待核实提示() {
     assertTrue(section.componentBody("不存在的组件")
-        .contains(RuntimeEnvironment.getApplication()
-            .getString(R.string.third_party_unknown_license)));
+        .contains(context.getString(R.string.third_party_unknown_license)));
   }
 }
