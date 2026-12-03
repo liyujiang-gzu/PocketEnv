@@ -5,8 +5,13 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.List;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /** GitOps 纯逻辑单测：porcelain -z 解析、提交/配置命令拼装。 */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
 public class GitOpsTest {
 
   @Test
