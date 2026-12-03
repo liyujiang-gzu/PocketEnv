@@ -19,4 +19,7 @@
 
     <!-- 错误 -->
     <color name="m3_error">#F2B8B5</color>
+
+    <!-- 自适应图标背景层（品牌橙，铺满启动器裁切形状） -->
+    <color name="ic_launcher_background">#E95420</color>
 </resources>

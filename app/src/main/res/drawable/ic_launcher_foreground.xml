@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自适应图标前景：品牌图形（六边形 + 代码符 + 终端徽标），缩放到 66dp 安全区内。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="512"
+        android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.64"
+        android:scaleY="0.64">
+            <!-- 六边形外框 -->
+            <path
+                    android:fillColor="#00000000"
+                    android:strokeColor="#FFFFFFFF"
+                    android:strokeWidth="28"
+                    android:strokeLineJoin="round"
+                    android:pathData="M256.0,86.0L391.4,162.0L391.4,314.0L256.0,390.0L120.6,314.0L120.6,162.0Z"/>
+
+            <!-- 代码符 -->
+            <group
+                    android:translateX="0"
+                    android:translateY="-20"
+                    android:scaleX="1.00"
+                    android:scaleY="1.00">
+                <path
+                        android:fillColor="#FFFFFFFF"
+                        android:pathData="M204,200L160,256L204,312L226,296L198,256L226,216Z"/>
+                <path
+                        android:fillColor="#FFFFFFFF"
+                        android:pathData="M308,200L352,256L308,312L286,296L314,256L286,216Z"/>
+                <path
+                        android:fillColor="#FFFFFFFF"
+                        android:pathData="M268,184L244,296L264,296L288,184Z"/>
+            </group>
+
+            <!-- 终端徽标 -->
+            <group
+                    android:translateX="255"
+                    android:translateY="380"
+                    android:scaleX="1.75"
+                    android:scaleY="1.75">
+
+                <!-- 终端窗口底板 -->
+                <path
+                        android:fillColor="#FF222222"
+                        android:pathData="M-56,-36L56,-36Q70,-36 70,-22L70,22Q70,36 56,36L-56,36Q-70,36 -70,22L-70,-22Q-70,-36 -56,-36Z"/>
+
+                <!-- 终端标题栏 -->
+                <path
+                        android:fillColor="#FF0D0B09"
+                        android:pathData="M-58,-36L58,-36Q70,-36 70,-24Q70,-12 58,-12L-58,-12Q-70,-12 -70,-24Q-70,-36 -58,-36Z"/>
+
+                <!-- 终端 macOS 风格三个圆点 -->
+                <path
+                        android:fillColor="#FFEF5350"
+                        android:pathData="M-56,-24A4,4 0 1,0 -48,-24A4,4 0 1,0 -56,-24Z"/>
+                <path
+                        android:fillColor="#FFFFCA28"
+                        android:pathData="M-42,-24A4,4 0 1,0 -34,-24A4,4 0 1,0 -42,-24Z"/>
+                <path
+                        android:fillColor="#FF66BB6A"
+                        android:pathData="M-28,-24A4,4 0 1,0 -20,-24A4,4 0 1,0 -28,-24Z"/>
+            </group>
+    </group>
+</vector>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  口袋环境启动器图标：按品牌 SVG（512x512）改写为等效的 Android layer-list/vector drawable。
+  口袋环境传统图标：启动页（windowSplashScreenAnimatedIcon）与 SAF 文档图标复用。
+  启动器图标见 res/mipmap-anydpi/ic_launcher.xml（自适应图标）。
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>

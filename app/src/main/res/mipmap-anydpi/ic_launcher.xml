@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自适应图标：纯色品牌橙背景 + 品牌图形前景，由启动器套用自身裁切形状。
+     minSdk 26，所有支持的设备都使用该自适应图标，无需 pre-26 回退。 -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <!-- 系统按 alpha 蒙版着色，复用前景即可，避免重复维护一份图形 -->
+    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
