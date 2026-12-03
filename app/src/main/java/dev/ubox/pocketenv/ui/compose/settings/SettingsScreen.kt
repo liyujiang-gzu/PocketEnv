@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +40,7 @@ fun SettingsScreen(state: SettingsUiState, callbacks: SettingsCallbacks) {
   Box {
     PageScaffold(title = stringResource(R.string.title_settings), onBack = callbacks::onBack) { padding ->
       Column(Modifier.padding(padding).fillMaxSize()) {
-        TabRow(selectedTabIndex = state.tab) {
+        PrimaryTabRow(selectedTabIndex = state.tab) {
           TABS.forEachIndexed { index, titleRes ->
             Tab(
                 selected = state.tab == index,

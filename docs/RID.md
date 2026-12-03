@@ -27,7 +27,7 @@
 | ABI | abiFilters | 仅 `arm64-v8a` |
 | 运行时容器 | proot（Termux 分支） | GPL-2.0，随 `jniLibs` 分发 |
 | 终端视图 | termux-app `terminal-view` | 0.118.0 |
-| 应用 UI | Jetpack Compose（Material 3） | Compose BOM 2025.01.00 / activity-compose 1.9.3 |
+| 应用 UI | Jetpack Compose（Material 3） | Compose BOM 2026.04.01 / activity-compose 1.12.4 |
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
