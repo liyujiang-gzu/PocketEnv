@@ -1,0 +1,277 @@
+---
+name: PocketEnv
+description: Android 上随身携带的 Ubuntu 与 AI 编程智能体工作台
+colors:
+  primary: "#E95420"
+  on-primary: "#FFFFFF"
+  primary-container: "#FFDBC8"
+  on-primary-container: "#341200"
+  background: "#000000"
+  surface: "#1C1B1F"
+  surface-container: "#211F26"
+  surface-container-high: "#2B2930"
+  on-surface: "#E6E1E5"
+  on-surface-variant: "#CAC4D0"
+  outline: "#49454F"
+  error: "#F2B8B5"
+  on-error: "#601410"
+  tertiary: "#EFB8C8"
+typography:
+  title-large:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "22sp"
+    fontWeight: 400
+    lineHeight: "28sp"
+  title-medium:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "16sp"
+    fontWeight: 500
+    lineHeight: "24sp"
+  title-small:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "14sp"
+    fontWeight: 500
+    lineHeight: "20sp"
+  body-large:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "16sp"
+    fontWeight: 400
+    lineHeight: "24sp"
+  body-medium:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "14sp"
+    fontWeight: 400
+    lineHeight: "20sp"
+  body-small:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "12sp"
+    fontWeight: 400
+    lineHeight: "16sp"
+  label-large:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "14sp"
+    fontWeight: 500
+    lineHeight: "20sp"
+  label-medium:
+    fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
+    fontSize: "12sp"
+    fontWeight: 500
+    lineHeight: "16sp"
+rounded:
+  card: "16dp"
+  action: "8dp"
+  key: "4dp"
+  field: "4dp"
+  dialog: "28dp"
+  pill: "9999dp"
+spacing:
+  screen: "16dp"
+  list-gap: "8dp"
+  card-padding: "16dp"
+  card-padding-y: "14dp"
+  section-top: "8dp"
+  section-bottom: "2dp"
+  key-height: "48dp"
+components:
+  card-item:
+    backgroundColor: "{colors.surface-container}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.title-medium}"
+    rounded: "{rounded.card}"
+    padding: "14dp 16dp"
+  card-content:
+    backgroundColor: "{colors.surface-container}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-small}"
+    rounded: "{rounded.card}"
+    padding: "16dp"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label-large}"
+    rounded: "{rounded.pill}"
+    padding: "8dp 24dp"
+    height: "40dp"
+  button-text:
+    backgroundColor: "transparent"
+    textColor: "{colors.primary}"
+    typography: "{typography.label-large}"
+    rounded: "{rounded.pill}"
+    padding: "8dp"
+    height: "40dp"
+  button-danger-text:
+    backgroundColor: "transparent"
+    textColor: "{colors.error}"
+    typography: "{typography.label-large}"
+    rounded: "{rounded.pill}"
+    padding: "8dp"
+    height: "40dp"
+  input-outlined:
+    backgroundColor: "transparent"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-large}"
+    rounded: "{rounded.field}"
+    padding: "16dp"
+  section-header:
+    backgroundColor: "transparent"
+    textColor: "{colors.primary}"
+    typography: "{typography.label-large}"
+    padding: "8dp 4dp 2dp 4dp"
+  tab-active:
+    backgroundColor: "transparent"
+    textColor: "{colors.primary}"
+    typography: "{typography.title-small}"
+  terminal-key:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label-medium}"
+    rounded: "{rounded.key}"
+    height: "48dp"
+  terminal-key-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.primary}"
+    typography: "{typography.label-medium}"
+    rounded: "{rounded.key}"
+    height: "48dp"
+---
+
+# Design System: PocketEnv
+
+## Overview
+
+**Creative North Star: "The Field Kit"**
+
+PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片是一个独立零件，分区标题是工具包隔层上的标签，橙色只在需要动手的地方亮起。它服务于「在手机上继续开发」这一件事，因此密度、扫描速度与可预期的 Material 3 行为优先于表现欲。视觉反参考很明确：不做消费级社交 App 的圆润多彩，不做玻璃拟态或渐变营销页，也不做游戏化、拟物皮革或过度装饰的极客风。
+
+这套系统的「安静」来自纯黑背景与大块石墨色卡片之间的层级，而不是阴影；「明确」来自文字按钮、整卡点击和错误色危险项。用户应当先看到内容，再看到操作。
+
+**Key Characteristics:**
+- 深色-only，纯黑窗口背景，石墨色内容层。
+- 16dp 卡片圆角与 16dp 屏幕边距构成稳定的工具包网格。
+- Material 3 默认字体阶梯，无自定义字体或展示型排版。
+- 纯色调分层，无卡片阴影；选中态用高一层容器色 + 1dp 主色描边。
+- 主操作是实心按钮，行内操作是文字按钮，危险操作使用 error 色。
+
+## Colors
+
+调色板以 Ubuntu 橙为唯一强调色，黑色与石墨灰承担绝大部分面积；在 Android 12+ 上，动态取色会用壁纸色替换品牌色板，因此品牌橙是确定性的回退，而不是每个用户都会看到的固定色。
+
+### Primary
+- **Toolbox Orange** (#E95420): 主操作、分区标题、选中态描边、进度条与关键状态的唯一强调色。它对应 Ubuntu 的品牌记忆，但只在小面积出现。
+- **Warm Orange Container** (#FFDBC8) / **Deep Ember Ink** (#341200): 主色容器与其上的文字，用于需要整块橙色语义的场合；当前主要作为主题角色保留。
+
+### Tertiary
+- **Material Rose** (#EFB8C8): 品牌回退色板中的第三色，当前用于「已安装」状态的勾选图标与文字；动态取色开启时会被壁纸色替换。它不是第二个品牌色，不要把它扩展成装饰色。
+
+### Neutral
+- **Case Black** (#000000): 窗口背景。纯黑不是「深灰」，它让卡片边界与终端画布保持最高对比。
+- **Graphite Surface** (#1C1B1F): 顶层 surface，用于终端按键栏等贴近窗口的背景。
+- **Graphite Panel** (#211F26): 卡片与内容容器的默认底色，是界面中面积最大的「工具包隔层」。
+- **Raised Graphite** (#2B2930): 选中卡片、抽屉里的当前会话等「被拿起」的层级。
+- **Warm Ash** (#E6E1E5): 主文字色，带一点暖调，避免纯白在 OLED 上过刺。
+- **Soft Steel** (#CAC4D0): 次要文字、说明、元信息与未选中标签。
+- **Dark Outline** (#49454F): 分隔线与低对比边界。
+- **Soft Error** (#F2B8B5) / **Deep Error Ink** (#601410): 错误文字与错误容器文字；破坏性操作只借用 error 文字色，不铺满整块红色。
+
+### Named Rules
+**The One Orange Rule.** 品牌橙只用于「可操作」或「已选中」的信号：主按钮、分区标题、选中描边、进度与激活的修饰键。不要用它做大面积背景或纯装饰。
+
+**The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；`#E95420` 只存在于回退色板。Android 12+ 的动态取色优先级高于品牌色。
+
+## Typography
+
+**Display Font:** 无（本系统不使用展示型字号）
+**Body Font:** Roboto（Android 系统回退 Noto Sans CJK / 系统无衬线）
+**Label/Mono Font:** Roboto；终端正文与 SSH 命令使用平台等宽字体
+
+**Character:** 完全使用 Material 3 默认字体阶梯，不引入品牌字体。中文与拉丁文都落在系统无衬线里，语气是「工具说明书」而不是「品牌画册」。截图中的衬线外观来自拍摄设备的系统字体，不是本项目的排版决策。
+
+### Hierarchy
+- **Title Large** (400, 22sp/28sp): TopAppBar 标题、抽屉标题。长标题先省略再跑马灯。
+- **Title Medium** (500, 16sp/24sp): 卡片标题、列表主行。
+- **Title Small** (500, 14sp/20sp): Tab 标签。
+- **Body Large** (400, 16sp/24sp): 安装源卡片主标签、输入框内容。
+- **Body Medium** (400, 14sp/20sp): 正文、对话框主体、终端抽屉行。
+- **Body Small** (400, 12sp/16sp): 卡片副标题、说明、元信息、错误提示、许可正文。
+- **Label Large** (500, 14sp/20sp): 分区标题、主要文字按钮。
+- **Label Medium** (500, 12sp/16sp): 额外按键、抽屉行内动作、表单字段标签。
+
+### Named Rules
+**The No Display Type Rule.** 不使用 Display/Headline 字号，也不引入衬线或装饰字体；层级靠 Title/Body/Label 与颜色建立。
+
+**The One-Line Title Rule.** 顶栏标题只占一行：先 `Ellipsis`，再用跑马灯展示全文；不要让标题换行挤压操作区。
+
+## Layout
+
+界面是单列、边到边的 Material 3 结构：`Scaffold` + `TopAppBar`，内容区水平边距 16dp，卡片之间 8dp，分区标题上 8dp / 下 2dp。设置页在顶栏下加 `PrimaryTabRow`（系统 / 环境 / 智能 / 关于），内容区继续使用同一套 16dp/8dp 节奏。
+
+首装向导是可滚动的单列表单，外层 16dp 内边距并消费 IME inset；设置页内容区独立滚动；项目台与许可列表使用 `LazyColumn`。终端页把剩余高度留给 `TerminalView`，底部固定两行 48dp 额外按键，键盘弹出时由 `imePadding` 收缩终端而不是遮住输入行。
+
+抽屉宽度固定 280dp；抽屉内命令/会话卡片左右 8dp、上下 4dp，分区标签左右 16dp、上 20dp / 下 8dp。所有页面遵循 edge-to-edge，状态栏、导航栏、刘海与 IME inset 必须被消费。
+
+## Elevation & Depth
+
+本系统不使用卡片阴影，也不使用任意 drop shadow。深度完全由 Material 3 的色调表面层级表达：`background`（纯黑）→ `surface`（终端按键栏）→ `surfaceContainer`（卡片）→ `surfaceContainerHigh`（选中卡片 / 当前会话）。弹窗、菜单与抽屉沿用 Material 3 组件自身的浮层处理，这是系统行为，不是额外的阴影语言。
+
+选中态在色调之外再加 1dp 主色描边（安装源卡片），让「拿起」的零件在深色背景上仍然可辨。禁止用阴影弥补层级不清；先检查是否用错了 surface 角色。
+
+### Named Rules
+**The Tonal-Only Rule.** 卡片与列表永远扁平；层级只允许通过 `surface` / `surfaceContainer` / `surfaceContainerHigh` 与 1dp 描边表达。
+
+## Shapes
+
+形状语言是「圆角工具零件」：卡片与内容容器统一 16dp 圆角，行内动作与抽屉动作 8dp，终端额外按键 4dp，输入框沿用 Material 3 默认 4dp，对话框沿用 28dp，按钮为 Material 3 全圆角胶囊。没有切角、斜边、拟物倒角或装饰性边框。
+
+边框只在两种情况下出现：安装源卡片的 1dp 主色选中描边，以及 Material 组件自带的分隔线/输入框描边。卡片默认无边框。
+
+## Components
+
+### Buttons
+- **Shape:** 胶囊形（Material 3 默认全圆角，约 9999dp），高度 40dp，触控目标扩展到 48dp。
+- **Primary:** 实心 `primary` 背景 + `onPrimary` 文字，水平 24dp / 垂直 8dp；用于屏幕级提交（安装、继续、重试）。
+- **Hover / Focus:** 使用 Material 3 默认 ripple 与焦点指示；不自定义发光或位移。
+- **Secondary / Ghost:** `TextButton` 承担行内动作、取消、跳过与配置；默认 `primary` 文字，危险动作用 `error`。卡片尾部的文字按钮使用 8dp 水平内边距，但依赖 Material 最小触控尺寸保证 48dp。
+
+### Cards / Containers
+- **Corner Style:** 16dp。
+- **Background:** 默认 `surfaceContainer`；选中/当前项 `surfaceContainerHigh`。
+- **Shadow Strategy:** 无阴影，见 Elevation & Depth。
+- **Border:** 默认无；安装源选中时 1dp `primary`。
+- **Internal Padding:** 条目卡 16dp 水平 / 14dp 垂直；内容卡 16dp；安装源卡 12dp 水平 / 6dp 垂直（因为内含 RadioButton 的自身留白）。
+
+### Inputs / Fields
+- **Style:** `OutlinedTextField`，4dp 圆角，1dp outline，透明/表面底色；label 常驻，placeholder 只作示例。
+- **Focus:** Material 3 默认主色描边与光标。
+- **Error / Disabled:** `isError` + `bodySmall` error 文案；错误文案紧贴字段下方 4dp。禁用态沿用 Material 默认透明度。
+
+### Navigation
+- **Top app bar:** 一级页面标题 + 可选返回箭头 + 右侧图标动作（更多、会话）。系统 Back 始终可用。
+- **Tabs:** 设置页四项 `PrimaryTabRow`，选中项主色文字与指示条；不把 Tab 做成卡片或底部导航。
+- **Drawer:** 终端会话抽屉，280dp，当前会话用 `primaryContainer` 整行反白；命令/会话行动作以文字按钮排在行尾。
+- **Menus:** 顶栏更多菜单使用 `DropdownMenu`；项目操作使用 `AlertDialog` 式菜单，删除项以 error 色 + 分隔线与普通项分开。
+
+### Terminal Extra Keys
+两行、每行八键、行高 48dp，键宽平分，键间 1dp 间隙，4dp 圆角。标签使用 `labelMedium`，默认 `onSurface`；CTRL/ALT/SHIFT 激活时转 `primary`。背景使用 `surface`，不硬编码终端黑。
+
+### Status & Selection
+- **Installed:** 16dp Check 图标 + `labelMedium` 文案，使用 `tertiary`；整卡仍承担安装/更新入口。
+- **Selected:** `surfaceContainerHigh` + 1dp `primary` 描边 + `RadioButton`。
+- **Danger:** 仅文字与图标使用 `error`，需要分组时加 `HorizontalDivider`；不要整块铺红。
+
+## Do's and Don'ts
+
+### Do:
+- **Do** 从 `MaterialTheme.colorScheme` 取色；品牌橙只作为回退色板中的 `primary`。
+- **Do** 复用 `ItemCard`、`ContentCard`、`SectionHeader`、`PageScaffold`，保持 16dp 卡片圆角与 16dp 屏幕边距。
+- **Do** 用 `surface` → `surfaceContainer` → `surfaceContainerHigh` 建立层级，选中态再加 1dp `primary` 描边。
+- **Do** 保持 48×48dp 最小触控目标；终端按键行固定 48dp。
+- **Do** 用 Title/Body/Label 的 Material 角色排版，正文与说明优先 `bodySmall` + `onSurfaceVariant`。
+- **Do** 让顶栏标题单行省略并可跑马灯，操作区永远可见。
+
+### Don't:
+- **Don't** 引入浅色主题、玻璃拟态、渐变背景或装饰性阴影。
+- **Don't** 在组件里硬编码 `#E95420`、`#1E1E1E` 等颜色；动态取色会把它们变成孤岛。
+- **Don't** 使用 Display/Headline 字号、衬线字体或自定义展示字体。
+- **Don't** 把行内动作做成整宽实心按钮；实心按钮只留给屏幕级主操作。
+- **Don't** 用颜色作为危险操作的唯一信号；保留文字说明与分隔线。
+- **Don't** 依赖 `PocketOk` 等未接入主题的预留色；新增状态色必须先进入 `darkColorScheme`。
