@@ -624,16 +624,6 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
     }
   }
 
-  /** 标签的近似视觉宽度（dp）：中文按 12、大写字母 7.4、其余 6，再加左右各 2dp padding。 */
-  public static float keyWeight(String label) {
-    float width = 4;
-    for (int i = 0; i < label.length(); i++) {
-      char c = label.charAt(i);
-      width += c > 127 ? 12 : (Character.isUpperCase(c) ? 7.4f : 6);
-    }
-    return width;
-  }
-
   private void sendKey(int keyCode) {
     terminalView.onKeyDown(keyCode, new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
   }

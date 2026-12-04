@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.termux.view.TerminalView
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.TerminalActivity
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.TestTags
@@ -265,7 +264,7 @@ private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: Termin
       }
       Box(
           modifier = Modifier
-              .weight(TerminalActivity.keyWeight(key))
+              .weight(1f)
               .fillMaxHeight()
               .padding(horizontal = 1.dp)
               .clip(RoundedCornerShape(4.dp))

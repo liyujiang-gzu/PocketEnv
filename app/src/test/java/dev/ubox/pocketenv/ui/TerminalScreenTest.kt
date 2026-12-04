@@ -80,6 +80,16 @@ class TerminalScreenTest {
   }
 
   @Test
+  fun 额外按键平分宽度() {
+    render(TerminalUiState())
+    val labels = listOf("ESC", "SHIFT", "CLEAR(^L)", "BREAK(^C)")
+    val widths = labels.map {
+      compose.onNodeWithTag(TestTags.extraKey(it)).fetchSemanticsNode().size.width
+    }
+    widths.forEach { assertEquals(widths.first(), it) }
+  }
+
+  @Test
   fun 额外按键触发回调() {
     val callbacks = RecordingCallbacks()
     render(TerminalUiState(), callbacks)
