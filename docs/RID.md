@@ -106,7 +106,7 @@ app/build/reports/androidTests/connected/debug/index.html
 - **覆盖**：入口页启动冒烟、设置页 Compose 渲染、TerminalService 绑定/销毁、proot guest 命令端到端。
 - **依赖**：`androidx.test` 1.7.0 + Espresso 3.7.0（3.7.0 起兼容 Android 16/API 36 移除 `InputManager.getInstance` 的变更）。
 - **ABI**：应用仅打包 `arm64-v8a`，x86_64 模拟器需启用 ARM 转译（`libndk_translation.so`）才能安装运行。
-- **proot 端到端**：设备需先完成 rootfs 安装，否则该用例自动跳过；不能替代 `TODO.md` 里的 release 真机验证。
+- **proot 端到端**：设备需先完成 rootfs 安装，否则该用例自动跳过。
 
 ### 静态检查（Lint）
 
