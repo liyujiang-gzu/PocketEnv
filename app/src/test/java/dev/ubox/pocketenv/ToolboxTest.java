@@ -371,17 +371,17 @@ public class ToolboxTest {
     assertEquals("curl -fsSL https://antigravity.google/cli/install.sh | bash",
         tool.installCommand());
     assertEquals("\"$HOME/.local/bin/agy\"", tool.launchCommand());
-    // 用户数据指向官方 staging 缓存目录 + 运行时数据目录 ~/.gemini/antigravity（含 brain）
+    // 用户数据指向官方 staging 缓存目录 + 运行时数据目录 ~/.gemini/antigravity-cli（含 brain）
     String purge = tool("antigravity").dataPurgeCommand();
     assertTrue(purge.contains("$HOME/.cache/antigravity"));
-    assertTrue(purge.contains("$HOME/.gemini/antigravity"));
-    // 精确删 antigravity 子目录，不可整删共用的 ~/.gemini
+    assertTrue(purge.contains("$HOME/.gemini/antigravity-cli"));
+    // 精确删 antigravity-cli 子目录，不可整删共用的 ~/.gemini
     assertFalse(purge.contains("rm -rf \"$HOME/.gemini\""));
     // 本体卸载删 ~/.local/bin/agy，但不连带删任一用户数据
     String remove = tool("antigravity").removeCommand();
     assertTrue(remove.contains("rm -f \"$HOME/.local/bin/agy\""));
     assertFalse(remove.contains("$HOME/.cache/antigravity"));
-    assertFalse(remove.contains("$HOME/.gemini/antigravity"));
+    assertFalse(remove.contains("$HOME/.gemini/antigravity-cli"));
   }
 
   @Test public void curlUnknown_launchThrows_notFallbackOpencode() {
