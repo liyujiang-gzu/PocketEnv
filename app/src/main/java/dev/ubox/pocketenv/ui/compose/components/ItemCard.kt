@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +27,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
-/** 独立条目卡片：标题 + 可选副标题 + 左右插槽，点击目标不小于 56dp。 */
+/** 独立条目卡片：标题 + 可选副标题 + 左右插槽，点击目标不小于 56dp。
+ *  可点击且未传 [trailing] 时，右侧重居中显示箭头指示。 */
 @Composable
 fun ItemCard(
     title: String,
@@ -34,6 +39,7 @@ fun ItemCard(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
+  val showChevron = onClick != null && trailing == null
   val cardModifier = modifier.fillMaxWidth()
   val shape = RoundedCornerShape(16.dp)
   val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -56,7 +62,15 @@ fun ItemCard(
           )
         }
       }
-      trailing?.invoke()
+      when {
+        trailing != null -> trailing()
+        showChevron -> Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+      }
     }
   }
   if (onClick != null && onLongClick != null) {
