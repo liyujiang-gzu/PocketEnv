@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- debug 构建专属启动图标：复用主源集的品牌图形前景，仅换绿色底 + 右上角深色角标，
+     与 release 的品牌橙底一眼区分，标明这是调试包。仅存在于 src/debug，不影响 release 图标。 -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background_debug" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground_debug" />
+    <!-- 系统按 alpha 蒙版着色，复用品牌前景即可，避免重复维护一份图形 -->
+    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

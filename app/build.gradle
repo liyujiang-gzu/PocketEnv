@@ -55,6 +55,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // debug 包 applicationId 加 .debug 后缀，与 release 包（dev.ubox.pocketenv）共存；
+            // provider authority 走 manifest 占位符 ${applicationId}.rootfs 随之区分，避免撞车装不上。
+            applicationIdSuffix ".debug"
+        }
         release {
             // R8 代码压缩/混淆 + 资源压缩；keep 规则见 proguard-rules.pro
             minifyEnabled true

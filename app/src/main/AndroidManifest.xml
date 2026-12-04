@@ -75,10 +75,12 @@
                 android:value="Keeps user-started Linux terminal sessions running" />
         </service>
 
-        <!-- 把 rootfs 作为只读存储提供给文件管理器（SAF） -->
+        <!-- 把 rootfs 作为只读存储提供给文件管理器（SAF）。
+             authority 用占位符跟随 applicationId：debug 包加 .debug 后缀后 authority 随之区分，
+             避免与 release 包声明相同 authority 导致 INSTALL_FAILED_CONFLICTING_PROVIDER 装不上。 -->
         <provider
             android:name=".provider.RootfsProvider"
-            android:authorities="dev.ubox.pocketenv.rootfs"
+            android:authorities="${applicationId}.rootfs"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

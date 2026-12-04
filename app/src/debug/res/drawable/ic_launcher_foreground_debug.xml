@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- debug 图标前景：复用主源集的品牌图形（ic_launcher_foreground），右下角叠加一个圆形「D」徽标，
+     标明这是调试包。layer-list 复用既有矢量而非复制，release 图标不受影响。
+     徽标画在 512 视口的右下角空白处（品牌图形缩放 0.64 后右下留空），不遮挡六边形与终端徽标。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_foreground" />
+    <item>
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="512"
+            android:viewportHeight="512">
+            <!-- 徽标圆底（白），外加深色描边与绿底分隔 -->
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:strokeColor="#FF1B5E20"
+                android:strokeWidth="8"
+                android:pathData="M432,376m-52,0a52,52 0 1,0 104,0a52,52 0 1,0 -104,0Z"/>
+            <!-- 字母 D（深绿），居中于徽标圆 -->
+            <path
+                android:fillColor="#FF1B5E20"
+                android:pathData="M410,344L432,344Q458,344 468,360Q476,372 476,376Q476,388 468,392Q458,408 432,408L410,408ZM424,358L424,394L431,394Q447,394 453,385Q458,378 458,376Q458,368 453,367Q447,358 431,358Z"/>
+        </vector>
+    </item>
+</layer-list>

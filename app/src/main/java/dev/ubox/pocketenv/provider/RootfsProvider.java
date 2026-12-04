@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv.provider;
 
 import android.content.Context;
+import dev.ubox.pocketenv.BuildConfig;
 import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.util.SafAccess;
 import dev.ubox.pocketenv.runtime.Rootfs;
@@ -29,7 +30,8 @@ import java.util.Arrays;
  * <p>除 /root 外都只读：宿主持有的文件句柄绕过了 proot 的权限映射，改动系统文件可能破坏 apt/dpkg 的状态。/root 是用户自己的目录，允许文件管理器读写，方便把文件拷进拷出。
  */
 public final class RootfsProvider extends DocumentsProvider {
-  static final String AUTHORITY = "dev.ubox.pocketenv.rootfs";
+  /** provider authority 随 applicationId 派生：debug 包带 .debug 后缀，避免与 release 声明相同 authority 冲突。 */
+  static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".rootfs";
   static final String ROOT_ID = "rootfs";
   private static final String ROOT_NAME = "口袋环境";
 
