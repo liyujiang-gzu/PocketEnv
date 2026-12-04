@@ -153,3 +153,6 @@
 **/uploads/
 **/data/
 !**/src/**/data/
+
+# Impeccable 设计工具本地数据（design.json、critique 运行时状态）
+.impeccable/
