@@ -185,6 +185,7 @@ dependencies {
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.compose.material:material-icons-extended'
     implementation 'androidx.activity:activity-compose:1.12.4'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.10.0'
     // Navigation 3：设置页内二级页（第三方许可 / 许可详情）在同一 Activity 内切换

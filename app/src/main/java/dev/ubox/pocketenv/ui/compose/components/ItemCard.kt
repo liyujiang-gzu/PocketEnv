@@ -1,5 +1,6 @@
 ﻿package dev.ubox.pocketenv.ui.compose.components
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
@@ -27,6 +29,7 @@ fun ItemCard(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
   val cardModifier = modifier.fillMaxWidth()
   val shape = RoundedCornerShape(16.dp)
@@ -53,7 +56,18 @@ fun ItemCard(
       trailing?.invoke()
     }
   }
-  if (onClick != null) {
+  if (onClick != null && onLongClick != null) {
+    Card(
+        modifier = cardModifier.pointerInput(Unit) {
+            detectTapGestures(
+                onTap = { onClick() },
+                onLongPress = { onLongClick() },
+            )
+        },
+        shape = shape,
+        colors = colors,
+    ) { content() }
+  } else if (onClick != null) {
     Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) { content() }
   } else {
     Card(modifier = cardModifier, shape = shape, colors = colors) { content() }

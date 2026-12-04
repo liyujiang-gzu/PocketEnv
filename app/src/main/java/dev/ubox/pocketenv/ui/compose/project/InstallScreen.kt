@@ -2,7 +2,9 @@ package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -33,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -53,7 +56,17 @@ private val SHA256_HEX = Regex("^[0-9a-fA-F]{64}$")
 @Composable
 fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
   Box {
-    PageScaffold(title = stringResource(R.string.project_install_title)) { padding ->
+    PageScaffold(
+        title = stringResource(R.string.project_install_title),
+        actions = {
+          // 只有在 SOURCE 和 RUNNING 阶段显示取消按钮
+          if (state.phase == InstallPhase.SOURCE || state.phase == InstallPhase.RUNNING) {
+            TextButton(onClick = callbacks::onCancelInstall) {
+              Text(stringResource(R.string.dialog_cancel))
+            }
+          }
+        }
+    ) { padding ->
       Column(
           modifier = Modifier
               .padding(padding)
@@ -63,8 +76,11 @@ fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
               .padding(16.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
+        // 步骤指示器
+        StepIndicator(currentStep = getStepIndex(state.phase), totalSteps = 5)
+        
         when (state.phase) {
-          InstallPhase.SOURCE, InstallPhase.BACKUP -> SourcePicker(callbacks)
+          InstallPhase.SOURCE, InstallPhase.BACKUP -> SourcePicker(state, callbacks)
           InstallPhase.RUNNING -> RunningContent(state)
           InstallPhase.PERMISSIONS -> PermissionsSetup(state, callbacks)
           InstallPhase.APT_SOURCE -> AptSourcePicker(state, callbacks)
@@ -78,8 +94,55 @@ fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
   }
 }
 
+/** 获取当前步骤的索引（1-based） */
+private fun getStepIndex(phase: InstallPhase): Int {
+  return when (phase) {
+    InstallPhase.SOURCE, InstallPhase.BACKUP -> 1
+    InstallPhase.RUNNING -> 2
+    InstallPhase.PERMISSIONS -> 3
+    InstallPhase.APT_SOURCE -> 4
+    InstallPhase.TOOLS, InstallPhase.OPENCODE -> 5
+    InstallPhase.FAILED -> 5 // 失败时显示在最后一步
+  }
+}
+
+/** 步骤指示器：显示当前步骤和总步骤数 */
 @Composable
-private fun SourcePicker(callbacks: InstallCallbacks) {
+private fun StepIndicator(currentStep: Int, totalSteps: Int) {
+  Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(
+        text = "第 $currentStep 步 / 共 $totalSteps 步",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    
+    // 步骤进度条
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      repeat(totalSteps) { index ->
+        val isActive = index + 1 <= currentStep
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(2.dp)
+                .background(
+                    color = if (isActive) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                )
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun SourcePicker(state: InstallUiState, callbacks: InstallCallbacks) {
   val context = LocalContext.current
   val sources = RootfsDownloader.SOURCES
   val customIndex = sources.size
@@ -90,23 +153,46 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
   var customShaError by rememberSaveable { mutableStateOf(false) }
 
   SectionHeader(stringResource(R.string.project_mirror_pick_title))
-  sources.forEachIndexed { index, source ->
+  
+  // 推荐源
+  SourceCard(
+      label = sources[0].name(context),
+      supporting = "推荐",
+      selected = selected == 0,
+      tag = TestTags.source(0),
+      onClick = {
+        selected = 0
+        customError = false
+      },
+  )
+  
+  // 更多源
+  SectionHeader(
+      title = "更多镜像",
+      modifier = Modifier.padding(top = 8.dp),
+  )
+  
+  // 其余源
+  sources.drop(1).forEachIndexed { index, source ->
     SourceCard(
         label = source.name(context),
-        selected = selected == index,
-        tag = TestTags.source(index),
+        selected = selected == index + 1,
+        tag = TestTags.source(index + 1),
         onClick = {
-          selected = index
+          selected = index + 1
           customError = false
         },
     )
   }
+  
+  // 自定义源
   SourceCard(
       label = stringResource(R.string.project_mirror_custom),
       selected = selected == customIndex,
       tag = TestTags.source(customIndex),
       onClick = { selected = customIndex },
   )
+  
   if (selected == customIndex) {
     ContentCard {
       Text(
@@ -157,7 +243,14 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
         Text(
             text = stringResource(R.string.project_mirror_custom_sha_warning),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_WARNING),
+        )
+      } else if (customSha256.isBlank()) {
+        Text(
+            text = stringResource(R.string.project_mirror_custom_sha_warning),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_WARNING),
         )
       }
@@ -168,10 +261,16 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
       modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
       horizontalArrangement = Arrangement.End,
   ) {
-    TextButton(
-        onClick = callbacks::onCancelInstall,
-        modifier = Modifier.testTag(TestTags.INSTALL_CANCEL),
-    ) { Text(stringResource(R.string.dialog_cancel)) }
+    // 取消按钮只在 SOURCE 阶段显示，BACKUP 阶段不显示（因为已经开始了）
+    if (state.phase == InstallPhase.SOURCE) {
+      TextButton(
+          onClick = { 
+            // 显示确认对话框
+            callbacks.showCancelConfirm()
+          },
+          modifier = Modifier.testTag(TestTags.INSTALL_CANCEL),
+      ) { Text(stringResource(R.string.dialog_cancel)) }
+    }
     Button(
         onClick = {
           if (selected == customIndex) {
@@ -395,13 +494,19 @@ private fun SourceCard(
     ) {
       RadioButton(selected = selected, onClick = onClick)
       Column(Modifier.padding(start = 8.dp)) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-        supporting?.let {
-          Text(
-              text = it,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(text = label, style = MaterialTheme.typography.bodyLarge)
+          supporting?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+          }
         }
       }
     }
@@ -519,6 +624,7 @@ private fun FailedContent(state: InstallUiState, callbacks: InstallCallbacks) {
 private object NoOpInstallCallbacks : InstallCallbacks {
   override fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String) {}
   override fun onCancelInstall() {}
+  override fun showCancelConfirm() {}
   override fun onRetryInstall() {}
   override fun onAptSourceSelected(mirrorId: String) {}
   override fun onInstallTools() {}

@@ -2,18 +2,25 @@
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,9 +29,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.Projects
@@ -37,8 +52,10 @@ import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
+import dev.ubox.pocketenv.ui.compose.theme.PocketOrange
+import dev.ubox.pocketenv.ui.compose.theme.PocketOk
 
-/** 项目台：工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
+/** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
 fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
   Box {
@@ -51,6 +68,16 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
           contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
+        // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH 运行状态
+        item {
+          EnvironmentStatusBar(
+              agentState = state.agentState,
+              installedAgents = state.installedAgents.size,
+              sshRunning = false, // TODO: 从 SettingsUiState 获取 SSH 状态
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+          )
+        }
+
         item { SectionHeader(stringResource(R.string.project_workspace_label)) }
         item {
           ItemCard(
@@ -113,6 +140,7 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
                 subtitle = project.type(),
                 modifier = Modifier.testTag(TestTags.project(project.name())),
                 onClick = { callbacks.onProjectClick(project) },
+                onLongClick = { callbacks.onProjectLongClick(project) },
             )
           }
         }
@@ -135,17 +163,18 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
       DropdownMenuItem(
-          text = { Text(stringResource(R.string.menu_settings)) },
-          onClick = {
-            expanded = false
-            callbacks.onOpenSettings()
-          },
-      )
-      DropdownMenuItem(
           text = { Text(stringResource(R.string.project_open_terminal)) },
           onClick = {
             expanded = false
             callbacks.onOpenTerminal()
+          },
+          leadingIcon = { Icon(Icons.Default.Terminal, contentDescription = null) },
+      )
+      DropdownMenuItem(
+          text = { Text(stringResource(R.string.menu_settings)) },
+          onClick = {
+            expanded = false
+            callbacks.onOpenSettings()
           },
       )
       DropdownMenuItem(
@@ -166,12 +195,83 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
   }
 }
 
+/** 环境状态条：显示 Ubuntu 就绪状态、已装智能体数量、SSH 运行状态 */
+@Composable
+private fun EnvironmentStatusBar(
+    agentState: AgentLoadState,
+    installedAgents: Int,
+    sshRunning: Boolean,
+    modifier: Modifier = Modifier,
+) {
+  Surface(
+      modifier = modifier,
+      shape = MaterialTheme.shapes.extraSmall,
+      color = MaterialTheme.colorScheme.surfaceContainer,
+  ) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      // Ubuntu 状态
+      StatusChip(
+          text = when (agentState) {
+            AgentLoadState.LOADING -> "Ubuntu 检测中"
+            AgentLoadState.DONE -> "Ubuntu 就绪"
+            AgentLoadState.FAILED -> "Ubuntu 异常"
+          },
+          color = when (agentState) {
+            AgentLoadState.LOADING -> MaterialTheme.colorScheme.onSurfaceVariant
+            AgentLoadState.DONE -> PocketOk
+            AgentLoadState.FAILED -> MaterialTheme.colorScheme.error
+          },
+      )
+      
+      // 智能体数量
+      StatusChip(
+          text = "$installedAgents 智能体",
+          color = if (installedAgents > 0) PocketOk else MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      
+      // SSH 状态
+      StatusChip(
+          text = if (sshRunning) "SSH 运行中" else "SSH 已停止",
+          color = if (sshRunning) PocketOk else MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+/** 状态小部件：文字 */
+@Composable
+private fun StatusChip(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+  Row(
+      modifier = modifier,
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+  ) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        fontWeight = FontWeight.Medium,
+    )
+  }
+}
+
 /** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
 private object NoOpHubCallbacks : ProjectHubCallbacks {
   override fun onEditWorkspace() {}
   override fun onCloneProject() {}
   override fun onNewProject() {}
   override fun onProjectClick(project: Projects.Project) {}
+  override fun onProjectLongClick(project: Projects.Project) {}
   override fun onOpenTerminal() {}
   override fun onOpenSettings() {}
   override fun onRestartEnvironment() {}
