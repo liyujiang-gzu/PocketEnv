@@ -67,6 +67,7 @@ fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
           InstallPhase.RUNNING -> RunningContent(state)
           InstallPhase.APT_SOURCE -> AptSourcePicker(state, callbacks)
           InstallPhase.TOOLS -> ToolsSetup(state, callbacks)
+          InstallPhase.OPENCODE -> OpenCodeSetup(state, callbacks)
           InstallPhase.FAILED -> FailedContent(state, callbacks)
         }
       }
@@ -263,6 +264,38 @@ private fun ToolsSetup(state: InstallUiState, callbacks: InstallCallbacks) {
   }
 }
 
+/** 常用工具装完后引导安装 OpenCode：推荐但可跳过。 */
+@Composable
+private fun OpenCodeSetup(state: InstallUiState, callbacks: InstallCallbacks) {
+  SectionHeader(stringResource(R.string.project_setup_opencode_title))
+  ContentCard {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Text(
+          text = stringResource(R.string.project_setup_opencode_hint),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Text(
+          text = stringResource(R.string.project_setup_opencode_desc),
+          style = MaterialTheme.typography.bodyMedium,
+      )
+    }
+  }
+  Row(
+      modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+      horizontalArrangement = Arrangement.End,
+  ) {
+    TextButton(
+        onClick = callbacks::onSkipOpencode,
+        modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_SKIP),
+    ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+    Button(
+        onClick = callbacks::onInstallOpencode,
+        modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_START),
+    ) { Text(stringResource(R.string.project_setup_opencode_install)) }
+  }
+}
+
 /** 可选中的镜像源卡片：选中态用主色描边 + 高一层容器色。 */
 @Composable
 private fun SourceCard(
@@ -340,6 +373,11 @@ private fun FailedContent(state: InstallUiState, callbacks: InstallCallbacks) {
             onClick = callbacks::onSkipTools,
             modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_SKIP),
         ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+      } else if (state.failedFrom == InstallPhase.OPENCODE) {
+        TextButton(
+            onClick = callbacks::onSkipOpencode,
+            modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_SKIP),
+        ) { Text(stringResource(R.string.project_setup_tools_skip)) }
       }
     }
   }
@@ -354,6 +392,8 @@ private object NoOpInstallCallbacks : InstallCallbacks {
   override fun onInstallTools() {}
   override fun onSkipTools() {}
   override fun onChangeAptSource() {}
+  override fun onInstallOpencode() {}
+  override fun onSkipOpencode() {}
 }
 
 @Preview(name = "Install source picker")

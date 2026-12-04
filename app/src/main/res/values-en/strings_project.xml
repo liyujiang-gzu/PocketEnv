@@ -90,5 +90,12 @@
     <string name="project_setup_tools_change_apt">Change APT source</string>
     <string name="project_setup_switching_apt">Switching APT source…</string>
     <string name="project_setup_installing_tools">Installing common tools, this may take a few minutes…</string>
+    <string name="project_setup_opencode_title">Install OpenCode</string>
+    <string name="project_setup_opencode_hint">Common tools are installed. OpenCode is the AI coding assistant recommended by PocketEnv.</string>
+    <string name="project_setup_opencode_desc">Downloads the official installer into the environment. You can then open projects with OpenCode from the project page.</string>
+    <string name="project_setup_opencode_install">Install OpenCode</string>
+    <string name="project_setup_installing_opencode">Installing OpenCode, this may take a minute or two…</string>
+    <string name="project_setup_opencode_missing">OpenCode tool definition is missing. Retry or skip.</string>
+    <string name="project_setup_opencode_failed">OpenCode install failed: %1$s</string>
     <string name="project_setup_failed">Setup failed: %1$s</string>
 </resources>

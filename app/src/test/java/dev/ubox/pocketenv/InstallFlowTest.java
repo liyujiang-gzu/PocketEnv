@@ -127,6 +127,15 @@ public class InstallFlowTest {
     assertEquals(InstallPhase.APT_SOURCE, activity.installUi.getPhase());
   }
 
+  @Test public void OpenCode阶段失败后重试回到OpenCode引导() {
+    RecordingProjectActivity activity =
+        Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
+    activity.installUi.setFailedFrom(InstallPhase.OPENCODE);
+    activity.installUi.setPhase(InstallPhase.FAILED);
+    activity.onRetryInstall();
+    assertEquals(InstallPhase.OPENCODE, activity.installUi.getPhase());
+  }
+
   @Test public void 选中APT源后进入工具确认() {
     RecordingProjectActivity activity =
         Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();

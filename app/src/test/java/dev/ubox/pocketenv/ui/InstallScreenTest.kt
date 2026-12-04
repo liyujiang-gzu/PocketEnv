@@ -37,6 +37,8 @@ class InstallScreenTest {
     var toolsStarted = false
     var toolsSkipped = false
     var aptChanged = false
+    var opencodeStarted = false
+    var opencodeSkipped = false
 
     override fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String) {
       started = sourceIndex
@@ -50,6 +52,8 @@ class InstallScreenTest {
     override fun onInstallTools() { toolsStarted = true }
     override fun onSkipTools() { toolsSkipped = true }
     override fun onChangeAptSource() { aptChanged = true }
+    override fun onInstallOpencode() { opencodeStarted = true }
+    override fun onSkipOpencode() { opencodeSkipped = true }
   }
 
   private fun render(
@@ -254,6 +258,30 @@ class InstallScreenTest {
     assertTrue(callbacks.aptChanged)
     assertTrue(callbacks.toolsSkipped)
     assertTrue(callbacks.toolsStarted)
+  }
+
+  @Test
+  fun OpenCode阶段可安装或跳过() {
+    val callbacks = RecordingCallbacks()
+    val state = InstallUiState().apply { phase = InstallPhase.OPENCODE }
+    render(callbacks, state)
+    compose.onNodeWithTag(TestTags.INSTALL_OPENCODE_SKIP).performScrollTo().performClick()
+    compose.onNodeWithTag(TestTags.INSTALL_OPENCODE_START).performScrollTo().performClick()
+    assertTrue(callbacks.opencodeSkipped)
+    assertTrue(callbacks.opencodeStarted)
+  }
+
+  @Test
+  fun OpenCode失败阶段可跳过() {
+    val callbacks = RecordingCallbacks()
+    val state = InstallUiState().apply {
+      phase = InstallPhase.FAILED
+      failedFrom = InstallPhase.OPENCODE
+      status = "OpenCode 安装失败：boom"
+    }
+    render(callbacks, state)
+    compose.onNodeWithTag(TestTags.INSTALL_OPENCODE_SKIP).performClick()
+    assertTrue(callbacks.opencodeSkipped)
   }
 
   @Test

@@ -46,8 +46,8 @@ import java.util.function.Consumer;
 /**
  * 项目启动页（launcher 入口）：品牌闪屏后按 rootfs 是否就绪分两态。
  *
- * <p><b>未安装</b>（首次使用或重置后）：走「源选择 → 下载 → 解压 → 设置 APT 源 → 安装常用工具」
- * 宿主流程，完成后进本页项目视图；初始化中断后再次启动会从 APT 源步骤续跑。
+ * <p><b>未安装</b>（首次使用或重置后）：走「源选择 → 下载 → 解压 → 设置 APT 源 → 安装常用工具
+ * → 安装 OpenCode」宿主流程，完成后进本页项目视图；初始化中断后再次启动会从 APT 源步骤续跑。
  *
  * <p><b>已安装</b>：展示项目启动台——顶部设置工作区路径（默认 {@code ~/work/}，可改、持久化），
  * 下方列出该工作区下的子目录作为项目并自动识别类型；点某个项目弹出「使用 X 打开」菜单，
@@ -731,6 +731,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     installUi.setDialog(null);
     switch (installUi.getFailedFrom()) {
       case TOOLS -> installUi.setPhase(InstallPhase.TOOLS);
+      case OPENCODE -> installUi.setPhase(InstallPhase.OPENCODE);
       case APT_SOURCE -> installUi.setPhase(InstallPhase.APT_SOURCE);
       default -> installUi.setPhase(InstallPhase.SOURCE);
     }
@@ -761,6 +762,45 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     installUi.setPhase(InstallPhase.APT_SOURCE);
   }
 
+  @Override
+  public void onInstallOpencode() {
+    startOpencodeInstall();
+  }
+
+  @Override
+  public void onSkipOpencode() {
+    completeSetup();
+  }
+
+  /** 常用工具装完后，引导安装推荐的 AI 编程助手 OpenCode。 */
+  private void startOpencodeInstall() {
+    Toolbox.Tool opencode = Toolbox.find("opencode");
+    if (opencode == null) {
+      installUi.setFailedFrom(InstallPhase.OPENCODE);
+      installUi.setPhase(InstallPhase.FAILED);
+      installUi.setStatus(getString(R.string.project_setup_opencode_missing));
+      return;
+    }
+    installUi.setPhase(InstallPhase.RUNNING);
+    installUi.setIndeterminate(true);
+    installUi.setProgress(0f);
+    installUi.setStatus(getString(R.string.project_setup_installing_opencode));
+    Async.run(this, "onboarding-opencode",
+        () -> UbuntuProcess.runScript(this, opencode.installCommand(),
+            UbuntuProcess.timeoutMs(1800)),
+        ignored -> {
+          if (isFinishing() || isDestroyed()) return;
+          completeSetup();
+        },
+        error -> {
+          if (isFinishing() || isDestroyed()) return;
+          installUi.setFailedFrom(InstallPhase.OPENCODE);
+          installUi.setPhase(InstallPhase.FAILED);
+          installUi.setIndeterminate(false);
+          installUi.setStatus(getString(R.string.project_setup_opencode_failed, error.getMessage()));
+        });
+  }
+
   /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条。 */
   private void startToolsInstall() {
     String mirrorId = installUi.getAptMirror();
@@ -780,7 +820,10 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
         },
         ignored -> {
           if (isFinishing() || isDestroyed()) return;
-          completeSetup();
+          installUi.setIndeterminate(false);
+          installUi.setProgress(0f);
+          installUi.setStatus("");
+          installUi.setPhase(InstallPhase.OPENCODE);
         },
         error -> {
           if (isFinishing() || isDestroyed()) return;

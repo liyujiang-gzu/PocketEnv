@@ -94,5 +94,12 @@
     <string name="project_setup_tools_change_apt">更换 APT 源</string>
     <string name="project_setup_switching_apt">正在切换 APT 源…</string>
     <string name="project_setup_installing_tools">正在安装常用工具，可能需要几分钟…</string>
+    <string name="project_setup_opencode_title">安装 OpenCode</string>
+    <string name="project_setup_opencode_hint">常用工具已安装完成。OpenCode 是 PocketEnv 内置推荐的 AI 编程助手。</string>
+    <string name="project_setup_opencode_desc">将下载官方安装脚本并安装到环境里，之后可在项目页直接用 OpenCode 打开项目。</string>
+    <string name="project_setup_opencode_install">安装 OpenCode</string>
+    <string name="project_setup_installing_opencode">正在安装 OpenCode，可能需要一两分钟…</string>
+    <string name="project_setup_opencode_missing">OpenCode 工具定义缺失，请重试或跳过。</string>
+    <string name="project_setup_opencode_failed">OpenCode 安装失败：%1$s</string>
     <string name="project_setup_failed">初始化失败：%1$s</string>
 </resources>

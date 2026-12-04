@@ -23,6 +23,9 @@ enum class InstallPhase {
   /** 确认安装常用工具。 */
   TOOLS,
 
+  /** 常用工具装完后，引导安装 OpenCode。 */
+  OPENCODE,
+
   /** 安装或初始化失败，可重试。 */
   FAILED,
 }
@@ -65,4 +68,10 @@ interface InstallCallbacks {
 
   /** 从工具确认页返回重新选择 APT 源。 */
   fun onChangeAptSource()
+
+  /** 常用工具装完后，安装推荐的 OpenCode。 */
+  fun onInstallOpencode()
+
+  /** 跳过 OpenCode 安装，直接进入项目台。 */
+  fun onSkipOpencode()
 }

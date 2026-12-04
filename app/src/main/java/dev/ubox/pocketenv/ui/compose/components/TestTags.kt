@@ -23,6 +23,8 @@ object TestTags {
   const val INSTALL_TOOLS_START = "install_tools_start"
   const val INSTALL_TOOLS_SKIP = "install_tools_skip"
   const val INSTALL_TOOLS_CHANGE_APT = "install_tools_change_apt"
+  const val INSTALL_OPENCODE_START = "install_opencode_start"
+  const val INSTALL_OPENCODE_SKIP = "install_opencode_skip"
 
   const val BACK = "top_back"
   const val LICENSE_EMPTY = "license_empty"
