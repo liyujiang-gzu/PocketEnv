@@ -5,6 +5,7 @@ import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.MirrorOption;
 import dev.ubox.pocketenv.model.Mirrors;
+import dev.ubox.pocketenv.model.SkillPacks;
 import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.model.UpdateMeta;
 import dev.ubox.pocketenv.runtime.TerminalService;
@@ -161,6 +162,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         ? savedInstanceState.getInt(STATE_TAB)
         : getIntent().getIntExtra(EXTRA_TAB, 0);
     ui.setTab(Math.max(0, Math.min(3, tab)));
+    ui.setSkillPacks(
+        SkillPacks.forLocale(getResources().getConfiguration().getLocales().get(0).getLanguage()));
 
     sshSection = new SshSection(this, ui);
     licenseSection = new LicenseSection(this);
@@ -216,7 +219,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   // ---------------------------------------------------------------- 状态
 
   public void refreshStatus() {
-    String statusScript = Toolbox.statusScript();
+    String statusScript = Toolbox.statusScript() + SkillPacks.statusScript();
     Async.run(this, "settings-status",
         () -> UbuntuProcess.runScript(this, statusScript, UbuntuProcess.timeoutMs(30)),
         output -> applyStatus(output),
@@ -226,6 +229,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   /** 解析状态脚本输出并刷新 UI。 */
   private void applyStatus(String output) {
     Map<String, Boolean> result = new HashMap<>();
+    Map<String, Boolean> skills = new HashMap<>();
     String mirror = "";
     String npmRegistry = "";
     String pypiMirror = "";
@@ -263,10 +267,13 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
       String key = line.substring(0, split), value = line.substring(split + 1).trim();
       if (key.equals("mirror")) mirror = value;
       else if (key.equals("sshkeys")) keys = parseInt(value);
+      else if (key.startsWith("skill_"))
+        skills.put(key.substring("skill_".length()), value.equals("1"));
       else result.put(key, value.equals("1"));
     }
     ui.setKernel(kernel.isEmpty() ? getString(R.string.settings_reading) : kernel);
     ui.setDistro(distro.isEmpty() ? getString(R.string.settings_reading) : distro);
+    ui.setSkillInstalled(skills);
     applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys);
   }
 
@@ -414,6 +421,12 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
           Toast.makeText(this, getString(R.string.settings_mcp_config_failed, error.getMessage()),
               Toast.LENGTH_LONG).show();
         });
+  }
+
+  @Override
+  public void onSkillInstall(String packId, String title) {
+    runInTerminal(
+        getString(R.string.settings_install_action, title), SkillPacks.installCommand(packId));
   }
 
   /** 点击 Git 行的「配置」：读取现有全局用户名/邮箱后弹窗修改。 */

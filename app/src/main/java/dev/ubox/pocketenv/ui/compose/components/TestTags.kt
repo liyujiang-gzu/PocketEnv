@@ -48,6 +48,8 @@ object TestTags {
   fun license(index: Int) = "license_$index"
   fun tool(id: String) = "tool_$id"
   fun toolConfig(id: String) = "tool_config_$id"
+  fun skill(id: String) = "skill_$id"
+  fun skillCard(id: String) = "skill_card_$id"
   fun settingsRow(name: String) = "settings_row_$name"
   fun extraKey(key: String) = "extra_key_${key.trim()}"
   fun sessionSwitch(index: Int) = "session_switch_$index"

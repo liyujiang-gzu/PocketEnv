@@ -34,6 +34,7 @@ class SettingsNavHostTest {
     override fun onChooseMirror() {}
     override fun onToolClick(tool: Toolbox.Tool) {}
     override fun onConfigureTool(toolId: String) {}
+    override fun onSkillInstall(packId: String, title: String) {}
     override fun onSshToggle() {}
     override fun onSshCopy() {}
     override fun onSshAddKey() {}

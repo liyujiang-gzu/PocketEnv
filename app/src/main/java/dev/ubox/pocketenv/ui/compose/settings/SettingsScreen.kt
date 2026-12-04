@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
@@ -256,7 +257,7 @@ private fun EnvTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
 }
 
 /**
- * 智能标签页：智能体（沿用环境标签的 [ToolCard] 渲染）、技能包占位分区，
+ * 智能标签页：智能体（沿用环境标签的 [ToolCard] 渲染）、技能包分区，
  * 以及 MCP Server 连接器分区（安装后自动注册到已安装智能体）。
  */
 @Composable
@@ -271,11 +272,34 @@ private fun SmartTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
   }
 
   SectionHeader(stringResource(R.string.settings_section_agent_skills))
-  ContentCard {
-    Text(
-        text = stringResource(R.string.settings_agent_skills_empty),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+  Text(
+      text = stringResource(R.string.settings_skill_hint),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(horizontal = 4.dp),
+  )
+  state.skillPacks.forEach { pack ->
+    val title = skillTitle(pack.id())
+    val installed = state.skillInstalled[pack.id()] == true
+    ItemCard(
+        title = title,
+        subtitle = skillSummary(pack.id()),
+        trailing = {
+          TextButton(
+              onClick = { callbacks.onSkillInstall(pack.id(), title) },
+              enabled = !installed,
+              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+              modifier = Modifier.testTag(TestTags.skill(pack.id())),
+          ) {
+            Text(
+                text = stringResource(
+                    if (installed) R.string.settings_installed else R.string.settings_install),
+                color = if (installed) MaterialTheme.colorScheme.tertiary
+                else MaterialTheme.colorScheme.primary,
+            )
+          }
+        },
+        modifier = Modifier.testTag(TestTags.skillCard(pack.id())),
     )
   }
 
@@ -288,6 +312,26 @@ private fun SmartTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
     )
   }
 }
+
+@Composable
+private fun skillTitle(id: String): String = stringResource(
+    when (id) {
+      "superpowers" -> R.string.settings_skill_superpowers_title
+      "superpowers_zh" -> R.string.settings_skill_superpowers_zh_title
+      "brooks" -> R.string.settings_skill_brooks_title
+      "impeccable" -> R.string.settings_skill_impeccable_title
+      else -> R.string.settings_skill_jscpd_title
+    })
+
+@Composable
+private fun skillSummary(id: String): String = stringResource(
+    when (id) {
+      "superpowers" -> R.string.settings_skill_superpowers_summary
+      "superpowers_zh" -> R.string.settings_skill_superpowers_zh_summary
+      "brooks" -> R.string.settings_skill_brooks_summary
+      "impeccable" -> R.string.settings_skill_impeccable_summary
+      else -> R.string.settings_skill_jscpd_summary
+    })
 
 @Composable
 private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: SettingsCallbacks) {
@@ -422,6 +466,7 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
   override fun onChooseMirror() {}
   override fun onToolClick(tool: Toolbox.Tool) {}
   override fun onConfigureTool(toolId: String) {}
+  override fun onSkillInstall(packId: String, title: String) {}
   override fun onSshToggle() {}
   override fun onSshCopy() {}
   override fun onSshAddKey() {}
@@ -468,6 +513,8 @@ private fun SettingsPreview(tab: Int) {
         "claude" to false,
         "codex" to false,
     )
+    skillPacks = SkillPacks.forLocale("zh")
+    skillInstalled = mapOf("brooks" to true)
   }
   PocketEnvTheme(useDynamicColor = false) {
     SettingsScreen(state = state, callbacks = NoOpSettingsCallbacks, onLicense = {}, onThirdParty = {})
