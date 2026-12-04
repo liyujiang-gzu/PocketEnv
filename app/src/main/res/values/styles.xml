@@ -7,10 +7,10 @@
         <item name="android:windowBackground">@android:color/black</item>
     </style>
 
-    <!-- 启动页闪屏主题：SplashScreen API，品牌图标 + 黑底（与应用内容背景一致，避免闪色/overdraw） -->
+    <!-- 启动页闪屏主题：SplashScreen API，专用透明底标志 + 黑底（与应用内容背景一致，避免闪色/overdraw） -->
     <style name="Theme.PocketSplash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@android:color/black</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
 </resources>
