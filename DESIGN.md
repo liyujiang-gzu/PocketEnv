@@ -255,7 +255,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 ### Status & Selection
 - **Installed:** 16dp Check 图标 + `labelMedium` 文案，使用 `tertiary`；整卡仍承担安装/更新入口。
-- **Selected:** `surfaceContainerHigh` + 1dp `primary` 描边 + `RadioButton`。
+- **Selected:** `surfaceContainerHigh` + 实心 `RadioButton`，不加描边。
 - **Danger:** 仅文字与图标使用 `error`，需要分组时加 `HorizontalDivider`；不要整块铺红。
 
 ## Do's and Don'ts
