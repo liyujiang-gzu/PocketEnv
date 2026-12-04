@@ -121,6 +121,7 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
             customError = false
           },
           placeholder = { Text("https://…/ubuntu-base-24.04-base-arm64.tar.gz") },
+          label = { Text(stringResource(R.string.project_mirror_custom_url_label)) },
           singleLine = true,
           isError = customError,
           modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_URL),
@@ -204,7 +205,8 @@ private fun AptSourcePicker(state: InstallUiState, callbacks: InstallCallbacks) 
   )
   Mirrors.APT.forEachIndexed { index, option ->
     SourceCard(
-        label = option.label(context) + "\n" + option.detail,
+        label = option.label(context),
+        supporting = option.detail,
         selected = selected == option.id,
         tag = TestTags.aptSource(index),
         onClick = { selected = option.id },
@@ -375,6 +377,7 @@ private fun SourceCard(
     selected: Boolean,
     tag: String,
     onClick: () -> Unit,
+    supporting: String? = null,
 ) {
   Card(
       onClick = onClick,
@@ -391,11 +394,16 @@ private fun SourceCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
       RadioButton(selected = selected, onClick = onClick)
-      Text(
-          text = label,
-          style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.padding(start = 8.dp),
-      )
+      Column(Modifier.padding(start = 8.dp)) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        supporting?.let {
+          Text(
+              text = it,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
     }
   }
 }

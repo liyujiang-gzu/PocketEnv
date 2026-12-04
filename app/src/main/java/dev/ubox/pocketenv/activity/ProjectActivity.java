@@ -460,7 +460,9 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
             enterTerminal(project.name() + " · " + agent.title(),
                 "cd " + Shell.quote(dir) + " && " + agent.launchCommand());
           } else confirmDeleteProject(project.name(), dir);
-        }));
+        },
+        project.name(),
+        labels.size() - 1));
   }
 
   private <T extends DialogState> T showDialog(T dialog) {
