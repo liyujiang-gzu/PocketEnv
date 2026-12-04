@@ -13,19 +13,19 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace 'dev.ubox.pocketenv'
-    compileSdk 36
+    namespace = 'dev.ubox.pocketenv'
+    compileSdk = 36
 
     defaultConfig {
-        applicationId "dev.ubox.pocketenv"
-        minSdk 26
-        targetSdk 36
-        versionCode 2026120
-        versionName "1.2.0"
+        applicationId = "dev.ubox.pocketenv"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 2026120
+        versionName = "1.2.0"
         // 仪器化测试入口：arm64 真机/模拟器上验证启动、前台服务与 proot
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters 'arm64-v8a'
+            abiFilters = ['arm64-v8a']
         }
     }
 
@@ -35,22 +35,22 @@ android {
             // v2：APK 全文件签名，Android 7+ 必须；v3（PKCS#7）：支持密钥轮换，Android 9+ 推荐。
             // v1（JAR 签名）仅 Android 6 及以下需要，本项目 minSdk 26 用不到；
             // v4（增量安装签名）按需开启，这里不需要。
-            enableV1Signing false
-            enableV2Signing true
-            enableV3Signing true
-            enableV4Signing false
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = false
         }
         release {
             if (keystorePropertiesFile.exists()) {
-                storeFile rootProject.file(keystoreProperties.getProperty('storeFile'))
-                storePassword keystoreProperties.getProperty('storePassword')
-                keyAlias keystoreProperties.getProperty('keyAlias')
-                keyPassword keystoreProperties.getProperty('keyPassword')
+                storeFile = rootProject.file(keystoreProperties.getProperty('storeFile'))
+                storePassword = keystoreProperties.getProperty('storePassword')
+                keyAlias = keystoreProperties.getProperty('keyAlias')
+                keyPassword = keystoreProperties.getProperty('keyPassword')
             }
-            enableV1Signing false
-            enableV2Signing true
-            enableV3Signing true
-            enableV4Signing false
+            enableV1Signing = false
+            enableV2Signing = true
+            enableV3Signing = true
+            enableV4Signing = false
         }
     }
 
@@ -58,18 +58,18 @@ android {
         debug {
             // debug 包 applicationId 加 .debug 后缀，与 release 包（dev.ubox.pocketenv）共存；
             // provider authority 走 manifest 占位符 ${applicationId}.rootfs 随之区分，避免撞车装不上。
-            applicationIdSuffix ".debug"
+            applicationIdSuffix = ".debug"
         }
         release {
             // R8 代码压缩/混淆 + 资源压缩；keep 规则见 proguard-rules.pro
-            minifyEnabled true
-            shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
+            signingConfig = signingConfigs.release
         }
     }
 
-    packagingOptions {
+    packaging {
         jniLibs {
             // proot 及其 loader 必须解压到 nativeLibraryDir 才能被 exec（W^X）
             useLegacyPackaging = true
@@ -81,9 +81,9 @@ android {
     }
     buildFeatures {
         // 生成 BuildConfig.VERSION_NAME / VERSION_CODE，供设置页显示版本
-        buildConfig true
+        buildConfig = true
         // 启用 Compose；编译参数由 org.jetbrains.kotlin.plugin.compose 注入
-        compose true
+        compose = true
     }
 
     testOptions {
@@ -100,17 +100,17 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     lint {
         // Lint 护栏：把「新增 API 误用」等问题提为 error，构建期直接失败，
         // 避免这类崩溃进 release。
-        checkDependencies false
-        abortOnError true
+        checkDependencies = false
+        abortOnError = true
         // 任何 warning 都按 error 处理：新增问题在编译期暴露，不允许带病合入
-        warningsAsErrors true
+        warningsAsErrors = true
         // 以下三项逐一提升为 error：
         // NewApi：调用了高于 minSdk 的 API（如 API 33+），在 API 26 设备上会抛
         //   NoSuchMethodError / NoClassDefFoundError，属必现崩溃，构建期直接拦下。
@@ -137,7 +137,7 @@ android {
 // 先清掉同目录下旧的 PocketEnv-*.apk（规避版本升级残留），再把 app-release.apk 改名。
 // versionName 配置期已静态确定，从 defaultConfig 读取。
 // ---------------------------------------------------------------------------
-def releaseApkDir = file("${buildDir}/outputs/apk/release")
+def releaseApkDir = file("${layout.buildDirectory}/outputs/apk/release")
 def releaseApkName = "PocketEnv-${android.defaultConfig.versionName}.apk"
 tasks.configureEach { task ->
     if (task.name == 'assembleRelease') {
@@ -248,15 +248,15 @@ tasks.register('jacocoTestReport', JacocoReport) {
         '**/licenses/**',
     ]
     def classesTree = fileTree(
-        dir: "$buildDir/intermediates/javac/debug/compileDebugJavaWithJavac/classes",
+        dir: "$layout.buildDirectory/intermediates/javac/debug/compileDebugJavaWithJavac/classes",
         excludes: excludes)
     def kotlinTree = fileTree(
-        dir: "$buildDir/tmp/kotlin-classes/debug",
+        dir: "$layout.buildDirectory/tmp/kotlin-classes/debug",
         excludes: excludes)
     sourceDirectories.setFrom(files("$projectDir/src/main/java"))
     classDirectories.setFrom(files([classesTree, kotlinTree]))
     // AGP 9 单测执行数据位置，兼容两种常见输出
-    executionData.setFrom(fileTree(dir: "$buildDir", includes: [
+    executionData.setFrom(fileTree(dir: "$layout.buildDirectory", includes: [
         'outputs/code-coverage/debugUnitTest/*.exec',
         'jacoco/testDebugUnitTest.exec',
         'test-results/testDebugUnitTest/*.exec',
