@@ -19,6 +19,7 @@ object TestTags {
   const val INSTALL_RETRY = "install_retry"
   const val INSTALL_BACK_TO_SOURCE = "install_back_to_source"
   const val INSTALL_PROGRESS = "install_progress"
+  const val INSTALL_DOWNLOAD_INFO = "install_download_info"
   const val INSTALL_APT_NEXT = "install_apt_next"
   const val INSTALL_TOOLS_START = "install_tools_start"
   const val INSTALL_TOOLS_SKIP = "install_tools_skip"

@@ -30,6 +30,7 @@ import androidx.core.splashscreen.SplashScreen;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -70,6 +71,11 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     if (rootfs == null) rootfs = new Rootfs(this);
     return rootfs;
   }
+
+  /** 下载速度估算状态：上一次进度回调的字节数与时间。 */
+  private long lastDone;
+  private long lastTimeMs;
+  private long lastSpeed;
 
   // —— 项目启动台状态（Compose）——
   String workspace;                         // 用户可见的工作区路径（未解析，如 ~/work/）
@@ -843,6 +849,27 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     showHub();
   }
 
+  /** 根据两次进度回调的字节差与时间差估算下载速度（指数平滑），并换算预计剩余秒数。 */
+  private void updateDownloadSpeed(long done) {
+    long now = SystemClock.elapsedRealtime();
+    long delta = now - lastTimeMs;
+    long speed = lastSpeed;
+    if (delta > 0 && done >= lastDone) {
+      long instant = (done - lastDone) * 1000L / delta;
+      speed = lastSpeed == 0 ? instant : (long) (lastSpeed * 0.7 + instant * 0.3);
+    }
+    lastDone = done;
+    lastTimeMs = now;
+    lastSpeed = speed;
+    installUi.setSpeedBytes(speed);
+    long total = installUi.getDownloadTotal();
+    if (total > 0 && speed > 0) {
+      installUi.setEtaSeconds((total - done) * 1000L / speed / 1000L);
+    } else {
+      installUi.setEtaSeconds(-1);
+    }
+  }
+
   /** 选好下载源后：若存在旧版本数据，先提示备份再安装（旧目录不迁移、将被覆盖）。 */
   private void onSourceSelected(int sourceIndex, String customUrl, String customSha256) {
     File legacy = new File(new File(getFilesDir(), "ubox"), "rootfs");
@@ -870,6 +897,13 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     installUi.setIndeterminate(false);
     installUi.setStatus(getString(R.string.project_preparing_download));
     installUi.setProgress(0f);
+    lastDone = 0;
+    lastTimeMs = 0;
+    lastSpeed = 0;
+    installUi.setDownloadDone(0);
+    installUi.setDownloadTotal(-1);
+    installUi.setSpeedBytes(0);
+    installUi.setEtaSeconds(-1);
     Async.run(this, "rootfs-install", () -> {
           File tarball =
               new RootfsDownloader(this)
@@ -878,6 +912,10 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
                         if (isFinishing() || isDestroyed()) return;
                         installUi.setStatus(getString(R.string.project_rootfs_downloading));
                         installUi.setProgress(total > 0 ? (float) done / total : 0f);
+                        installUi.setIndeterminate(total <= 0);
+                        installUi.setDownloadDone(done);
+                        installUi.setDownloadTotal(total);
+                        updateDownloadSpeed(done);
                       }));
           rootfs().install(this, tarball, (stage, done, total) ->
               runOnUiThread(() -> {

@@ -3,6 +3,7 @@ package dev.ubox.pocketenv.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -282,6 +283,23 @@ class InstallScreenTest {
     render(callbacks, state)
     compose.onNodeWithTag(TestTags.INSTALL_OPENCODE_SKIP).performClick()
     assertTrue(callbacks.opencodeSkipped)
+  }
+
+  @Test
+  fun 下载阶段展示文件大小速度与预计剩余时间() {
+    val state = InstallUiState().apply {
+      phase = InstallPhase.RUNNING
+      status = "正在下载"
+      downloadDone = 100L * 1024 * 1024
+      downloadTotal = 200L * 1024 * 1024
+      speedBytes = 1024L * 1024
+      etaSeconds = 100L
+    }
+    render(RecordingCallbacks(), state)
+    compose.onNodeWithTag(TestTags.INSTALL_DOWNLOAD_INFO).assertIsDisplayed()
+    // 测试环境默认英文资源；用与语言无关的片段断言
+    compose.onNodeWithText("100.0 MB / 200.0 MB", substring = true).assertIsDisplayed()
+    compose.onNodeWithText("1.0 MB/s", substring = true).assertIsDisplayed()
   }
 
   @Test

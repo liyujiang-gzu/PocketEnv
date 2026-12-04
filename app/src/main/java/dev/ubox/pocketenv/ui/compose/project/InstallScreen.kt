@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.runtime.RootfsDownloader
@@ -337,6 +338,9 @@ private fun RunningContent(state: InstallUiState) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(state.status, style = MaterialTheme.typography.bodyMedium)
+      if (state.downloadDone > 0 || state.downloadTotal > 0) {
+        DownloadInfo(state)
+      }
       if (state.indeterminate) {
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth().testTag(TestTags.INSTALL_PROGRESS),
@@ -349,6 +353,55 @@ private fun RunningContent(state: InstallUiState) {
       }
     }
   }
+}
+
+/** 下载中显示已下载大小、当前速度与预计剩余时间。 */
+@Composable
+private fun DownloadInfo(state: InstallUiState) {
+  val doneText = formatBytes(state.downloadDone)
+  val sizeText = if (state.downloadTotal > 0) {
+    stringResource(R.string.project_rootfs_size, doneText, formatBytes(state.downloadTotal))
+  } else {
+    stringResource(R.string.project_rootfs_size_done, doneText)
+  }
+  val metaText = when {
+    state.speedBytes <= 0 -> ""
+    state.etaSeconds >= 0 ->
+      stringResource(R.string.project_rootfs_meta, formatBytes(state.speedBytes), formatEta(state.etaSeconds))
+    else -> stringResource(R.string.project_rootfs_speed, formatBytes(state.speedBytes))
+  }
+  Text(
+      text = if (metaText.isBlank()) sizeText else "$sizeText · $metaText",
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.testTag(TestTags.INSTALL_DOWNLOAD_INFO),
+  )
+}
+
+/** 人类可读的字节大小：KB/MB/GB 保留一位小数，小尺寸直接显示 B。 */
+private fun formatBytes(bytes: Long): String {
+  if (bytes <= 0) return "0 B"
+  val value = bytes.toDouble()
+  val kb = 1024.0
+  val mb = kb * 1024
+  val gb = mb * 1024
+  return when {
+    value >= gb -> String.format(Locale.US, "%.1f GB", value / gb)
+    value >= mb -> String.format(Locale.US, "%.1f MB", value / mb)
+    value >= kb -> String.format(Locale.US, "%.0f KB", value / kb)
+    else -> "$bytes B"
+  }
+}
+
+/** 预计剩余时间的本地化文案：秒 / 分秒 / 时分 三档。 */
+@Composable
+private fun formatEta(seconds: Long): String = when {
+  seconds < 60 -> stringResource(R.string.project_rootfs_eta_s, seconds.toInt())
+  seconds < 3600 ->
+    stringResource(R.string.project_rootfs_eta_ms, (seconds / 60).toInt(), (seconds % 60).toInt())
+  else ->
+    stringResource(
+        R.string.project_rootfs_eta_hm, (seconds / 3600).toInt(), ((seconds % 3600) / 60).toInt())
 }
 
 @Composable

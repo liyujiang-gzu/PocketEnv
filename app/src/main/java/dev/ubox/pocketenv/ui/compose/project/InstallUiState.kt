@@ -2,6 +2,7 @@ package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.ubox.pocketenv.ui.compose.components.DialogState
@@ -43,6 +44,15 @@ class InstallUiState {
   var dialog by mutableStateOf<DialogState?>(null)
   /** 失败发生前所处阶段，重试时回到这里。 */
   var failedFrom by mutableStateOf(InstallPhase.SOURCE)
+
+  /** rootfs 下载进度：已下载字节数。 */
+  var downloadDone by mutableLongStateOf(0L)
+  /** rootfs 下载进度：总字节数；未知时为 -1。 */
+  var downloadTotal by mutableLongStateOf(-1L)
+  /** 平滑后的下载速度（字节/秒）。 */
+  var speedBytes by mutableLongStateOf(0L)
+  /** 预计剩余秒数；速度未知时为 -1。 */
+  var etaSeconds by mutableLongStateOf(-1L)
   /** 初始化阶段选中的 APT 源 id（见 Mirrors.APT）；默认清华。 */
   var aptMirror by mutableStateOf("tuna")
 }

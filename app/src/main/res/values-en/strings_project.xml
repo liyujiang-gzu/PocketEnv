@@ -72,6 +72,13 @@
     <string name="project_mirror_custom_hint">Enter the full rootfs download URL (ending in .tar.gz):</string>
     <string name="project_mirror_custom_required">Please enter a custom download URL</string>
     <string name="project_rootfs_downloading">Downloading Ubuntu rootfs…</string>
+    <string name="project_rootfs_size">Downloaded %1$s / %2$s</string>
+    <string name="project_rootfs_size_done">Downloaded %1$s</string>
+    <string name="project_rootfs_speed">%1$s/s</string>
+    <string name="project_rootfs_meta">%1$s/s · %2$s left</string>
+    <string name="project_rootfs_eta_s">%1$d s</string>
+    <string name="project_rootfs_eta_ms">%1$d min %2$d s</string>
+    <string name="project_rootfs_eta_hm">%1$d h %2$d min</string>
     <string name="project_install_failed">Installation failed: %1$s</string>
     <string name="project_retry">Retry</string>
 

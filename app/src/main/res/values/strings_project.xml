@@ -76,6 +76,13 @@
     <string name="project_mirror_custom_sha_invalid">SHA-256 应为 64 位十六进制字符</string>
     <string name="project_mirror_custom_sha_warning">未填写 SHA-256：将跳过完整性校验，请仅使用你信任的下载地址。</string>
     <string name="project_rootfs_downloading">正在下载 Ubuntu rootfs…</string>
+    <string name="project_rootfs_size">已下载 %1$s / %2$s</string>
+    <string name="project_rootfs_size_done">已下载 %1$s</string>
+    <string name="project_rootfs_speed">%1$s/s</string>
+    <string name="project_rootfs_meta">%1$s/s · 剩余 %2$s</string>
+    <string name="project_rootfs_eta_s">%1$d 秒</string>
+    <string name="project_rootfs_eta_ms">%1$d 分 %2$d 秒</string>
+    <string name="project_rootfs_eta_hm">%1$d 小时 %2$d 分</string>
     <string name="project_install_failed">安装失败：%1$s</string>
     <string name="project_retry">重试</string>
 
