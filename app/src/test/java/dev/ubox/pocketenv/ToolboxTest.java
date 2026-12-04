@@ -25,6 +25,13 @@ public class ToolboxTest {
         net.installCommand());
   }
 
+  @Test public void 初始化命令合并三组并去重() {
+    // 网络工具 + 常用命令 + Git 合成一次 apt 安装；ca-certificates 重复出现只保留一次
+    assertEquals("ubox-install apt curl wget ca-certificates dnsutils net-tools"
+            + " less htop tree zip unzip xz-utils jq ripgrep file procps tmux git",
+        Toolbox.onboardingInstallCommand());
+  }
+
   @Test public void apt卸载走apt_remove() {
     assertTrue(tool("net").removeCommand().startsWith("ubox-install apt-remove "));
   }

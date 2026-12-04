@@ -19,6 +19,10 @@ object TestTags {
   const val INSTALL_RETRY = "install_retry"
   const val INSTALL_BACK_TO_SOURCE = "install_back_to_source"
   const val INSTALL_PROGRESS = "install_progress"
+  const val INSTALL_APT_NEXT = "install_apt_next"
+  const val INSTALL_TOOLS_START = "install_tools_start"
+  const val INSTALL_TOOLS_SKIP = "install_tools_skip"
+  const val INSTALL_TOOLS_CHANGE_APT = "install_tools_change_apt"
 
   const val BACK = "top_back"
   const val LICENSE_EMPTY = "license_empty"
@@ -31,6 +35,7 @@ object TestTags {
   const val DIALOG_INPUT = "dialog_input"
 
   fun source(index: Int) = "install_source_$index"
+  fun aptSource(index: Int) = "install_apt_source_$index"
   fun project(name: String) = "project_$name"
   fun license(index: Int) = "license_$index"
   fun tool(id: String) = "tool_$id"

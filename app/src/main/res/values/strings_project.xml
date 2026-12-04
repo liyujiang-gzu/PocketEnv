@@ -78,4 +78,21 @@
     <string name="project_rootfs_downloading">正在下载 Ubuntu rootfs…</string>
     <string name="project_install_failed">安装失败：%1$s</string>
     <string name="project_retry">重试</string>
+
+    <!-- 首装初始化：APT 源 + 常用工具 -->
+    <string name="project_setup_apt_title">选择 APT 软件源</string>
+    <string name="project_setup_apt_hint">Ubuntu 环境已安装完成。选择一个 APT 软件源，后续安装软件和系统更新都会使用它。</string>
+    <string name="project_setup_apt_continue">继续</string>
+    <string name="project_setup_tools_title">安装常用工具</string>
+    <string name="project_setup_tools_hint">将安装以下常用工具，之后也可以在「设置 → 软件安装」里增删：</string>
+    <string name="project_setup_tools_network">网络工具：curl、wget、ca-certificates 等</string>
+    <string name="project_setup_tools_cli">常用命令：zip/unzip、jq、ripgrep、tmux 等</string>
+    <string name="project_setup_tools_git">Git：版本管理</string>
+    <string name="project_setup_tools_apt">当前 APT 源：%1$s</string>
+    <string name="project_setup_tools_start">开始安装</string>
+    <string name="project_setup_tools_skip">跳过</string>
+    <string name="project_setup_tools_change_apt">更换 APT 源</string>
+    <string name="project_setup_switching_apt">正在切换 APT 源…</string>
+    <string name="project_setup_installing_tools">正在安装常用工具，可能需要几分钟…</string>
+    <string name="project_setup_failed">初始化失败：%1$s</string>
 </resources>

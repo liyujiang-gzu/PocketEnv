@@ -6,18 +6,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 
-/** 首次安装流程阶段。 */
+/** 首次安装与初始化流程阶段。 */
 enum class InstallPhase {
-  /** 选择下载源。 */
+  /** 选择 rootfs 下载源。 */
   SOURCE,
 
   /** 检测到旧版本数据，等待用户确认已备份。 */
   BACKUP,
 
-  /** 下载或解压 rootfs 中。 */
+  /** 下载/解压 rootfs，或执行初始化命令中。 */
   RUNNING,
 
-  /** 安装失败，可重试。 */
+  /** rootfs 就绪后选择 APT 源。 */
+  APT_SOURCE,
+
+  /** 确认安装常用工具。 */
+  TOOLS,
+
+  /** 安装或初始化失败，可重试。 */
   FAILED,
 }
 
@@ -29,7 +35,13 @@ class InstallUiState {
   var status by mutableStateOf("")
   /** 0f..1f；总大小未知时保持 0。 */
   var progress by mutableFloatStateOf(0f)
+  /** 无确定进度时显示滚动进度条（如 apt 安装）。 */
+  var indeterminate by mutableStateOf(false)
   var dialog by mutableStateOf<DialogState?>(null)
+  /** 失败发生前所处阶段，重试时回到这里。 */
+  var failedFrom by mutableStateOf(InstallPhase.SOURCE)
+  /** 初始化阶段选中的 APT 源 id（见 Mirrors.APT）；默认清华。 */
+  var aptMirror by mutableStateOf("tuna")
 }
 
 /** 安装流程交互入口，由 Activity 实现。 */
@@ -37,6 +49,20 @@ interface InstallCallbacks {
   /** @param sourceIndex 内置源下标；选择自定义时为 SOURCES.size。
    *  @param customSha256 自定义源的可选 SHA-256；未填写时为空串。 */
   fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String)
+
   fun onCancelInstall()
+
   fun onRetryInstall()
+
+  /** 选定 APT 源，进入常用工具安装确认。 */
+  fun onAptSourceSelected(mirrorId: String)
+
+  /** 开始安装常用工具。 */
+  fun onInstallTools()
+
+  /** 跳过常用工具安装，直接进入项目台。 */
+  fun onSkipTools()
+
+  /** 从工具确认页返回重新选择 APT 源。 */
+  fun onChangeAptSource()
 }

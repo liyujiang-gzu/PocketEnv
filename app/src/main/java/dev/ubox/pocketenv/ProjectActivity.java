@@ -34,6 +34,7 @@ import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -45,7 +46,8 @@ import java.util.function.Consumer;
 /**
  * 项目启动页（launcher 入口）：品牌闪屏后按 rootfs 是否就绪分两态。
  *
- * <p><b>未安装</b>（首次使用或重置后）：走「源选择 → 下载 → 解压安装」宿主流程，成功后进本页项目视图。
+ * <p><b>未安装</b>（首次使用或重置后）：走「源选择 → 下载 → 解压 → 设置 APT 源 → 安装常用工具」
+ * 宿主流程，完成后进本页项目视图；初始化中断后再次启动会从 APT 源步骤续跑。
  *
  * <p><b>已安装</b>：展示项目启动台——顶部设置工作区路径（默认 {@code ~/work/}，可改、持久化），
  * 下方列出该工作区下的子目录作为项目并自动识别类型；点某个项目弹出「使用 X 打开」菜单，
@@ -60,6 +62,14 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   // —— 首次安装流程（Compose）——
   final InstallUiState installUi = new InstallUiState();
+  /** rootfs 目录布局与安装状态；整个 Activity 复用同一份，避免重复 new。 */
+  private Rootfs rootfs;
+
+  /** 延迟到 onCreate 之后创建：字段初始化阶段 Activity 尚未绑定 Context。 */
+  Rootfs rootfs() {
+    if (rootfs == null) rootfs = new Rootfs(this);
+    return rootfs;
+  }
 
   // —— 项目启动台状态（Compose）——
   String workspace;                         // 用户可见的工作区路径（未解析，如 ~/work/）
@@ -90,8 +100,9 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     SplashScreen.installSplashScreen(this);
     EdgeToEdgeKt.enablePocketEdgeToEdge(this);
     super.onCreate(savedInstanceState);
-    if (new Rootfs(this).isInstalled()) {
-      showHub();
+    if (rootfs().isInstalled()) {
+      if (rootfs().isSetupPending()) showSetup();
+      else showHub();
       return;
     }
     showInstall();
@@ -203,7 +214,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     }
     Async.run(this, "rootfs-reset",
         () -> {
-          new Rootfs(this).delete();
+          rootfs().delete();
           return null;
         },
         ignored -> recreate(),
@@ -303,7 +314,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
       String workspaceDir = Projects.resolveWorkspace(workspace);
       String token = "t" + System.nanoTime();
       runWithOutputDialog(getString(R.string.project_create_started, name), () -> {
-        String staging = TemplateImport.extract(this, new Rootfs(this), Templates.VUE3_ASSET, token, name);
+        String staging = TemplateImport.extract(this, rootfs(), Templates.VUE3_ASSET, token, name);
         return UbuntuProcess.runScript(this,
             Templates.createScript(workspaceDir, name, staging), UbuntuProcess.timeoutMs(60));
       }, this::refreshProjects);
@@ -696,6 +707,15 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     installUi.setPhase(InstallPhase.SOURCE);
   }
 
+  /** rootfs 已解压但初始化未完成（应用被杀/重启）：从 APT 源步骤继续。 */
+  private void showSetup() {
+    ProjectComposeHostKt.showInstallCompose(this, installUi, this);
+    installUi.setPhase(InstallPhase.APT_SOURCE);
+    installUi.setStatus("");
+    installUi.setProgress(0f);
+    installUi.setIndeterminate(false);
+  }
+
   @Override
   public void onStartInstall(int sourceIndex, String customUrl, String customSha256) {
     onSourceSelected(sourceIndex, customUrl, customSha256);
@@ -709,7 +729,75 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   @Override
   public void onRetryInstall() {
     installUi.setDialog(null);
-    installUi.setPhase(InstallPhase.SOURCE);
+    switch (installUi.getFailedFrom()) {
+      case TOOLS -> installUi.setPhase(InstallPhase.TOOLS);
+      case APT_SOURCE -> installUi.setPhase(InstallPhase.APT_SOURCE);
+      default -> installUi.setPhase(InstallPhase.SOURCE);
+    }
+    installUi.setIndeterminate(false);
+    installUi.setProgress(0f);
+    installUi.setStatus("");
+  }
+
+  @Override
+  public void onAptSourceSelected(String mirrorId) {
+    installUi.setAptMirror(mirrorId);
+    installUi.setPhase(InstallPhase.TOOLS);
+    installUi.setStatus("");
+  }
+
+  @Override
+  public void onInstallTools() {
+    startToolsInstall();
+  }
+
+  @Override
+  public void onSkipTools() {
+    completeSetup();
+  }
+
+  @Override
+  public void onChangeAptSource() {
+    installUi.setPhase(InstallPhase.APT_SOURCE);
+  }
+
+  /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条。 */
+  private void startToolsInstall() {
+    String mirrorId = installUi.getAptMirror();
+    installUi.setPhase(InstallPhase.RUNNING);
+    installUi.setIndeterminate(true);
+    installUi.setProgress(0f);
+    installUi.setStatus(getString(R.string.project_setup_switching_apt));
+    Async.run(this, "onboarding-tools", () -> {
+          UbuntuProcess.runScript(this, "ubox-mirror " + mirrorId,
+              UbuntuProcess.timeoutMs(30));
+          runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            installUi.setStatus(getString(R.string.project_setup_installing_tools));
+          });
+          return UbuntuProcess.runScript(this, Toolbox.onboardingInstallCommand(),
+              UbuntuProcess.timeoutMs(1800));
+        },
+        ignored -> {
+          if (isFinishing() || isDestroyed()) return;
+          completeSetup();
+        },
+        error -> {
+          if (isFinishing() || isDestroyed()) return;
+          installUi.setFailedFrom(InstallPhase.TOOLS);
+          installUi.setPhase(InstallPhase.FAILED);
+          installUi.setIndeterminate(false);
+          installUi.setStatus(getString(R.string.project_setup_failed, error.getMessage()));
+        });
+  }
+
+  /** 初始化完成或跳过后：清掉待完成标记，进入项目台。 */
+  private void completeSetup() {
+    rootfs().clearSetupPending();
+    installUi.setDialog(null);
+    installUi.setIndeterminate(false);
+    installUi.setProgress(0f);
+    showHub();
   }
 
   /** 选好下载源后：若存在旧版本数据，先提示备份再安装（旧目录不迁移、将被覆盖）。 */
@@ -733,9 +821,10 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     }
   }
 
-  /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进项目台。 */
+  /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进入初始化步骤。 */
   void install(int sourceIndex, String customUrl, String customSha256) {
     installUi.setPhase(InstallPhase.RUNNING);
+    installUi.setIndeterminate(false);
     installUi.setStatus(getString(R.string.project_preparing_download));
     installUi.setProgress(0f);
     Async.run(this, "rootfs-install", () -> {
@@ -747,7 +836,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
                         installUi.setStatus(getString(R.string.project_rootfs_downloading));
                         installUi.setProgress(total > 0 ? (float) done / total : 0f);
                       }));
-          new Rootfs(this).install(this, tarball, (stage, done, total) ->
+          rootfs().install(this, tarball, (stage, done, total) ->
               runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 installUi.setStatus(stage);
@@ -757,11 +846,21 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
         },
         ignored -> {
           if (isFinishing() || isDestroyed()) return;
-          showHub();
+          try {
+            rootfs().markSetupPending();
+          } catch (IOException error) {
+            Log.w(TAG, "写入初始化标记失败", error);
+          }
+          installUi.setIndeterminate(false);
+          installUi.setProgress(0f);
+          installUi.setStatus("");
+          installUi.setPhase(InstallPhase.APT_SOURCE);
         },
         error -> {
           if (isFinishing() || isDestroyed()) return;
+          installUi.setFailedFrom(InstallPhase.SOURCE);
           installUi.setPhase(InstallPhase.FAILED);
+          installUi.setIndeterminate(false);
           installUi.setStatus(getString(R.string.project_install_failed, error.getMessage()));
         });
   }

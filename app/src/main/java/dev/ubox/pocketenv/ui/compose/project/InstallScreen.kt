@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.runtime.RootfsDownloader
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold
@@ -64,6 +65,8 @@ fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
         when (state.phase) {
           InstallPhase.SOURCE, InstallPhase.BACKUP -> SourcePicker(callbacks)
           InstallPhase.RUNNING -> RunningContent(state)
+          InstallPhase.APT_SOURCE -> AptSourcePicker(state, callbacks)
+          InstallPhase.TOOLS -> ToolsSetup(state, callbacks)
           InstallPhase.FAILED -> FailedContent(state, callbacks)
         }
       }
@@ -184,6 +187,82 @@ private fun SourcePicker(callbacks: InstallCallbacks) {
   }
 }
 
+/** rootfs 就绪后选择 APT 源：后续常用工具与系统更新都走这里。 */
+@Composable
+private fun AptSourcePicker(state: InstallUiState, callbacks: InstallCallbacks) {
+  val context = LocalContext.current
+  var selected by rememberSaveable { mutableStateOf(state.aptMirror) }
+
+  SectionHeader(stringResource(R.string.project_setup_apt_title))
+  Text(
+      text = stringResource(R.string.project_setup_apt_hint),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+  Mirrors.APT.forEachIndexed { index, option ->
+    SourceCard(
+        label = option.label(context) + "\n" + option.detail,
+        selected = selected == option.id,
+        tag = TestTags.aptSource(index),
+        onClick = { selected = option.id },
+    )
+  }
+  Row(
+      modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+      horizontalArrangement = Arrangement.End,
+  ) {
+    Button(
+        onClick = { callbacks.onAptSourceSelected(selected) },
+        modifier = Modifier.testTag(TestTags.INSTALL_APT_NEXT),
+    ) { Text(stringResource(R.string.project_setup_apt_continue)) }
+  }
+}
+
+/** 常用工具安装确认：展示将安装的分组，可换源、跳过或开始。 */
+@Composable
+private fun ToolsSetup(state: InstallUiState, callbacks: InstallCallbacks) {
+  val context = LocalContext.current
+  val mirror = Mirrors.APT.firstOrNull { it.id == state.aptMirror }
+  SectionHeader(stringResource(R.string.project_setup_tools_title))
+  ContentCard {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      Text(
+          text = stringResource(R.string.project_setup_tools_hint),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Text(stringResource(R.string.project_setup_tools_network), style = MaterialTheme.typography.bodyMedium)
+      Text(stringResource(R.string.project_setup_tools_cli), style = MaterialTheme.typography.bodyMedium)
+      Text(stringResource(R.string.project_setup_tools_git), style = MaterialTheme.typography.bodyMedium)
+      Text(
+          text = stringResource(
+              R.string.project_setup_tools_apt,
+              mirror?.let { it.label(context) + " · " + it.detail } ?: state.aptMirror,
+          ),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+  Row(
+      modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+      horizontalArrangement = Arrangement.End,
+  ) {
+    TextButton(
+        onClick = callbacks::onChangeAptSource,
+        modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_CHANGE_APT),
+    ) { Text(stringResource(R.string.project_setup_tools_change_apt)) }
+    TextButton(
+        onClick = callbacks::onSkipTools,
+        modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_SKIP),
+    ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+    Button(
+        onClick = callbacks::onInstallTools,
+        modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_START),
+    ) { Text(stringResource(R.string.project_setup_tools_start)) }
+  }
+}
+
 /** 可选中的镜像源卡片：选中态用主色描边 + 高一层容器色。 */
 @Composable
 private fun SourceCard(
@@ -225,10 +304,16 @@ private fun RunningContent(state: InstallUiState) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Text(state.status, style = MaterialTheme.typography.bodyMedium)
-      LinearProgressIndicator(
-          progress = { state.progress },
-          modifier = Modifier.fillMaxWidth().testTag(TestTags.INSTALL_PROGRESS),
-      )
+      if (state.indeterminate) {
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.INSTALL_PROGRESS),
+        )
+      } else {
+        LinearProgressIndicator(
+            progress = { state.progress },
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.INSTALL_PROGRESS),
+        )
+      }
     }
   }
 }
@@ -250,6 +335,12 @@ private fun FailedContent(state: InstallUiState, callbacks: InstallCallbacks) {
           onClick = callbacks::onRetryInstall,
           modifier = Modifier.testTag(TestTags.INSTALL_RETRY),
       ) { Text(stringResource(R.string.project_retry)) }
+      if (state.failedFrom == InstallPhase.TOOLS) {
+        TextButton(
+            onClick = callbacks::onSkipTools,
+            modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_SKIP),
+        ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+      }
     }
   }
 }
@@ -259,6 +350,10 @@ private object NoOpInstallCallbacks : InstallCallbacks {
   override fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String) {}
   override fun onCancelInstall() {}
   override fun onRetryInstall() {}
+  override fun onAptSourceSelected(mirrorId: String) {}
+  override fun onInstallTools() {}
+  override fun onSkipTools() {}
+  override fun onChangeAptSource() {}
 }
 
 @Preview(name = "Install source picker")

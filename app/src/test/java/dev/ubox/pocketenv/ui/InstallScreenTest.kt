@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.runtime.RootfsDownloader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks
@@ -32,6 +33,10 @@ class InstallScreenTest {
     var customSha256 = ""
     var cancelled = false
     var retried = false
+    var aptMirror = ""
+    var toolsStarted = false
+    var toolsSkipped = false
+    var aptChanged = false
 
     override fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String) {
       started = sourceIndex
@@ -41,6 +46,10 @@ class InstallScreenTest {
 
     override fun onCancelInstall() { cancelled = true }
     override fun onRetryInstall() { retried = true }
+    override fun onAptSourceSelected(mirrorId: String) { aptMirror = mirrorId }
+    override fun onInstallTools() { toolsStarted = true }
+    override fun onSkipTools() { toolsSkipped = true }
+    override fun onChangeAptSource() { aptChanged = true }
   }
 
   private fun render(
@@ -194,5 +203,67 @@ class InstallScreenTest {
     render(callbacks, state)
     compose.onNodeWithTag(TestTags.INSTALL_RETRY).performClick()
     assertTrue(callbacks.retried)
+  }
+
+  @Test
+  fun 初始化失败在工具阶段时提供跳过() {
+    val callbacks = RecordingCallbacks()
+    val state = InstallUiState().apply {
+      phase = InstallPhase.FAILED
+      failedFrom = InstallPhase.TOOLS
+      status = "初始化失败：boom"
+    }
+    render(callbacks, state)
+    compose.onNodeWithTag(TestTags.INSTALL_TOOLS_SKIP).performClick()
+    assertTrue(callbacks.toolsSkipped)
+  }
+
+  @Test
+  fun APT源阶段默认清华并可继续() {
+    val callbacks = RecordingCallbacks()
+    val state = InstallUiState().apply { phase = InstallPhase.APT_SOURCE }
+    render(callbacks, state)
+    Mirrors.APT.indices.forEach {
+      compose.onNodeWithTag(TestTags.aptSource(it)).assertIsDisplayed()
+    }
+    compose.onNodeWithTag(TestTags.INSTALL_APT_NEXT).performScrollTo().performClick()
+    assertEquals("tuna", callbacks.aptMirror)
+  }
+
+  @Test
+  fun APT源阶段可切换源() {
+    val callbacks = RecordingCallbacks()
+    val state = InstallUiState().apply { phase = InstallPhase.APT_SOURCE }
+    render(callbacks, state)
+    compose.onNodeWithTag(TestTags.aptSource(3)).performScrollTo().performClick()
+    compose.onNodeWithTag(TestTags.INSTALL_APT_NEXT).performScrollTo().performClick()
+    assertEquals("aliyun", callbacks.aptMirror)
+  }
+
+  @Test
+  fun 工具阶段可开始_跳过_换源() {
+    val callbacks = RecordingCallbacks()
+    val state = InstallUiState().apply {
+      phase = InstallPhase.TOOLS
+      aptMirror = "ustc"
+    }
+    render(callbacks, state)
+    compose.onNodeWithTag(TestTags.INSTALL_TOOLS_CHANGE_APT).performScrollTo().performClick()
+    compose.onNodeWithTag(TestTags.INSTALL_TOOLS_SKIP).performScrollTo().performClick()
+    compose.onNodeWithTag(TestTags.INSTALL_TOOLS_START).performScrollTo().performClick()
+    assertTrue(callbacks.aptChanged)
+    assertTrue(callbacks.toolsSkipped)
+    assertTrue(callbacks.toolsStarted)
+  }
+
+  @Test
+  fun 无确定进度时展示滚动进度条() {
+    val state = InstallUiState().apply {
+      phase = InstallPhase.RUNNING
+      status = "正在安装常用工具"
+      indeterminate = true
+    }
+    render(RecordingCallbacks(), state)
+    compose.onNodeWithTag(TestTags.INSTALL_PROGRESS).assertIsDisplayed()
   }
 }

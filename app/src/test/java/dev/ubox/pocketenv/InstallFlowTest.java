@@ -103,4 +103,36 @@ public class InstallFlowTest {
     activity.onRetryInstall();
     assertEquals(InstallPhase.SOURCE, activity.installUi.getPhase());
   }
+
+  @Test public void 工具阶段失败后重试回到工具确认() {
+    RecordingProjectActivity activity =
+        Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
+    activity.installUi.setFailedFrom(InstallPhase.TOOLS);
+    activity.installUi.setPhase(InstallPhase.FAILED);
+    activity.onRetryInstall();
+    assertEquals(InstallPhase.TOOLS, activity.installUi.getPhase());
+  }
+
+  @Test public void rootfs已装且初始化未完成时进入APT源阶段() throws IOException {
+    File rootfs = new File(context.getFilesDir(), "ubox/rootfs");
+    assertTrue(rootfs.mkdirs() || rootfs.isDirectory());
+    new File(rootfs, ".ubox-installed").createNewFile();
+    File bin = new File(rootfs, "bin");
+    assertTrue(bin.mkdirs() || bin.isDirectory());
+    new File(bin, "bash").createNewFile();
+    new File(rootfs, ".ubox-setup-pending").createNewFile();
+
+    RecordingProjectActivity activity =
+        Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
+    assertEquals(InstallPhase.APT_SOURCE, activity.installUi.getPhase());
+  }
+
+  @Test public void 选中APT源后进入工具确认() {
+    RecordingProjectActivity activity =
+        Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
+    activity.installUi.setPhase(InstallPhase.APT_SOURCE);
+    activity.onAptSourceSelected("ustc");
+    assertEquals("ustc", activity.installUi.getAptMirror());
+    assertEquals(InstallPhase.TOOLS, activity.installUi.getPhase());
+  }
 }

@@ -57,6 +57,29 @@ public final class Rootfs {
     return new File(rootfs, MARKER).isFile() && new File(rootfs, "bin/bash").exists();
   }
 
+  /** 首装初始化（APT 源、常用工具）尚未完成的标记文件名。 */
+  private static final String SETUP_MARKER = ".ubox-setup-pending";
+
+  /**
+   * rootfs 已解压但初始化未完成：用于应用被杀/重启后回到初始化步骤。
+   *
+   * <p>老版本升级上来的环境没有这个标记，会直接进项目台，不会被拉去重装工具。
+   */
+  public boolean isSetupPending() {
+    return isInstalled() && new File(rootfs, SETUP_MARKER).isFile();
+  }
+
+  /** rootfs 解压完成后调用，标记初始化待完成。 */
+  public void markSetupPending() throws IOException {
+    write(new File(rootfs, SETUP_MARKER), "1");
+  }
+
+  /** 初始化完成或用户跳过后调用；随 rootfs 一起删除，重置环境时自动失效。 */
+  public void clearSetupPending() {
+    //noinspection ResultOfMethodCallIgnored
+    new File(rootfs, SETUP_MARKER).delete();
+  }
+
   public interface Progress {
     public void update(String stage, long done, long total);
   }

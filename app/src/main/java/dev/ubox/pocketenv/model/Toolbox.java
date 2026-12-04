@@ -1,6 +1,9 @@
 package dev.ubox.pocketenv.model;
 
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 设置页「软件安装」目录：全部工具的声明与安装/卸载/检测命令生成。
@@ -257,6 +260,26 @@ public final class Toolbox {
       for (Tool tool : section.tools())
         if (tool.id().equals(id)) return tool;
     return null;
+  }
+
+  /** 首装初始化默认安装的工具分组：网络工具、常用命令、Git。 */
+  private static final String[] ONBOARDING_TOOL_IDS = {"net", "cli", "git"};
+
+  /**
+   * 首装初始化安装命令：把常用工具合并成一次 apt 安装。
+   *
+   * <p>复用 {@link #SECTIONS} 里的包名，避免这里再抄一份清单；合并安装还能省掉
+   * 逐组执行时重复的 {@code apt-get update}，并按首次出现顺序去重（如
+   * ca-certificates 同时出现在网络工具和 Git 分组）。
+   */
+  public static String onboardingInstallCommand() {
+    Set<String> packages = new LinkedHashSet<>();
+    for (String id : ONBOARDING_TOOL_IDS) {
+      Tool tool = find(id);
+      if (tool == null) throw new IllegalStateException("缺少初始化工具分组: " + id);
+      packages.addAll(Arrays.asList(tool.packages()));
+    }
+    return "ubox-install apt " + String.join(" ", packages);
   }
 
   private static Tool apt(String id, String title, String summary, String... packages) {

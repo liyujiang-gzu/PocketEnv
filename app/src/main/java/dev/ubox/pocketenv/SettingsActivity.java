@@ -2,6 +2,7 @@ package dev.ubox.pocketenv;
 
 import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.MirrorOption;
+import dev.ubox.pocketenv.model.Mirrors;
 import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.model.UpdateMeta;
 import dev.ubox.pocketenv.runtime.TerminalService;
@@ -59,18 +60,6 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   static final String EXTRA_TAB = "tab";
   /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
   private static final String STATE_TAB = "state_tab";
-
-  /** APT 源：切换走 ubox-mirror。 */
-  private static final MirrorOption[] MIRRORS = {
-    new MirrorOption("official", R.string.mirror_official, "ports.ubuntu.com",
-        "ports.ubuntu.com", "mirror"),
-    new MirrorOption("tuna", R.string.mirror_tuna, "mirrors.tuna.tsinghua.edu.cn",
-        "mirrors.tuna.tsinghua.edu.cn", "mirror"),
-    new MirrorOption("ustc", R.string.mirror_ustc, "mirrors.ustc.edu.cn",
-        "mirrors.ustc.edu.cn", "mirror"),
-    new MirrorOption("aliyun", R.string.mirror_aliyun, "mirrors.aliyun.com",
-        "mirrors.aliyun.com", "mirror"),
-  };
 
   /** npm 源（registry）：切换走 ubox-npm-registry。 */
   private static final MirrorOption[] NPM_REGISTRIES = {
@@ -305,7 +294,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   }
 
   private String describeMirror(String uri) {
-    return MirrorOption.describe(this, MIRRORS, uri);
+    return MirrorOption.describe(this, Mirrors.APT, uri);
   }
 
   private boolean isInstalled(String id) {
@@ -316,7 +305,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
 
   @Override
   public void onChooseMirror() {
-    showMirrorMenu(R.string.settings_mirror_pick_apt, MIRRORS, currentMirror);
+    showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, currentMirror);
   }
 
   private void showMirrorMenu(int titleRes, MirrorOption[] options, String current) {

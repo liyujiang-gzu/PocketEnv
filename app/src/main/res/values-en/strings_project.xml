@@ -74,4 +74,21 @@
     <string name="project_rootfs_downloading">Downloading Ubuntu rootfs…</string>
     <string name="project_install_failed">Installation failed: %1$s</string>
     <string name="project_retry">Retry</string>
+
+    <!-- First-run setup: APT mirror + common tools -->
+    <string name="project_setup_apt_title">Choose an APT software source</string>
+    <string name="project_setup_apt_hint">The Ubuntu environment is installed. Choose an APT source for package installs and system updates.</string>
+    <string name="project_setup_apt_continue">Continue</string>
+    <string name="project_setup_tools_title">Install common tools</string>
+    <string name="project_setup_tools_hint">The following tools will be installed. You can add or remove them later in “Settings → Software”.</string>
+    <string name="project_setup_tools_network">Network: curl, wget, ca-certificates, etc.</string>
+    <string name="project_setup_tools_cli">Commands: zip/unzip, jq, ripgrep, tmux, etc.</string>
+    <string name="project_setup_tools_git">Git: version control</string>
+    <string name="project_setup_tools_apt">Current APT source: %1$s</string>
+    <string name="project_setup_tools_start">Install</string>
+    <string name="project_setup_tools_skip">Skip</string>
+    <string name="project_setup_tools_change_apt">Change APT source</string>
+    <string name="project_setup_switching_apt">Switching APT source…</string>
+    <string name="project_setup_installing_tools">Installing common tools, this may take a few minutes…</string>
+    <string name="project_setup_failed">Setup failed: %1$s</string>
 </resources>
