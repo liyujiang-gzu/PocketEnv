@@ -51,7 +51,7 @@
     <string name="project_commit_need_message">Enter a commit message</string>
     <string name="project_commit_running">Committing…</string>
     <string name="git_missing_title">Git not installed</string>
-    <string name="git_missing_message">Git operations require Git. Install it from Settings → Environment → Software → Developer tools, then retry.</string>
+    <string name="git_missing_message">Git operations require Git. Install it from Settings → Environment → Developer tools, then retry.</string>
     <string name="git_missing_install">Install</string>
     <string name="project_action_delete_started">Deleting project…</string>
     <string name="project_action_delete_confirm">Delete project “%1$s”? Its directory and all contents will be removed. This cannot be undone.</string>
@@ -67,9 +67,10 @@
     <string name="project_backup_first_message">Environment data created by an older version was detected. Installing the new environment overwrites the old directory without migrating it.\n\nIf you have files to keep under /root, export them first via the old version’s “Settings → Back up”, or copy them out with a file manager (SAF), then continue.</string>
     <string name="project_backup_done_continue">I’ve backed up, continue</string>
     <string name="project_preparing_download">Preparing to download Ubuntu rootfs…</string>
-    <string name="project_mirror_pick_title">Choose an Ubuntu rootfs download source:</string>
+    <string name="project_mirror_pick_title">Choose an Ubuntu rootfs download source</string>
     <string name="project_mirror_custom">Custom</string>
     <string name="project_mirror_custom_hint">Enter the full rootfs download URL (ending in .tar.gz):</string>
+    <string name="project_mirror_custom_url_label">Download URL</string>
     <string name="project_mirror_custom_required">Please enter a custom download URL</string>
     <string name="project_rootfs_downloading">Downloading Ubuntu rootfs…</string>
     <string name="project_rootfs_size">Downloaded %1$s / %2$s</string>
@@ -98,7 +99,7 @@
     <string name="project_setup_apt_hint">The Ubuntu environment is installed. Choose an APT source for package installs and system updates.</string>
     <string name="project_setup_apt_continue">Continue</string>
     <string name="project_setup_tools_title">Install common tools</string>
-    <string name="project_setup_tools_hint">The following tools will be installed. You can add or remove them later in “Settings → Software”.</string>
+    <string name="project_setup_tools_hint">The following tools will be installed. You can add or remove them later in “Settings → Environment”.</string>
     <string name="project_setup_tools_network">Network: curl, wget, ca-certificates, etc.</string>
     <string name="project_setup_tools_cli">Commands: zip/unzip, jq, ripgrep, tmux, etc.</string>
     <string name="project_setup_tools_git">Git: version control</string>

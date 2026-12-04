@@ -431,6 +431,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
     for (Toolbox.Tool agent : agents)
       labels.add(getString(R.string.project_open_with_format, agent.title()));
+    int deleteIndex = labels.size();
     labels.add(getString(R.string.project_action_delete_menu));
 
     return showDialog(new DialogState.Menu(
@@ -459,8 +460,12 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
             Toolbox.Tool agent = agents.get(which - agentStart);
             enterTerminal(project.name() + " · " + agent.title(),
                 "cd " + Shell.quote(dir) + " && " + agent.launchCommand());
-          } else confirmDeleteProject(project.name(), dir);
-        }));
+          } else if (which == deleteIndex) {
+            confirmDeleteProject(project.name(), dir);
+          }
+        },
+        project.name(),
+        deleteIndex));
   }
 
   private <T extends DialogState> T showDialog(T dialog) {

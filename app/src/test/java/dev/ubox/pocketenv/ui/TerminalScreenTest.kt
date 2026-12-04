@@ -2,6 +2,7 @@ package dev.ubox.pocketenv.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.termux.view.TerminalView
+import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.terminal.SessionItem
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks
@@ -103,6 +105,17 @@ class TerminalScreenTest {
     render(TerminalUiState())
 
     compose.onNodeWithTag(TestTags.TERMINAL_MENU).assertIsDisplayed()
+  }
+
+  @Test
+  fun 唤醒锁开启时菜单项标记为选中() {
+    render(TerminalUiState().apply { wakeLock = true })
+    compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
+    compose.waitForIdle()
+
+    val label = RuntimeEnvironment.getApplication()
+        .getString(R.string.terminal_menu_keep_awake)
+    compose.onNodeWithText(label).assertIsSelected()
   }
 
   @Test

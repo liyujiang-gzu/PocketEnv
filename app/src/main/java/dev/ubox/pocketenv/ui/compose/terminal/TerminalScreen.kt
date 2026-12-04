@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
@@ -54,6 +55,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -189,15 +192,17 @@ private fun OverflowMenu(state: TerminalUiState, callbacks: TerminalCallbacks) {
           },
       )
       DropdownMenuItem(
-          text = {
-            Text(
-                stringResource(R.string.terminal_menu_keep_awake) + if (state.wakeLock) " ✓" else ""
-            )
+          text = { Text(stringResource(R.string.terminal_menu_keep_awake)) },
+          trailingIcon = {
+            if (state.wakeLock) {
+              Icon(Icons.Default.Check, contentDescription = null)
+            }
           },
           onClick = {
             expanded = false
             callbacks.onToggleWakeLock()
           },
+          modifier = Modifier.semantics { selected = state.wakeLock },
       )
       DropdownMenuItem(
           text = { Text(stringResource(R.string.terminal_menu_restart)) },
@@ -244,7 +249,7 @@ private fun ExtraKeys(state: TerminalUiState, callbacks: TerminalCallbacks) {
   Column(
       modifier = Modifier
           .fillMaxWidth()
-          .background(Color(0xFF1E1E1E))
+          .background(MaterialTheme.colorScheme.surface)
           .padding(horizontal = 4.dp),
   ) {
     KeyRow(ROW1, state, callbacks)
@@ -254,7 +259,7 @@ private fun ExtraKeys(state: TerminalUiState, callbacks: TerminalCallbacks) {
 
 @Composable
 private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: TerminalCallbacks) {
-  Row(Modifier.fillMaxWidth().height(40.dp)) {
+  Row(Modifier.fillMaxWidth().height(48.dp)) {
     keys.forEach { key ->
       val active = when (key) {
         "CTRL" -> state.ctrlDown

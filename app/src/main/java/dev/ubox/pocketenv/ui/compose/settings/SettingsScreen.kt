@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -339,35 +343,53 @@ private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: Settings
       title = tool.title(),
       subtitle = tool.summary(),
       trailing = {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy((-4).dp)) {
-          TextButton(
-              onClick = { callbacks.onToolClick(tool) },
-              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-              modifier = Modifier.testTag(TestTags.tool(tool.id())),
-          ) {
-            Text(
-                text = stringResource(
-                    if (installed) R.string.settings_installed else R.string.settings_install),
-                color = if (installed) MaterialTheme.colorScheme.tertiary
-                else MaterialTheme.colorScheme.primary,
-            )
-          }
-          if (installed && isConfigurable(tool)) {
+        Column(horizontalAlignment = Alignment.End) {
+          if (installed) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+              Icon(
+                  Icons.Default.Check,
+                  contentDescription = null,
+                  tint = MaterialTheme.colorScheme.tertiary,
+                  modifier = Modifier.size(16.dp),
+              )
+              Text(
+                  text = stringResource(R.string.settings_installed),
+                  style = MaterialTheme.typography.labelMedium,
+                  color = MaterialTheme.colorScheme.tertiary,
+              )
+            }
+            if (isConfigurable(tool)) {
+              TextButton(
+                  onClick = { callbacks.onConfigureTool(tool.id()) },
+                  contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                  modifier = Modifier.testTag(TestTags.toolConfig(tool.id())),
+              ) {
+                Text(
+                    text = stringResource(
+                        if (tool.id() == "git") R.string.settings_git_config
+                        else R.string.settings_tool_config),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+              }
+            }
+          } else {
             TextButton(
-                onClick = { callbacks.onConfigureTool(tool.id()) },
+                onClick = { callbacks.onToolClick(tool) },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                modifier = Modifier.testTag(TestTags.toolConfig(tool.id())),
             ) {
               Text(
-                  text = stringResource(
-                      if (tool.id() == "git") R.string.settings_git_config
-                      else R.string.settings_tool_config),
+                  text = stringResource(R.string.settings_install),
                   color = MaterialTheme.colorScheme.primary,
               )
             }
           }
         }
       },
+      modifier = Modifier.testTag(TestTags.tool(tool.id())),
       onClick = { callbacks.onToolClick(tool) },
   )
 }

@@ -41,7 +41,7 @@
 
     <!-- 设置页：工具安装 / 卸载 -->
     <string name="settings_install">安装</string>
-    <string name="settings_installed">已安装 ✓</string>
+    <string name="settings_installed">已安装</string>
     <string name="settings_install_action">安装 %1$s</string>
     <string name="settings_tool_installed_title">%1$s 已安装</string>
     <string name="settings_reinstall">重新安装 / 更新</string>
