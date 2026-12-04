@@ -9,16 +9,16 @@
     <string name="settings_tab_about">关于</string>
     <string name="settings_section_ai_agents">智能体</string>
     <string name="settings_section_agent_skills">技能包</string>
-    <string name="settings_skill_hint">安装到通用目录 ~/.agents/skills，支持该目录的 AI Agent 可直接读取</string>
-    <string name="settings_skill_superpowers_title">Superpowers</string>
+    <string name="settings_skill_hint">安装到通用目录 ~/.agents/skills，支持该目录的智能体可直接读取</string>
+    <string name="settings_skill_superpowers_title">超能力工作流 - superpowers</string>
     <string name="settings_skill_superpowers_summary">完整开发方法论：头脑风暴、计划、TDD、代码审查等</string>
-    <string name="settings_skill_superpowers_zh_title">超能力工作流</string>
+    <string name="settings_skill_superpowers_zh_title">超能力工作流 - superpowers-zh</string>
     <string name="settings_skill_superpowers_zh_summary">完整开发方法论（中文版）：头脑风暴、计划、TDD、代码审查等</string>
-    <string name="settings_skill_brooks_title">代码质量检查</string>
+    <string name="settings_skill_brooks_title">代码质量审查 - brooks-lint</string>
     <string name="settings_skill_brooks_summary">基于经典工程书籍的技能，覆盖架构、技术债与测试质量</string>
-    <string name="settings_skill_impeccable_title">前端美学设计</string>
-    <string name="settings_skill_impeccable_summary">设计技能与 UI 反模式检测，提升界面质感</string>
-    <string name="settings_skill_jscpd_title">重复代码检查</string>
+    <string name="settings_skill_impeccable_title">界面设计规范 - impeccable</string>
+    <string name="settings_skill_impeccable_summary">界面设计技能与 UI 反模式检测，提升界面质感</string>
+    <string name="settings_skill_jscpd_title">代码复用治理 - jscpd</string>
     <string name="settings_skill_jscpd_summary">检测复制粘贴与近重复代码，定位重构热点</string>
     <string name="settings_section_mcp">连接器</string>
     <string name="settings_mcp_configuring">正在为已安装的智能体配置连接器…</string>
@@ -60,11 +60,8 @@
 
     <!-- 设置页：权限与数据 -->
     <string name="settings_section_permissions">权限与数据</string>
-    <string name="settings_row_storage">授权访问 /sdcard</string>
     <string name="settings_storage_desc">开启后新会话可读写手机存储；关闭即撤销授权</string>
-    <string name="settings_row_ubuntu">授权访问 Ubuntu</string>
     <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件；关闭即隐藏</string>
-    <string name="settings_row_battery">忽略电池优化</string>
     <string name="settings_battery_desc">避免系统后台限制导致会话中断；关闭即恢复系统优化</string>
     <string name="settings_row_backup">备份 Ubuntu 数据</string>
     <string name="settings_backup_action">备份 Ubuntu 新增内容</string>

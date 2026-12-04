@@ -121,21 +121,21 @@ private fun SystemTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
 
   SectionHeader(stringResource(R.string.settings_section_permissions))
   PermissionCard(
-      titleRes = R.string.settings_row_battery,
+      titleRes = R.string.project_permissions_battery,
       descRes = R.string.settings_battery_desc,
       checked = state.battery,
       tag = "battery",
       onClick = callbacks::onBattery,
   )
   PermissionCard(
-      titleRes = R.string.settings_row_storage,
+      titleRes = R.string.project_permissions_storage,
       descRes = R.string.settings_storage_desc,
       checked = state.storage,
       tag = "storage",
       onClick = callbacks::onStorage,
   )
   PermissionCard(
-      titleRes = R.string.settings_row_ubuntu,
+      titleRes = R.string.project_permissions_ubuntu,
       descRes = R.string.settings_ubuntu_desc,
       checked = state.ubuntu,
       tag = "ubuntu",
