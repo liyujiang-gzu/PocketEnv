@@ -32,7 +32,7 @@ fun SectionHeader(
     Text(
         text = title,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.weight(1f),
     )
     action?.invoke()

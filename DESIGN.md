@@ -174,7 +174,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - **Soft Error** (#F2B8B5) / **Deep Error Ink** (#601410): 错误文字与错误容器文字；破坏性操作只借用 error 文字色，不铺满整块红色。
 
 ### Named Rules
-**The One Cyan Rule.** 品牌青蓝只用于「可操作」或「已选中」的信号：主按钮、分区标题、选中描边、进度与激活的修饰键。不要用它做大面积背景或纯装饰。
+**The One Cyan Rule.** 品牌青蓝只用于「可操作」或「已选中」的信号：主按钮、选中描边、进度条与激活的修饰键。分区标题使用中性色（`onSurfaceVariant`）保持结构感而不暗示可点击。不要将青蓝用作大面积背景或纯装饰。
 
 **The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；`#4DD0E1` 只存在于回退色板。Android 12+ 的动态取色默认关闭以保证品牌一致性；用户可在设置中手动开启，此时壁纸色优先级高于品牌色。
 
