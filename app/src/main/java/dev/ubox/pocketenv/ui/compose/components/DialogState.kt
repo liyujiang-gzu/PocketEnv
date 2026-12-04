@@ -155,9 +155,7 @@ private fun ConfirmDialog(state: DialogState.Confirm) {
       },
       dismissButton = {
         state.dismissLabel?.let { label ->
-          TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-            Text(label)
-          }
+          DialogDismissButton(onDismiss = { state.onDismiss.run() }, label = label)
         }
       },
   )
@@ -191,11 +189,7 @@ private fun InputDialog(state: DialogState.Input) {
             modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
         ) { Text(state.confirmLabel) }
       },
-      dismissButton = {
-        TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-          Text(stringResource(R.string.dialog_cancel))
-        }
-      },
+      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
   )
 }
 
@@ -229,11 +223,7 @@ private fun ChooseDialog(state: DialogState.Choose) {
               ?: stringResource(R.string.dialog_ok))
         }
       },
-      dismissButton = {
-        TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-          Text(stringResource(R.string.dialog_cancel))
-        }
-      },
+      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
   )
 }
 
@@ -320,11 +310,7 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
             modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
         ) { Text(state.confirmLabel) }
       },
-      dismissButton = {
-        TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-          Text(stringResource(R.string.dialog_cancel))
-        }
-      },
+      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
   )
 }
 
@@ -368,11 +354,7 @@ private fun FormDialog(state: DialogState.Form) {
             modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
         ) { Text(state.confirmLabel) }
       },
-      dismissButton = {
-        TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-          Text(stringResource(R.string.dialog_cancel))
-        }
-      },
+      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
   )
 }
 
@@ -401,4 +383,15 @@ private fun OutputDialog(state: DialogState.Output) {
         }
       },
   )
+}
+
+/** 弹窗统一的取消按钮，默认使用「取消」文案。 */
+@Composable
+private fun DialogDismissButton(
+    onDismiss: () -> Unit,
+    label: String = stringResource(R.string.dialog_cancel),
+) {
+  TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
+    Text(label)
+  }
 }

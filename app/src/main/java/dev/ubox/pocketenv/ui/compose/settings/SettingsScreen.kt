@@ -317,25 +317,30 @@ private fun SmartTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
   }
 }
 
-@Composable
-private fun skillTitle(id: String): String = stringResource(
-    when (id) {
-      "superpowers" -> R.string.settings_skill_superpowers_title
-      "superpowers_zh" -> R.string.settings_skill_superpowers_zh_title
-      "brooks" -> R.string.settings_skill_brooks_title
-      "impeccable" -> R.string.settings_skill_impeccable_title
-      else -> R.string.settings_skill_jscpd_title
-    })
+/** 技能包标题与简介的资源 id 映射，未列出的按 jscpd 兜底。 */
+private data class SkillText(val title: Int, val summary: Int)
+
+private val SKILL_TEXTS = mapOf(
+    "superpowers" to SkillText(
+        R.string.settings_skill_superpowers_title, R.string.settings_skill_superpowers_summary),
+    "superpowers_zh" to SkillText(
+        R.string.settings_skill_superpowers_zh_title, R.string.settings_skill_superpowers_zh_summary),
+    "brooks" to SkillText(
+        R.string.settings_skill_brooks_title, R.string.settings_skill_brooks_summary),
+    "impeccable" to SkillText(
+        R.string.settings_skill_impeccable_title, R.string.settings_skill_impeccable_summary),
+)
+
+private val FALLBACK_SKILL_TEXT =
+    SkillText(R.string.settings_skill_jscpd_title, R.string.settings_skill_jscpd_summary)
 
 @Composable
-private fun skillSummary(id: String): String = stringResource(
-    when (id) {
-      "superpowers" -> R.string.settings_skill_superpowers_summary
-      "superpowers_zh" -> R.string.settings_skill_superpowers_zh_summary
-      "brooks" -> R.string.settings_skill_brooks_summary
-      "impeccable" -> R.string.settings_skill_impeccable_summary
-      else -> R.string.settings_skill_jscpd_summary
-    })
+private fun skillTitle(id: String): String =
+    stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).title)
+
+@Composable
+private fun skillSummary(id: String): String =
+    stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).summary)
 
 @Composable
 private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: SettingsCallbacks) {
