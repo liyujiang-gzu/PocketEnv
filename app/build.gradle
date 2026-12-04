@@ -137,8 +137,12 @@ android {
 // 先清掉同目录下旧的 PocketEnv-*.apk（规避版本升级残留），再把 app-release.apk 改名。
 // versionName 配置期已静态确定，从 defaultConfig 读取。
 // ---------------------------------------------------------------------------
-def releaseApkDir = file("${layout.buildDirectory}/outputs/apk/release")
+def buildDirPath = layout.buildDirectory.get().asFile
+def releaseApkDir = new File(buildDirPath, 'outputs/apk/release')
 def releaseApkName = "PocketEnv-${android.defaultConfig.versionName}.apk"
+// 配置期解析好的 APK 路径：doLast 里调用 file() 会引用脚本对象，配置缓存不允许
+def releaseApkSrc = new File(releaseApkDir, 'app-release.apk')
+def releaseApkDst = new File(releaseApkDir, releaseApkName)
 tasks.configureEach { task ->
     if (task.name == 'assembleRelease') {
         task.doLast {
@@ -148,10 +152,8 @@ tasks.configureEach { task ->
                     ?.findAll { it.name ==~ /PocketEnv-.*\.apk/ && it.name != releaseApkName }
                     ?.each { it.delete() }
             }
-            def src = file("${releaseApkDir}/app-release.apk")
-            def dst = file("${releaseApkDir}/${releaseApkName}")
-            if (src.exists() && src != dst) {
-                src.renameTo(dst)
+            if (releaseApkSrc.exists() && releaseApkSrc != releaseApkDst) {
+                releaseApkSrc.renameTo(releaseApkDst)
             }
         }
     }
@@ -248,15 +250,15 @@ tasks.register('jacocoTestReport', JacocoReport) {
         '**/licenses/**',
     ]
     def classesTree = fileTree(
-        dir: "$layout.buildDirectory/intermediates/javac/debug/compileDebugJavaWithJavac/classes",
+        dir: new File(buildDirPath, 'intermediates/javac/debug/compileDebugJavaWithJavac/classes'),
         excludes: excludes)
     def kotlinTree = fileTree(
-        dir: "$layout.buildDirectory/tmp/kotlin-classes/debug",
+        dir: new File(buildDirPath, 'tmp/kotlin-classes/debug'),
         excludes: excludes)
     sourceDirectories.setFrom(files("$projectDir/src/main/java"))
     classDirectories.setFrom(files([classesTree, kotlinTree]))
     // AGP 9 单测执行数据位置，兼容两种常见输出
-    executionData.setFrom(fileTree(dir: "$layout.buildDirectory", includes: [
+    executionData.setFrom(fileTree(dir: buildDirPath, includes: [
         'outputs/code-coverage/debugUnitTest/*.exec',
         'jacoco/testDebugUnitTest.exec',
         'test-results/testDebugUnitTest/*.exec',
