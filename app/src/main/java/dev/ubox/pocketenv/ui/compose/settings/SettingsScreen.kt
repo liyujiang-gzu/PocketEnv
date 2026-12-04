@@ -92,8 +92,9 @@ private val TABS = listOf(
     R.string.settings_tab_about,
 )
 
-/** Git / Node / Python / Go / MySQL / PostgreSQL 已安装时可配置。 */
-private val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres")
+/** Git / Node / Python / Go / MySQL / PostgreSQL / MCP 连接器已安装时可配置。 */
+private val CONFIGURABLE =
+    setOf("git", "node", "python", "golang", "mysql", "postgres", "forma-3d")
 
 @Composable
 private fun SystemTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
@@ -252,14 +253,13 @@ private fun EnvTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
 }
 
 /**
- * 智能标签页：AI Agent（沿用环境标签的 [ToolCard] 渲染），外加 Agent Skills 与
- * MCP 两个占位分区（本轮仅占位空态，真实工具清单待后续提供）。
+ * 智能标签页：智能体（沿用环境标签的 [ToolCard] 渲染）、技能包占位分区，
+ * 以及 MCP Server 连接器分区（安装后自动注册到已安装智能体）。
  */
 @Composable
 private fun SmartTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
-  val section = Toolbox.AI_AGENT_SECTION
-  SectionHeader(section.title())
-  section.tools().forEach { tool ->
+  SectionHeader(stringResource(R.string.settings_section_ai_agents))
+  Toolbox.AI_AGENT_SECTION.tools().forEach { tool ->
     ToolCard(
         tool = tool,
         installed = state.installed[tool.id()] == true,
@@ -277,11 +277,11 @@ private fun SmartTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
   }
 
   SectionHeader(stringResource(R.string.settings_section_mcp))
-  ContentCard {
-    Text(
-        text = stringResource(R.string.settings_mcp_empty),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+  Toolbox.MCP_SECTION.tools().forEach { tool ->
+    ToolCard(
+        tool = tool,
+        installed = state.installed[tool.id()] == true,
+        callbacks = callbacks,
     )
   }
 }

@@ -12,11 +12,11 @@ import org.junit.Test;
 
 /** 工具目录的命令生成：安装/卸载/检测脚本的关键形态回归。 */
 public class ToolboxTest {
-  /** 全部分区（含 AI Agent）：与 Toolbox.ALL_SECTIONS 同构。 */
+  /** 全部分区（含 AI Agent / MCP Server）：与 Toolbox.ALL_SECTIONS 同构。 */
   private static Toolbox.Section[] allSections() {
     return new Toolbox.Section[] {
         Toolbox.SECTIONS[0], Toolbox.SECTIONS[1], Toolbox.SECTIONS[2],
-        Toolbox.AI_AGENT_SECTION
+        Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION
     };
   }
 
@@ -134,6 +134,45 @@ public class ToolboxTest {
 
   @Test public void aiAgents取自独立分区() {
     assertEquals(Toolbox.AI_AGENT_SECTION.tools().length, Toolbox.aiAgents().size());
+  }
+
+  @Test public void MCP分区独立且forma3d走npm安装() {
+    assertEquals("MCP Server", Toolbox.MCP_SECTION.title());
+    assertEquals(1, Toolbox.MCP_SECTION.tools().length);
+    for (Toolbox.Section s : Toolbox.SECTIONS)
+      assertFalse("MCP 分区不应混入环境标签", s.title().equals("MCP Server"));
+    Toolbox.Tool forma = tool("forma-3d");
+    assertTrue(forma.installCommand().startsWith("ubox-install npm forma-3d"));
+    assertTrue(forma.statusCheck().contains("command -v forma-3d-mcp"));
+    // 普通工具没有安装后配置，MCP 连接器安装时会自动带配置脚本
+    assertNull(tool("git").configureCommand());
+    assertEquals(forma.installCommand() + " && " + Toolbox.mcpConfigureScript(),
+        forma.installAndConfigureCommand());
+    assertNotNull(Toolbox.find("forma-3d"));
+  }
+
+  @Test public void MCP配置覆盖全部已安装智能体且可重复执行() {
+    String script = Toolbox.mcpConfigureScript();
+    String add = "npx -y -p forma-3d forma-3d-mcp";
+    // opencode 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径
+    assertTrue(script.contains("oc=\"$HOME/.opencode/bin/opencode\""));
+    assertTrue(script.contains("\"$oc\" mcp add forma -- " + add));
+    // 其余智能体先 remove 再 add，保证重复执行不残留旧配置
+    for (String agent : new String[] {"claude", "codex", "gemini", "copilot", "codebuddy"})
+      assertTrue(agent + " 缺少幂等 remove", script.contains(agent + " mcp remove"));
+    assertTrue(script.contains("\"$agy_bin\" mcp remove forma"));
+    assertTrue(script.contains("\"$qwen_bin\" mcp remove --scope user forma"));
+    assertTrue(script.contains("claude mcp add --scope user forma -- " + add));
+    assertTrue(script.contains("codex mcp add forma -- " + add));
+    assertTrue(script.contains("gemini mcp add --scope user forma " + add));
+    assertTrue(script.contains("\"$agy_bin\" mcp add forma " + add));
+    assertTrue(script.contains("copilot mcp add forma -- " + add));
+    assertTrue(script.contains("kilo mcp add forma -- " + add));
+    assertTrue(script.contains("codebuddy mcp add --scope user forma -- " + add));
+    assertTrue(script.contains("\"$qwen_bin\" mcp add --scope user forma " + add));
+    // 未安装任何智能体时跳过，单家失败不影响其余，最终汇总为失败退出
+    assertTrue(script.contains("未发现已安装的智能体"));
+    assertTrue(script.contains("[ \"$fail\" = 0 ]"));
   }
 
   @Test public void 每个工具id唯一() {

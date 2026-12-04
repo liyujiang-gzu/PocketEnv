@@ -9,10 +9,11 @@ import java.util.Set;
  * 设置页「软件安装」目录：全部工具的声明与安装/卸载/检测命令生成。
  *
  * <p>纯数据 + 纯函数，无 Android 依赖，可单元测试。{@link #SECTIONS} 是
- * 设置页「环境」标签的分区；AI Agent 单列为 {@link #AI_AGENT_SECTION}
- * （设置页「智能」标签）。查找、状态检测等跨全部分区的逻辑走
- * {@link #ALL_SECTIONS}。新增通用工具加到 {@link #SECTIONS}；AI agent
- * 加到 {@link #AI_AGENT_TOOLS}。
+ * 设置页「环境」标签的分区；AI Agent 与 MCP Server 单列为
+ * {@link #AI_AGENT_SECTION} / {@link #MCP_SECTION}（设置页「智能」标签）。
+ * 查找、状态检测等跨全部分区的逻辑走 {@link #ALL_SECTIONS}。新增通用工具加到
+ * {@link #SECTIONS}；AI agent 加到 {@link #AI_AGENT_TOOLS}；MCP 连接器加到
+ * {@link #MCP_SECTION}。
  */
 public final class Toolbox {
   private Toolbox() {}
@@ -214,6 +215,17 @@ public final class Toolbox {
         }
         return check;
     }
+
+    /** 安装后需要自动执行的配置脚本；目前仅 MCP 连接器使用，普通工具返回 null。 */
+    public String configureCommand() {
+      return id.equals("forma-3d") ? mcpConfigureScript() : null;
+    }
+
+    /** 安装命令 + 自动配置；普通工具等同 {@link #installCommand()}。 */
+    public String installAndConfigureCommand() {
+      String configure = configureCommand();
+      return configure == null ? installCommand() : installCommand() + " && " + configure;
+    }
   }
 
   public record Section(String title, Tool... tools) {}
@@ -258,6 +270,81 @@ public final class Toolbox {
   /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
   public static java.util.List<Tool> aiAgents() {
     return java.util.List.of(AI_AGENT_SECTION.tools());
+  }
+
+  /**
+   * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
+   *
+   * <p>连接器本体仍是普通 npm 包，复用安装/卸载/状态检测；安装后由
+   * {@link #mcpConfigureScript()} 幂等注册到已安装的智能体。
+   */
+  public static final Section MCP_SECTION = new Section("MCP Server",
+      npmData("forma-3d", "Forma 3D",
+          "3D 模型制作 · 纯 Rust 无头建模引擎（eval/inspect/tx/export）",
+          "forma-3d-mcp", null, "forma-3d"));
+
+  /**
+   * 把 Forma MCP Server 注册到已安装的智能体。
+   *
+   * <p>先 remove 再 add，保证可重复执行且能覆盖旧配置；未安装的智能体跳过。
+   * 任一智能体配置失败时继续配置其余智能体，最终以非 0 退出让界面提示失败。
+   * opencode / kilo 的 mcp add 本身会更新同名项，无需 remove。
+   */
+  public static String mcpConfigureScript() {
+    String add = "npx -y -p forma-3d forma-3d-mcp";
+    return String.join("\n",
+        "found=0; fail=0",
+        "if command -v opencode >/dev/null 2>&1 || [ -x \"$HOME/.opencode/bin/opencode\" ]; then",
+        "  found=1",
+        "  oc=\"$HOME/.opencode/bin/opencode\"",
+        "  command -v opencode >/dev/null 2>&1 && oc=opencode",
+        "  \"$oc\" mcp add forma -- " + add + " || fail=1",
+        "fi",
+        "if command -v claude >/dev/null 2>&1; then",
+        "  found=1",
+        "  claude mcp remove --scope user forma >/dev/null 2>&1 || true",
+        "  claude mcp add --scope user forma -- " + add + " || fail=1",
+        "fi",
+        "if command -v codex >/dev/null 2>&1; then",
+        "  found=1",
+        "  codex mcp remove forma >/dev/null 2>&1 || true",
+        "  codex mcp add forma -- " + add + " || fail=1",
+        "fi",
+        "if command -v gemini >/dev/null 2>&1; then",
+        "  found=1",
+        "  gemini mcp remove --scope user forma >/dev/null 2>&1 || true",
+        "  gemini mcp add --scope user forma " + add + " || fail=1",
+        "fi",
+        "if command -v agy >/dev/null 2>&1 || [ -x \"$HOME/.local/bin/agy\" ]; then",
+        "  found=1",
+        "  agy_bin=\"$HOME/.local/bin/agy\"",
+        "  command -v agy >/dev/null 2>&1 && agy_bin=agy",
+        "  \"$agy_bin\" mcp remove forma >/dev/null 2>&1 || true",
+        "  \"$agy_bin\" mcp add forma " + add + " || fail=1",
+        "fi",
+        "if command -v copilot >/dev/null 2>&1; then",
+        "  found=1",
+        "  copilot mcp remove forma >/dev/null 2>&1 || true",
+        "  copilot mcp add forma -- " + add + " || fail=1",
+        "fi",
+        "if command -v kilo >/dev/null 2>&1; then",
+        "  found=1",
+        "  kilo mcp add forma -- " + add + " || fail=1",
+        "fi",
+        "if command -v codebuddy >/dev/null 2>&1; then",
+        "  found=1",
+        "  codebuddy mcp remove --scope user forma >/dev/null 2>&1 || true",
+        "  codebuddy mcp add --scope user forma -- " + add + " || fail=1",
+        "fi",
+        "if command -v qwen >/dev/null 2>&1 || [ -x \"$HOME/.local/bin/qwen\" ]; then",
+        "  found=1",
+        "  qwen_bin=\"$HOME/.local/bin/qwen\"",
+        "  command -v qwen >/dev/null 2>&1 && qwen_bin=qwen",
+        "  \"$qwen_bin\" mcp remove --scope user forma >/dev/null 2>&1 || true",
+        "  \"$qwen_bin\" mcp add --scope user forma " + add + " || fail=1",
+        "fi",
+        "if [ \"$found\" = 0 ]; then echo 未发现已安装的智能体，跳过连接器配置; fi",
+        "[ \"$fail\" = 0 ]");
   }
 
   /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */
@@ -376,9 +463,9 @@ public final class Toolbox {
             new String[] {"/var/lib/redis"}, "redis-server")),
   };
 
-  /** 全部分区（含 AI Agent）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
+  /** 全部分区（含 AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
   private static final Section[] ALL_SECTIONS = {
-      SECTIONS[0], SECTIONS[1], SECTIONS[2], AI_AGENT_SECTION
+      SECTIONS[0], SECTIONS[1], SECTIONS[2], AI_AGENT_SECTION, MCP_SECTION
   };
 
   /** 状态检测脚本里 SSH 相关的固定行。 */

@@ -7,10 +7,13 @@
     <string name="settings_tab_system">系统</string>
     <string name="settings_tab_smart">智能</string>
     <string name="settings_tab_about">关于</string>
-    <string name="settings_section_agent_skills">Agent Skills</string>
-    <string name="settings_agent_skills_empty">暂无可用的 Agent Skill，后续将在此提供</string>
-    <string name="settings_section_mcp">MCP</string>
-    <string name="settings_mcp_empty">暂无可用的 MCP Server，后续将在此提供</string>
+    <string name="settings_section_ai_agents">智能体</string>
+    <string name="settings_section_agent_skills">技能包</string>
+    <string name="settings_agent_skills_empty">暂无可用的技能包，后续将在此提供</string>
+    <string name="settings_section_mcp">连接器</string>
+    <string name="settings_mcp_configuring">正在为已安装的智能体配置连接器…</string>
+    <string name="settings_mcp_configured">Forma 3D 连接器已配置到已安装的智能体</string>
+    <string name="settings_mcp_config_failed">配置 Forma 3D 连接器失败：%1$s</string>
     <string name="settings_section_sources">内核与发行版</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>

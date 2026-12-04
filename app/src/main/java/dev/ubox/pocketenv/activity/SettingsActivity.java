@@ -358,7 +358,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   @Override
   public void onToolClick(Toolbox.Tool tool) {
     if (!isInstalled(tool.id())) {
-      runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand());
+      runInTerminal(getString(R.string.settings_install_action, tool.title()),
+          tool.installAndConfigureCommand());
       return;
     }
     ui.setDialog(new DialogState.Menu(
@@ -368,7 +369,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         which -> {
           dismissDialog();
           if (which == 0)
-            runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand());
+            runInTerminal(getString(R.string.settings_install_action, tool.title()),
+                tool.installAndConfigureCommand());
           else confirmRemove(tool);
         }));
   }
@@ -382,8 +384,28 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
       case "golang": chooseGoProxy(); break;
       case "mysql":
       case "postgres": showDbUserDialog(toolId); break;
+      case "forma-3d": configureMcp(toolId); break;
       default: break;
     }
+  }
+
+  /** 把 MCP Server 幂等注册到已安装的智能体，可重复点击覆盖旧配置。 */
+  private void configureMcp(String toolId) {
+    Toolbox.Tool tool = Toolbox.find(toolId);
+    String script = tool == null ? null : tool.configureCommand();
+    if (script == null) return;
+    ui.setStatus(getString(R.string.settings_mcp_configuring));
+    Async.run(this, "configure-" + toolId,
+        () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(120)),
+        ignored -> {
+          ui.setStatus("");
+          Toast.makeText(this, R.string.settings_mcp_configured, Toast.LENGTH_LONG).show();
+        },
+        error -> {
+          ui.setStatus("");
+          Toast.makeText(this, getString(R.string.settings_mcp_config_failed, error.getMessage()),
+              Toast.LENGTH_LONG).show();
+        });
   }
 
   /** 点击 Git 行的「配置」：读取现有全局用户名/邮箱后弹窗修改。 */
