@@ -17,10 +17,14 @@ val PocketOnSurface = Color(0xFFE6E1E5)
 val PocketOnSurfaceVariant = Color(0xFFCAC4D0)
 val PocketOutline = Color(0xFF49454F)
 val PocketOutlineVariant = Color(0xFF49454F)
-/** 成功态绿色，预留给后续 Toast/Snackbar 等成功反馈使用。 */
-val PocketOk = Color(0xFF81C784)
-val PocketError = Color(0xFFF2B8B5)
-val PocketOnError = Color(0xFF601410)
+/** 成功态绿色，用于 Toast/Snackbar 等成功反馈。 */
+val PocketOk = Color(0xFF66BB6A)
+/** 危险橙红色，用于删除等破坏性操作。 */
+val PocketError = Color(0xFFEF5350)
+val PocketOnError = Color(0xFFFFFFFF)
+
+/** 淡靛蓝色，用于 section 标题与重要标题文字。 */
+val PocketIndigoLight = Color(0xFFA5B4FC)
 
 /** 增强对比度的主色深色版本，用于确保按钮文字可读性 */
 val PocketCyanDark = Color(0xFF008394)
@@ -49,7 +53,11 @@ val PocketDarkColors = darkColorScheme(
     error = PocketError,
     onError = PocketOnError,
     tertiary = PocketOk,
-    onTertiary = Color.White,
-    tertiaryContainer = PocketOk.copy(alpha = 0.12f),
+    onTertiary = Color(0xFF0B1A0B),
+    tertiaryContainer = Color(0xFF17421B),
     onTertiaryContainer = PocketOk,
+    secondary = PocketIndigoLight,
+    onSecondary = Color(0xFF0A0F2E),
+    secondaryContainer = Color(0xFF1B1F3B),
+    onSecondaryContainer = PocketIndigoLight,
 )
