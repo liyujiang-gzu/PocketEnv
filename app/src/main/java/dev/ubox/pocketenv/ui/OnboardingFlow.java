@@ -212,6 +212,7 @@ public final class OnboardingFlow {
   /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条。 */
   private void startToolsInstall() {
     String mirrorId = installUi.getAptMirror();
+    installUi.setRunningFrom(InstallPhase.TOOLS);
     installUi.setPhase(InstallPhase.RUNNING);
     installUi.setIndeterminate(true);
     installUi.setProgress(0f);
@@ -262,6 +263,7 @@ public final class OnboardingFlow {
       installUi.setStatus(activity.getString(R.string.project_setup_opencode_missing));
       return;
     }
+    installUi.setRunningFrom(InstallPhase.OPENCODE);
     installUi.setPhase(InstallPhase.RUNNING);
     installUi.setIndeterminate(true);
     installUi.setProgress(0f);

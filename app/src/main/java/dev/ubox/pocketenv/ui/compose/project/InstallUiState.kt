@@ -47,6 +47,8 @@ class InstallUiState {
   var dialog by mutableStateOf<DialogState?>(null)
   /** 失败发生前所处阶段，重试时回到这里。 */
   var failedFrom by mutableStateOf(InstallPhase.SOURCE)
+  /** RUNNING 阶段的前置来源，用于步骤指示器映射正确序号。 */
+  var runningFrom by mutableStateOf(InstallPhase.SOURCE)
 
   /** rootfs 下载进度：已下载字节数。 */
   var downloadDone by mutableLongStateOf(0L)

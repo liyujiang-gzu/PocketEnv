@@ -77,7 +77,7 @@ fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
           verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         // 步骤指示器
-        StepIndicator(currentStep = getStepIndex(state.phase), totalSteps = 5)
+        StepIndicator(currentStep = getStepIndex(state.phase, state.runningFrom), totalSteps = 5)
         
         when (state.phase) {
           InstallPhase.SOURCE, InstallPhase.BACKUP -> SourcePicker(state, callbacks)
@@ -94,15 +94,18 @@ fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
   }
 }
 
-/** 获取当前步骤的索引（1-based） */
-private fun getStepIndex(phase: InstallPhase): Int {
+/** 获取当前步骤的索引（1-based）。RUNNING 阶段根据 runningFrom 映射到对应步骤。 */
+private fun getStepIndex(phase: InstallPhase, runningFrom: InstallPhase): Int {
   return when (phase) {
     InstallPhase.SOURCE, InstallPhase.BACKUP -> 1
-    InstallPhase.RUNNING -> 2
+    InstallPhase.RUNNING -> when (runningFrom) {
+      InstallPhase.SOURCE, InstallPhase.BACKUP -> 2
+      else -> 5 // TOOLS / OPENCODE 触发的 RUNNING 属于步骤 5
+    }
     InstallPhase.PERMISSIONS -> 3
     InstallPhase.APT_SOURCE -> 4
     InstallPhase.TOOLS, InstallPhase.OPENCODE -> 5
-    InstallPhase.FAILED -> 5 // 失败时显示在最后一步
+    InstallPhase.FAILED -> 5
   }
 }
 
