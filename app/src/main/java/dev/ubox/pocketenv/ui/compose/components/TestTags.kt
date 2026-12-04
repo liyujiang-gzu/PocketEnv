@@ -29,6 +29,7 @@ object TestTags {
   const val SSH_TOGGLE = "ssh_toggle"
   const val TERMINAL_VIEW = "terminal_view"
   const val TERMINAL_MENU = "terminal_menu"
+  const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
 
   const val DIALOG_CONFIRM = "dialog_confirm"
   const val DIALOG_CANCEL = "dialog_cancel"

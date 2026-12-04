@@ -2,6 +2,7 @@ package dev.ubox.pocketenv.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -165,6 +166,23 @@ class TerminalScreenTest {
           end = Offset(width * 0.05f, height * 0.5f),
       )
     }
+    compose.waitForIdle()
+    assertEquals(1, toggles)
+  }
+
+  @Test
+  fun 点击抽屉外侧区域关闭抽屉() {
+    var toggles = 0
+    val callbacks = object : TerminalCallbacks by RecordingCallbacks() {
+      override fun onToggleDrawer() { toggles++ }
+    }
+    val state = TerminalUiState().apply { drawerOpen = true }
+    render(state, callbacks)
+    compose.waitForIdle()
+    compose.mainClock.advanceTimeBy(1000)
+    compose.waitForIdle()
+
+    compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_OUTSIDE).performTouchInput { click() }
     compose.waitForIdle()
     assertEquals(1, toggles)
   }

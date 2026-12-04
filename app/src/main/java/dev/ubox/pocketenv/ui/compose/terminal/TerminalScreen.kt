@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +66,9 @@ import dev.ubox.pocketenv.ui.compose.components.TestTags
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
+/** 抽屉面板宽度；外侧点击关闭层与面板保持一致。 */
+private val DRAWER_WIDTH = 280.dp
+
 /** 终端外壳：TopAppBar + 会话抽屉 + TerminalView（AndroidView）+ 额外按键。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +102,7 @@ fun TerminalScreen(
           drawerState = drawerState,
           gesturesEnabled = false,
           drawerContent = {
-            ModalDrawerSheet(modifier = Modifier.width(280.dp)) {
+            ModalDrawerSheet(modifier = Modifier.width(DRAWER_WIDTH)) {
               DrawerContent(state, callbacks)
             }
           },
@@ -146,6 +150,17 @@ fun TerminalScreen(
             }
           }
         }
+      }
+      // 抽屉打开时覆盖面板外区域：点击即关闭。放在手势祖先内部，
+      // 保证左滑关闭仍由 drawerSwipe 优先处理。
+      if (drawerState.isOpen) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(start = DRAWER_WIDTH)
+                .pointerInput(Unit) { detectTapGestures { callbacks.onToggleDrawer() } }
+                .testTag(TestTags.TERMINAL_DRAWER_OUTSIDE),
+        )
       }
     }
     state.dialog?.let { PocketDialog(it) }
