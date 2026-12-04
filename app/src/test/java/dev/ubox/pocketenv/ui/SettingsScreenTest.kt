@@ -1,10 +1,13 @@
 package dev.ubox.pocketenv.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
@@ -27,6 +30,8 @@ class SettingsScreenTest {
   private class RecordingCallbacks : SettingsCallbacks {
     var back = false
     var tool: Toolbox.Tool? = null
+    var skillId: String? = null
+    var skillTitle: String? = null
     var sshToggle = false
 
     override fun onBack() { back = true }
@@ -34,6 +39,10 @@ class SettingsScreenTest {
     override fun onChooseMirror() {}
     override fun onToolClick(tool: Toolbox.Tool) { this.tool = tool }
     override fun onConfigureTool(toolId: String) {}
+    override fun onSkillInstall(packId: String, title: String) {
+      skillId = packId
+      skillTitle = title
+    }
     override fun onSshToggle() { sshToggle = true }
     override fun onSshCopy() {}
     override fun onSshAddKey() {}
@@ -93,16 +102,26 @@ class SettingsScreenTest {
   }
 
   @Test
-  fun 智能页展示AI分区与占位分区() {
+  @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
+  fun 智能页展示AI分区与技能包() {
     val callbacks = RecordingCallbacks()
-    render(SettingsUiState().apply { tab = 2; installed = mapOf("opencode" to true) }, callbacks)
+    render(SettingsUiState().apply {
+      tab = 2
+      installed = mapOf("opencode" to true)
+      skillPacks = SkillPacks.forLocale("zh")
+      skillInstalled = mapOf("brooks" to true)
+    }, callbacks)
 
     // AI Agent 工具按 ToolCard 渲染，已装的可点
     compose.onNodeWithTag(TestTags.tool("opencode")).assertIsDisplayed()
     compose.onNodeWithTag(TestTags.tool("opencode")).performClick()
     assertEquals("opencode", callbacks.tool?.id())
-    // 两个占位分区标题存在（页面可滚动，可能不在可视区内）
+    // 技能包：已安装的按钮禁用，未安装的可点击安装
     compose.onNodeWithText("Agent Skills").assertExists()
+    compose.onNodeWithTag(TestTags.skill("brooks")).performScrollTo().assertIsNotEnabled()
+    compose.onNodeWithTag(TestTags.skill("jscpd")).performScrollTo().performClick()
+    assertEquals("jscpd", callbacks.skillId)
+    assertEquals("重复代码检查", callbacks.skillTitle)
     compose.onNodeWithText("MCP").assertExists()
   }
 
