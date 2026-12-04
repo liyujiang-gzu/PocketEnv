@@ -92,9 +92,12 @@ private val TABS = listOf(
     R.string.settings_tab_about,
 )
 
-/** Git / Node / Python / Go / MySQL / PostgreSQL / MCP 连接器已安装时可配置。 */
-private val CONFIGURABLE =
-    setOf("git", "node", "python", "golang", "mysql", "postgres", "forma-3d")
+/** Git / Node / Python / Go / MySQL / PostgreSQL 已安装时可配置（弹窗式）。 */
+private val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres")
+
+/** 已安装且可配置：弹窗式工具或自带配置脚本的连接器。 */
+private fun isConfigurable(tool: Toolbox.Tool) =
+    tool.id() in CONFIGURABLE || tool.configureCommand() != null
 
 @Composable
 private fun SystemTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
@@ -305,7 +308,7 @@ private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: Settings
                 else MaterialTheme.colorScheme.primary,
             )
           }
-          if (installed && tool.id() in CONFIGURABLE) {
+          if (installed && isConfigurable(tool)) {
             TextButton(
                 onClick = { callbacks.onConfigureTool(tool.id()) },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),

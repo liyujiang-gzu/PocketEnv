@@ -2,12 +2,19 @@ package dev.ubox.pocketenv;
 
 import dev.ubox.pocketenv.model.Toolbox;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.concurrent.TimeUnit;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.junit.Assume;
 import org.junit.Test;
 
 /** 工具目录的命令生成：安装/卸载/检测脚本的关键形态回归。 */
@@ -76,6 +83,8 @@ public class ToolboxTest {
     assertTrue(command.startsWith("ubox-install npm @anthropic-ai/claude-code"));
     // 兜底软链必须存在
     assertTrue(command.contains("ln -sf"));
+    // 找不到二进制时必须返回非 0，避免安装失败被当成成功
+    assertTrue(command.contains("|| { echo 未找到 claude 二进制; false; }"));
   }
 
   @Test public void curl安装直接跑脚本() {
@@ -146,8 +155,12 @@ public class ToolboxTest {
     assertTrue(forma.statusCheck().contains("command -v forma-3d-mcp"));
     // 普通工具没有安装后配置，MCP 连接器安装时会自动带配置脚本
     assertNull(tool("git").configureCommand());
-    assertEquals(forma.installCommand() + " && " + Toolbox.mcpConfigureScript(),
-        forma.installAndConfigureCommand());
+    assertEquals(Toolbox.mcpConfigureScript(), forma.configureCommand());
+    // 配置前先确认二进制确实存在，且多行脚本要整体放进花括号受 && 约束
+    assertTrue(forma.installAndConfigureCommand().contains(
+        "&& command -v forma-3d-mcp >/dev/null 2>&1 && { "));
+    assertTrue(forma.installAndConfigureCommand().contains(Toolbox.mcpConfigureScript()));
+    assertTrue(forma.installAndConfigureCommand().endsWith("\n}"));
     assertNotNull(Toolbox.find("forma-3d"));
   }
 
@@ -170,9 +183,56 @@ public class ToolboxTest {
     assertTrue(script.contains("kilo mcp add forma -- " + add));
     assertTrue(script.contains("codebuddy mcp add --scope user forma -- " + add));
     assertTrue(script.contains("\"$qwen_bin\" mcp add --scope user forma " + add));
-    // 未安装任何智能体时跳过，单家失败不影响其余，最终汇总为失败退出
+    // 未安装任何智能体时跳过并输出标记，单家失败不影响其余，最终汇总为失败退出
+    assertTrue(script.contains("if [ \"$found\" = 0 ]; then echo mcp_no_agents=1;"));
     assertTrue(script.contains("未发现已安装的智能体"));
     assertTrue(script.contains("[ \"$fail\" = 0 ]"));
+  }
+
+  @Test public void 安装失败跳过MCP配置而成功时执行() throws Exception {
+    Assume.assumeTrue(Files.isExecutable(Paths.get("/bin/bash")));
+    Path dir = Files.createTempDirectory("forma-mcp-test");
+    Path home = Files.createDirectory(dir.resolve("home"));
+    Path log = dir.resolve("copilot.log");
+
+    int failed = runMcpInstall(dir.resolve("fail-bin"), home,
+        "#!/bin/bash\nexit 1\n", false);
+    assertTrue("安装失败应返回非 0", failed != 0);
+    assertFalse("安装失败不应调用智能体配置", Files.exists(log));
+
+    int ok = runMcpInstall(dir.resolve("ok-bin"), home,
+        "#!/bin/bash\nexit 0\n", true);
+    assertEquals("安装成功应返回 0", 0, ok);
+    assertTrue("安装成功应调用智能体配置",
+        new String(Files.readAllBytes(log), StandardCharsets.UTF_8).contains("mcp add forma"));
+  }
+
+  /** 在受限 PATH/HOME 下运行一次安装+配置命令，返回退出码。 */
+  private static int runMcpInstall(Path bin, Path home, String installer, boolean withBinary)
+      throws Exception {
+    Files.createDirectories(bin);
+    writeScript(bin.resolve("ubox-install"), installer);
+    writeScript(bin.resolve("npm"),
+        "#!/bin/bash\necho " + bin.getParent().resolve("npmroot") + "\n");
+    writeScript(bin.resolve("copilot"),
+        "#!/bin/bash\necho CALLED \"$@\" >> " + bin.getParent().resolve("copilot.log") + "\n");
+    if (withBinary) writeScript(bin.resolve("forma-3d-mcp"), "#!/bin/bash\nexit 0\n");
+    ProcessBuilder builder =
+        new ProcessBuilder("/bin/bash", "-c", tool("forma-3d").installAndConfigureCommand());
+    builder.redirectErrorStream(true);
+    builder.environment().clear();
+    builder.environment().put("PATH", bin.toString());
+    builder.environment().put("HOME", home.toString());
+    Process process = builder.start();
+    boolean done = process.waitFor(30, TimeUnit.SECONDS);
+    if (!done) process.destroyForcibly();
+    assertTrue("命令超时", done);
+    return process.exitValue();
+  }
+
+  private static void writeScript(Path path, String body) throws Exception {
+    Files.write(path, body.getBytes(StandardCharsets.UTF_8));
+    assertTrue("无法设置可执行: " + path, path.toFile().setExecutable(true));
   }
 
   @Test public void 每个工具id唯一() {

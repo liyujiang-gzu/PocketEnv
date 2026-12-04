@@ -377,6 +377,12 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
 
   @Override
   public void onConfigureTool(String toolId) {
+    Toolbox.Tool tool = Toolbox.find(toolId);
+    // 自带配置脚本的工具（MCP 连接器）走通用脚本配置，其余走各自的弹窗
+    if (tool != null && tool.configureCommand() != null) {
+      configureMcp(tool);
+      return;
+    }
     switch (toolId) {
       case "git": showGitConfigDialog(); break;
       case "node": chooseNpmRegistry(); break;
@@ -384,22 +390,24 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
       case "golang": chooseGoProxy(); break;
       case "mysql":
       case "postgres": showDbUserDialog(toolId); break;
-      case "forma-3d": configureMcp(toolId); break;
       default: break;
     }
   }
 
-  /** 把 MCP Server 幂等注册到已安装的智能体，可重复点击覆盖旧配置。 */
-  private void configureMcp(String toolId) {
-    Toolbox.Tool tool = Toolbox.find(toolId);
-    String script = tool == null ? null : tool.configureCommand();
+  /** 把连接器幂等注册到已安装的智能体，可重复点击覆盖旧配置。 */
+  private void configureMcp(Toolbox.Tool tool) {
+    String script = tool.configureCommand();
     if (script == null) return;
     ui.setStatus(getString(R.string.settings_mcp_configuring));
-    Async.run(this, "configure-" + toolId,
+    Async.run(this, "configure-" + tool.id(),
         () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(120)),
-        ignored -> {
+        output -> {
           ui.setStatus("");
-          Toast.makeText(this, R.string.settings_mcp_configured, Toast.LENGTH_LONG).show();
+          // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
+          boolean noAgents = output != null && output.contains("mcp_no_agents=1");
+          Toast.makeText(this,
+              noAgents ? R.string.settings_mcp_no_agents : R.string.settings_mcp_configured,
+              Toast.LENGTH_LONG).show();
         },
         error -> {
           ui.setStatus("");

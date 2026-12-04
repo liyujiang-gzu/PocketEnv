@@ -14,6 +14,7 @@
     <string name="settings_mcp_configuring">Configuring the connector for installed agents…</string>
     <string name="settings_mcp_configured">Forma 3D connector configured for installed agents</string>
     <string name="settings_mcp_config_failed">Failed to configure the Forma 3D connector: %1$s</string>
+    <string name="settings_mcp_no_agents">No installed agents found; the connector was not configured</string>
     <string name="settings_section_sources">Kernel and distribution</string>
     <string name="settings_row_kernel">Kernel</string>
     <string name="settings_row_distro">Distribution</string>

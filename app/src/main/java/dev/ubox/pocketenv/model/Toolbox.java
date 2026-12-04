@@ -13,7 +13,7 @@ import java.util.Set;
  * {@link #AI_AGENT_SECTION} / {@link #MCP_SECTION}（设置页「智能」标签）。
  * 查找、状态检测等跨全部分区的逻辑走 {@link #ALL_SECTIONS}。新增通用工具加到
  * {@link #SECTIONS}；AI agent 加到 {@link #AI_AGENT_TOOLS}；MCP 连接器加到
- * {@link #MCP_SECTION}。
+ * {@link #MCP_SECTION}（配置脚本随 Tool 数据传入）。
  */
 public final class Toolbox {
   private Toolbox() {}
@@ -25,7 +25,13 @@ public final class Toolbox {
 
   /** packages：apt/npm 包名；check：NODE/NPM 用来判断是否已安装的命令名。 */
   public record Tool(String id, String title, String summary, Kind kind, String[] packages, String check,
-                     String[] userData) {
+                     String[] userData, String configureScript) {
+    /** 无安装后配置的常规工具。 */
+    public Tool(String id, String title, String summary, Kind kind, String[] packages, String check,
+                String[] userData) {
+      this(id, title, summary, kind, packages, check, userData, null);
+    }
+
     public String installCommand() {
       switch (kind) {
         case APT: return "ubox-install apt " + String.join(" ", packages);
@@ -42,7 +48,8 @@ public final class Toolbox {
               + " && command -v " + bin + " >/dev/null 2>&1 || { f=$(npm root -g)"
               + "/" + pkgDir + "/bin/" + bin
               + "; [ -x \"$f\" ] && ln -sf \"$f\" /usr/local/bin/" + bin
-              + " && echo 已为 " + bin + " 创建命令链接 || echo 未找到 " + bin + " 二进制; }";
+              + " && echo 已为 " + bin + " 创建命令链接"
+              + " || { echo 未找到 " + bin + " 二进制; false; }; }";
         case UV: return "ubox-install uv";
         case GO: return "ubox-install go";
         case GRADLE: return "ubox-install gradle";
@@ -216,15 +223,23 @@ public final class Toolbox {
         return check;
     }
 
-    /** 安装后需要自动执行的配置脚本；目前仅 MCP 连接器使用，普通工具返回 null。 */
+    /** 安装后需要自动执行的配置脚本；未提供脚本的普通工具返回 null。 */
     public String configureCommand() {
-      return id.equals("forma-3d") ? mcpConfigureScript() : null;
+      return configureScript;
     }
 
-    /** 安装命令 + 自动配置；普通工具等同 {@link #installCommand()}。 */
+    /**
+     * 安装命令 + 自动配置；普通工具等同 {@link #installCommand()}。
+     *
+     * <p>配置前先确认目标命令确实存在：npm 安装失败时兜底分支返回非 0，
+     * 这里再显式 {@code command -v} 门禁。配置脚本是多行脚本，必须整体
+     * 包进 {@code { ...; }}，否则换行后的命令不受前面 {@code &&} 约束。
+     */
     public String installAndConfigureCommand() {
       String configure = configureCommand();
-      return configure == null ? installCommand() : installCommand() + " && " + configure;
+      if (configure == null) return installCommand();
+      return installCommand() + " && command -v " + check + " >/dev/null 2>&1"
+          + " && { " + configure + "\n}";
     }
   }
 
@@ -275,13 +290,14 @@ public final class Toolbox {
   /**
    * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
    *
-   * <p>连接器本体仍是普通 npm 包，复用安装/卸载/状态检测；安装后由
-   * {@link #mcpConfigureScript()} 幂等注册到已安装的智能体。
+   * <p>连接器本体仍是普通 npm 包，复用安装/卸载/状态检测；配置脚本随
+   * {@link Tool} 数据携带，安装后幂等注册到已安装的智能体。新增连接器只需
+   * 在此追加一项并传入自己的配置脚本，无需改设置页或 Activity 的分发逻辑。
    */
   public static final Section MCP_SECTION = new Section("MCP Server",
       npmData("forma-3d", "Forma 3D",
           "3D 模型制作 · 纯 Rust 无头建模引擎（eval/inspect/tx/export）",
-          "forma-3d-mcp", null, "forma-3d"));
+          "forma-3d-mcp", null, "forma-3d", mcpConfigureScript()));
 
   /**
    * 把 Forma MCP Server 注册到已安装的智能体。
@@ -289,6 +305,9 @@ public final class Toolbox {
    * <p>先 remove 再 add，保证可重复执行且能覆盖旧配置；未安装的智能体跳过。
    * 任一智能体配置失败时继续配置其余智能体，最终以非 0 退出让界面提示失败。
    * opencode / kilo 的 mcp add 本身会更新同名项，无需 remove。
+   *
+   * <p>未发现任何智能体时输出 {@code mcp_no_agents=1}，供界面区分“无需配置”
+   * 与“配置成功”，避免给出误导性的成功提示。
    */
   public static String mcpConfigureScript() {
     String add = "npx -y -p forma-3d forma-3d-mcp";
@@ -343,7 +362,7 @@ public final class Toolbox {
         "  \"$qwen_bin\" mcp remove --scope user forma >/dev/null 2>&1 || true",
         "  \"$qwen_bin\" mcp add --scope user forma " + add + " || fail=1",
         "fi",
-        "if [ \"$found\" = 0 ]; then echo 未发现已安装的智能体，跳过连接器配置; fi",
+        "if [ \"$found\" = 0 ]; then echo mcp_no_agents=1; echo 未发现已安装的智能体，跳过连接器配置; fi",
         "[ \"$fail\" = 0 ]");
   }
 
@@ -392,7 +411,13 @@ public final class Toolbox {
   /** npm 包且卸载时可连带清理用户数据（AI agent 的配置/会话目录）。 */
   private static Tool npmData(String id, String title, String summary, String bin,
                               String[] userData, String pkg) {
-    return new Tool(id, title, summary, Kind.NPM, new String[] {pkg}, bin, userData);
+    return npmData(id, title, summary, bin, userData, pkg, null);
+  }
+
+  /** npm 包 + 安装后配置脚本（MCP 连接器）。 */
+  private static Tool npmData(String id, String title, String summary, String bin,
+                              String[] userData, String pkg, String configureScript) {
+    return new Tool(id, title, summary, Kind.NPM, new String[] {pkg}, bin, userData, configureScript);
   }
 
   private static Tool go() {

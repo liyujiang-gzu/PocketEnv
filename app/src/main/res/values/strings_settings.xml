@@ -14,6 +14,7 @@
     <string name="settings_mcp_configuring">正在为已安装的智能体配置连接器…</string>
     <string name="settings_mcp_configured">Forma 3D 连接器已配置到已安装的智能体</string>
     <string name="settings_mcp_config_failed">配置 Forma 3D 连接器失败：%1$s</string>
+    <string name="settings_mcp_no_agents">未发现已安装的智能体，连接器未配置</string>
     <string name="settings_section_sources">内核与发行版</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>
