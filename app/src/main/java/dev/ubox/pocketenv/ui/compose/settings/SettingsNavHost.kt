@@ -2,11 +2,13 @@ package dev.ubox.pocketenv.ui.compose.settings
 
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.ubox.pocketenv.LicenseSection
 import dev.ubox.pocketenv.SettingsActivity
@@ -55,8 +57,14 @@ fun SettingsActivity.showSettingsNav(
     section: LicenseSection,
 ) {
   setContent {
-    PocketEnvTheme {
-      SettingsNavHost(state = state, callbacks = callbacks, section = section)
+    // AppCompat 1.7 的 setContentView 不会写入 NavigationEventDispatcherOwner 的 View 树标记，
+    // Compose 1.11 的 HostDefault 解析取不到，NavDisplay 组合期会抛 IllegalStateException。
+    // Activity 本身实现了该 owner，显式向下提供即可。
+    CompositionLocalProvider(
+        LocalNavigationEventDispatcherOwner provides this@showSettingsNav) {
+      PocketEnvTheme {
+        SettingsNavHost(state = state, callbacks = callbacks, section = section)
+      }
     }
   }
 }
