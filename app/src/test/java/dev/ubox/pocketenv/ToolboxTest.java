@@ -12,8 +12,16 @@ import org.junit.Test;
 
 /** 工具目录的命令生成：安装/卸载/检测脚本的关键形态回归。 */
 public class ToolboxTest {
+  /** 全部分区（含 AI Agent）：与 Toolbox.ALL_SECTIONS 同构。 */
+  private static Toolbox.Section[] allSections() {
+    return new Toolbox.Section[] {
+        Toolbox.SECTIONS[0], Toolbox.SECTIONS[1], Toolbox.SECTIONS[2],
+        Toolbox.AI_AGENT_SECTION
+    };
+  }
+
   private static Toolbox.Tool tool(String id) {
-    for (Toolbox.Section section : Toolbox.SECTIONS)
+    for (Toolbox.Section section : allSections())
       for (Toolbox.Tool tool : section.tools())
         if (tool.id().equals(id)) return tool;
     throw new IllegalArgumentException("无此工具: " + id);
@@ -113,16 +121,31 @@ public class ToolboxTest {
     assertTrue(check.endsWith("echo git=1 || echo git=0"));
   }
 
+  @Test public void AI分区独立且find跨全部分区() {
+    // AI Agent 单列为 AI_AGENT_SECTION，不在 SECTIONS 里；find 跨全部分区可命中
+    assertEquals("AI Agent", Toolbox.AI_AGENT_SECTION.title());
+    assertEquals(9, Toolbox.AI_AGENT_SECTION.tools().length);
+    for (Toolbox.Section s : Toolbox.SECTIONS)
+      assertFalse("AI 分区不应混入环境标签", s.title().equals("AI Agent"));
+    // AI agent 与通用工具都能按 id 找到
+    assertNotNull(Toolbox.find("claude"));
+    assertNotNull(Toolbox.find("git"));
+  }
+
+  @Test public void aiAgents取自独立分区() {
+    assertEquals(Toolbox.AI_AGENT_SECTION.tools().length, Toolbox.aiAgents().size());
+  }
+
   @Test public void 每个工具id唯一() {
     java.util.Set<String> ids = new java.util.HashSet<>();
-    for (Toolbox.Section section : Toolbox.SECTIONS)
+    for (Toolbox.Section section : allSections())
       for (Toolbox.Tool tool : section.tools())
         assertTrue("重复 id: " + tool.id(), ids.add(tool.id()));
   }
 
   @Test public void 状态脚本包含全部工具与SSH检测() {
     String script = Toolbox.statusScript();
-    for (Toolbox.Section section : Toolbox.SECTIONS)
+    for (Toolbox.Section section : allSections())
       for (Toolbox.Tool tool : section.tools())
         assertTrue("缺少 " + tool.id(), script.contains(tool.statusCheck()));
     assertTrue(script.contains("sshd=1"));

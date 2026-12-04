@@ -93,6 +93,20 @@ class SettingsScreenTest {
   }
 
   @Test
+  fun 智能页展示AI分区与占位分区() {
+    val callbacks = RecordingCallbacks()
+    render(SettingsUiState().apply { tab = 2; installed = mapOf("opencode" to true) }, callbacks)
+
+    // AI Agent 工具按 ToolCard 渲染，已装的可点
+    compose.onNodeWithTag(TestTags.tool("opencode")).assertIsDisplayed()
+    compose.onNodeWithTag(TestTags.tool("opencode")).performClick()
+    assertEquals("opencode", callbacks.tool?.id())
+    // 两个占位分区标题可见
+    compose.onNodeWithText("Agent Skills").assertIsDisplayed()
+    compose.onNodeWithText("MCP").assertIsDisplayed()
+  }
+
+  @Test
   fun SSH开关触发回调() {
     val callbacks = RecordingCallbacks()
     render(SettingsUiState().apply { sshInstalled = true }, callbacks)
@@ -108,7 +122,7 @@ class SettingsScreenTest {
     var thirdParty = false
     render(
         SettingsUiState().apply {
-          tab = 2
+          tab = 3
           appVersion = "1.0 (1)"
           copyright = "© 2026 PocketEnv"
           contactEmail = "dev@example.com"

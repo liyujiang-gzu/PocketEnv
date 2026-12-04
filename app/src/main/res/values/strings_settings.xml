@@ -5,7 +5,12 @@
     <string name="settings_status_check_failed">检查安装状态失败：%1$s</string>
     <string name="settings_tab_env">环境</string>
     <string name="settings_tab_system">系统</string>
+    <string name="settings_tab_smart">智能</string>
     <string name="settings_tab_about">关于</string>
+    <string name="settings_section_agent_skills">Agent Skills</string>
+    <string name="settings_agent_skills_empty">暂无可用的 Agent Skill，后续将在此提供</string>
+    <string name="settings_section_mcp">MCP</string>
+    <string name="settings_mcp_empty">暂无可用的 MCP Server，后续将在此提供</string>
     <string name="settings_section_sources">内核与发行版</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>
