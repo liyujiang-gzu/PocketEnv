@@ -172,7 +172,7 @@ apksigner verify --verbose "$APK"
 - **arm64-only**：abiFilters 仅 `arm64-v8a`，packaging 已 exclude x86/x86_64/armeabi-v7a。
 - **rootfs 不打进 APK**：rootfs 外置，由 `RootfsDownloader` 运行时下载并解压到 `files/ubox/rootfs`；仅 Ubuntu 24.04.5 arm64（gzip）。
 - **aarch64 aapt2 适配**：Linux aarch64 首次构建前运行 `./scripts/setup-aapt2.sh`，脚本按 CPU 架构选取本机 `build-tools/<ver>/aapt2`，写入用户级 `~/.gradle/gradle.properties`；其他平台自动跳过（详见 `docs/pitfalls/arm64-android-sdk.md`）。
-- **release 资源优化**：`gradle.properties` 设 `android.r8.optimizedResourceShrinking=false`，规避 ARM64 aapt2 在资源优化路径上的 bug（详见 `docs/pitfalls/release-apk-missing-resources.md`）。
+- **release 资源优化**：`gradle.properties` 设 `android.r8.optimizedResourceShrinking=true`（资源路径短化开启）。历史上 ARM64 aapt2 在该路径有 bug，当前工具链已复测未复现（详见 `docs/pitfalls/release-apk-missing-resources.md`）。
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
 - **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle`，由 `app/build.gradle` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls/`，排查前先查阅。

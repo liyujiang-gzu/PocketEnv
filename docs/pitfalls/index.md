@@ -8,7 +8,7 @@
 
 | 主题 | 文件 | 一句话 |
 |---|---|---|
-| Release APK 静默丢资源 ★ 最坑 | [release-apk-missing-resources.md](release-apk-missing-resources.md) | ARM64 aapt2 资源优化 bug，`BUILD SUCCESSFUL` 却打出空壳 APK |
+| Release APK 静默丢资源 ★ 最坑 | [release-apk-missing-resources.md](release-apk-missing-resources.md) | ARM64 aapt2 资源优化 bug，`BUILD SUCCESSFUL` 却打出空壳 APK（2026-12 当前工具链未复现，资源优化已重新开启，见文内状态更新） |
 | ARM64 上搭建 Android SDK | [arm64-android-sdk.md](arm64-android-sdk.md) | 官方 build-tools 只发 x86_64，原生工具需换 arm64 版 |
 | 增量备份 tar 符号链接循环 ★ 运行时最坑 | [backup-tar-l2s-loop.md](backup-tar-l2s-loop.md) | proot `/.l2s` 私有目录是符号链接环重灾区 |
 | Robolectric 测 DocumentsProvider ★ 测试最坑 | [robolectric-documents-provider.md](robolectric-documents-provider.md) | SAF 组件的 framework 隐式契约 |

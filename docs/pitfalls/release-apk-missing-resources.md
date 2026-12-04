@@ -31,3 +31,15 @@ android.enableResourceOptimizations=false
 > 1. **BUILD SUCCESSFUL ≠ 产物正确**。签名/打包类任务可能「成功」却产出残缺 APK，务必用 `apksigner verify` + 检查 zip 条目验证产物。
 > 2. ARM64 上很多 x86 工具链的「理所当然」会失效，aapt2 这类原生工具尤甚。
 > 3. 增量构建会掩盖问题，排查产物异常先 `clean`。
+
+---
+
+## 状态更新（2026-12-04）
+
+**bug 未复现，资源优化已重新开启。** 在当前工具链（build-tools 36.0.0 aapt2 + AGP 9.3.3 / Gradle 9.9.3）上：
+
+- `android.r8.optimizedResourceShrinking=true` 跑 `./gradlew clean :app:assembleRelease` 通过；
+- 产物验证：`resources.arsc`（约 450KB）、`AndroidManifest.xml`、`classes.dex`、`lib/arm64-v8a/*.so` 齐全，zip 完整性 OK；`aapt2 dump badging` / `dump resources` 解析正常，`apksigner verify` 通过；
+- 资源路径短化已生效（`res/-L.xml` 一类），为优化后的预期行为。
+
+`gradle.properties` 已恢复开启状态，「解法」一节的历史操作随之失效。本文保留作为 bug 历史记录；若未来升级 aapt2/AGP 版本后再次出现空壳 APK，按现象、根因与上表验证步骤重新排查。
