@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -170,6 +173,7 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
             expanded = false
             callbacks.onOpenSettings()
           },
+          leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
       )
       DropdownMenuItem(
           text = { Text(stringResource(R.string.terminal_menu_restart)) },
@@ -177,6 +181,7 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
             expanded = false
             callbacks.onRestartEnvironment()
           },
+          leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.terminal_menu_restart)) },
       )
       DropdownMenuItem(
           text = { Text(stringResource(R.string.terminal_menu_exit)) },
@@ -184,6 +189,7 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
             expanded = false
             callbacks.onExit()
           },
+          leadingIcon = { Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.terminal_menu_exit)) },
       )
     }
   }
