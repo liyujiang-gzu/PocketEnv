@@ -1,7 +1,7 @@
 package dev.ubox.pocketenv.ui;
 
 import dev.ubox.pocketenv.R;
-import dev.ubox.pocketenv.SettingsActivity;
+import dev.ubox.pocketenv.activity.SettingsActivity;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;

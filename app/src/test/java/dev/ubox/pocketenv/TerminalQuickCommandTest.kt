@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv
 
 import android.app.Application
+import dev.ubox.pocketenv.activity.TerminalActivity
 import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed

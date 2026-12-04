@@ -30,7 +30,7 @@
 
         <!-- 崩溃页：独立 :crash 进程，主进程被结束时仍可展示日志 -->
         <activity
-            android:name=".CrashActivity"
+            android:name=".activity.CrashActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:label="@string/crash_title"
@@ -39,7 +39,7 @@
             android:theme="@style/AppTheme" />
 
         <activity
-            android:name=".ProjectActivity"
+            android:name=".activity.ProjectActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
             android:launchMode="singleTask"
@@ -52,19 +52,19 @@
         </activity>
 
         <activity
-            android:name=".TerminalActivity"
+            android:name=".activity.TerminalActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="false"
             android:launchMode="singleTask"
-            android:parentActivityName=".ProjectActivity"
+            android:parentActivityName=".activity.ProjectActivity"
             android:windowSoftInputMode="adjustResize">
         </activity>
 
         <activity
-            android:name=".SettingsActivity"
+            android:name=".activity.SettingsActivity"
             android:exported="false"
             android:label="@string/title_settings"
-            android:parentActivityName=".TerminalActivity" />
+            android:parentActivityName=".activity.TerminalActivity" />
 
         <service
             android:name=".runtime.TerminalService"

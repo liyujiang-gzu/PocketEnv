@@ -1,7 +1,7 @@
 package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.activity.compose.setContent
-import dev.ubox.pocketenv.ProjectActivity
+import dev.ubox.pocketenv.activity.ProjectActivity
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** Java Activity 的 Compose 入口：统一挂载主题与项目台。 */

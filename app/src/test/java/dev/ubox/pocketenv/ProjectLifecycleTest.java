@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import dev.ubox.pocketenv.activity.ProjectActivity;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -35,7 +36,7 @@ public class ProjectLifecycleTest {
     int refreshCount;
 
     @Override
-    void refreshProjects() {
+    public void refreshProjects() {
       refreshCount++;
     }
   }
@@ -45,15 +46,15 @@ public class ProjectLifecycleTest {
     ProjectActivity.GitState gitState = ProjectActivity.GitState.MISSING;
 
     @Override
-    void checkGitInstalled(Consumer<ProjectActivity.GitState> callback) {
+    public void checkGitInstalled(Consumer<ProjectActivity.GitState> callback) {
       callback.accept(gitState);
     }
 
     @Override
-    void refreshProjects() { }
+    public void refreshProjects() { }
 
     @Override
-    void refreshAgents() { }
+    public void refreshAgents() { }
   }
 
   private void fakeInstalled() throws IOException {

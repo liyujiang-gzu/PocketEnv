@@ -5,7 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import dev.ubox.pocketenv.LicenseSection
+import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.ui.compose.components.TestTags
@@ -69,7 +69,7 @@ class SettingsNavHostTest {
 
   @Test
   fun 许可列表与详情可逐级返回() {
-    render(SettingsUiState().apply { tab = 2 })
+    render(SettingsUiState().apply { tab = 3 })
 
     compose.onNodeWithTag(TestTags.settingsRow("third_party")).performClick()
     compose.waitForIdle()
@@ -96,7 +96,7 @@ class SettingsNavHostTest {
 
   @Test
   fun APP许可详情可返回() {
-    render(SettingsUiState().apply { tab = 2 })
+    render(SettingsUiState().apply { tab = 3 })
 
     compose.onNodeWithTag(TestTags.settingsRow("license")).performClick()
     compose.waitForIdle()

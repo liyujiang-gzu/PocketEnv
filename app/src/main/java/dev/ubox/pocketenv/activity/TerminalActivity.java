@@ -1,6 +1,7 @@
-package dev.ubox.pocketenv;
+package dev.ubox.pocketenv.activity;
 
 import androidx.annotation.NonNull;
+import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.runtime.Rootfs;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
@@ -55,7 +56,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_NAME = "name";
 
-  final TerminalUiState ui = new TerminalUiState();
+  public final TerminalUiState ui = new TerminalUiState();
   /** 设置页回传安装/卸载命令或重置请求。 */
   private final ActivityResultLauncher<Intent> settingsLauncher =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -301,7 +302,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
   }
 
   /** 无标题文字显示「会话N」，有标题文字显示「N. 名称 · 标题」（名称为安装任务的自定义名）。 */
-  static String sessionLabel(Context context, int number, String name, String title) {
+  public static String sessionLabel(Context context, int number, String name, String title) {
     String custom = name == null ? "" : name;
     String hint = title == null ? "" : title;
     if (custom.isEmpty()) return hint.isEmpty()
@@ -608,9 +609,9 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
         break;
       case "ESC": sendKey(KeyEvent.KEYCODE_ESCAPE); break;
       case "TAB": sendKey(KeyEvent.KEYCODE_TAB); break;
-      case "ENTER": sendKey(KeyEvent.KEYCODE_ENTER); break;
-      case "BKSPACE": sendKey(KeyEvent.KEYCODE_DEL); break;
-      case "DEL": sendKey(KeyEvent.KEYCODE_FORWARD_DEL); break;
+      case "⏎": sendKey(KeyEvent.KEYCODE_ENTER); break;
+      case "⌫": sendKey(KeyEvent.KEYCODE_DEL); break;
+      case "⌦": sendKey(KeyEvent.KEYCODE_FORWARD_DEL); break;
       case " ← ": sendKey(KeyEvent.KEYCODE_DPAD_LEFT); break;
       case " ↓ ": sendKey(KeyEvent.KEYCODE_DPAD_DOWN); break;
       case " ↑ ": sendKey(KeyEvent.KEYCODE_DPAD_UP); break;
@@ -618,8 +619,8 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
       case "HOME": sendKey(KeyEvent.KEYCODE_MOVE_HOME); break;
       case "END": sendKey(KeyEvent.KEYCODE_MOVE_END); break;
       // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
-      case "CLEAR(^L)": terminalView.inputCodePoint('L', true, false); break;
-      case "BREAK(^C)": terminalView.inputCodePoint('C', true, false); break;
+      case "CLEAR": terminalView.inputCodePoint('L', true, false); break;
+      case "SIGINT": terminalView.inputCodePoint('C', true, false); break;
       default: break;
     }
   }

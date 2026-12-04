@@ -1,5 +1,7 @@
-package dev.ubox.pocketenv;
+package dev.ubox.pocketenv.activity;
 
+import dev.ubox.pocketenv.BuildConfig;
+import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.MirrorOption;
 import dev.ubox.pocketenv.model.Mirrors;
@@ -8,6 +10,7 @@ import dev.ubox.pocketenv.model.UpdateMeta;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
+import dev.ubox.pocketenv.ui.LicenseSection;
 import dev.ubox.pocketenv.ui.SshSection;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks;
@@ -53,11 +56,11 @@ import java.util.Map;
  *  本类只负责检测与执行，页面由 Compose 渲染 {@link SettingsUiState}。
  */
 public class SettingsActivity extends AppCompatActivity implements SettingsCallbacks {
-  static final String EXTRA_NAME = "name";
-  static final String EXTRA_COMMAND = "command";
-  static final String EXTRA_RESET = "reset";
+  public static final String EXTRA_NAME = "name";
+  public static final String EXTRA_COMMAND = "command";
+  public static final String EXTRA_RESET = "reset";
   /** 打开设置页时定位到的分区 tab 索引（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
-  static final String EXTRA_TAB = "tab";
+  public static final String EXTRA_TAB = "tab";
   /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
   private static final String STATE_TAB = "state_tab";
 
@@ -112,7 +115,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   private static final String META_URL_GITHUB =
       "https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/update.json";
 
-  final SettingsUiState ui = new SettingsUiState();
+  public final SettingsUiState ui = new SettingsUiState();
   /** 系统文件选择器返回的备份文件。 */
   private final ActivityResultLauncher<Intent> backupLauncher =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -268,7 +271,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   }
 
   /** 按解析结果刷新各分区。包内可见，便于单独验证解析逻辑。 */
-  void applyStatus(Map<String, Boolean> result, String mirror, String npmRegistry,
+  public void applyStatus(Map<String, Boolean> result, String mirror, String npmRegistry,
       String pypiMirror, String goProxy, int keys) {
     Map<String, Boolean> installed = new HashMap<>();
     result.forEach((id, yes) -> {
@@ -653,13 +656,13 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   }
 
   /** 只接受 gzip 备份，避免把任意文件复制进恢复目录。 */
-  static boolean isBackupFile(String name) {
+  public static boolean isBackupFile(String name) {
     String lower = name.toLowerCase(Locale.ROOT);
     return lower.endsWith(".tar.gz") || lower.endsWith(".tgz");
   }
 
   /** 去掉路径分隔符，避免 SAF 返回的文件名把文件写到目标目录之外。 */
-  static String safeFileName(String name) {
+  public static String safeFileName(String name) {
     if (name == null) return "restore.tar.gz";
     name = name.replace('/', '_').replace('\\', '_').trim();
     return name.isEmpty() || name.equals(".") || name.equals("..") ? "restore.tar.gz" : name;

@@ -1,6 +1,8 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import dev.ubox.pocketenv.activity.SettingsActivity;
+import dev.ubox.pocketenv.activity.ProjectActivity;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -46,20 +48,20 @@ public class ProjectActionsMenuTest {
     String logDir;
     boolean gitInstalled = true;
 
-    @Override void startGitCommit(String name, String dir) {
+    @Override public void startGitCommit(String name, String dir) {
       commitDir = dir;
     }
 
-    @Override void startGitLog(String name, String dir) {
+    @Override public void startGitLog(String name, String dir) {
       logDir = dir;
     }
 
     /** 测试里不发真实检测命令，直接注入 git 安装状态。 */
-    @Override void checkGitInstalled(Consumer<GitState> callback) {
+    @Override public void checkGitInstalled(Consumer<GitState> callback) {
       callback.accept(gitInstalled ? GitState.INSTALLED : GitState.MISSING);
     }
 
-    @Override void refreshAgents() {
+    @Override public void refreshAgents() {
       agentLoadState = AgentLoadState.DONE;
       installedAgents.clear();
       installedAgents.put("testagent", new Toolbox.Tool("testagent", "测试 Agent", "s",
@@ -68,9 +70,9 @@ public class ProjectActionsMenuTest {
       ui.setInstalledAgents(List.copyOf(installedAgents.values()));
     }
 
-    @Override void refreshProjects() { }
+    @Override public void refreshProjects() { }
 
-    @Override void deleteProject(String name, String dir) {
+    @Override public void deleteProject(String name, String dir) {
       deletedDir = dir;
     }
 
@@ -83,7 +85,7 @@ public class ProjectActionsMenuTest {
 
   /** Agent 列表为空（模拟全新环境未装任何 Agent）。 */
   public static class NoAgentProjectActivity extends TestProjectActivity {
-    @Override void refreshAgents() {
+    @Override public void refreshAgents() {
       agentLoadState = AgentLoadState.DONE;
       installedAgents.clear();
       ui.setAgentState(AgentLoadState.DONE);

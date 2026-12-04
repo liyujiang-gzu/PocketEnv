@@ -1,5 +1,7 @@
-package dev.ubox.pocketenv;
+package dev.ubox.pocketenv.ui;
 
+import dev.ubox.pocketenv.R;
+import dev.ubox.pocketenv.activity.ProjectActivity;
 import dev.ubox.pocketenv.model.Toolbox;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
@@ -30,10 +32,10 @@ import java.io.File;
  * <p>不实现 {@code InstallCallbacks}：由 {@link ProjectActivity} 实现该接口并转发到这里，
  * 使 Compose 与既有测试的调用面保持不变；本类仅承载实际逻辑，便于独立维护与测试。
  */
-final class OnboardingFlow {
+public final class OnboardingFlow {
 
   /** rootfs 下载执行的入口（指向 {@link ProjectActivity#install}，测试可覆写以拦截联网）。 */
-  interface InstallLauncher {
+  public interface InstallLauncher {
     void install(int sourceIndex, String customUrl, String customSha256);
   }
 
@@ -42,7 +44,7 @@ final class OnboardingFlow {
   private final Runnable onSetupDone;
   private final InstallLauncher installLauncher;
 
-  OnboardingFlow(ProjectActivity activity, InstallUiState installUi,
+  public OnboardingFlow(ProjectActivity activity, InstallUiState installUi,
       Runnable onSetupDone, InstallLauncher installLauncher) {
     this.activity = activity;
     this.installUi = installUi;
@@ -51,13 +53,13 @@ final class OnboardingFlow {
   }
 
   /** 挂载 Compose 安装向导，默认停在选源阶段。 */
-  void showInstall() {
+  public void showInstall() {
     ProjectComposeHostKt.showInstallCompose(activity, installUi, activity);
     installUi.setPhase(InstallPhase.SOURCE);
   }
 
   /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
-  void showSetup() {
+  public void showSetup() {
     ProjectComposeHostKt.showInstallCompose(activity, installUi, activity);
     installUi.setPhase(InstallPhase.PERMISSIONS);
     installUi.setStatus("");
@@ -67,7 +69,7 @@ final class OnboardingFlow {
   }
 
   /** 从系统权限页返回后同步授权状态。 */
-  void refreshPermissions() {
+  public void refreshPermissions() {
     PowerManager power =
         (PowerManager) activity.getSystemService(android.content.Context.POWER_SERVICE);
     installUi.setBatteryGranted(
@@ -78,7 +80,7 @@ final class OnboardingFlow {
 
   // ---------------------------------------------------------------- 源选择与备份
 
-  void onStartInstall(int sourceIndex, String customUrl, String customSha256) {
+  public void onStartInstall(int sourceIndex, String customUrl, String customSha256) {
     onSourceSelected(sourceIndex, customUrl, customSha256);
   }
 
@@ -103,11 +105,11 @@ final class OnboardingFlow {
     }
   }
 
-  void onCancelInstall() {
+  public void onCancelInstall() {
     AppExit.exitNow(activity);
   }
 
-  void onRetryInstall() {
+  public void onRetryInstall() {
     installUi.setDialog(null);
     switch (installUi.getFailedFrom()) {
       case TOOLS -> installUi.setPhase(InstallPhase.TOOLS);
@@ -124,7 +126,7 @@ final class OnboardingFlow {
 
   // 终端类应用的会话必须绕过系统电池优化，否则后台长连接会被杀，属有意设计。
   @SuppressLint("BatteryLife")
-  void onRequestBattery() {
+  public void onRequestBattery() {
     try {
       activity.startActivity(
           new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
@@ -135,7 +137,7 @@ final class OnboardingFlow {
     }
   }
 
-  void onRequestStorage() {
+  public void onRequestStorage() {
     if (Build.VERSION.SDK_INT < 30) {
       Toast.makeText(activity, activity.getString(R.string.settings_storage_not_needed),
           Toast.LENGTH_SHORT).show();
@@ -152,12 +154,12 @@ final class OnboardingFlow {
     }
   }
 
-  void onGrantUbuntu() {
+  public void onGrantUbuntu() {
     SafAccess.setGranted(activity, true);
     refreshPermissions();
   }
 
-  void onContinuePermissions() {
+  public void onContinuePermissions() {
     installUi.setPhase(InstallPhase.APT_SOURCE);
     installUi.setStatus("");
   }
@@ -174,21 +176,21 @@ final class OnboardingFlow {
 
   // ---------------------------------------------------------------- APT 源与常用工具
 
-  void onAptSourceSelected(String mirrorId) {
+  public void onAptSourceSelected(String mirrorId) {
     installUi.setAptMirror(mirrorId);
     installUi.setPhase(InstallPhase.TOOLS);
     installUi.setStatus("");
   }
 
-  void onInstallTools() {
+  public void onInstallTools() {
     startToolsInstall();
   }
 
-  void onSkipTools() {
+  public void onSkipTools() {
     completeSetup();
   }
 
-  void onChangeAptSource() {
+  public void onChangeAptSource() {
     installUi.setPhase(InstallPhase.APT_SOURCE);
   }
 
@@ -228,11 +230,11 @@ final class OnboardingFlow {
 
   // ---------------------------------------------------------------- OpenCode 引导
 
-  void onInstallOpencode() {
+  public void onInstallOpencode() {
     startOpencodeInstall();
   }
 
-  void onSkipOpencode() {
+  public void onSkipOpencode() {
     completeSetup();
   }
 

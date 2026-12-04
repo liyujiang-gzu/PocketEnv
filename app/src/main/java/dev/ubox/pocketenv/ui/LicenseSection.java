@@ -1,4 +1,6 @@
-package dev.ubox.pocketenv;
+package dev.ubox.pocketenv.ui;
+
+import dev.ubox.pocketenv.R;
 
 import android.content.Context;
 
@@ -16,7 +18,8 @@ import dev.ubox.pocketenv.ui.compose.license.ThirdPartyUiState;
 /**
  * 许可数据与正文组装：第三方组件清单、组件详情正文、APP 自身许可正文。
  *
- * <p>设置页的许可相关页面由 Navigation 3 在 {@link SettingsActivity} 内承载，路由 key 只带
+ * <p>设置页的许可相关页面由 Navigation 3 在
+ * {@link dev.ubox.pocketenv.activity.SettingsActivity} 内承载，路由 key 只带
  * 组件名，长正文在此按需组装并从 assets 读取，避免把许可全文塞进 saved state。
  */
 public final class LicenseSection {

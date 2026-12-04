@@ -1,6 +1,9 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import dev.ubox.pocketenv.activity.SettingsActivity;
+import dev.ubox.pocketenv.activity.ProjectActivity;
+import dev.ubox.pocketenv.activity.TerminalActivity;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -35,7 +38,7 @@ public class ProjectSettingsResultTest {
     int resetCount;
 
     @Override
-    void resetEnvironment() {
+    public void resetEnvironment() {
       resetCount++;
     }
 

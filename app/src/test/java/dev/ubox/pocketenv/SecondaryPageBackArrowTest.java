@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertTrue;
+import dev.ubox.pocketenv.activity.SettingsActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

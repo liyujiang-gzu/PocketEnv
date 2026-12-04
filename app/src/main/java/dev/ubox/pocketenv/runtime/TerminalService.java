@@ -1,6 +1,6 @@
 package dev.ubox.pocketenv.runtime;
 
-import dev.ubox.pocketenv.TerminalActivity;
+import dev.ubox.pocketenv.activity.TerminalActivity;
 import dev.ubox.pocketenv.R;
 
 import android.annotation.SuppressLint;

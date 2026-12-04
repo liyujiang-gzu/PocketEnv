@@ -1,4 +1,4 @@
-package dev.ubox.pocketenv;
+package dev.ubox.pocketenv.activity;
 
 import android.content.Intent;
 import android.os.Bundle;

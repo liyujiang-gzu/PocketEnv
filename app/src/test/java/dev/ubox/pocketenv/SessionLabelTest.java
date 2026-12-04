@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import dev.ubox.pocketenv.activity.TerminalActivity;
 
 import android.content.Context;
 

@@ -101,9 +101,9 @@ class SettingsScreenTest {
     compose.onNodeWithTag(TestTags.tool("opencode")).assertIsDisplayed()
     compose.onNodeWithTag(TestTags.tool("opencode")).performClick()
     assertEquals("opencode", callbacks.tool?.id())
-    // 两个占位分区标题可见
-    compose.onNodeWithText("Agent Skills").assertIsDisplayed()
-    compose.onNodeWithText("MCP").assertIsDisplayed()
+    // 两个占位分区标题存在（页面可滚动，可能不在可视区内）
+    compose.onNodeWithText("Agent Skills").assertExists()
+    compose.onNodeWithText("MCP").assertExists()
   }
 
   @Test

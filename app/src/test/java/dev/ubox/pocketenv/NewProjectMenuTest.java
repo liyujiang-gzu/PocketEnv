@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import dev.ubox.pocketenv.activity.ProjectActivity;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -43,7 +44,7 @@ public class NewProjectMenuTest {
     String createdName;
 
     @Override
-    void createVue3Project(String name) {
+    public void createVue3Project(String name) {
       createdName = name;
     }
   }

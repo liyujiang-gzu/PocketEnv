@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertFalse;
+import dev.ubox.pocketenv.activity.TerminalActivity;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Application;

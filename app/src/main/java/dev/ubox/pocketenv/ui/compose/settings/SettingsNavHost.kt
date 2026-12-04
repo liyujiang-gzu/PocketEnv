@@ -10,8 +10,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
-import dev.ubox.pocketenv.LicenseSection
-import dev.ubox.pocketenv.SettingsActivity
+import dev.ubox.pocketenv.ui.LicenseSection
+import dev.ubox.pocketenv.activity.SettingsActivity
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
 import dev.ubox.pocketenv.ui.compose.license.ThirdPartyScreen
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme

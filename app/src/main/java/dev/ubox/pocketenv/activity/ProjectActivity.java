@@ -1,5 +1,6 @@
-package dev.ubox.pocketenv;
+package dev.ubox.pocketenv.activity;
 
+import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.Projects;
 import dev.ubox.pocketenv.model.Templates;
@@ -10,6 +11,7 @@ import dev.ubox.pocketenv.runtime.TemplateImport;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
 import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
+import dev.ubox.pocketenv.ui.OnboardingFlow;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState;
 import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks;
@@ -63,7 +65,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   private static final String KEY_WORKSPACE = "workspace";
 
   // —— 首次安装流程（Compose）——
-  final InstallUiState installUi = new InstallUiState();
+  public final InstallUiState installUi = new InstallUiState();
   /** 首次安装/初始化向导：承载源选择、下载进度、权限、APT、工具、OpenCode 等流程逻辑。 */
   private final OnboardingFlow onboarding =
       new OnboardingFlow(this, installUi, this::showHub, this::install);
@@ -71,7 +73,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   private Rootfs rootfs;
 
   /** 延迟到 onCreate 之后创建：字段初始化阶段 Activity 尚未绑定 Context。 */
-  Rootfs rootfs() {
+  public Rootfs rootfs() {
     if (rootfs == null) rootfs = new Rootfs(this);
     return rootfs;
   }
@@ -82,13 +84,13 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   private long lastSpeed;
 
   // —— 项目启动台状态（Compose）——
-  String workspace;                         // 用户可见的工作区路径（未解析，如 ~/work/）
-  final ProjectUiState ui = new ProjectUiState();
-  final List<Projects.Project> projects = new ArrayList<>();
+  public String workspace;                         // 用户可见的工作区路径（未解析，如 ~/work/）
+  public final ProjectUiState ui = new ProjectUiState();
+  public final List<Projects.Project> projects = new ArrayList<>();
   /** 已安装的 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
-  final Map<String, Toolbox.Tool> installedAgents = new HashMap<>();
+  public final Map<String, Toolbox.Tool> installedAgents = new HashMap<>();
   /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
-  AgentLoadState agentLoadState = AgentLoadState.LOADING;
+  public AgentLoadState agentLoadState = AgentLoadState.LOADING;
   /** 最近一次 agent 检测失败的错误消息，用于失败提示展示。 */
   private String lastAgentError;
   /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
@@ -218,7 +220,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
    * 重置环境：停掉可能仍在运行的服务与会话，删除 rootfs 后重建页面，
    * 让 onCreate 按「未安装」走源选择 → 下载 → 安装的首次流程。
    */
-  void resetEnvironment() {
+  public void resetEnvironment() {
     TerminalService service = TerminalService.instance();
     if (service != null) {
       service.setOnExit(null); // 退出服务时不要触发终端页的 finishAndRemoveTask
@@ -321,7 +323,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 解压 assets 里的 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
-  void createVue3Project(String name) {
+  public void createVue3Project(String name) {
     ensureGit(() -> {
       String workspaceDir = Projects.resolveWorkspace(workspace);
       String token = "t" + System.nanoTime();
@@ -334,7 +336,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
-  void refreshAgents() {
+  public void refreshAgents() {
     agentLoadState = AgentLoadState.LOADING;
     ui.setAgentState(AgentLoadState.LOADING);
     StringBuilder script = new StringBuilder();
@@ -361,7 +363,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 扫描工作区下的项目并刷新 Compose 列表。 */
-  void refreshProjects() {
+  public void refreshProjects() {
     ui.setLoading(true);
     ui.setScanError(null);
     String resolved = Projects.resolveWorkspace(workspace);
@@ -380,7 +382,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 点项目：弹出「操作」菜单——Git 仓库先列拉取/推送，再列 Agent 打开，末尾删除。 */
-  DialogState showOpenWith(Projects.Project project) {
+  public DialogState showOpenWith(Projects.Project project) {
     // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
     if (agentLoadState == AgentLoadState.LOADING) {
       return showDialog(new DialogState.Output(
@@ -467,7 +469,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 在项目目录后台执行一条 git 命令（拉取/推送），弹窗展示输出，完成刷新。 */
-  private void runProjectGit(String dir, String gitCmd, int startedRes) {
+  public void runProjectGit(String dir, String gitCmd, int startedRes) {
     ensureGit(() -> runWithOutputDialog(getString(startedRes),
         () -> UbuntuProcess.runScript(this, "cd " + Shell.quote(dir) + " && " + gitCmd,
             UbuntuProcess.timeoutMs(120)),
@@ -475,7 +477,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
-  void startGitCommit(String name, String dir) {
+  public void startGitCommit(String name, String dir) {
     ensureGit(() -> Async.run(this, "git-status-" + name,
         () -> UbuntuProcess.runScript(this, GitOps.statusScript(dir), UbuntuProcess.timeoutMs(30)),
         output -> {
@@ -490,7 +492,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确定后只暂存勾选项并提交。 */
-  DialogState.Checklist showCommitDialog(String name, String dir, List<String> files) {
+  public DialogState.Checklist showCommitDialog(String name, String dir, List<String> files) {
     Set<Integer> selected = new LinkedHashSet<>();
     for (int i = 0; i < files.size(); i++) selected.add(i);
     return showDialog(new DialogState.Checklist(
@@ -525,7 +527,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
-  void startGitLog(String name, String dir) {
+  public void startGitLog(String name, String dir) {
     ensureGit(() -> Async.run(this, "git-log-" + name,
         () -> UbuntuProcess.runScript(this, GitOps.logScript(dir), UbuntuProcess.timeoutMs(30)),
         this::showGitLogDialog,
@@ -546,7 +548,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 删除项目：第一次确认，第二次确认后才真正删除目录。返回第一次确认弹窗（供测试断言）。 */
-  DialogState.Confirm confirmDeleteProject(String name, String dir) {
+  public DialogState.Confirm confirmDeleteProject(String name, String dir) {
     return showDialog(new DialogState.Confirm(
         getString(R.string.project_action_delete),
         getString(R.string.project_action_delete_confirm, name),
@@ -566,7 +568,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 第二次删除确认：复用同一套按钮/文案。 */
-  DialogState.Confirm showSecondDeleteConfirm(String name, String dir) {
+  public DialogState.Confirm showSecondDeleteConfirm(String name, String dir) {
     return showDialog(new DialogState.Confirm(
         getString(R.string.project_action_delete),
         getString(R.string.project_action_delete_confirm2, name),
@@ -581,7 +583,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 真正删除项目目录并刷新列表。 */
-  void deleteProject(String name, String dir) {
+  public void deleteProject(String name, String dir) {
     runWithOutputDialog(getString(R.string.project_action_delete_started),
         () -> UbuntuProcess.runScript(this, "rm -rf " + Shell.quote(dir), UbuntuProcess.timeoutMs(120)),
         this::refreshProjects);
@@ -590,7 +592,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   // ================================================================ Git 可用性 / 执行反馈
 
   /** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
-  enum GitState { INSTALLED, MISSING, UNKNOWN }
+  public enum GitState { INSTALLED, MISSING, UNKNOWN }
 
   /** 检测 git 安装状态：已安装则关闭引导安装弹窗；确认未安装且允许提示时弹出该弹窗。检测失败不弹，交由后续 git 操作时再测。 */
   void refreshGit(boolean promptIfMissing) {
@@ -601,7 +603,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
-  void ensureGit(Runnable onReady) {
+  public void ensureGit(Runnable onReady) {
     checkGitInstalled(state -> {
       if (state == GitState.INSTALLED) onReady.run();
       else showGitMissingDialog();
@@ -609,7 +611,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 检测 git 是否已安装，结果回调到 UI 线程；包级可见以便测试注入。 */
-  void checkGitInstalled(Consumer<GitState> callback) {
+  public void checkGitInstalled(Consumer<GitState> callback) {
     Toolbox.Tool git = Toolbox.find("git");
     Async.run(this, "git-check",
         () -> UbuntuProcess.runScript(this, git.statusCheck(), UbuntuProcess.timeoutMs(15)),
@@ -624,7 +626,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     return installed ? GitState.INSTALLED : GitState.MISSING;
   }
 
-  void showGitMissingDialog() {
+  public void showGitMissingDialog() {
     if (gitMissingDialog != null && ui.getDialog() == gitMissingDialog) return;
     gitMissingDialog = new DialogState.Confirm(
         getString(R.string.git_missing_title),
@@ -656,7 +658,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
    * <p>执行中显示「执行中…」且关闭按钮禁用，任务返回后一次性填入输出并允许关闭；
    * 完成后回调 onDone（如刷新列表）。
    */
-  void runWithOutputDialog(String title, Async.Task<String> task, Runnable onDone) {
+  public void runWithOutputDialog(String title, Async.Task<String> task, Runnable onDone) {
     ui.setDialog(new DialogState.Output(
         title, getString(R.string.project_running), false, true, this::closeDialog));
     Async.run(this, "run-script",
@@ -802,7 +804,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进入初始化步骤。 */
-  void install(int sourceIndex, String customUrl, String customSha256) {
+  public void install(int sourceIndex, String customUrl, String customSha256) {
     installUi.setPhase(InstallPhase.RUNNING);
     installUi.setIndeterminate(false);
     installUi.setStatus(getString(R.string.project_preparing_download));

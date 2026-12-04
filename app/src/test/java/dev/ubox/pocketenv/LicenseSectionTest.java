@@ -13,6 +13,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import dev.ubox.pocketenv.ui.LicenseSection;
 import dev.ubox.pocketenv.ui.compose.license.LicenseComponent;
 
 /** 许可数据源：清单来自 assets，详情正文按组件名组装。 */

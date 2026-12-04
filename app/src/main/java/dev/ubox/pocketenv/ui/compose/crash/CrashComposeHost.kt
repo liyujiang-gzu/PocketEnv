@@ -1,7 +1,7 @@
 package dev.ubox.pocketenv.ui.compose.crash
 
 import androidx.activity.compose.setContent
-import dev.ubox.pocketenv.CrashActivity
+import dev.ubox.pocketenv.activity.CrashActivity
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** Java Activity 的 Compose 入口：崩溃页。 */

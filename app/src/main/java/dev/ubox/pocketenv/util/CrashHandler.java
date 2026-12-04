@@ -9,7 +9,7 @@ import android.os.Build;
 import android.os.Process;
 import android.util.Log;
 
-import dev.ubox.pocketenv.CrashActivity;
+import dev.ubox.pocketenv.activity.CrashActivity;
 
 import java.io.File;
 import java.io.FileInputStream;

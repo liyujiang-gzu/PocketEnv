@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv;
 
 import static org.junit.Assert.assertEquals;
+import dev.ubox.pocketenv.activity.ProjectActivity;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -34,7 +35,7 @@ public class InstallFlowTest {
     String installedSha256;
 
     @Override
-    void install(int sourceIndex, String customUrl, String customSha256) {
+    public void install(int sourceIndex, String customUrl, String customSha256) {
       installedSource = sourceIndex;
       installedUrl = customUrl;
       installedSha256 = customSha256;

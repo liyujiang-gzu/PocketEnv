@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.SettingsActivity
+import dev.ubox.pocketenv.activity.SettingsActivity
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import org.junit.Rule
 import org.junit.Test
