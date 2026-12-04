@@ -13,9 +13,10 @@ colors:
   on-surface: "#E6E1E5"
   on-surface-variant: "#CAC4D0"
   outline: "#49454F"
-  error: "#F2B8B5"
-  on-error: "#601410"
-  tertiary: "#EFB8C8"
+  error: "#EF5350"
+  on-error: "#FFFFFF"
+  tertiary: "#66BB6A"
+  secondary: "#A5B4FC"
 typography:
   title-large:
     fontFamily: "Roboto, Noto Sans CJK SC, sans-serif"
@@ -149,7 +150,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - 深色-only，纯黑窗口背景，石墨色内容层。
 - 16dp 卡片圆角与 16dp 屏幕边距构成稳定的工具包网格。
 - Material 3 默认字体阶梯，无自定义字体或展示型排版。
-- 纯色调分层，无卡片阴影；选中态用高一层容器色 + 1dp 主色描边。
+- 纯色调分层，无卡片阴影；选中态用高一层容器色 + 实心 RadioButton。
 - 主操作是实心按钮，行内操作是文字按钮，危险操作使用 error 色。
 
 ## Colors
@@ -157,11 +158,15 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 调色板以青蓝为唯一强调色，黑色与石墨灰承担绝大部分面积；在 Android 12+ 上，动态取色会用壁纸色替换品牌色板，因此品牌青蓝是确定性的回退，而不是每个用户都会看到的固定色。
 
 ### Primary
-- **Pocket Cyan** (#4DD0E1): 主操作、分区标题、选中态描边、进度条与关键状态的唯一强调色。冷静科技感，在深色背景上清晰可辨。
+- **Pocket Cyan** (#4DD0E1): 主操作、选中态、进度条与关键状态的唯一强调色。冷静科技感，在深色背景上清晰可辨。
 - **Cyan Container** (#004E57) / **Light Cyan** (#B4E8F0): 主色容器与其上的文字，用于需要整块青色语义的场合；当前主要作为主题角色保留。
 
 ### Tertiary
-- **Material Rose** (#EFB8C8): 品牌回退色板中的第三色，当前用于「已安装」状态的勾选图标与文字；动态取色开启时会被壁纸色替换。它不是第二个品牌色，不要把它扩展成装饰色。
+- **Material Green** (#66BB6A): 成功反馈色，用于已安装状态的勾选图标与文字；动态取色开启时会被壁纸色替换。它不是第二个品牌色，不要把它扩展成装饰色。
+
+### Secondary
+- **Pale Indigo** (#A5B4FC): section 标题与重要标题文字，在深色背景上提供淡冷调层次；不作为可操作色。
+
 
 ### Neutral
 - **Case Black** (#000000): 窗口背景。纯黑不是「深灰」，它让卡片边界与终端画布保持最高对比。
@@ -171,10 +176,10 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - **Warm Ash** (#E6E1E5): 主文字色，带一点暖调，避免纯白在 OLED 上过刺。
 - **Soft Steel** (#CAC4D0): 次要文字、说明、元信息与未选中标签。
 - **Dark Outline** (#49454F): 分隔线与低对比边界。
-- **Soft Error** (#F2B8B5) / **Deep Error Ink** (#601410): 错误文字与错误容器文字；破坏性操作只借用 error 文字色，不铺满整块红色。
+- **Error** (#EF5350) / **On-Error** (#FFFFFF): 危险橙红，用于删除等破坏性操作；仅文字与图标使用 error 色，不整块铺红。
 
 ### Named Rules
-**The One Cyan Rule.** 品牌青蓝只用于「可操作」或「已选中」的信号：主按钮、选中描边、进度条与激活的修饰键。分区标题使用中性色（`onSurfaceVariant`）保持结构感而不暗示可点击。不要将青蓝用作大面积背景或纯装饰。
+**The One Cyan Rule.** 品牌青蓝只用于「可操作」或「已选中」的信号：主按钮、选中卡片高亮、进度条与激活的修饰键。分区标题使用中性色（`onSurfaceVariant` 或 `secondary` 淡靛蓝）保持结构感而不暗示可点击。不要将青蓝用作大面积背景或纯装饰。
 
 **The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；`#4DD0E1` 只存在于回退色板。Android 12+ 的动态取色默认关闭以保证品牌一致性；用户可在设置中手动开启，此时壁纸色优先级高于品牌色。
 
@@ -216,7 +221,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 选中态用高一层容器色（`surfaceContainerHigh`）+ `RadioButton` 实心点表达。禁止用阴影弥补层级不清；先检查是否用错了 surface 角色。
 
 ### Named Rules
-**The Tonal-Only Rule.** 卡片与列表永远扁平；层级只允许通过 `surface` / `surfaceContainer` / `surfaceContainerHigh` 与 1dp 描边表达。
+**The Tonal-Only Rule.** 卡片与列表永远扁平；层级只允许通过 `surface` / `surfaceContainer` / `surfaceContainerHigh` 表达，不使用描边。
 
 ## Shapes
 
@@ -236,7 +241,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - **Corner Style:** 16dp。
 - **Background:** 默认 `surfaceContainer`；选中/当前项 `surfaceContainerHigh`。
 - **Shadow Strategy:** 无阴影，见 Elevation & Depth。
-- **Border:** 默认无；安装源选中时 1dp `primary`。
+- **Border:** 默认无；选中态通过容器色层级表达，不加描边。
 - **Internal Padding:** 条目卡 16dp 水平 / 14dp 垂直；内容卡 16dp；安装源卡 12dp 水平 / 6dp 垂直（因为内含 RadioButton 的自身留白）。
 
 ### Inputs / Fields
@@ -263,7 +268,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 ### Do:
 - **Do** 从 `MaterialTheme.colorScheme` 取色；品牌青蓝只作为回退色板中的 `primary`。
 - **Do** 复用 `ItemCard`、`ContentCard`、`SectionHeader`、`PageScaffold`，保持 16dp 卡片圆角与 16dp 屏幕边距。
-- **Do** 用 `surface` → `surfaceContainer` → `surfaceContainerHigh` 建立层级，选中态再加 1dp `primary` 描边。
+- **Do** 用 `surface` → `surfaceContainer` → `surfaceContainerHigh` 建立层级，选中态用实心 RadioButton 表达。
 - **Do** 保持 48×48dp 最小触控目标；终端按键行固定 48dp。
 - **Do** 用 Title/Body/Label 的 Material 角色排版，正文与说明优先 `bodySmall` + `onSurfaceVariant`。
 - **Do** 让顶栏标题单行省略并可跑马灯，操作区永远可见。
