@@ -227,18 +227,21 @@ private fun EnvironmentStatusBar(
             AgentLoadState.DONE -> MaterialTheme.colorScheme.tertiary
             AgentLoadState.FAILED -> MaterialTheme.colorScheme.error
           },
+          modifier = Modifier.weight(1f),
       )
       
       // 智能体数量
       StatusChip(
           text = stringResource(R.string.status_agents_count, installedAgents),
           color = if (installedAgents > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.weight(1f),
       )
       
       // SSH 状态
       StatusChip(
           text = if (sshRunning) stringResource(R.string.status_ssh_running) else stringResource(R.string.status_ssh_stopped),
           color = if (sshRunning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.weight(1f),
       )
     }
   }

@@ -1,6 +1,5 @@
 package dev.ubox.pocketenv.ui.compose.project
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -484,7 +483,6 @@ private fun SourceCard(
           containerColor = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh
           else MaterialTheme.colorScheme.surfaceContainer,
       ),
-      border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
   ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),

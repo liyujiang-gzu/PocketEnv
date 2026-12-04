@@ -114,7 +114,7 @@ components:
     padding: "16dp"
   section-header:
     backgroundColor: "transparent"
-    textColor: "{colors.primary}"
+    textColor: "{colors.on-surface-variant}"
     typography: "{typography.label-large}"
     padding: "8dp 4dp 2dp 4dp"
   tab-active:
@@ -213,7 +213,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 本系统不使用卡片阴影，也不使用任意 drop shadow。深度完全由 Material 3 的色调表面层级表达：`background`（纯黑）→ `surface`（终端按键栏）→ `surfaceContainer`（卡片）→ `surfaceContainerHigh`（选中卡片 / 当前会话）。弹窗、菜单与抽屉沿用 Material 3 组件自身的浮层处理，这是系统行为，不是额外的阴影语言。
 
-选中态在色调之外再加 1dp 主色描边（安装源卡片），让「拿起」的零件在深色背景上仍然可辨。禁止用阴影弥补层级不清；先检查是否用错了 surface 角色。
+选中态用高一层容器色（`surfaceContainerHigh`）+ `RadioButton` 实心点表达。禁止用阴影弥补层级不清；先检查是否用错了 surface 角色。
 
 ### Named Rules
 **The Tonal-Only Rule.** 卡片与列表永远扁平；层级只允许通过 `surface` / `surfaceContainer` / `surfaceContainerHigh` 与 1dp 描边表达。
@@ -222,7 +222,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 形状语言是「圆角工具零件」：卡片与内容容器统一 16dp 圆角，行内动作与抽屉动作 8dp，终端额外按键 4dp，输入框沿用 Material 3 默认 4dp，对话框沿用 28dp，按钮为 Material 3 全圆角胶囊。没有切角、斜边、拟物倒角或装饰性边框。
 
-边框只在两种情况下出现：安装源卡片的 1dp 主色选中描边，以及 Material 组件自带的分隔线/输入框描边。卡片默认无边框。
+边框只出现在 Material 组件自带的分隔线与输入框描边。卡片默认无边框，选中态通过容器色层级表达。
 
 ## Components
 
