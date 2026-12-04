@@ -55,8 +55,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -241,8 +244,8 @@ private fun InstallPanel(state: TerminalUiState) {
   }
 }
 
-private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "ENTER", "BS", "DEL")
-private val ROW2 = listOf(" ← ", " ↓ ", " ↑ ", " → ", "HOME", "END", "CLEAR", "SIGINT")
+private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "ENTER", "BKSPACE", "DEL")
+private val ROW2 = listOf("←", "↓", "↑", "→", "HOME", "END", "CLEAR", "BREAK(^C)")
 
 @Composable
 private fun ExtraKeys(state: TerminalUiState, callbacks: TerminalCallbacks) {
@@ -274,7 +277,11 @@ private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: Termin
               .padding(horizontal = 1.dp)
               .clip(RoundedCornerShape(4.dp))
               .clickable { callbacks.onExtraKey(key) }
-              .testTag(TestTags.extraKey(key)),
+              .testTag(TestTags.extraKey(key))
+              .semantics {
+                this.role = Role.Button
+                this.stateDescription = if (active) "已激活" else "未激活"
+              },
           contentAlignment = Alignment.Center,
       ) {
         Text(

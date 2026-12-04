@@ -89,6 +89,8 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   public final List<Projects.Project> projects = new ArrayList<>();
   /** 已安装的 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
   public final Map<String, Toolbox.Tool> installedAgents = new HashMap<>();
+  /** 最近一次用户通过菜单打开的 Agent id，用于"继续上次会话"。 */
+  private String lastUsedAgentId;
   /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
   public AgentLoadState agentLoadState = AgentLoadState.LOADING;
   /** 最近一次 agent 检测失败的错误消息，用于失败提示展示。 */
@@ -154,6 +156,25 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   @Override
   public void onProjectClick(Projects.Project project) {
+    // 点击直接进入"继续上次会话"模式
+    String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
+    if (lastUsedAgentId != null && installedAgents.containsKey(lastUsedAgentId)) {
+      Toolbox.Tool agent = installedAgents.get(lastUsedAgentId);
+      enterTerminal(project.name() + " · " + agent.title(),
+          "cd " + Shell.quote(dir) + " && " + agent.launchCommand());
+      return;
+    }
+    if (!installedAgents.isEmpty()) {
+      Toolbox.Tool agent = installedAgents.values().iterator().next();
+      enterTerminal(project.name() + " · " + agent.title(),
+          "cd " + Shell.quote(dir) + " && " + agent.launchCommand());
+      return;
+    }
+    enterTerminal(project.name(), "cd " + Shell.quote(dir));
+  }
+
+  @Override
+  public void onProjectLongClick(Projects.Project project) {
     showOpenWith(project);
   }
 
@@ -282,24 +303,30 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   private void showNewProjectMenu() {
-    List<String> templates = new ArrayList<>();
-    templates.add(getString(R.string.project_template_vue));
-    templates.add(getString(R.string.project_template_springboot));
-    templates.add(getString(R.string.project_template_uniappx));
-    templates.add(getString(R.string.project_template_goframe));
-    templates.add(getString(R.string.project_template_react));
-    templates.add(getString(R.string.project_template_php));
-    templates.add(getString(R.string.project_template_android));
-    templates.add(getString(R.string.project_template_goio));
+    List<String> templates = List.of(
+        getString(R.string.project_template_vue),
+        getString(R.string.project_template_springboot),
+        getString(R.string.project_template_uniappx),
+        getString(R.string.project_template_goframe),
+        getString(R.string.project_template_react),
+        getString(R.string.project_template_php),
+        getString(R.string.project_template_android),
+        getString(R.string.project_template_goio)
+    );
+
     ui.setDialog(new DialogState.Menu(
         getString(R.string.project_new),
         templates,
         this::closeDialog,
         which -> {
           closeDialog();
-          if (which == 0) showNewVue3NameDialog();
-          else Toast.makeText(this, R.string.project_coming_soon, Toast.LENGTH_SHORT).show();
-        }));
+          if (which == 0) {
+            showNewVue3NameDialog();
+          } else {
+            Toast.makeText(this, R.string.project_coming_soon, Toast.LENGTH_SHORT).show();
+          }
+        }
+    ));
   }
 
   /** 输入 Vue 3 项目名，校验通过后创建骨架并 git init。 */
@@ -380,8 +407,8 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           ui.setLoading(false);
         });
   }
-
-  /** 点项目：弹出「操作」菜单——Git 仓库先列拉取/推送，再列 Agent 打开，末尾删除。 */
+  
+  /** 长按项目：弹出「操作」菜单——Git 仓库先列拉取/推送，再列 Agent 打开，末尾删除。 */
   public DialogState showOpenWith(Projects.Project project) {
     // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
     if (agentLoadState == AgentLoadState.LOADING) {
@@ -458,6 +485,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           }
           if (which < agentStart + agents.size()) {
             Toolbox.Tool agent = agents.get(which - agentStart);
+            lastUsedAgentId = agent.id();
             enterTerminal(project.name() + " · " + agent.title(),
                 "cd " + Shell.quote(dir) + " && " + agent.launchCommand());
           } else if (which == deleteIndex) {
@@ -729,6 +757,11 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   @Override
   public void onCancelInstall() {
+    onboarding.onCancelInstall();
+  }
+
+  @Override
+  public void showCancelConfirm() {
     onboarding.onCancelInstall();
   }
 

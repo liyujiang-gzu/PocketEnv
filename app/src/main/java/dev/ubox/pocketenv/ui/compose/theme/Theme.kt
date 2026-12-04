@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * 应用主题：深色-only；Android 12+ 默认跟随系统动态色，低版本回退品牌色板。
+ * 应用主题：深色-only；Android 12+ 默认关闭动态色以保证品牌色一致性，可在设置中开启。
  * 测试与需要固定品牌的场景传 useDynamicColor = false。
  *
  * 注意：启用动态色（`useDynamicColor = true` 且 SDK >= 31）时，
@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalContext
  */
 @Composable
 fun PocketEnvTheme(
-    useDynamicColor: Boolean = true,
+    useDynamicColor: Boolean = false, // 默认关闭动态色，保证品牌色一致性
     content: @Composable () -> Unit,
 ) {
   val context = LocalContext.current

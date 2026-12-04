@@ -34,6 +34,7 @@ class InstallScreenTest {
     var customUrl = ""
     var customSha256 = ""
     var cancelled = false
+    var cancelConfirmed = false
     var retried = false
     var aptMirror = ""
     var toolsStarted = false
@@ -53,6 +54,7 @@ class InstallScreenTest {
     }
 
     override fun onCancelInstall() { cancelled = true }
+    override fun showCancelConfirm() { cancelConfirmed = true }
     override fun onRetryInstall() { retried = true }
     override fun onAptSourceSelected(mirrorId: String) { aptMirror = mirrorId }
     override fun onInstallTools() { toolsStarted = true }
@@ -193,7 +195,7 @@ class InstallScreenTest {
     val callbacks = RecordingCallbacks()
     render(callbacks)
     compose.onNodeWithTag(TestTags.INSTALL_CANCEL).performClick()
-    assertTrue(callbacks.cancelled)
+    assertTrue(callbacks.cancelConfirmed)
   }
 
   @Test

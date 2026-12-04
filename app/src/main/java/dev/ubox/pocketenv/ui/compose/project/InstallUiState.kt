@@ -75,6 +75,9 @@ interface InstallCallbacks {
 
   fun onCancelInstall()
 
+  /** 显示取消确认对话框 */
+  fun showCancelConfirm()
+
   fun onRetryInstall()
 
   /** 选定 APT 源，进入常用工具安装确认。 */

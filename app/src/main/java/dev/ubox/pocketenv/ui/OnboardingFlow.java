@@ -106,7 +106,22 @@ public final class OnboardingFlow {
   }
 
   public void onCancelInstall() {
-    AppExit.exitNow(activity);
+    // 显示取消确认对话框
+    installUi.setDialog(new DialogState.Confirm(
+        activity.getString(R.string.project_install_cancel_title),
+        activity.getString(R.string.project_install_cancel_message),
+        activity.getString(R.string.project_install_cancel_confirm),
+        true,
+        activity.getString(R.string.dialog_cancel),
+        this::closeDialog,
+        () -> {
+          closeDialog();
+          AppExit.exitNow(activity);
+        }));
+  }
+  
+  private void closeDialog() {
+    installUi.setDialog(null);
   }
 
   public void onRetryInstall() {

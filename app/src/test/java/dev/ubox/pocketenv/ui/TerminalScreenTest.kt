@@ -84,7 +84,7 @@ class TerminalScreenTest {
   @Test
   fun 额外按键平分宽度() {
     render(TerminalUiState())
-    val labels = listOf("ESC", "SHIFT", "CLEAR", "SIGINT")
+    val labels = listOf("ESC", "SHIFT", "CLEAR", "BREAK(^C)")
     val widths = labels.map {
       compose.onNodeWithTag(TestTags.extraKey(it)).fetchSemanticsNode().size.width
     }
