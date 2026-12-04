@@ -2,6 +2,7 @@ package dev.ubox.pocketenv.ui.compose.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -291,9 +292,10 @@ private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: Settings
       title = tool.title(),
       subtitle = tool.summary(),
       trailing = {
-        Column(horizontalAlignment = Alignment.End) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy((-4).dp)) {
           TextButton(
               onClick = { callbacks.onToolClick(tool) },
+              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
               modifier = Modifier.testTag(TestTags.tool(tool.id())),
           ) {
             Text(
@@ -306,6 +308,7 @@ private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: Settings
           if (installed && tool.id() in CONFIGURABLE) {
             TextButton(
                 onClick = { callbacks.onConfigureTool(tool.id()) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 modifier = Modifier.testTag(TestTags.toolConfig(tool.id())),
             ) {
               Text(
