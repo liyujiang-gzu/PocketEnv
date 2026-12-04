@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 闪屏专用标志：替换复用启动器图标的做法，去掉橙色方块，只保留品牌图形。
-     纯黑背景由 windowSplashScreenBackground 提供，此处透明底 + 淡橙辉光，
+<!-- 闪屏专用标志：替换复用启动器图标的做法，去掉彩色方块，只保留品牌图形。
+     纯黑背景由 windowSplashScreenBackground 提供，此处透明底 + 淡青辉光，
      图形沿用启动器前景的路径，保证与桌面图标完全一致。
      288dp 画布符合 Android 12+ SplashScreen 图标区域，内容约 184dp，落在 192dp 安全区内。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -11,7 +11,7 @@
         android:viewportWidth="512"
         android:viewportHeight="512"
         tools:ignore="VectorRaster">
-    <!-- 品牌橙径向辉光：中心 15% 透明度，向外完全淡出 -->
+    <!-- 品牌青蓝径向辉光：中心 15% 透明度，向外完全淡出 -->
     <path android:pathData="M256,256m-256,0a256,256 0 1,0 512,0a256,256 0 1,0 -512,0Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -19,9 +19,9 @@
                     android:centerX="256"
                     android:centerY="256"
                     android:gradientRadius="240">
-                <item android:offset="0" android:color="#26E95420" />
-                <item android:offset="0.6" android:color="#12E95420" />
-                <item android:offset="1" android:color="#00E95420" />
+                <item android:offset="0" android:color="#264DD0E1" />
+                <item android:offset="0.6" android:color="#124DD0E1" />
+                <item android:offset="1" android:color="#004DD0E1" />
             </gradient>
         </aapt:attr>
     </path>

@@ -11,7 +11,7 @@
                 android:viewportHeight="512">
             <!-- 圆角方形底 -->
             <path
-                    android:fillColor="#FFE95420"
+                    android:fillColor="#FF4DD0E1"
                     android:pathData="M96,0H416A96,96 0 0 1 512,96V416A96,96 0 0 1 416,512H96A96,96 0 0 1 0,416V96A96,96 0 0 1 96,0Z"/>
             <!-- 六边形外框 -->
             <path

@@ -2,10 +2,10 @@
 name: PocketEnv
 description: Android 上随身携带的 Ubuntu 与 AI 编程智能体工作台
 colors:
-  primary: "#E95420"
-  on-primary: "#FFFFFF"
-  primary-container: "#FFDBC8"
-  on-primary-container: "#341200"
+  primary: "#4DD0E1"
+  on-primary: "#001E21"
+  primary-container: "#004E57"
+  on-primary-container: "#B4E8F0"
   background: "#000000"
   surface: "#1C1B1F"
   surface-container: "#211F26"
@@ -141,7 +141,7 @@ components:
 
 **Creative North Star: "The Field Kit"**
 
-PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片是一个独立零件，分区标题是工具包隔层上的标签，橙色只在需要动手的地方亮起。它服务于「在手机上继续开发」这一件事，因此密度、扫描速度与可预期的 Material 3 行为优先于表现欲。视觉反参考很明确：不做消费级社交 App 的圆润多彩，不做玻璃拟态或渐变营销页，也不做游戏化、拟物皮革或过度装饰的极客风。
+PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片是一个独立零件，分区标题是工具包隔层上的标签，青蓝只在需要动手的地方亮起。它服务于「在手机上继续开发」这一件事，因此密度、扫描速度与可预期的 Material 3 行为优先于表现欲。视觉反参考很明确：不做消费级社交 App 的圆润多彩，不做玻璃拟态或渐变营销页，也不做游戏化、拟物皮革或过度装饰的极客风。
 
 这套系统的「安静」来自纯黑背景与大块石墨色卡片之间的层级，而不是阴影；「明确」来自文字按钮、整卡点击和错误色危险项。用户应当先看到内容，再看到操作。
 
@@ -154,11 +154,11 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 ## Colors
 
-调色板以 Ubuntu 橙为唯一强调色，黑色与石墨灰承担绝大部分面积；在 Android 12+ 上，动态取色会用壁纸色替换品牌色板，因此品牌橙是确定性的回退，而不是每个用户都会看到的固定色。
+调色板以青蓝为唯一强调色，黑色与石墨灰承担绝大部分面积；在 Android 12+ 上，动态取色会用壁纸色替换品牌色板，因此品牌青蓝是确定性的回退，而不是每个用户都会看到的固定色。
 
 ### Primary
-- **Toolbox Orange** (#E95420): 主操作、分区标题、选中态描边、进度条与关键状态的唯一强调色。它对应 Ubuntu 的品牌记忆，但只在小面积出现。
-- **Warm Orange Container** (#FFDBC8) / **Deep Ember Ink** (#341200): 主色容器与其上的文字，用于需要整块橙色语义的场合；当前主要作为主题角色保留。
+- **Pocket Cyan** (#4DD0E1): 主操作、分区标题、选中态描边、进度条与关键状态的唯一强调色。冷静科技感，在深色背景上清晰可辨。
+- **Cyan Container** (#004E57) / **Light Cyan** (#B4E8F0): 主色容器与其上的文字，用于需要整块青色语义的场合；当前主要作为主题角色保留。
 
 ### Tertiary
 - **Material Rose** (#EFB8C8): 品牌回退色板中的第三色，当前用于「已安装」状态的勾选图标与文字；动态取色开启时会被壁纸色替换。它不是第二个品牌色，不要把它扩展成装饰色。
@@ -174,9 +174,9 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - **Soft Error** (#F2B8B5) / **Deep Error Ink** (#601410): 错误文字与错误容器文字；破坏性操作只借用 error 文字色，不铺满整块红色。
 
 ### Named Rules
-**The One Orange Rule.** 品牌橙只用于「可操作」或「已选中」的信号：主按钮、分区标题、选中描边、进度与激活的修饰键。不要用它做大面积背景或纯装饰。
+**The One Cyan Rule.** 品牌青蓝只用于「可操作」或「已选中」的信号：主按钮、分区标题、选中描边、进度与激活的修饰键。不要用它做大面积背景或纯装饰。
 
-**The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；`#E95420` 只存在于回退色板。Android 12+ 的动态取色默认关闭以保证品牌一致性；用户可在设置中手动开启，此时壁纸色优先级高于品牌色。
+**The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；`#4DD0E1` 只存在于回退色板。Android 12+ 的动态取色默认关闭以保证品牌一致性；用户可在设置中手动开启，此时壁纸色优先级高于品牌色。
 
 ## Typography
 
@@ -261,7 +261,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 ## Do's and Don'ts
 
 ### Do:
-- **Do** 从 `MaterialTheme.colorScheme` 取色；品牌橙只作为回退色板中的 `primary`。
+- **Do** 从 `MaterialTheme.colorScheme` 取色；品牌青蓝只作为回退色板中的 `primary`。
 - **Do** 复用 `ItemCard`、`ContentCard`、`SectionHeader`、`PageScaffold`，保持 16dp 卡片圆角与 16dp 屏幕边距。
 - **Do** 用 `surface` → `surfaceContainer` → `surfaceContainerHigh` 建立层级，选中态再加 1dp `primary` 描边。
 - **Do** 保持 48×48dp 最小触控目标；终端按键行固定 48dp。
@@ -270,7 +270,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 ### Don't:
 - **Don't** 引入浅色主题、玻璃拟态、渐变背景或装饰性阴影。
-- **Don't** 在组件里硬编码 `#E95420`、`#1E1E1E` 等颜色；动态取色会把它们变成孤岛。
+- **Don't** 在组件里硬编码 `#4DD0E1`、`#1E1E1E` 等颜色；动态取色会把它们变成孤岛。
 - **Don't** 使用 Display/Headline 字号、衬线字体或自定义展示字体。
 - **Don't** 把行内动作做成整宽实心按钮；实心按钮只留给屏幕级主操作。
 - **Don't** 用颜色作为危险操作的唯一信号；保留文字说明与分隔线。
