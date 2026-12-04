@@ -65,9 +65,9 @@ case "$kind" in
     # Gradle 9 不在 apt 源里（自带版本太旧），走官方 bin 分发包。纯 Java 程序，
     # 与 CPU 架构无关；解压到 /usr/local/gradle，软链 gradle 到 /usr/local/bin。
     # 优先腾讯云镜像（国内快），校验失败回退官方站；sha256 校验防篡改。
-    GRADLE_VER=9.9.2
+    GRADLE_VER=9.9.3
     GRADLE_ZIP="gradle-${GRADLE_VER}-bin.zip"
-    GRADLE_SHA=971fcd7150ca4ba04852c0b2ca0d2d0ab9468e14b03473eab19528809914c76b
+    GRADLE_SHA=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
     # 已安装判断以能否实际运行且为 9.x 为准；版本不符或跑不起来就重装，避免坏安装无法自愈
     if [ -x /usr/local/gradle/bin/gradle ]; then
       installed_version=$(/usr/local/gradle/bin/gradle --version 2>/dev/null | grep -m1 '^Gradle ' || true)
