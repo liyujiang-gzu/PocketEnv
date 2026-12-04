@@ -236,8 +236,8 @@ private fun InstallPanel(state: TerminalUiState) {
   }
 }
 
-private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "ENTER", "BKSPACE", "DEL")
-private val ROW2 = listOf(" ← ", " ↓ ", " ↑ ", " → ", "HOME", "END", "CLEAR(^L)", "BREAK(^C)")
+private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "⏎", "⌫", "⌦")
+private val ROW2 = listOf(" ← ", " ↓ ", " ↑ ", " → ", "HOME", "END", "CLEAR", "SIGINT")
 
 @Composable
 private fun ExtraKeys(state: TerminalUiState, callbacks: TerminalCallbacks) {
