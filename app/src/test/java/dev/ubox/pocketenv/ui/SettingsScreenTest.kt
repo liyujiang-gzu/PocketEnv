@@ -128,7 +128,7 @@ class SettingsScreenTest {
     compose.onNodeWithTag(TestTags.skill("brooks")).performScrollTo().assertIsNotEnabled()
     compose.onNodeWithTag(TestTags.skill("jscpd")).performScrollTo().performClick()
     assertEquals("jscpd", callbacks.skillId)
-    assertEquals("重复代码检查", callbacks.skillTitle)
+    assertEquals(context.getString(R.string.settings_skill_jscpd_title), callbacks.skillTitle)
     // MCP 分区展示 Forma 3D 连接器
     compose.onNodeWithTag(TestTags.tool("forma-3d")).assertExists()
     compose.onNodeWithTag(TestTags.tool("forma-3d")).performScrollTo().performClick()
