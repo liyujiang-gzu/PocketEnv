@@ -87,8 +87,8 @@
     <string name="project_permissions_title">Permissions</string>
     <string name="project_permissions_hint">The Ubuntu environment is ready. Grant the following for stable operation; you can change them later in Settings.</string>
     <string name="project_permissions_battery">Ignore battery optimization</string>
-    <string name="project_permissions_storage">Access /sdcard (All files access)</string>
-    <string name="project_permissions_ubuntu">Access Ubuntu (expose container directory to file managers)</string>
+    <string name="project_permissions_storage">Access /sdcard files</string>
+    <string name="project_permissions_ubuntu">Access Ubuntu files</string>
     <string name="project_permissions_grant">Grant</string>
     <string name="project_permissions_granted">Granted</string>
     <string name="project_permissions_not_granted">Not granted</string>
@@ -102,7 +102,7 @@
     <string name="project_setup_tools_hint">The following tools will be installed. You can add or remove them later in “Settings → Environment”.</string>
     <string name="project_setup_tools_network">Network: curl, wget, ca-certificates, etc.</string>
     <string name="project_setup_tools_cli">Commands: zip/unzip, jq, ripgrep, tmux, etc.</string>
-    <string name="project_setup_tools_git">Git: version control</string>
+    <string name="project_setup_tools_git">Version Control: Git</string>
     <string name="project_setup_tools_apt">Current APT source: %1$s</string>
     <string name="project_setup_tools_start">Install</string>
     <string name="project_setup_tools_skip">Skip</string>
@@ -110,11 +110,27 @@
     <string name="project_setup_switching_apt">Switching APT source…</string>
     <string name="project_setup_installing_tools">Installing common tools, this may take a few minutes…</string>
     <string name="project_setup_opencode_title">Install OpenCode</string>
-    <string name="project_setup_opencode_hint">Common tools are installed. OpenCode is the AI coding assistant recommended by PocketEnv.</string>
+    <string name="project_setup_opencode_hint">Common tools are installed. OpenCode is the AI coding assistant recommended.</string>
     <string name="project_setup_opencode_desc">Downloads the official installer into the environment. You can then open projects with OpenCode from the project page.</string>
     <string name="project_setup_opencode_install">Install OpenCode</string>
     <string name="project_setup_installing_opencode">Installing OpenCode, this may take a minute or two…</string>
     <string name="project_setup_opencode_missing">OpenCode tool definition is missing. Retry or skip.</string>
     <string name="project_setup_opencode_failed">OpenCode install failed: %1$s</string>
     <string name="project_setup_failed">Setup failed: %1$s</string>
+    <!-- Install wizard UI -->
+    <string name="install_step_progress">Step %1$d of %2$d</string>
+    <string name="install_mirror_recommended">Recommended</string>
+    <string name="install_more_mirrors">More mirrors</string>
+
+    <!-- Environment status bar -->
+    <string name="status_ubuntu_loading">Checking Ubuntu…</string>
+    <string name="status_ubuntu_ready">Ubuntu ready</string>
+    <string name="status_ubuntu_error">Ubuntu error</string>
+    <string name="status_agents_count">%1$d agents</string>
+    <string name="status_ssh_running">SSH running</string>
+    <string name="status_ssh_stopped">SSH stopped</string>
+
+    <!-- Terminal key state -->
+    <string name="state_activated">Activated</string>
+    <string name="state_deactivated">Not activated</string>
 </resources>

@@ -270,6 +270,7 @@ private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: Termin
         "SHIFT" -> state.shiftDown
         else -> false
       }
+      val stateDesc = if (active) stringResource(R.string.state_activated) else stringResource(R.string.state_deactivated)
       Box(
           modifier = Modifier
               .weight(1f)
@@ -280,7 +281,7 @@ private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: Termin
               .testTag(TestTags.extraKey(key))
               .semantics {
                 this.role = Role.Button
-                this.stateDescription = if (active) "已激活" else "未激活"
+                this.stateDescription = stateDesc
               },
           contentAlignment = Alignment.Center,
       ) {

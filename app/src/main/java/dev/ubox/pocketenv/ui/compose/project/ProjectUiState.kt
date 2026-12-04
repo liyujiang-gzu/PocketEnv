@@ -22,6 +22,8 @@ class ProjectUiState {
   var agentState by mutableStateOf(AgentLoadState.LOADING)
   var installedAgents by mutableStateOf<List<Toolbox.Tool>>(emptyList())
   var agentError by mutableStateOf<String?>(null)
+  /** SSH 服务运行状态，由 Activity 从 TerminalService 获取。 */
+  var sshRunning by mutableStateOf(false)
   /** 当前弹窗；null 表示无弹窗。 */
   var dialog by mutableStateOf<DialogState?>(null)
 }

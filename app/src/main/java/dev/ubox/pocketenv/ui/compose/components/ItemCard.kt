@@ -16,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
@@ -36,7 +39,7 @@ fun ItemCard(
   val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
   val content: @Composable () -> Unit = {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
       if (leading != null) {
@@ -58,7 +61,9 @@ fun ItemCard(
   }
   if (onClick != null && onLongClick != null) {
     Card(
-        modifier = cardModifier.pointerInput(Unit) {
+        modifier = cardModifier
+            .semantics { role = Role.Button }
+            .pointerInput(Unit) {
             detectTapGestures(
                 onTap = { onClick() },
                 onLongPress = { onLongClick() },

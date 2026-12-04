@@ -115,7 +115,7 @@ private fun StepIndicator(currentStep: Int, totalSteps: Int) {
       verticalAlignment = Alignment.CenterVertically,
   ) {
     Text(
-        text = "第 $currentStep 步 / 共 $totalSteps 步",
+        text = stringResource(R.string.install_step_progress, currentStep, totalSteps),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -157,7 +157,7 @@ private fun SourcePicker(state: InstallUiState, callbacks: InstallCallbacks) {
   // 推荐源
   SourceCard(
       label = sources[0].name(context),
-      supporting = "推荐",
+      supporting = stringResource(R.string.install_mirror_recommended),
       selected = selected == 0,
       tag = TestTags.source(0),
       onClick = {
@@ -168,7 +168,7 @@ private fun SourcePicker(state: InstallUiState, callbacks: InstallCallbacks) {
   
   // 更多源
   SectionHeader(
-      title = "更多镜像",
+      title = stringResource(R.string.install_more_mirrors),
       modifier = Modifier.padding(top = 8.dp),
   )
   
@@ -238,13 +238,6 @@ private fun SourcePicker(state: InstallUiState, callbacks: InstallCallbacks) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_ERROR),
-        )
-      } else if (customSha256.isBlank()) {
-        Text(
-            text = stringResource(R.string.project_mirror_custom_sha_warning),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_WARNING),
         )
       } else if (customSha256.isBlank()) {
         Text(

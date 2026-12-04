@@ -132,6 +132,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     else if (hubReady) {
       refreshProjects();
       refreshGit(false);
+      refreshSshState();
     }
   }
 
@@ -275,6 +276,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     refreshAgents();
     refreshProjects();
     refreshGit(true);
+    refreshSshState();
   }
 
   private void showCloneDialog() {
@@ -633,6 +635,12 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
       if (state == GitState.INSTALLED) dismissGitMissingDialog();
       else if (state == GitState.MISSING && promptIfMissing) showGitMissingDialog();
     });
+  }
+
+  /** 从 TerminalService 同步 SSH 运行状态到 UI。 */
+  private void refreshSshState() {
+    TerminalService service = TerminalService.instance();
+    ui.setSshRunning(service != null && service.isSshRunning());
   }
 
   /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */

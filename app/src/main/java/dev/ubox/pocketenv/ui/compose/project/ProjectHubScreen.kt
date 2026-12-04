@@ -32,10 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,8 +48,6 @@ import dev.ubox.pocketenv.ui.compose.components.PocketDialog
 import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
-import dev.ubox.pocketenv.ui.compose.theme.PocketOrange
-import dev.ubox.pocketenv.ui.compose.theme.PocketOk
 
 /** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
@@ -73,7 +67,7 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
           EnvironmentStatusBar(
               agentState = state.agentState,
               installedAgents = state.installedAgents.size,
-              sshRunning = false, // TODO: 从 SettingsUiState 获取 SSH 状态
+              sshRunning = state.sshRunning,
               modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
           )
         }
@@ -168,7 +162,7 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
             expanded = false
             callbacks.onOpenTerminal()
           },
-          leadingIcon = { Icon(Icons.Default.Terminal, contentDescription = null) },
+          leadingIcon = { Icon(Icons.Default.Terminal, contentDescription = stringResource(R.string.project_open_terminal)) },
       )
       DropdownMenuItem(
           text = { Text(stringResource(R.string.menu_settings)) },
@@ -218,27 +212,27 @@ private fun EnvironmentStatusBar(
       // Ubuntu 状态
       StatusChip(
           text = when (agentState) {
-            AgentLoadState.LOADING -> "Ubuntu 检测中"
-            AgentLoadState.DONE -> "Ubuntu 就绪"
-            AgentLoadState.FAILED -> "Ubuntu 异常"
+            AgentLoadState.LOADING -> stringResource(R.string.status_ubuntu_loading)
+            AgentLoadState.DONE -> stringResource(R.string.status_ubuntu_ready)
+            AgentLoadState.FAILED -> stringResource(R.string.status_ubuntu_error)
           },
           color = when (agentState) {
             AgentLoadState.LOADING -> MaterialTheme.colorScheme.onSurfaceVariant
-            AgentLoadState.DONE -> PocketOk
+            AgentLoadState.DONE -> MaterialTheme.colorScheme.tertiary
             AgentLoadState.FAILED -> MaterialTheme.colorScheme.error
           },
       )
       
       // 智能体数量
       StatusChip(
-          text = "$installedAgents 智能体",
-          color = if (installedAgents > 0) PocketOk else MaterialTheme.colorScheme.onSurfaceVariant,
+          text = stringResource(R.string.status_agents_count, installedAgents),
+          color = if (installedAgents > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
       )
       
       // SSH 状态
       StatusChip(
-          text = if (sshRunning) "SSH 运行中" else "SSH 已停止",
-          color = if (sshRunning) PocketOk else MaterialTheme.colorScheme.onSurfaceVariant,
+          text = if (sshRunning) stringResource(R.string.status_ssh_running) else stringResource(R.string.status_ssh_stopped),
+          color = if (sshRunning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
       )
     }
   }

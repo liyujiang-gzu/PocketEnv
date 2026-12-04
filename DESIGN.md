@@ -176,7 +176,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 ### Named Rules
 **The One Orange Rule.** 品牌橙只用于「可操作」或「已选中」的信号：主按钮、分区标题、选中描边、进度与激活的修饰键。不要用它做大面积背景或纯装饰。
 
-**The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；`#E95420` 只存在于回退色板。Android 12+ 的动态取色优先级高于品牌色。
+**The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；`#E95420` 只存在于回退色板。Android 12+ 的动态取色默认关闭以保证品牌一致性；用户可在设置中手动开启，此时壁纸色优先级高于品牌色。
 
 ## Typography
 

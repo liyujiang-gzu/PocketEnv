@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -168,7 +169,7 @@ private fun InputDialog(state: DialogState.Input) {
       onDismissRequest = { state.onDismiss.run() },
       title = { Text(state.title) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedTextField(
               value = value,
               onValueChange = { value = it },
@@ -272,7 +273,7 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
       onDismissRequest = { state.onDismiss.run() },
       title = { Text(state.title) },
       text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.imePadding().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           state.options.forEachIndexed { index, option ->
             Row(
                 modifier = Modifier.fillMaxWidth()
@@ -322,7 +323,7 @@ private fun FormDialog(state: DialogState.Form) {
       title = { Text(state.title) },
       text = {
         Column(
-            Modifier.verticalScroll(rememberScrollState()),
+            Modifier.imePadding().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           state.message?.let {

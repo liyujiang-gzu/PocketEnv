@@ -50,7 +50,7 @@ fun ThirdPartyScreen(
           contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        itemsIndexed(state.components) { index, component ->
+        itemsIndexed(state.components, key = { _, it -> it.name }) { index, component ->
           ItemCard(
               title = component.name,
               subtitle = component.version?.let { "${component.license} · $it" } ?: component.license,
