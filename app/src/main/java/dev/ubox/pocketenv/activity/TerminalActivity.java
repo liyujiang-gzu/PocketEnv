@@ -609,9 +609,9 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
         break;
       case "ESC": sendKey(KeyEvent.KEYCODE_ESCAPE); break;
       case "TAB": sendKey(KeyEvent.KEYCODE_TAB); break;
-      case "⏎": sendKey(KeyEvent.KEYCODE_ENTER); break;
-      case "⌫": sendKey(KeyEvent.KEYCODE_DEL); break;
-      case "⌦": sendKey(KeyEvent.KEYCODE_FORWARD_DEL); break;
+      case "ENTER": sendKey(KeyEvent.KEYCODE_ENTER); break;
+      case "BS": sendKey(KeyEvent.KEYCODE_DEL); break;
+      case "DEL": sendKey(KeyEvent.KEYCODE_FORWARD_DEL); break;
       case " ← ": sendKey(KeyEvent.KEYCODE_DPAD_LEFT); break;
       case " ↓ ": sendKey(KeyEvent.KEYCODE_DPAD_DOWN); break;
       case " ↑ ": sendKey(KeyEvent.KEYCODE_DPAD_UP); break;

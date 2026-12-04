@@ -236,7 +236,7 @@ private fun InstallPanel(state: TerminalUiState) {
   }
 }
 
-private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "⏎", "⌫", "⌦")
+private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "ENTER", "BS", "DEL")
 private val ROW2 = listOf(" ← ", " ↓ ", " ↑ ", " → ", "HOME", "END", "CLEAR", "SIGINT")
 
 @Composable
