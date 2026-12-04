@@ -157,7 +157,21 @@ public final class Proot {
     } catch (ExecutionException | TimeoutException ignored) {
       reader.cancel(true);
     }
+    // 退出码非 0 说明命令确实失败（如 apt 安装失败、git clone 失败），必须上抛，
+    // 否则调用方会把失败当成成功静默跳过。状态检测脚本按设计恒退出 0，不受影响。
+    ensureSuccess(process.exitValue(), Io.decodeUtf8(output.toByteArray()));
     return Io.decodeUtf8(output.toByteArray());
+  }
+
+  /**
+   * 校验命令退出码：非 0 视为失败，抛 {@link IOException} 并携带命令输出（供界面展示真实错误）。
+   * 抽出为静态方法便于纯 JVM 单测。
+   */
+  static void ensureSuccess(int exitCode, String output) throws IOException {
+    if (exitCode == 0) return;
+    String detail = output == null ? "" : output.trim();
+    throw new IOException(detail.isEmpty() ? "命令失败（退出码 " + exitCode + "）"
+        : "命令失败（退出码 " + exitCode + "）: " + detail);
   }
 
   /** 实测当前存储能否创建硬链接；部分 Android 版本的 SELinux 策略会拒绝。 */
