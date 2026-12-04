@@ -27,4 +27,10 @@
     <string name="async_operation_failed">Operation failed: %1$s</string>
     <string name="action_back">Back</string>
     <string name="dialog_ok">OK</string>
+
+    <!-- Crash screen -->
+    <string name="crash_title">App crashed</string>
+    <string name="crash_hint">The app hit an unrecoverable error. Details below (long-press to select and copy):</string>
+    <string name="crash_restart">Restart</string>
+    <string name="crash_exit">Exit</string>
 </resources>

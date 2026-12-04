@@ -27,4 +27,10 @@
     <string name="async_operation_failed">操作失败：%1$s</string>
     <string name="action_back">返回</string>
     <string name="dialog_ok">确定</string>
+
+    <!-- 崩溃页 -->
+    <string name="crash_title">应用崩溃</string>
+    <string name="crash_hint">应用遇到了无法恢复的错误，详细信息如下（可长按选择复制）：</string>
+    <string name="crash_restart">重启应用</string>
+    <string name="crash_exit">退出</string>
 </resources>

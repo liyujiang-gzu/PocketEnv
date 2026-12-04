@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
+        android:name=".PocketEnvApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
@@ -26,6 +27,16 @@
         android:supportsRtl="false"
         android:theme="@style/AppTheme"
         tools:ignore="UnusedAttribute">
+
+        <!-- 崩溃页：独立 :crash 进程，主进程被结束时仍可展示日志 -->
+        <activity
+            android:name=".CrashActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/crash_title"
+            android:launchMode="singleTask"
+            android:process=":crash"
+            android:theme="@style/AppTheme" />
 
         <activity
             android:name=".ProjectActivity"
