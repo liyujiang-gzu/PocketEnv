@@ -91,12 +91,12 @@
     <string name="project_permissions_title">权限设置</string>
     <string name="project_permissions_hint">Ubuntu 环境已就绪。建议授予以下权限以稳定运行，之后可在「设置」里随时更改。</string>
     <string name="project_permissions_battery">忽略电池优化</string>
-    <string name="project_permissions_storage">授权访问 /sdcard</string>
-    <string name="project_permissions_ubuntu">授权访问 Ubuntu</string>
+    <string name="project_permissions_storage">访问 /sdcard 文件</string>
+    <string name="project_permissions_ubuntu">访问 Ubuntu 文件</string>
     <string name="project_permissions_grant">去授权</string>
     <string name="project_permissions_granted">已授权</string>
     <string name="project_permissions_not_granted">未授权</string>
-    <string name="project_permissions_skip_hint">未授权也可以继续，稍后到「设置 → 系统」补授权。</string>
+    <string name="project_permissions_skip_hint">未授权也可以继续，稍后到「设置 → 系统 → 权限与数据」补授权。</string>
     <string name="project_permissions_continue">继续</string>
     <string name="project_permissions_open_failed">无法打开系统授权页，请到「设置」手动授权</string>
     <string name="project_setup_apt_title">选择 APT 软件源</string>
