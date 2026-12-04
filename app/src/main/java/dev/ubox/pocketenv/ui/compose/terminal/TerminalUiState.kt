@@ -31,8 +31,6 @@ class TerminalUiState {
   var altDown by mutableStateOf(false)
   var shiftDown by mutableStateOf(false)
   var wakeLock by mutableStateOf(false)
-  /** 菜单「采集日志」是否运行中；控制「查看日志」项是否显示。 */
-  var logcatRunning by mutableStateOf(false)
 
   /** 当前弹窗；null 表示无弹窗。 */
   var dialog by mutableStateOf<DialogState?>(null)
@@ -47,8 +45,6 @@ interface TerminalCallbacks {
   fun onOpenSettings()
   fun onShowKeyboard()
   fun onToggleWakeLock()
-  fun onToggleLogcat()
-  fun onViewLogcat()
   fun onRestartEnvironment()
   fun onExit()
 

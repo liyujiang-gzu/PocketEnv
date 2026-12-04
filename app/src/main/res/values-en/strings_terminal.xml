@@ -8,14 +8,6 @@
     <string name="terminal_action_new_session">New session</string>
     <string name="terminal_menu_keyboard">Keyboard</string>
     <string name="terminal_menu_keep_awake">Keep CPU awake</string>
-    <string name="terminal_menu_logcat">Collect logs</string>
-    <string name="terminal_menu_view_logcat">View logs</string>
-    <string name="terminal_logcat_title">App logs</string>
-    <string name="terminal_logcat_empty">No logs yet. Turn on collection and check again in a moment</string>
-    <string name="terminal_logcat_truncated">(earlier logs truncated to fit the buffer; dropped %1$d)</string>
-    <string name="terminal_logcat_started">Collecting app logs</string>
-    <string name="terminal_logcat_stopped">Stopped collecting</string>
-    <string name="terminal_logcat_failed">Failed to start log collection: %1$s</string>
     <string name="terminal_menu_restart">Restart</string>
     <string name="terminal_menu_exit">Exit</string>
     <string name="terminal_start_failed">Failed to start: %1$s</string>

@@ -45,8 +45,6 @@ class TerminalScreenTest {
     override fun onOpenSettings() { settings = true }
     override fun onShowKeyboard() {}
     override fun onToggleWakeLock() {}
-    override fun onToggleLogcat() {}
-    override fun onViewLogcat() {}
     override fun onRestartEnvironment() {}
     override fun onExit() {}
     override fun onExtraKey(label: String) { extraKey = label }
