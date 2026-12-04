@@ -126,6 +126,8 @@ public class ProjectActionsMenuTest {
     // 贴近真实 detectType 顺序：Git 仓库排在组合标签末尾，验证 isGitType 用包含判断仍识别
     DialogState.Menu menu = (DialogState.Menu) openActions(activity, "web", "Node.js · Git 仓库");
     assertEquals(context.getString(R.string.project_actions), menu.getTitle());
+    assertEquals("web", menu.getMessage());
+    assertEquals(5, menu.getDangerIndex());
     assertEquals(6, menu.getItems().size());
     assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(0));
     assertEquals(context.getString(R.string.project_action_push), menu.getItems().get(1));

@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -91,6 +92,8 @@ sealed interface DialogState {
       override val onDismiss: Runnable,
       val onSelect: IntConsumer,
       val message: String? = null,
+      /** 破坏性操作条目下标；该条目用错误色并加分隔线，-1 表示没有。 */
+      val dangerIndex: Int = -1,
   ) : DialogState
 
   /** 表单字段：label + 初始值；password 掩码，multiline 多行。 */
@@ -246,10 +249,20 @@ private fun MenuDialog(state: DialogState.Menu) {
                 modifier = Modifier.padding(bottom = 8.dp))
           }
           state.items.forEachIndexed { index, item ->
+            if (index == state.dangerIndex && index > 0) {
+              HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            }
             TextButton(
                 onClick = { state.onSelect.accept(index) },
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(index)),
-            ) { Text(item, modifier = Modifier.fillMaxWidth()) }
+            ) {
+              Text(
+                  text = item,
+                  modifier = Modifier.fillMaxWidth(),
+                  color = if (index == state.dangerIndex) MaterialTheme.colorScheme.error
+                  else MaterialTheme.colorScheme.primary,
+              )
+            }
           }
         }
       },

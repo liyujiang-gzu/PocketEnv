@@ -37,7 +37,7 @@
 
     <!-- 设置页：工具安装 / 卸载 -->
     <string name="settings_install">Install</string>
-    <string name="settings_installed">Installed ✓</string>
+    <string name="settings_installed">Installed</string>
     <string name="settings_install_action">Install %1$s</string>
     <string name="settings_tool_installed_title">%1$s is installed</string>
     <string name="settings_reinstall">Reinstall / update</string>
