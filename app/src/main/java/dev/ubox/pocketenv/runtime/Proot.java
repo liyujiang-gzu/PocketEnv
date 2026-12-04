@@ -163,6 +163,48 @@ public final class Proot {
     return Io.decodeUtf8(output.toByteArray());
   }
 
+  /** 流式执行：逐行读取输出并回调 onLine，完成后返回全部输出。 */
+  String runStreaming(String script, long timeoutMs, java.util.function.Consumer<String> onLine)
+      throws IOException, InterruptedException {
+    ProcessBuilder builder =
+        new ProcessBuilder(argv("/bin/bash", "-c", script)).redirectErrorStream(true);
+    builder.redirectInput(ProcessBuilder.Redirect.from(new File("/dev/null")));
+    UbuntuProcess.applyEnvironment(builder, this);
+    Process process = builder.start();
+    StringBuilder output = new StringBuilder();
+    Future<?> reader = Async.background(
+        "proot-run-streaming",
+        () -> {
+          try (java.io.BufferedReader in = new java.io.BufferedReader(
+                  new java.io.InputStreamReader(process.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = in.readLine()) != null) {
+              synchronized (output) {
+                output.append(line).append('\n');
+              }
+              onLine.accept(line);
+            }
+          } catch (IOException ignored) {
+            // 进程被结束时流会关闭
+          }
+        });
+    if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
+      process.destroyForcibly();
+      throw new IOException("命令超时");
+    }
+    try {
+      reader.get(2, TimeUnit.SECONDS);
+    } catch (ExecutionException | TimeoutException ignored) {
+      reader.cancel(true);
+    }
+    String fullOutput;
+    synchronized (output) {
+      fullOutput = output.toString();
+    }
+    ensureSuccess(process.exitValue(), fullOutput);
+    return fullOutput;
+  }
+
   /**
    * 校验命令退出码：非 0 视为失败，抛 {@link IOException} 并携带命令输出（供界面展示真实错误）。
    * 抽出为静态方法便于纯 JVM 单测。

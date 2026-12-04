@@ -209,29 +209,45 @@ public final class OnboardingFlow {
     installUi.setPhase(InstallPhase.APT_SOURCE);
   }
 
-  /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条。 */
+  /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条 + 实时日志。 */
   private void startToolsInstall() {
     String mirrorId = installUi.getAptMirror();
     installUi.setRunningFrom(InstallPhase.TOOLS);
     installUi.setPhase(InstallPhase.RUNNING);
     installUi.setIndeterminate(true);
     installUi.setProgress(0f);
+    installUi.setLogTail("");
     installUi.setStatus(activity.getString(R.string.project_setup_switching_apt));
+    // 保留最近 20 行日志
+    StringBuilder logBuf = new StringBuilder();
+    java.util.function.Consumer<String> onLine = line -> {
+      synchronized (logBuf) {
+        logBuf.append(line).append('\n');
+        while (logBuf.length() > 2000) logBuf.delete(0, 1000);
+      }
+      activity.runOnUiThread(() -> {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        String tail;
+        synchronized (logBuf) { tail = logBuf.toString(); }
+        installUi.setLogTail(tail);
+      });
+    };
     Async.run(activity, "onboarding-tools", () -> {
-          UbuntuProcess.runScript(activity, "ubox-mirror " + mirrorId,
-              UbuntuProcess.timeoutMs(30));
+          UbuntuProcess.runScriptStreaming(activity, "ubox-mirror " + mirrorId,
+              UbuntuProcess.timeoutMs(30), onLine);
           activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             installUi.setStatus(activity.getString(R.string.project_setup_installing_tools));
           });
-          return UbuntuProcess.runScript(activity, Toolbox.onboardingInstallCommand(),
-              UbuntuProcess.timeoutMs(1800));
+          return UbuntuProcess.runScriptStreaming(activity, Toolbox.onboardingInstallCommand(),
+              UbuntuProcess.timeoutMs(1800), onLine);
         },
         ignored -> {
           if (activity.isFinishing() || activity.isDestroyed()) return;
           installUi.setIndeterminate(false);
           installUi.setProgress(0f);
           installUi.setStatus("");
+          installUi.setLogTail("");
           installUi.setPhase(InstallPhase.OPENCODE);
         },
         error -> {
@@ -267,12 +283,27 @@ public final class OnboardingFlow {
     installUi.setPhase(InstallPhase.RUNNING);
     installUi.setIndeterminate(true);
     installUi.setProgress(0f);
+    installUi.setLogTail("");
     installUi.setStatus(activity.getString(R.string.project_setup_installing_opencode));
+    StringBuilder logBuf = new StringBuilder();
+    java.util.function.Consumer<String> onLine = line -> {
+      synchronized (logBuf) {
+        logBuf.append(line).append('\n');
+        while (logBuf.length() > 2000) logBuf.delete(0, 1000);
+      }
+      activity.runOnUiThread(() -> {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
+        String tail;
+        synchronized (logBuf) { tail = logBuf.toString(); }
+        installUi.setLogTail(tail);
+      });
+    };
     Async.run(activity, "onboarding-opencode",
-        () -> UbuntuProcess.runScript(activity, opencode.installCommand(),
-            UbuntuProcess.timeoutMs(1800)),
+        () -> UbuntuProcess.runScriptStreaming(activity, opencode.installCommand(),
+            UbuntuProcess.timeoutMs(1800), onLine),
         ignored -> {
           if (activity.isFinishing() || activity.isDestroyed()) return;
+          installUi.setLogTail("");
           completeSetup();
         },
         error -> {
@@ -280,6 +311,7 @@ public final class OnboardingFlow {
           installUi.setFailedFrom(InstallPhase.OPENCODE);
           installUi.setPhase(InstallPhase.FAILED);
           installUi.setIndeterminate(false);
+          installUi.setLogTail("");
           installUi.setStatus(activity.getString(R.string.project_setup_opencode_failed,
               error.getMessage()));
         });

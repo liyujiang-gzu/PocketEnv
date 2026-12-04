@@ -67,6 +67,8 @@ class InstallUiState {
   var ubuntuGranted by mutableStateOf(false)
   /** 初始化阶段选中的 APT 源 id（见 Mirrors.APT）；默认清华。 */
   var aptMirror by mutableStateOf("tuna")
+  /** RUNNING 阶段（工具/OpenCode 安装）的实时日志尾部（最近 N 行）。 */
+  var logTail by mutableStateOf("")
 }
 
 /** 安装流程交互入口，由 Activity 实现。 */

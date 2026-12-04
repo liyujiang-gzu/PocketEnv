@@ -126,7 +126,7 @@
     <string name="status_ubuntu_loading">Checking Ubuntu…</string>
     <string name="status_ubuntu_ready">Ubuntu ready</string>
     <string name="status_ubuntu_error">Ubuntu error</string>
-    <string name="status_agents_count">%1$d agents</string>
+    <string name="status_agents_count">Agents: %1$d</string>
     <string name="status_ssh_running">SSH running</string>
     <string name="status_ssh_stopped">SSH stopped</string>
 

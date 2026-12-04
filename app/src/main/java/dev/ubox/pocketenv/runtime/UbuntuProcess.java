@@ -21,6 +21,17 @@ public final class UbuntuProcess {
     return proot.run(script, timeoutMs);
   }
 
+  /**
+   * 流式执行脚本：每读到一行输出即回调 onLine；完成后返回完整输出。
+   * 用于安装日志等需要实时展示的场景。
+   */
+  public static String runScriptStreaming(
+      Context context, String script, long timeoutMs, java.util.function.Consumer<String> onLine)
+      throws IOException, InterruptedException {
+    Proot proot = newProot(context);
+    return proot.runStreaming(script, timeoutMs, onLine);
+  }
+
   /** 构建一个后台长驻进程（如 sshd），输出重定向到指定日志文件。 */
   public static Process startDetached(Context context, String[] guestCommand, File logFile)
       throws IOException {
