@@ -20,10 +20,8 @@ import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks;
 import dev.ubox.pocketenv.ui.compose.project.ProjectUiState;
 import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
-import dev.ubox.pocketenv.util.SafAccess;
 import dev.ubox.pocketenv.util.Shell;
 
-import android.annotation.SuppressLint;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -31,13 +29,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import android.os.PowerManager;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -71,6 +64,9 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   // —— 首次安装流程（Compose）——
   final InstallUiState installUi = new InstallUiState();
+  /** 首次安装/初始化向导：承载源选择、下载进度、权限、APT、工具、OpenCode 等流程逻辑。 */
+  private final OnboardingFlow onboarding =
+      new OnboardingFlow(this, installUi, this::showHub, this::install);
   /** rootfs 目录布局与安装状态；整个 Activity 复用同一份，避免重复 new。 */
   private Rootfs rootfs;
 
@@ -115,11 +111,11 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     EdgeToEdgeKt.enablePocketEdgeToEdge(this);
     super.onCreate(savedInstanceState);
     if (rootfs().isInstalled()) {
-      if (rootfs().isSetupPending()) showSetup();
+      if (rootfs().isSetupPending()) onboarding.showSetup();
       else showHub();
       return;
     }
-    showInstall();
+    onboarding.showInstall();
   }
 
   /** 回到项目台时异步重扫工作区并重测 git；首次由 showHub 完成首扫，避免重复。 */
@@ -127,7 +123,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   protected void onResume() {
     super.onResume();
     // 从系统权限页返回后同步真实状态
-    if (installUi.getPhase() == InstallPhase.PERMISSIONS) refreshPermissionState();
+    if (installUi.getPhase() == InstallPhase.PERMISSIONS) onboarding.refreshPermissions();
     if (firstResume) firstResume = false;
     else if (hubReady) {
       refreshProjects();
@@ -717,210 +713,71 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
 
   // ================================================================ 首次安装流程（rootfs 未就绪）
 
-  /** 挂载 Compose 安装向导，默认停在选源阶段。 */
-  private void showInstall() {
-    ProjectComposeHostKt.showInstallCompose(this, installUi, this);
-    installUi.setPhase(InstallPhase.SOURCE);
-  }
-
-  /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
-  private void showSetup() {
-    ProjectComposeHostKt.showInstallCompose(this, installUi, this);
-    installUi.setPhase(InstallPhase.PERMISSIONS);
-    installUi.setStatus("");
-    installUi.setProgress(0f);
-    installUi.setIndeterminate(false);
-    refreshPermissionState();
-  }
+  // 具体流程在 OnboardingFlow；本类只做转发，保持 Compose 与测试的调用面不变。
 
   @Override
   public void onStartInstall(int sourceIndex, String customUrl, String customSha256) {
-    onSourceSelected(sourceIndex, customUrl, customSha256);
+    onboarding.onStartInstall(sourceIndex, customUrl, customSha256);
   }
 
   @Override
   public void onCancelInstall() {
-    AppExit.exitNow(this);
+    onboarding.onCancelInstall();
   }
 
   @Override
   public void onRetryInstall() {
-    installUi.setDialog(null);
-    switch (installUi.getFailedFrom()) {
-      case TOOLS -> installUi.setPhase(InstallPhase.TOOLS);
-      case OPENCODE -> installUi.setPhase(InstallPhase.OPENCODE);
-      case APT_SOURCE -> installUi.setPhase(InstallPhase.APT_SOURCE);
-      default -> installUi.setPhase(InstallPhase.SOURCE);
-    }
-    installUi.setIndeterminate(false);
-    installUi.setProgress(0f);
-    installUi.setStatus("");
+    onboarding.onRetryInstall();
   }
 
   @Override
   public void onAptSourceSelected(String mirrorId) {
-    installUi.setAptMirror(mirrorId);
-    installUi.setPhase(InstallPhase.TOOLS);
-    installUi.setStatus("");
+    onboarding.onAptSourceSelected(mirrorId);
   }
 
   @Override
   public void onInstallTools() {
-    startToolsInstall();
+    onboarding.onInstallTools();
   }
 
   @Override
   public void onSkipTools() {
-    completeSetup();
+    onboarding.onSkipTools();
   }
 
   @Override
   public void onChangeAptSource() {
-    installUi.setPhase(InstallPhase.APT_SOURCE);
+    onboarding.onChangeAptSource();
   }
 
-  // ---------------------------------------------------------------- 权限设置步骤
-
-  // 终端类应用的会话必须绕过系统电池优化，否则后台长连接会被杀，属有意设计。
-  @SuppressLint("BatteryLife")
   @Override
   public void onRequestBattery() {
-    try {
-      startActivity(
-          new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-              .setData(Uri.parse("package:" + getPackageName())));
-    } catch (Exception error) {
-      Toast.makeText(this, getString(R.string.project_permissions_open_failed),
-          Toast.LENGTH_SHORT).show();
-    }
+    onboarding.onRequestBattery();
   }
 
   @Override
   public void onRequestStorage() {
-    if (Build.VERSION.SDK_INT < 30) {
-      Toast.makeText(this, getString(R.string.settings_storage_not_needed), Toast.LENGTH_SHORT).show();
-      installUi.setStorageGranted(false);
-      return;
-    }
-    try {
-      startActivity(
-          new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-              .setData(Uri.parse("package:" + getPackageName())));
-    } catch (Exception error) {
-      Toast.makeText(this, getString(R.string.project_permissions_open_failed),
-          Toast.LENGTH_SHORT).show();
-    }
+    onboarding.onRequestStorage();
   }
 
   @Override
   public void onGrantUbuntu() {
-    SafAccess.setGranted(this, true);
-    refreshPermissionState();
+    onboarding.onGrantUbuntu();
   }
 
   @Override
   public void onContinuePermissions() {
-    installUi.setPhase(InstallPhase.APT_SOURCE);
-    installUi.setStatus("");
-  }
-
-  /** 回读三项授权的真实状态（从系统页返回或进入本步骤时调用）。 */
-  private void refreshPermissionState() {
-    PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
-    installUi.setBatteryGranted(power != null && power.isIgnoringBatteryOptimizations(getPackageName()));
-    installUi.setStorageGranted(allFilesAccessGranted());
-    installUi.setUbuntuGranted(SafAccess.granted(this));
-  }
-
-  /** 所有文件访问状态：Robolectric 下该 API 会抛越界异常，测试环境按未授权处理。 */
-  private boolean allFilesAccessGranted() {
-    if (Build.VERSION.SDK_INT < 30) return false;
-    try {
-      return Environment.isExternalStorageManager();
-    } catch (RuntimeException error) {
-      return false;
-    }
+    onboarding.onContinuePermissions();
   }
 
   @Override
   public void onInstallOpencode() {
-    startOpencodeInstall();
+    onboarding.onInstallOpencode();
   }
 
   @Override
   public void onSkipOpencode() {
-    completeSetup();
-  }
-
-  /** 常用工具装完后，引导安装推荐的 AI 编程助手 OpenCode。 */
-  private void startOpencodeInstall() {
-    Toolbox.Tool opencode = Toolbox.find("opencode");
-    if (opencode == null) {
-      installUi.setFailedFrom(InstallPhase.OPENCODE);
-      installUi.setPhase(InstallPhase.FAILED);
-      installUi.setStatus(getString(R.string.project_setup_opencode_missing));
-      return;
-    }
-    installUi.setPhase(InstallPhase.RUNNING);
-    installUi.setIndeterminate(true);
-    installUi.setProgress(0f);
-    installUi.setStatus(getString(R.string.project_setup_installing_opencode));
-    Async.run(this, "onboarding-opencode",
-        () -> UbuntuProcess.runScript(this, opencode.installCommand(),
-            UbuntuProcess.timeoutMs(1800)),
-        ignored -> {
-          if (isFinishing() || isDestroyed()) return;
-          completeSetup();
-        },
-        error -> {
-          if (isFinishing() || isDestroyed()) return;
-          installUi.setFailedFrom(InstallPhase.OPENCODE);
-          installUi.setPhase(InstallPhase.FAILED);
-          installUi.setIndeterminate(false);
-          installUi.setStatus(getString(R.string.project_setup_opencode_failed, error.getMessage()));
-        });
-  }
-
-  /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条。 */
-  private void startToolsInstall() {
-    String mirrorId = installUi.getAptMirror();
-    installUi.setPhase(InstallPhase.RUNNING);
-    installUi.setIndeterminate(true);
-    installUi.setProgress(0f);
-    installUi.setStatus(getString(R.string.project_setup_switching_apt));
-    Async.run(this, "onboarding-tools", () -> {
-          UbuntuProcess.runScript(this, "ubox-mirror " + mirrorId,
-              UbuntuProcess.timeoutMs(30));
-          runOnUiThread(() -> {
-            if (isFinishing() || isDestroyed()) return;
-            installUi.setStatus(getString(R.string.project_setup_installing_tools));
-          });
-          return UbuntuProcess.runScript(this, Toolbox.onboardingInstallCommand(),
-              UbuntuProcess.timeoutMs(1800));
-        },
-        ignored -> {
-          if (isFinishing() || isDestroyed()) return;
-          installUi.setIndeterminate(false);
-          installUi.setProgress(0f);
-          installUi.setStatus("");
-          installUi.setPhase(InstallPhase.OPENCODE);
-        },
-        error -> {
-          if (isFinishing() || isDestroyed()) return;
-          installUi.setFailedFrom(InstallPhase.TOOLS);
-          installUi.setPhase(InstallPhase.FAILED);
-          installUi.setIndeterminate(false);
-          installUi.setStatus(getString(R.string.project_setup_failed, error.getMessage()));
-        });
-  }
-
-  /** 初始化完成或跳过后：清掉待完成标记，进入项目台。 */
-  private void completeSetup() {
-    rootfs().clearSetupPending();
-    installUi.setDialog(null);
-    installUi.setIndeterminate(false);
-    installUi.setProgress(0f);
-    showHub();
+    onboarding.onSkipOpencode();
   }
 
   /** 根据两次进度回调的字节差与时间差估算下载速度（指数平滑），并换算预计剩余秒数。 */
@@ -941,27 +798,6 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
       installUi.setEtaSeconds((total - done) * 1000L / speed / 1000L);
     } else {
       installUi.setEtaSeconds(-1);
-    }
-  }
-
-  /** 选好下载源后：若存在旧版本数据，先提示备份再安装（旧目录不迁移、将被覆盖）。 */
-  private void onSourceSelected(int sourceIndex, String customUrl, String customSha256) {
-    File legacy = new File(new File(getFilesDir(), "ubox"), "rootfs");
-    if (legacy.isDirectory()) {
-      installUi.setPhase(InstallPhase.BACKUP);
-      installUi.setDialog(new DialogState.Confirm(
-          getString(R.string.project_backup_first_title),
-          getString(R.string.project_backup_first_message),
-          getString(R.string.project_backup_done_continue),
-          false,
-          getString(R.string.dialog_cancel),
-          this::finish,
-          () -> {
-            installUi.setDialog(null);
-            install(sourceIndex, customUrl, customSha256);
-          }));
-    } else {
-      install(sourceIndex, customUrl, customSha256);
     }
   }
 
@@ -1010,7 +846,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           installUi.setProgress(0f);
           installUi.setStatus("");
           installUi.setPhase(InstallPhase.PERMISSIONS);
-          refreshPermissionState();
+          onboarding.refreshPermissions();
         },
         error -> {
           if (isFinishing() || isDestroyed()) return;
