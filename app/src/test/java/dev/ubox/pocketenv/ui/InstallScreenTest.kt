@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -40,6 +41,10 @@ class InstallScreenTest {
     var aptChanged = false
     var opencodeStarted = false
     var opencodeSkipped = false
+    var batteryRequested = false
+    var storageRequested = false
+    var ubuntuGranted = false
+    var permissionsContinued = false
 
     override fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String) {
       started = sourceIndex
@@ -55,6 +60,10 @@ class InstallScreenTest {
     override fun onChangeAptSource() { aptChanged = true }
     override fun onInstallOpencode() { opencodeStarted = true }
     override fun onSkipOpencode() { opencodeSkipped = true }
+    override fun onRequestBattery() { batteryRequested = true }
+    override fun onRequestStorage() { storageRequested = true }
+    override fun onGrantUbuntu() { ubuntuGranted = true }
+    override fun onContinuePermissions() { permissionsContinued = true }
   }
 
   private fun render(
@@ -259,6 +268,40 @@ class InstallScreenTest {
     assertTrue(callbacks.aptChanged)
     assertTrue(callbacks.toolsSkipped)
     assertTrue(callbacks.toolsStarted)
+  }
+
+  @Test
+  fun 权限阶段展示三项并支持继续() {
+    val callbacks = RecordingCallbacks()
+    val state = InstallUiState().apply {
+      phase = InstallPhase.PERMISSIONS
+      batteryGranted = false
+      storageGranted = false
+      ubuntuGranted = false
+    }
+    render(callbacks, state)
+    compose.onNodeWithTag(TestTags.INSTALL_PERM_BATTERY).performScrollTo().performClick()
+    compose.onNodeWithTag(TestTags.INSTALL_PERM_STORAGE).performScrollTo().performClick()
+    compose.onNodeWithTag(TestTags.INSTALL_PERM_UBUNTU).performScrollTo().performClick()
+    compose.onNodeWithTag(TestTags.INSTALL_PERM_CONTINUE).performScrollTo().performClick()
+    assertTrue(callbacks.batteryRequested)
+    assertTrue(callbacks.storageRequested)
+    assertTrue(callbacks.ubuntuGranted)
+    assertTrue(callbacks.permissionsContinued)
+  }
+
+  @Test
+  fun 已授权项按钮禁用() {
+    val state = InstallUiState().apply {
+      phase = InstallPhase.PERMISSIONS
+      batteryGranted = true
+      storageGranted = true
+      ubuntuGranted = true
+    }
+    render(RecordingCallbacks(), state)
+    compose.onNodeWithTag(TestTags.INSTALL_PERM_BATTERY).assertIsNotEnabled()
+    compose.onNodeWithTag(TestTags.INSTALL_PERM_STORAGE).assertIsNotEnabled()
+    compose.onNodeWithTag(TestTags.INSTALL_PERM_UBUNTU).assertIsNotEnabled()
   }
 
   @Test

@@ -113,7 +113,7 @@ public class InstallFlowTest {
     assertEquals(InstallPhase.TOOLS, activity.installUi.getPhase());
   }
 
-  @Test public void rootfs已装且初始化未完成时进入APT源阶段() throws IOException {
+  @Test public void rootfs已装且初始化未完成时进入权限步骤() throws IOException {
     File rootfs = new File(context.getFilesDir(), "ubox/rootfs");
     assertTrue(rootfs.mkdirs() || rootfs.isDirectory());
     new File(rootfs, ".ubox-installed").createNewFile();
@@ -124,6 +124,14 @@ public class InstallFlowTest {
 
     RecordingProjectActivity activity =
         Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
+    assertEquals(InstallPhase.PERMISSIONS, activity.installUi.getPhase());
+  }
+
+  @Test public void 权限步骤继续后进入APT源() {
+    RecordingProjectActivity activity =
+        Robolectric.buildActivity(RecordingProjectActivity.class).setup().get();
+    activity.installUi.setPhase(InstallPhase.PERMISSIONS);
+    activity.onContinuePermissions();
     assertEquals(InstallPhase.APT_SOURCE, activity.installUi.getPhase());
   }
 

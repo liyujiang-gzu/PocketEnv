@@ -87,6 +87,17 @@
     <string name="project_retry">重试</string>
 
     <!-- 首装初始化：APT 源 + 常用工具 -->
+    <string name="project_permissions_title">权限设置</string>
+    <string name="project_permissions_hint">Ubuntu 环境已就绪。建议授予以下权限以稳定运行，之后可在「设置」里随时更改。</string>
+    <string name="project_permissions_battery">忽略电池优化</string>
+    <string name="project_permissions_storage">授权访问 /sdcard（所有文件访问）</string>
+    <string name="project_permissions_ubuntu">授权访问 Ubuntu（把容器目录暴露给文件管理器）</string>
+    <string name="project_permissions_grant">去授权</string>
+    <string name="project_permissions_granted">已授权</string>
+    <string name="project_permissions_not_granted">未授权</string>
+    <string name="project_permissions_skip_hint">未授权也可以继续，稍后到「设置 → 系统」补授权。</string>
+    <string name="project_permissions_continue">继续</string>
+    <string name="project_permissions_open_failed">无法打开系统授权页，请到「设置」手动授权</string>
     <string name="project_setup_apt_title">选择 APT 软件源</string>
     <string name="project_setup_apt_hint">Ubuntu 环境已安装完成。选择一个 APT 软件源，后续安装软件和系统更新都会使用它。</string>
     <string name="project_setup_apt_continue">继续</string>

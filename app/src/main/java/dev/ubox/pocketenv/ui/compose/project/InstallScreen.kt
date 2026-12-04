@@ -66,6 +66,7 @@ fun InstallScreen(state: InstallUiState, callbacks: InstallCallbacks) {
         when (state.phase) {
           InstallPhase.SOURCE, InstallPhase.BACKUP -> SourcePicker(callbacks)
           InstallPhase.RUNNING -> RunningContent(state)
+          InstallPhase.PERMISSIONS -> PermissionsSetup(state, callbacks)
           InstallPhase.APT_SOURCE -> AptSourcePicker(state, callbacks)
           InstallPhase.TOOLS -> ToolsSetup(state, callbacks)
           InstallPhase.OPENCODE -> OpenCodeSetup(state, callbacks)
@@ -265,6 +266,76 @@ private fun ToolsSetup(state: InstallUiState, callbacks: InstallCallbacks) {
   }
 }
 
+/** 解压完成后引导授予电池优化/存储/Ubuntu 访问权限；未授权也可继续。 */
+@Composable
+private fun PermissionsSetup(state: InstallUiState, callbacks: InstallCallbacks) {
+  SectionHeader(stringResource(R.string.project_permissions_title))
+  Text(
+      text = stringResource(R.string.project_permissions_hint),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+  PermissionRow(
+      R.string.project_permissions_battery, state.batteryGranted,
+      TestTags.INSTALL_PERM_BATTERY, callbacks::onRequestBattery)
+  PermissionRow(
+      R.string.project_permissions_storage, state.storageGranted,
+      TestTags.INSTALL_PERM_STORAGE, callbacks::onRequestStorage)
+  PermissionRow(
+      R.string.project_permissions_ubuntu, state.ubuntuGranted,
+      TestTags.INSTALL_PERM_UBUNTU, callbacks::onGrantUbuntu)
+  Text(
+      text = stringResource(R.string.project_permissions_skip_hint),
+      style = MaterialTheme.typography.bodySmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.padding(top = 8.dp),
+  )
+  Row(
+      modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+      horizontalArrangement = Arrangement.End,
+  ) {
+    Button(
+        onClick = callbacks::onContinuePermissions,
+        modifier = Modifier.testTag(TestTags.INSTALL_PERM_CONTINUE),
+    ) { Text(stringResource(R.string.project_permissions_continue)) }
+  }
+}
+
+@Composable
+private fun PermissionRow(
+    labelRes: Int,
+    granted: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+  ContentCard(modifier = Modifier.padding(top = 8.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Column(Modifier.weight(1f)) {
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = stringResource(
+                if (granted) R.string.project_permissions_granted
+                else R.string.project_permissions_not_granted),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (granted) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      TextButton(
+          onClick = onClick,
+          enabled = !granted,
+          modifier = Modifier.testTag(tag),
+      ) { Text(stringResource(R.string.project_permissions_grant)) }
+    }
+  }
+}
+
 /** 常用工具装完后引导安装 OpenCode：推荐但可跳过。 */
 @Composable
 private fun OpenCodeSetup(state: InstallUiState, callbacks: InstallCallbacks) {
@@ -447,6 +518,10 @@ private object NoOpInstallCallbacks : InstallCallbacks {
   override fun onChangeAptSource() {}
   override fun onInstallOpencode() {}
   override fun onSkipOpencode() {}
+  override fun onRequestBattery() {}
+  override fun onRequestStorage() {}
+  override fun onGrantUbuntu() {}
+  override fun onContinuePermissions() {}
 }
 
 @Preview(name = "Install source picker")

@@ -18,6 +18,9 @@ enum class InstallPhase {
   /** 下载/解压 rootfs，或执行初始化命令中。 */
   RUNNING,
 
+  /** rootfs 解压完成后，引导授予电池优化/存储/Ubuntu 访问权限。 */
+  PERMISSIONS,
+
   /** rootfs 就绪后选择 APT 源。 */
   APT_SOURCE,
 
@@ -53,6 +56,13 @@ class InstallUiState {
   var speedBytes by mutableLongStateOf(0L)
   /** 预计剩余秒数；速度未知时为 -1。 */
   var etaSeconds by mutableLongStateOf(-1L)
+
+  /** 权限步骤：是否已忽略电池优化。 */
+  var batteryGranted by mutableStateOf(false)
+  /** 权限步骤：是否已授予「所有文件访问」（/sdcard）。 */
+  var storageGranted by mutableStateOf(false)
+  /** 权限步骤：是否已通过 SAF 暴露 Ubuntu 容器目录。 */
+  var ubuntuGranted by mutableStateOf(false)
   /** 初始化阶段选中的 APT 源 id（见 Mirrors.APT）；默认清华。 */
   var aptMirror by mutableStateOf("tuna")
 }
@@ -84,4 +94,16 @@ interface InstallCallbacks {
 
   /** 跳过 OpenCode 安装，直接进入项目台。 */
   fun onSkipOpencode()
+
+  /** 权限步骤：跳系统页忽略电池优化。 */
+  fun onRequestBattery()
+
+  /** 权限步骤：跳系统页授予「所有文件访问」。 */
+  fun onRequestStorage()
+
+  /** 权限步骤：授予 SAF 暴露 Ubuntu 容器目录。 */
+  fun onGrantUbuntu()
+
+  /** 权限步骤：继续到 APT 源（未授权也可继续，稍后到设置页补）。 */
+  fun onContinuePermissions()
 }

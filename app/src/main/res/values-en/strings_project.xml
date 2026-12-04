@@ -83,6 +83,17 @@
     <string name="project_retry">Retry</string>
 
     <!-- First-run setup: APT mirror + common tools -->
+    <string name="project_permissions_title">Permissions</string>
+    <string name="project_permissions_hint">The Ubuntu environment is ready. Grant the following for stable operation; you can change them later in Settings.</string>
+    <string name="project_permissions_battery">Ignore battery optimization</string>
+    <string name="project_permissions_storage">Access /sdcard (All files access)</string>
+    <string name="project_permissions_ubuntu">Access Ubuntu (expose container directory to file managers)</string>
+    <string name="project_permissions_grant">Grant</string>
+    <string name="project_permissions_granted">Granted</string>
+    <string name="project_permissions_not_granted">Not granted</string>
+    <string name="project_permissions_skip_hint">You can continue without granting and do it later in “Settings → System”.</string>
+    <string name="project_permissions_continue">Continue</string>
+    <string name="project_permissions_open_failed">Couldn’t open the system permission page. Grant it manually in Settings.</string>
     <string name="project_setup_apt_title">Choose an APT software source</string>
     <string name="project_setup_apt_hint">The Ubuntu environment is installed. Choose an APT source for package installs and system updates.</string>
     <string name="project_setup_apt_continue">Continue</string>

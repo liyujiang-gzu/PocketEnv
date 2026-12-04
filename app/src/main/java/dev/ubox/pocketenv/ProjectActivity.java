@@ -20,8 +20,10 @@ import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks;
 import dev.ubox.pocketenv.ui.compose.project.ProjectUiState;
 import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
+import dev.ubox.pocketenv.util.SafAccess;
 import dev.ubox.pocketenv.util.Shell;
 
+import android.annotation.SuppressLint;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -29,8 +31,13 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -47,8 +54,9 @@ import java.util.function.Consumer;
 /**
  * 项目启动页（launcher 入口）：品牌闪屏后按 rootfs 是否就绪分两态。
  *
- * <p><b>未安装</b>（首次使用或重置后）：走「源选择 → 下载 → 解压 → 设置 APT 源 → 安装常用工具
- * → 安装 OpenCode」宿主流程，完成后进本页项目视图；初始化中断后再次启动会从 APT 源步骤续跑。
+ * <p><b>未安装</b>（首次使用或重置后）：走「源选择 → 下载 → 解压 → 权限设置 → 设置 APT 源 →
+ * 安装常用工具 → 安装 OpenCode」宿主流程，完成后进本页项目视图；初始化中断后再次启动会从
+ * 权限步骤续跑。
  *
  * <p><b>已安装</b>：展示项目启动台——顶部设置工作区路径（默认 {@code ~/work/}，可改、持久化），
  * 下方列出该工作区下的子目录作为项目并自动识别类型；点某个项目弹出「使用 X 打开」菜单，
@@ -118,6 +126,8 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   @Override
   protected void onResume() {
     super.onResume();
+    // 从系统权限页返回后同步真实状态
+    if (installUi.getPhase() == InstallPhase.PERMISSIONS) refreshPermissionState();
     if (firstResume) firstResume = false;
     else if (hubReady) {
       refreshProjects();
@@ -713,13 +723,14 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     installUi.setPhase(InstallPhase.SOURCE);
   }
 
-  /** rootfs 已解压但初始化未完成（应用被杀/重启）：从 APT 源步骤继续。 */
+  /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
   private void showSetup() {
     ProjectComposeHostKt.showInstallCompose(this, installUi, this);
-    installUi.setPhase(InstallPhase.APT_SOURCE);
+    installUi.setPhase(InstallPhase.PERMISSIONS);
     installUi.setStatus("");
     installUi.setProgress(0f);
     installUi.setIndeterminate(false);
+    refreshPermissionState();
   }
 
   @Override
@@ -766,6 +777,69 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   @Override
   public void onChangeAptSource() {
     installUi.setPhase(InstallPhase.APT_SOURCE);
+  }
+
+  // ---------------------------------------------------------------- 权限设置步骤
+
+  // 终端类应用的会话必须绕过系统电池优化，否则后台长连接会被杀，属有意设计。
+  @SuppressLint("BatteryLife")
+  @Override
+  public void onRequestBattery() {
+    try {
+      startActivity(
+          new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+              .setData(Uri.parse("package:" + getPackageName())));
+    } catch (Exception error) {
+      Toast.makeText(this, getString(R.string.project_permissions_open_failed),
+          Toast.LENGTH_SHORT).show();
+    }
+  }
+
+  @Override
+  public void onRequestStorage() {
+    if (Build.VERSION.SDK_INT < 30) {
+      Toast.makeText(this, getString(R.string.settings_storage_not_needed), Toast.LENGTH_SHORT).show();
+      installUi.setStorageGranted(false);
+      return;
+    }
+    try {
+      startActivity(
+          new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+              .setData(Uri.parse("package:" + getPackageName())));
+    } catch (Exception error) {
+      Toast.makeText(this, getString(R.string.project_permissions_open_failed),
+          Toast.LENGTH_SHORT).show();
+    }
+  }
+
+  @Override
+  public void onGrantUbuntu() {
+    SafAccess.setGranted(this, true);
+    refreshPermissionState();
+  }
+
+  @Override
+  public void onContinuePermissions() {
+    installUi.setPhase(InstallPhase.APT_SOURCE);
+    installUi.setStatus("");
+  }
+
+  /** 回读三项授权的真实状态（从系统页返回或进入本步骤时调用）。 */
+  private void refreshPermissionState() {
+    PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+    installUi.setBatteryGranted(power != null && power.isIgnoringBatteryOptimizations(getPackageName()));
+    installUi.setStorageGranted(allFilesAccessGranted());
+    installUi.setUbuntuGranted(SafAccess.granted(this));
+  }
+
+  /** 所有文件访问状态：Robolectric 下该 API 会抛越界异常，测试环境按未授权处理。 */
+  private boolean allFilesAccessGranted() {
+    if (Build.VERSION.SDK_INT < 30) return false;
+    try {
+      return Environment.isExternalStorageManager();
+    } catch (RuntimeException error) {
+      return false;
+    }
   }
 
   @Override
@@ -935,7 +1009,8 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           installUi.setIndeterminate(false);
           installUi.setProgress(0f);
           installUi.setStatus("");
-          installUi.setPhase(InstallPhase.APT_SOURCE);
+          installUi.setPhase(InstallPhase.PERMISSIONS);
+          refreshPermissionState();
         },
         error -> {
           if (isFinishing() || isDestroyed()) return;
