@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 
@@ -22,6 +23,12 @@ class SettingsUiState {
 
   /** 工具安装状态：tool.id() -> 是否已安装。 */
   var installed by mutableStateOf<Map<String, Boolean>>(emptyMap())
+
+  /** Agent Skills：当前语言环境下的内置技能包。 */
+  var skillPacks by mutableStateOf<List<SkillPacks.Pack>>(emptyList())
+
+  /** Agent Skills：技能包 id -> 是否已安装。 */
+  var skillInstalled by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
   /** 权限与数据开关。 */
   var battery by mutableStateOf(false)
@@ -54,6 +61,7 @@ interface SettingsCallbacks {
   fun onChooseMirror()
   fun onToolClick(tool: Toolbox.Tool)
   fun onConfigureTool(toolId: String)
+  fun onSkillInstall(packId: String, title: String)
 
   fun onSshToggle()
   fun onSshCopy()
