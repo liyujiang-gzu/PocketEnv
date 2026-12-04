@@ -56,7 +56,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   static final String EXTRA_NAME = "name";
   static final String EXTRA_COMMAND = "command";
   static final String EXTRA_RESET = "reset";
-  /** 打开设置页时定位到的分区 tab 索引（0 系统 / 1 环境 / 2 关于）。 */
+  /** 打开设置页时定位到的分区 tab 索引（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
   static final String EXTRA_TAB = "tab";
   /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
   private static final String STATE_TAB = "state_tab";
@@ -157,7 +157,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     int tab = savedInstanceState != null && savedInstanceState.containsKey(STATE_TAB)
         ? savedInstanceState.getInt(STATE_TAB)
         : getIntent().getIntExtra(EXTRA_TAB, 0);
-    ui.setTab(Math.max(0, Math.min(2, tab)));
+    ui.setTab(Math.max(0, Math.min(3, tab)));
 
     sshSection = new SshSection(this, ui);
     licenseSection = new LicenseSection(this);
@@ -198,7 +198,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
 
   @Override
   public void onSelectTab(int index) {
-    ui.setTab(Math.max(0, Math.min(2, index)));
+    ui.setTab(Math.max(0, Math.min(3, index)));
   }
 
   private void handleBackupPicked(Uri uri) {

@@ -36,7 +36,7 @@ import dev.ubox.pocketenv.ui.compose.components.SectionHeader
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
-/** 设置页：系统 / 环境 / 关于三个 Tab，SSH 分区并入系统页。 */
+/** 设置页：系统 / 环境 / 智能 / 关于四个 Tab，SSH 分区并入系统页。 */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -74,6 +74,7 @@ fun SettingsScreen(
           when (state.tab) {
             0 -> SystemTab(state, callbacks)
             1 -> EnvTab(state, callbacks)
+            2 -> SmartTab(state, callbacks)
             else -> AboutTab(state, callbacks, onLicense, onThirdParty)
           }
         }
@@ -86,6 +87,7 @@ fun SettingsScreen(
 private val TABS = listOf(
     R.string.settings_tab_system,
     R.string.settings_tab_env,
+    R.string.settings_tab_smart,
     R.string.settings_tab_about,
 )
 
@@ -245,6 +247,41 @@ private fun EnvTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
           callbacks = callbacks,
       )
     }
+  }
+}
+
+/**
+ * 智能标签页：AI Agent（沿用环境标签的 [ToolCard] 渲染），外加 Agent Skills 与
+ * MCP 两个占位分区（本轮仅占位空态，真实工具清单待后续提供）。
+ */
+@Composable
+private fun SmartTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
+  val section = Toolbox.AI_AGENT_SECTION
+  SectionHeader(section.title())
+  section.tools().forEach { tool ->
+    ToolCard(
+        tool = tool,
+        installed = state.installed[tool.id()] == true,
+        callbacks = callbacks,
+    )
+  }
+
+  SectionHeader(stringResource(R.string.settings_section_agent_skills))
+  ContentCard {
+    Text(
+        text = stringResource(R.string.settings_agent_skills_empty),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+  }
+
+  SectionHeader(stringResource(R.string.settings_section_mcp))
+  ContentCard {
+    Text(
+        text = stringResource(R.string.settings_mcp_empty),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 
@@ -421,6 +458,9 @@ private fun SettingsPreview(tab: Int) {
         "golang" to false,
         "mysql" to false,
         "postgres" to false,
+        "opencode" to true,
+        "claude" to false,
+        "codex" to false,
     )
   }
   PocketEnvTheme(useDynamicColor = false) {
@@ -436,6 +476,10 @@ private fun SettingsSystemPreview() = SettingsPreview(tab = 0)
 @Composable
 private fun SettingsEnvPreview() = SettingsPreview(tab = 1)
 
+@Preview(name = "Settings smart tab")
+@Composable
+private fun SettingsSmartPreview() = SettingsPreview(tab = 2)
+
 @Preview(name = "Settings about tab")
 @Composable
-private fun SettingsAboutPreview() = SettingsPreview(tab = 2)
+private fun SettingsAboutPreview() = SettingsPreview(tab = 3)

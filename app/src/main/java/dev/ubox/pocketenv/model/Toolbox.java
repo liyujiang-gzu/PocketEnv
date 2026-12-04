@@ -8,8 +8,11 @@ import java.util.Set;
 /**
  * 设置页「软件安装」目录：全部工具的声明与安装/卸载/检测命令生成。
  *
- * <p>纯数据 + 纯函数，无 Android 依赖，可单元测试。新增一个可安装工具
- * 只需在 {@link #SECTIONS} 里加一行工厂调用。
+ * <p>纯数据 + 纯函数，无 Android 依赖，可单元测试。{@link #SECTIONS} 是
+ * 设置页「环境」标签的分区；AI Agent 单列为 {@link #AI_AGENT_SECTION}
+ * （设置页「智能」标签）。查找、状态检测等跨全部分区的逻辑走
+ * {@link #ALL_SECTIONS}。新增通用工具加到 {@link #SECTIONS}；AI agent
+ * 加到 {@link #AI_AGENT_TOOLS}。
  */
 public final class Toolbox {
   private Toolbox() {}
@@ -218,7 +221,7 @@ public final class Toolbox {
   /**
    * AI Agent 分区的工具集，单独持有以便 {@link #aiAgents()} 按引用取用，
    * 避免用展示标题「AI Agent」作查找键（标题改动会静默失效）。须先于
-   * {@link #SECTIONS} 初始化（SECTIONS 复用此数组）。
+   * {@link #AI_AGENT_SECTION} 与 {@link #SECTIONS} 初始化。
    */
   private static final Tool[] AI_AGENT_TOOLS = {
       curlData("opencode", "OpenCode", "Anomaly · 官方脚本安装（含后台服务依赖）",
@@ -249,14 +252,17 @@ public final class Toolbox {
           "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
           "qwen", new String[] {"$HOME/.qwen"})};
 
+  /** AI Agent 分区（独立持有，设置页「智能」标签页据此渲染，不与 {@link #SECTIONS} 混排）。 */
+  public static final Section AI_AGENT_SECTION = new Section("AI Agent", AI_AGENT_TOOLS);
+
   /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
   public static java.util.List<Tool> aiAgents() {
-    return java.util.List.of(AI_AGENT_TOOLS);
+    return java.util.List.of(AI_AGENT_SECTION.tools());
   }
 
-  /** 按 id 查找工具（跨全部分区），未找到返回 null。 */
+  /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */
   public static Tool find(String id) {
-    for (Section section : SECTIONS)
+    for (Section section : ALL_SECTIONS)
       for (Tool tool : section.tools())
         if (tool.id().equals(id)) return tool;
     return null;
@@ -368,9 +374,11 @@ public final class Toolbox {
             new String[] {"/var/lib/postgresql"}, "postgresql"),
         aptData("redis", "Redis 7", "内存键值数据库；apt 自带，装完即作为服务运行",
             new String[] {"/var/lib/redis"}, "redis-server")),
-    new Section(
-        "AI Agent",
-        AI_AGENT_TOOLS),
+  };
+
+  /** 全部分区（含 AI Agent）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
+  private static final Section[] ALL_SECTIONS = {
+      SECTIONS[0], SECTIONS[1], SECTIONS[2], AI_AGENT_SECTION
   };
 
   /** 状态检测脚本里 SSH 相关的固定行。 */
@@ -397,7 +405,7 @@ public final class Toolbox {
     // GO 源读 GOPROXY（切换脚本写入 /etc/profile.d/goproxy.sh），空格分隔避免 URL 里的 =
     script.append("echo goproxy $(grep -m1 '^export GOPROXY' /etc/profile.d/goproxy.sh 2>/dev/null"
         + " | sed -e 's/^export GOPROXY=//' -e 's/,direct$//' -e 's/\"//g')\n");
-    for (Section section : SECTIONS)
+    for (Section section : ALL_SECTIONS)
       for (Tool tool : section.tools()) script.append(tool.statusCheck()).append('\n');
     script.append(SSH_STATUS_CHECKS);
     return script.toString();
