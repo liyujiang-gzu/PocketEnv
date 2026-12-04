@@ -27,8 +27,8 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -208,7 +208,7 @@ private fun OverflowMenu(state: TerminalUiState, callbacks: TerminalCallbacks) {
               Icon(Icons.Default.Check, contentDescription = null)
             }
           },
-          leadingIcon = { Icon(Icons.Default.WbSunny, contentDescription = stringResource(R.string.terminal_menu_keep_awake)) },
+          leadingIcon = { Icon(Icons.Default.Power, contentDescription = stringResource(R.string.terminal_menu_keep_awake)) },
           onClick = {
             expanded = false
             callbacks.onToggleWakeLock()
@@ -461,7 +461,7 @@ private fun DrawerAction(
           .fillMaxHeight()
           .clip(RoundedCornerShape(8.dp))
           .clickable(onClick = onClick)
-          .padding(horizontal = 8.dp, vertical = 12.dp),
+          .padding(horizontal = 12.dp, vertical = 12.dp),
       contentAlignment = Alignment.Center,
   ) {
     Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)

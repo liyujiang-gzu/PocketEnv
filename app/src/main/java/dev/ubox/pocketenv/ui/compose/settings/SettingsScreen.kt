@@ -2,9 +2,9 @@ package dev.ubox.pocketenv.ui.compose.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +15,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -23,6 +25,10 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -163,6 +169,7 @@ private fun SystemTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
 
 @Composable
 private fun SshRows(state: SettingsUiState, callbacks: SettingsCallbacks) {
+  var sshExpanded by rememberSaveable { mutableStateOf(false) }
   val stateText = when {
     state.sshBusy && state.sshRunning -> stringResource(R.string.ssh_stopping)
     state.sshBusy -> stringResource(R.string.ssh_starting)
@@ -178,6 +185,14 @@ private fun SshRows(state: SettingsUiState, callbacks: SettingsCallbacks) {
   ItemCard(
       title = stringResource(R.string.ssh_service_row, TerminalService.SSH_PORT),
       subtitle = stateText,
+      leading = {
+        Icon(
+            imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+      },
       trailing = {
         TextButton(
             onClick = callbacks::onSshToggle,
@@ -186,64 +201,66 @@ private fun SshRows(state: SettingsUiState, callbacks: SettingsCallbacks) {
         ) { Text(action) }
       },
       modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
-      onClick = callbacks::onSshToggle,
+      onClick = { sshExpanded = !sshExpanded },
   )
-  ContentCard {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TestTags.settingsRow("ssh_command"))
-            .clickable(onClick = callbacks::onSshCopy),
-        verticalAlignment = Alignment.Top,
-    ) {
-      Column(Modifier.weight(1f)) {
-        Text(
-            text = stringResource(R.string.ssh_command_row),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        SelectionContainer {
+  if (sshExpanded) {
+    ContentCard {
+      Row(
+          modifier = Modifier
+              .fillMaxWidth()
+              .testTag(TestTags.settingsRow("ssh_command"))
+              .clickable(onClick = callbacks::onSshCopy),
+          verticalAlignment = Alignment.Top,
+      ) {
+        Column(Modifier.weight(1f)) {
           Text(
-              text = if (state.sshCommands.isEmpty()) stringResource(R.string.ssh_no_wifi)
-              else state.sshCommands.joinToString("\n"),
-              style = MaterialTheme.typography.bodySmall,
-              fontFamily = FontFamily.Monospace,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              text = stringResource(R.string.ssh_command_row),
+              style = MaterialTheme.typography.titleMedium,
           )
+          SelectionContainer {
+            Text(
+                text = if (state.sshCommands.isEmpty()) stringResource(R.string.ssh_no_wifi)
+                else state.sshCommands.joinToString("\n"),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+        TextButton(onClick = callbacks::onSshCopy) {
+          Text(stringResource(R.string.ssh_copy))
         }
       }
-      TextButton(onClick = callbacks::onSshCopy) {
-        Text(stringResource(R.string.ssh_copy))
-      }
     }
+    ItemCard(
+        title = stringResource(R.string.ssh_add_key_row),
+        subtitle = if (state.sshKeyCount > 0)
+          stringResource(R.string.ssh_keys_count, state.sshKeyCount)
+        else stringResource(R.string.ssh_keys_hint),
+        modifier = Modifier.testTag(TestTags.settingsRow("ssh_keys")),
+        onClick = callbacks::onSshAddKey,
+    )
+    ItemCard(
+        title = stringResource(R.string.ssh_password_row),
+        subtitle = if (state.sshHasPassword)
+          stringResource(R.string.ssh_password_set)
+        else stringResource(R.string.ssh_password_unset),
+        modifier = Modifier.testTag(TestTags.settingsRow("ssh_password")),
+        onClick = callbacks::onSshSetPassword,
+    )
+    ItemCard(
+        title = stringResource(R.string.ssh_log_row),
+        subtitle = stringResource(R.string.ssh_log_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("ssh_log")),
+        onClick = callbacks::onSshLog,
+    )
+    Text(
+        text = stringResource(R.string.ssh_vpn_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
   }
-  ItemCard(
-      title = stringResource(R.string.ssh_add_key_row),
-      subtitle = if (state.sshKeyCount > 0)
-        stringResource(R.string.ssh_keys_count, state.sshKeyCount)
-      else stringResource(R.string.ssh_keys_hint),
-      modifier = Modifier.testTag(TestTags.settingsRow("ssh_keys")),
-      onClick = callbacks::onSshAddKey,
-  )
-  ItemCard(
-      title = stringResource(R.string.ssh_password_row),
-      subtitle = if (state.sshHasPassword)
-        stringResource(R.string.ssh_password_set)
-      else stringResource(R.string.ssh_password_unset),
-      modifier = Modifier.testTag(TestTags.settingsRow("ssh_password")),
-      onClick = callbacks::onSshSetPassword,
-  )
-  ItemCard(
-      title = stringResource(R.string.ssh_log_row),
-      subtitle = stringResource(R.string.ssh_log_desc),
-      modifier = Modifier.testTag(TestTags.settingsRow("ssh_log")),
-      onClick = callbacks::onSshLog,
-  )
-  Text(
-      text = stringResource(R.string.ssh_vpn_note),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(horizontal = 4.dp),
-  )
 }
 
 @Composable

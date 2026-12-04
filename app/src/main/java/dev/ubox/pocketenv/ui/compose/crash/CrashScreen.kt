@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
@@ -42,6 +43,7 @@ fun CrashScreen(log: String, onRestart: () -> Unit, onExit: () -> Unit) {
           Text(
               text = log,
               style = MaterialTheme.typography.bodySmall,
+              fontFamily = FontFamily.Monospace,
               modifier = Modifier.verticalScroll(rememberScrollState()),
           )
         }
