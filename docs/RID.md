@@ -85,18 +85,6 @@
 - **CI / 他人拉取**直接构建即可：`STRICT` 模式下若实际解析版本与锁文件不符会构建失败，从而拦截未同步的依赖变更。
 - AGP 自建的特殊配置（`androidApis`、`lintChecks`、`androidTestUtil`、`coreLibraryDesugaring`、`lintPublish`）已 `deactivateDependencyLocking()`，它们不产生稳定锁状态，也不在依赖地狱风险面内。
 
-### 依赖校验和（dependency verification）
-
-`gradle/verification-metadata.xml` 已入库，登记全部依赖产物的 SHA-256 / SHA-512 校验和，防止仓库被篡改或投毒（供应链攻击）。机制：文件存在即自动启用校验，任何未登记或校验和不符的依赖都会让构建失败。
-
-- **新增/升级依赖后**重生成并一并提交：
-  ```sh
-  ./gradlew --write-verification-metadata sha256,sha512 :app:assembleDebug
-  ```
-- 与依赖锁定（version lock）互补：锁定防版本漂移，校验和防同版本内容被替换。
-- Kotlin DSL 编译会拉取与 Gradle 内置 Kotlin 同版本的 `kotlin-stdlib` / `kotlin-reflect`（当前 Gradle 9.9.3 为 2.4.21）。**升级 Gradle 后**首次构建若报这两个组件校验失败，重跑一次上面的生成命令补登记即可。
-- 当前配置 `verify-signatures=false`（仓库多为镜像、部分工件无 PGP 签名）；若后续切换到可验签的官方仓库，可改为 `sha256,sha512,pgp` 重生成。
-
 ---
 
 ## 五、测试
