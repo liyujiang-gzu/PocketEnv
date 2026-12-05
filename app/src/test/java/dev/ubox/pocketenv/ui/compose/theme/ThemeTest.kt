@@ -10,8 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
-package dev.ubox.pocketenv.ui
+package dev.ubox.pocketenv.ui.compose.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
-import dev.ubox.pocketenv.ui.compose.theme.PocketCyan
+import dev.ubox.pocketenv.ui.compose.theme.pocketCyan
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -30,18 +29,18 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ThemeTest {
-  @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createComposeRule()
 
-  @Test
-  fun `关闭动态色时使用品牌青蓝`() {
-    var primary: Color? = null
-    compose.setContent {
-      PocketEnvTheme(useDynamicColor = false) {
-        primary = MaterialTheme.colorScheme.primary
-        Text("theme")
-      }
+    @Test
+    fun `关闭动态色时使用品牌青蓝`() {
+        var primary: Color? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                primary = MaterialTheme.colorScheme.primary
+                Text("theme")
+            }
+        }
+        compose.onNodeWithText("theme").assertExists()
+        assertEquals(pocketCyan, primary)
     }
-    compose.onNodeWithText("theme").assertExists()
-    assertEquals(PocketCyan, primary)
-  }
 }

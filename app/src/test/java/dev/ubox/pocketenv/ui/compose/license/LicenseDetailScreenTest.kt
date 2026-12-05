@@ -10,8 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
-package dev.ubox.pocketenv.ui
+package dev.ubox.pocketenv.ui.compose.license
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -31,31 +30,34 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LicenseDetailScreenTest {
-  @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createComposeRule()
 
-  private var back = false
+    private var back = false
 
-  private fun render(title: String, body: String) {
-    compose.setContent {
-      PocketEnvTheme(useDynamicColor = false) {
-        LicenseDetailScreen(title = title, body = body, onBack = { back = true })
-      }
+    private fun render(
+        title: String,
+        body: String,
+    ) {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                LicenseDetailScreen(title = title, body = body, onBack = { back = true })
+            }
+        }
     }
-  }
 
-  @Test
-  fun 展示标题与正文() {
-    render("Retrofit", "许可：Apache-2.0\n版本：2.11.0")
+    @Test
+    fun 展示标题与正文() {
+        render("Retrofit", "许可：Apache-2.0\n版本：2.11.0")
 
-    compose.onNodeWithText("Retrofit").assertIsDisplayed()
-    compose.onNodeWithText("许可：Apache-2.0\n版本：2.11.0").assertIsDisplayed()
-  }
+        compose.onNodeWithText("Retrofit").assertIsDisplayed()
+        compose.onNodeWithText("许可：Apache-2.0\n版本：2.11.0").assertIsDisplayed()
+    }
 
-  @Test
-  fun 返回箭头触发回调() {
-    render("标题", "正文")
+    @Test
+    fun 返回箭头触发回调() {
+        render("标题", "正文")
 
-    compose.onNodeWithTag(TestTags.BACK).performClick()
-    assertTrue(back)
-  }
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        assertTrue(back)
+    }
 }

@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui
 
 import androidx.compose.material3.Text
@@ -27,11 +26,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ComposeSmokeTest {
-  @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createComposeRule()
 
-  @Test
-  fun 渲染一段文本() {
-    compose.setContent { Text("compose-ok") }
-    compose.onNodeWithText("compose-ok").assertIsDisplayed()
-  }
+    @Test
+    fun 渲染一段文本() {
+        compose.setContent { Text("compose-ok") }
+        compose.onNodeWithText("compose-ok").assertIsDisplayed()
+    }
 }
