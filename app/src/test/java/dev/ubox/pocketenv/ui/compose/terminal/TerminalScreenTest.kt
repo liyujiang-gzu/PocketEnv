@@ -1,0 +1,297 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.ui.compose.terminal
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import com.termux.view.TerminalView
+import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.ui.compose.terminal.SessionItem
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalScreen
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
+import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class TerminalScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private class RecordingCallbacks : TerminalCallbacks {
+        var back = false
+        var drawerChanged: Boolean? = null
+        var settings = false
+        var extraKey: String? = null
+        var switched = -1
+        var ran = -1
+        var stopped = -1
+        var newSession = false
+
+        override fun onBack() {
+            back = true
+        }
+
+        override fun onDrawerChanged(open: Boolean) {
+            drawerChanged = open
+        }
+
+        override fun onToggleDrawer() {}
+
+        override fun onOpenSettings() {
+            settings = true
+        }
+
+        override fun onShowKeyboard() {}
+
+        override fun onToggleWakeLock() {}
+
+        override fun onRestartEnvironment() {}
+
+        override fun onExit() {}
+
+        override fun onExtraKey(label: String) {
+            extraKey = label
+        }
+
+        override fun onNewCommand() {}
+
+        override fun onNewSession() {
+            newSession = true
+        }
+
+        override fun onRunCommand(index: Int) {
+            ran = index
+        }
+
+        override fun onEditCommand(index: Int) {}
+
+        override fun onDeleteCommand(index: Int) {}
+
+        override fun onSwitchSession(index: Int) {
+            switched = index
+        }
+
+        override fun onStopSession(index: Int) {
+            stopped = index
+        }
+    }
+
+    private fun render(
+        state: TerminalUiState,
+        callbacks: TerminalCallbacks = RecordingCallbacks(),
+    ) {
+        val terminalView = TerminalView(RuntimeEnvironment.getApplication(), null)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                TerminalScreen(state = state, callbacks = callbacks, terminalView = terminalView)
+            }
+        }
+    }
+
+    @Test
+    fun 标题与终端视图展示() {
+        val state = TerminalUiState().apply { title = "1. bash · ~" }
+        render(state)
+
+        compose.onNodeWithText("1. bash · ~").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.TERMINAL_VIEW).assertIsDisplayed()
+    }
+
+    @Test
+    fun 额外按键平分宽度() {
+        render(TerminalUiState())
+        val labels = listOf("ESC", "SHIFT", "CLEAR", "SIGINT")
+        val widths =
+            labels.map {
+                compose
+                    .onNodeWithTag(TestTags.extraKey(it))
+                    .fetchSemanticsNode()
+                    .size.width
+            }
+        widths.forEach { assertEquals(widths.first(), it) }
+    }
+
+    @Test
+    fun 额外按键触发回调() {
+        val callbacks = RecordingCallbacks()
+        render(TerminalUiState(), callbacks)
+
+        compose.onNodeWithTag(TestTags.extraKey("ESC")).performClick()
+        assertEquals("ESC", callbacks.extraKey)
+    }
+
+    @Test
+    fun 溢出菜单入口存在() {
+        render(TerminalUiState())
+
+        compose.onNodeWithTag(TestTags.TERMINAL_MENU).assertIsDisplayed()
+    }
+
+    @Test
+    fun 唤醒锁开启时菜单项标记为选中() {
+        render(TerminalUiState().apply { wakeLock = true })
+        compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
+        compose.waitForIdle()
+
+        val label =
+            RuntimeEnvironment
+                .getApplication()
+                .getString(R.string.terminal_menu_keep_awake)
+        compose.onNodeWithText(label).assertIsSelected()
+    }
+
+    @Test
+    fun 抽屉命令状态更新后展示新命令() {
+        val state = TerminalUiState().apply { drawerOpen = true }
+        render(state)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("echo hi").assertDoesNotExist()
+        compose.runOnUiThread { state.commands = listOf("echo hi") }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("echo hi").assertIsDisplayed()
+    }
+
+    @Test
+    fun 水平侧滑打开抽屉() {
+        var toggles = 0
+        val callbacks =
+            object : TerminalCallbacks by RecordingCallbacks() {
+                override fun onToggleDrawer() {
+                    toggles++
+                }
+            }
+        render(TerminalUiState(), callbacks)
+        compose.waitForIdle()
+
+        compose.onRoot().performTouchInput {
+            swipe(
+                start = Offset(width * 0.05f, height * 0.5f),
+                end = Offset(width * 0.8f, height * 0.5f),
+            )
+        }
+        compose.waitForIdle()
+        assertEquals(1, toggles)
+    }
+
+    @Test
+    fun 斜向滑动不打开抽屉() {
+        var toggles = 0
+        val callbacks =
+            object : TerminalCallbacks by RecordingCallbacks() {
+                override fun onToggleDrawer() {
+                    toggles++
+                }
+            }
+        render(TerminalUiState(), callbacks)
+        compose.waitForIdle()
+
+        compose.onRoot().performTouchInput {
+            swipe(
+                start = Offset(width * 0.05f, height * 0.3f),
+                end = Offset(width * 0.8f, height * 0.9f),
+            )
+        }
+        compose.waitForIdle()
+        assertEquals(0, toggles)
+    }
+
+    @Test
+    fun 左滑关闭已展开的抽屉() {
+        var toggles = 0
+        val callbacks =
+            object : TerminalCallbacks by RecordingCallbacks() {
+                override fun onToggleDrawer() {
+                    toggles++
+                }
+            }
+        val state = TerminalUiState().apply { drawerOpen = true }
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onRoot().performTouchInput {
+            swipe(
+                start = Offset(width * 0.8f, height * 0.5f),
+                end = Offset(width * 0.05f, height * 0.5f),
+            )
+        }
+        compose.waitForIdle()
+        assertEquals(1, toggles)
+    }
+
+    @Test
+    fun 点击抽屉外侧区域关闭抽屉() {
+        var toggles = 0
+        val callbacks =
+            object : TerminalCallbacks by RecordingCallbacks() {
+                override fun onToggleDrawer() {
+                    toggles++
+                }
+            }
+        val state = TerminalUiState().apply { drawerOpen = true }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_OUTSIDE).performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals(1, toggles)
+    }
+
+    @Test
+    fun 抽屉展开展示命令与会话并可切换() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState().apply {
+                drawerOpen = true
+                commands = listOf("ls -la")
+                sessions =
+                    listOf(
+                        SessionItem("1. bash", running = true, current = true),
+                        SessionItem("2. node", running = true, current = false),
+                    )
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("ls -la").assertIsDisplayed()
+        compose.onNodeWithText("1. bash").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.sessionSwitch(0)).performClick()
+        assertEquals(0, callbacks.switched)
+    }
+}
