@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Logout
@@ -41,6 +42,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -129,6 +131,7 @@ fun TerminalScreen(
                   Icon(
                       painterResource(R.drawable.ic_sessions),
                       contentDescription = stringResource(R.string.terminal_drawer_title),
+                      tint = LocalContentColor.current,
                   )
                 }
                 OverflowMenu(state, callbacks)
@@ -362,7 +365,7 @@ private fun DrawerContent(state: TerminalUiState, callbacks: TerminalCallbacks) 
           modifier = Modifier.weight(1f).padding(end = 4.dp),
           contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
       ) {
-        Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+        Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
         Text(
             text = stringResource(R.string.terminal_action_new_command),
             style = MaterialTheme.typography.labelMedium,
@@ -374,7 +377,7 @@ private fun DrawerContent(state: TerminalUiState, callbacks: TerminalCallbacks) 
           modifier = Modifier.weight(1f).padding(start = 4.dp),
           contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
       ) {
-        Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+        Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
         Text(
             text = stringResource(R.string.terminal_action_new_session),
             style = MaterialTheme.typography.labelMedium,

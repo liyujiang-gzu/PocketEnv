@@ -256,7 +256,10 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - **Menus:** 顶栏更多菜单使用 `DropdownMenu`；项目操作使用 `AlertDialog` 式菜单，删除项以 error 色 + 分隔线与普通项分开。
 
 ### Terminal Extra Keys
-两行、每行八键、行高 48dp，键宽平分，键间 1dp 间隙，4dp 圆角。标签使用 `labelMedium`，默认 `onSurface`；CTRL/ALT/SHIFT 激活时转 `primary`。背景使用 `surface`，不硬编码终端黑。
+两行、每行八键、行高 48dp，键宽平分，键间 1dp 间隙，4dp 圆角；窄屏或大字号时每键保底 48dp 并横向滚动。标签使用 `labelMedium`，默认 `onSurface`；CTRL/ALT/SHIFT 激活时转 `primary`。背景使用 `surface`，不硬编码终端黑。
+
+### Icons
+尺寸统一 24dp、填充式 Material 图形。优先用 `Icons.Default.*`；确需自带矢量时，`Icon` 必须显式 `tint = LocalContentColor.current`，跟随主题内容色，不得固定内联白色。无引用的旧 drawable 及时删除。
 
 ### Status & Selection
 - **Installed:** 16dp Check 图标 + `labelMedium` 文案，使用 `tertiary`；整卡仍承担安装/更新入口。
