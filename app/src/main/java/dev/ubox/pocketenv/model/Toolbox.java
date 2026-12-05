@@ -318,7 +318,7 @@ public final class Toolbox {
    * 与“配置成功”，避免给出误导性的成功提示。
    */
   public static String mcpConfigureScript() {
-    return mcpConfigureScript("forma", "npx -y -p forma-3d forma-3d-mcp");
+    return mcpConfigureScript("forma", "npx -y -p forma-3d --loglevel verbose forma-3d-mcp");
   }
 
   /** 通用的连接器注册脚本：把 {@code command} 以 {@code name} 注册到已安装的智能体。 */

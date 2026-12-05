@@ -25,22 +25,22 @@ public class SkillPacksTest {
 
   @Test public void 安装命令统一落到通用目录() {
     assertTrue(SkillPacks.installCommand("superpowers_zh")
-        .endsWith("npx -y superpowers-zh --global --tool codex"));
+        .endsWith("npx -y --loglevel verbose superpowers-zh --global --tool codex"));
     assertTrue(SkillPacks.installCommand("superpowers")
-        .endsWith("npx -y skills add obra/superpowers --skill '*' -g -a codex -y"));
+        .endsWith("npx -y --loglevel verbose skills add obra/superpowers --skill '*' -g -a codex -y"));
     assertTrue(SkillPacks.installCommand("brooks")
-        .endsWith("npx -y brooks-lint install agents"));
+        .endsWith("npx -y --loglevel verbose brooks-lint install agents"));
     assertTrue(SkillPacks.installCommand("impeccable")
-        .endsWith("npx -y impeccable install -y --providers=codex --scope=global"));
+        .endsWith("npx -y --loglevel verbose impeccable install -y --providers=codex --scope=global"));
     assertTrue(SkillPacks.installCommand("jscpd")
-        .endsWith("npx -y skills add kucherenko/jscpd --skill jscpd -g -a codex -y"));
+        .endsWith("npx -y --loglevel verbose skills add kucherenko/jscpd --skill jscpd -g -a codex -y"));
   }
 
   @Test public void 安装命令执行前确保Node已安装() {
     String command = SkillPacks.installCommand("brooks");
     assertTrue(command.startsWith("command -v npx >/dev/null 2>&1 || {"));
     assertTrue(command.contains("ubox-install node"));
-    assertTrue(command.contains("&& npx -y brooks-lint install agents"));
+    assertTrue(command.contains("&& npx -y --loglevel verbose brooks-lint install agents"));
   }
 
   @Test public void 状态脚本检查通用目录标记() {

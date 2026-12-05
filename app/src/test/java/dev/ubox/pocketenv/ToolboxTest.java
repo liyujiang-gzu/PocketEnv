@@ -195,7 +195,7 @@ public class ToolboxTest {
 
   @Test public void MCP配置覆盖全部已安装智能体且可重复执行() {
     String script = Toolbox.mcpConfigureScript();
-    String add = "npx -y -p forma-3d forma-3d-mcp";
+    String add = "npx -y -p forma-3d --loglevel verbose forma-3d-mcp";
     // opencode 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径
     assertTrue(script.contains("oc=\"$HOME/.opencode/bin/opencode\""));
     assertTrue(script.contains("\"$oc\" mcp add forma -- " + add));

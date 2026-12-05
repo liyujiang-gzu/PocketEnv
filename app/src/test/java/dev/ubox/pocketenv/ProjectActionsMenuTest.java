@@ -303,8 +303,8 @@ public class ProjectActionsMenuTest {
     // 有 lock：走 npm ci 冻结依赖
     assertTrue(script.contains("npm ci"));
     assertTrue(script.contains("package-lock.json"));
-    // 无 lock 分支：回退 npm install
-    assertTrue(script.contains("npm install"));
+    // 无 lock 分支：回退 npm install（verbose 以便在终端看详细过程）
+    assertTrue(script.contains("npm install --loglevel verbose"));
     // 两个分支互斥：ci 在 if 内、install 在 else 内
     assertTrue(script.indexOf("npm ci") < script.indexOf("else"));
     assertTrue(script.indexOf("else") < script.indexOf("npm install"));
