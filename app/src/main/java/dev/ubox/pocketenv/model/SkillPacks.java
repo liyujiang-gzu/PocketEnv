@@ -31,8 +31,20 @@ public final class SkillPacks {
     return List.of(zh ? SUPERPOWERS_ZH : SUPERPOWERS, BROOKS, IMPECCABLE, JSCPD);
   }
 
-  /** 安装命令：统一落到通用目录 {@code ~/.agents/skills}。 */
+  /**
+   * 确保 Node.js 可用：技能包安装器统一走 {@code npx}，但设置页直接调用 npx 不会像
+   * {@code ubox-install npm} 那样自动补装 Node。这里先探测 npx，缺失时安装；安装失败则
+   * 因 {@code &&} 短路，不再执行后面的 npx，避免报一堆看不懂的错。
+   */
+  private static final String NODE_GUARD =
+      "command -v npx >/dev/null 2>&1 || { echo '==> 未检测到 Node.js，先安装'; ubox-install node; }";
+
+  /** 安装命令：统一落到通用目录 {@code ~/.agents/skills}，执行前确保 Node.js 已安装。 */
   public static String installCommand(String id) {
+    return NODE_GUARD + " && " + npxCommand(id);
+  }
+
+  private static String npxCommand(String id) {
     switch (id) {
       case "superpowers":
         // 原版 superpowers 无单行 npx 安装器，走 skills CLI 装整套技能到通用目录
