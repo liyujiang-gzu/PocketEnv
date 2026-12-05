@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 
 import dev.ubox.pocketenv.ui.compose.license.LicenseComponent;
+import dev.ubox.pocketenv.ui.compose.license.LicenseSource;
 
 /**
  * 许可数据与正文组装：第三方组件清单、组件详情正文、APP 自身许可正文。
@@ -25,7 +26,7 @@ import dev.ubox.pocketenv.ui.compose.license.LicenseComponent;
  * <p>本类只负责数据读取与缓存；可观察状态由
  * {@link dev.ubox.pocketenv.ui.compose.license.ThirdPartyViewModel} 持有。
  */
-public final class LicenseSection {
+public final class LicenseSection implements LicenseSource {
   private static final String MANIFEST_ASSET = "licenses/licenses.json";
   /** APP 自身许可全文随包 asset（由仓库根 LICENSE 拷贝，单测校验一致性）。 */
   private static final String APP_LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
@@ -39,12 +40,14 @@ public final class LicenseSection {
   }
 
   /** 组件清单；首次访问时从 assets 加载并缓存，解析失败返回空列表（原因见 {@link #loadError()}）。 */
+  @Override
   public List<LicenseComponent> components() {
     ensureLoaded();
     return components;
   }
 
   /** 清单解析失败的提示；null 表示加载成功。 */
+  @Override
   public String loadError() {
     ensureLoaded();
     return loadError;

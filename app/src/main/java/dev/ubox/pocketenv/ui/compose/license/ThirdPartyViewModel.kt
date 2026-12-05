@@ -13,7 +13,6 @@
 package dev.ubox.pocketenv.ui.compose.license
 
 import androidx.lifecycle.ViewModel
-import dev.ubox.pocketenv.ui.LicenseSection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,7 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * 后续若接入异步数据源，在 viewModelScope 内更新 [_uiState] 即可，界面无需改动。
  */
 class ThirdPartyViewModel(
-    section: LicenseSection,
+    section: LicenseSource,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ThirdPartyUiState())
     val uiState: StateFlow<ThirdPartyUiState> = _uiState.asStateFlow()
