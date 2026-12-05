@@ -146,7 +146,7 @@ public class ToolboxTest {
     assertEquals(Toolbox.AI_AGENT_SECTION.tools().length, Toolbox.aiAgents().size());
   }
 
-  @Test public void MCP分区独立且forma3d走npm安装() {
+  @Test public void MCP分区独立且连接器走npm安装() {
     assertEquals("MCP Server", Toolbox.MCP_SECTION.title());
     assertEquals(2, Toolbox.MCP_SECTION.tools().length);
     for (Toolbox.Section s : Toolbox.SECTIONS)
@@ -180,6 +180,17 @@ public class ToolboxTest {
     assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run"));
     assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"));
     assertTrue(script.contains("mcp add gen-image -- /usr/local/bin/gen-image-mcp-run"));
+
+    // 写启动器失败必须中止，且注册前确认二进制存在
+    assertTrue(script.contains(
+        "cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1"));
+    assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run || exit 1"));
+    assertTrue(script.contains("command -v gen-image-mcp >/dev/null 2>&1 ||"));
+
+    // 卸载时清理启动器与各智能体的注册，避免智能体拉起已删除的启动器
+    String remove = gen.removeCommand();
+    assertTrue(remove.contains("rm -f /usr/local/bin/gen-image-mcp-run"));
+    assertTrue(remove.contains("mcp remove --scope user gen-image"));
   }
 
   @Test public void MCP配置覆盖全部已安装智能体且可重复执行() {

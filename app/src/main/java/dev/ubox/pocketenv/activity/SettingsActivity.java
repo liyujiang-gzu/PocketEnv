@@ -421,22 +421,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   private void configureMcp(Toolbox.Tool tool) {
     String script = tool.configureCommand();
     if (script == null) return;
-    ui.setStatus(getString(R.string.settings_mcp_configuring));
-    Async.run(this, "configure-" + tool.id(),
-        () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(120)),
-        output -> {
-          ui.setStatus("");
-          // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
-          boolean noAgents = output != null && output.contains("mcp_no_agents=1");
-          Toast.makeText(this,
-              noAgents ? R.string.settings_mcp_no_agents : R.string.settings_mcp_configured,
-              Toast.LENGTH_LONG).show();
-        },
-        error -> {
-          ui.setStatus("");
-          Toast.makeText(this, getString(R.string.settings_mcp_config_failed, error.getMessage()),
-              Toast.LENGTH_LONG).show();
-        });
+    runConnectorConfigure("configure-" + tool.id(), script,
+        R.string.settings_mcp_configured, R.string.settings_mcp_config_failed, false);
   }
 
   /** Gen Image 需要先安装；安装成功后弹配置表单，保存时再写启动器并注册。 */
@@ -452,7 +438,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         },
         error -> ui.setDialog(new DialogState.Output(
             getString(R.string.settings_gen_image_install_failed),
-            String.valueOf(error.getMessage()), false, false, this::dismissDialog)));
+            error.getMessage() == null ? error.toString() : error.getMessage(),
+            false, false, this::dismissDialog)));
   }
 
   /** 弹 Gen Image 配置表单，预填已保存的值。 */
@@ -497,23 +484,27 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
 
   /** 写启动器脚本并注册到已安装智能体；完成后刷新状态。 */
   private void applyGenImageConfig(GenImageConfig config) {
+    runConnectorConfigure("configure-gen-image", Toolbox.genImageConfigureScript(config),
+        R.string.settings_gen_image_configured, R.string.settings_gen_image_config_failed, true);
+  }
+
+  /** 统一的连接器配置执行：忙态、无智能体提示、成功/失败反馈。 */
+  private void runConnectorConfigure(String task, String script, int configuredRes, int failedRes,
+      boolean refresh) {
     ui.setStatus(getString(R.string.settings_mcp_configuring));
-    Async.run(this, "configure-gen-image",
-        () -> UbuntuProcess.runScript(this, Toolbox.genImageConfigureScript(config),
-            UbuntuProcess.timeoutMs(120)),
+    Async.run(this, task,
+        () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(120)),
         output -> {
           ui.setStatus("");
+          // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
           boolean noAgents = output != null && output.contains("mcp_no_agents=1");
-          Toast.makeText(this,
-              noAgents ? R.string.settings_mcp_no_agents : R.string.settings_gen_image_configured,
+          Toast.makeText(this, noAgents ? R.string.settings_mcp_no_agents : configuredRes,
               Toast.LENGTH_LONG).show();
-          refreshStatus();
+          if (refresh) refreshStatus();
         },
         error -> {
           ui.setStatus("");
-          Toast.makeText(this,
-              getString(R.string.settings_gen_image_config_failed, error.getMessage()),
-              Toast.LENGTH_LONG).show();
+          Toast.makeText(this, getString(failedRes, error.getMessage()), Toast.LENGTH_LONG).show();
         });
   }
 
@@ -630,7 +621,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
           getString(R.string.dialog_cancel), this::dismissDialog,
           () -> {
             dismissDialog();
-            runInTerminal(title, tool.removeCommand());
+            uninstall(tool, title, tool.removeCommand());
           }));
       return;
     }
@@ -642,13 +633,25 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         which -> {
           dismissDialog();
           if (which == 0) {
-            runInTerminal(title, tool.removeCommand());
+            uninstall(tool, title, tool.removeCommand());
           } else {
-            runInTerminal(getString(R.string.settings_uninstall_with_data, tool.title()),
+            uninstall(tool, getString(R.string.settings_uninstall_with_data, tool.title()),
                 tool.removeCommand() + " && " + purge);
           }
         },
         getString(R.string.settings_uninstall_data_message)));
+  }
+
+  /** 卸载 Gen Image 时同步清除应用内配置，避免密钥与失效配置残留。 */
+  private void uninstall(Toolbox.Tool tool, String title, String command) {
+    if ("gen-image".equals(tool.id())) {
+      prefs().edit()
+          .remove(KEY_GEN_IMAGE_BASE)
+          .remove(KEY_GEN_IMAGE_API_KEY)
+          .remove(KEY_GEN_IMAGE_MODELS)
+          .apply();
+    }
+    runInTerminal(title, command);
   }
 
   /** 交给 TerminalActivity 在新会话中执行，便于看到实时输出。 */

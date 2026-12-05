@@ -83,6 +83,11 @@ public final class Toolbox {
               + " && rm -f /usr/local/bin/" + check;
           if (id.equals("codebuddy"))
             npmRemove += " && rm -rf \"$HOME/.local/share/codebuddy\"";
+          if (id.equals("gen-image"))
+            // 启动器是绝对路径，包卸载后智能体仍会拉起它，故一并删除并撤销各智能体的注册；
+            // 用 ; 分隔而非 &&，保证 npm 卸载失败时仍清理残留。
+            npmRemove += " ; rm -f /usr/local/bin/gen-image-mcp-run ; "
+                + mcpRemoveScript("gen-image");
           return npmRemove;
         case UV: return "rm -f /usr/local/bin/uv \"$HOME/.local/bin/uv\" \"$HOME/.local/bin/uvx\""
             + " && echo 已卸载 uv";
@@ -379,11 +384,38 @@ public final class Toolbox {
    * <p>配置值通过启动器脚本注入，而非各客户端的 {@code --env} 参数，避免逐个适配差异。
    */
   public static String genImageConfigureScript(GenImageConfig config) {
-    return "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__'\n"
+    return "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1\n"
         + config.launcherScript()
         + "__UBOX_GEN_IMAGE__\n"
-        + "chmod 700 /usr/local/bin/gen-image-mcp-run\n"
+        + "chmod 700 /usr/local/bin/gen-image-mcp-run || exit 1\n"
+        + "command -v gen-image-mcp >/dev/null 2>&1 || { echo 未找到 gen-image-mcp，请先安装; exit 1; }\n"
         + mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run");
+  }
+
+  /** 从已安装的智能体移除指定连接器；未安装的智能体跳过，失败静默。 */
+  public static String mcpRemoveScript(String name) {
+    return String.join("\n",
+        "if command -v opencode >/dev/null 2>&1 || [ -x \"$HOME/.opencode/bin/opencode\" ]; then "
+            + "oc=\"$HOME/.opencode/bin/opencode\"; command -v opencode >/dev/null 2>&1 && oc=opencode; "
+            + "\"$oc\" mcp remove " + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v claude >/dev/null 2>&1; then claude mcp remove --scope user "
+            + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v codex >/dev/null 2>&1; then codex mcp remove "
+            + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v gemini >/dev/null 2>&1; then gemini mcp remove --scope user "
+            + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v agy >/dev/null 2>&1 || [ -x \"$HOME/.local/bin/agy\" ]; then "
+            + "agy_bin=\"$HOME/.local/bin/agy\"; command -v agy >/dev/null 2>&1 && agy_bin=agy; "
+            + "\"$agy_bin\" mcp remove " + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v copilot >/dev/null 2>&1; then copilot mcp remove "
+            + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v kilo >/dev/null 2>&1; then kilo mcp remove "
+            + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v codebuddy >/dev/null 2>&1; then codebuddy mcp remove --scope user "
+            + name + " >/dev/null 2>&1 || true; fi",
+        "if command -v qwen >/dev/null 2>&1 || [ -x \"$HOME/.local/bin/qwen\" ]; then "
+            + "qwen_bin=\"$HOME/.local/bin/qwen\"; command -v qwen >/dev/null 2>&1 && qwen_bin=qwen; "
+            + "\"$qwen_bin\" mcp remove --scope user " + name + " >/dev/null 2>&1 || true; fi");
   }
 
   /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */
