@@ -5,6 +5,24 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.serialization'
 }
 
+// 依赖锁定：为全部可解析配置生成 gradle.lockfile 并入库，锁定传递依赖的精确版本，
+// 避免上游发布新版本时构建悄悄漂移（依赖地狱）。依赖变更后用
+//   ./gradlew dependencies --write-locks
+// 重新生成锁文件；CI 用 `--offline`/无写锁模式校验一致性。
+dependencyLocking {
+    // 显式只锁定普通项目依赖的解析配置（编译/运行时/测试/AndroidTest），排除 AGP 自建的
+    // androidApis、lint、androidTestUtil 等无法稳定产生锁状态的特殊配置。
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+// AGP 自建的特殊配置不在依赖地狱风险面、且无法生成稳定锁状态：关闭其锁定。
+['androidApis', 'androidTestUtil', 'coreLibraryDesugaring', 'lintChecks', 'lintPublish'].each { name ->
+    configurations.matching { it.name == name }.configureEach {
+        resolutionStrategy.deactivateDependencyLocking()
+    }
+}
+
 // 签名信息放在本地 keystore.properties（已 gitignore），不入库
 def keystorePropertiesFile = rootProject.file('keystore.properties')
 def keystoreProperties = new Properties()
