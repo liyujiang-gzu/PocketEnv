@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.clickable
@@ -18,10 +17,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,347 +55,383 @@ import java.util.function.IntConsumer
  * 关闭动作由调用方负责把 state.dialog 置空。
  */
 sealed interface DialogState {
-  val onDismiss: Runnable
+    val onDismiss: Runnable
 
-  data class Confirm(
-      val title: String,
-      val message: String,
-      val confirmLabel: String,
-      val danger: Boolean = false,
-      val dismissLabel: String? = null,
-      override val onDismiss: Runnable,
-      val onConfirm: Runnable,
-  ) : DialogState
+    data class Confirm(
+        val title: String,
+        val message: String,
+        val confirmLabel: String,
+        val danger: Boolean = false,
+        val dismissLabel: String? = null,
+        override val onDismiss: Runnable,
+        val onConfirm: Runnable,
+    ) : DialogState
 
-  data class Input(
-      val title: String,
-      val hint: String,
-      val initial: String = "",
-      val confirmLabel: String,
-      val error: String? = null,
-      override val onDismiss: Runnable,
-      val onConfirm: Consumer<String>,
-  ) : DialogState
+    data class Input(
+        val title: String,
+        val hint: String,
+        val initial: String = "",
+        val confirmLabel: String,
+        val error: String? = null,
+        override val onDismiss: Runnable,
+        val onConfirm: Consumer<String>,
+    ) : DialogState
 
-  data class Choose(
-      val title: String,
-      val options: List<String>,
-      val selected: Int = 0,
-      val confirmLabel: String? = null,
-      override val onDismiss: Runnable,
-      val onPick: IntConsumer,
-  ) : DialogState
+    data class Choose(
+        val title: String,
+        val options: List<String>,
+        val selected: Int = 0,
+        val confirmLabel: String? = null,
+        override val onDismiss: Runnable,
+        val onPick: IntConsumer,
+    ) : DialogState
 
-  /** 多选 + 单行文本（Git 提交：勾选文件 + 提交说明）。 */
-  data class Checklist(
-      val title: String,
-      val options: List<String>,
-      val initialSelected: Set<Int>,
-      val textHint: String,
-      val initialText: String = "",
-      val confirmLabel: String,
-      val error: String? = null,
-      override val onDismiss: Runnable,
-      val onConfirm: BiConsumer<List<String>, String>,
-  ) : DialogState
+    /** 多选 + 单行文本（Git 提交：勾选文件 + 提交说明）。 */
+    data class Checklist(
+        val title: String,
+        val options: List<String>,
+        val initialSelected: Set<Int>,
+        val textHint: String,
+        val initialText: String = "",
+        val confirmLabel: String,
+        val error: String? = null,
+        override val onDismiss: Runnable,
+        val onConfirm: BiConsumer<List<String>, String>,
+    ) : DialogState
 
-  data class Menu @JvmOverloads constructor(
-      val title: String,
-      val items: List<String>,
-      override val onDismiss: Runnable,
-      val onSelect: IntConsumer,
-      val message: String? = null,
-      /** 破坏性操作条目下标；该条目用错误色并加分隔线，-1 表示没有。 */
-      val dangerIndex: Int = -1,
-  ) : DialogState
+    data class Menu
+        @JvmOverloads
+        constructor(
+            val title: String,
+            val items: List<String>,
+            override val onDismiss: Runnable,
+            val onSelect: IntConsumer,
+            val message: String? = null,
+            /** 破坏性操作条目下标；该条目用错误色并加分隔线，-1 表示没有。 */
+            val dangerIndex: Int = -1,
+        ) : DialogState
 
-  /** 表单字段：label + 初始值；password 掩码，multiline 多行。 */
-  data class Field @JvmOverloads constructor(
-      val label: String,
-      val initial: String = "",
-      val password: Boolean = false,
-      val multiline: Boolean = false,
-  )
+    /** 表单字段：label + 初始值；password 掩码，multiline 多行。 */
+    data class Field
+        @JvmOverloads
+        constructor(
+            val label: String,
+            val initial: String = "",
+            val password: Boolean = false,
+            val multiline: Boolean = false,
+        )
 
-  /** 多字段表单（Git 署名、数据库账号、SSH 公钥/密码等）。 */
-  data class Form(
-      val title: String,
-      val message: String? = null,
-      val fields: List<Field>,
-      val confirmLabel: String,
-      val error: String? = null,
-      override val onDismiss: Runnable,
-      val onConfirm: Consumer<List<String>>,
-  ) : DialogState
+    /** 多字段表单（Git 署名、数据库账号、SSH 公钥/密码等）。 */
+    data class Form(
+        val title: String,
+        val message: String? = null,
+        val fields: List<Field>,
+        val confirmLabel: String,
+        val error: String? = null,
+        override val onDismiss: Runnable,
+        val onConfirm: Consumer<List<String>>,
+    ) : DialogState
 
-  data class Output(
-      val title: String,
-      val text: String,
-      val monospace: Boolean = false,
-      /** 执行中时禁止关闭，避免用户以为任务已结束。 */
-      val busy: Boolean = false,
-      override val onDismiss: Runnable,
-  ) : DialogState
+    data class Output(
+        val title: String,
+        val text: String,
+        val monospace: Boolean = false,
+        /** 执行中时禁止关闭，避免用户以为任务已结束。 */
+        val busy: Boolean = false,
+        override val onDismiss: Runnable,
+    ) : DialogState
 }
 
 @Composable
 fun PocketDialog(state: DialogState) {
-  when (state) {
-    is DialogState.Confirm -> ConfirmDialog(state)
-    is DialogState.Input -> InputDialog(state)
-    is DialogState.Choose -> ChooseDialog(state)
-    is DialogState.Checklist -> ChecklistDialog(state)
-    is DialogState.Menu -> MenuDialog(state)
-    is DialogState.Form -> FormDialog(state)
-    is DialogState.Output -> OutputDialog(state)
-  }
+    when (state) {
+        is DialogState.Confirm -> ConfirmDialog(state)
+        is DialogState.Input -> InputDialog(state)
+        is DialogState.Choose -> ChooseDialog(state)
+        is DialogState.Checklist -> ChecklistDialog(state)
+        is DialogState.Menu -> MenuDialog(state)
+        is DialogState.Form -> FormDialog(state)
+        is DialogState.Output -> OutputDialog(state)
+    }
 }
 
 @Composable
 private fun ConfirmDialog(state: DialogState.Confirm) {
-  AlertDialog(
-      onDismissRequest = { state.onDismiss.run() },
-      title = { Text(state.title) },
-      text = { Text(state.message) },
-      confirmButton = {
-        TextButton(onClick = { state.onConfirm.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM)) {
-          Text(
-              state.confirmLabel,
-              color = if (state.danger) MaterialTheme.colorScheme.error
-              else MaterialTheme.colorScheme.primary,
-          )
-        }
-      },
-      dismissButton = {
-        state.dismissLabel?.let { label ->
-          DialogDismissButton(onDismiss = { state.onDismiss.run() }, label = label)
-        }
-      },
-  )
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = { Text(state.message) },
+        confirmButton = {
+            TextButton(onClick = { state.onConfirm.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM)) {
+                Text(
+                    state.confirmLabel,
+                    color =
+                        if (state.danger) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                )
+            }
+        },
+        dismissButton = {
+            state.dismissLabel?.let { label ->
+                DialogDismissButton(onDismiss = { state.onDismiss.run() }, label = label)
+            }
+        },
+    )
 }
 
 @Composable
 private fun InputDialog(state: DialogState.Input) {
-  var value by rememberSaveable(state.initial) { mutableStateOf(state.initial) }
-  AlertDialog(
-      onDismissRequest = { state.onDismiss.run() },
-      title = { Text(state.title) },
-      text = {
-        Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedTextField(
-              value = value,
-              onValueChange = { value = it },
-              placeholder = { Text(state.hint) },
-              singleLine = true,
-              isError = state.error != null,
-              modifier = Modifier.fillMaxWidth().testTag(TestTags.DIALOG_INPUT),
-          )
-          state.error?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error)
-          }
-        }
-      },
-      confirmButton = {
-        TextButton(
-            onClick = { state.onConfirm.accept(value) },
-            modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-        ) { Text(state.confirmLabel) }
-      },
-      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
-  )
+    var value by rememberSaveable(state.initial) { mutableStateOf(state.initial) }
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    placeholder = { Text(state.hint) },
+                    singleLine = true,
+                    isError = state.error != null,
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.DIALOG_INPUT),
+                )
+                state.error?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { state.onConfirm.accept(value) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+    )
 }
 
 @Composable
 private fun ChooseDialog(state: DialogState.Choose) {
-  var selected by rememberSaveable(state.selected) { mutableIntStateOf(state.selected) }
-  AlertDialog(
-      onDismissRequest = { state.onDismiss.run() },
-      title = { Text(state.title) },
-      text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-          state.options.forEachIndexed { index, option ->
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .testTag(TestTags.dialogItem(index))
-                    .clickable { selected = index },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-              RadioButton(selected = selected == index, onClick = { selected = index })
-              Text(option, modifier = Modifier.padding(start = 8.dp))
+    var selected by rememberSaveable(state.selected) { mutableIntStateOf(state.selected) }
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                state.options.forEachIndexed { index, option ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag(TestTags.dialogItem(index))
+                                .clickable { selected = index },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected == index, onClick = { selected = index })
+                        Text(option, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
             }
-          }
-        }
-      },
-      confirmButton = {
-        TextButton(
-            onClick = { state.onPick.accept(selected) },
-            modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-        ) {
-          Text(state.confirmLabel
-              ?: stringResource(R.string.dialog_ok))
-        }
-      },
-      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
-  )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { state.onPick.accept(selected) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) {
+                Text(
+                    state.confirmLabel
+                        ?: stringResource(R.string.dialog_ok),
+                )
+            }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+    )
 }
 
 @Composable
 private fun MenuDialog(state: DialogState.Menu) {
-  AlertDialog(
-      onDismissRequest = { state.onDismiss.run() },
-      title = { Text(state.title) },
-      text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-          state.message?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(bottom = 8.dp))
-          }
-          state.items.forEachIndexed { index, item ->
-            if (index == state.dangerIndex && index > 0) {
-              HorizontalDivider(Modifier.padding(vertical = 4.dp))
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                state.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                state.items.forEachIndexed { index, item ->
+                    if (index == state.dangerIndex && index > 0) {
+                        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    }
+                    TextButton(
+                        onClick = { state.onSelect.accept(index) },
+                        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(index)),
+                    ) {
+                        Text(
+                            text = item,
+                            modifier = Modifier.fillMaxWidth(),
+                            color =
+                                if (index == state.dangerIndex) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.primary
+                                },
+                        )
+                    }
+                }
             }
-            TextButton(
-                onClick = { state.onSelect.accept(index) },
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(index)),
-            ) {
-              Text(
-                  text = item,
-                  modifier = Modifier.fillMaxWidth(),
-                  color = if (index == state.dangerIndex) MaterialTheme.colorScheme.error
-                  else MaterialTheme.colorScheme.primary,
-              )
+        },
+        confirmButton = {
+            TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
+                Text(stringResource(R.string.dialog_cancel))
             }
-          }
-        }
-      },
-      confirmButton = {
-        TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-          Text(stringResource(R.string.dialog_cancel))
-        }
-      },
-  )
+        },
+    )
 }
 
 @Composable
 private fun ChecklistDialog(state: DialogState.Checklist) {
-  var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
-  var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
-  AlertDialog(
-      onDismissRequest = { state.onDismiss.run() },
-      title = { Text(state.title) },
-      text = {
-        Column(Modifier.imePadding().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          state.options.forEachIndexed { index, option ->
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .testTag(TestTags.dialogItem(index))
-                    .clickable {
-                      selected = if (selected.contains(index)) selected - index
-                      else selected + index
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-              Checkbox(
-                  checked = selected.contains(index),
-                  onCheckedChange = { isChecked ->
-                    if (isChecked) selected += index else selected -= index
-                  })
-              Text(option, modifier = Modifier.padding(start = 8.dp))
+    var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
+    var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.imePadding().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                state.options.forEachIndexed { index, option ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag(TestTags.dialogItem(index))
+                                .clickable {
+                                    selected =
+                                        if (selected.contains(index)) {
+                                            selected - index
+                                        } else {
+                                            selected + index
+                                        }
+                                },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = selected.contains(index),
+                            onCheckedChange = { isChecked ->
+                                if (isChecked) selected += index else selected -= index
+                            },
+                        )
+                        Text(option, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = { Text(state.textHint) },
+                    singleLine = true,
+                    isError = state.error != null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                state.error?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
             }
-          }
-          OutlinedTextField(
-              value = text,
-              onValueChange = { text = it },
-              placeholder = { Text(state.textHint) },
-              singleLine = true,
-              isError = state.error != null,
-              modifier = Modifier.fillMaxWidth(),
-          )
-          state.error?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-          }
-        }
-      },
-      confirmButton = {
-        Button(
-            onClick = { state.onConfirm.accept(selected.map { state.options[it] }, text) },
-            modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-        ) { Text(state.confirmLabel) }
-      },
-      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
-  )
+        },
+        confirmButton = {
+            Button(
+                onClick = { state.onConfirm.accept(selected.map { state.options[it] }, text) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+    )
 }
 
 @Composable
 private fun FormDialog(state: DialogState.Form) {
-  var values by rememberSaveable(state.fields) { mutableStateOf(state.fields.map { it.initial }) }
-  AlertDialog(
-      onDismissRequest = { state.onDismiss.run() },
-      title = { Text(state.title) },
-      text = {
-        Column(
-            Modifier.imePadding().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          state.message?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall)
-          }
-          state.fields.forEachIndexed { index, field ->
-            Text(field.label, style = MaterialTheme.typography.labelMedium)
-            OutlinedTextField(
-                value = values.getOrElse(index) { "" },
-                onValueChange = { updated ->
-                  values = values.toMutableList().also { it[index] = updated }
-                },
-                singleLine = !field.multiline,
-                visualTransformation = if (field.password) PasswordVisualTransformation()
-                else VisualTransformation.None,
-                minLines = if (field.multiline) 3 else 1,
-                modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
-            )
-          }
-          state.error?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error)
-          }
-        }
-      },
-      confirmButton = {
-        TextButton(
-            onClick = { state.onConfirm.accept(values) },
-            modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-        ) { Text(state.confirmLabel) }
-      },
-      dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
-  )
+    var values by rememberSaveable(state.fields) { mutableStateOf(state.fields.map { it.initial }) }
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            Column(
+                Modifier.imePadding().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.message?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+                state.fields.forEachIndexed { index, field ->
+                    Text(field.label, style = MaterialTheme.typography.labelMedium)
+                    OutlinedTextField(
+                        value = values.getOrElse(index) { "" },
+                        onValueChange = { updated ->
+                            values = values.toMutableList().also { it[index] = updated }
+                        },
+                        singleLine = !field.multiline,
+                        visualTransformation =
+                            if (field.password) {
+                                PasswordVisualTransformation()
+                            } else {
+                                VisualTransformation.None
+                            },
+                        minLines = if (field.multiline) 3 else 1,
+                        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
+                    )
+                }
+                state.error?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { state.onConfirm.accept(values) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+    )
 }
 
 @Composable
 private fun OutputDialog(state: DialogState.Output) {
-  AlertDialog(
-      onDismissRequest = { if (!state.busy) state.onDismiss.run() },
-      title = { Text(state.title) },
-      text = {
-        SelectionContainer {
-          Text(
-              state.text,
-              fontFamily = if (state.monospace) FontFamily.Monospace else null,
-              style = MaterialTheme.typography.bodySmall,
-              modifier = Modifier.verticalScroll(rememberScrollState()),
-          )
-        }
-      },
-      confirmButton = {
-        TextButton(
-            onClick = { state.onDismiss.run() },
-            enabled = !state.busy,
-            modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-        ) {
-          Text(stringResource(R.string.dialog_close))
-        }
-      },
-  )
+    AlertDialog(
+        onDismissRequest = { if (!state.busy) state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            SelectionContainer {
+                Text(
+                    state.text,
+                    fontFamily = if (state.monospace) FontFamily.Monospace else null,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { state.onDismiss.run() },
+                enabled = !state.busy,
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) {
+                Text(stringResource(R.string.dialog_close))
+            }
+        },
+    )
 }
 
 /** 弹窗统一的取消按钮，默认使用「取消」文案。 */
@@ -405,7 +440,7 @@ private fun DialogDismissButton(
     onDismiss: () -> Unit,
     label: String = stringResource(R.string.dialog_cancel),
 ) {
-  TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-    Text(label)
-  }
+    TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
+        Text(label)
+    }
 }

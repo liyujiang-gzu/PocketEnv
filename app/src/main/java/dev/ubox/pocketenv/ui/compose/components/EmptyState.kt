@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.layout.Arrangement
@@ -35,26 +34,30 @@ fun EmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-  Column(
-      modifier = modifier.fillMaxWidth().padding(vertical = 24.dp),
-      horizontalAlignment = Alignment.CenterHorizontally,
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-  ) {
-    Text(text, style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (actionLabel != null && onAction != null) {
-      TextButton(onClick = onAction) { Text(actionLabel) }
+    Column(
+        modifier = modifier.fillMaxWidth().padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (actionLabel != null && onAction != null) {
+            TextButton(onClick = onAction) { Text(actionLabel) }
+        }
     }
-  }
 }
+
 @Preview(name = "EmptyState with action")
 @Composable
 private fun EmptyStatePreview() {
-  PocketEnvTheme(useDynamicColor = false) {
-    EmptyState(
-        text = "No projects in the working directory yet",
-        actionLabel = "Create project",
-        onAction = {},
-    )
-  }
+    PocketEnvTheme(useDynamicColor = false) {
+        EmptyState(
+            text = "No projects in the working directory yet",
+            actionLabel = "Create project",
+            onAction = {},
+        )
+    }
 }
