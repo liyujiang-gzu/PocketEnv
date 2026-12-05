@@ -8,6 +8,42 @@ plugins {
     jacoco
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.spotless)
+}
+
+// ---------------------------------------------------------------------------
+// Spotless：自动维护 Mulan PSL 版权文件头与 Kotlin 代码风格
+//
+// - licenseHeaderFile：校验/补齐所有 .kt 文件的 Mulan PSL v2 版权声明
+//   （模板单点维护在 gradle/license-header.kt）
+// - ktlint：官方代码风格（ktlint_official，4 空格、import 重排、行宽 120），
+//   参数在 .editorconfig 与下方 editorConfigOverride 中配置
+// - 排除：assets（许可文件）、jniLibs（二进制）
+//
+// 任务：
+//   ./gradlew spotlessCheck   校验（缺文件头/风格不符则失败，已挂到 check）
+//   ./gradlew spotlessApply   自动修复（补文件头、格式化）
+// ---------------------------------------------------------------------------
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        targetExclude("**/assets/**", "**/jniLibs/**")
+        // 分隔符 "package "：文件头后紧跟 package 声明处插入
+        licenseHeaderFile(rootProject.file("gradle/license-header.kt"), "package ")
+        // 豁免项（确有冲突）：
+        //  - filename：多顶层定义文件（LicenseModels.kt 等）是常见 Kotlin 模式
+        //  - max-line-length：stringResource 资源引用与 KDoc 长行，强制换行收益低
+        // 注：@Composable 走 PascalCase（Compose 官方惯例，见 ktlint_function_naming_ignore_when_annotated_with）；
+        //     测试方法用中文命名，在 .editorconfig 按 test/androidTest 目录 glob 豁免 function-naming
+        ktlint(libs.versions.ktlint.get()).editorConfigOverride(
+            mapOf(
+                "ktlint_code_style" to "ktlint_official",
+                "ktlint_function_naming_ignore_when_annotated_with" to "Composable",
+                "ktlint_standard_filename" to "disabled",
+                "ktlint_standard_max-line-length" to "disabled",
+            ),
+        )
+    }
 }
 
 // 依赖锁定：为全部可解析配置生成 gradle.lockfile 并入库，锁定传递依赖的精确版本，
@@ -26,6 +62,11 @@ listOf("androidApis", "androidTestUtil", "coreLibraryDesugaring", "lintChecks", 
     configurations.matching { it.name == name }.configureEach {
         resolutionStrategy.deactivateDependencyLocking()
     }
+}
+// spotlessXXXX 是 Spotless 插件为解析 ktlint 等工具依赖而自建的配置（名字带动态后缀），
+// 同样无法生成稳定锁状态，按前缀匹配一并关闭。
+configurations.matching { it.name.startsWith("spotless") }.configureEach {
+    resolutionStrategy.deactivateDependencyLocking()
 }
 
 // 签名信息放在本地 keystore.properties（已 gitignore），不入库
@@ -192,6 +233,11 @@ tasks.configureEach {
         "assembleDebug" -> dependsOn("lintDebug")
         "assembleRelease", "bundleRelease" -> dependsOn("lintRelease")
     }
+}
+
+// spotlessCheck 挂到 check 任务：CI / 本地 check 时自动校验版权文件头与代码风格
+tasks.named("check") {
+    dependsOn("spotlessCheck")
 }
 
 dependencies {

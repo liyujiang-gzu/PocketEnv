@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.license
 
 import androidx.compose.foundation.layout.Column
@@ -35,33 +34,34 @@ fun LicenseDetailScreen(
     body: String,
     onBack: () -> Unit,
 ) {
-  PageScaffold(title = title, onBack = onBack) { padding ->
-    Column(
-        modifier = Modifier
-            .padding(padding)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-      ContentCard {
-        SelectionContainer {
-          Text(
-              text = body,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurface,
-          )
+    PageScaffold(title = title, onBack = onBack) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            ContentCard {
+                SelectionContainer {
+                    Text(
+                        text = body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
         }
-      }
     }
-  }
 }
 
 @Preview(name = "LicenseDetail")
 @Composable
 private fun LicenseDetailPreview() {
-  PocketEnvTheme(useDynamicColor = false) {
-    LicenseDetailScreen(
-        title = "libandroid-runtime",
-        body = """GNU GENERAL PUBLIC LICENSE
+    PocketEnvTheme(useDynamicColor = false) {
+        LicenseDetailScreen(
+            title = "libandroid-runtime",
+            body = """GNU GENERAL PUBLIC LICENSE
 Version 2, June 1991
 
 Copyright (C) 1989, 1991 Free Software Foundation, Inc.
@@ -71,7 +71,7 @@ modify it under the terms of the GNU Library General Public
 License as published by the Free Software Foundation; either
 version 2 of the License, or (at your option) any later version.
 """,
-        onBack = {},
-    )
-  }
+            onBack = {},
+        )
+    }
 }

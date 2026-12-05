@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.license
 
 import androidx.compose.runtime.getValue
@@ -28,6 +27,6 @@ data class LicenseComponent(
 
 /** 许可列表的可观察状态。 */
 class ThirdPartyUiState {
-  var components by mutableStateOf<List<LicenseComponent>>(emptyList())
-  var loadError by mutableStateOf<String?>(null)
+    var components by mutableStateOf<List<LicenseComponent>>(emptyList())
+    var loadError by mutableStateOf<String?>(null)
 }

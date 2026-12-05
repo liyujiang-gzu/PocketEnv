@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.settings
 
 import androidx.activity.compose.setContent
@@ -24,8 +23,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
-import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.activity.SettingsActivity
+import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
@@ -50,22 +49,26 @@ data object ThirdPartyRoute : NavKey
  * [componentName] 为 null 表示 APP 自身许可。
  */
 @Serializable
-data class LicenseDetailRoute(val componentName: String? = null) : NavKey
+data class LicenseDetailRoute(
+    val componentName: String? = null,
+) : NavKey
 
 /**
  * 显式注册全部路由 key，供 Navigation 3 序列化回退栈用。
  *
  * 不用 Android 专用反射重载，避免 R8 混淆后按类名查 serializer 失败。
  */
-private val SAVED_STATE_CONFIGURATION = SavedStateConfiguration {
-  serializersModule = SerializersModule {
-    polymorphic(NavKey::class) {
-      subclass(SettingsRoute::class, SettingsRoute.serializer())
-      subclass(ThirdPartyRoute::class, ThirdPartyRoute.serializer())
-      subclass(LicenseDetailRoute::class, LicenseDetailRoute.serializer())
+private val SAVED_STATE_CONFIGURATION =
+    SavedStateConfiguration {
+        serializersModule =
+            SerializersModule {
+                polymorphic(NavKey::class) {
+                    subclass(SettingsRoute::class, SettingsRoute.serializer())
+                    subclass(ThirdPartyRoute::class, ThirdPartyRoute.serializer())
+                    subclass(LicenseDetailRoute::class, LicenseDetailRoute.serializer())
+                }
+            }
     }
-  }
-}
 
 /** 设置页的 Compose 入口：单 Activity 内承载设置与许可相关二级页。 */
 fun SettingsActivity.showSettingsNav(
@@ -75,23 +78,24 @@ fun SettingsActivity.showSettingsNav(
     snackbarHostState: SnackbarHostState,
     snackMessages: Flow<Snack>,
 ) {
-  setContent {
-    // AppCompat 1.7 的 setContentView 不会写入 NavigationEventDispatcherOwner 的 View 树标记，
-    // Compose 1.11 的 HostDefault 解析取不到，NavDisplay 组合期会抛 IllegalStateException。
-    // Activity 本身实现了该 owner，显式向下提供即可。
-    CompositionLocalProvider(
-        LocalNavigationEventDispatcherOwner provides this@showSettingsNav) {
-      PocketEnvTheme {
-        SnackbarCollector(host = snackbarHostState, messages = snackMessages)
-        SettingsNavHost(
-            state = state,
-            callbacks = callbacks,
-            section = section,
-            snackbarHostState = snackbarHostState,
-        )
-      }
+    setContent {
+        // AppCompat 1.7 的 setContentView 不会写入 NavigationEventDispatcherOwner 的 View 树标记，
+        // Compose 1.11 的 HostDefault 解析取不到，NavDisplay 组合期会抛 IllegalStateException。
+        // Activity 本身实现了该 owner，显式向下提供即可。
+        CompositionLocalProvider(
+            LocalNavigationEventDispatcherOwner provides this@showSettingsNav,
+        ) {
+            PocketEnvTheme {
+                SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+                SettingsNavHost(
+                    state = state,
+                    callbacks = callbacks,
+                    section = section,
+                    snackbarHostState = snackbarHostState,
+                )
+            }
+        }
     }
-  }
 }
 
 /**
@@ -106,43 +110,46 @@ fun SettingsNavHost(
     section: LicenseSection,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-  val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute)
-  NavDisplay(
-      backStack = backStack,
-      entryProvider = entryProvider {
-        entry<SettingsRoute> {
-          SettingsScreen(
-              state = state,
-              callbacks = callbacks,
-              onLicense = { backStack.add(LicenseDetailRoute()) },
-              onThirdParty = { backStack.add(ThirdPartyRoute) },
-              snackbarHostState = snackbarHostState,
-          )
-        }
-        entry<ThirdPartyRoute> {
-          ThirdPartyScreen(
-              state = section.state(),
-              onBack = { backStack.removeLastOrNull() },
-              onComponentClick = { component ->
-                backStack.add(LicenseDetailRoute(component.name))
-              },
-          )
-        }
-        entry<LicenseDetailRoute> { route ->
-          val componentName = route.componentName
-          // 正文含许可全文，按组件名缓存，避免动画/重组时重复读 assets
-          val title = remember(componentName) {
-            componentName ?: section.appLicenseTitle()
-          }
-          val body = remember(componentName) {
-            componentName?.let(section::componentBody) ?: section.appLicenseBody()
-          }
-          LicenseDetailScreen(
-              title = title,
-              body = body,
-              onBack = { backStack.removeLastOrNull() },
-          )
-        }
-      },
-  )
+    val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute)
+    NavDisplay(
+        backStack = backStack,
+        entryProvider =
+            entryProvider {
+                entry<SettingsRoute> {
+                    SettingsScreen(
+                        state = state,
+                        callbacks = callbacks,
+                        onLicense = { backStack.add(LicenseDetailRoute()) },
+                        onThirdParty = { backStack.add(ThirdPartyRoute) },
+                        snackbarHostState = snackbarHostState,
+                    )
+                }
+                entry<ThirdPartyRoute> {
+                    ThirdPartyScreen(
+                        state = section.state(),
+                        onBack = { backStack.removeLastOrNull() },
+                        onComponentClick = { component ->
+                            backStack.add(LicenseDetailRoute(component.name))
+                        },
+                    )
+                }
+                entry<LicenseDetailRoute> { route ->
+                    val componentName = route.componentName
+                    // 正文含许可全文，按组件名缓存，避免动画/重组时重复读 assets
+                    val title =
+                        remember(componentName) {
+                            componentName ?: section.appLicenseTitle()
+                        }
+                    val body =
+                        remember(componentName) {
+                            componentName?.let(section::componentBody) ?: section.appLicenseBody()
+                        }
+                    LicenseDetailScreen(
+                        title = title,
+                        body = body,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+            },
+    )
 }

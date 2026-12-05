@@ -53,7 +53,7 @@
     <string name="git_missing_title">Git not installed</string>
     <string name="git_missing_message">Git operations require Git. Install it from Settings → Environment → Developer tools, then retry.</string>
     <string name="git_missing_install">Install</string>
-    <string name="project_action_build_install">Build &amp; Install</string>
+    <string name="project_action_run">Run</string>
     <string name="project_action_build_started">Building “%1$s”…</string>
     <string name="project_install_apk_not_found">APK not found; check /sdcard/Download/</string>
     <string name="project_install_apk_failed">APK install failed</string>

@@ -154,6 +154,20 @@ app/build/reports/lint-results-debug.txt
 - 定向忽略放在 `app/lint.xml`，每条需注明原因（当前为上游 AAR 无法修复的 `Aligned16KB`、有意裁剪的 `ChromeOsAbiSupport`、暂缓升级的 `androidx.activity`）。其余问题不设基线、不静默忽略。
 - 多语言：`values/strings.xml` 为默认中文，`values-en/strings.xml` 为英文；新增文案两处键必须一一对应。
 
+### 代码格式（Spotless + ktlint）
+
+```sh
+# 校验（提交/CI 前；已挂到 check 任务）
+./gradlew spotlessCheck
+
+# 自动修复：补版权头 + ktlint 格式化
+./gradlew spotlessApply
+```
+
+- 覆盖 `app/src/**/*.kt`（排除 assets 与 jniLibs）：ktlint 1.5.0 官方风格 + MulanPSL-2.0 版权头（模板 `gradle/license-header.kt`）。
+- 风格配置在 `.editorconfig`（4 空格、行宽 120）；`filename`、`max-line-length` 规则按需关闭，测试目录豁免 `function-naming`。
+- Java 源码暂未纳入，改动 Java 仍按既有风格手写。
+
 ---
 
 ## 六、打包与产物验证

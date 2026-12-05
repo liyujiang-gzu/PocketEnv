@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.terminal
 
 import androidx.compose.foundation.background
@@ -43,8 +42,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Power
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
@@ -107,377 +106,423 @@ fun TerminalScreen(
     terminalView: TerminalView,
     snackbarHostState: SnackbarHostState? = null,
 ) {
-  val drawerState = rememberDrawerState(
-      initialValue = if (state.drawerOpen) DrawerValue.Open else DrawerValue.Closed
-  )
-  LaunchedEffect(state.drawerOpen) {
-    drawerState.snapTo(if (state.drawerOpen) DrawerValue.Open else DrawerValue.Closed)
-  }
-  LaunchedEffect(drawerState) {
-    snapshotFlow { drawerState.isOpen }.collectLatest { open ->
-      callbacks.onDrawerChanged(open)
+    val drawerState =
+        rememberDrawerState(
+            initialValue = if (state.drawerOpen) DrawerValue.Open else DrawerValue.Closed,
+        )
+    LaunchedEffect(state.drawerOpen) {
+        drawerState.snapTo(if (state.drawerOpen) DrawerValue.Open else DrawerValue.Closed)
     }
-  }
-
-  Box {
-    // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：抽屉打开时 scrim 与面板
-    // 会覆盖内容层，挂在内容上收不到手势；作为祖先仍能在 Initial 阶段识别水平侧滑，
-    // 从而支持「右滑打开、左滑关闭」。纵向/斜向/点击仍放行给内容与抽屉列表。
-    Box(
-        Modifier
-            .fillMaxSize()
-            .drawerSwipe(drawerState.isOpen, callbacks::onToggleDrawer),
-    ) {
-      ModalNavigationDrawer(
-          drawerState = drawerState,
-          gesturesEnabled = false,
-          drawerContent = {
-            ModalDrawerSheet(modifier = Modifier.width(DRAWER_WIDTH)) {
-              DrawerContent(state, callbacks)
-            }
-          },
-      ) {
-        Box(Modifier.fillMaxSize()) {
-          PageScaffold(
-              title = state.title,
-              onBack = callbacks::onBack,
-              snackbarHostState = snackbarHostState,
-              actions = {
-                IconButton(onClick = callbacks::onToggleDrawer) {
-                  Icon(
-                      painterResource(R.drawable.ic_sessions),
-                      contentDescription = stringResource(R.string.terminal_drawer_title),
-                      tint = LocalContentColor.current,
-                  )
-                }
-                OverflowMenu(state, callbacks)
-              },
-          ) { padding ->
-            Column(
-                Modifier
-                    .padding(padding)
-                    .consumeWindowInsets(padding)
-                    .imePadding()
-                    .fillMaxSize()
-            ) {
-              if (state.installVisible) {
-                InstallPanel(state)
-              } else {
-                // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
-                // 否则抽屉内容会被终端画布遮挡。
-                if (drawerState.isOpen) {
-                  Box(Modifier.weight(1f).fillMaxWidth())
-                } else {
-                  AndroidView(
-                      factory = { terminalView },
-                      modifier = Modifier
-                          .weight(1f)
-                          .fillMaxWidth()
-                          .padding(horizontal = 4.dp)
-                          .testTag(TestTags.TERMINAL_VIEW),
-                  )
-                }
-                if (!drawerState.isOpen) ExtraKeys(state, callbacks)
-              }
-            }
-          }
+    LaunchedEffect(drawerState) {
+        snapshotFlow { drawerState.isOpen }.collectLatest { open ->
+            callbacks.onDrawerChanged(open)
         }
-      }
-      // 抽屉打开时覆盖面板外区域：点击即关闭。放在手势祖先内部，
-      // 保证左滑关闭仍由 drawerSwipe 优先处理。
-      if (drawerState.isOpen) {
+    }
+
+    Box {
+        // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：抽屉打开时 scrim 与面板
+        // 会覆盖内容层，挂在内容上收不到手势；作为祖先仍能在 Initial 阶段识别水平侧滑，
+        // 从而支持「右滑打开、左滑关闭」。纵向/斜向/点击仍放行给内容与抽屉列表。
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(start = DRAWER_WIDTH)
-                .pointerInput(Unit) { detectTapGestures { callbacks.onToggleDrawer() } }
-                .testTag(TestTags.TERMINAL_DRAWER_OUTSIDE),
-        )
-      }
+                .drawerSwipe(drawerState.isOpen, callbacks::onToggleDrawer),
+        ) {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = false,
+                drawerContent = {
+                    ModalDrawerSheet(modifier = Modifier.width(DRAWER_WIDTH)) {
+                        DrawerContent(state, callbacks)
+                    }
+                },
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    PageScaffold(
+                        title = state.title,
+                        onBack = callbacks::onBack,
+                        snackbarHostState = snackbarHostState,
+                        actions = {
+                            IconButton(onClick = callbacks::onToggleDrawer) {
+                                Icon(
+                                    painterResource(R.drawable.ic_sessions),
+                                    contentDescription = stringResource(R.string.terminal_drawer_title),
+                                    tint = LocalContentColor.current,
+                                )
+                            }
+                            OverflowMenu(state, callbacks)
+                        },
+                    ) { padding ->
+                        Column(
+                            Modifier
+                                .padding(padding)
+                                .consumeWindowInsets(padding)
+                                .imePadding()
+                                .fillMaxSize(),
+                        ) {
+                            if (state.installVisible) {
+                                InstallPanel(state)
+                            } else {
+                                // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
+                                // 否则抽屉内容会被终端画布遮挡。
+                                if (drawerState.isOpen) {
+                                    Box(Modifier.weight(1f).fillMaxWidth())
+                                } else {
+                                    AndroidView(
+                                        factory = { terminalView },
+                                        modifier =
+                                            Modifier
+                                                .weight(1f)
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 4.dp)
+                                                .testTag(TestTags.TERMINAL_VIEW),
+                                    )
+                                }
+                                if (!drawerState.isOpen) ExtraKeys(state, callbacks)
+                            }
+                        }
+                    }
+                }
+            }
+            // 抽屉打开时覆盖面板外区域：点击即关闭。放在手势祖先内部，
+            // 保证左滑关闭仍由 drawerSwipe 优先处理。
+            if (drawerState.isOpen) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(start = DRAWER_WIDTH)
+                        .pointerInput(Unit) { detectTapGestures { callbacks.onToggleDrawer() } }
+                        .testTag(TestTags.TERMINAL_DRAWER_OUTSIDE),
+                )
+            }
+        }
+        state.dialog?.let { PocketDialog(it) }
     }
-    state.dialog?.let { PocketDialog(it) }
-  }
 }
 
 @Composable
-private fun OverflowMenu(state: TerminalUiState, callbacks: TerminalCallbacks) {
-  var expanded by remember { mutableStateOf(false) }
-  Box {
-    IconButton(onClick = { expanded = true }, modifier = Modifier.testTag(TestTags.TERMINAL_MENU)) {
-      Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+private fun OverflowMenu(
+    state: TerminalUiState,
+    callbacks: TerminalCallbacks,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag(TestTags.TERMINAL_MENU)) {
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_settings)) },
+                onClick = {
+                    expanded = false
+                    callbacks.onOpenSettings()
+                },
+                leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
+                onClick = {
+                    expanded = false
+                    callbacks.onShowKeyboard()
+                },
+                leadingIcon = { Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.terminal_menu_keyboard)) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.terminal_menu_keep_awake)) },
+                trailingIcon = {
+                    if (state.wakeLock) {
+                        Icon(Icons.Default.Check, contentDescription = null)
+                    }
+                },
+                leadingIcon = { Icon(Icons.Default.Power, contentDescription = stringResource(R.string.terminal_menu_keep_awake)) },
+                onClick = {
+                    expanded = false
+                    callbacks.onToggleWakeLock()
+                },
+                modifier = Modifier.semantics { selected = state.wakeLock },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.terminal_menu_restart)) },
+                onClick = {
+                    expanded = false
+                    callbacks.onRestartEnvironment()
+                },
+                leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.terminal_menu_restart)) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.terminal_menu_exit)) },
+                onClick = {
+                    expanded = false
+                    callbacks.onExit()
+                },
+                leadingIcon = { Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.terminal_menu_exit)) },
+            )
+        }
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-      DropdownMenuItem(
-          text = { Text(stringResource(R.string.menu_settings)) },
-          onClick = {
-            expanded = false
-            callbacks.onOpenSettings()
-          },
-          leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
-      )
-      DropdownMenuItem(
-          text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
-          onClick = {
-            expanded = false
-            callbacks.onShowKeyboard()
-          },
-          leadingIcon = { Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.terminal_menu_keyboard)) },
-      )
-      DropdownMenuItem(
-          text = { Text(stringResource(R.string.terminal_menu_keep_awake)) },
-          trailingIcon = {
-            if (state.wakeLock) {
-              Icon(Icons.Default.Check, contentDescription = null)
-            }
-          },
-          leadingIcon = { Icon(Icons.Default.Power, contentDescription = stringResource(R.string.terminal_menu_keep_awake)) },
-          onClick = {
-            expanded = false
-            callbacks.onToggleWakeLock()
-          },
-          modifier = Modifier.semantics { selected = state.wakeLock },
-      )
-      DropdownMenuItem(
-          text = { Text(stringResource(R.string.terminal_menu_restart)) },
-          onClick = {
-            expanded = false
-            callbacks.onRestartEnvironment()
-          },
-          leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.terminal_menu_restart)) },
-      )
-      DropdownMenuItem(
-          text = { Text(stringResource(R.string.terminal_menu_exit)) },
-          onClick = {
-            expanded = false
-            callbacks.onExit()
-          },
-          leadingIcon = { Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.terminal_menu_exit)) },
-      )
-    }
-  }
 }
 
 @Composable
 private fun InstallPanel(state: TerminalUiState) {
-  Column(
-      modifier = Modifier.fillMaxSize().padding(32.dp),
-      verticalArrangement = Arrangement.Center,
-      horizontalAlignment = Alignment.CenterHorizontally,
-  ) {
-    Text(
-        text = state.installStatus,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = Modifier.padding(bottom = 16.dp),
-    )
-    LinearProgressIndicator(
-        progress = { state.installProgress / 1000f },
-        modifier = Modifier.fillMaxWidth(),
-    )
-  }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = state.installStatus,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(bottom = 16.dp),
+        )
+        LinearProgressIndicator(
+            progress = { state.installProgress / 1000f },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "ENTER", "BS", "DEL")
 private val ROW2 = listOf("←", "↓", "↑", "→", "HOME", "END", "CLEAR", "SIGINT")
 
 @Composable
-private fun ExtraKeys(state: TerminalUiState, callbacks: TerminalCallbacks) {
-  Column(
-      modifier = Modifier
-          .fillMaxWidth()
-          .background(MaterialTheme.colorScheme.surface)
-          .padding(horizontal = 4.dp),
-  ) {
-    KeyRow(ROW1, state, callbacks)
-    KeyRow(ROW2, state, callbacks)
-  }
-}
-
-@Composable
-private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: TerminalCallbacks) {
-  BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
-    // 每键至少 48dp：宽度够就平分填满，不够（窄屏/大字号）则横向滚动保证触控目标。
-    val needScroll = maxWidth < 48.dp * keys.size
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (needScroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
-    ) {
-      keys.forEach { key ->
-        val active = when (key) {
-          "CTRL" -> state.ctrlDown
-          "ALT" -> state.altDown
-          "SHIFT" -> state.shiftDown
-          else -> false
-        }
-        val stateDesc = if (active) stringResource(R.string.state_activated) else stringResource(R.string.state_deactivated)
-        Box(
-            modifier = Modifier
-                .then(
-                    if (needScroll) Modifier.widthIn(min = 48.dp).fillMaxHeight()
-                    else Modifier.weight(1f).fillMaxHeight())
-                .padding(horizontal = 1.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .clickable { callbacks.onExtraKey(key) }
-                .testTag(TestTags.extraKey(key))
-                .semantics {
-                  this.role = Role.Button
-                  this.stateDescription = stateDesc
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-          Text(
-              text = key,
-              style = MaterialTheme.typography.labelMedium,
-              color = if (active) MaterialTheme.colorScheme.primary
-              else MaterialTheme.colorScheme.onSurface,
-              maxLines = 1,
-          )
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun DrawerContent(state: TerminalUiState, callbacks: TerminalCallbacks) {
-  Column(Modifier.fillMaxSize()) {
-    Text(
-        text = stringResource(R.string.terminal_drawer_title),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
-    )
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun ExtraKeys(
+    state: TerminalUiState,
+    callbacks: TerminalCallbacks,
+) {
     Column(
-        modifier = Modifier
-            .weight(1f)
-            .verticalScroll(rememberScrollState()),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 4.dp),
     ) {
-      SectionLabel(R.string.terminal_section_commands)
-      if (state.commands.isEmpty()) {
-        Text(
-            text = stringResource(R.string.terminal_no_commands),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-      } else {
-        state.commands.forEachIndexed { index, command ->
-          CommandRow(index, command, callbacks)
+        KeyRow(ROW1, state, callbacks)
+        KeyRow(ROW2, state, callbacks)
+    }
+}
+
+@Composable
+private fun KeyRow(
+    keys: List<String>,
+    state: TerminalUiState,
+    callbacks: TerminalCallbacks,
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
+        // 每键至少 48dp：宽度够就平分填满，不够（窄屏/大字号）则横向滚动保证触控目标。
+        val needScroll = maxWidth < 48.dp * keys.size
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (needScroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+        ) {
+            keys.forEach { key ->
+                val active =
+                    when (key) {
+                        "CTRL" -> state.ctrlDown
+                        "ALT" -> state.altDown
+                        "SHIFT" -> state.shiftDown
+                        else -> false
+                    }
+                val stateDesc = if (active) stringResource(R.string.state_activated) else stringResource(R.string.state_deactivated)
+                Box(
+                    modifier =
+                        Modifier
+                            .then(
+                                if (needScroll) {
+                                    Modifier.widthIn(min = 48.dp).fillMaxHeight()
+                                } else {
+                                    Modifier.weight(1f).fillMaxHeight()
+                                },
+                            ).padding(horizontal = 1.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable { callbacks.onExtraKey(key) }
+                            .testTag(TestTags.extraKey(key))
+                            .semantics {
+                                this.role = Role.Button
+                                this.stateDescription = stateDesc
+                            },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = key,
+                        style = MaterialTheme.typography.labelMedium,
+                        color =
+                            if (active) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        maxLines = 1,
+                    )
+                }
+            }
         }
-      }
-      HorizontalDivider(
-          color = MaterialTheme.colorScheme.outlineVariant,
-          modifier = Modifier.padding(top = 12.dp),
-      )
-      SectionLabel(R.string.terminal_section_sessions)
-      state.sessions.forEachIndexed { index, session ->
-        SessionRow(index, session, callbacks)
-      }
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Row(Modifier.fillMaxWidth().padding(12.dp)) {
-      Button(
-          onClick = callbacks::onNewCommand,
-          modifier = Modifier.weight(1f).padding(end = 4.dp),
-          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-      ) {
-        Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
+}
+
+@Composable
+private fun DrawerContent(
+    state: TerminalUiState,
+    callbacks: TerminalCallbacks,
+) {
+    Column(Modifier.fillMaxSize()) {
         Text(
-            text = stringResource(R.string.terminal_action_new_command),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(start = 4.dp),
+            text = stringResource(R.string.terminal_drawer_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
         )
-      }
-      Button(
-          onClick = callbacks::onNewSession,
-          modifier = Modifier.weight(1f).padding(start = 4.dp),
-          contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-      ) {
-        Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
-        Text(
-            text = stringResource(R.string.terminal_action_new_session),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-      }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+        ) {
+            SectionLabel(R.string.terminal_section_commands)
+            if (state.commands.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.terminal_no_commands),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            } else {
+                state.commands.forEachIndexed { index, command ->
+                    CommandRow(index, command, callbacks)
+                }
+            }
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            SectionLabel(R.string.terminal_section_sessions)
+            state.sessions.forEachIndexed { index, session ->
+                SessionRow(index, session, callbacks)
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth().padding(12.dp)) {
+            Button(
+                onClick = callbacks::onNewCommand,
+                modifier = Modifier.weight(1f).padding(end = 4.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
+                Text(
+                    text = stringResource(R.string.terminal_action_new_command),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+            Button(
+                onClick = callbacks::onNewSession,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
+                Text(
+                    text = stringResource(R.string.terminal_action_new_session),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+        }
     }
-  }
 }
 
 @Composable
 private fun SectionLabel(titleRes: Int) {
-  Text(
-      text = stringResource(titleRes),
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
-  )
+    Text(
+        text = stringResource(titleRes),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+    )
 }
 
 @Composable
-private fun CommandRow(index: Int, command: String, callbacks: TerminalCallbacks) {
-  Surface(
-      color = MaterialTheme.colorScheme.surfaceContainerHigh,
-      shape = RoundedCornerShape(16.dp),
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-  ) {
-    Row(
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun CommandRow(
+    index: Int,
+    command: String,
+    callbacks: TerminalCallbacks,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
-      Text(
-          text = command,
-          style = MaterialTheme.typography.bodyMedium,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-      )
-      DrawerAction(stringResource(R.string.terminal_run), MaterialTheme.colorScheme.primary) {
-        callbacks.onRunCommand(index)
-      }
-      DrawerAction(stringResource(R.string.terminal_edit), MaterialTheme.colorScheme.onSurfaceVariant) {
-        callbacks.onEditCommand(index)
-      }
-      DrawerAction(stringResource(R.string.terminal_delete), MaterialTheme.colorScheme.error) {
-        callbacks.onDeleteCommand(index)
-      }
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = command,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            )
+            DrawerAction(stringResource(R.string.terminal_run), MaterialTheme.colorScheme.primary) {
+                callbacks.onRunCommand(index)
+            }
+            DrawerAction(stringResource(R.string.terminal_edit), MaterialTheme.colorScheme.onSurfaceVariant) {
+                callbacks.onEditCommand(index)
+            }
+            DrawerAction(stringResource(R.string.terminal_delete), MaterialTheme.colorScheme.error) {
+                callbacks.onDeleteCommand(index)
+            }
+        }
     }
-  }
 }
 
 @Composable
-private fun SessionRow(index: Int, session: SessionItem, callbacks: TerminalCallbacks) {
-  val foreground = if (session.current) MaterialTheme.colorScheme.onPrimaryContainer
-  else MaterialTheme.colorScheme.onSurface
-  Surface(
-      color = if (session.current) MaterialTheme.colorScheme.primaryContainer
-      else MaterialTheme.colorScheme.surfaceContainerHigh,
-      shape = RoundedCornerShape(16.dp),
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-  ) {
-    Row(
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun SessionRow(
+    index: Int,
+    session: SessionItem,
+    callbacks: TerminalCallbacks,
+) {
+    val foreground =
+        if (session.current) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    Surface(
+        color =
+            if (session.current) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
-      Text(
-          text = if (session.running) session.label
-          else stringResource(R.string.terminal_session_exited, session.label),
-          style = MaterialTheme.typography.bodyMedium,
-          color = foreground,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-          modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-      )
-      DrawerAction(
-          stringResource(R.string.terminal_switch),
-          if (session.current) foreground else MaterialTheme.colorScheme.primary,
-          Modifier.testTag(TestTags.sessionSwitch(index)),
-      ) { callbacks.onSwitchSession(index) }
-      DrawerAction(stringResource(R.string.terminal_stop), MaterialTheme.colorScheme.error) {
-        callbacks.onStopSession(index)
-      }
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text =
+                    if (session.running) {
+                        session.label
+                    } else {
+                        stringResource(R.string.terminal_session_exited, session.label)
+                    },
+                style = MaterialTheme.typography.bodyMedium,
+                color = foreground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            )
+            DrawerAction(
+                stringResource(R.string.terminal_switch),
+                if (session.current) foreground else MaterialTheme.colorScheme.primary,
+                Modifier.testTag(TestTags.sessionSwitch(index)),
+            ) { callbacks.onSwitchSession(index) }
+            DrawerAction(stringResource(R.string.terminal_stop), MaterialTheme.colorScheme.error) {
+                callbacks.onStopSession(index)
+            }
+        }
     }
-  }
 }
 
 @Composable
@@ -487,51 +532,56 @@ private fun DrawerAction(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-  Box(
-      modifier = modifier
-          .fillMaxHeight()
-          .clip(RoundedCornerShape(8.dp))
-          .clickable(onClick = onClick)
-          .padding(horizontal = 12.dp, vertical = 12.dp),
-      contentAlignment = Alignment.Center,
-  ) {
-    Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)
-  }
+    Box(
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)
+    }
 }
 
 /**
  * 只识别水平侧滑的抽屉手势：纵向或明显斜向的滑动交给终端处理，避免误触抽屉。
  * 在 Initial 阶段判断，能在 TerminalView 消费事件前决定是否接管。
  */
-private fun Modifier.drawerSwipe(open: Boolean, onToggle: () -> Unit): Modifier = pointerInput(open) {
-  val slop = viewConfiguration.touchSlop
-  awaitEachGesture {
-    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-    var totalX = 0f
-    var totalY = 0f
-    var horizontal = false
-    while (true) {
-      val event = awaitPointerEvent(PointerEventPass.Initial)
-      val change = event.changes.firstOrNull { it.id == down.id } ?: break
-      if (!change.pressed) break
-      totalX = change.position.x - down.position.x
-      totalY = change.position.y - down.position.y
-      if (!horizontal) {
-        // 纵向或斜向先越界：放弃本次手势，不拦截终端滚动/选择。
-        if (abs(totalY) > slop && abs(totalY) >= abs(totalX)) break
-        if (abs(totalX) > slop) {
-          if (abs(totalX) <= abs(totalY) * 1.5f) break
-          horizontal = true
+private fun Modifier.drawerSwipe(
+    open: Boolean,
+    onToggle: () -> Unit,
+): Modifier =
+    pointerInput(open) {
+        val slop = viewConfiguration.touchSlop
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var totalX = 0f
+            var totalY = 0f
+            var horizontal = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                totalX = change.position.x - down.position.x
+                totalY = change.position.y - down.position.y
+                if (!horizontal) {
+                    // 纵向或斜向先越界：放弃本次手势，不拦截终端滚动/选择。
+                    if (abs(totalY) > slop && abs(totalY) >= abs(totalX)) break
+                    if (abs(totalX) > slop) {
+                        if (abs(totalX) <= abs(totalY) * 1.5f) break
+                        horizontal = true
+                    }
+                }
+                if (horizontal) change.consume()
+            }
+            if (horizontal && abs(totalX) > slop) {
+                if (open) {
+                    if (totalX < 0) onToggle()
+                } else if (totalX > 0) {
+                    onToggle()
+                }
+            }
         }
-      }
-      if (horizontal) change.consume()
     }
-    if (horizontal && abs(totalX) > slop) {
-      if (open) {
-        if (totalX < 0) onToggle()
-      } else if (totalX > 0) {
-        onToggle()
-      }
-    }
-  }
-}

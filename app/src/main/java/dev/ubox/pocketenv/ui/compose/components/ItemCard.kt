@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -57,83 +56,86 @@ fun ItemCard(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
-  val showChevron = onClick != null && trailing == null
-  val moreLabel = stringResource(R.string.menu_more)
-  val cardModifier = modifier.fillMaxWidth()
-  val shape = RoundedCornerShape(16.dp)
-  val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-  val content: @Composable () -> Unit = {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      if (leading != null) {
-        leading()
-        Spacer(Modifier.width(12.dp))
-      }
-      Column(Modifier.weight(1f)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        subtitle?.let {
-          Text(
-              text = it,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis,
-          )
-        }
-      }
-      when {
-        trailing != null -> trailing()
-        showChevron -> Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-      }
-    }
-  }
-  if (onClick != null && onLongClick != null) {
-    Card(
-        modifier = cardModifier
-            .semantics {
-              role = Role.Button
-              customActions = listOf(
-                  CustomAccessibilityAction(moreLabel) {
-                    onLongClick()
-                    true
-                  })
+    val showChevron = onClick != null && trailing == null
+    val moreLabel = stringResource(R.string.menu_more)
+    val cardModifier = modifier.fillMaxWidth()
+    val shape = RoundedCornerShape(16.dp)
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    val content: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(12.dp))
             }
-            .pointerInput(Unit) {
-            detectTapGestures(
-                onTap = { onClick() },
-                onLongPress = { onLongClick() },
-            )
-        },
-        shape = shape,
-        colors = colors,
-    ) { content() }
-  } else if (onClick != null) {
-    Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) { content() }
-  } else {
-    Card(modifier = cardModifier, shape = shape, colors = colors) { content() }
-  }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            when {
+                trailing != null -> trailing()
+                showChevron ->
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+            }
+        }
+    }
+    if (onClick != null && onLongClick != null) {
+        Card(
+            modifier =
+                cardModifier
+                    .semantics {
+                        role = Role.Button
+                        customActions =
+                            listOf(
+                                CustomAccessibilityAction(moreLabel) {
+                                    onLongClick()
+                                    true
+                                },
+                            )
+                    }.pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { onClick() },
+                            onLongPress = { onLongClick() },
+                        )
+                    },
+            shape = shape,
+            colors = colors,
+        ) { content() }
+    } else if (onClick != null) {
+        Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) { content() }
+    } else {
+        Card(modifier = cardModifier, shape = shape, colors = colors) { content() }
+    }
 }
 
 @Preview(name = "ItemCard with subtitle")
 @Composable
 private fun ItemCardPreview() {
-  PocketEnvTheme(useDynamicColor = false) {
-    ItemCard(
-        title = "my-project",
-        subtitle = "Android · 2 files",
-        onClick = {},
-    )
-  }
+    PocketEnvTheme(useDynamicColor = false) {
+        ItemCard(
+            title = "my-project",
+            subtitle = "Android · 2 files",
+            onClick = {},
+        )
+    }
 }

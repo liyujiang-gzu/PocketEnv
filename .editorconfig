@@ -1,0 +1,26 @@
+# 根目录 EditorConfig:ktlint(Spotless)读取此配置
+# 代码风格对齐 Kotlin 官方标准(ktlint_official,4 空格)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Kotlin / Java:ktlint 官方代码风格(4 空格 indent,120 列)
+[*.{kt,kts,java}]
+indent_style = space
+indent_size = 4
+continuation_indent_size = 4
+max_line_length = 120
+tab_width = 4
+ktlint_code_style = ktlint_official
+
+# 测试代码:测试方法用中文命名(RID.md 单测命名约定),豁免 function-naming
+# ktlint 按 glob 段匹配,**/test/**/*.kt 与 **/androidTest/**/*.kt 命中测试目录
+[**/test/**/*.kt]
+ktlint_standard_function-naming = disabled
+
+[**/androidTest/**/*.kt]
+ktlint_standard_function-naming = disabled

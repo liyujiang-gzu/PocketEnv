@@ -71,7 +71,7 @@ class ProjectHubScreenTest {
             longClicked = project
         }
 
-        override fun onProjectBuild(project: Projects.Project) {
+        override fun onProjectRun(project: Projects.Project) {
             built = project
         }
 
@@ -184,5 +184,53 @@ class ProjectHubScreenTest {
             .onNodeWithText(
                 context.getString(R.string.project_scan_failed, "boom"),
             ).assertIsDisplayed()
+    }
+
+    @Test
+    fun Android项目展示运行卡并触发回调() {
+        val callbacks = RecordingCallbacks()
+        val project = Projects.Project("app", "Android · Gradle")
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                loading = false
+                projects = listOf(project)
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithText(context.getString(R.string.project_action_run)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.projectRun("app")).performClick()
+        assertEquals(project, callbacks.built)
+    }
+
+    @Test
+    fun Vite项目展示运行卡并触发回调() {
+        val callbacks = RecordingCallbacks()
+        val project = Projects.Project("web", "Vite · Node.js · Git 仓库")
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                loading = false
+                projects = listOf(project)
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithText(context.getString(R.string.project_action_run)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.projectRun("web")).performClick()
+        assertEquals(project, callbacks.built)
+    }
+
+    @Test
+    fun 普通项目不展示运行卡() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                loading = false
+                projects = listOf(Projects.Project("web", "Git 仓库 · Node.js"))
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithText(context.getString(R.string.project_action_run)).assertDoesNotExist()
     }
 }

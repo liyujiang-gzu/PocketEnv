@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.compose.runtime.getValue
@@ -28,29 +27,40 @@ enum class AgentLoadState { LOADING, DONE, FAILED }
  * 两边都在主线程更新，无需额外同步。
  */
 class ProjectUiState {
-  var workspace by mutableStateOf("")
-  var projects by mutableStateOf<List<Projects.Project>>(emptyList())
-  var loading by mutableStateOf(true)
-  var scanError by mutableStateOf<String?>(null)
-  var agentState by mutableStateOf(AgentLoadState.LOADING)
-  var installedAgents by mutableStateOf<List<Toolbox.Tool>>(emptyList())
-  var agentError by mutableStateOf<String?>(null)
-  /** SSH 服务运行状态，由 Activity 从 TerminalService 获取。 */
-  var sshRunning by mutableStateOf(false)
-  /** 当前弹窗；null 表示无弹窗。 */
-  var dialog by mutableStateOf<DialogState?>(null)
+    var workspace by mutableStateOf("")
+    var projects by mutableStateOf<List<Projects.Project>>(emptyList())
+    var loading by mutableStateOf(true)
+    var scanError by mutableStateOf<String?>(null)
+    var agentState by mutableStateOf(AgentLoadState.LOADING)
+    var installedAgents by mutableStateOf<List<Toolbox.Tool>>(emptyList())
+    var agentError by mutableStateOf<String?>(null)
+
+    /** SSH 服务运行状态，由 Activity 从 TerminalService 获取。 */
+    var sshRunning by mutableStateOf(false)
+
+    /** 当前弹窗；null 表示无弹窗。 */
+    var dialog by mutableStateOf<DialogState?>(null)
 }
 
 /** 项目台顶栏与列表的交互入口，由 Activity 实现。 */
 interface ProjectHubCallbacks {
-  fun onEditWorkspace()
-  fun onCloneProject()
-  fun onNewProject()
-  fun onProjectClick(project: Projects.Project)
-  fun onProjectLongClick(project: Projects.Project)
-  fun onProjectBuild(project: Projects.Project)
-  fun onOpenTerminal()
-  fun onOpenSettings()
-  fun onRestartEnvironment()
-  fun onExit()
+    fun onEditWorkspace()
+
+    fun onCloneProject()
+
+    fun onNewProject()
+
+    fun onProjectClick(project: Projects.Project)
+
+    fun onProjectLongClick(project: Projects.Project)
+
+    fun onProjectRun(project: Projects.Project)
+
+    fun onOpenTerminal()
+
+    fun onOpenSettings()
+
+    fun onRestartEnvironment()
+
+    fun onExit()
 }

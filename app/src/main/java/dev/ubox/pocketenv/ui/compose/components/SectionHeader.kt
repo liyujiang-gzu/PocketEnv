@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.layout.Column
@@ -38,18 +37,18 @@ fun SectionHeader(
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
-  Row(
-      modifier = modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 2.dp),
-      verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.weight(1f),
-    )
-    action?.invoke()
-  }
+    Row(
+        modifier = modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        action?.invoke()
+    }
 }
 
 /** 卡片化内容容器，用于说明文字、表单、进度等整块内容。 */
@@ -59,33 +58,33 @@ fun ContentCard(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-  Surface(
-      modifier = modifier.fillMaxWidth(),
-      shape = RoundedCornerShape(16.dp),
-      color = MaterialTheme.colorScheme.surfaceContainer,
-  ) {
-    Column(modifier = Modifier.padding(contentPadding), content = content)
-  }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(modifier = Modifier.padding(contentPadding), content = content)
+    }
 }
 
 @Preview(name = "SectionHeader with action")
 @Composable
 private fun SectionHeaderPreview() {
-  PocketEnvTheme(useDynamicColor = false) {
-    ContentCard {
-      SectionHeader(title = "Projects") {
-        TextButton(onClick = {}) { Text("See all") }
-      }
+    PocketEnvTheme(useDynamicColor = false) {
+        ContentCard {
+            SectionHeader(title = "Projects") {
+                TextButton(onClick = {}) { Text("See all") }
+            }
+        }
     }
-  }
 }
 
 @Preview(name = "ContentCard with text")
 @Composable
 private fun ContentCardPreview() {
-  PocketEnvTheme(useDynamicColor = false) {
-    ContentCard {
-      Text("This is a content card with description text.", style = MaterialTheme.typography.bodyMedium)
+    PocketEnvTheme(useDynamicColor = false) {
+        ContentCard {
+            Text("This is a content card with description text.", style = MaterialTheme.typography.bodyMedium)
+        }
     }
-  }
 }

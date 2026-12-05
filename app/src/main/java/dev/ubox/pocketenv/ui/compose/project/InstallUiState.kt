@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.compose.runtime.getValue
@@ -22,108 +21,123 @@ import dev.ubox.pocketenv.ui.compose.components.DialogState
 
 /** 首次安装与初始化流程阶段。 */
 enum class InstallPhase {
-  /** 选择 rootfs 下载源。 */
-  SOURCE,
+    /** 选择 rootfs 下载源。 */
+    SOURCE,
 
-  /** 检测到旧版本数据，等待用户确认已备份。 */
-  BACKUP,
+    /** 检测到旧版本数据，等待用户确认已备份。 */
+    BACKUP,
 
-  /** 下载/解压 rootfs，或执行初始化命令中。 */
-  RUNNING,
+    /** 下载/解压 rootfs，或执行初始化命令中。 */
+    RUNNING,
 
-  /** rootfs 解压完成后，引导授予电池优化/存储/Ubuntu 访问权限。 */
-  PERMISSIONS,
+    /** rootfs 解压完成后，引导授予电池优化/存储/Ubuntu 访问权限。 */
+    PERMISSIONS,
 
-  /** rootfs 就绪后选择 APT 源。 */
-  APT_SOURCE,
+    /** rootfs 就绪后选择 APT 源。 */
+    APT_SOURCE,
 
-  /** 确认安装常用工具。 */
-  TOOLS,
+    /** 确认安装常用工具。 */
+    TOOLS,
 
-  /** 常用工具装完后，引导安装 OpenCode。 */
-  OPENCODE,
+    /** 常用工具装完后，引导安装 OpenCode。 */
+    OPENCODE,
 
-  /** 安装或初始化失败，可重试。 */
-  FAILED,
+    /** 安装或初始化失败，可重试。 */
+    FAILED,
 }
 
 /**
  * 首次安装的可观察状态。Activity 负责下载/解压与结果，Compose 只按阶段渲染。
  */
 class InstallUiState {
-  var phase by mutableStateOf(InstallPhase.SOURCE)
-  var status by mutableStateOf("")
-  /** 0f..1f；总大小未知时保持 0。 */
-  var progress by mutableFloatStateOf(0f)
-  /** 无确定进度时显示滚动进度条（如 apt 安装）。 */
-  var indeterminate by mutableStateOf(false)
-  var dialog by mutableStateOf<DialogState?>(null)
-  /** 失败发生前所处阶段，重试时回到这里。 */
-  var failedFrom by mutableStateOf(InstallPhase.SOURCE)
-  /** RUNNING 阶段的前置来源，用于步骤指示器映射正确序号。 */
-  var runningFrom by mutableStateOf(InstallPhase.SOURCE)
+    var phase by mutableStateOf(InstallPhase.SOURCE)
+    var status by mutableStateOf("")
 
-  /** rootfs 下载进度：已下载字节数。 */
-  var downloadDone by mutableLongStateOf(0L)
-  /** rootfs 下载进度：总字节数；未知时为 -1。 */
-  var downloadTotal by mutableLongStateOf(-1L)
-  /** 平滑后的下载速度（字节/秒）。 */
-  var speedBytes by mutableLongStateOf(0L)
-  /** 预计剩余秒数；速度未知时为 -1。 */
-  var etaSeconds by mutableLongStateOf(-1L)
+    /** 0f..1f；总大小未知时保持 0。 */
+    var progress by mutableFloatStateOf(0f)
 
-  /** 权限步骤：是否已忽略电池优化。 */
-  var batteryGranted by mutableStateOf(false)
-  /** 权限步骤：是否已授予「所有文件访问」（/sdcard）。 */
-  var storageGranted by mutableStateOf(false)
-  /** 权限步骤：是否已通过 SAF 暴露 Ubuntu 容器目录。 */
-  var ubuntuGranted by mutableStateOf(false)
-  /** 初始化阶段选中的 APT 源 id（见 Mirrors.APT）；默认清华。 */
-  var aptMirror by mutableStateOf("tuna")
-  /** RUNNING 阶段（工具/OpenCode 安装）的实时日志尾部（最近 N 行）。 */
-  var logTail by mutableStateOf("")
+    /** 无确定进度时显示滚动进度条（如 apt 安装）。 */
+    var indeterminate by mutableStateOf(false)
+    var dialog by mutableStateOf<DialogState?>(null)
+
+    /** 失败发生前所处阶段，重试时回到这里。 */
+    var failedFrom by mutableStateOf(InstallPhase.SOURCE)
+
+    /** RUNNING 阶段的前置来源，用于步骤指示器映射正确序号。 */
+    var runningFrom by mutableStateOf(InstallPhase.SOURCE)
+
+    /** rootfs 下载进度：已下载字节数。 */
+    var downloadDone by mutableLongStateOf(0L)
+
+    /** rootfs 下载进度：总字节数；未知时为 -1。 */
+    var downloadTotal by mutableLongStateOf(-1L)
+
+    /** 平滑后的下载速度（字节/秒）。 */
+    var speedBytes by mutableLongStateOf(0L)
+
+    /** 预计剩余秒数；速度未知时为 -1。 */
+    var etaSeconds by mutableLongStateOf(-1L)
+
+    /** 权限步骤：是否已忽略电池优化。 */
+    var batteryGranted by mutableStateOf(false)
+
+    /** 权限步骤：是否已授予「所有文件访问」（/sdcard）。 */
+    var storageGranted by mutableStateOf(false)
+
+    /** 权限步骤：是否已通过 SAF 暴露 Ubuntu 容器目录。 */
+    var ubuntuGranted by mutableStateOf(false)
+
+    /** 初始化阶段选中的 APT 源 id（见 Mirrors.APT）；默认清华。 */
+    var aptMirror by mutableStateOf("tuna")
+
+    /** RUNNING 阶段（工具/OpenCode 安装）的实时日志尾部（最近 N 行）。 */
+    var logTail by mutableStateOf("")
 }
 
 /** 安装流程交互入口，由 Activity 实现。 */
 interface InstallCallbacks {
-  /** @param sourceIndex 内置源下标；选择自定义时为 SOURCES.size。
-   *  @param customSha256 自定义源的可选 SHA-256；未填写时为空串。 */
-  fun onStartInstall(sourceIndex: Int, customUrl: String, customSha256: String)
+    /** @param sourceIndex 内置源下标；选择自定义时为 SOURCES.size。
+     *  @param customSha256 自定义源的可选 SHA-256；未填写时为空串。 */
+    fun onStartInstall(
+        sourceIndex: Int,
+        customUrl: String,
+        customSha256: String,
+    )
 
-  fun onCancelInstall()
+    fun onCancelInstall()
 
-  /** 显示取消确认对话框 */
-  fun showCancelConfirm()
+    /** 显示取消确认对话框 */
+    fun showCancelConfirm()
 
-  fun onRetryInstall()
+    fun onRetryInstall()
 
-  /** 选定 APT 源，进入常用工具安装确认。 */
-  fun onAptSourceSelected(mirrorId: String)
+    /** 选定 APT 源，进入常用工具安装确认。 */
+    fun onAptSourceSelected(mirrorId: String)
 
-  /** 开始安装常用工具。 */
-  fun onInstallTools()
+    /** 开始安装常用工具。 */
+    fun onInstallTools()
 
-  /** 跳过常用工具安装，直接进入项目台。 */
-  fun onSkipTools()
+    /** 跳过常用工具安装，直接进入项目台。 */
+    fun onSkipTools()
 
-  /** 从工具确认页返回重新选择 APT 源。 */
-  fun onChangeAptSource()
+    /** 从工具确认页返回重新选择 APT 源。 */
+    fun onChangeAptSource()
 
-  /** 常用工具装完后，安装推荐的 OpenCode。 */
-  fun onInstallOpencode()
+    /** 常用工具装完后，安装推荐的 OpenCode。 */
+    fun onInstallOpencode()
 
-  /** 跳过 OpenCode 安装，直接进入项目台。 */
-  fun onSkipOpencode()
+    /** 跳过 OpenCode 安装，直接进入项目台。 */
+    fun onSkipOpencode()
 
-  /** 权限步骤：跳系统页忽略电池优化。 */
-  fun onRequestBattery()
+    /** 权限步骤：跳系统页忽略电池优化。 */
+    fun onRequestBattery()
 
-  /** 权限步骤：跳系统页授予「所有文件访问」。 */
-  fun onRequestStorage()
+    /** 权限步骤：跳系统页授予「所有文件访问」。 */
+    fun onRequestStorage()
 
-  /** 权限步骤：授予 SAF 暴露 Ubuntu 容器目录。 */
-  fun onGrantUbuntu()
+    /** 权限步骤：授予 SAF 暴露 Ubuntu 容器目录。 */
+    fun onGrantUbuntu()
 
-  /** 权限步骤：继续到 APT 源（未授权也可继续，稍后到设置页补）。 */
-  fun onContinuePermissions()
+    /** 权限步骤：继续到 APT 源（未授权也可继续，稍后到设置页补）。 */
+    fun onContinuePermissions()
 }

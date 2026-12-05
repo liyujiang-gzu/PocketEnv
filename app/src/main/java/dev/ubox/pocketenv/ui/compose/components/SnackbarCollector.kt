@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.material3.SnackbarDuration
@@ -21,7 +20,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 
 /** 一条待展示的瞬时消息。 */
-data class Snack(val message: String, val long: Boolean = false)
+data class Snack(
+    val message: String,
+    val long: Boolean = false,
+)
 
 /**
  * 应用级瞬时反馈：各 Activity 的 Compose 宿主调用 `SnackbarCollector`，
@@ -29,13 +31,16 @@ data class Snack(val message: String, val long: Boolean = false)
  * 投递消息（见各 Activity 的 `snack(...)`），由此统一替代散落的 `Toast`。
  */
 @Composable
-fun SnackbarCollector(host: SnackbarHostState, messages: Flow<Snack>) {
-  LaunchedEffect(host, messages) {
-    messages.collect { snack ->
-      host.showSnackbar(
-          message = snack.message,
-          duration = if (snack.long) SnackbarDuration.Long else SnackbarDuration.Short,
-      )
+fun SnackbarCollector(
+    host: SnackbarHostState,
+    messages: Flow<Snack>,
+) {
+    LaunchedEffect(host, messages) {
+        messages.collect { snack ->
+            host.showSnackbar(
+                message = snack.message,
+                duration = if (snack.long) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+        }
     }
-  }
 }

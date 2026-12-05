@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.activity.compose.setContent
@@ -28,16 +27,16 @@ fun ProjectActivity.showProjectHubCompose(
     snackbarHostState: SnackbarHostState,
     snackMessages: Flow<Snack>,
 ) {
-  setContent {
-    PocketEnvTheme {
-      SnackbarCollector(host = snackbarHostState, messages = snackMessages)
-      ProjectHubScreen(
-          state = state,
-          callbacks = callbacks,
-          snackbarHostState = snackbarHostState,
-      )
+    setContent {
+        PocketEnvTheme {
+            SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+            ProjectHubScreen(
+                state = state,
+                callbacks = callbacks,
+                snackbarHostState = snackbarHostState,
+            )
+        }
     }
-  }
 }
 
 /** 首次安装流程的 Compose 入口。 */
@@ -47,14 +46,14 @@ fun ProjectActivity.showInstallCompose(
     snackbarHostState: SnackbarHostState,
     snackMessages: Flow<Snack>,
 ) {
-  setContent {
-    PocketEnvTheme {
-      SnackbarCollector(host = snackbarHostState, messages = snackMessages)
-      InstallScreen(
-          state = state,
-          callbacks = callbacks,
-          snackbarHostState = snackbarHostState,
-      )
+    setContent {
+        PocketEnvTheme {
+            SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+            InstallScreen(
+                state = state,
+                callbacks = callbacks,
+                snackbarHostState = snackbarHostState,
+            )
+        }
     }
-  }
 }

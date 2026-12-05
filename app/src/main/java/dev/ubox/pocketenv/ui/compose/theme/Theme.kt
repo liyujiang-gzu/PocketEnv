@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.theme
 
 import android.os.Build
@@ -33,11 +32,12 @@ fun PocketEnvTheme(
     useDynamicColor: Boolean = false, // 默认关闭动态色，保证品牌色一致性
     content: @Composable () -> Unit,
 ) {
-  val context = LocalContext.current
-  val scheme = if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    dynamicDarkColorScheme(context)
-  } else {
-    PocketDarkColors
-  }
-  MaterialTheme(colorScheme = scheme, typography = PocketTypography, content = content)
+    val context = LocalContext.current
+    val scheme =
+        if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dynamicDarkColorScheme(context)
+        } else {
+            PocketDarkColors
+        }
+    MaterialTheme(colorScheme = scheme, typography = PocketTypography, content = content)
 }

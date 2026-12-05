@@ -192,9 +192,30 @@ public class ProjectActivity extends AppCompatActivity
   }
 
   @Override
-  public void onProjectBuild(Projects.Project project) {
+  public void onProjectRun(Projects.Project project) {
+    if (Projects.isViteType(project.type())) {
+      runViteDev(project);
+      return;
+    }
+    buildAndInstallApk(project);
+  }
+
+  /** Vite 项目：在终端启动开发服务器；依赖未安装（无 node_modules）时先 npm install。 */
+  private void runViteDev(Projects.Project project) {
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
-    // 在 guest 里构建 APK，成功后把 APK 拷到 /sdcard/Download/ 再由宿主安装
+    String script =
+        "cd " + Shell.quote(dir) + "\n"
+        + "if [ ! -d node_modules ]; then\n"
+        + "  echo '未检测到 node_modules，先执行 npm install…'\n"
+        + "  npm install || { echo 'npm install 失败'; exit 1; }\n"
+        + "fi\n"
+        + "npm run dev";
+    enterTerminal(project.name(), script);
+  }
+
+  /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */
+  private void buildAndInstallApk(Projects.Project project) {
+    String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
     String script =
         "cd " + Shell.quote(dir) + "\n"
         + "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n"
@@ -497,8 +518,9 @@ public class ProjectActivity extends AppCompatActivity
     }
     boolean isGit = Projects.isGitType(project.type());
     boolean isAndroid = Projects.isAndroidType(project.type());
+    boolean isVite = Projects.isViteType(project.type());
     // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
-    if (installedAgents.isEmpty() && !isGit && !isAndroid) {
+    if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
       return showDialog(new DialogState.Confirm(
           getString(R.string.project_actions),
           getString(R.string.project_no_agent),
@@ -520,12 +542,12 @@ public class ProjectActivity extends AppCompatActivity
       labels.add(getString(R.string.project_action_commit));
       labels.add(getString(R.string.project_action_log));
     }
-    int buildIndex;
-    if (isAndroid) {
-      buildIndex = labels.size();
-      labels.add(getString(R.string.project_action_build_install));
+    int runIndex;
+    if (isAndroid || isVite) {
+      runIndex = labels.size();
+      labels.add(getString(R.string.project_action_run));
     } else {
-      buildIndex = -1;
+      runIndex = -1;
     }
     int agentStart = labels.size();
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
@@ -556,8 +578,8 @@ public class ProjectActivity extends AppCompatActivity
             startGitLog(project.name(), dir);
             return;
           }
-          if (which == buildIndex) {
-            onProjectBuild(project);
+          if (which == runIndex) {
+            onProjectRun(project);
             return;
           }
           if (which < agentStart + agents.size()) {
