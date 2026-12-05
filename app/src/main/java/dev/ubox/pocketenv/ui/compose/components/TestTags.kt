@@ -62,8 +62,6 @@ object TestTags {
 
     fun project(name: String) = "project_$name"
 
-    fun projectRun(name: String) = "project_run_$name"
-
     fun license(index: Int) = "license_$index"
 
     fun tool(id: String) = "tool_$id"

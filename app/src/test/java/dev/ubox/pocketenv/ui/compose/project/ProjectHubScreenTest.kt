@@ -49,7 +49,6 @@ class ProjectHubScreenTest {
         var exit = false
         var opened: Projects.Project? = null
         var longClicked: Projects.Project? = null
-        var built: Projects.Project? = null
 
         override fun onEditWorkspace() {
             edited = true
@@ -69,10 +68,6 @@ class ProjectHubScreenTest {
 
         override fun onProjectLongClick(project: Projects.Project) {
             longClicked = project
-        }
-
-        override fun onProjectRun(project: Projects.Project) {
-            built = project
         }
 
         override fun onOpenTerminal() {
@@ -187,47 +182,19 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun Android项目展示运行卡并触发回调() {
+    fun 列表条目不再展示运行卡() {
         val callbacks = RecordingCallbacks()
-        val project = Projects.Project("app", "Android · Gradle")
+        // Android / Vite 项目的「运行」入口已移到长按弹窗，列表条目一律不显示运行卡
         val state =
             ProjectUiState().apply {
                 workspace = "~/work/"
                 loading = false
-                projects = listOf(project)
-            }
-        render(state, callbacks)
-
-        compose.onNodeWithText(context.getString(R.string.project_action_run)).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.projectRun("app")).performClick()
-        assertEquals(project, callbacks.built)
-    }
-
-    @Test
-    fun Vite项目展示运行卡并触发回调() {
-        val callbacks = RecordingCallbacks()
-        val project = Projects.Project("web", "Vite · Node.js · Git 仓库")
-        val state =
-            ProjectUiState().apply {
-                workspace = "~/work/"
-                loading = false
-                projects = listOf(project)
-            }
-        render(state, callbacks)
-
-        compose.onNodeWithText(context.getString(R.string.project_action_run)).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.projectRun("web")).performClick()
-        assertEquals(project, callbacks.built)
-    }
-
-    @Test
-    fun 普通项目不展示运行卡() {
-        val callbacks = RecordingCallbacks()
-        val state =
-            ProjectUiState().apply {
-                workspace = "~/work/"
-                loading = false
-                projects = listOf(Projects.Project("web", "Git 仓库 · Node.js"))
+                projects =
+                    listOf(
+                        Projects.Project("app", "Android · Gradle"),
+                        Projects.Project("web", "Vite · Node.js · Git 仓库"),
+                        Projects.Project("lib", "Git 仓库 · Node.js"),
+                    )
             }
         render(state, callbacks)
 

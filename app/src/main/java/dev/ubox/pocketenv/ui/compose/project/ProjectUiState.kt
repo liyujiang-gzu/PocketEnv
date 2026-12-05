@@ -54,8 +54,6 @@ interface ProjectHubCallbacks {
 
     fun onProjectLongClick(project: Projects.Project)
 
-    fun onProjectRun(project: Projects.Project)
-
     fun onOpenTerminal()
 
     fun onOpenSettings()
