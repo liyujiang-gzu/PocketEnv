@@ -84,10 +84,10 @@ public final class Toolbox {
           if (id.equals("codebuddy"))
             npmRemove += " && rm -rf \"$HOME/.local/share/codebuddy\"";
           if (id.equals("gen-image"))
-            // 启动器是绝对路径，包卸载后智能体仍会拉起它，故一并删除并撤销各智能体的注册；
-            // 用 ; 分隔而非 &&，保证 npm 卸载失败时仍清理残留。
-            npmRemove += " ; rm -f /usr/local/bin/gen-image-mcp-run ; "
-                + mcpRemoveScript("gen-image");
+            // 启动器是绝对路径且可能含 API Key，先于 npm 卸载删除；随后撤销各智能体的注册。
+            // 用 ; 分隔而非 &&，保证任一步失败时其余清理仍执行。
+            npmRemove = "rm -f /usr/local/bin/gen-image-mcp-run ; " + npmRemove
+                + " ; " + mcpRemoveScript("gen-image");
           return npmRemove;
         case UV: return "rm -f /usr/local/bin/uv \"$HOME/.local/bin/uv\" \"$HOME/.local/bin/uvx\""
             + " && echo 已卸载 uv";
@@ -384,11 +384,11 @@ public final class Toolbox {
    * <p>配置值通过启动器脚本注入，而非各客户端的 {@code --env} 参数，避免逐个适配差异。
    */
   public static String genImageConfigureScript(GenImageConfig config) {
-    return "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1\n"
+    return "command -v gen-image-mcp >/dev/null 2>&1 || { echo 未找到 gen-image-mcp，请先安装; exit 1; }\n"
+        + "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1\n"
         + config.launcherScript()
         + "__UBOX_GEN_IMAGE__\n"
         + "chmod 700 /usr/local/bin/gen-image-mcp-run || exit 1\n"
-        + "command -v gen-image-mcp >/dev/null 2>&1 || { echo 未找到 gen-image-mcp，请先安装; exit 1; }\n"
         + mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run");
   }
 

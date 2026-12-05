@@ -504,7 +504,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         },
         error -> {
           ui.setStatus("");
-          Toast.makeText(this, getString(failedRes, error.getMessage()), Toast.LENGTH_LONG).show();
+          String detail = error.getMessage() == null ? error.toString() : error.getMessage();
+          Toast.makeText(this, getString(failedRes, detail), Toast.LENGTH_LONG).show();
         });
   }
 
