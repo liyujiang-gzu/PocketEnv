@@ -297,7 +297,10 @@ public final class Toolbox {
   public static final Section MCP_SECTION = new Section("MCP Server",
       npmData("forma-3d", "Forma 3D",
           "3D 模型制作 · 纯 Rust 无头建模引擎（eval/inspect/tx/export）",
-          "forma-3d-mcp", null, "forma-3d", mcpConfigureScript()));
+          "forma-3d-mcp", null, "forma-3d", mcpConfigureScript()),
+      npmData("gen-image", "Gen Image",
+          "OpenAI 兼容生图 · 文生图/改图（可配置模型）",
+          "gen-image-mcp", null, "gen-image-mcp"));
 
   /**
    * 把 Forma MCP Server 注册到已安装的智能体。
@@ -310,60 +313,77 @@ public final class Toolbox {
    * 与“配置成功”，避免给出误导性的成功提示。
    */
   public static String mcpConfigureScript() {
-    String add = "npx -y -p forma-3d forma-3d-mcp";
+    return mcpConfigureScript("forma", "npx -y -p forma-3d forma-3d-mcp");
+  }
+
+  /** 通用的连接器注册脚本：把 {@code command} 以 {@code name} 注册到已安装的智能体。 */
+  public static String mcpConfigureScript(String name, String command) {
     return String.join("\n",
         "found=0; fail=0",
         "if command -v opencode >/dev/null 2>&1 || [ -x \"$HOME/.opencode/bin/opencode\" ]; then",
         "  found=1",
         "  oc=\"$HOME/.opencode/bin/opencode\"",
         "  command -v opencode >/dev/null 2>&1 && oc=opencode",
-        "  \"$oc\" mcp add forma -- " + add + " || fail=1",
+        "  \"$oc\" mcp add " + name + " -- " + command + " || fail=1",
         "fi",
         "if command -v claude >/dev/null 2>&1; then",
         "  found=1",
-        "  claude mcp remove --scope user forma >/dev/null 2>&1 || true",
-        "  claude mcp add --scope user forma -- " + add + " || fail=1",
+        "  claude mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
+        "  claude mcp add --scope user " + name + " -- " + command + " || fail=1",
         "fi",
         "if command -v codex >/dev/null 2>&1; then",
         "  found=1",
-        "  codex mcp remove forma >/dev/null 2>&1 || true",
-        "  codex mcp add forma -- " + add + " || fail=1",
+        "  codex mcp remove " + name + " >/dev/null 2>&1 || true",
+        "  codex mcp add " + name + " -- " + command + " || fail=1",
         "fi",
         "if command -v gemini >/dev/null 2>&1; then",
         "  found=1",
-        "  gemini mcp remove --scope user forma >/dev/null 2>&1 || true",
-        "  gemini mcp add --scope user forma " + add + " || fail=1",
+        "  gemini mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
+        "  gemini mcp add --scope user " + name + " " + command + " || fail=1",
         "fi",
         "if command -v agy >/dev/null 2>&1 || [ -x \"$HOME/.local/bin/agy\" ]; then",
         "  found=1",
         "  agy_bin=\"$HOME/.local/bin/agy\"",
         "  command -v agy >/dev/null 2>&1 && agy_bin=agy",
-        "  \"$agy_bin\" mcp remove forma >/dev/null 2>&1 || true",
-        "  \"$agy_bin\" mcp add forma " + add + " || fail=1",
+        "  \"$agy_bin\" mcp remove " + name + " >/dev/null 2>&1 || true",
+        "  \"$agy_bin\" mcp add " + name + " " + command + " || fail=1",
         "fi",
         "if command -v copilot >/dev/null 2>&1; then",
         "  found=1",
-        "  copilot mcp remove forma >/dev/null 2>&1 || true",
-        "  copilot mcp add forma -- " + add + " || fail=1",
+        "  copilot mcp remove " + name + " >/dev/null 2>&1 || true",
+        "  copilot mcp add " + name + " -- " + command + " || fail=1",
         "fi",
         "if command -v kilo >/dev/null 2>&1; then",
         "  found=1",
-        "  kilo mcp add forma -- " + add + " || fail=1",
+        "  kilo mcp add " + name + " -- " + command + " || fail=1",
         "fi",
         "if command -v codebuddy >/dev/null 2>&1; then",
         "  found=1",
-        "  codebuddy mcp remove --scope user forma >/dev/null 2>&1 || true",
-        "  codebuddy mcp add --scope user forma -- " + add + " || fail=1",
+        "  codebuddy mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
+        "  codebuddy mcp add --scope user " + name + " -- " + command + " || fail=1",
         "fi",
         "if command -v qwen >/dev/null 2>&1 || [ -x \"$HOME/.local/bin/qwen\" ]; then",
         "  found=1",
         "  qwen_bin=\"$HOME/.local/bin/qwen\"",
         "  command -v qwen >/dev/null 2>&1 && qwen_bin=qwen",
-        "  \"$qwen_bin\" mcp remove --scope user forma >/dev/null 2>&1 || true",
-        "  \"$qwen_bin\" mcp add --scope user forma " + add + " || fail=1",
+        "  \"$qwen_bin\" mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
+        "  \"$qwen_bin\" mcp add --scope user " + name + " " + command + " || fail=1",
         "fi",
         "if [ \"$found\" = 0 ]; then echo mcp_no_agents=1; echo 未发现已安装的智能体，跳过连接器配置; fi",
         "[ \"$fail\" = 0 ]");
+  }
+
+  /**
+   * 生成 Gen Image 连接器的完整配置脚本：先写带环境变量的启动器，再注册到智能体。
+   *
+   * <p>配置值通过启动器脚本注入，而非各客户端的 {@code --env} 参数，避免逐个适配差异。
+   */
+  public static String genImageConfigureScript(GenImageConfig config) {
+    return "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__'\n"
+        + config.launcherScript()
+        + "__UBOX_GEN_IMAGE__\n"
+        + "chmod 700 /usr/local/bin/gen-image-mcp-run\n"
+        + mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run");
   }
 
   /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */

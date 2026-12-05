@@ -1,5 +1,6 @@
 package dev.ubox.pocketenv;
 
+import dev.ubox.pocketenv.model.GenImageConfig;
 import dev.ubox.pocketenv.model.Toolbox;
 
 import java.nio.charset.StandardCharsets;
@@ -147,7 +148,7 @@ public class ToolboxTest {
 
   @Test public void MCP分区独立且forma3d走npm安装() {
     assertEquals("MCP Server", Toolbox.MCP_SECTION.title());
-    assertEquals(1, Toolbox.MCP_SECTION.tools().length);
+    assertEquals(2, Toolbox.MCP_SECTION.tools().length);
     for (Toolbox.Section s : Toolbox.SECTIONS)
       assertFalse("MCP 分区不应混入环境标签", s.title().equals("MCP Server"));
     Toolbox.Tool forma = tool("forma-3d");
@@ -162,6 +163,23 @@ public class ToolboxTest {
     assertTrue(forma.installAndConfigureCommand().contains(Toolbox.mcpConfigureScript()));
     assertTrue(forma.installAndConfigureCommand().endsWith("\n}"));
     assertNotNull(Toolbox.find("forma-3d"));
+
+    Toolbox.Tool gen = tool("gen-image");
+    assertTrue(gen.installCommand().startsWith("ubox-install npm gen-image-mcp"));
+    assertTrue(gen.statusCheck().contains("command -v gen-image-mcp"));
+    assertNull(gen.configureCommand()); // 运行时配置，脚本由 Activity 生成
+
+    String generic = Toolbox.mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run");
+    assertTrue(generic.contains("mcp add gen-image -- /usr/local/bin/gen-image-mcp-run"));
+    assertTrue(generic.contains("mcp remove"));
+    assertTrue(generic.contains("if [ \"$found\" = 0 ]; then echo mcp_no_agents=1;"));
+
+    GenImageConfig cfg = new GenImageConfig("https://x", "k", "m");
+    String script = Toolbox.genImageConfigureScript(cfg);
+    assertTrue(script.contains("cat > /usr/local/bin/gen-image-mcp-run"));
+    assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run"));
+    assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"));
+    assertTrue(script.contains("mcp add gen-image -- /usr/local/bin/gen-image-mcp-run"));
   }
 
   @Test public void MCP配置覆盖全部已安装智能体且可重复执行() {
