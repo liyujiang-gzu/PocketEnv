@@ -308,7 +308,7 @@
         "version": "1.0.0",
         "license": "CC0-1.0",
         "homepage": "https://github.com/jspecify/jspecify",
-        "licenseFile": null,
+        "licenseFile": "licenses/CC0-1.0.txt",
         "type": "gradle"
     },
     {
