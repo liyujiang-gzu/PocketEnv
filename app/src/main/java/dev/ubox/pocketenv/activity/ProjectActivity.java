@@ -200,10 +200,17 @@ public class ProjectActivity extends AppCompatActivity
     buildAndInstallApk(project);
   }
 
-  /** Vite 项目：在终端启动开发服务器（npm run dev），便于查看日志与热更新。 */
+  /** Vite 项目：在终端启动开发服务器；依赖未安装（无 node_modules）时先 npm install。 */
   private void runViteDev(Projects.Project project) {
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
-    enterTerminal(project.name(), "cd " + Shell.quote(dir) + " && npm run dev");
+    String script =
+        "cd " + Shell.quote(dir) + "\n"
+        + "if [ ! -d node_modules ]; then\n"
+        + "  echo '未检测到 node_modules，先执行 npm install…'\n"
+        + "  npm install || { echo 'npm install 失败'; exit 1; }\n"
+        + "fi\n"
+        + "npm run dev";
+    enterTerminal(project.name(), script);
   }
 
   /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */
