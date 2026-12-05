@@ -7,12 +7,6 @@
             android:height="108dp"
             android:viewportWidth="512"
             android:viewportHeight="512">
-            <!-- 圆环 -->
-            <path
-                android:fillColor="#00000000"
-                android:strokeColor="#FF4DD0E1"
-                android:strokeWidth="8"
-                android:pathData="M370,370m-44,0a44,44 0 1,0 88,0a44,44 0 1,0 -88,0Z"/>
             <!-- 字母 D -->
             <path
                 android:fillColor="#FF4DD0E1"
