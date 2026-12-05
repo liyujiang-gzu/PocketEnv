@@ -23,10 +23,13 @@ import dev.ubox.pocketenv.ui.compose.project.ProjectUiState;
 import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Shell;
+import dev.ubox.pocketenv.util.Snackable;
+import dev.ubox.pocketenv.util.SnackbarMixin;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.compose.material3.SnackbarHostState;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
 import android.content.Intent;
@@ -34,7 +37,6 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
-import android.widget.Toast;
 
 import java.io.File;
 import java.io.IOException;
@@ -58,11 +60,21 @@ import java.util.function.Consumer;
  * 列出已安装的 AI Agent（复用 {@link Toolbox} 状态检测），选中即在项目目录里拉起对应 agent 的终端会话。
  * 右上角菜单可直接打开终端、进 {@link SettingsActivity} 或复用终端页流程退出应用。
  */
-public class ProjectActivity extends AppCompatActivity implements ProjectHubCallbacks, InstallCallbacks {
+public class ProjectActivity extends AppCompatActivity
+    implements ProjectHubCallbacks, InstallCallbacks, Snackable {
   private static final String TAG = "PocketEnv";
   /** 工作区路径持久化（默认 ~/work/）。 */
   private static final String PREF = "project";
   private static final String KEY_WORKSPACE = "workspace";
+
+  /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
+  public final SnackbarHostState snackbarHost = new SnackbarHostState();
+  public final SnackbarMixin snacker = new SnackbarMixin();
+
+  @Override
+  public SnackbarMixin snackbar() {
+    return snacker;
+  }
 
   // —— 首次安装流程（Compose）——
   public final InstallUiState installUi = new InstallUiState();
@@ -200,21 +212,20 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
         });
   }
 
-  /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Toast 提示。 */
+  /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
   private void installLatestApk() {
     try {
       File downloadDir = new File("/storage/emulated/0/Download");
       File[] apks = downloadDir.listFiles((d, name) -> name.endsWith(".apk"));
       if (apks == null || apks.length == 0) {
-        Toast.makeText(this, R.string.project_install_apk_not_found, Toast.LENGTH_SHORT).show();
+        snacker.show(getString(R.string.project_install_apk_not_found));
         return;
       }
       File latest = apks[0];
       for (File f : apks) if (f.lastModified() > latest.lastModified()) latest = f;
       installApk(latest);
     } catch (Exception e) {
-      Toast.makeText(this, getString(R.string.project_install_apk_failed) + "\n" + e.getMessage(),
-          Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.project_install_apk_failed) + "\n" + e.getMessage(), true);
     }
   }
 
@@ -228,7 +239,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
       intent.setDataAndType(uri, "application/vnd.android.package-archive");
       startActivity(intent);
     } catch (Exception e) {
-      Toast.makeText(this, R.string.project_install_apk_failed, Toast.LENGTH_SHORT).show();
+      snacker.show(getString(R.string.project_install_apk_failed));
     }
   }
 
@@ -246,7 +257,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   public void onRestartEnvironment() {
     TerminalService service = TerminalService.instance();
     if (service == null) {
-      Toast.makeText(this, R.string.project_restart_unavailable, Toast.LENGTH_SHORT).show();
+      snacker.show(getString(R.string.project_restart_unavailable));
       return;
     }
     ui.setDialog(new DialogState.Confirm(
@@ -265,7 +276,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   /** 重启运行环境：结束全部会话与 SSH，服务保持运行；下次进终端自动新建会话。 */
   private void restartService(TerminalService service) {
     service.restart();
-    Toast.makeText(this, R.string.project_restart_done, Toast.LENGTH_SHORT).show();
+    snacker.show(getString(R.string.project_restart_done));
   }
 
   @Override
@@ -307,8 +318,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           return null;
         },
         ignored -> recreate(),
-        error -> Toast.makeText(this,
-            getString(R.string.terminal_delete_failed, error.getMessage()), Toast.LENGTH_LONG).show());
+        error -> snacker.show(getString(R.string.terminal_delete_failed, error.getMessage()), true));
   }
 
   /** rootfs 已就绪：挂载 Compose 项目台。 */
@@ -317,7 +327,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     workspace = prefs().getString(KEY_WORKSPACE, Projects.DEFAULT_WORKSPACE);
     ui.setWorkspace(workspace);
 
-    ProjectComposeHostKt.showProjectHubCompose(this, ui, this);
+    ProjectComposeHostKt.showProjectHubCompose(this, ui, this, snackbarHost, snacker.flow());
     // 返回键等同右上角「退出」：只在项目台拦截，安装流程保持默认返回
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override
@@ -378,7 +388,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           if (which == 0) {
             showNewVue3NameDialog();
           } else {
-            Toast.makeText(this, R.string.project_coming_soon, Toast.LENGTH_SHORT).show();
+            snacker.show(getString(R.string.project_coming_soon));
           }
         }
     ));
@@ -396,7 +406,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
         value -> {
           String name = value.trim();
           if (!Templates.isValidName(name)) {
-            Toast.makeText(this, R.string.project_name_invalid, Toast.LENGTH_SHORT).show();
+            snacker.show(getString(R.string.project_name_invalid));
             return;
           }
           closeDialog();
@@ -583,12 +593,10 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
         output -> {
           List<String> files = GitOps.changedFiles(output);
           if (files.isEmpty())
-            Toast.makeText(this, R.string.project_commit_empty, Toast.LENGTH_SHORT).show();
+            snacker.show(getString(R.string.project_commit_empty));
           else showCommitDialog(name, dir, files);
         },
-        error -> Toast.makeText(this,
-            getString(R.string.project_action_git_failed, "git status", error.getMessage()),
-            Toast.LENGTH_LONG).show()));
+        error -> snacker.show(getString(R.string.project_action_git_failed, "git status", error.getMessage()), true)));
   }
 
   /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确定后只暂存勾选项并提交。 */
@@ -606,11 +614,11 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
         this::closeDialog,
         (chosen, text) -> {
           if (chosen.isEmpty()) {
-            Toast.makeText(this, R.string.project_commit_need_file, Toast.LENGTH_SHORT).show();
+            snacker.show(getString(R.string.project_commit_need_file));
             return;
           }
           if (text.trim().isEmpty()) {
-            Toast.makeText(this, R.string.project_commit_need_message, Toast.LENGTH_SHORT).show();
+            snacker.show(getString(R.string.project_commit_need_message));
             return;
           }
           closeDialog();
@@ -631,9 +639,7 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
     ensureGit(() -> Async.run(this, "git-log-" + name,
         () -> UbuntuProcess.runScript(this, GitOps.logScript(dir), UbuntuProcess.timeoutMs(30)),
         this::showGitLogDialog,
-        error -> Toast.makeText(this,
-            getString(R.string.project_action_git_failed, "git log", error.getMessage()),
-            Toast.LENGTH_LONG).show()));
+        error -> snacker.show(getString(R.string.project_action_git_failed, "git log", error.getMessage()), true)));
   }
 
   /** 弹窗展示提交历史（等宽字体逐行：hash 日期 作者: 说明）；空仓库给「暂无提交」提示。 */

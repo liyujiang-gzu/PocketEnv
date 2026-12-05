@@ -19,7 +19,6 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.widget.Toast;
 
 import java.io.File;
 
@@ -84,13 +83,15 @@ public final class OnboardingFlow {
 
   /** 挂载 Compose 安装向导，默认停在选源阶段。 */
   public void showInstall() {
-    ProjectComposeHostKt.showInstallCompose(activity, installUi, activity);
+    ProjectComposeHostKt.showInstallCompose(
+        activity, installUi, activity, activity.snackbarHost, activity.snacker.flow());
     installUi.setPhase(InstallPhase.SOURCE);
   }
 
   /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
   public void showSetup() {
-    ProjectComposeHostKt.showInstallCompose(activity, installUi, activity);
+    ProjectComposeHostKt.showInstallCompose(
+        activity, installUi, activity, activity.snackbarHost, activity.snacker.flow());
     installUi.setPhase(InstallPhase.PERMISSIONS);
     installUi.setStatus("");
     installUi.setProgress(0f);
@@ -177,15 +178,13 @@ public final class OnboardingFlow {
           new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
               .setData(Uri.parse("package:" + activity.getPackageName())));
     } catch (Exception error) {
-      Toast.makeText(activity, activity.getString(R.string.project_permissions_open_failed),
-          Toast.LENGTH_SHORT).show();
+      activity.snacker.show(activity.getString(R.string.project_permissions_open_failed));
     }
   }
 
   public void onRequestStorage() {
     if (Build.VERSION.SDK_INT < 30) {
-      Toast.makeText(activity, activity.getString(R.string.settings_storage_not_needed),
-          Toast.LENGTH_SHORT).show();
+      activity.snacker.show(activity.getString(R.string.settings_storage_not_needed));
       installUi.setStorageGranted(false);
       return;
     }
@@ -194,8 +193,7 @@ public final class OnboardingFlow {
           new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
               .setData(Uri.parse("package:" + activity.getPackageName())));
     } catch (Exception error) {
-      Toast.makeText(activity, activity.getString(R.string.project_permissions_open_failed),
-          Toast.LENGTH_SHORT).show();
+      activity.snacker.show(activity.getString(R.string.project_permissions_open_failed));
     }
   }
 

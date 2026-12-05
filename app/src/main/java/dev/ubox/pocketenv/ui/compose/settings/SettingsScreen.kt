@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
@@ -55,9 +56,14 @@ fun SettingsScreen(
     callbacks: SettingsCallbacks,
     onLicense: () -> Unit,
     onThirdParty: () -> Unit,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
   Box {
-    PageScaffold(title = stringResource(R.string.title_settings), onBack = callbacks::onBack) { padding ->
+    PageScaffold(
+        title = stringResource(R.string.title_settings),
+        onBack = callbacks::onBack,
+        snackbarHostState = snackbarHostState,
+    ) { padding ->
       Column(Modifier.padding(padding).fillMaxSize()) {
         PrimaryTabRow(selectedTabIndex = state.tab) {
           TABS.forEachIndexed { index, titleRes ->

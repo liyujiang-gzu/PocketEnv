@@ -2,7 +2,6 @@ package dev.ubox.pocketenv.util;
 
 import android.app.Activity;
 import android.util.Log;
-import android.widget.Toast;
 
 import dev.ubox.pocketenv.R;
 
@@ -42,12 +41,12 @@ public final class Async {
 
   /**
    * 在后台执行任务，结束后在 UI 线程回调。
-   * 异常不会静默：记录日志并交给 onError（默认 Toast 提示）。
+   * 异常不会静默：记录日志并交给 onError（默认经 Snackbar 提示，非 Snackable 环境回退 Toast）。
    * Activity 已销毁或正在结束时丢弃回调，避免悬空引用。
    *
    * @param task      后台任务，返回结果
    * @param onDone    UI 线程回调，成功时执行
-   * @param onError   UI 线程回调，失败时执行；null 时默认 Toast「操作失败」
+   * @param onError   UI 线程回调，失败时执行；null 时默认 Snackbar「操作失败」
    */
   public static <T> Future<?> run(Activity activity, String threadName, Task<T> task,
       Callback<T> onDone, Callback<Exception> onError) {
@@ -60,9 +59,15 @@ public final class Async {
           } catch (Exception error) {
             Log.e(TAG, threadName + " failed", error);
             Callback<Exception> handler =
-                onError != null ? onError : e -> Toast.makeText(
-                    activity, activity.getString(R.string.async_operation_failed, e.getMessage()),
-                    Toast.LENGTH_LONG).show();
+                onError != null ? onError : e -> {
+                  String message = activity.getString(R.string.async_operation_failed, e.getMessage());
+                  if (activity instanceof Snackable) {
+                    ((Snackable) activity).snackbar().show(message, true);
+                  } else {
+                    android.widget.Toast.makeText(activity, message, android.widget.Toast.LENGTH_LONG)
+                        .show();
+                  }
+                };
             post(activity, () -> handler.run(error));
             return;
           }

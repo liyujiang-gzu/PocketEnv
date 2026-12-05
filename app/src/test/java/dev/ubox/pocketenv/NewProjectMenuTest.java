@@ -15,7 +15,6 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowToast;
 
 import java.io.File;
 import java.io.IOException;
@@ -72,7 +71,7 @@ public class NewProjectMenuTest {
   @Test public void 选择非Vue3模板提示开发中敬请期待() throws IOException {
     ProjectActivity activity = launch(ProjectActivity.class);
     openMenu(activity).getOnSelect().accept(1);
-    assertEquals(context.getString(R.string.project_coming_soon), ShadowToast.getTextOfLatestToast());
+    assertEquals(context.getString(R.string.project_coming_soon), activity.snacker.lastSnack().getMessage());
     assertNull(activity.ui.getDialog());
   }
 
@@ -98,7 +97,7 @@ public class NewProjectMenuTest {
     openMenu(activity).getOnSelect().accept(0);
     DialogState.Input dialog = (DialogState.Input) activity.ui.getDialog();
     dialog.getOnConfirm().accept("a b");
-    assertEquals(context.getString(R.string.project_name_invalid), ShadowToast.getTextOfLatestToast());
+    assertEquals(context.getString(R.string.project_name_invalid), activity.snacker.lastSnack().getMessage());
     assertNull(activity.createdName);
     assertSame(dialog, activity.ui.getDialog());
   }

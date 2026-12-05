@@ -22,11 +22,14 @@ import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.Io;
 import dev.ubox.pocketenv.util.SafAccess;
 import dev.ubox.pocketenv.util.Shell;
+import dev.ubox.pocketenv.util.Snackable;
+import dev.ubox.pocketenv.util.SnackbarMixin;
 
 import android.annotation.SuppressLint;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.compose.material3.SnackbarHostState;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -37,7 +40,6 @@ import android.os.PowerManager;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
-import android.widget.Toast;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -58,10 +60,19 @@ import java.util.Map;
  *  <p>工具目录数据在 {@link Toolbox}，软件源模型在 {@link MirrorOption}；
  *  本类只负责检测与执行，页面由 Compose 渲染 {@link SettingsUiState}。
  */
-public class SettingsActivity extends AppCompatActivity implements SettingsCallbacks {
+public class SettingsActivity extends AppCompatActivity implements SettingsCallbacks, Snackable {
   public static final String EXTRA_NAME = "name";
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_RESET = "reset";
+
+  /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
+  public final SnackbarHostState snackbarHost = new SnackbarHostState();
+  public final SnackbarMixin snacker = new SnackbarMixin();
+
+  @Override
+  public SnackbarMixin snackbar() {
+    return snacker;
+  }
   /** 打开设置页时定位到的分区 tab 索引（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
   public static final String EXTRA_TAB = "tab";
   /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
@@ -176,7 +187,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     sshSection = new SshSection(this, ui);
     licenseSection = new LicenseSection(this);
     licenseSection.state(); // 提前解析许可清单，避免在 Compose 组合期写状态
-    SettingsNavHostKt.showSettingsNav(this, ui, this, licenseSection);
+    SettingsNavHostKt.showSettingsNav(this, ui, this, licenseSection, snackbarHost, snacker.flow());
     bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
   }
 
@@ -218,7 +229,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   private void handleBackupPicked(Uri uri) {
     String name = displayName(uri);
     if (name != null && !isBackupFile(name)) {
-      Toast.makeText(this, R.string.settings_backup_pick_hint, Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.settings_backup_pick_hint), true);
       return;
     }
     confirmRestore(uri, safeFileName(name));
@@ -345,13 +356,11 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         () -> UbuntuProcess.runScript(this, "ubox-" + option.script + " " + option.id,
             UbuntuProcess.timeoutMs(15)),
         () -> {
-          Toast.makeText(this, getString(R.string.settings_mirror_switched, option.label(this)),
-              Toast.LENGTH_LONG).show();
+          snacker.show(getString(R.string.settings_mirror_switched, option.label(this)), true);
           refreshStatus();
         },
         error -> {
-          Toast.makeText(this, getString(R.string.settings_mirror_switch_failed, error.getMessage()),
-              Toast.LENGTH_LONG).show();
+          snacker.show(getString(R.string.settings_mirror_switch_failed, error.getMessage()), true);
           refreshStatus();
         });
   }
@@ -498,14 +507,13 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
           ui.setStatus("");
           // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
           boolean noAgents = output != null && output.contains("mcp_no_agents=1");
-          Toast.makeText(this, noAgents ? R.string.settings_mcp_no_agents : configuredRes,
-              Toast.LENGTH_LONG).show();
+          snacker.show(getString(noAgents ? R.string.settings_mcp_no_agents : configuredRes), true);
           if (refresh) refreshStatus();
         },
         error -> {
           ui.setStatus("");
           String detail = error.getMessage() == null ? error.toString() : error.getMessage();
-          Toast.makeText(this, getString(failedRes, detail), Toast.LENGTH_LONG).show();
+          snacker.show(getString(failedRes, detail), true);
         });
   }
 
@@ -573,29 +581,26 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
           String user = values.get(0).trim();
           String password = values.get(1);
           if (user.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, R.string.settings_db_config_required, Toast.LENGTH_SHORT).show();
+            snacker.show(getString(R.string.settings_db_config_required));
             return;
           }
           saveDbUser(toolId, user, password);
         }));
   }
 
-  /** 数据库工具 id → 展示用名称，供弹窗标题与 Toast 共用，避免映射写两遍。 */
+  /** 数据库工具 id → 展示用名称，供弹窗标题与 Snackbar 共用，避免映射写两遍。 */
   private static String dbLabel(String toolId) {
     return toolId.equals("mysql") ? "MySQL" : "PostgreSQL";
   }
 
-  /** 后台执行建用户/改密脚本，结果 Toast 提示（脚本经 proot 以 root 运行，无需已知口令）。 */
+  /** 后台执行建用户/改密脚本，结果 Snackbar 提示（脚本经 proot 以 root 运行，无需已知口令）。 */
   private void saveDbUser(String toolId, String user, String password) {
     String script = Toolbox.dbUserScript(toolId, user, password);
     String label = dbLabel(toolId);
     Async.run(this, "db-user-" + toolId,
         () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(30)),
-        ignored -> Toast.makeText(this,
-            getString(R.string.settings_db_config_saved, label), Toast.LENGTH_LONG).show(),
-        error -> Toast.makeText(this,
-            getString(R.string.settings_db_config_failed, label, error.getMessage()),
-            Toast.LENGTH_LONG).show());
+        ignored -> snacker.show(getString(R.string.settings_db_config_saved, label), true),
+        error -> snacker.show(getString(R.string.settings_db_config_failed, label, error.getMessage()), true));
   }
 
   private void saveGitConfig(String name, String email, String branch) {
@@ -603,10 +608,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     if (script.isEmpty()) return;
     Async.run(this, "git-config-write",
         () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(15)),
-        ignored -> Toast.makeText(this, R.string.settings_git_config_saved, Toast.LENGTH_SHORT).show(),
-        error -> Toast.makeText(this,
-            getString(R.string.settings_git_config_failed, error.getMessage()),
-            Toast.LENGTH_LONG).show());
+        ignored -> snacker.show(getString(R.string.settings_git_config_saved)),
+        error -> snacker.show(getString(R.string.settings_git_config_failed, error.getMessage()), true));
   }
 
   private void confirmRemove(Toolbox.Tool tool) {
@@ -718,12 +721,12 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   private void copyAndRestore(Uri uri, String name) {
     File external = getExternalFilesDir(null);
     if (external == null) {
-      Toast.makeText(this, R.string.settings_restore_no_storage, Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.settings_restore_no_storage), true);
       return;
     }
     File dir = new File(external, "restore");
     if (!dir.isDirectory() && !dir.mkdirs()) {
-      Toast.makeText(this, getString(R.string.settings_restore_mktmp_failed, dir), Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.settings_restore_mktmp_failed, dir), true);
       return;
     }
     File archive = new File(dir, name);
@@ -755,8 +758,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         error -> {
           dismissDialog();
           partial.delete();
-          Toast.makeText(this, getString(R.string.settings_restore_copy_failed, error.getMessage()),
-              Toast.LENGTH_LONG).show();
+          snacker.show(getString(R.string.settings_restore_copy_failed, error.getMessage()), true);
         });
   }
 
@@ -844,7 +846,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   /** 授权/撤销「所有文件访问」：系统无编程撤销接口，统一跳系统页由用户开/关，返回后 onResume 同步。 */
   private void requestAllFilesAccess() {
     if (Build.VERSION.SDK_INT < 30) {
-      Toast.makeText(this, R.string.settings_storage_not_needed, Toast.LENGTH_SHORT).show();
+      snacker.show(getString(R.string.settings_storage_not_needed));
       // 系统无此权限概念，开关复位为关
       ui.setStorage(false);
       return;
@@ -974,20 +976,20 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
           try {
             UpdateMeta meta = parseUpdateMeta(json);
             if (!meta.isNewer(BuildConfig.VERSION_CODE)) {
-              Toast.makeText(this, getString(R.string.settings_already_latest,
-                  BuildConfig.VERSION_NAME), Toast.LENGTH_SHORT).show();
+              snacker.show(getString(R.string.settings_already_latest,
+                  BuildConfig.VERSION_NAME));
               return;
             }
             showUpdateDialog(meta, source);
           } catch (Exception error) {
-            Toast.makeText(this, getString(R.string.settings_parse_update_failed,
-                error.getMessage()), Toast.LENGTH_LONG).show();
+            snacker.show(getString(R.string.settings_parse_update_failed,
+                error.getMessage()), true);
           }
         },
         error -> {
           ui.setStatus("");
-          Toast.makeText(this, getString(R.string.settings_check_update_failed,
-              error.getMessage()), Toast.LENGTH_LONG).show();
+          snacker.show(getString(R.string.settings_check_update_failed,
+              error.getMessage()), true);
         });
   }
 
@@ -1046,7 +1048,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     try {
       startActivity(new Intent(Intent.ACTION_VIEW).setData(Uri.parse(url)));
     } catch (Exception error) {
-      Toast.makeText(this, getString(R.string.settings_open_link_failed, url), Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.settings_open_link_failed, url), true);
     }
   }
 

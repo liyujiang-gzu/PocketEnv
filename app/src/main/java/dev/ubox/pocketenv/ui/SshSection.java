@@ -12,7 +12,6 @@ import dev.ubox.pocketenv.util.Async;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.util.Base64;
-import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -104,9 +103,7 @@ public final class SshSection {
             state.setSshBusy(false);
             updateUi();
             if (!freed)
-              Toast.makeText(host,
-                  host.getString(R.string.ssh_port_busy, TerminalService.SSH_PORT), Toast.LENGTH_LONG)
-                  .show();
+              host.snacker.show(host.getString(R.string.ssh_port_busy, TerminalService.SSH_PORT), true);
           },
           error -> {
             state.setSshBusy(false);
@@ -131,27 +128,27 @@ public final class SshSection {
             } else {
               boolean warned = host.maybeWarnBatteryOptimization();
               if (!warned && keyCount == 0 && !hasPassword)
-                Toast.makeText(host, R.string.ssh_started_hint, Toast.LENGTH_LONG).show();
+                host.snacker.show(host.getString(R.string.ssh_started_hint), true);
             }
           }, 2500);
         },
         error -> {
           state.setSshBusy(false);
           updateUi();
-          Toast.makeText(host, host.getString(R.string.ssh_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+          host.snacker.show(host.getString(R.string.ssh_start_failed, error.getMessage()), true);
         });
   }
 
   public void copyCommand() {
     List<String> addresses = lanAddresses();
     if (addresses.isEmpty()) {
-      Toast.makeText(host, R.string.ssh_not_connected, Toast.LENGTH_SHORT).show();
+      host.snacker.show(host.getString(R.string.ssh_not_connected));
       return;
     }
     String command = commandFor(addresses.get(0));
     host.getSystemService(ClipboardManager.class)
         .setPrimaryClip(ClipData.newPlainText("ssh", command));
-    Toast.makeText(host, host.getString(R.string.ssh_copied, command), Toast.LENGTH_SHORT).show();
+    host.snacker.show(host.getString(R.string.ssh_copied, command));
   }
 
   public void addPublicKey() {
@@ -181,7 +178,7 @@ public final class SshSection {
         keys.append(line).append('\n');
     }
     if (keys.length() == 0) {
-      Toast.makeText(host, R.string.ssh_no_key_found, Toast.LENGTH_LONG).show();
+      host.snacker.show(host.getString(R.string.ssh_no_key_found), true);
       return;
     }
     File ssh = new File(new Rootfs(host).rootfs, "root/.ssh");
@@ -193,9 +190,9 @@ public final class SshSection {
         out.write(keys.toString().getBytes(StandardCharsets.UTF_8));
       }
       android.system.Os.chmod(file.getAbsolutePath(), 0600);
-      Toast.makeText(host, R.string.ssh_key_added, Toast.LENGTH_SHORT).show();
+      host.snacker.show(host.getString(R.string.ssh_key_added));
     } catch (IOException | android.system.ErrnoException error) {
-      Toast.makeText(host, host.getString(R.string.ssh_key_write_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      host.snacker.show(host.getString(R.string.ssh_key_write_failed, error.getMessage()), true);
     }
     host.refreshStatus();
   }
@@ -214,7 +211,7 @@ public final class SshSection {
 
   private void savePassword(String password) {
     if (password.length() < 6 || password.contains("\n") || password.contains(":")) {
-      Toast.makeText(host, R.string.ssh_password_too_short, Toast.LENGTH_LONG).show();
+      host.snacker.show(host.getString(R.string.ssh_password_too_short), true);
       return;
     }
     // base64 传入，避免密码中的特殊字符被 shell 解释
@@ -225,14 +222,12 @@ public final class SshSection {
             "printf %s " + encoded + " | base64 -d | chpasswd && echo ok",
             UbuntuProcess.timeoutMs(20)),
         output -> {
-          Toast.makeText(host,
-              output.trim().endsWith("ok") ? host.getString(R.string.ssh_password_saved)
-                  : host.getString(R.string.ssh_password_failed, output.trim()),
-              Toast.LENGTH_LONG).show();
+          host.snacker.show(output.trim().endsWith("ok") ? host.getString(R.string.ssh_password_saved)
+                  : host.getString(R.string.ssh_password_failed, output.trim()), true);
           host.refreshStatus();
         },
         error -> {
-          Toast.makeText(host, host.getString(R.string.ssh_password_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+          host.snacker.show(host.getString(R.string.ssh_password_failed, error.getMessage()), true);
           host.refreshStatus();
         });
   }

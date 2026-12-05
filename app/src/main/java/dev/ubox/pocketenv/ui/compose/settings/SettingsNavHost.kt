@@ -1,6 +1,7 @@
 package dev.ubox.pocketenv.ui.compose.settings
 
 import androidx.activity.compose.setContent
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -12,9 +13,12 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.activity.SettingsActivity
+import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
 import dev.ubox.pocketenv.ui.compose.license.ThirdPartyScreen
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -55,6 +59,8 @@ fun SettingsActivity.showSettingsNav(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
     section: LicenseSection,
+    snackbarHostState: SnackbarHostState,
+    snackMessages: Flow<Snack>,
 ) {
   setContent {
     // AppCompat 1.7 的 setContentView 不会写入 NavigationEventDispatcherOwner 的 View 树标记，
@@ -63,7 +69,13 @@ fun SettingsActivity.showSettingsNav(
     CompositionLocalProvider(
         LocalNavigationEventDispatcherOwner provides this@showSettingsNav) {
       PocketEnvTheme {
-        SettingsNavHost(state = state, callbacks = callbacks, section = section)
+        SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+        SettingsNavHost(
+            state = state,
+            callbacks = callbacks,
+            section = section,
+            snackbarHostState = snackbarHostState,
+        )
       }
     }
   }
@@ -79,6 +91,7 @@ fun SettingsNavHost(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
     section: LicenseSection,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
   val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute)
   NavDisplay(
@@ -90,6 +103,7 @@ fun SettingsNavHost(
               callbacks = callbacks,
               onLicense = { backStack.add(LicenseDetailRoute()) },
               onThirdParty = { backStack.add(ThirdPartyRoute) },
+              snackbarHostState = snackbarHostState,
           )
         }
         entry<ThirdPartyRoute> {

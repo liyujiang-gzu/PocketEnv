@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,11 +58,16 @@ import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
-fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
+fun ProjectHubScreen(
+    state: ProjectUiState,
+    callbacks: ProjectHubCallbacks,
+    snackbarHostState: SnackbarHostState? = null,
+) {
   Box {
     PageScaffold(
         title = stringResource(R.string.project_title),
         actions = { HubOverflowMenu(callbacks) },
+        snackbarHostState = snackbarHostState,
     ) { padding ->
       LazyColumn(
           modifier = Modifier.padding(padding),

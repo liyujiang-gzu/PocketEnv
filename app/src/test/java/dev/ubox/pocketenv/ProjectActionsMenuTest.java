@@ -20,7 +20,6 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity;
-import org.robolectric.shadows.ShadowToast;
 
 import java.io.File;
 import java.io.IOException;
@@ -236,12 +235,12 @@ public class ProjectActionsMenuTest {
 
     dialog.getOnConfirm().accept(List.of("a.txt"), "");
     assertEquals(context.getString(R.string.project_commit_need_message),
-        ShadowToast.getTextOfLatestToast());
+        activity.snacker.lastSnack().getMessage());
     assertSame(dialog, activity.ui.getDialog());
 
     dialog.getOnConfirm().accept(List.of(), "fix");
     assertEquals(context.getString(R.string.project_commit_need_file),
-        ShadowToast.getTextOfLatestToast());
+        activity.snacker.lastSnack().getMessage());
     assertSame(dialog, activity.ui.getDialog());
   }
 
