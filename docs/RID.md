@@ -93,6 +93,7 @@
   ./gradlew --write-verification-metadata sha256,sha512 :app:assembleDebug
   ```
 - 与依赖锁定（version lock）互补：锁定防版本漂移，校验和防同版本内容被替换。
+- Kotlin DSL 编译会拉取与 Gradle 内置 Kotlin 同版本的 `kotlin-stdlib` / `kotlin-reflect`（当前 Gradle 9.9.3 为 2.4.21）。**升级 Gradle 后**首次构建若报这两个组件校验失败，重跑一次上面的生成命令补登记即可。
 - 当前配置 `verify-signatures=false`（仓库多为镜像、部分工件无 PGP 签名）；若后续切换到可验签的官方仓库，可改为 `sha256,sha512,pgp` 重生成。
 
 ---
