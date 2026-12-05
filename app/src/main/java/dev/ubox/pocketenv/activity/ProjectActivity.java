@@ -199,19 +199,24 @@ public class ProjectActivity extends AppCompatActivity
     buildAndInstallApk(project);
   }
 
-  /** Vite 项目：在终端启动开发服务器；依赖未安装（无 node_modules）时先 npm install。 */
+  /** Vite 项目：在终端启动开发服务器；按 lock 冻结依赖（有 package-lock.json 用 npm ci）。 */
   private void runViteDev(Projects.Project project) {
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
     String script =
         "cd " + Shell.quote(dir) + "\n"
-        + "if [ -f package-lock.json ]; then\n"
+        + viteDepsScript() + "\n"
+        + "npm run dev";
+    enterTerminal(project.name(), script);
+  }
+
+  /** Vite 依赖安装段：有 lock 文件用 npm ci 冻结依赖，否则回退 npm install。抽成纯函数便于单测。 */
+  public static String viteDepsScript() {
+    return "if [ -f package-lock.json ]; then\n"
         + "  echo '检测到 package-lock.json，按 lock 冻结依赖…'\n"
         + "  npm ci || { echo 'npm ci 失败'; exit 1; }\n"
         + "else\n"
         + "  npm install || { echo 'npm install 失败'; exit 1; }\n"
-        + "fi\n"
-        + "npm run dev";
-    enterTerminal(project.name(), script);
+        + "fi";
   }
 
   /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */

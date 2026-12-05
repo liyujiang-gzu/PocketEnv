@@ -262,4 +262,51 @@ public class ProjectActionsMenuTest {
     assertEquals(dir, activity.deletedDir);
     assertNull(activity.ui.getDialog());
   }
+
+  @Test public void android项目操作菜单运行在首位() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("app", "Android · Gradle");
+    DialogState.Menu menu = (DialogState.Menu) openActions(activity, "app", "Android · Gradle");
+    // 运行提到首位，其后直接 Agent 打开，末尾删除；无 Git 项
+    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0));
+    assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
+        menu.getItems().get(1));
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(2));
+    assertEquals(3, menu.getItems().size());
+  }
+
+  @Test public void android且Git项目运行首位Git项随后() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("app", "Android · Gradle · Git 仓库");
+    DialogState.Menu menu =
+        (DialogState.Menu) openActions(activity, "app", "Android · Gradle · Git 仓库");
+    // gitStart=1：运行占 index 0，Git 四项从 index 1 起，末位删除
+    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0));
+    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(1));
+    assertEquals(context.getString(R.string.project_action_push), menu.getItems().get(2));
+    assertEquals(context.getString(R.string.project_action_commit), menu.getItems().get(3));
+    assertEquals(context.getString(R.string.project_action_log), menu.getItems().get(4));
+    assertEquals(context.getString(R.string.project_action_delete_menu),
+        menu.getItems().get(menu.getItems().size() - 1));
+  }
+
+  @Test public void vite项目操作菜单运行在首位() throws IOException {
+    TestProjectActivity activity = launch();
+    activity.seedProject("web", "Vite · Node.js · Git 仓库");
+    DialogState.Menu menu =
+        (DialogState.Menu) openActions(activity, "web", "Vite · Node.js · Git 仓库");
+    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0));
+  }
+
+  @Test public void vite依赖脚本有lock用ci无lock回退install() {
+    String script = ProjectActivity.viteDepsScript();
+    // 有 lock：走 npm ci 冻结依赖
+    assertTrue(script.contains("npm ci"));
+    assertTrue(script.contains("package-lock.json"));
+    // 无 lock 分支：回退 npm install
+    assertTrue(script.contains("npm install"));
+    // 两个分支互斥：ci 在 if 内、install 在 else 内
+    assertTrue(script.indexOf("npm ci") < script.indexOf("else"));
+    assertTrue(script.indexOf("else") < script.indexOf("npm install"));
+  }
 }
