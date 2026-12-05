@@ -5,8 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -272,36 +275,45 @@ private fun ExtraKeys(state: TerminalUiState, callbacks: TerminalCallbacks) {
 
 @Composable
 private fun KeyRow(keys: List<String>, state: TerminalUiState, callbacks: TerminalCallbacks) {
-  Row(Modifier.fillMaxWidth().height(48.dp)) {
-    keys.forEach { key ->
-      val active = when (key) {
-        "CTRL" -> state.ctrlDown
-        "ALT" -> state.altDown
-        "SHIFT" -> state.shiftDown
-        else -> false
-      }
-      val stateDesc = if (active) stringResource(R.string.state_activated) else stringResource(R.string.state_deactivated)
-      Box(
-          modifier = Modifier
-              .weight(1f)
-              .fillMaxHeight()
-              .padding(horizontal = 1.dp)
-              .clip(RoundedCornerShape(4.dp))
-              .clickable { callbacks.onExtraKey(key) }
-              .testTag(TestTags.extraKey(key))
-              .semantics {
-                this.role = Role.Button
-                this.stateDescription = stateDesc
-              },
-          contentAlignment = Alignment.Center,
-      ) {
-        Text(
-            text = key,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (active) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
+  BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
+    // 每键至少 48dp：宽度够就平分填满，不够（窄屏/大字号）则横向滚动保证触控目标。
+    val needScroll = maxWidth < 48.dp * keys.size
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (needScroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+    ) {
+      keys.forEach { key ->
+        val active = when (key) {
+          "CTRL" -> state.ctrlDown
+          "ALT" -> state.altDown
+          "SHIFT" -> state.shiftDown
+          else -> false
+        }
+        val stateDesc = if (active) stringResource(R.string.state_activated) else stringResource(R.string.state_deactivated)
+        Box(
+            modifier = Modifier
+                .then(
+                    if (needScroll) Modifier.widthIn(min = 48.dp).fillMaxHeight()
+                    else Modifier.weight(1f).fillMaxHeight())
+                .padding(horizontal = 1.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .clickable { callbacks.onExtraKey(key) }
+                .testTag(TestTags.extraKey(key))
+                .semantics {
+                  this.role = Role.Button
+                  this.stateDescription = stateDesc
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+          Text(
+              text = key,
+              style = MaterialTheme.typography.labelMedium,
+              color = if (active) MaterialTheme.colorScheme.primary
+              else MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+          )
+        }
       }
     }
   }

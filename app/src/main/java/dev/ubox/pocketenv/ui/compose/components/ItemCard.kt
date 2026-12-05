@@ -20,12 +20,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /** 独立条目卡片：标题 + 可选副标题 + 左右插槽，点击目标不小于 56dp。
@@ -41,6 +45,7 @@ fun ItemCard(
     onLongClick: (() -> Unit)? = null,
 ) {
   val showChevron = onClick != null && trailing == null
+  val moreLabel = stringResource(R.string.menu_more)
   val cardModifier = modifier.fillMaxWidth()
   val shape = RoundedCornerShape(16.dp)
   val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
@@ -84,7 +89,14 @@ fun ItemCard(
   if (onClick != null && onLongClick != null) {
     Card(
         modifier = cardModifier
-            .semantics { role = Role.Button }
+            .semantics {
+              role = Role.Button
+              customActions = listOf(
+                  CustomAccessibilityAction(moreLabel) {
+                    onLongClick()
+                    true
+                  })
+            }
             .pointerInput(Unit) {
             detectTapGestures(
                 onTap = { onClick() },
