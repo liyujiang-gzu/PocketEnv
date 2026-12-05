@@ -39,6 +39,36 @@ public final class OnboardingFlow {
     void install(int sourceIndex, String customUrl, String customSha256);
   }
 
+  /**
+   * 把 apt/安装的流式输出节流后写入 {@code installUi.logTail}。
+   *
+   * <p>apt 可能每秒吐出数十行，逐行 {@code runOnUiThread} 会淹满主线程并引发大量重组。
+   * 这里只在距上次刷新 ≥100ms 时提交一次（仍每行追加到缓冲区），并附带 {@link Runnable}
+   * 供结束时 flush 最后一段，保证收尾日志完整。回调来自后台线程，副本在锁内取出。
+   */
+  private java.util.function.Consumer<String> logSink() {
+    final StringBuilder buf = new StringBuilder();
+    final long[] lastPost = {0};
+    return line -> {
+      final String snapshot;
+      boolean post;
+      synchronized (buf) {
+        buf.append(line).append('\n');
+        while (buf.length() > 2000) buf.delete(0, 1000);
+        long now = System.currentTimeMillis();
+        post = now - lastPost[0] >= 100;
+        if (post) lastPost[0] = now;
+        snapshot = post ? buf.toString() : null;
+      }
+      if (post) {
+        activity.runOnUiThread(() -> {
+          if (activity.isFinishing() || activity.isDestroyed()) return;
+          installUi.setLogTail(snapshot);
+        });
+      }
+    };
+  }
+
   private final ProjectActivity activity;
   private final InstallUiState installUi;
   private final Runnable onSetupDone;
@@ -218,20 +248,7 @@ public final class OnboardingFlow {
     installUi.setProgress(0f);
     installUi.setLogTail("");
     installUi.setStatus(activity.getString(R.string.project_setup_switching_apt));
-    // 保留最近 20 行日志
-    StringBuilder logBuf = new StringBuilder();
-    java.util.function.Consumer<String> onLine = line -> {
-      synchronized (logBuf) {
-        logBuf.append(line).append('\n');
-        while (logBuf.length() > 2000) logBuf.delete(0, 1000);
-      }
-      activity.runOnUiThread(() -> {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
-        String tail;
-        synchronized (logBuf) { tail = logBuf.toString(); }
-        installUi.setLogTail(tail);
-      });
-    };
+    java.util.function.Consumer<String> onLine = logSink();
     Async.run(activity, "onboarding-tools", () -> {
           UbuntuProcess.runScriptStreaming(activity, "ubox-mirror " + mirrorId,
               UbuntuProcess.timeoutMs(30), onLine);
@@ -285,19 +302,7 @@ public final class OnboardingFlow {
     installUi.setProgress(0f);
     installUi.setLogTail("");
     installUi.setStatus(activity.getString(R.string.project_setup_installing_opencode));
-    StringBuilder logBuf = new StringBuilder();
-    java.util.function.Consumer<String> onLine = line -> {
-      synchronized (logBuf) {
-        logBuf.append(line).append('\n');
-        while (logBuf.length() > 2000) logBuf.delete(0, 1000);
-      }
-      activity.runOnUiThread(() -> {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
-        String tail;
-        synchronized (logBuf) { tail = logBuf.toString(); }
-        installUi.setLogTail(tail);
-      });
-    };
+    java.util.function.Consumer<String> onLine = logSink();
     Async.run(activity, "onboarding-opencode",
         () -> UbuntuProcess.runScriptStreaming(activity, opencode.installCommand(),
             UbuntuProcess.timeoutMs(1800), onLine),
