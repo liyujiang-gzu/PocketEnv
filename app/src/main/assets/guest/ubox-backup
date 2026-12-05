@@ -96,46 +96,93 @@ done
 # 第一组 -prune 跳过顶层虚拟目录；第二组 -prune 跳过构建产物。
 # 构建物剪枝只在用户目录 /home、/root 下生效：系统常规目录（/usr、/etc、/opt、/var 等）
 # 一律不剪，避免误伤系统里同名的 build/target/dist 等目录。两层判断同受此作用域约束。
+
+# 检测 awk 可用性；Ubuntu Base 的 alternatives 可能未建立 awk → mawk 软链
+AWK_BIN=""
+for candidate in mawk awk; do
+  if command -v "$candidate" >/dev/null 2>&1; then AWK_BIN="$candidate"; break; fi
+done
+
+# 统一的 find 命令：列出新增/改动的文件与符号链接（空目录不纳入）。
+# 第一组 -prune 跳过顶层虚拟目录；第二组 -prune 跳过构建产物。
+# 构建物剪枝只在 /home、/root 下生效，系统目录一律不剪，避免误伤同名 build/target/dist。
+# 输出为 tab 分隔：类型 \t 大小 \t mtime \t 路径。
+scan_files() {
+  # shellcheck disable=SC2086
+  find / -xdev \
+    \( -path /proc -o -path /sys -o -path /dev -o -path /run -o -path /tmp \
+       -o -path /sdcard -o -path /data -o -path /system -o -path /apex -o -path /storage \
+       -o -path /.l2s \) \
+    -prune -o \
+    \( \( -path '/home/*' -o -path '/root/*' \) -a -type d -a \
+         \( \( ${artifact_prune} \) -o -name '*.egg-info' -o \
+            -name target -exec sh -c 'p=${1%/*}; for m in pom.xml build.gradle build.gradle.kts Cargo.toml; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+            -name build  -exec sh -c 'p=${1%/*}; for m in build.gradle build.gradle.kts CMakeLists.txt meson.build Makefile GNUmakefile makefile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+            -name dist   -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+            -name out    -exec sh -c 'p=${1%/*}; [ -e "$p/package.json" ]' _ {} \; -o \
+            -name coverage -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py .coveragerc; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
+            -name venv   -exec sh -c 'p=${1%/*}; for m in pyproject.toml setup.py setup.cfg requirements.txt Pipfile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; \
+         \) \
+    \) \
+    -prune -o \
+    \( -type f -o -type l \) \
+    -printf '%y\t%s\t%T@\t%p\n' 2>/dev/null
+}
+
 # shellcheck disable=SC2086
 echo "==> 扫描新增或修改的内容"
-find / -xdev \
-  \( -path /proc -o -path /sys -o -path /dev -o -path /run -o -path /tmp \
-     -o -path /sdcard -o -path /data -o -path /system -o -path /apex -o -path /storage \
-     -o -path /.l2s \) \
-  -prune -o \
-  \( \( -path '/home/*' -o -path '/root/*' \) -a -type d -a \
-       \( \( ${artifact_prune} \) -o -name '*.egg-info' -o \
-          -name target -exec sh -c 'p=${1%/*}; for m in pom.xml build.gradle build.gradle.kts Cargo.toml; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-          -name build  -exec sh -c 'p=${1%/*}; for m in build.gradle build.gradle.kts CMakeLists.txt meson.build Makefile GNUmakefile makefile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-          -name dist   -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-          -name out    -exec sh -c 'p=${1%/*}; [ -e "$p/package.json" ]' _ {} \; -o \
-          -name coverage -exec sh -c 'p=${1%/*}; for m in package.json pyproject.toml setup.py .coveragerc; do [ -e "$p/$m" ] && exit 0; done' _ {} \; -o \
-          -name venv   -exec sh -c 'p=${1%/*}; for m in pyproject.toml setup.py setup.cfg requirements.txt Pipfile; do [ -e "$p/$m" ] && exit 0; done' _ {} \; \
-       \) \
-  \) \
-  -prune -o \
-  \( -type f -o -type l \) \
-  -printf '%y\t%s\t%T@\t%p\n' 2>/dev/null \
-  | awk -F'\t' -v excludes="$tmp/excludes" -v manifest="$BASE_MANIFEST" '
-      BEGIN {
-        while ((getline line < excludes) > 0) skip[line] = 1
-        while ((getline line < manifest) > 0) {
-          split(line, f, "\t")
-          base[f[4]] = f[2] "\t" f[3]
+if [ -n "$AWK_BIN" ]; then
+  # 快速路径：awk 一次流式过滤
+  scan_files \
+    | "$AWK_BIN" -F'\t' -v excludes="$tmp/excludes" -v manifest="$BASE_MANIFEST" '
+        BEGIN {
+          while ((getline line < excludes) > 0) skip[line] = 1
+          while ((getline line < manifest) > 0) {
+            split(line, f, "\t")
+            base[f[4]] = f[2] "\t" f[3]
+          }
         }
-      }
-      {
-        if ($4 in skip) next
-        path = $4
-        sub(/^\//, "", path)
-        if (path in base) {
-          split(base[path], b, "\t")
-          if ($2 != b[1] || int($3) != int(b[2])) print $4
-        } else {
-          print $4
-        }
-      }' > "$tmp/files" || true
-count=$(wc -l < "$tmp/files")
+        {
+          if ($4 in skip) next
+          path = $4
+          sub(/^\//, "", path)
+          if (path in base) {
+            split(base[path], b, "\t")
+            if ($2 != b[1] || int($3) != int(b[2])) print $4
+          } else {
+            print $4
+          }
+        }' > "$tmp/files" || true
+else
+  # 兜底路径：无 awk 时用纯 bash 做同样的基线对比（较慢但正确）
+  echo "==> 未检测到 awk/mawk，改用纯 bash 对比基线（可能较慢）"
+  declare -A skip=()
+  while IFS= read -r excl_line; do [ -n "$excl_line" ] && skip["$excl_line"]=1; done < "$tmp/excludes"
+  declare -A base_size=() base_mtime=()
+  if [ -f "$BASE_MANIFEST" ]; then
+    while IFS=$'\t' read -r bft bsize bmtime bpath _; do
+      [ -n "$bpath" ] || continue
+      base_size["${bpath#/}"]="$bsize"
+      base_mtime["${bpath#/}"]="$bmtime"
+    done < "$BASE_MANIFEST"
+  fi
+  scan_files | {
+    while IFS=$'\t' read -r ftype fsize fmtime fpath _; do
+      [ -n "$fpath" ] || continue
+      [ -n "${skip[$fpath]+x}" ] && continue
+      lp="${fpath#/}"
+      if [ -n "${base_size[$lp]+x}" ]; then
+        [ "$fsize" != "${base_size[$lp]}" ] && { printf '%s\n' "$fpath"; continue; }
+        [ "${fmtime%%.*}" != "${base_mtime[$lp]%%.*}" ] && { printf '%s\n' "$fpath"; continue; }
+      else
+        printf '%s\n' "$fpath"
+      fi
+    done
+  } > "$tmp/files" || true
+fi
+
+count=0
+while IFS= read -r _line; do count=$((count + 1)); done < "$tmp/files"
 echo "==> 待打包文件：$count 个"
 
 [ "$count" -gt 0 ] || { echo "没有需要备份的新增或修改内容"; exit 1; }
