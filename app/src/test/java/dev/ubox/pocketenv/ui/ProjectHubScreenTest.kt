@@ -37,12 +37,14 @@ class ProjectHubScreenTest {
     var exit = false
     var opened: Projects.Project? = null
     var longClicked: Projects.Project? = null
+    var built: Projects.Project? = null
 
     override fun onEditWorkspace() { edited = true }
     override fun onCloneProject() { cloned = true }
     override fun onNewProject() { created = true }
     override fun onProjectClick(project: Projects.Project) { opened = project }
     override fun onProjectLongClick(project: Projects.Project) { longClicked = project }
+    override fun onProjectBuild(project: Projects.Project) { built = project }
     override fun onOpenTerminal() { terminal = true }
     override fun onOpenSettings() { settings = true }
     override fun onRestartEnvironment() { restart = true }
