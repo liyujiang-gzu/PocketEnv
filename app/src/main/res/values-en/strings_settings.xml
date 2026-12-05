@@ -66,6 +66,9 @@
     <string name="settings_row_backup">Back up Ubuntu data</string>
     <string name="settings_backup_action">Back up new Ubuntu content</string>
     <string name="settings_backup_desc">Back up new or modified content and empty directories to /sdcard/Download/backups as a .tar.gz</string>
+    <string name="settings_backup_title">Back up Ubuntu data</string>
+    <string name="settings_backup_confirm_message">Will scan and pack the following to /sdcard/Download/backups/:\n\n• Files added or modified since Ubuntu Base\n• Installed package list\n• Build artifacts (node_modules, .gradle, target, etc.) are excluded automatically\n\nOutput: ubuntu-delta-*.tar.gz\nMay take several minutes on a large environment; do not close the app.</string>
+    <string name="settings_backup_confirm_label">Start backup</string>
     <string name="settings_row_restore">Restore Ubuntu backup</string>
     <string name="settings_restore_desc">Restore from a .tar.gz backup, overwriting existing files with the same name. Grant access to /sdcard first</string>
     <string name="settings_row_reset">Reset Ubuntu environment</string>

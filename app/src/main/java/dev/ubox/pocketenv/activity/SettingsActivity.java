@@ -574,7 +574,14 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   @Override public void onStorage() { requestAllFilesAccess(); }
   @Override public void onUbuntu() { toggleUbuntuAccess(); }
   @Override public void onBackup() {
-    runInTerminal(getString(R.string.settings_backup_action), "ubox-backup");
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.settings_backup_title),
+        getString(R.string.settings_backup_confirm_message),
+        getString(R.string.settings_backup_confirm_label),
+        false,
+        getString(R.string.dialog_cancel),
+        this::dismissDialog,
+        () -> runInTerminal(getString(R.string.settings_backup_action), "ubox-backup")));
   }
   @Override public void onRestore() { pickBackup(); }
   @Override public void onReset() { confirmReset(); }

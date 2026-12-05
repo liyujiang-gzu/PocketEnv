@@ -60,12 +60,15 @@
 
     <!-- 设置页：权限与数据 -->
     <string name="settings_section_permissions">权限与数据</string>
-    <string name="settings_storage_desc">开启后新会话可读写手机存储；关闭即撤销授权</string>
-    <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件；关闭即隐藏</string>
-    <string name="settings_battery_desc">避免系统后台限制导致会话中断；关闭即恢复系统优化</string>
+    <string name="settings_storage_desc">开启后新会话可读写 SD 卡文件，用于操作外部项目、保存 Ubuntu 数据备份；关闭即撤销授权</string>
+    <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件，实现 Ubuntu 数据共享；关闭即隐藏</string>
+    <string name="settings_battery_desc">避免系统后台限制导致会话中断，SSH 服务需要常驻后台运行；关闭即恢复系统优化</string>
     <string name="settings_row_backup">备份 Ubuntu 数据</string>
     <string name="settings_backup_action">备份 Ubuntu 新增内容</string>
     <string name="settings_backup_desc">备份新增或修改的内容与空目录，输出到 /sdcard/Download/backups，打包为 .tar.gz</string>
+    <string name="settings_backup_title">备份 Ubuntu 数据</string>
+    <string name="settings_backup_confirm_message">将扫描并打包以下内容到 /sdcard/Download/backups/：\n\n• Ubuntu Base 之上新增或修改的文件\n• 已安装的新增软件包清单\n• 构建产物（node_modules、.gradle、target 等）会自动排除\n\n输出文件：ubuntu-delta-*.tar.gz\n大环境下耗时可能数分钟，请勿退出应用。</string>
+    <string name="settings_backup_confirm_label">开始备份</string>
     <string name="settings_row_restore">恢复 Ubuntu 备份</string>
     <string name="settings_restore_desc">从 .tar.gz 备份文件恢复，覆盖现有同名文件，请先授权访问 /sdcard</string>
     <string name="settings_row_reset">重置 Ubuntu 环境</string>
