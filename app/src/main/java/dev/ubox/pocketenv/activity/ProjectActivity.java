@@ -180,6 +180,59 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
   }
 
   @Override
+  public void onProjectBuild(Projects.Project project) {
+    String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
+    // 在 guest 里构建 APK，成功后把 APK 拷到 /sdcard/Download/ 再由宿主安装
+    String script =
+        "cd " + Shell.quote(dir) + "\n"
+        + "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n"
+        + "./gradlew assembleDebug -q &&\n"
+        + "APK=\"$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n"
+        + "[ -n \"$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n"
+        + "cp \"$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n"
+        + "basename \"$APK\"";
+    runWithOutputDialog(
+        getString(R.string.project_action_build_started, project.name()),
+        () -> UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(600)),
+        () -> {
+          installLatestApk();
+          refreshProjects();
+        });
+  }
+
+  /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Toast 提示。 */
+  private void installLatestApk() {
+    try {
+      File downloadDir = new File("/storage/emulated/0/Download");
+      File[] apks = downloadDir.listFiles((d, name) -> name.endsWith(".apk"));
+      if (apks == null || apks.length == 0) {
+        Toast.makeText(this, R.string.project_install_apk_not_found, Toast.LENGTH_SHORT).show();
+        return;
+      }
+      File latest = apks[0];
+      for (File f : apks) if (f.lastModified() > latest.lastModified()) latest = f;
+      installApk(latest);
+    } catch (Exception e) {
+      Toast.makeText(this, getString(R.string.project_install_apk_failed) + "\n" + e.getMessage(),
+          Toast.LENGTH_LONG).show();
+    }
+  }
+
+  /** 通过 FileProvider 触发系统 APK 安装。 */
+  private void installApk(File apk) {
+    try {
+      Intent intent = new Intent(Intent.ACTION_VIEW);
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+          this, getPackageName() + ".fileprovider", apk);
+      intent.setDataAndType(uri, "application/vnd.android.package-archive");
+      startActivity(intent);
+    } catch (Exception e) {
+      Toast.makeText(this, R.string.project_install_apk_failed, Toast.LENGTH_SHORT).show();
+    }
+  }
+
+  @Override
   public void onOpenTerminal() {
     enterTerminal(null, null);
   }
@@ -433,8 +486,9 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           }));
     }
     boolean isGit = Projects.isGitType(project.type());
+    boolean isAndroid = Projects.isAndroidType(project.type());
     // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
-    if (installedAgents.isEmpty() && !isGit) {
+    if (installedAgents.isEmpty() && !isGit && !isAndroid) {
       return showDialog(new DialogState.Confirm(
           getString(R.string.project_actions),
           getString(R.string.project_no_agent),
@@ -455,6 +509,13 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
       labels.add(getString(R.string.project_action_push));
       labels.add(getString(R.string.project_action_commit));
       labels.add(getString(R.string.project_action_log));
+    }
+    int buildIndex;
+    if (isAndroid) {
+      buildIndex = labels.size();
+      labels.add(getString(R.string.project_action_build_install));
+    } else {
+      buildIndex = -1;
     }
     int agentStart = labels.size();
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
@@ -483,6 +544,10 @@ public class ProjectActivity extends AppCompatActivity implements ProjectHubCall
           }
           if (isGit && which == 3) {
             startGitLog(project.name(), dir);
+            return;
+          }
+          if (which == buildIndex) {
+            onProjectBuild(project);
             return;
           }
           if (which < agentStart + agents.size()) {

@@ -1,5 +1,6 @@
 ﻿package dev.ubox.pocketenv.ui.compose.project
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Construction
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
@@ -132,6 +135,38 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
             }
           }
           else -> items(state.projects, key = { it.name() }) { project ->
+            if (Projects.isAndroidType(project.type())) {
+              // Android 项目：index 0 显示「构建 & 安装」快捷操作
+              ContentCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.projectBuild(project.name()))
+                        .clickable(onClick = { callbacks.onProjectBuild(project) }),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                  Icon(
+                      Icons.Default.Construction,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.primary,
+                      modifier = Modifier.size(18.dp),
+                  )
+                  Text(
+                      text = stringResource(R.string.project_action_build_install),
+                      style = MaterialTheme.typography.labelLarge,
+                      color = MaterialTheme.colorScheme.primary,
+                  )
+                  Spacer(Modifier.weight(1f))
+                  Icon(
+                      Icons.AutoMirrored.Filled.ArrowForward,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                      modifier = Modifier.size(20.dp),
+                  )
+                }
+              }
+            }
             ItemCard(
                 title = project.name(),
                 subtitle = project.type(),
@@ -275,6 +310,7 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
   override fun onNewProject() {}
   override fun onProjectClick(project: Projects.Project) {}
   override fun onProjectLongClick(project: Projects.Project) {}
+  override fun onProjectBuild(project: Projects.Project) {}
   override fun onOpenTerminal() {}
   override fun onOpenSettings() {}
   override fun onRestartEnvironment() {}
