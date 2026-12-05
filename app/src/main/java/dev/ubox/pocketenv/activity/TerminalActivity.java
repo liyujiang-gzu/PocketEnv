@@ -616,21 +616,44 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
         altDown = !altDown;
         refreshModifiers();
         break;
-      case "ESC": sendKey(KeyEvent.KEYCODE_ESCAPE); break;
-      case "TAB": sendKey(KeyEvent.KEYCODE_TAB); break;
-      case "ENTER": sendKey(KeyEvent.KEYCODE_ENTER); break;
-      case "BS": sendKey(KeyEvent.KEYCODE_DEL); break;
-      case "DEL": sendKey(KeyEvent.KEYCODE_FORWARD_DEL); break;
-      case " ← ": sendKey(KeyEvent.KEYCODE_DPAD_LEFT); break;
-      case " ↓ ": sendKey(KeyEvent.KEYCODE_DPAD_DOWN); break;
-      case " ↑ ": sendKey(KeyEvent.KEYCODE_DPAD_UP); break;
-      case " → ": sendKey(KeyEvent.KEYCODE_DPAD_RIGHT); break;
-      case "HOME": sendKey(KeyEvent.KEYCODE_MOVE_HOME); break;
-      case "END": sendKey(KeyEvent.KEYCODE_MOVE_END); break;
       // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
-      case "CLEAR": terminalView.inputCodePoint('L', true, false); break;
-      case "SIGINT": terminalView.inputCodePoint('C', true, false); break;
-      default: break;
+      case "CLEAR":
+        terminalView.inputCodePoint('L', true, false);
+        break;
+      case "SIGINT":
+        terminalView.inputCodePoint('C', true, false);
+        break;
+      default: {
+        int keyCode = extraKeyKeyCode(label);
+        if (keyCode != -1) {
+          sendKey(keyCode);
+        }
+        break;
+      }
+    }
+  }
+
+  /**
+   * 额外按键标签 → Android keyCode，仅含「直接发送按键」的项。
+   *
+   * <p>标签必须与 {@code TerminalScreen} 的 ROW1/ROW2 完全一致（尤其箭头 ←↓↑→ 无空格），
+   * 否则点击会落入 default 被静默忽略。修饰键 SHIFT/CTRL/ALT 与 CLEAR/SIGINT 不在此组。
+   * 返回 -1 表示不是直接发送按键的标签。抽成纯函数便于单测锁定标签。
+   */
+  public static int extraKeyKeyCode(String label) {
+    switch (label) {
+      case "ESC": return KeyEvent.KEYCODE_ESCAPE;
+      case "TAB": return KeyEvent.KEYCODE_TAB;
+      case "ENTER": return KeyEvent.KEYCODE_ENTER;
+      case "BS": return KeyEvent.KEYCODE_DEL;
+      case "DEL": return KeyEvent.KEYCODE_FORWARD_DEL;
+      case "←": return KeyEvent.KEYCODE_DPAD_LEFT;
+      case "↓": return KeyEvent.KEYCODE_DPAD_DOWN;
+      case "↑": return KeyEvent.KEYCODE_DPAD_UP;
+      case "→": return KeyEvent.KEYCODE_DPAD_RIGHT;
+      case "HOME": return KeyEvent.KEYCODE_MOVE_HOME;
+      case "END": return KeyEvent.KEYCODE_MOVE_END;
+      default: return -1;
     }
   }
 
