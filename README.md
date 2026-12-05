@@ -43,7 +43,7 @@
 
 **构建要求：**
 - OpenJDK 17
-- Gradle 9.9.3
+- Gradle 9.9.3（AGP 9.3.3）
 - Android SDK 36 (Android 8.0+)
 
 ## 使用方法
