@@ -2,6 +2,7 @@ package dev.ubox.pocketenv.activity;
 
 import dev.ubox.pocketenv.BuildConfig;
 import dev.ubox.pocketenv.R;
+import dev.ubox.pocketenv.model.GenImageConfig;
 import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.MirrorOption;
 import dev.ubox.pocketenv.model.Mirrors;
@@ -27,6 +28,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -64,6 +66,12 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   public static final String EXTRA_TAB = "tab";
   /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
   private static final String STATE_TAB = "state_tab";
+
+  /** Gen Image 连接器的配置存放于集中 prefs 文件。 */
+  private static final String PREFS = "ubox";
+  private static final String KEY_GEN_IMAGE_BASE = "gen_image_base_url";
+  private static final String KEY_GEN_IMAGE_API_KEY = "gen_image_api_key";
+  private static final String KEY_GEN_IMAGE_MODELS = "gen_image_models";
 
   /** npm 源（registry）：切换走 ubox-npm-registry。 */
   private static final MirrorOption[] NPM_REGISTRIES = {
@@ -364,6 +372,10 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
 
   @Override
   public void onToolClick(Toolbox.Tool tool) {
+    if ("gen-image".equals(tool.id()) && !isInstalled(tool.id())) {
+      installGenImage(tool);
+      return;
+    }
     if (!isInstalled(tool.id())) {
       runInTerminal(getString(R.string.settings_install_action, tool.title()),
           tool.installAndConfigureCommand());
@@ -384,6 +396,10 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
 
   @Override
   public void onConfigureTool(String toolId) {
+    if ("gen-image".equals(toolId)) {
+      showGenImageConfig();
+      return;
+    }
     Toolbox.Tool tool = Toolbox.find(toolId);
     // 自带配置脚本的工具（MCP 连接器）走通用脚本配置，其余走各自的弹窗
     if (tool != null && tool.configureCommand() != null) {
@@ -421,6 +437,88 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
           Toast.makeText(this, getString(R.string.settings_mcp_config_failed, error.getMessage()),
               Toast.LENGTH_LONG).show();
         });
+  }
+
+  /** Gen Image 需要先安装；安装成功后弹配置表单，保存时再写启动器并注册。 */
+  private void installGenImage(Toolbox.Tool tool) {
+    ui.setDialog(new DialogState.Output(
+        getString(R.string.settings_gen_image_installing),
+        getString(R.string.project_running), false, true, this::dismissDialog));
+    Async.run(this, "install-gen-image",
+        () -> UbuntuProcess.runScript(this, tool.installCommand(), UbuntuProcess.timeoutMs(600)),
+        output -> {
+          refreshStatus();
+          showGenImageConfig();
+        },
+        error -> ui.setDialog(new DialogState.Output(
+            getString(R.string.settings_gen_image_install_failed),
+            String.valueOf(error.getMessage()), false, false, this::dismissDialog)));
+  }
+
+  /** 弹 Gen Image 配置表单，预填已保存的值。 */
+  private void showGenImageConfig() {
+    showGenImageConfig(
+        prefs().getString(KEY_GEN_IMAGE_BASE, ""),
+        prefs().getString(KEY_GEN_IMAGE_API_KEY, ""),
+        prefs().getString(KEY_GEN_IMAGE_MODELS, ""),
+        null);
+  }
+
+  private void showGenImageConfig(String base, String apiKey, String models, String error) {
+    ui.setDialog(new DialogState.Form(
+        getString(R.string.settings_gen_image_config_title),
+        getString(R.string.settings_gen_image_config_message),
+        Arrays.asList(
+            new DialogState.Field(getString(R.string.settings_gen_image_base_url_label), base),
+            new DialogState.Field(getString(R.string.settings_gen_image_api_key_label), apiKey, true),
+            new DialogState.Field(getString(R.string.settings_gen_image_models_label), models)),
+        getString(R.string.settings_gen_image_save),
+        error,
+        this::dismissDialog,
+        values -> onGenImageConfigSaved(values)));
+  }
+
+  /** 校验并保存表单；缺项时带错误重弹，不落盘。 */
+  private void onGenImageConfigSaved(List<String> values) {
+    GenImageConfig config = new GenImageConfig(values.get(0), values.get(1), values.get(2));
+    if (!config.isComplete()) {
+      showGenImageConfig(values.get(0), values.get(1), values.get(2),
+          getString(R.string.settings_gen_image_incomplete));
+      return;
+    }
+    prefs().edit()
+        .putString(KEY_GEN_IMAGE_BASE, config.baseUrl())
+        .putString(KEY_GEN_IMAGE_API_KEY, config.apiKey())
+        .putString(KEY_GEN_IMAGE_MODELS, config.models())
+        .apply();
+    dismissDialog();
+    applyGenImageConfig(config);
+  }
+
+  /** 写启动器脚本并注册到已安装智能体；完成后刷新状态。 */
+  private void applyGenImageConfig(GenImageConfig config) {
+    ui.setStatus(getString(R.string.settings_mcp_configuring));
+    Async.run(this, "configure-gen-image",
+        () -> UbuntuProcess.runScript(this, Toolbox.genImageConfigureScript(config),
+            UbuntuProcess.timeoutMs(120)),
+        output -> {
+          ui.setStatus("");
+          boolean noAgents = output != null && output.contains("mcp_no_agents=1");
+          Toast.makeText(this,
+              noAgents ? R.string.settings_mcp_no_agents : R.string.settings_gen_image_configured,
+              Toast.LENGTH_LONG).show();
+          refreshStatus();
+        },
+        error -> {
+          ui.setStatus("");
+          Toast.makeText(this,
+              getString(R.string.settings_gen_image_config_failed, error.getMessage()),
+              Toast.LENGTH_LONG).show();
+        });
+  }
+
+  private SharedPreferences prefs() {
+    return getSharedPreferences(PREFS, MODE_PRIVATE);
   }
 
   @Override

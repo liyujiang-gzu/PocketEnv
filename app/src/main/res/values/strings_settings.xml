@@ -25,6 +25,17 @@
     <string name="settings_mcp_configured">Forma 3D 连接器已配置到已安装的智能体</string>
     <string name="settings_mcp_config_failed">配置 Forma 3D 连接器失败：%1$s</string>
     <string name="settings_mcp_no_agents">未发现已安装的智能体，连接器未配置</string>
+    <string name="settings_gen_image_config_title">Gen Image 配置</string>
+    <string name="settings_gen_image_config_message">填写生图服务的根地址（不带 /v1）、API Key 与模型列表（逗号分隔）。模型按顺序在失败时自动切换。</string>
+    <string name="settings_gen_image_base_url_label">服务根地址 GEN_IMAGE_BASE_URL</string>
+    <string name="settings_gen_image_api_key_label">API Key GEN_IMAGE_API_KEY</string>
+    <string name="settings_gen_image_models_label">模型列表 GEN_IMAGE_MODEL</string>
+    <string name="settings_gen_image_save">保存并注册</string>
+    <string name="settings_gen_image_incomplete">请填写服务地址、API Key 和模型</string>
+    <string name="settings_gen_image_installing">正在安装 Gen Image…</string>
+    <string name="settings_gen_image_install_failed">安装 Gen Image 失败</string>
+    <string name="settings_gen_image_configured">Gen Image 连接器已配置</string>
+    <string name="settings_gen_image_config_failed">配置 Gen Image 连接器失败：%1$s</string>
     <string name="settings_section_sources">内核与发行版</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>
