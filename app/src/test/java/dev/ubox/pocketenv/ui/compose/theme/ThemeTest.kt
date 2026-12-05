@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
-import dev.ubox.pocketenv.ui.compose.theme.pocketCyan
+import dev.ubox.pocketenv.ui.compose.theme.PocketCyan
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +41,6 @@ class ThemeTest {
             }
         }
         compose.onNodeWithText("theme").assertExists()
-        assertEquals(pocketCyan, primary)
+        assertEquals(PocketCyan, primary)
     }
 }
