@@ -53,7 +53,7 @@
     <string name="git_missing_title">Git 未安装</string>
     <string name="git_missing_message">Git 操作需要先安装 Git。前往「设置 → 环境 → 开发工具」安装后重试。</string>
     <string name="git_missing_install">去安装</string>
-    <string name="project_action_build_install">构建 &amp; 安装</string>
+    <string name="project_action_run">运行</string>
     <string name="project_action_build_started">正在构建「%1$s」…</string>
     <string name="project_install_apk_not_found">未找到 APK，请检查 /sdcard/Download/</string>
     <string name="project_install_apk_failed">APK 安装失败</string>

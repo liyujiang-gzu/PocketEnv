@@ -59,7 +59,7 @@ object TestTags {
   fun source(index: Int) = "install_source_$index"
   fun aptSource(index: Int) = "install_apt_source_$index"
   fun project(name: String) = "project_$name"
-  fun projectBuild(name: String) = "project_build_$name"
+  fun projectRun(name: String) = "project_run_$name"
   fun license(index: Int) = "license_$index"
   fun tool(id: String) = "tool_$id"
   fun toolConfig(id: String) = "tool_config_$id"
