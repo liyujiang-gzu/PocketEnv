@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- debug 图标背景：纯色绿底，与 release 的品牌橙底区分，标明这是调试包。
-     绿色 #2E7D32 独立于品牌色与运行时主题令牌，故直接内联、不入 colors.xml。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
        android:shape="rectangle">
-    <solid android:color="#4DD0E1" />
+    <solid android:color="#333333" />
 </shape>

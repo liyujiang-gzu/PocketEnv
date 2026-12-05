@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自适应图标背景：纯色品牌青蓝，铺满启动器裁切形状。
-     品牌色 #4DD0E1 与 Compose 主题（ui/compose/theme/Color.kt 的 PocketCyan）保持一致；
-     图标底色不属于运行时主题令牌，故以独立 drawable 存放、不入 colors.xml。 -->
+<!-- 自适应图标背景：图标底色不属于运行时主题令牌，故以独立 drawable 存放、不入 colors.xml。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
        android:shape="rectangle">
-     <solid android:color="#4DD0E1" />
+     <solid android:color="#121212" />
 </shape>
