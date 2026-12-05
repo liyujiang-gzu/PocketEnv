@@ -12,22 +12,17 @@
  */
 package dev.ubox.pocketenv.ui.compose.project
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
@@ -153,39 +148,6 @@ fun ProjectHubScreen(
                         }
                     else ->
                         items(state.projects, key = { it.name() }) { project ->
-                            if (Projects.isAndroidType(project.type()) || Projects.isViteType(project.type())) {
-                                // Android（构建 & 安装）、Vite（启动开发服务器）：index 0 显示「运行」快捷操作
-                                ContentCard {
-                                    Row(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .testTag(TestTags.projectRun(project.name()))
-                                                .clickable(onClick = { callbacks.onProjectRun(project) }),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(
-                                            Icons.Default.PlayArrow,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.project_action_run),
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Spacer(Modifier.weight(1f))
-                                        Icon(
-                                            Icons.AutoMirrored.Filled.ArrowForward,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                            }
                             ItemCard(
                                 title = project.name(),
                                 subtitle = project.type(),
@@ -345,8 +307,6 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onProjectClick(project: Projects.Project) {}
 
     override fun onProjectLongClick(project: Projects.Project) {}
-
-    override fun onProjectRun(project: Projects.Project) {}
 
     override fun onOpenTerminal() {}
 

@@ -191,7 +191,6 @@ public class ProjectActivity extends AppCompatActivity
     showOpenWith(project);
   }
 
-  @Override
   public void onProjectRun(Projects.Project project) {
     if (Projects.isViteType(project.type())) {
       runViteDev(project);
@@ -200,17 +199,24 @@ public class ProjectActivity extends AppCompatActivity
     buildAndInstallApk(project);
   }
 
-  /** Vite 项目：在终端启动开发服务器；依赖未安装（无 node_modules）时先 npm install。 */
+  /** Vite 项目：在终端启动开发服务器；按 lock 冻结依赖（有 package-lock.json 用 npm ci）。 */
   private void runViteDev(Projects.Project project) {
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
     String script =
         "cd " + Shell.quote(dir) + "\n"
-        + "if [ ! -d node_modules ]; then\n"
-        + "  echo '未检测到 node_modules，先执行 npm install…'\n"
-        + "  npm install || { echo 'npm install 失败'; exit 1; }\n"
-        + "fi\n"
+        + viteDepsScript() + "\n"
         + "npm run dev";
     enterTerminal(project.name(), script);
+  }
+
+  /** Vite 依赖安装段：有 lock 文件用 npm ci 冻结依赖，否则回退 npm install。抽成纯函数便于单测。 */
+  public static String viteDepsScript() {
+    return "if [ -f package-lock.json ]; then\n"
+        + "  echo '检测到 package-lock.json，按 lock 冻结依赖…'\n"
+        + "  npm ci || { echo 'npm ci 失败'; exit 1; }\n"
+        + "else\n"
+        + "  npm install || { echo 'npm install 失败'; exit 1; }\n"
+        + "fi";
   }
 
   /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */
@@ -494,7 +500,7 @@ public class ProjectActivity extends AppCompatActivity
         });
   }
   
-  /** 长按项目：弹出「操作」菜单——Git 仓库先列拉取/推送，再列 Agent 打开，末尾删除。 */
+  /** 长按项目：弹出「操作」菜单——Android/Vite 首列「运行」，Git 仓库再列拉取/推送，然后 Agent 打开，末尾删除。 */
   public DialogState showOpenWith(Projects.Project project) {
     // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
     if (agentLoadState == AgentLoadState.LOADING) {
@@ -535,19 +541,20 @@ public class ProjectActivity extends AppCompatActivity
     }
     String dir = Projects.resolveWorkspace(workspace) + "/" + project.name();
     List<String> labels = new ArrayList<>();
-    // action0..n 对应 labels 的动作：0=拉取 1=推送 2=提交 3=历史记录 4..=Agent 打开 末=删除
-    if (isGit) {
-      labels.add(getString(R.string.project_action_pull));
-      labels.add(getString(R.string.project_action_push));
-      labels.add(getString(R.string.project_action_commit));
-      labels.add(getString(R.string.project_action_log));
-    }
+    // 「运行」放首位（仅 Android/Vite），其后 Git 操作，再 Agent 打开，末尾删除
     int runIndex;
     if (isAndroid || isVite) {
       runIndex = labels.size();
       labels.add(getString(R.string.project_action_run));
     } else {
       runIndex = -1;
+    }
+    int gitStart = labels.size();
+    if (isGit) {
+      labels.add(getString(R.string.project_action_pull));
+      labels.add(getString(R.string.project_action_push));
+      labels.add(getString(R.string.project_action_commit));
+      labels.add(getString(R.string.project_action_log));
     }
     int agentStart = labels.size();
     List<Toolbox.Tool> agents = new ArrayList<>(installedAgents.values());
@@ -562,25 +569,28 @@ public class ProjectActivity extends AppCompatActivity
         this::closeDialog,
         which -> {
           closeDialog();
-          if (isGit && which == 0) {
-            runProjectGit(dir, "git pull", R.string.project_action_pull_started);
-            return;
-          }
-          if (isGit && which == 1) {
-            runProjectGit(dir, "git push", R.string.project_action_push_started);
-            return;
-          }
-          if (isGit && which == 2) {
-            startGitCommit(project.name(), dir);
-            return;
-          }
-          if (isGit && which == 3) {
-            startGitLog(project.name(), dir);
-            return;
-          }
           if (which == runIndex) {
             onProjectRun(project);
             return;
+          }
+          if (isGit) {
+            int gitWhich = which - gitStart;
+            if (gitWhich == 0) {
+              runProjectGit(dir, "git pull", R.string.project_action_pull_started);
+              return;
+            }
+            if (gitWhich == 1) {
+              runProjectGit(dir, "git push", R.string.project_action_push_started);
+              return;
+            }
+            if (gitWhich == 2) {
+              startGitCommit(project.name(), dir);
+              return;
+            }
+            if (gitWhich == 3) {
+              startGitLog(project.name(), dir);
+              return;
+            }
           }
           if (which < agentStart + agents.size()) {
             Toolbox.Tool agent = agents.get(which - agentStart);
