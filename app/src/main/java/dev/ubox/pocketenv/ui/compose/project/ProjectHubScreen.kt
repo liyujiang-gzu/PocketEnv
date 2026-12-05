@@ -170,6 +170,15 @@ fun ProjectHubScreen(state: ProjectUiState, callbacks: ProjectHubCallbacks) {
             ItemCard(
                 title = project.name(),
                 subtitle = project.type(),
+                trailing = {
+                  IconButton(onClick = { callbacks.onProjectLongClick(project) }) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(R.string.menu_more),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                  }
+                },
                 modifier = Modifier.testTag(TestTags.project(project.name())),
                 onClick = { callbacks.onProjectClick(project) },
                 onLongClick = { callbacks.onProjectLongClick(project) },
