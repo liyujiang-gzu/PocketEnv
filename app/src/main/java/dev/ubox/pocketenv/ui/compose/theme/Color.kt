@@ -17,7 +17,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** 青蓝，主操作色。 */
-val PocketCyan = Color(0xFF4DD0E1)
+val pocketCyan = Color(0xFF4DD0E1)
 val PocketCyanContainer = Color(0xFF004E57)
 val OnPocketCyanContainer = Color(0xFFB4E8F0)
 
@@ -48,7 +48,7 @@ val PocketOutlineHigh = Color(0xFF7A737C)
 
 /** 深色-only 品牌色板；Android 12+ 若开启动态色会被壁纸色覆盖。 */
 val PocketDarkColors = darkColorScheme(
-    primary = PocketCyan,
+    primary = pocketCyan,
     onPrimary = Color(0xFF001E21),
     primaryContainer = PocketCyanContainer,
     onPrimaryContainer = OnPocketCyanContainer,
