@@ -145,6 +145,15 @@ class SettingsScreenTest {
   }
 
   @Test
+  fun 已安装的genImage显示配置入口() {
+    val callbacks = RecordingCallbacks()
+    render(SettingsUiState().apply { tab = 2; installed = mapOf("gen-image" to true) }, callbacks)
+
+    compose.onNodeWithTag(TestTags.toolConfig("gen-image")).performScrollTo().performClick()
+    assertEquals("gen-image", callbacks.configuredTool)
+  }
+
+  @Test
   fun SSH开关触发回调() {
     val callbacks = RecordingCallbacks()
     render(SettingsUiState().apply { sshInstalled = true }, callbacks)

@@ -104,7 +104,7 @@ private val TABS = listOf(
 )
 
 /** Git / Node / Python / Go / MySQL / PostgreSQL 已安装时可配置（弹窗式）。 */
-private val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres")
+private val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image")
 
 /** 已安装且可配置：弹窗式工具或自带配置脚本的连接器。 */
 private fun isConfigurable(tool: Toolbox.Tool) =
