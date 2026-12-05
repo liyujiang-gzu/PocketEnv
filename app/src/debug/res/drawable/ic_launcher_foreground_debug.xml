@@ -7,11 +7,13 @@
             android:height="108dp"
             android:viewportWidth="512"
             android:viewportHeight="512">
+            <!-- 圆环 -->
             <path
-                android:fillColor="#FFFFFFFF"
+                android:fillColor="#00000000"
                 android:strokeColor="#FF4DD0E1"
                 android:strokeWidth="8"
                 android:pathData="M370,370m-44,0a44,44 0 1,0 88,0a44,44 0 1,0 -88,0Z"/>
+            <!-- 字母 D -->
             <path
                 android:fillColor="#FF4DD0E1"
                 android:pathData="M352,348L370,348Q392,348 400,360Q406,368 406,370Q406,380 400,384Q392,396 370,396L352,396ZM364,360L364,384L370,384Q382,384 387,377Q391,372 391,370Q391,364 387,363Q382,360 370,360Z"/>
