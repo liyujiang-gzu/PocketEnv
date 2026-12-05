@@ -257,6 +257,8 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    // ViewModel + StateFlow：设置页许可列表的状态宿主
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     // Navigation 3：设置页内二级页（第三方许可 / 许可详情）在同一 Activity 内切换
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)

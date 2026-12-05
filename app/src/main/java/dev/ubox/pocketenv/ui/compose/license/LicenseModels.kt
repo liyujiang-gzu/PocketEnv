@@ -12,10 +12,6 @@
  */
 package dev.ubox.pocketenv.ui.compose.license
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-
 /** 一个第三方组件的许可元数据（对应 licenses.json 里的一个对象）。 */
 data class LicenseComponent(
     val name: String,
@@ -25,8 +21,8 @@ data class LicenseComponent(
     val licenseFile: String?,
 )
 
-/** 许可列表的可观察状态。 */
-class ThirdPartyUiState {
-    var components by mutableStateOf<List<LicenseComponent>>(emptyList())
-    var loadError by mutableStateOf<String?>(null)
-}
+/** 许可列表的不可变 UI 状态；由 ThirdPartyViewModel 通过 StateFlow 暴露。 */
+data class ThirdPartyUiState(
+    val components: List<LicenseComponent> = emptyList(),
+    val loadError: String? = null,
+)

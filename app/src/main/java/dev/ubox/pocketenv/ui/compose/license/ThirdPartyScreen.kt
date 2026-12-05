@@ -80,13 +80,13 @@ fun ThirdPartyScreen(
 @Composable
 private fun ThirdPartyPreview() {
     val state =
-        ThirdPartyUiState().apply {
+        ThirdPartyUiState(
             components =
                 listOf(
                     LicenseComponent("Termux:Boot", null, "MIT", "https://termux.dev", null),
                     LicenseComponent("libandroid-runtime", "0.16.38", "GPL-2.0", "https://android.googlesource.com/platform/bionic", null),
-                )
-        }
+                ),
+        )
     PocketEnvTheme(useDynamicColor = false) {
         ThirdPartyScreen(state = state, onBack = {}, onComponentClick = {})
     }

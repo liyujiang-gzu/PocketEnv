@@ -10,10 +10,10 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import dev.ubox.pocketenv.ui.compose.license.LicenseComponent;
-import dev.ubox.pocketenv.ui.compose.license.ThirdPartyUiState;
 
 /**
  * 许可数据与正文组装：第三方组件清单、组件详情正文、APP 自身许可正文。
@@ -21,6 +21,9 @@ import dev.ubox.pocketenv.ui.compose.license.ThirdPartyUiState;
  * <p>设置页的许可相关页面由 Navigation 3 在
  * {@link dev.ubox.pocketenv.activity.SettingsActivity} 内承载，路由 key 只带
  * 组件名，长正文在此按需组装并从 assets 读取，避免把许可全文塞进 saved state。
+ *
+ * <p>本类只负责数据读取与缓存；可观察状态由
+ * {@link dev.ubox.pocketenv.ui.compose.license.ThirdPartyViewModel} 持有。
  */
 public final class LicenseSection {
   private static final String MANIFEST_ASSET = "licenses/licenses.json";
@@ -28,20 +31,23 @@ public final class LicenseSection {
   private static final String APP_LICENSE_ASSET = "licenses/MulanPSL-2.0.txt";
 
   private final Context context;
-  private final ThirdPartyUiState ui = new ThirdPartyUiState();
-  private boolean loaded;
+  private List<LicenseComponent> components;
+  private String loadError;
 
   public LicenseSection(Context context) {
     this.context = context;
   }
 
-  /** 组件清单；首次访问时从 assets 加载，解析失败由列表空态展示。 */
-  public ThirdPartyUiState state() {
-    if (!loaded) {
-      loaded = true;
-      loadComponents();
-    }
-    return ui;
+  /** 组件清单；首次访问时从 assets 加载并缓存，解析失败返回空列表（原因见 {@link #loadError()}）。 */
+  public List<LicenseComponent> components() {
+    ensureLoaded();
+    return components;
+  }
+
+  /** 清单解析失败的提示；null 表示加载成功。 */
+  public String loadError() {
+    ensureLoaded();
+    return loadError;
   }
 
   /** APP 自身许可页标题。 */
@@ -56,7 +62,6 @@ public final class LicenseSection {
 
   /** 组件详情正文：许可 + 版本 + 主页 + 完整协议全文（若有）。 */
   public String componentBody(String name) {
-    state();
     LicenseComponent component = find(name);
     if (component == null) return context.getString(R.string.third_party_unknown_license);
     StringBuilder body = new StringBuilder();
@@ -80,30 +85,36 @@ public final class LicenseSection {
     return body.toString();
   }
 
-  /** 从 assets 读取组件清单；解析失败时记录错误，由列表空态展示。 */
-  private void loadComponents() {
-    List<LicenseComponent> out = new ArrayList<>();
+  /** 从 assets 读取组件清单并缓存；解析失败时记录错误，由列表空态展示。 */
+  private void ensureLoaded() {
+    if (components != null) return;
     try {
-      JSONArray array = new JSONArray(readAsset(MANIFEST_ASSET));
-      for (int i = 0; i < array.length(); i++) {
-        JSONObject o = array.getJSONObject(i);
-        String name = o.optString("name", "");
-        if (name.isEmpty()) continue;
-        out.add(new LicenseComponent(
-            name,
-            o.isNull("version") ? null : o.optString("version", null),
-            o.optString("license", "UNKNOWN"),
-            o.isNull("homepage") ? null : o.optString("homepage", null),
-            o.isNull("licenseFile") ? null : o.optString("licenseFile", null)));
-      }
+      components = parseComponents();
     } catch (Exception error) {
-      ui.setLoadError(context.getString(R.string.third_party_load_failed, error.getMessage()));
+      loadError = context.getString(R.string.third_party_load_failed, error.getMessage());
+      components = Collections.emptyList();
     }
-    ui.setComponents(out);
+  }
+
+  private List<LicenseComponent> parseComponents() throws Exception {
+    List<LicenseComponent> out = new ArrayList<>();
+    JSONArray array = new JSONArray(readAsset(MANIFEST_ASSET));
+    for (int i = 0; i < array.length(); i++) {
+      JSONObject o = array.getJSONObject(i);
+      String name = o.optString("name", "");
+      if (name.isEmpty()) continue;
+      out.add(new LicenseComponent(
+          name,
+          o.isNull("version") ? null : o.optString("version", null),
+          o.optString("license", "UNKNOWN"),
+          o.isNull("homepage") ? null : o.optString("homepage", null),
+          o.isNull("licenseFile") ? null : o.optString("licenseFile", null)));
+    }
+    return out;
   }
 
   private LicenseComponent find(String name) {
-    for (LicenseComponent component : ui.getComponents()) {
+    for (LicenseComponent component : components()) {
       if (component.getName().equals(name)) return component;
     }
     return null;

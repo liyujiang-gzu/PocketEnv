@@ -58,7 +58,7 @@ class ThirdPartyScreenTest {
 
     @Test
     fun 列表展示组件名与许可版本() {
-        render(ThirdPartyUiState().apply { components = sample })
+        render(ThirdPartyUiState(components = sample))
 
         compose.onNodeWithText("Retrofit").assertIsDisplayed()
         compose.onNodeWithText("Apache-2.0 · 2.11.0").assertIsDisplayed()
@@ -68,7 +68,7 @@ class ThirdPartyScreenTest {
 
     @Test
     fun 点击条目回调对应组件() {
-        render(ThirdPartyUiState().apply { components = sample })
+        render(ThirdPartyUiState(components = sample))
 
         compose.onNodeWithTag(TestTags.license(1)).performClick()
         assertEquals(sample[1], clicked)
@@ -76,7 +76,7 @@ class ThirdPartyScreenTest {
 
     @Test
     fun 无数据时展示空态() {
-        render(ThirdPartyUiState().apply { loadError = "清单损坏" })
+        render(ThirdPartyUiState(loadError = "清单损坏"))
 
         compose.onNodeWithTag(TestTags.LICENSE_EMPTY).assertIsDisplayed()
         compose.onNodeWithText("清单损坏").assertIsDisplayed()

@@ -27,13 +27,13 @@ public class LicenseSectionTest {
   private final LicenseSection section = new LicenseSection(context);
 
   @Test public void 首次访问从资产加载许可清单() {
-    assertNull(section.state().getLoadError());
-    assertFalse(section.state().getComponents().isEmpty());
-    assertTrue(section.state().getComponents().get(0).getName().length() > 0);
+    assertNull(section.loadError());
+    assertFalse(section.components().isEmpty());
+    assertTrue(section.components().get(0).getName().length() > 0);
   }
 
   @Test public void 组件详情包含许可与全文() {
-    LicenseComponent first = section.state().getComponents().get(0);
+    LicenseComponent first = section.components().get(0);
 
     String body = section.componentBody(first.getName());
 

@@ -16,7 +16,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -29,6 +32,7 @@ import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
 import dev.ubox.pocketenv.ui.compose.license.ThirdPartyScreen
+import dev.ubox.pocketenv.ui.compose.license.ThirdPartyViewModel
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -125,8 +129,11 @@ fun SettingsNavHost(
                     )
                 }
                 entry<ThirdPartyRoute> {
+                    // Activity 作为 ViewModelStoreOwner：清单只加载一次，配置变更后复用
+                    val viewModel: ThirdPartyViewModel = viewModel { ThirdPartyViewModel(section) }
+                    val thirdPartyState by viewModel.uiState.collectAsStateWithLifecycle()
                     ThirdPartyScreen(
-                        state = section.state(),
+                        state = thirdPartyState,
                         onBack = { backStack.removeLastOrNull() },
                         onComponentClick = { component ->
                             backStack.add(LicenseDetailRoute(component.name))

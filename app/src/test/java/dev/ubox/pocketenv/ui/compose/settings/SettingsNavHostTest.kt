@@ -114,7 +114,7 @@ class SettingsNavHostTest {
         compose.onNodeWithText(context.getString(R.string.title_settings)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.title_licenses)).assertIsDisplayed()
 
-        val first = section.state().components[0]
+        val first = section.components()[0]
         compose.onNodeWithTag(TestTags.license(0)).performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)

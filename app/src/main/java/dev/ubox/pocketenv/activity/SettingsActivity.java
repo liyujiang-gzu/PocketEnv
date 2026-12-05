@@ -185,8 +185,9 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         SkillPacks.forLocale(getResources().getConfiguration().getLocales().get(0).getLanguage()));
 
     sshSection = new SshSection(this, ui);
-    licenseSection = new LicenseSection(this);
-    licenseSection.state(); // 提前解析许可清单，避免在 Compose 组合期写状态
+    // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
+    licenseSection = new LicenseSection(getApplicationContext());
+    licenseSection.components(); // 提前解析许可清单，避免在 Compose 组合期读取 assets
     SettingsNavHostKt.showSettingsNav(this, ui, this, licenseSection, snackbarHost, snacker.flow());
     bindService(new Intent(this, TerminalService.class), connection, BIND_AUTO_CREATE);
   }
