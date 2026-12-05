@@ -13,11 +13,14 @@
 package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,17 +32,28 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import kotlin.OptIn
 
-/** 二级/一级页面统一骨架：TopAppBar（可选返回）+ 状态栏/导航栏 insets。 */
+/** 页面内容默认最大宽度：平板/折叠屏上避免列表与长文被拉得过宽，手机不受影响。 */
+val DefaultMaxContentWidth: Dp = 720.dp
+
+/**
+ * 二级/一级页面统一骨架：TopAppBar（可选返回）+ 状态栏/导航栏 insets。
+ *
+ * 内容区在宽屏下居中并限制最大宽度（[maxContentWidth]），顶栏仍占满全宽；
+ * Scaffold 的 [PaddingValues] 已由骨架自身消费，传给 [content] 的为空值，
+ * 调用方无需（也不应）再应用一次。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageScaffold(
@@ -49,6 +63,7 @@ fun PageScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
+    maxContentWidth: Dp = DefaultMaxContentWidth,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -81,7 +96,26 @@ fun PageScaffold(
             )
         },
         bottomBar = bottomBar,
-        content = content,
+        content = { padding ->
+            Box(
+                modifier =
+                    Modifier
+                        .padding(padding)
+                        .consumeWindowInsets(padding)
+                        .fillMaxSize(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .widthIn(max = maxContentWidth)
+                            .fillMaxSize()
+                            .testTag(TestTags.PAGE_CONTENT),
+                ) {
+                    content(PaddingValues())
+                }
+            }
+        },
     )
 }
 

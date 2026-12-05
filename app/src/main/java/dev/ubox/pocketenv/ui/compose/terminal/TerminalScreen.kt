@@ -84,6 +84,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.termux.view.TerminalView
@@ -142,6 +143,8 @@ fun TerminalScreen(
                         title = state.title,
                         onBack = callbacks::onBack,
                         snackbarHostState = snackbarHostState,
+                        // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
+                        maxContentWidth = Dp.Infinity,
                         actions = {
                             IconButton(onClick = callbacks::onToggleDrawer) {
                                 Icon(

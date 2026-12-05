@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.EmptyState
@@ -324,5 +325,39 @@ class ComponentsTest {
         compose.onNodeWithText("设置").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.BACK).performClick()
         assertTrue(back)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h1200dp")
+    fun 宽屏下页面内容限宽() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PageScaffold(title = "设置") { Text("内容") }
+            }
+        }
+
+        val width =
+            compose
+                .onNodeWithTag(TestTags.PAGE_CONTENT)
+                .fetchSemanticsNode()
+                .size.width
+        assertEquals(with(compose.density) { DefaultMaxContentWidth.roundToPx() }, width)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun 窄屏下页面内容占满宽度() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PageScaffold(title = "设置") { Text("内容") }
+            }
+        }
+
+        val width =
+            compose
+                .onNodeWithTag(TestTags.PAGE_CONTENT)
+                .fetchSemanticsNode()
+                .size.width
+        assertEquals(with(compose.density) { 411.dp.roundToPx() }, width)
     }
 }
