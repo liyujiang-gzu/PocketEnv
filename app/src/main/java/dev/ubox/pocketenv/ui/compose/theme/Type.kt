@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.theme
 
 import androidx.compose.material3.Typography

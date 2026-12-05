@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.terminal
 
 import androidx.activity.compose.setContent
@@ -30,15 +29,15 @@ fun TerminalActivity.showTerminalCompose(
     snackbarHostState: SnackbarHostState,
     snackMessages: Flow<Snack>,
 ) {
-  setContent {
-    PocketEnvTheme {
-      SnackbarCollector(host = snackbarHostState, messages = snackMessages)
-      TerminalScreen(
-          state = state,
-          callbacks = callbacks,
-          terminalView = terminalView,
-          snackbarHostState = snackbarHostState,
-      )
+    setContent {
+        PocketEnvTheme {
+            SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+            TerminalScreen(
+                state = state,
+                callbacks = callbacks,
+                terminalView = terminalView,
+                snackbarHostState = snackbarHostState,
+            )
+        }
     }
-  }
 }

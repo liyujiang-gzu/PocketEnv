@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.crash
 
 import androidx.compose.foundation.layout.Arrangement
@@ -38,38 +37,43 @@ import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 
 /** 崩溃页：展示可复制的崩溃日志，提供重启与退出。 */
 @Composable
-fun CrashScreen(log: String, onRestart: () -> Unit, onExit: () -> Unit) {
-  PageScaffold(title = stringResource(R.string.crash_title)) { padding ->
-    Column(
-        modifier = Modifier
-            .padding(padding)
-            .fillMaxSize()
-            .padding(16.dp),
-    ) {
-      Text(
-          text = stringResource(R.string.crash_hint),
-          style = MaterialTheme.typography.bodyMedium,
-      )
-      Spacer(Modifier.height(12.dp))
-      ContentCard(modifier = Modifier.weight(1f)) {
-        SelectionContainer {
-          Text(
-              text = log,
-              style = MaterialTheme.typography.bodySmall,
-              fontFamily = FontFamily.Monospace,
-              modifier = Modifier.verticalScroll(rememberScrollState()),
-          )
+fun CrashScreen(
+    log: String,
+    onRestart: () -> Unit,
+    onExit: () -> Unit,
+) {
+    PageScaffold(title = stringResource(R.string.crash_title)) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .fillMaxSize()
+                    .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.crash_hint),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(12.dp))
+            ContentCard(modifier = Modifier.weight(1f)) {
+                SelectionContainer {
+                    Text(
+                        text = log,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.crash_exit))
+                }
+                Button(onClick = onRestart, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.crash_restart))
+                }
+            }
         }
-      }
-      Spacer(Modifier.height(16.dp))
-      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = onExit, modifier = Modifier.weight(1f)) {
-          Text(stringResource(R.string.crash_exit))
-        }
-        Button(onClick = onRestart, modifier = Modifier.weight(1f)) {
-          Text(stringResource(R.string.crash_restart))
-        }
-      }
     }
-  }
 }

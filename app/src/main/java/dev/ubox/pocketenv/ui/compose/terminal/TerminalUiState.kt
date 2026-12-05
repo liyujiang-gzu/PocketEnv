@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.terminal
 
 import androidx.compose.runtime.getValue
@@ -31,44 +30,55 @@ data class SessionItem(
  * 会话/命令使用快照列表，避免 Compose 直接持有 Termux 对象。
  */
 class TerminalUiState {
-  var title by mutableStateOf("")
-  var installVisible by mutableStateOf(false)
-  var installStatus by mutableStateOf("")
-  var installProgress by mutableIntStateOf(0)
+    var title by mutableStateOf("")
+    var installVisible by mutableStateOf(false)
+    var installStatus by mutableStateOf("")
+    var installProgress by mutableIntStateOf(0)
 
-  var drawerOpen by mutableStateOf(false)
-  var sessions by mutableStateOf<List<SessionItem>>(emptyList())
-  var commands by mutableStateOf<List<String>>(emptyList())
+    var drawerOpen by mutableStateOf(false)
+    var sessions by mutableStateOf<List<SessionItem>>(emptyList())
+    var commands by mutableStateOf<List<String>>(emptyList())
 
-  var ctrlDown by mutableStateOf(false)
-  var altDown by mutableStateOf(false)
-  var shiftDown by mutableStateOf(false)
-  var wakeLock by mutableStateOf(false)
+    var ctrlDown by mutableStateOf(false)
+    var altDown by mutableStateOf(false)
+    var shiftDown by mutableStateOf(false)
+    var wakeLock by mutableStateOf(false)
 
-  /** 当前弹窗；null 表示无弹窗。 */
-  var dialog by mutableStateOf<DialogState?>(null)
+    /** 当前弹窗；null 表示无弹窗。 */
+    var dialog by mutableStateOf<DialogState?>(null)
 }
 
 /** 终端页全部交互入口，由 Activity 实现。 */
 interface TerminalCallbacks {
-  fun onBack()
-  fun onDrawerChanged(open: Boolean)
-  fun onToggleDrawer()
+    fun onBack()
 
-  fun onOpenSettings()
-  fun onShowKeyboard()
-  fun onToggleWakeLock()
-  fun onRestartEnvironment()
-  fun onExit()
+    fun onDrawerChanged(open: Boolean)
 
-  fun onExtraKey(label: String)
+    fun onToggleDrawer()
 
-  fun onNewCommand()
-  fun onNewSession()
-  fun onRunCommand(index: Int)
-  fun onEditCommand(index: Int)
-  fun onDeleteCommand(index: Int)
+    fun onOpenSettings()
 
-  fun onSwitchSession(index: Int)
-  fun onStopSession(index: Int)
+    fun onShowKeyboard()
+
+    fun onToggleWakeLock()
+
+    fun onRestartEnvironment()
+
+    fun onExit()
+
+    fun onExtraKey(label: String)
+
+    fun onNewCommand()
+
+    fun onNewSession()
+
+    fun onRunCommand(index: Int)
+
+    fun onEditCommand(index: Int)
+
+    fun onDeleteCommand(index: Int)
+
+    fun onSwitchSession(index: Int)
+
+    fun onStopSession(index: Int)
 }

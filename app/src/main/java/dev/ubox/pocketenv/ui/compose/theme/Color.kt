@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.theme
 
 import androidx.compose.material3.darkColorScheme
@@ -30,8 +29,10 @@ val PocketOnSurface = Color(0xFFE6E1E5)
 val PocketOnSurfaceVariant = Color(0xFFCAC4D0)
 val PocketOutline = Color(0xFF49454F)
 val PocketOutlineVariant = Color(0xFF49454F)
+
 /** 成功态绿色，用于 Toast/Snackbar 等成功反馈。 */
 val PocketOk = Color(0xFF66BB6A)
+
 /** 危险橙红色，用于删除等破坏性操作。 */
 val PocketError = Color(0xFFEF5350)
 val PocketOnError = Color(0xFFFFFFFF)
@@ -47,30 +48,31 @@ val OnPocketCyanDark = Color(0xFFFFFFFF)
 val PocketOutlineHigh = Color(0xFF7A737C)
 
 /** 深色-only 品牌色板；Android 12+ 若开启动态色会被壁纸色覆盖。 */
-val PocketDarkColors = darkColorScheme(
-    primary = pocketCyan,
-    onPrimary = Color(0xFF001E21),
-    primaryContainer = PocketCyanContainer,
-    onPrimaryContainer = OnPocketCyanContainer,
-    background = PocketBackground,
-    onBackground = PocketOnSurface,
-    surface = PocketSurface,
-    onSurface = PocketOnSurface,
-    surfaceVariant = PocketSurfaceContainer,
-    onSurfaceVariant = PocketOnSurfaceVariant,
-    surfaceContainer = PocketSurfaceContainer,
-    surfaceContainerHigh = PocketSurfaceContainerHigh,
-    surfaceContainerHighest = PocketSurfaceContainerHigh,
-    outline = PocketOutlineHigh,
-    outlineVariant = PocketOutlineVariant,
-    error = PocketError,
-    onError = PocketOnError,
-    tertiary = PocketOk,
-    onTertiary = Color(0xFF0B1A0B),
-    tertiaryContainer = Color(0xFF17421B),
-    onTertiaryContainer = PocketOk,
-    secondary = PocketIndigoLight,
-    onSecondary = Color(0xFF0A0F2E),
-    secondaryContainer = Color(0xFF1B1F3B),
-    onSecondaryContainer = PocketIndigoLight,
-)
+val PocketDarkColors =
+    darkColorScheme(
+        primary = pocketCyan,
+        onPrimary = Color(0xFF001E21),
+        primaryContainer = PocketCyanContainer,
+        onPrimaryContainer = OnPocketCyanContainer,
+        background = PocketBackground,
+        onBackground = PocketOnSurface,
+        surface = PocketSurface,
+        onSurface = PocketOnSurface,
+        surfaceVariant = PocketSurfaceContainer,
+        onSurfaceVariant = PocketOnSurfaceVariant,
+        surfaceContainer = PocketSurfaceContainer,
+        surfaceContainerHigh = PocketSurfaceContainerHigh,
+        surfaceContainerHighest = PocketSurfaceContainerHigh,
+        outline = PocketOutlineHigh,
+        outlineVariant = PocketOutlineVariant,
+        error = PocketError,
+        onError = PocketOnError,
+        tertiary = PocketOk,
+        onTertiary = Color(0xFF0B1A0B),
+        tertiaryContainer = Color(0xFF17421B),
+        onTertiaryContainer = PocketOk,
+        secondary = PocketIndigoLight,
+        onSecondary = Color(0xFF0A0F2E),
+        secondaryContainer = Color(0xFF1B1F3B),
+        onSecondaryContainer = PocketIndigoLight,
+    )

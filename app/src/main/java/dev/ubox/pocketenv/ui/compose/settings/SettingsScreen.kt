@@ -10,7 +10,6 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
 package dev.ubox.pocketenv.ui.compose.settings
 
 import androidx.compose.foundation.clickable
@@ -32,10 +31,10 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,229 +70,252 @@ fun SettingsScreen(
     onThirdParty: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
 ) {
-  Box {
-    PageScaffold(
-        title = stringResource(R.string.title_settings),
-        onBack = callbacks::onBack,
-        snackbarHostState = snackbarHostState,
-    ) { padding ->
-      Column(Modifier.padding(padding).fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = state.tab) {
-          TABS.forEachIndexed { index, titleRes ->
-            Tab(
-                selected = state.tab == index,
-                onClick = { callbacks.onSelectTab(index) },
-                text = { Text(stringResource(titleRes)) },
-            )
-          }
+    Box {
+        PageScaffold(
+            title = stringResource(R.string.title_settings),
+            onBack = callbacks::onBack,
+            snackbarHostState = snackbarHostState,
+        ) { padding ->
+            Column(Modifier.padding(padding).fillMaxSize()) {
+                PrimaryTabRow(selectedTabIndex = state.tab) {
+                    TABS.forEachIndexed { index, titleRes ->
+                        Tab(
+                            selected = state.tab == index,
+                            onClick = { callbacks.onSelectTab(index) },
+                            text = { Text(stringResource(titleRes)) },
+                        )
+                    }
+                }
+                if (state.status.isNotEmpty()) {
+                    Text(
+                        text = state.status,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    when (state.tab) {
+                        0 -> SystemTab(state, callbacks)
+                        1 -> EnvTab(state, callbacks)
+                        2 -> SmartTab(state, callbacks)
+                        else -> AboutTab(state, callbacks, onLicense, onThirdParty)
+                    }
+                }
+            }
         }
-        if (state.status.isNotEmpty()) {
-          Text(
-              text = state.status,
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-              modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-          )
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          when (state.tab) {
-            0 -> SystemTab(state, callbacks)
-            1 -> EnvTab(state, callbacks)
-            2 -> SmartTab(state, callbacks)
-            else -> AboutTab(state, callbacks, onLicense, onThirdParty)
-          }
-        }
-      }
+        state.dialog?.let { PocketDialog(it) }
     }
-    state.dialog?.let { PocketDialog(it) }
-  }
 }
 
-private val TABS = listOf(
-    R.string.settings_tab_system,
-    R.string.settings_tab_env,
-    R.string.settings_tab_smart,
-    R.string.settings_tab_about,
-)
+private val TABS =
+    listOf(
+        R.string.settings_tab_system,
+        R.string.settings_tab_env,
+        R.string.settings_tab_smart,
+        R.string.settings_tab_about,
+    )
 
 /** Git / Node / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
 private val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image")
 
 /** 已安装且可配置：弹窗式工具或自带配置脚本的连接器。 */
-private fun isConfigurable(tool: Toolbox.Tool) =
-    tool.id() in CONFIGURABLE || tool.configureCommand() != null
+private fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || tool.configureCommand() != null
 
 @Composable
-private fun SystemTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
-  SectionHeader(stringResource(R.string.settings_section_sources))
-  InfoCard(R.string.settings_row_kernel, state.kernel)
-  InfoCard(R.string.settings_row_distro, state.distro)
-  ItemCard(
-      title = stringResource(R.string.settings_row_apt),
-      subtitle = state.mirror,
-      modifier = Modifier.testTag(TestTags.settingsRow("apt")),
-      onClick = callbacks::onChooseMirror,
-  )
+private fun SystemTab(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    SectionHeader(stringResource(R.string.settings_section_sources))
+    InfoCard(R.string.settings_row_kernel, state.kernel)
+    InfoCard(R.string.settings_row_distro, state.distro)
+    ItemCard(
+        title = stringResource(R.string.settings_row_apt),
+        subtitle = state.mirror,
+        modifier = Modifier.testTag(TestTags.settingsRow("apt")),
+        onClick = callbacks::onChooseMirror,
+    )
 
-  SectionHeader(stringResource(R.string.ssh_section_title))
-  SshRows(state, callbacks)
+    SectionHeader(stringResource(R.string.ssh_section_title))
+    SshRows(state, callbacks)
 
-  SectionHeader(stringResource(R.string.settings_section_permissions))
-  PermissionCard(
-      titleRes = R.string.project_permissions_battery,
-      descRes = R.string.settings_battery_desc,
-      checked = state.battery,
-      tag = "battery",
-      onClick = callbacks::onBattery,
-  )
-  PermissionCard(
-      titleRes = R.string.project_permissions_storage,
-      descRes = R.string.settings_storage_desc,
-      checked = state.storage,
-      tag = "storage",
-      onClick = callbacks::onStorage,
-  )
-  PermissionCard(
-      titleRes = R.string.project_permissions_ubuntu,
-      descRes = R.string.settings_ubuntu_desc,
-      checked = state.ubuntu,
-      tag = "ubuntu",
-      onClick = callbacks::onUbuntu,
-  )
-  ItemCard(
-      title = stringResource(R.string.settings_row_backup),
-      subtitle = stringResource(R.string.settings_backup_desc),
-      modifier = Modifier.testTag(TestTags.settingsRow("backup")),
-      onClick = callbacks::onBackup,
-  )
-  ItemCard(
-      title = stringResource(R.string.settings_row_restore),
-      subtitle = stringResource(R.string.settings_restore_desc),
-      modifier = Modifier.testTag(TestTags.settingsRow("restore")),
-      onClick = callbacks::onRestore,
-  )
-  ItemCard(
-      title = stringResource(R.string.settings_row_reset),
-      subtitle = stringResource(R.string.settings_reset_desc),
-      modifier = Modifier.testTag(TestTags.settingsRow("reset")),
-      onClick = callbacks::onReset,
-  )
+    SectionHeader(stringResource(R.string.settings_section_permissions))
+    PermissionCard(
+        titleRes = R.string.project_permissions_battery,
+        descRes = R.string.settings_battery_desc,
+        checked = state.battery,
+        tag = "battery",
+        onClick = callbacks::onBattery,
+    )
+    PermissionCard(
+        titleRes = R.string.project_permissions_storage,
+        descRes = R.string.settings_storage_desc,
+        checked = state.storage,
+        tag = "storage",
+        onClick = callbacks::onStorage,
+    )
+    PermissionCard(
+        titleRes = R.string.project_permissions_ubuntu,
+        descRes = R.string.settings_ubuntu_desc,
+        checked = state.ubuntu,
+        tag = "ubuntu",
+        onClick = callbacks::onUbuntu,
+    )
+    ItemCard(
+        title = stringResource(R.string.settings_row_backup),
+        subtitle = stringResource(R.string.settings_backup_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("backup")),
+        onClick = callbacks::onBackup,
+    )
+    ItemCard(
+        title = stringResource(R.string.settings_row_restore),
+        subtitle = stringResource(R.string.settings_restore_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("restore")),
+        onClick = callbacks::onRestore,
+    )
+    ItemCard(
+        title = stringResource(R.string.settings_row_reset),
+        subtitle = stringResource(R.string.settings_reset_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("reset")),
+        onClick = callbacks::onReset,
+    )
 }
 
 @Composable
-private fun SshRows(state: SettingsUiState, callbacks: SettingsCallbacks) {
-  var sshExpanded by rememberSaveable { mutableStateOf(false) }
-  val stateText = when {
-    state.sshBusy && state.sshRunning -> stringResource(R.string.ssh_stopping)
-    state.sshBusy -> stringResource(R.string.ssh_starting)
-    !state.sshInstalled -> stringResource(R.string.ssh_not_installed)
-    state.sshRunning -> stringResource(R.string.ssh_running)
-    else -> stringResource(R.string.ssh_stopped)
-  }
-  val action = when {
-    !state.sshInstalled -> stringResource(R.string.ssh_install)
-    state.sshRunning -> stringResource(R.string.ssh_stop)
-    else -> stringResource(R.string.ssh_start)
-  }
-  ItemCard(
-      title = stringResource(R.string.ssh_service_row, TerminalService.SSH_PORT),
-      subtitle = stateText,
-      leading = {
-        Icon(
-            imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-      },
-      trailing = {
-        TextButton(
-            onClick = callbacks::onSshToggle,
-            enabled = !state.sshBusy,
-            modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
-        ) { Text(action) }
-      },
-      modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
-      onClick = { sshExpanded = !sshExpanded },
-  )
-  if (sshExpanded) {
-    ContentCard {
-      Row(
-          modifier = Modifier
-              .fillMaxWidth()
-              .testTag(TestTags.settingsRow("ssh_command"))
-              .clickable(onClick = callbacks::onSshCopy),
-          verticalAlignment = Alignment.Top,
-      ) {
-        Column(Modifier.weight(1f)) {
-          Text(
-              text = stringResource(R.string.ssh_command_row),
-              style = MaterialTheme.typography.titleMedium,
-          )
-          SelectionContainer {
-            Text(
-                text = if (state.sshCommands.isEmpty()) stringResource(R.string.ssh_no_wifi)
-                else state.sshCommands.joinToString("\n"),
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun SshRows(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    var sshExpanded by rememberSaveable { mutableStateOf(false) }
+    val stateText =
+        when {
+            state.sshBusy && state.sshRunning -> stringResource(R.string.ssh_stopping)
+            state.sshBusy -> stringResource(R.string.ssh_starting)
+            !state.sshInstalled -> stringResource(R.string.ssh_not_installed)
+            state.sshRunning -> stringResource(R.string.ssh_running)
+            else -> stringResource(R.string.ssh_stopped)
+        }
+    val action =
+        when {
+            !state.sshInstalled -> stringResource(R.string.ssh_install)
+            state.sshRunning -> stringResource(R.string.ssh_stop)
+            else -> stringResource(R.string.ssh_start)
+        }
+    ItemCard(
+        title = stringResource(R.string.ssh_service_row, TerminalService.SSH_PORT),
+        subtitle = stateText,
+        leading = {
+            Icon(
+                imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
             )
-          }
+        },
+        trailing = {
+            TextButton(
+                onClick = callbacks::onSshToggle,
+                enabled = !state.sshBusy,
+                modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
+            ) { Text(action) }
+        },
+        modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
+        onClick = { sshExpanded = !sshExpanded },
+    )
+    if (sshExpanded) {
+        ContentCard {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.settingsRow("ssh_command"))
+                        .clickable(onClick = callbacks::onSshCopy),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ssh_command_row),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    SelectionContainer {
+                        Text(
+                            text =
+                                if (state.sshCommands.isEmpty()) {
+                                    stringResource(R.string.ssh_no_wifi)
+                                } else {
+                                    state.sshCommands.joinToString("\n")
+                                },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                TextButton(onClick = callbacks::onSshCopy) {
+                    Text(stringResource(R.string.ssh_copy))
+                }
+            }
         }
-        TextButton(onClick = callbacks::onSshCopy) {
-          Text(stringResource(R.string.ssh_copy))
-        }
-      }
+        ItemCard(
+            title = stringResource(R.string.ssh_add_key_row),
+            subtitle =
+                if (state.sshKeyCount > 0) {
+                    stringResource(R.string.ssh_keys_count, state.sshKeyCount)
+                } else {
+                    stringResource(R.string.ssh_keys_hint)
+                },
+            modifier = Modifier.testTag(TestTags.settingsRow("ssh_keys")),
+            onClick = callbacks::onSshAddKey,
+        )
+        ItemCard(
+            title = stringResource(R.string.ssh_password_row),
+            subtitle =
+                if (state.sshHasPassword) {
+                    stringResource(R.string.ssh_password_set)
+                } else {
+                    stringResource(R.string.ssh_password_unset)
+                },
+            modifier = Modifier.testTag(TestTags.settingsRow("ssh_password")),
+            onClick = callbacks::onSshSetPassword,
+        )
+        ItemCard(
+            title = stringResource(R.string.ssh_log_row),
+            subtitle = stringResource(R.string.ssh_log_desc),
+            modifier = Modifier.testTag(TestTags.settingsRow("ssh_log")),
+            onClick = callbacks::onSshLog,
+        )
+        Text(
+            text = stringResource(R.string.ssh_vpn_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
     }
-    ItemCard(
-        title = stringResource(R.string.ssh_add_key_row),
-        subtitle = if (state.sshKeyCount > 0)
-          stringResource(R.string.ssh_keys_count, state.sshKeyCount)
-        else stringResource(R.string.ssh_keys_hint),
-        modifier = Modifier.testTag(TestTags.settingsRow("ssh_keys")),
-        onClick = callbacks::onSshAddKey,
-    )
-    ItemCard(
-        title = stringResource(R.string.ssh_password_row),
-        subtitle = if (state.sshHasPassword)
-          stringResource(R.string.ssh_password_set)
-        else stringResource(R.string.ssh_password_unset),
-        modifier = Modifier.testTag(TestTags.settingsRow("ssh_password")),
-        onClick = callbacks::onSshSetPassword,
-    )
-    ItemCard(
-        title = stringResource(R.string.ssh_log_row),
-        subtitle = stringResource(R.string.ssh_log_desc),
-        modifier = Modifier.testTag(TestTags.settingsRow("ssh_log")),
-        onClick = callbacks::onSshLog,
-    )
-    Text(
-        text = stringResource(R.string.ssh_vpn_note),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
-  }
 }
 
 @Composable
-private fun EnvTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
-  Toolbox.SECTIONS.forEach { section ->
-    SectionHeader(section.title())
-    section.tools().forEach { tool ->
-      ToolCard(
-          tool = tool,
-          installed = state.installed[tool.id()] == true,
-          callbacks = callbacks,
-      )
+private fun EnvTab(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    Toolbox.SECTIONS.forEach { section ->
+        SectionHeader(section.title())
+        section.tools().forEach { tool ->
+            ToolCard(
+                tool = tool,
+                installed = state.installed[tool.id()] == true,
+                callbacks = callbacks,
+            )
+        }
     }
-  }
 }
 
 /**
@@ -301,138 +323,170 @@ private fun EnvTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
  * 以及 MCP Server 连接器分区（安装后自动注册到已安装智能体）。
  */
 @Composable
-private fun SmartTab(state: SettingsUiState, callbacks: SettingsCallbacks) {
-  SectionHeader(stringResource(R.string.settings_section_ai_agents))
-  Toolbox.AI_AGENT_SECTION.tools().forEach { tool ->
-    ToolCard(
-        tool = tool,
-        installed = state.installed[tool.id()] == true,
-        callbacks = callbacks,
-    )
-  }
+private fun SmartTab(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    SectionHeader(stringResource(R.string.settings_section_ai_agents))
+    Toolbox.AI_AGENT_SECTION.tools().forEach { tool ->
+        ToolCard(
+            tool = tool,
+            installed = state.installed[tool.id()] == true,
+            callbacks = callbacks,
+        )
+    }
 
-  SectionHeader(stringResource(R.string.settings_section_agent_skills))
-  Text(
-      text = stringResource(R.string.settings_skill_hint),
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(horizontal = 4.dp),
-  )
-  state.skillPacks.forEach { pack ->
-    val title = skillTitle(pack.id())
-    val installed = state.skillInstalled[pack.id()] == true
-    ItemCard(
-        title = title,
-        subtitle = skillSummary(pack.id()),
-        trailing = {
-          TextButton(
-              onClick = { callbacks.onSkillInstall(pack.id(), title) },
-              enabled = !installed,
-              contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-              modifier = Modifier.testTag(TestTags.skill(pack.id())),
-          ) {
-            Text(
-                text = stringResource(
-                    if (installed) R.string.settings_installed else R.string.settings_install),
-                color = if (installed) MaterialTheme.colorScheme.tertiary
-                else MaterialTheme.colorScheme.primary,
-            )
-          }
-        },
-        modifier = Modifier.testTag(TestTags.skillCard(pack.id())),
+    SectionHeader(stringResource(R.string.settings_section_agent_skills))
+    Text(
+        text = stringResource(R.string.settings_skill_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp),
     )
-  }
+    state.skillPacks.forEach { pack ->
+        val title = skillTitle(pack.id())
+        val installed = state.skillInstalled[pack.id()] == true
+        ItemCard(
+            title = title,
+            subtitle = skillSummary(pack.id()),
+            trailing = {
+                TextButton(
+                    onClick = { callbacks.onSkillInstall(pack.id(), title) },
+                    enabled = !installed,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    modifier = Modifier.testTag(TestTags.skill(pack.id())),
+                ) {
+                    Text(
+                        text =
+                            stringResource(
+                                if (installed) R.string.settings_installed else R.string.settings_install,
+                            ),
+                        color =
+                            if (installed) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                    )
+                }
+            },
+            modifier = Modifier.testTag(TestTags.skillCard(pack.id())),
+        )
+    }
 
-  SectionHeader(stringResource(R.string.settings_section_mcp))
-  Toolbox.MCP_SECTION.tools().forEach { tool ->
-    ToolCard(
-        tool = tool,
-        installed = state.installed[tool.id()] == true,
-        callbacks = callbacks,
-    )
-  }
+    SectionHeader(stringResource(R.string.settings_section_mcp))
+    Toolbox.MCP_SECTION.tools().forEach { tool ->
+        ToolCard(
+            tool = tool,
+            installed = state.installed[tool.id()] == true,
+            callbacks = callbacks,
+        )
+    }
 }
 
 /** 技能包标题与简介的资源 id 映射，未列出的按 jscpd 兜底。 */
-private data class SkillText(val title: Int, val summary: Int)
-
-private val SKILL_TEXTS = mapOf(
-    "superpowers" to SkillText(
-        R.string.settings_skill_superpowers_title, R.string.settings_skill_superpowers_summary),
-    "superpowers_zh" to SkillText(
-        R.string.settings_skill_superpowers_zh_title, R.string.settings_skill_superpowers_zh_summary),
-    "brooks" to SkillText(
-        R.string.settings_skill_brooks_title, R.string.settings_skill_brooks_summary),
-    "impeccable" to SkillText(
-        R.string.settings_skill_impeccable_title, R.string.settings_skill_impeccable_summary),
+private data class SkillText(
+    val title: Int,
+    val summary: Int,
 )
+
+private val SKILL_TEXTS =
+    mapOf(
+        "superpowers" to
+            SkillText(
+                R.string.settings_skill_superpowers_title,
+                R.string.settings_skill_superpowers_summary,
+            ),
+        "superpowers_zh" to
+            SkillText(
+                R.string.settings_skill_superpowers_zh_title,
+                R.string.settings_skill_superpowers_zh_summary,
+            ),
+        "brooks" to
+            SkillText(
+                R.string.settings_skill_brooks_title,
+                R.string.settings_skill_brooks_summary,
+            ),
+        "impeccable" to
+            SkillText(
+                R.string.settings_skill_impeccable_title,
+                R.string.settings_skill_impeccable_summary,
+            ),
+    )
 
 private val FALLBACK_SKILL_TEXT =
     SkillText(R.string.settings_skill_jscpd_title, R.string.settings_skill_jscpd_summary)
 
 @Composable
-private fun skillTitle(id: String): String =
-    stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).title)
+private fun skillTitle(id: String): String = stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).title)
 
 @Composable
-private fun skillSummary(id: String): String =
-    stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).summary)
+private fun skillSummary(id: String): String = stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).summary)
 
 @Composable
-private fun ToolCard(tool: Toolbox.Tool, installed: Boolean, callbacks: SettingsCallbacks) {
-  ItemCard(
-      title = tool.title(),
-      subtitle = tool.summary(),
-      trailing = {
-        Column(horizontalAlignment = Alignment.End) {
-          if (installed) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-              Icon(
-                  Icons.Default.Check,
-                  contentDescription = null,
-                  tint = MaterialTheme.colorScheme.tertiary,
-                  modifier = Modifier.size(16.dp),
-              )
-              Text(
-                  text = stringResource(R.string.settings_installed),
-                  style = MaterialTheme.typography.labelMedium,
-                  color = MaterialTheme.colorScheme.tertiary,
-              )
+private fun ToolCard(
+    tool: Toolbox.Tool,
+    installed: Boolean,
+    callbacks: SettingsCallbacks,
+) {
+    ItemCard(
+        title = tool.title(),
+        subtitle = tool.summary(),
+        trailing = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (installed) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_installed),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                    if (isConfigurable(tool)) {
+                        TextButton(
+                            onClick = { callbacks.onConfigureTool(tool.id()) },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.testTag(TestTags.toolConfig(tool.id())),
+                        ) {
+                            Text(
+                                text =
+                                    stringResource(
+                                        if (tool.id() == "git") {
+                                            R.string.settings_git_config
+                                        } else {
+                                            R.string.settings_tool_config
+                                        },
+                                    ),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                } else {
+                    TextButton(
+                        onClick = { callbacks.onToolClick(tool) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_install),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
-            if (isConfigurable(tool)) {
-              TextButton(
-                  onClick = { callbacks.onConfigureTool(tool.id()) },
-                  contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                  modifier = Modifier.testTag(TestTags.toolConfig(tool.id())),
-              ) {
-                Text(
-                    text = stringResource(
-                        if (tool.id() == "git") R.string.settings_git_config
-                        else R.string.settings_tool_config),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-              }
-            }
-          } else {
-            TextButton(
-                onClick = { callbacks.onToolClick(tool) },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-            ) {
-              Text(
-                  text = stringResource(R.string.settings_install),
-                  color = MaterialTheme.colorScheme.primary,
-              )
-            }
-          }
-        }
-      },
-      modifier = Modifier.testTag(TestTags.tool(tool.id())),
-      onClick = { callbacks.onToolClick(tool) },
-  )
+        },
+        modifier = Modifier.testTag(TestTags.tool(tool.id())),
+        onClick = { callbacks.onToolClick(tool) },
+    )
 }
 
 @Composable
@@ -442,67 +496,70 @@ private fun AboutTab(
     onLicense: () -> Unit,
     onThirdParty: () -> Unit,
 ) {
-  SectionHeader(stringResource(R.string.settings_section_intro))
-  ContentCard {
-    Text(
-        text = stringResource(R.string.settings_about_intro),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    SectionHeader(stringResource(R.string.settings_section_intro))
+    ContentCard {
+        Text(
+            text = stringResource(R.string.settings_about_intro),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    ItemCard(
+        title = stringResource(R.string.settings_row_source),
+        subtitle = stringResource(R.string.settings_about_source_repos),
+        modifier = Modifier.testTag(TestTags.settingsRow("source")),
+        onClick = callbacks::onSourceRepo,
     )
-  }
-  ItemCard(
-      title = stringResource(R.string.settings_row_source),
-      subtitle = stringResource(R.string.settings_about_source_repos),
-      modifier = Modifier.testTag(TestTags.settingsRow("source")),
-      onClick = callbacks::onSourceRepo,
-  )
-  ItemCard(
-      title = stringResource(R.string.settings_row_feedback),
-      subtitle = stringResource(R.string.settings_feedback_desc),
-      modifier = Modifier.testTag(TestTags.settingsRow("feedback")),
-      onClick = callbacks::onFeedback,
-  )
-  ItemCard(
-      title = stringResource(R.string.settings_row_version),
-      subtitle = state.appVersion,
-      modifier = Modifier.testTag(TestTags.settingsRow("version")),
-      onClick = callbacks::onCheckUpdate,
-  )
+    ItemCard(
+        title = stringResource(R.string.settings_row_feedback),
+        subtitle = stringResource(R.string.settings_feedback_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("feedback")),
+        onClick = callbacks::onFeedback,
+    )
+    ItemCard(
+        title = stringResource(R.string.settings_row_version),
+        subtitle = state.appVersion,
+        modifier = Modifier.testTag(TestTags.settingsRow("version")),
+        onClick = callbacks::onCheckUpdate,
+    )
 
-  SectionHeader(stringResource(R.string.settings_section_copyright))
-  ContentCard {
-    Text(
-        text = state.copyright,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    SectionHeader(stringResource(R.string.settings_section_copyright))
+    ContentCard {
+        Text(
+            text = state.copyright,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    ItemCard(
+        title = stringResource(R.string.settings_row_license),
+        subtitle = stringResource(R.string.settings_license_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("license")),
+        onClick = onLicense,
     )
-  }
-  ItemCard(
-      title = stringResource(R.string.settings_row_license),
-      subtitle = stringResource(R.string.settings_license_desc),
-      modifier = Modifier.testTag(TestTags.settingsRow("license")),
-      onClick = onLicense,
-  )
-  ItemCard(
-      title = stringResource(R.string.settings_row_third_party),
-      subtitle = stringResource(R.string.settings_third_party_desc),
-      modifier = Modifier.testTag(TestTags.settingsRow("third_party")),
-      onClick = onThirdParty,
-  )
-  ItemCard(
-      title = stringResource(R.string.settings_row_contact),
-      subtitle = state.contactEmail,
-      modifier = Modifier.testTag(TestTags.settingsRow("contact")),
-      onClick = callbacks::onContact,
-  )
+    ItemCard(
+        title = stringResource(R.string.settings_row_third_party),
+        subtitle = stringResource(R.string.settings_third_party_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("third_party")),
+        onClick = onThirdParty,
+    )
+    ItemCard(
+        title = stringResource(R.string.settings_row_contact),
+        subtitle = state.contactEmail,
+        modifier = Modifier.testTag(TestTags.settingsRow("contact")),
+        onClick = callbacks::onContact,
+    )
 }
 
 @Composable
-private fun InfoCard(titleRes: Int, value: String) {
-  ItemCard(
-      title = stringResource(titleRes),
-      subtitle = value.ifEmpty { stringResource(R.string.settings_reading) },
-  )
+private fun InfoCard(
+    titleRes: Int,
+    value: String,
+) {
+    ItemCard(
+        title = stringResource(titleRes),
+        subtitle = value.ifEmpty { stringResource(R.string.settings_reading) },
+    )
 }
 
 @Composable
@@ -513,75 +570,100 @@ private fun PermissionCard(
     tag: String,
     onClick: () -> Unit,
 ) {
-  ItemCard(
-      title = stringResource(titleRes),
-      subtitle = stringResource(descRes),
-      trailing = { Switch(checked = checked, onCheckedChange = { onClick() }) },
-      modifier = Modifier.testTag(TestTags.settingsRow(tag)),
-      onClick = onClick,
-  )
+    ItemCard(
+        title = stringResource(titleRes),
+        subtitle = stringResource(descRes),
+        trailing = { Switch(checked = checked, onCheckedChange = { onClick() }) },
+        modifier = Modifier.testTag(TestTags.settingsRow(tag)),
+        onClick = onClick,
+    )
 }
 
 /** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
 private object NoOpSettingsCallbacks : SettingsCallbacks {
-  override fun onBack() {}
-  override fun onSelectTab(index: Int) {}
-  override fun onChooseMirror() {}
-  override fun onToolClick(tool: Toolbox.Tool) {}
-  override fun onConfigureTool(toolId: String) {}
-  override fun onSkillInstall(packId: String, title: String) {}
-  override fun onSshToggle() {}
-  override fun onSshCopy() {}
-  override fun onSshAddKey() {}
-  override fun onSshSetPassword() {}
-  override fun onSshLog() {}
-  override fun onBattery() {}
-  override fun onStorage() {}
-  override fun onUbuntu() {}
-  override fun onBackup() {}
-  override fun onRestore() {}
-  override fun onReset() {}
-  override fun onSourceRepo() {}
-  override fun onFeedback() {}
-  override fun onCheckUpdate() {}
-  override fun onContact() {}
+    override fun onBack() {}
+
+    override fun onSelectTab(index: Int) {}
+
+    override fun onChooseMirror() {}
+
+    override fun onToolClick(tool: Toolbox.Tool) {}
+
+    override fun onConfigureTool(toolId: String) {}
+
+    override fun onSkillInstall(
+        packId: String,
+        title: String,
+    ) {}
+
+    override fun onSshToggle() {}
+
+    override fun onSshCopy() {}
+
+    override fun onSshAddKey() {}
+
+    override fun onSshSetPassword() {}
+
+    override fun onSshLog() {}
+
+    override fun onBattery() {}
+
+    override fun onStorage() {}
+
+    override fun onUbuntu() {}
+
+    override fun onBackup() {}
+
+    override fun onRestore() {}
+
+    override fun onReset() {}
+
+    override fun onSourceRepo() {}
+
+    override fun onFeedback() {}
+
+    override fun onCheckUpdate() {}
+
+    override fun onContact() {}
 }
 
 /** 预览共用的已填充状态；[tab] 指定当前分区。 */
 @Composable
 private fun SettingsPreview(tab: Int) {
-  val state = SettingsUiState().apply {
-    this.tab = tab
-    kernel = "6.8.0-generic"
-    distro = "Ubuntu 24.04.3 LTS"
-    mirror = "腾讯云（广州）"
-    sshInstalled = true
-    sshKeyCount = 2
-    sshHasPassword = true
-    sshCommands = listOf("ssh -p 8022 ubuntu@192.168.1.100")
-    battery = true
-    storage = true
-    ubuntu = false
-    appVersion = "1.2.0 (build 31)"
-    copyright = "© 2026 ubox dev"
-    contactEmail = "dev@ubox.dev"
-    installed = mapOf(
-        "git" to true,
-        "node" to true,
-        "python" to true,
-        "golang" to false,
-        "mysql" to false,
-        "postgres" to false,
-        "opencode" to true,
-        "claude" to false,
-        "codex" to false,
-    )
-    skillPacks = SkillPacks.forLocale("zh")
-    skillInstalled = mapOf("brooks" to true)
-  }
-  PocketEnvTheme(useDynamicColor = false) {
-    SettingsScreen(state = state, callbacks = NoOpSettingsCallbacks, onLicense = {}, onThirdParty = {})
-  }
+    val state =
+        SettingsUiState().apply {
+            this.tab = tab
+            kernel = "6.8.0-generic"
+            distro = "Ubuntu 24.04.3 LTS"
+            mirror = "腾讯云（广州）"
+            sshInstalled = true
+            sshKeyCount = 2
+            sshHasPassword = true
+            sshCommands = listOf("ssh -p 8022 ubuntu@192.168.1.100")
+            battery = true
+            storage = true
+            ubuntu = false
+            appVersion = "1.2.0 (build 31)"
+            copyright = "© 2026 ubox dev"
+            contactEmail = "dev@ubox.dev"
+            installed =
+                mapOf(
+                    "git" to true,
+                    "node" to true,
+                    "python" to true,
+                    "golang" to false,
+                    "mysql" to false,
+                    "postgres" to false,
+                    "opencode" to true,
+                    "claude" to false,
+                    "codex" to false,
+                )
+            skillPacks = SkillPacks.forLocale("zh")
+            skillInstalled = mapOf("brooks" to true)
+        }
+    PocketEnvTheme(useDynamicColor = false) {
+        SettingsScreen(state = state, callbacks = NoOpSettingsCallbacks, onLicense = {}, onThirdParty = {})
+    }
 }
 
 @Preview(name = "Settings system tab")
