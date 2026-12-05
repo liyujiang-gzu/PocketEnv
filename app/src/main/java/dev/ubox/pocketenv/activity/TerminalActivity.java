@@ -14,6 +14,8 @@ import dev.ubox.pocketenv.util.AppExit;
 import dev.ubox.pocketenv.util.Async;
 import dev.ubox.pocketenv.util.CommandExecutor;
 import dev.ubox.pocketenv.util.CommandStore;
+import dev.ubox.pocketenv.util.Snackable;
+import dev.ubox.pocketenv.util.SnackbarMixin;
 
 import android.Manifest;
 import android.content.ClipData;
@@ -32,11 +34,11 @@ import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.compose.material3.SnackbarHostState;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.view.TerminalView;
@@ -50,13 +52,21 @@ import java.util.List;
  * 终端页：Compose 渲染外壳（标题栏、会话抽屉、额外按键），
  * {@link TerminalView} 由 AndroidView 承载；会话与命令操作仍在本类执行。
  */
-public class TerminalActivity extends AppCompatActivity implements TerminalCallbacks {
+public class TerminalActivity extends AppCompatActivity implements TerminalCallbacks, Snackable {
   private static final String TAG = "PocketEnv";
   /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
   public static final String EXTRA_COMMAND = "command";
   public static final String EXTRA_NAME = "name";
 
   public final TerminalUiState ui = new TerminalUiState();
+  /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
+  public final SnackbarHostState snackbarHost = new SnackbarHostState();
+  public final SnackbarMixin snacker = new SnackbarMixin();
+
+  @Override
+  public SnackbarMixin snackbar() {
+    return snacker;
+  }
   /** 设置页回传安装/卸载命令或重置请求。 */
   private final ActivityResultLauncher<Intent> settingsLauncher =
       registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -82,8 +92,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
       attach(session);
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "agent session failed", error);
-      Toast.makeText(this,
-          getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.terminal_start_failed, error.getMessage()), true);
       newSession();
     }
   }
@@ -144,7 +153,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
               session.write(data, 0, data.length);
             });
 
-    TerminalComposeHostKt.showTerminalCompose(this, ui, this, terminalView);
+    TerminalComposeHostKt.showTerminalCompose(this, ui, this, terminalView, snackbarHost, snacker.flow());
 
     if (Build.VERSION.SDK_INT >= 33
         && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -273,7 +282,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
       return session;
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "session failed", error);
-      Toast.makeText(this, getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.terminal_start_failed, error.getMessage()), true);
       return null;
     }
   }
@@ -396,7 +405,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
       attach(service.createSession(sessionClient, name, command));
     } catch (IOException | RuntimeException error) {
       Log.e(TAG, "install session failed", error);
-      Toast.makeText(this, getString(R.string.terminal_start_failed, error.getMessage()), Toast.LENGTH_LONG).show();
+      snacker.show(getString(R.string.terminal_start_failed, error.getMessage()), true);
     }
   }
 

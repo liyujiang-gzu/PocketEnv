@@ -46,6 +46,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
@@ -91,6 +92,7 @@ fun TerminalScreen(
     state: TerminalUiState,
     callbacks: TerminalCallbacks,
     terminalView: TerminalView,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
   val drawerState = rememberDrawerState(
       initialValue = if (state.drawerOpen) DrawerValue.Open else DrawerValue.Closed
@@ -126,6 +128,7 @@ fun TerminalScreen(
           PageScaffold(
               title = state.title,
               onBack = callbacks::onBack,
+              snackbarHostState = snackbarHostState,
               actions = {
                 IconButton(onClick = callbacks::onToggleDrawer) {
                   Icon(
