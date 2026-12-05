@@ -36,6 +36,11 @@ ext.licenseByGroupPrefix = [
         homepage: 'https://commons.apache.org/', licenseFile: 'licenses/Apache-2.0.txt', type: 'android'],
     'commons-' : [name: null, license: 'Apache-2.0',
         homepage: 'https://commons.apache.org/', licenseFile: 'licenses/Apache-2.0.txt', type: 'android'],
+    'com.google.guava' : [name: null, license: 'Apache-2.0',
+        homepage: 'https://github.com/google/guava', licenseFile: 'licenses/Apache-2.0.txt', type: 'android'],
+    // jspecify 仅提供注解，随 guava 传递引入；CC0 无正文文件，详情页回落到主页
+    'org.jspecify' : [name: null, license: 'CC0-1.0',
+        homepage: 'https://github.com/jspecify/jspecify', licenseFile: null, type: 'android'],
 ]
 
 // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。
@@ -54,7 +59,7 @@ ext.licenseBundledComponents = [
      licenseFile: 'licenses/Apache-2.0.txt', type: 'native'],
     [name: 'ubuntu-box (基线代码，剥离自 DSHA)', version: null,
      license: 'MIT', homepage: 'https://github.com/biyan113/ubuntu-box',
-     licenseFile: 'licenses/DSHA-LICENSE.txt', type: 'bundled'],
+     licenseFile: 'licenses/DSHA-LICENSE.txt', type: 'forked'],
 ]
 
 // 在依赖解析完成后执行，才能拿到 runtimeClasspath 的解析结果

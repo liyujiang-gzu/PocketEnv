@@ -1,10 +1,10 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **102** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **103** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
-| ubuntu-box (基线代码，剥离自 DSHA) | — | MIT | bundled | https://github.com/biyan113/ubuntu-box |
+| ubuntu-box (基线代码，剥离自 DSHA) | — | MIT | forked | https://github.com/biyan113/ubuntu-box |
 | activity | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-compose | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-ktx | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -65,6 +65,7 @@
 | loader | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | localbroadcastmanager | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | material-icons-core-android | 1.7.8 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| material-icons-extended-android | 1.7.8 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | material-ripple-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | material3-android | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | navigation3-runtime-android | 1.2.2 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
