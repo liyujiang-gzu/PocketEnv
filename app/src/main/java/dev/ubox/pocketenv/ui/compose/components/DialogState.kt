@@ -67,15 +67,19 @@ sealed interface DialogState {
         val onConfirm: Runnable,
     ) : DialogState
 
-    data class Input(
-        val title: String,
-        val hint: String,
-        val initial: String = "",
-        val confirmLabel: String,
-        val error: String? = null,
-        override val onDismiss: Runnable,
-        val onConfirm: Consumer<String>,
-    ) : DialogState
+    data class Input
+        @JvmOverloads
+        constructor(
+            val title: String,
+            val hint: String,
+            val initial: String = "",
+            val confirmLabel: String,
+            val error: String? = null,
+            override val onDismiss: Runnable,
+            val onConfirm: Consumer<String>,
+            /** 输入框字段名（label），须为简洁字段名而非弹窗标题。 */
+            val label: String,
+        ) : DialogState
 
     data class Choose(
         val title: String,
@@ -193,6 +197,7 @@ private fun InputDialog(state: DialogState.Input) {
                 OutlinedTextField(
                     value = value,
                     onValueChange = { value = it },
+                    label = { Text(state.label) },
                     placeholder = { Text(state.hint) },
                     singleLine = true,
                     isError = state.error != null,
@@ -336,7 +341,7 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    placeholder = { Text(state.textHint) },
+                    label = { Text(state.textHint) },
                     singleLine = true,
                     isError = state.error != null,
                     modifier = Modifier.fillMaxWidth(),
@@ -371,12 +376,12 @@ private fun FormDialog(state: DialogState.Form) {
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }
                 state.fields.forEachIndexed { index, field ->
-                    Text(field.label, style = MaterialTheme.typography.labelMedium)
                     OutlinedTextField(
                         value = values.getOrElse(index) { "" },
                         onValueChange = { updated ->
                             values = values.toMutableList().also { it[index] = updated }
                         },
+                        label = { Text(field.label) },
                         singleLine = !field.multiline,
                         visualTransformation =
                             if (field.password) {

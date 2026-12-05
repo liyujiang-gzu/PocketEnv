@@ -497,7 +497,8 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
           dismissDialog();
           String command = text.trim();
           if (!command.isEmpty()) onOk.onResult(command);
-        }));
+        },
+        getString(R.string.terminal_command_label)));
   }
 
   private void addCommand(String command) {

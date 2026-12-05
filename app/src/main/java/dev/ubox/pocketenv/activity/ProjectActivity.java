@@ -382,7 +382,8 @@ public class ProjectActivity extends AppCompatActivity
           if (trimmed.isEmpty()) return;
           closeDialog();
           cloneProject(trimmed);
-        }));
+        },
+        getString(R.string.project_clone_label)));
   }
 
   /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */
@@ -438,7 +439,8 @@ public class ProjectActivity extends AppCompatActivity
           }
           closeDialog();
           createVue3Project(name);
-        }));
+        },
+        getString(R.string.project_name_label)));
   }
 
   /** 解压 assets 里的 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
@@ -839,7 +841,8 @@ public class ProjectActivity extends AppCompatActivity
           ui.setWorkspace(trimmed);
           prefs().edit().putString(KEY_WORKSPACE, trimmed).apply();
           refreshProjects();
-        }));
+        },
+        getString(R.string.project_workspace_label)));
   }
 
   private SharedPreferences prefs() {

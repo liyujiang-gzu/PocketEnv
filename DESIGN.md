@@ -246,6 +246,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 ### Inputs / Fields
 - **Style:** `OutlinedTextField`，4dp 圆角，1dp outline，透明/表面底色；label 常驻，placeholder 只作示例。
+- **Label:** 全应用输入框一律「label + 输入框」组合，label 走在款内（浮动标签）。页面输入同首装页自定义下载地址；弹窗 `Input` 需显式传字段名 label（不用标题代替），`Form` 的字段名直接作为 label，`Checklist` 的文本输入框用其提示作为 label，不再在校外另起小标题。
 - **Focus:** Material 3 默认主色描边与光标。
 - **Error / Disabled:** `isError` + `bodySmall` error 文案；错误文案紧贴字段下方 4dp。禁用态沿用 Material 默认透明度。
 

@@ -26,6 +26,7 @@
     <string name="terminal_delete">删除</string>
     <string name="terminal_new_command">新建命令</string>
     <string name="terminal_edit_command">编辑命令</string>
+    <string name="terminal_command_label">命令</string>
     <string name="terminal_delete_command_title">删除命令？</string>
     <string name="terminal_command_hint">如：cd ~/work/PocketEnv</string>
     <string name="terminal_ok">确定</string>

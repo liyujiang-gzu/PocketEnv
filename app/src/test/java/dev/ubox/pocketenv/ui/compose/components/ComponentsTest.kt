@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -104,12 +106,15 @@ class ComponentsTest {
                         initial = "",
                         confirmLabel = "克隆",
                         error = null,
+                        label = "克隆项目",
                         onDismiss = {},
                         onConfirm = { value = it },
                     ),
                 )
             }
         }
+        // 输入框带 label（默认取 title），与首装页自定义下载地址一致
+        compose.onNode(hasTestTag(TestTags.DIALOG_INPUT) and hasText("克隆项目")).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.DIALOG_INPUT).performTextInput("https://example.com/a.git")
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         assertEquals("https://example.com/a.git", value)

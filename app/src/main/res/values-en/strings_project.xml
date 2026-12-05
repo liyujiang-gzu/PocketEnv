@@ -7,7 +7,8 @@
     <string name="project_section_projects">Projects</string>
     <string name="project_new">New project</string>
     <string name="project_clone">Clone project</string>
-    <string name="project_clone_hint">Enter a git repository URL</string>
+    <string name="project_clone_hint">https://github.com/user/repo.git</string>
+    <string name="project_clone_label">Git repository URL</string>
     <string name="project_clone_confirm">Clone</string>
     <string name="project_clone_started">Cloning repository…</string>
     <string name="project_template_vue">Vue 3 project</string>
@@ -20,6 +21,7 @@
     <string name="project_template_goio">Gio project</string>
     <string name="project_coming_soon">Coming soon — stay tuned</string>
     <string name="project_name_hint">Project name (letters, digits, . _ -)</string>
+    <string name="project_name_label">Project name</string>
     <string name="project_new_vue3_title">New Vue 3 project</string>
     <string name="project_create">Create</string>
     <string name="project_name_invalid">Invalid name: start with a letter/digit; only letters, digits and . _ -</string>
