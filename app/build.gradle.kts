@@ -190,6 +190,9 @@ android {
         disable += "OldTargetApi"
         // 这些项按需处理，先不阻断构建
         disable += listOf("MissingTranslation", "ContentDescription", "InvalidPackage")
+        // AndroidGradlePluginVersion：提示「AGP 有更新版本可用」，属版本升级建议而非代码缺陷，
+        // 不应拦停 release 构建；是否升级由维护者主动决定。
+        disable += "AndroidGradlePluginVersion"
     }
 }
 
