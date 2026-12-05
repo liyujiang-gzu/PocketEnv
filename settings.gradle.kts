@@ -1,3 +1,5 @@
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
 pluginManagement {
     repositories {
         maven { url = uri("https://maven.aliyun.com/repository/google") }
@@ -8,6 +10,7 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+
 dependencyResolutionManagement {
     // PREFER_SETTINGS：仓库统一走下面这份 curated 列表（阿里云 google/central/public 镜像 + jitpack）。
     // 旧版本设置页曾往 ~/.gradle/init.gradle 写 allprojects 注入项目级仓库，那种文件可能仍残留在
@@ -20,8 +23,9 @@ dependencyResolutionManagement {
         maven { url = uri("https://maven.aliyun.com/repository/central") }
         google()
         mavenCentral()
-        maven { url 'https://jitpack.io' }
+        maven { url = uri("https://jitpack.io") }
     }
 }
+
 rootProject.name = "PocketEnv"
-include ':app'
+include(":app")

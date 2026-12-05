@@ -1,8 +1,13 @@
+import java.util.Properties
+import org.gradle.api.artifacts.dsl.LockMode
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoReport
+
 plugins {
-    id 'com.android.application'
-    id 'jacoco'
-    id 'org.jetbrains.kotlin.plugin.compose'
-    id 'org.jetbrains.kotlin.plugin.serialization'
+    alias(libs.plugins.android.application)
+    jacoco
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // 依赖锁定：为全部可解析配置生成 gradle.lockfile 并入库，锁定传递依赖的精确版本，
@@ -17,21 +22,21 @@ dependencyLocking {
 }
 
 // AGP 自建的特殊配置不在依赖地狱风险面、且无法生成稳定锁状态：关闭其锁定。
-['androidApis', 'androidTestUtil', 'coreLibraryDesugaring', 'lintChecks', 'lintPublish'].each { name ->
+listOf("androidApis", "androidTestUtil", "coreLibraryDesugaring", "lintChecks", "lintPublish").forEach { name ->
     configurations.matching { it.name == name }.configureEach {
         resolutionStrategy.deactivateDependencyLocking()
     }
 }
 
 // 签名信息放在本地 keystore.properties（已 gitignore），不入库
-def keystorePropertiesFile = rootProject.file('keystore.properties')
-def keystoreProperties = new Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
-    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 android {
-    namespace = 'dev.ubox.pocketenv'
+    namespace = "dev.ubox.pocketenv"
     compileSdk = 36
 
     defaultConfig {
@@ -43,27 +48,27 @@ android {
         // 仪器化测试入口：arm64 真机/模拟器上验证启动、前台服务与 proot
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters = ['arm64-v8a']
+            abiFilters += "arm64-v8a"
         }
     }
 
     signingConfigs {
-        debug {
-            // 只启用 v2/v3 签名（release 同）。
-            // v2：APK 全文件签名，Android 7+ 必须；v3（PKCS#7）：支持密钥轮换，Android 9+ 推荐。
-            // v1（JAR 签名）仅 Android 6 及以下需要，本项目 minSdk 26 用不到；
-            // v4（增量安装签名）按需开启，这里不需要。
+        // 只启用 v2/v3 签名（release 同）。
+        // v2：APK 全文件签名，Android 7+ 必须；v3（PKCS#7）：支持密钥轮换，Android 9+ 推荐。
+        // v1（JAR 签名）仅 Android 6 及以下需要，本项目 minSdk 26 用不到；
+        // v4（增量安装签名）按需开启，这里不需要。
+        maybeCreate("debug").apply {
             enableV1Signing = false
             enableV2Signing = true
             enableV3Signing = true
             enableV4Signing = false
         }
-        release {
+        maybeCreate("release").apply {
             if (keystorePropertiesFile.exists()) {
-                storeFile = rootProject.file(keystoreProperties.getProperty('storeFile'))
-                storePassword = keystoreProperties.getProperty('storePassword')
-                keyAlias = keystoreProperties.getProperty('keyAlias')
-                keyPassword = keystoreProperties.getProperty('keyPassword')
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
             }
             enableV1Signing = false
             enableV2Signing = true
@@ -80,10 +85,10 @@ android {
         }
         release {
             // R8 代码压缩/混淆 + 资源压缩；keep 规则见 proguard-rules.pro
-            minifyEnabled = true
-            shrinkResources = true
-            proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro')
-            signingConfig = signingConfigs.release
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -92,9 +97,9 @@ android {
             // proot 及其 loader 必须解压到 nativeLibraryDir 才能被 exec（W^X）
             useLegacyPackaging = true
             // 使用 jniLibs 内预编译的 16KB 对齐版本（上游 termux.c 未修改），覆盖 AAR 自带的 4KB 版本
-            pickFirsts += ['**/libtermux.so']
-            excludes += ['**/x86/**', '**/x86_64/**', '**/armeabi-v7a/**']
-            keepDebugSymbols += ['**/libproot.so', '**/libprootloader.so', '**/libprootloader32.so']
+            pickFirsts += "**/libtermux.so"
+            excludes += listOf("**/x86/**", "**/x86_64/**", "**/armeabi-v7a/**")
+            keepDebugSymbols += listOf("**/libproot.so", "**/libprootloader.so", "**/libprootloader32.so")
         }
     }
     buildFeatures {
@@ -107,11 +112,11 @@ android {
     testOptions {
         unitTests {
             // Robolectric 需要 Android 资源/主题支持（SharedPreferences 测试无需，但主题相关断言需要）
-            includeAndroidResources = true
-            all {
-                jacoco {
+            isIncludeAndroidResources = true
+            all { test ->
+                test.extensions.configure<JacocoTaskExtension> {
                     // 单元测试启用 JaCoCo，供 jacocoTestReport 生成覆盖率
-                    enabled = true
+                    isEnabled = true
                 }
             }
         }
@@ -136,14 +141,14 @@ android {
         //   风险与 NewApi 同类，一并拦截。
         // ObsoleteSdkInt：SDK_INT 判断已被 minSdk 覆盖、永远为真/假，
         //   保留会误导维护者，提示后应删除死分支而非放任累积。
-        error 'NewApi', 'InlinedApi', 'ObsoleteSdkInt'
+        error += listOf("NewApi", "InlinedApi", "ObsoleteSdkInt")
         // GestureBackNavigation：已迁移到 OnBackPressedDispatcher（预测性返回），保持 error 护栏
-        error 'GestureBackNavigation'
+        error += "GestureBackNavigation"
         // OldTargetApi：targetSdk 已是本机 SDK 平台版本，AGP 9.3 的 lint 在 SDK 36 平台上
         // 仍会提示未跟踪到未来平台，本环境无 SDK 37 预览/稳定版，属已知环境限制而非代码问题。
-        disable 'OldTargetApi'
+        disable += "OldTargetApi"
         // 这些项按需处理，先不阻断构建
-        disable 'MissingTranslation', 'ContentDescription', 'InvalidPackage'
+        disable += listOf("MissingTranslation", "ContentDescription", "InvalidPackage")
     }
 }
 
@@ -155,23 +160,26 @@ android {
 // 先清掉同目录下旧的 PocketEnv-*.apk（规避版本升级残留），再把 app-release.apk 改名。
 // versionName 配置期已静态确定，从 defaultConfig 读取。
 // ---------------------------------------------------------------------------
-def buildDirPath = layout.buildDirectory.get().asFile
-def releaseApkDir = new File(buildDirPath, 'outputs/apk/release')
-def releaseApkName = "PocketEnv-${android.defaultConfig.versionName}.apk"
-// 配置期解析好的 APK 路径：doLast 里调用 file() 会引用脚本对象，配置缓存不允许
-def releaseApkSrc = new File(releaseApkDir, 'app-release.apk')
-def releaseApkDst = new File(releaseApkDir, releaseApkName)
-tasks.configureEach { task ->
-    if (task.name == 'assembleRelease') {
-        task.doLast {
-            // 清掉历史版本的 PocketEnv-*.apk，避免发新版后残留旧文件
-            if (releaseApkDir.isDirectory()) {
-                releaseApkDir.listFiles()
-                    ?.findAll { it.name ==~ /PocketEnv-.*\.apk/ && it.name != releaseApkName }
-                    ?.each { it.delete() }
-            }
-            if (releaseApkSrc.exists() && releaseApkSrc != releaseApkDst) {
-                releaseApkSrc.renameTo(releaseApkDst)
+val buildDirPath = layout.buildDirectory.get().asFile
+// run 块内声明为局部变量：doLast 只捕获局部值，不捕获脚本对象（配置缓存要求）
+run {
+    val releaseApkDir = File(buildDirPath, "outputs/apk/release")
+    val releaseApkName = "PocketEnv-${android.defaultConfig.versionName}.apk"
+    // 配置期解析好的 APK 路径：doLast 里调用 file() 会引用脚本对象，配置缓存不允许
+    val releaseApkSrc = File(releaseApkDir, "app-release.apk")
+    val releaseApkDst = File(releaseApkDir, releaseApkName)
+    tasks.configureEach {
+        if (name == "assembleRelease") {
+            doLast {
+                // 清掉历史版本的 PocketEnv-*.apk，避免发新版后残留旧文件
+                if (releaseApkDir.isDirectory) {
+                    releaseApkDir.listFiles()
+                        ?.filter { it.name.matches(Regex("""PocketEnv-.*\.apk""")) && it.name != releaseApkName }
+                        ?.forEach { it.delete() }
+                }
+                if (releaseApkSrc.exists() && releaseApkSrc != releaseApkDst) {
+                    releaseApkSrc.renameTo(releaseApkDst)
+                }
             }
         }
     }
@@ -179,68 +187,66 @@ tasks.configureEach { task ->
 
 // 编译时强制执行 lint：打包 APK / AAB 之前先跑对应变体的 lint，
 // 有 error（warningsAsErrors 打开后包含全部 warning）即中断构建。
-tasks.configureEach { task ->
-    switch (task.name) {
-        case 'assembleDebug':
-            task.dependsOn 'lintDebug'
-            break
-        case 'assembleRelease':
-        case 'bundleRelease':
-            task.dependsOn 'lintRelease'
-            break
+tasks.configureEach {
+    when (name) {
+        "assembleDebug" -> dependsOn("lintDebug")
+        "assembleRelease", "bundleRelease" -> dependsOn("lintRelease")
     }
 }
 
 dependencies {
-    implementation 'com.termux.termux-app:terminal-view:0.118.0'
-    implementation 'org.apache.commons:commons-compress:1.28.0'
+    implementation(libs.termux.terminal.view)
+    implementation(libs.commons.compress)
     // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
-    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation(libs.androidx.appcompat)
     // activity 1.12+ 实现 NavigationEventDispatcherOwner，Navigation 3 的系统返回依赖它
-    implementation 'androidx.activity:activity:1.12.4'
+    implementation(libs.androidx.activity)
     // Compose：BOM 统一版本（1.11.0 / Material3 1.4.0）
-    def composeBom = platform('androidx.compose:compose-bom:2026.04.01')
-    implementation composeBom
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.ui:ui-tooling-preview'
-    implementation 'androidx.compose.material3:material3'
-    implementation 'androidx.compose.material:material-icons-core'
-    implementation 'androidx.compose.material:material-icons-extended'
-    implementation 'androidx.activity:activity-compose:1.12.4'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.10.0'
+    val composeBom = platform(libs.androidx.compose.bom)
+    implementation(composeBom)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     // Navigation 3：设置页内二级页（第三方许可 / 许可详情）在同一 Activity 内切换
-    implementation 'androidx.navigation3:navigation3-runtime:1.2.2'
-    implementation 'androidx.navigation3:navigation3-ui:1.2.2'
-    debugImplementation 'androidx.compose.ui:ui-tooling'
-    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     // SplashScreen API：启动页品牌闪屏（图标+背景），首启下载 rootfs 的宿主
-    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation(libs.androidx.core.splashscreen)
+    // 协程 / 序列化：源码直接使用，显式声明避免依赖上游传递
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.core)
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
-    testImplementation 'org.robolectric:robolectric:4.18.1'
+    testImplementation(libs.robolectric)
     // Mockito：mock final 类（TerminalSession）与协作对象，测 CommandExecutor 分支
-    testImplementation 'org.mockito:mockito-core:5.25.0'
+    testImplementation(libs.mockito.core)
     // Compose 测试依赖
-    testImplementation composeBom
-    testImplementation 'androidx.compose.ui:ui-test-junit4'
-    testImplementation 'junit:junit:4.13.2'
+    testImplementation(composeBom)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.junit)
     // 仪器化测试：真机/模拟器上验证 Activity、前台服务与 proot 关键路径。
     // Espresso 3.7.0 起兼容 Android 16（API 36）移除 InputManager.getInstance 的变更。
-    androidTestImplementation 'androidx.test:core:1.7.0'
-    androidTestImplementation 'androidx.test:runner:1.7.0'
-    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
-    androidTestImplementation composeBom
-    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(composeBom)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 // ---------------------------------------------------------------------------
 // 第三方组件与开源许可清单
 //
-// 三张许可映射表 + `generateLicenseReport` 任务已外置到 `gradle/licenses.gradle`，
+// 三张许可映射表 + `generateLicenseReport` 任务已外置到 `gradle/licenses.gradle.kts`，
 // 此处 apply 引入（脚本内路径已显式锚定 rootProject，行为与内联时一致）。
 // 依赖增删后重跑 `./gradlew generateLicenseReport` 同步清单。
 // ---------------------------------------------------------------------------
-apply from: "$rootDir/gradle/licenses.gradle"
+apply(from = "$rootDir/gradle/licenses.gradle.kts")
 
 // ---------------------------------------------------------------------------
 // 单元测试覆盖率（JaCoCo）
@@ -250,36 +256,40 @@ apply from: "$rootDir/gradle/licenses.gradle"
 // 报告输出到 app/build/reports/jacoco/jacocoTestReport/。
 // 生产代码来自 AGP 9 的 debug 编译输出；排除 R/BuildConfig/测试类等生成代码。
 // ---------------------------------------------------------------------------
-tasks.register('jacocoTestReport', JacocoReport) {
-    group = 'verification'
-    description = '生成 debug 单元测试的 JaCoCo 覆盖率报告'
-    dependsOn 'testDebugUnitTest'
+tasks.register<JacocoReport>("jacocoTestReport") {
+    group = "verification"
+    description = "生成 debug 单元测试的 JaCoCo 覆盖率报告"
+    dependsOn("testDebugUnitTest")
 
     reports {
         xml.required = true
         html.required = true
     }
 
-    def excludes = [
-        '**/R.class',
-        '**/R$*.class',
-        '**/BuildConfig.*',
-        '**/Manifest*.*',
-        '**/*Test*.*',
-        '**/licenses/**',
-    ]
-    def classesTree = fileTree(
-        dir: new File(buildDirPath, 'intermediates/javac/debug/compileDebugJavaWithJavac/classes'),
-        excludes: excludes)
-    def kotlinTree = fileTree(
-        dir: new File(buildDirPath, 'tmp/kotlin-classes/debug'),
-        excludes: excludes)
+    val excludes = listOf(
+        "**/R.class",
+        "**/R\$*.class",
+        "**/BuildConfig.*",
+        "**/Manifest*.*",
+        "**/*Test*.*",
+        "**/licenses/**",
+    )
+    val classesTree = fileTree(File(buildDirPath, "intermediates/javac/debug/compileDebugJavaWithJavac/classes")) {
+        exclude(excludes)
+    }
+    val kotlinTree = fileTree(File(buildDirPath, "tmp/kotlin-classes/debug")) {
+        exclude(excludes)
+    }
     sourceDirectories.setFrom(files("$projectDir/src/main/java"))
-    classDirectories.setFrom(files([classesTree, kotlinTree]))
+    classDirectories.setFrom(files(classesTree, kotlinTree))
     // AGP 9 单测执行数据位置，兼容两种常见输出
-    executionData.setFrom(fileTree(dir: buildDirPath, includes: [
-        'outputs/code-coverage/debugUnitTest/*.exec',
-        'jacoco/testDebugUnitTest.exec',
-        'test-results/testDebugUnitTest/*.exec',
-    ]))
+    executionData.setFrom(fileTree(buildDirPath) {
+        include(
+            listOf(
+                "outputs/code-coverage/debugUnitTest/*.exec",
+                "jacoco/testDebugUnitTest.exec",
+                "test-results/testDebugUnitTest/*.exec",
+            )
+        )
+    })
 }

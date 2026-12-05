@@ -1,0 +1,207 @@
+// ---------------------------------------------------------------------------
+// 第三方组件与开源许可清单（由 app/build.gradle.kts 通过 apply from 引入）
+//
+// `generateLicenseReport` 任务：
+//   1) 自动枚举 runtimeClasspath 解析出的全部依赖（含传递依赖），不会随 build.gradle 漂移；
+//   2) 合并 jniLibs 原生库、随包 assets 许可等「无包管理元数据」的组件（靠下方映射表）；
+//   3) 产出两份产物：
+//        - app/src/main/assets/licenses/licenses.json：应用内「第三方开源许可」页读取渲染
+//        - THIRD_PARTY_NOTICES.md：人工核对用的人类可读报告
+//
+// 许可归属严格照 README「许可协议」章节记录；无法确证的如实标 UNKNOWN，绝不臆造。
+// 依赖发生增删后重跑 `./gradlew generateLicenseReport` 即可让清单与代码重新同步。
+// ---------------------------------------------------------------------------
+
+import groovy.json.JsonBuilder
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+// 全部数据结构与任务都在 afterEvaluate 内定义成局部变量：
+// 1) AGP 在 afterEvaluate 阶段才创建 variant 配置；
+// 2) doLast 只捕获局部变量，不会捕获脚本对象，配置缓存可正常序列化。
+afterEvaluate {
+    // Gradle 依赖 → 许可。key 为 "group:name"；未命中时按 group 前缀兜底；再未命中标 UNKNOWN。
+    val licenseByArtifact: Map<String, Map<String, String?>> = mapOf(
+        "com.termux.termux-app:terminal-view" to mapOf(
+            "name" to "Termux terminal-view", "license" to "Apache-2.0",
+            "homepage" to "https://github.com/termux/termux-app",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "bundled",
+        ),
+        "org.apache.commons:commons-compress" to mapOf(
+            "name" to "Apache Commons Compress", "license" to "Apache-2.0",
+            "homepage" to "https://commons.apache.org/proper/commons-compress/",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "bundled",
+        ),
+    )
+    // group 前缀兜底（覆盖 appcompat/activity 及其传递依赖；这些库统一 Apache-2.0）
+    val licenseByGroupPrefix: Map<String, Map<String, String?>> = linkedMapOf(
+        "androidx." to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://developer.android.com/jetpack/androidx",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        "org.jetbrains.kotlin." to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/JetBrains/kotlin",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        "org.jetbrains.kotlinx" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/Kotlin",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        // 注意不带尾点：annotations 的 group 恰好是 org.jetbrains
+        "org.jetbrains" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/JetBrains/java-annotations",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        "com.termux." to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/termux/termux-app",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        "org.apache.commons" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://commons.apache.org/",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        "commons-" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://commons.apache.org/",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        "com.google.guava" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/google/guava",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+        ),
+        // jspecify 仅提供注解，随 guava 传递引入
+        "org.jspecify" to mapOf(
+            "name" to null, "license" to "CC0-1.0",
+            "homepage" to "https://github.com/jspecify/jspecify",
+            "licenseFile" to "licenses/CC0-1.0.txt", "type" to "android",
+        ),
+    )
+
+    // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。
+    val licenseBundledComponents: List<Map<String, Any?>> = listOf(
+        mapOf(
+            "name" to "proot (libproot.so / libprootloader.so / libprootloader32.so)", "version" to null,
+            "license" to "GPL-2.0", "homepage" to "https://github.com/proot-me/proot",
+            "licenseFile" to "licenses/proot-COPYING.txt", "type" to "native",
+        ),
+        mapOf(
+            "name" to "talloc (libtalloc.so)", "version" to null,
+            "license" to "LGPL-3.0", "homepage" to "https://talloc.samba.org",
+            "licenseFile" to "licenses/LGPL-3.0.txt", "type" to "native",
+        ),
+        mapOf(
+            "name" to "android-shmem (libandroidshmem.so)", "version" to null,
+            "license" to "BSD 3-Clause", "homepage" to "https://github.com/termux/libandroid-shmem",
+            "licenseFile" to "licenses/android-shmem-LICENSE.txt", "type" to "native",
+        ),
+        mapOf(
+            "name" to "Termux JNI (libtermux.so)", "version" to "0.118.0",
+            "license" to "Apache-2.0", "homepage" to "https://github.com/termux/termux-app",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "native",
+        ),
+        mapOf(
+            "name" to "ubuntu-box (基线代码，剥离自 DSHA)", "version" to null,
+            "license" to "MIT", "homepage" to "https://github.com/biyan113/ubuntu-box",
+            "licenseFile" to "licenses/DSHA-LICENSE.txt", "type" to "forked",
+        ),
+    )
+
+    // 显式锚定到 rootProject，避免依赖 `apply from` 下 file() 以应用方项目为基准的隐式语义
+    val outputFile = rootProject.file("app/src/main/assets/licenses/licenses.json")
+    // Markdown 报告输出到项目根目录，与 README.md 同级，便于随源码分发查看
+    val reportFile = rootProject.file("THIRD_PARTY_NOTICES.md")
+
+    // 用 Provider 捕获 runtimeClasspath，执行期不再直接访问 configurations（配置缓存友好）。
+    // AGP 9 的 runtime classpath 按 variant 命名（无裸 runtimeClasspath）；
+    // debug/release 依赖一致，取 debug 即可覆盖打包进 APK 的全部组件。
+    val debugArtifacts = configurations.named("debugRuntimeClasspath").map { configuration ->
+        configuration.incoming.artifactView { }.artifacts
+    }
+
+    tasks.register("generateLicenseReport") {
+        group = "documentation"
+        description = "枚举打包进 APK 的第三方组件及其开源许可，产出 JSON（驱动应用内许可页）+ Markdown 报告"
+        dependsOn("processDebugResources") // 确保 configuration 可解析
+        inputs.files(debugArtifacts.map { it.artifactFiles })
+        inputs.files(rootProject.file("app/jniLibs")) // 原生库变化时重新生成
+        outputs.file(outputFile)
+        outputs.file(reportFile)
+
+        doLast {
+            val components = mutableListOf<Map<String, Any?>>()
+
+            // 1) Gradle 依赖（自动枚举，含传递依赖）
+            val seen = HashSet<String>()
+            debugArtifacts.get().artifacts.forEach { result ->
+                val id = result.id.componentIdentifier as? ModuleComponentIdentifier ?: return@forEach
+                val key = "${id.group}:${id.module}"
+                if (!seen.add(key)) return@forEach
+                var meta = licenseByArtifact[key]
+                if (meta == null) {
+                    for ((prefix, candidate) in licenseByGroupPrefix) {
+                        if (id.group.startsWith(prefix)) {
+                            meta = candidate
+                            break
+                        }
+                    }
+                }
+                if (meta == null) {
+                    logger.lifecycle("generateLicenseReport: WARNING 未识别的依赖 $key，许可标为 UNKNOWN")
+                    meta = mapOf(
+                        "name" to null, "license" to "UNKNOWN",
+                        "homepage" to null, "licenseFile" to null, "type" to null,
+                    )
+                }
+                components += mapOf<String, Any?>(
+                    "name" to (meta["name"] ?: id.module),
+                    "version" to id.version,
+                    "license" to meta["license"],
+                    "homepage" to meta["homepage"],
+                    "licenseFile" to meta["licenseFile"],
+                    "type" to "gradle",
+                )
+            }
+
+            // 2) 原生库 + 随包组件
+            components += licenseBundledComponents
+
+            components.sortWith(
+                compareBy<Map<String, Any?>> { it["type"].toString() }
+                    .thenBy { it["name"].toString().lowercase() }
+            )
+
+            // 3) 写 JSON（应用内许可页消费）
+            val json = JsonBuilder(components).toPrettyString()
+            outputFile.parentFile.mkdirs()
+            if (!outputFile.exists() || outputFile.readText() != json) {
+                outputFile.writeText(json)
+                logger.lifecycle("generateLicenseReport: 已更新 $outputFile（${components.size} 个组件）")
+            } else {
+                logger.lifecycle("generateLicenseReport: 清单未变化（${components.size} 个组件）")
+            }
+
+            // 4) 写 Markdown 报告（人工核对）
+            val md = StringBuilder()
+            md.append("# 第三方组件与开源许可清单\n\n")
+            md.append("自动生成，共 **${components.size}** 个组件。重新生成：`./gradlew generateLicenseReport`\n\n")
+            md.append("| 组件 | 版本 | 许可 | 来源 | 主页 |\n|---|---|---|---|---|\n")
+            components.forEach { c ->
+                md.append("| ${c["name"]} | ${c["version"] ?: "—"} | ${c["license"]} | ${c["type"]} | ${c["homepage"] ?: "—"} |\n")
+            }
+            val unknown = components.filter { it["license"].toString().startsWith("UNKNOWN") }
+            if (unknown.isNotEmpty()) {
+                md.append("\n## ⚠️ 许可待确认\n\n以下组件许可无法确证，对外分发前请人工核实：\n\n")
+                unknown.forEach { md.append("- **${it["name"]}**：${it["license"]}\n") }
+            }
+            reportFile.parentFile.mkdirs()
+            reportFile.writeText(md.toString())
+            logger.lifecycle("generateLicenseReport: 报告已写入 $reportFile")
+        }
+    }
+}

@@ -35,7 +35,7 @@
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
-> 仓库镜像：`settings.gradle` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。
+> 仓库镜像：`settings.gradle.kts` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。
 
 ---
 
@@ -68,6 +68,10 @@
 ### 构建前置自检
 
 无需本地 rootfs 资产。rootfs 由 `RootfsDownloader` 在应用首次启动时从内置源（清华镜像 + 官方兜底）或用户自定义地址下载，SHA256 校验后解压，APK 本身不含 rootfs。
+
+### 版本目录与 Kotlin DSL
+
+根构建、`app` 模块与 `settings` 均为 Kotlin DSL（`.gradle.kts`），依赖版本与坐标集中在 `gradle/libs.versions.toml`（通过 `libs.*` 访问器引用）。新增/升级依赖改该目录文件，不要在 `app/build.gradle.kts` 里写死版本号或裸坐标。
 
 ### 依赖锁定（dependency locking）
 
@@ -145,7 +149,7 @@ app/build/reports/lint-results-debug.html
 app/build/reports/lint-results-debug.txt
 ```
 
-- 判定口径：**0 issue 视为通过**。`app/build.gradle` 已开启 `warningsAsErrors true`，且 `assembleDebug` / `assembleRelease` / `bundleRelease` 会先跑对应变体的 lint，任何 lint 问题都会中断构建。
+- 判定口径：**0 issue 视为通过**。`app/build.gradle.kts` 已开启 `warningsAsErrors true`，且 `assembleDebug` / `assembleRelease` / `bundleRelease` 会先跑对应变体的 lint，任何 lint 问题都会中断构建。
 - 定向忽略放在 `app/lint.xml`，每条需注明原因（当前为上游 AAR 无法修复的 `Aligned16KB`、有意裁剪的 `ChromeOsAbiSupport`、暂缓升级的 `androidx.activity`）。其余问题不设基线、不静默忽略。
 - 多语言：`values/strings.xml` 为默认中文，`values-en/strings.xml` 为英文；新增文案两处键必须一一对应。
 
@@ -156,14 +160,14 @@ app/build/reports/lint-results-debug.txt
 ```sh
 # Release 打包
 ./gradlew assembleRelease
-# 产物：app/build/outputs/apk/release/PocketEnv-<versionName>.apk（versionName 由 app/build.gradle 动态决定）
+# 产物：app/build/outputs/apk/release/PocketEnv-<versionName>.apk（versionName 由 app/build.gradle.kts 动态决定）
 ```
 
 **务必验证产物**（`BUILD SUCCESSFUL ≠ 产物正确`，见 `docs/pitfalls/release-apk-missing-resources.md`）：
 
 ```bash
-# versionName 是动态的，先按 app/build.gradle 拼出实际产物路径
-VER=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -1)
+# versionName 是动态的，先按 app/build.gradle.kts 拼出实际产物路径
+VER=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
 APK="app/build/outputs/apk/release/PocketEnv-${VER}.apk"
 
 # 检查 APK 是否含 manifest / 资源
@@ -178,7 +182,7 @@ apksigner verify --verbose "$APK"
 
 ## 七、签名
 
-- 签名信息放本地 `keystore.properties`（已 gitignore），`app/build.gradle` 读取后配置 release signingConfig。无该文件时 release 不产出有效签名包。
+- 签名信息放本地 `keystore.properties`（已 gitignore），`app/build.gradle.kts` 读取后配置 release signingConfig。无该文件时 release 不产出有效签名包。
 - 签名 scheme：v2 + v3 启用；v1（minSdk 26 用不到）、v4（不 ADB 调试或 Google Play 分发）关闭。
 
 ---
@@ -200,5 +204,5 @@ apksigner verify --verbose "$APK"
 - **aarch64 aapt2 适配**：Linux aarch64 首次构建前运行 `./scripts/setup-aapt2.sh`，脚本按 CPU 架构选取本机 `build-tools/<ver>/aapt2`，写入用户级 `~/.gradle/gradle.properties`；其他平台自动跳过（详见 `docs/pitfalls/arm64-android-sdk.md`）。
 - **release 资源优化**：`gradle.properties` 设 `android.r8.optimizedResourceShrinking=true`（资源路径短化开启）。历史上 ARM64 aapt2 在该路径有 bug，当前工具链已复测未复现（详见 `docs/pitfalls/release-apk-missing-resources.md`）。
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
-- **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle`，由 `app/build.gradle` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。
+- **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle.kts`，由 `app/build.gradle.kts` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls/`，排查前先查阅。
