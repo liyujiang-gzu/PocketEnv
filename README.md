@@ -1,8 +1,10 @@
-# PocketEnv - Development Environment in Your Pocket
+# PocketEnv
+
+> Development Environment in Your Pocket
 
 口袋里的智能体编程环境：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免 VM，内置开箱即用的TypeScript/Python/Go/Java/PHP/Rust/C等语言运行时、MySQL/PostgreSQL/Redis等数据库和OpenCode/ClaudeCode/Codex/Copilot/CodeBuddy/QwenCode等编程智能体。
 
-本项目基于 [biyan113/ubuntu-box](https://github.com/biyan113/ubuntu-box)（MIT 许可）重构开发，增加了大量的易用特性。从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
+本项目从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
 
 ## 功能特性
 
@@ -19,6 +21,8 @@
 - 支持对已有项目进行 Git 操作（clone/pull/commit/push/log）及按模板新建项目
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
+- 内置 superpowers、brooks-lint、jscpd、impeccable 等工程化技能包
+- 内置 gen-image-mcp、forma-3d-mcp 等服务连接器
 - 内置 MySQL、PostgreSQL、Redis 等数据库
 
 ## 应用截图
@@ -38,9 +42,9 @@
 ```
 
 **构建要求：**
-- JDK 17
-- Gradle 9
-- Android SDK 36
+- OpenJDK 17
+- Gradle 9.9.3
+- Android SDK 36 (Android 8.0+)
 
 ## 使用方法
 
@@ -54,8 +58,8 @@
 
 可以在任意支持 SAF 的文件管理器（系统「文件」、MT 管理器等）的存储列表里找到「PocketEnv」或「口袋环境」，浏览和复制文件。
 
-- 除 `/root` 外都是只读的
-- `/root` 可直接新建、修改、删除和改名，适合把文件拷进拷出
+- 除 `/root/` 外都是只读的
+- `/root/` 可直接新建、修改、删除和改名，适合把文件拷进拷出
 - rootfs 必须留在应用内部存储，/sdcard 的 FOSE 不支持符号链接和执行权限
 
 ### SSH 远程访问
@@ -70,10 +74,10 @@
 ### 额外按键
 
 应用支持以下额外按键：
-- ESC / TAB / CTRL / ALT / SHIFT / ENTER
-- 方向键
-- 功能键（F1-F12）
-- 常用符号
+- ESC / TAB / ENTER / BS / DEL / HOME / END
+- 修饰键：CTRL / ALT / SHIFT
+- 组合键：CLEAR(CTRL+L) / SIGINT(CTRL+C)
+- 方向键：←、↑、→、↓
 
 ## 许可协议
 
