@@ -69,6 +69,17 @@
 
 无需本地 rootfs 资产。rootfs 由 `RootfsDownloader` 在应用首次启动时从内置源（清华镜像 + 官方兜底）或用户自定义地址下载，SHA256 校验后解压，APK 本身不含 rootfs。
 
+### 依赖锁定（dependency locking）
+
+`app/gradle.lockfile` 已入库，锁定全部可解析配置的传递依赖精确版本（`LockMode.STRICT`），避免上游发新版导致构建漂移。约定：
+
+- **新增/升级/移除依赖后**重新生成锁文件并一并提交：
+  ```sh
+  ./gradlew :app:dependencies --write-locks
+  ```
+- **CI / 他人拉取**直接构建即可：`STRICT` 模式下若实际解析版本与锁文件不符会构建失败，从而拦截未同步的依赖变更。
+- AGP 自建的特殊配置（`androidApis`、`lintChecks`、`androidTestUtil`、`coreLibraryDesugaring`、`lintPublish`）已 `deactivateDependencyLocking()`，它们不产生稳定锁状态，也不在依赖地狱风险面内。
+
 ---
 
 ## 五、测试
