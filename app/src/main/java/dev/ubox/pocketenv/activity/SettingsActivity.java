@@ -387,27 +387,24 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   // ---------------------------------------------------------------- 工具
 
   @Override
-  public void onToolClick(Toolbox.Tool tool) {
+  public void onInstallTool(Toolbox.Tool tool) {
     if ("gen-image".equals(tool.id()) && !isInstalled(tool.id())) {
       installGenImage(tool);
       return;
     }
-    if (!isInstalled(tool.id())) {
-      runInTerminal(getString(R.string.settings_install_action, tool.title()),
-          tool.installCommand());
-      return;
-    }
-    ui.setDialog(new DialogState.Menu(
-        getString(R.string.settings_tool_installed_title, tool.title()),
-        Arrays.asList(getString(R.string.settings_reinstall), getString(R.string.settings_uninstall)),
-        this::dismissDialog,
-        which -> {
-          dismissDialog();
-          if (which == 0)
-            runInTerminal(getString(R.string.settings_install_action, tool.title()),
-                tool.installCommand());
-          else confirmRemove(tool);
-        }));
+    runInTerminal(getString(R.string.settings_install_action, tool.title()),
+        tool.installCommand());
+  }
+
+  @Override
+  public void onReinstallTool(Toolbox.Tool tool) {
+    runInTerminal(getString(R.string.settings_install_action, tool.title()),
+        tool.installCommand());
+  }
+
+  @Override
+  public void onUninstallTool(Toolbox.Tool tool) {
+    confirmRemove(tool);
   }
 
   @Override
@@ -583,6 +580,20 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   public void onSkillInstall(String packId, String title) {
     runInTerminal(
         getString(R.string.settings_install_action, title), SkillPacks.installCommand(packId));
+  }
+
+  @Override
+  public void onSkillUninstall(String packId, String title) {
+    ui.setDialog(new DialogState.Confirm(
+        getString(R.string.settings_uninstall_title, title),
+        getString(R.string.settings_skill_uninstall_message),
+        getString(R.string.settings_uninstall), true,
+        getString(R.string.dialog_cancel), this::dismissDialog,
+        () -> {
+          dismissDialog();
+          runInTerminal(getString(R.string.settings_uninstall) + " " + title,
+              SkillPacks.uninstallCommand(packId));
+        }));
   }
 
   /** 点击 Git 行的「配置」：读取现有全局用户名/邮箱后弹窗修改。 */

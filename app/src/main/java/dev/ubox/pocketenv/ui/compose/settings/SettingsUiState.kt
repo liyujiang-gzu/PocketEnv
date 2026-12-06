@@ -74,11 +74,20 @@ interface SettingsCallbacks {
 
     fun onChooseMirror()
 
-    fun onToolClick(tool: Toolbox.Tool)
+    fun onInstallTool(tool: Toolbox.Tool)
+
+    fun onReinstallTool(tool: Toolbox.Tool)
+
+    fun onUninstallTool(tool: Toolbox.Tool)
 
     fun onConfigureTool(toolId: String)
 
     fun onSkillInstall(
+        packId: String,
+        title: String,
+    )
+
+    fun onSkillUninstall(
         packId: String,
         title: String,
     )

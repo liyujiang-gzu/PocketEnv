@@ -43,6 +43,21 @@ public class SkillPacksTest {
     assertTrue(command.contains("&& npx --yes --loglevel info brooks-lint install agents"));
   }
 
+  @Test public void 卸载命令删除通用目录下的技能目录() {
+    assertTrue(SkillPacks.uninstallCommand("superpowers_zh")
+        .contains("\"$HOME/.agents/skills/brainstorming\""));
+    assertTrue(SkillPacks.uninstallCommand("superpowers_zh")
+        .contains("\"$HOME/.agents/skills/chinese-code-review\""));
+    assertTrue(SkillPacks.uninstallCommand("superpowers")
+        .contains("\"$HOME/.agents/skills/diagnosing-superpowers\""));
+    assertTrue(SkillPacks.uninstallCommand("brooks")
+        .contains("\"$HOME/.agents/skills/brooks-review\""));
+    assertTrue(SkillPacks.uninstallCommand("impeccable")
+        .contains("\"$HOME/.agents/skills/impeccable\""));
+    assertTrue(SkillPacks.uninstallCommand("jscpd")
+        .contains("\"$HOME/.agents/skills/jscpd\""));
+  }
+
   @Test public void 状态脚本检查通用目录标记() {
     String script = SkillPacks.statusScript();
     assertTrue(script.contains("\"$HOME/.agents/skills/brainstorming\""));

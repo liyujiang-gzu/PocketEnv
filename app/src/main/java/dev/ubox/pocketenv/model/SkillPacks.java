@@ -3,7 +3,7 @@ package dev.ubox.pocketenv.model;
 import java.util.List;
 
 /**
- * 设置页「智能 → Agent Skills」内置技能包：语言选择、安装命令与安装检测。
+ * 设置页「智能 → Agent Skills」内置技能包：语言选择、安装命令、卸载命令与安装检测。
  *
  * <p>全部安装到通用目录 {@code ~/.agents/skills}，Codex / Gemini / Copilot 等
  * 读取该目录的 AI Agent 可直接发现；各安装器统一用映射到该目录的通用目标
@@ -13,14 +13,75 @@ import java.util.List;
 public final class SkillPacks {
   private SkillPacks() {}
 
-  /** id：稳定标识；marker：通用目录下用于判断已安装的技能目录名。 */
-  public record Pack(String id, String marker) {}
+  /**
+   * id：稳定标识；marker：通用目录下用于判断已安装的技能目录名；
+   * dirs：该技能包装到通用目录下的全部技能目录，卸载时逐个删除。
+   */
+  public record Pack(String id, String marker, List<String> dirs) {}
 
-  private static final Pack SUPERPOWERS = new Pack("superpowers", "brainstorming");
-  private static final Pack SUPERPOWERS_ZH = new Pack("superpowers_zh", "brainstorming");
-  private static final Pack BROOKS = new Pack("brooks", "brooks-review");
-  private static final Pack IMPECCABLE = new Pack("impeccable", "impeccable");
-  private static final Pack JSCPD = new Pack("jscpd", "jscpd");
+  /** 原版 superpowers 的全部技能目录（obra/superpowers/skills）。 */
+  private static final List<String> SUPERPOWERS_DIRS =
+      List.of(
+          "brainstorming",
+          "diagnosing-superpowers",
+          "dispatching-parallel-agents",
+          "executing-plans",
+          "finishing-a-development-branch",
+          "receiving-code-review",
+          "requesting-code-review",
+          "subagent-driven-development",
+          "systematic-debugging",
+          "test-driven-development",
+          "using-git-worktrees",
+          "using-superpowers",
+          "verification-before-completion",
+          "writing-plans",
+          "writing-skills");
+
+  /** 中文版在原版基础上多出中文专用技能与 mcp-builder / workflow-runner。 */
+  private static final List<String> SUPERPOWERS_ZH_DIRS =
+      List.of(
+          "brainstorming",
+          "chinese-code-review",
+          "chinese-commit-conventions",
+          "chinese-documentation",
+          "chinese-git-workflow",
+          "diagnosing-superpowers",
+          "dispatching-parallel-agents",
+          "executing-plans",
+          "finishing-a-development-branch",
+          "mcp-builder",
+          "receiving-code-review",
+          "requesting-code-review",
+          "subagent-driven-development",
+          "systematic-debugging",
+          "test-driven-development",
+          "using-git-worktrees",
+          "using-superpowers",
+          "verification-before-completion",
+          "workflow-runner",
+          "writing-plans",
+          "writing-skills");
+
+  /** brooks-lint 的技能目录，其中 _shared 只被 brooks 系列引用。 */
+  private static final List<String> BROOKS_DIRS =
+      List.of(
+          "_shared",
+          "brooks-audit",
+          "brooks-debt",
+          "brooks-health",
+          "brooks-review",
+          "brooks-sweep",
+          "brooks-test",
+          "brooks-verify");
+
+  private static final Pack SUPERPOWERS =
+      new Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS);
+  private static final Pack SUPERPOWERS_ZH =
+      new Pack("superpowers_zh", "brainstorming", SUPERPOWERS_ZH_DIRS);
+  private static final Pack BROOKS = new Pack("brooks", "brooks-review", BROOKS_DIRS);
+  private static final Pack IMPECCABLE = new Pack("impeccable", "impeccable", List.of("impeccable"));
+  private static final Pack JSCPD = new Pack("jscpd", "jscpd", List.of("jscpd"));
 
   private static final List<Pack> ALL =
       List.of(SUPERPOWERS, SUPERPOWERS_ZH, BROOKS, IMPECCABLE, JSCPD);
@@ -61,6 +122,29 @@ public final class SkillPacks {
       default:
         throw new IllegalArgumentException("未知技能包: " + id);
     }
+  }
+
+  /**
+   * 卸载命令：直接删除该技能包装到通用目录下的技能目录。
+   *
+   * <p>brooks / impeccable 未提供卸载命令，superpowers-zh 的卸载同样只是删目录；
+   * 统一走 rm 既不依赖 Node，也能覆盖全部安装器。
+   */
+  public static String uninstallCommand(String id) {
+    StringBuilder command = new StringBuilder("rm -rf");
+    for (String dir : pack(id).dirs()) {
+      command.append(" \"$HOME/.agents/skills/").append(dir).append("\"");
+    }
+    return command.toString();
+  }
+
+  private static Pack pack(String id) {
+    for (Pack pack : ALL) {
+      if (pack.id().equals(id)) {
+        return pack;
+      }
+    }
+    throw new IllegalArgumentException("未知技能包: " + id);
   }
 
   /** 安装检测脚本：每行输出 {@code skill_<id>=1/0}，供设置页状态解析。 */

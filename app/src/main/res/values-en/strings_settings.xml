@@ -20,6 +20,7 @@
     <string name="settings_skill_impeccable_summary">Design skills and UI anti-pattern detection for higher-quality interfaces</string>
     <string name="settings_skill_jscpd_title">Jscpd</string>
     <string name="settings_skill_jscpd_summary">Detect copy-paste and near-duplicate code to find refactoring hotspots</string>
+    <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills. Agents will stop loading them.</string>
     <string name="settings_section_mcp">MCP Server</string>
     <string name="settings_mcp_configuring">Configuring the connector for the selected agents…</string>
     <string name="settings_mcp_configured">Connector configured for the selected agents</string>
@@ -56,10 +57,8 @@
 
     <!-- 设置页：工具安装 / 卸载 -->
     <string name="settings_install">Install</string>
-    <string name="settings_installed">Installed</string>
     <string name="settings_install_action">Install %1$s</string>
-    <string name="settings_tool_installed_title">%1$s is installed</string>
-    <string name="settings_reinstall">Reinstall / update</string>
+    <string name="settings_reinstall">Reinstall/update</string>
     <string name="settings_uninstall">Uninstall</string>
     <string name="settings_uninstall_title">Uninstall %1$s?</string>
     <string name="settings_uninstall_apt_message">Runs apt-get remove %1$s. Other software depending on these packages may be removed too.</string>

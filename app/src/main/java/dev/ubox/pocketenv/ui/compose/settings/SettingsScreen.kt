@@ -26,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
@@ -44,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -350,24 +350,18 @@ private fun SmartTab(
             title = title,
             subtitle = skillSummary(pack.id()),
             trailing = {
-                TextButton(
-                    onClick = { callbacks.onSkillInstall(pack.id(), title) },
-                    enabled = !installed,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.testTag(TestTags.skill(pack.id())),
-                ) {
-                    Text(
-                        text =
-                            stringResource(
-                                if (installed) R.string.settings_installed else R.string.settings_install,
-                            ),
-                        color =
-                            if (installed) {
-                                MaterialTheme.colorScheme.tertiary
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
-                    )
+                if (installed) {
+                    ToolAction(
+                        R.string.settings_uninstall,
+                        TestTags.skillUninstall(pack.id()),
+                        MaterialTheme.colorScheme.error,
+                    ) {
+                        callbacks.onSkillUninstall(pack.id(), title)
+                    }
+                } else {
+                    ToolAction(R.string.settings_install, TestTags.skill(pack.id())) {
+                        callbacks.onSkillInstall(pack.id(), title)
+                    }
                 }
             },
             modifier = Modifier.testTag(TestTags.skillCard(pack.id())),
@@ -435,58 +429,54 @@ private fun ToolCard(
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 if (installed) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ToolAction(R.string.settings_reinstall, TestTags.toolReinstall(tool.id())) {
+                        callbacks.onReinstallTool(tool)
+                    }
+                    ToolAction(
+                        R.string.settings_uninstall,
+                        TestTags.toolUninstall(tool.id()),
+                        MaterialTheme.colorScheme.error,
                     ) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_installed),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.tertiary,
-                        )
+                        callbacks.onUninstallTool(tool)
                     }
                     if (isConfigurable(tool)) {
-                        TextButton(
-                            onClick = { callbacks.onConfigureTool(tool.id()) },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier.testTag(TestTags.toolConfig(tool.id())),
+                        ToolAction(
+                            if (tool.id() == "git") {
+                                R.string.settings_git_config
+                            } else {
+                                R.string.settings_tool_config
+                            },
+                            TestTags.toolConfig(tool.id()),
                         ) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        if (tool.id() == "git") {
-                                            R.string.settings_git_config
-                                        } else {
-                                            R.string.settings_tool_config
-                                        },
-                                    ),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            callbacks.onConfigureTool(tool.id())
                         }
                     }
                 } else {
-                    TextButton(
-                        onClick = { callbacks.onToolClick(tool) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_install),
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                    ToolAction(R.string.settings_install, TestTags.toolInstall(tool.id())) {
+                        callbacks.onInstallTool(tool)
                     }
                 }
             }
         },
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
-        onClick = { callbacks.onToolClick(tool) },
     )
+}
+
+/** 工具卡内的文字操作：统一内边距与测试标签，卸载等危险操作由调用方指定颜色。 */
+@Composable
+private fun ToolAction(
+    labelRes: Int,
+    tag: String,
+    color: Color = MaterialTheme.colorScheme.primary,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        modifier = Modifier.testTag(tag),
+    ) {
+        Text(stringResource(labelRes), color = color)
+    }
 }
 
 @Composable
@@ -587,11 +577,20 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
 
     override fun onChooseMirror() {}
 
-    override fun onToolClick(tool: Toolbox.Tool) {}
+    override fun onInstallTool(tool: Toolbox.Tool) {}
+
+    override fun onReinstallTool(tool: Toolbox.Tool) {}
+
+    override fun onUninstallTool(tool: Toolbox.Tool) {}
 
     override fun onConfigureTool(toolId: String) {}
 
     override fun onSkillInstall(
+        packId: String,
+        title: String,
+    ) {}
+
+    override fun onSkillUninstall(
         packId: String,
         title: String,
     ) {}
