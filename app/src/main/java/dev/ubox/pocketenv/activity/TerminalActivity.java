@@ -646,7 +646,7 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
       case "ESC": return KeyEvent.KEYCODE_ESCAPE;
       case "TAB": return KeyEvent.KEYCODE_TAB;
       case "ENTER": return KeyEvent.KEYCODE_ENTER;
-      case "BS": return KeyEvent.KEYCODE_DEL;
+      case "BKSPACE": return KeyEvent.KEYCODE_DEL;
       case "DEL": return KeyEvent.KEYCODE_FORWARD_DEL;
       case "←": return KeyEvent.KEYCODE_DPAD_LEFT;
       case "↓": return KeyEvent.KEYCODE_DPAD_DOWN;

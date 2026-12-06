@@ -74,7 +74,7 @@
 ### 额外按键
 
 应用支持以下额外按键：
-- ESC / TAB / ENTER / BS / DEL / HOME / END
+- ESC / TAB / ENTER / BKSPACE / DEL / HOME / END
 - 修饰键：CTRL / ALT / SHIFT
 - 组合键：CLEAR(CTRL+L) / SIGINT(CTRL+C)
 - 方向键：←、↑、→、↓

@@ -35,7 +35,7 @@ public class TerminalExtraKeyTest {
     assertEquals(KeyEvent.KEYCODE_ESCAPE, TerminalActivity.extraKeyKeyCode("ESC"));
     assertEquals(KeyEvent.KEYCODE_TAB, TerminalActivity.extraKeyKeyCode("TAB"));
     assertEquals(KeyEvent.KEYCODE_ENTER, TerminalActivity.extraKeyKeyCode("ENTER"));
-    assertEquals(KeyEvent.KEYCODE_DEL, TerminalActivity.extraKeyKeyCode("BS"));
+    assertEquals(KeyEvent.KEYCODE_DEL, TerminalActivity.extraKeyKeyCode("BKSPACE"));
     assertEquals(KeyEvent.KEYCODE_FORWARD_DEL, TerminalActivity.extraKeyKeyCode("DEL"));
     assertEquals(KeyEvent.KEYCODE_MOVE_HOME, TerminalActivity.extraKeyKeyCode("HOME"));
     assertEquals(KeyEvent.KEYCODE_MOVE_END, TerminalActivity.extraKeyKeyCode("END"));
