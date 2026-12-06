@@ -27,7 +27,7 @@ data class Snack
         val message: String,
         val long: Boolean = false,
         val actionLabel: String? = null,
-        val onAction: (() -> Unit)? = null,
+        val onAction: Runnable? = null,
     )
 
 /**
@@ -49,7 +49,7 @@ fun SnackbarCollector(
                     duration = if (snack.long) SnackbarDuration.Long else SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) {
-                snack.onAction?.invoke()
+                snack.onAction?.run()
             }
         }
     }

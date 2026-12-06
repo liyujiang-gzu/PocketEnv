@@ -30,7 +30,7 @@ public class SnackbarMixinTest {
     assertEquals("确认清屏 Ctrl+L？", snack.getMessage());
     assertEquals("确认", snack.getActionLabel());
 
-    snack.getOnAction().invoke();
+    snack.getOnAction().run();
     assertTrue(ran[0]);
   }
 }

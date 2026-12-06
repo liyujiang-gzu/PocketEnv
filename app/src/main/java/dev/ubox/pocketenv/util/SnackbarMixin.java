@@ -4,7 +4,6 @@ import androidx.compose.material3.SnackbarHostState;
 
 import dev.ubox.pocketenv.ui.compose.components.Snack;
 
-import kotlin.Unit;
 import kotlinx.coroutines.channels.BufferOverflow;
 import kotlinx.coroutines.flow.MutableSharedFlow;
 import kotlinx.coroutines.flow.SharedFlow;
@@ -51,15 +50,7 @@ public final class SnackbarMixin {
    * 用于需要二次确认的高危操作。
    */
   public void show(CharSequence message, boolean longDuration, String actionLabel, Runnable onAction) {
-    Snack snack =
-        new Snack(
-            message.toString(),
-            longDuration,
-            actionLabel,
-            () -> {
-              onAction.run();
-              return Unit.INSTANCE;
-            });
+    Snack snack = new Snack(message.toString(), longDuration, actionLabel, onAction);
     last = snack;
     flow.tryEmit(snack);
   }
