@@ -607,7 +607,11 @@ private fun RunningContent(state: InstallUiState) {
                     )
                 }
             }
-            if (state.downloadDone > 0 || state.downloadTotal > 0) {
+            // 下载详情只属于 rootfs 下载/解压阶段；工具与 OpenCode 安装沿用旧的
+            // 字节数，不能把上一次 Ubuntu 下载的进度显示到第五步。
+            val downloadingRootfs =
+                state.runningFrom == InstallPhase.SOURCE || state.runningFrom == InstallPhase.BACKUP
+            if (downloadingRootfs && (state.downloadDone > 0 || state.downloadTotal > 0)) {
                 DownloadInfo(state)
             }
             if (state.indeterminate) {
