@@ -130,6 +130,10 @@
     <string name="settings_row_version">Updates</string>
     <string name="settings_section_copyright">Copyright</string>
     <string name="settings_copyright_text">Copyright © %1$d PocketEnv, gzu-liyujiang (%2$s), Licensed under MulanPSL-2.0.</string>
+    <string name="settings_row_privacy">Privacy Policy</string>
+    <string name="settings_privacy_desc">View this app’s privacy policy (collection, purpose, storage, sharing and withdrawal)</string>
+    <string name="settings_row_agreement">User Agreement</string>
+    <string name="settings_agreement_desc">View this app’s user agreement (license, liability and prohibitions)</string>
     <string name="settings_row_license">License</string>
     <string name="settings_license_desc">View this app’s own license (Mulan PSL v2)</string>
     <string name="settings_app_license_load_failed">Failed to load the full license text; see the LICENSE file in the project repository.\n(%1$s)</string>

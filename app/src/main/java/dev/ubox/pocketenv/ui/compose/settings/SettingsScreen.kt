@@ -68,6 +68,8 @@ fun SettingsScreen(
     callbacks: SettingsCallbacks,
     onLicense: () -> Unit,
     onThirdParty: () -> Unit,
+    onPrivacy: () -> Unit,
+    onAgreement: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
 ) {
     Box {
@@ -106,7 +108,7 @@ fun SettingsScreen(
                         0 -> SystemTab(state, callbacks)
                         1 -> EnvTab(state, callbacks)
                         2 -> SmartTab(state, callbacks)
-                        else -> AboutTab(state, callbacks, onLicense, onThirdParty)
+                        else -> AboutTab(state, callbacks, onLicense, onThirdParty, onPrivacy, onAgreement)
                     }
                 }
             }
@@ -485,6 +487,8 @@ private fun AboutTab(
     callbacks: SettingsCallbacks,
     onLicense: () -> Unit,
     onThirdParty: () -> Unit,
+    onPrivacy: () -> Unit,
+    onAgreement: () -> Unit,
 ) {
     SectionHeader(stringResource(R.string.settings_section_intro))
     ContentCard {
@@ -521,6 +525,18 @@ private fun AboutTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    ItemCard(
+        title = stringResource(R.string.settings_row_privacy),
+        subtitle = stringResource(R.string.settings_privacy_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("privacy")),
+        onClick = onPrivacy,
+    )
+    ItemCard(
+        title = stringResource(R.string.settings_row_agreement),
+        subtitle = stringResource(R.string.settings_agreement_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("agreement")),
+        onClick = onAgreement,
+    )
     ItemCard(
         title = stringResource(R.string.settings_row_license),
         subtitle = stringResource(R.string.settings_license_desc),
@@ -661,7 +677,14 @@ private fun SettingsPreview(tab: Int) {
             skillInstalled = mapOf("brooks" to true)
         }
     PocketEnvTheme(useDynamicColor = false) {
-        SettingsScreen(state = state, callbacks = NoOpSettingsCallbacks, onLicense = {}, onThirdParty = {})
+        SettingsScreen(
+            state = state,
+            callbacks = NoOpSettingsCallbacks,
+            onLicense = {},
+            onThirdParty = {},
+            onPrivacy = {},
+            onAgreement = {},
+        )
     }
 }
 

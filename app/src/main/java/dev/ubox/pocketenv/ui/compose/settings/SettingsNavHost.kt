@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -26,7 +27,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
+import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.activity.SettingsActivity
+import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
@@ -57,6 +60,12 @@ data class LicenseDetailRoute(
     val componentName: String? = null,
 ) : NavKey
 
+/** 隐私政策 / 用户协议全文阅读页；key 为 privacy 或 agreement，正文由 ConsentSection 组装。 */
+@Serializable
+data class DocRoute(
+    val key: String,
+) : NavKey
+
 /**
  * 显式注册全部路由 key，供 Navigation 3 序列化回退栈用。
  *
@@ -70,6 +79,7 @@ private val SAVED_STATE_CONFIGURATION =
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(ThirdPartyRoute::class, ThirdPartyRoute.serializer())
                     subclass(LicenseDetailRoute::class, LicenseDetailRoute.serializer())
+                    subclass(DocRoute::class, DocRoute.serializer())
                 }
             }
     }
@@ -125,6 +135,8 @@ fun SettingsNavHost(
                         callbacks = callbacks,
                         onLicense = { backStack.add(LicenseDetailRoute()) },
                         onThirdParty = { backStack.add(ThirdPartyRoute) },
+                        onPrivacy = { backStack.add(DocRoute("privacy")) },
+                        onAgreement = { backStack.add(DocRoute("agreement")) },
                         snackbarHostState = snackbarHostState,
                     )
                 }
@@ -150,6 +162,27 @@ fun SettingsNavHost(
                     val body =
                         remember(componentName) {
                             componentName?.let(section::componentBody) ?: section.appLicenseBody()
+                        }
+                    LicenseDetailScreen(
+                        title = title,
+                        body = body,
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<DocRoute> { route ->
+                    val context = LocalContext.current
+                    val key = route.key
+                    val title =
+                        if (key == "privacy") {
+                            context.getString(R.string.consent_item_privacy)
+                        } else {
+                            context.getString(R.string.consent_item_agreement)
+                        }
+                    val body =
+                        if (key == "privacy") {
+                            ConsentSection.privacyBody(context)
+                        } else {
+                            ConsentSection.agreementBody(context)
                         }
                     LicenseDetailScreen(
                         title = title,

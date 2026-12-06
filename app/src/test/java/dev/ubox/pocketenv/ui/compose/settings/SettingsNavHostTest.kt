@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.ui.LicenseSection
@@ -117,7 +118,7 @@ class SettingsNavHostTest {
     fun 许可列表与详情可逐级返回() {
         render(SettingsUiState().apply { tab = 3 })
 
-        compose.onNodeWithTag(TestTags.settingsRow("third_party")).performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("third_party")).performScrollTo().performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithText(context.getString(R.string.title_settings)).assertDoesNotExist()
@@ -144,7 +145,7 @@ class SettingsNavHostTest {
     fun APP许可详情可返回() {
         render(SettingsUiState().apply { tab = 3 })
 
-        compose.onNodeWithTag(TestTags.settingsRow("license")).performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("license")).performScrollTo().performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithText(context.getString(R.string.title_app_license)).assertIsDisplayed()
@@ -153,5 +154,35 @@ class SettingsNavHostTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithTag(TestTags.settingsRow("license")).assertExists()
+    }
+
+    @Test
+    fun 隐私政策详情可返回() {
+        render(SettingsUiState().apply { tab = 3 })
+
+        compose.onNodeWithTag(TestTags.settingsRow("privacy")).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText(context.getString(R.string.consent_item_privacy)).assertIsDisplayed()
+
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithTag(TestTags.settingsRow("privacy")).assertExists()
+    }
+
+    @Test
+    fun 用户协议详情可返回() {
+        render(SettingsUiState().apply { tab = 3 })
+
+        compose.onNodeWithTag(TestTags.settingsRow("agreement")).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText(context.getString(R.string.consent_item_agreement)).assertIsDisplayed()
+
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithTag(TestTags.settingsRow("agreement")).assertExists()
     }
 }

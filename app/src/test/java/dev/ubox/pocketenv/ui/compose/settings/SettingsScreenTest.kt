@@ -131,6 +131,8 @@ class SettingsScreenTest {
         callbacks: SettingsCallbacks = RecordingCallbacks(),
         onLicense: () -> Unit = {},
         onThirdParty: () -> Unit = {},
+        onPrivacy: () -> Unit = {},
+        onAgreement: () -> Unit = {},
     ) {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
@@ -139,6 +141,8 @@ class SettingsScreenTest {
                     callbacks = callbacks,
                     onLicense = onLicense,
                     onThirdParty = onThirdParty,
+                    onPrivacy = onPrivacy,
+                    onAgreement = onAgreement,
                 )
             }
         }
@@ -276,10 +280,26 @@ class SettingsScreenTest {
         )
 
         compose.onNodeWithText("© 2026 PocketEnv").assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.settingsRow("license")).performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("license")).performScrollTo().performClick()
         assertTrue(license)
-        compose.onNodeWithTag(TestTags.settingsRow("third_party")).performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("third_party")).performScrollTo().performClick()
         assertTrue(thirdParty)
+    }
+
+    @Test
+    fun 关于页隐私协议入口触发回调() {
+        var privacy = false
+        var agreement = false
+        render(
+            SettingsUiState().apply { tab = 3 },
+            onPrivacy = { privacy = true },
+            onAgreement = { agreement = true },
+        )
+
+        compose.onNodeWithTag(TestTags.settingsRow("privacy")).performScrollTo().performClick()
+        assertTrue(privacy)
+        compose.onNodeWithTag(TestTags.settingsRow("agreement")).performScrollTo().performClick()
+        assertTrue(agreement)
     }
 
     @Test
