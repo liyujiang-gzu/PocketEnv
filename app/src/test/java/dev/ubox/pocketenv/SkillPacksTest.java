@@ -9,10 +9,17 @@ import java.util.List;
 
 import org.junit.Test;
 
-/** 内置技能包：语言选择、安装命令与通用目录检测。 */
+/** 内置技能包：语言选择、安装/卸载命令与通用目录检测。 */
 public class SkillPacksTest {
   private static List<String> ids(String language) {
     return SkillPacks.forLocale(language).stream().map(SkillPacks.Pack::id).toList();
+  }
+
+  private static SkillPacks.Pack pack(String language, String id) {
+    return SkillPacks.forLocale(language).stream()
+        .filter(p -> p.id().equals(id))
+        .findFirst()
+        .orElseThrow();
   }
 
   @Test public void 中文环境使用中文超能力包() {
@@ -50,12 +57,34 @@ public class SkillPacksTest {
         .contains("\"$HOME/.agents/skills/chinese-code-review\""));
     assertTrue(SkillPacks.uninstallCommand("superpowers")
         .contains("\"$HOME/.agents/skills/diagnosing-superpowers\""));
+    // 同族并集：英文版卸载也覆盖中文版专属目录，避免切换语言后残留
+    assertTrue(SkillPacks.uninstallCommand("superpowers")
+        .contains("\"$HOME/.agents/skills/workflow-runner\""));
     assertTrue(SkillPacks.uninstallCommand("brooks")
         .contains("\"$HOME/.agents/skills/brooks-review\""));
     assertTrue(SkillPacks.uninstallCommand("impeccable")
         .contains("\"$HOME/.agents/skills/impeccable\""));
     assertTrue(SkillPacks.uninstallCommand("jscpd")
         .contains("\"$HOME/.agents/skills/jscpd\""));
+  }
+
+  @Test public void 卸载目录覆盖各包完整技能集合() {
+    SkillPacks.Pack zh = pack("zh", "superpowers_zh");
+    SkillPacks.Pack en = pack("en", "superpowers");
+    // 中英文版视为同一族，共用并集目录，避免切换语言后卸载残留
+    assertEquals(zh.dirs(), en.dirs());
+    assertEquals(21, zh.dirs().size());
+    assertTrue(zh.dirs().containsAll(List.of(
+        "chinese-code-review",
+        "chinese-commit-conventions",
+        "chinese-documentation",
+        "chinese-git-workflow",
+        "mcp-builder",
+        "workflow-runner")));
+    assertEquals(8, pack("zh", "brooks").dirs().size());
+    assertTrue(pack("zh", "brooks").dirs().contains("_shared"));
+    assertEquals(List.of("impeccable"), pack("zh", "impeccable").dirs());
+    assertEquals(List.of("jscpd"), pack("zh", "jscpd").dirs());
   }
 
   @Test public void 状态脚本检查通用目录标记() {

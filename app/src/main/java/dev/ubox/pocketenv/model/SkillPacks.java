@@ -15,31 +15,16 @@ public final class SkillPacks {
 
   /**
    * id：稳定标识；marker：通用目录下用于判断已安装的技能目录名；
-   * dirs：该技能包装到通用目录下的全部技能目录，卸载时逐个删除。
+   * dirs：卸载时删除的技能目录，同一技能家族的不同变体共用并集。
    */
   public record Pack(String id, String marker, List<String> dirs) {}
 
-  /** 原版 superpowers 的全部技能目录（obra/superpowers/skills）。 */
+  /**
+   * superpowers 中英文版共用同一族技能目录（中文版是英文版的超集）。
+   * 卸载任一版本都按并集删除，避免切换语言后残留另一版本的专属目录；
+   * 清单对应上游安装器内容，上游增删技能时需同步更新。
+   */
   private static final List<String> SUPERPOWERS_DIRS =
-      List.of(
-          "brainstorming",
-          "diagnosing-superpowers",
-          "dispatching-parallel-agents",
-          "executing-plans",
-          "finishing-a-development-branch",
-          "receiving-code-review",
-          "requesting-code-review",
-          "subagent-driven-development",
-          "systematic-debugging",
-          "test-driven-development",
-          "using-git-worktrees",
-          "using-superpowers",
-          "verification-before-completion",
-          "writing-plans",
-          "writing-skills");
-
-  /** 中文版在原版基础上多出中文专用技能与 mcp-builder / workflow-runner。 */
-  private static final List<String> SUPERPOWERS_ZH_DIRS =
       List.of(
           "brainstorming",
           "chinese-code-review",
@@ -78,7 +63,7 @@ public final class SkillPacks {
   private static final Pack SUPERPOWERS =
       new Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS);
   private static final Pack SUPERPOWERS_ZH =
-      new Pack("superpowers_zh", "brainstorming", SUPERPOWERS_ZH_DIRS);
+      new Pack("superpowers_zh", "brainstorming", SUPERPOWERS_DIRS);
   private static final Pack BROOKS = new Pack("brooks", "brooks-review", BROOKS_DIRS);
   private static final Pack IMPECCABLE = new Pack("impeccable", "impeccable", List.of("impeccable"));
   private static final Pack JSCPD = new Pack("jscpd", "jscpd", List.of("jscpd"));
@@ -125,7 +110,7 @@ public final class SkillPacks {
   }
 
   /**
-   * 卸载命令：直接删除该技能包装到通用目录下的技能目录。
+   * 卸载命令：删除该技能包（同族变体取并集）在通用目录下的技能目录。
    *
    * <p>brooks / impeccable 未提供卸载命令，superpowers-zh 的卸载同样只是删目录；
    * 统一走 rm 既不依赖 Node，也能覆盖全部安装器。
