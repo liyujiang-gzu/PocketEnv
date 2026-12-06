@@ -90,6 +90,23 @@ sealed interface DialogState {
         val onPick: IntConsumer,
     ) : DialogState
 
+    /** 多选项：id 供回调识别，label 用于展示。 */
+    data class Choice(
+        val id: String,
+        val label: String,
+    )
+
+    /** 纯多选（MCP 连接器选择要注册的智能体）。 */
+    data class MultiSelect(
+        val title: String,
+        val message: String? = null,
+        val options: List<Choice>,
+        val initialSelected: Set<Int>,
+        val confirmLabel: String,
+        override val onDismiss: Runnable,
+        val onConfirm: Consumer<List<String>>,
+    ) : DialogState
+
     /** 多选 + 单行文本（Git 提交：勾选文件 + 提交说明）。 */
     data class Checklist(
         val title: String,
@@ -159,6 +176,7 @@ fun PocketDialog(state: DialogState) {
         is DialogState.Input -> InputDialog(state)
         is DialogState.Choose -> ChooseDialog(state)
         is DialogState.Checklist -> ChecklistDialog(state)
+        is DialogState.MultiSelect -> MultiSelectDialog(state)
         is DialogState.Menu -> MenuDialog(state)
         is DialogState.Form -> FormDialog(state)
         is DialogState.Output -> OutputDialog(state)
@@ -307,6 +325,64 @@ private fun MenuDialog(state: DialogState.Menu) {
                 Text(stringResource(R.string.dialog_cancel))
             }
         },
+    )
+}
+
+@Composable
+private fun CheckboxChoiceRow(
+    checked: Boolean,
+    label: String,
+    tag: String,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(tag).clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = { onToggle() })
+        Text(label, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
+private fun MultiSelectDialog(state: DialogState.MultiSelect) {
+    var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                state.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                state.options.forEachIndexed { index, option ->
+                    CheckboxChoiceRow(
+                        checked = selected.contains(index),
+                        label = option.label,
+                        tag = TestTags.dialogItem(index),
+                        onToggle = {
+                            selected =
+                                if (selected.contains(index)) {
+                                    selected - index
+                                } else {
+                                    selected + index
+                                }
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { state.onConfirm.accept(selected.sorted().map { state.options[it].id }) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
     )
 }
 

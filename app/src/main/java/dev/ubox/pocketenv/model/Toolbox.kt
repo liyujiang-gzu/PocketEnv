@@ -12,6 +12,8 @@
  */
 package dev.ubox.pocketenv.model
 
+import java.util.LinkedHashSet
+
 /**
  * 设置页「软件安装」目录：全部工具的声明与安装/卸载/检测命令生成。
  *
@@ -20,7 +22,7 @@ package dev.ubox.pocketenv.model
  * [AI_AGENT_SECTION] / [MCP_SECTION]（设置页「智能」标签）。
  * 查找、状态检测等跨全部分区的逻辑走 ALL_SECTIONS。新增通用工具加到
  * [SECTIONS]；AI agent 加到 [AI_AGENT_TOOLS]；MCP 连接器加到
- * [MCP_SECTION]（配置脚本随 Tool 数据传入）。
+ * [MCP_SECTION]，并在 [Toolbox.mcpConfigureScript] 系列方法里维护注册命令。
  */
 class Toolbox private constructor() {
     enum class Kind {
@@ -43,19 +45,7 @@ class Toolbox private constructor() {
         private val packages: Array<out String>,
         private val check: String?,
         private val userData: Array<String>?,
-        private val configureScript: String?,
     ) {
-        /** 无安装后配置的常规工具。 */
-        constructor(
-            id: String,
-            title: String,
-            summary: String,
-            kind: Kind,
-            packages: Array<out String>,
-            check: String?,
-            userData: Array<String>?,
-        ) : this(id, title, summary, kind, packages, check, userData, null)
-
         fun id(): String = id
 
         fun title(): String = title
@@ -69,8 +59,6 @@ class Toolbox private constructor() {
         fun check(): String? = check
 
         fun userData(): Array<String>? = userData
-
-        fun configureScript(): String? = configureScript
 
         fun installCommand(): String =
             when (kind) {
@@ -343,28 +331,6 @@ class Toolbox private constructor() {
             } else {
                 check
             }
-
-        /** 安装后需要自动执行的配置脚本；未提供脚本的普通工具返回 null。 */
-        fun configureCommand(): String? = configureScript
-
-        /**
-         * 安装命令 + 自动配置；普通工具等同 [installCommand]。
-         *
-         * <p>配置前先确认目标命令确实存在：npm 安装失败时兜底分支返回非 0，
-         * 这里再显式 `command -v` 门禁。配置脚本是多行脚本，必须整体
-         * 包进 `{ ...; }`，否则换行后的命令不受前面 `&&` 约束。
-         */
-        fun installAndConfigureCommand(): String {
-            val configure = configureCommand()
-            if (configure == null) return installCommand()
-            return installCommand() +
-                " && command -v " +
-                check +
-                " >/dev/null 2>&1" +
-                " && { " +
-                configure +
-                "\n}"
-        }
     }
 
     class Section(
@@ -475,9 +441,9 @@ class Toolbox private constructor() {
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
          *
-         * <p>连接器本体仍是普通 npm 包，复用安装/卸载/状态检测；配置脚本随
-         * [Tool] 数据携带，安装后幂等注册到已安装的智能体。新增连接器只需
-         * 在此追加一项并传入自己的配置脚本，无需改设置页或 Activity 的分发逻辑。
+         * <p>连接器本体仍是普通 npm 包，复用安装/卸载/状态检测；安装只装包，不自动注册。
+         * 注册在用户点击「配置」并勾选智能体后执行。新增连接器需在此追加一项，并在
+         * Toolbox / SettingsActivity 中提供对应的注册流程。
          */
         @JvmField
         val MCP_SECTION =
@@ -490,154 +456,269 @@ class Toolbox private constructor() {
                     "forma-3d-mcp",
                     null,
                     "forma-3d",
-                    mcpConfigureScript(),
                 ),
                 npmData("gen-image", "Gen Image", "OpenAI 兼容生图 · 文生图/改图（可配置模型）", "gen-image-mcp", null, "gen-image-mcp"),
             )
 
-        /**
-         * 把 Forma MCP Server 注册到已安装的智能体。
-         *
-         * <p>先 remove 再 add，保证可重复执行且能覆盖旧配置；未安装的智能体跳过。
-         * 任一智能体配置失败时继续配置其余智能体，最终以非 0 退出让界面提示失败。
-         * opencode / kilo 的 mcp add 本身会更新同名项，无需 remove。
-         *
-         * <p>未发现任何智能体时输出 `mcp_no_agents=1`，供界面区分“无需配置”
-         * 与“配置成功”，避免给出误导性的成功提示。
-         */
+        /** 可作为 MCP 宿主的智能体 id，顺序即设置页勾选列表的顺序。 */
+        @JvmField
+        val MCP_AGENT_IDS: List<String> =
+            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")
+
+        /** 工具是否属于 MCP 连接器分区。 */
         @JvmStatic
-        fun mcpConfigureScript(): String {
-            // 连接器本体是 npm install -g 全局安装，forma-3d-mcp 已在 PATH；直接注册 bin，
-            // 无需再 npx -p 临时拉包（避免与全局安装重复下载/缓存）。
-            return mcpConfigureScript("forma", "forma-3d-mcp")
+        fun isConnector(id: String): Boolean {
+            for (tool in MCP_SECTION.tools()) if (tool.id() == id) return true
+            return false
         }
 
-        /** 通用的连接器注册脚本：把 `command` 以 `name` 注册到已安装的智能体。 */
+        /**
+         * 生成连接器的注册脚本。连接器 id 与 MCP 注册名可能不同，映射集中在此，
+         * 避免 Activity 另存一份。需要额外准备启动器的连接器（gen-image）返回 null。
+         */
+        @JvmStatic
+        fun connectorConfigScript(
+            connectorId: String,
+            selected: Set<String>,
+        ): String? {
+            if (connectorId == "forma-3d") return mcpConfigureScript("forma", "forma-3d-mcp", selected)
+            return null
+        }
+
+        /**
+         * 按勾选结果配置连接器：勾选的智能体注册，未勾选的移除既有注册。
+         *
+         * <p>先移除后注册，避免同一次执行里清理掉刚注册的同名项（opencode/kilo
+         * 走配置文件删除）。空选择表示只清理、不注册。
+         */
         @JvmStatic
         fun mcpConfigureScript(
             name: String,
             command: String,
+            selected: Set<String>?,
+        ): String {
+            val picked = if (selected == null) LinkedHashSet(MCP_AGENT_IDS) else selected
+            val script = StringBuilder("found=0; fail=0\n")
+            for (id in MCP_AGENT_IDS) if (!picked.contains(id)) script.append(mcpAgentRemoveScript(id, name)).append('\n')
+            for (id in MCP_AGENT_IDS) if (picked.contains(id)) script.append(mcpAgentAddScript(id, name, command)).append('\n')
+            if (picked.isNotEmpty()) {
+                script.append(
+                    "if [ \"\$found\" = 0 ]; then echo mcp_no_agents=1; " +
+                        "echo 未发现已安装的智能体，跳过连接器配置; fi\n",
+                )
+            }
+            script.append("[ \"\$fail\" = 0 ]")
+            return script.toString()
+        }
+
+        /** 单个智能体的注册片段；未安装该智能体时跳过。 */
+        private fun mcpAgentAddScript(
+            id: String,
+            name: String,
+            command: String,
         ): String =
-            listOf(
-                "found=0; fail=0",
-                "if command -v opencode >/dev/null 2>&1 || [ -x \"\$HOME/.opencode/bin/opencode\" ]; then",
-                "  found=1",
-                "  oc=\"\$HOME/.opencode/bin/opencode\"",
-                "  command -v opencode >/dev/null 2>&1 && oc=opencode",
-                "\"\$oc\" mcp add " +
-                    name +
-                    " --global -- " +
-                    command +
-                    " || \"\$oc\" mcp add " +
-                    name +
-                    " -- " +
-                    command +
-                    " || fail=1",
-                "fi",
-                "if command -v claude >/dev/null 2>&1; then",
-                "  found=1",
-                "  claude mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
-                "  claude mcp add --scope user " + name + " -- " + command + " || fail=1",
-                "fi",
-                "if command -v codex >/dev/null 2>&1; then",
-                "  found=1",
-                "  codex mcp remove " + name + " >/dev/null 2>&1 || true",
-                "  codex mcp add " + name + " -- " + command + " || fail=1",
-                "fi",
-                "if command -v gemini >/dev/null 2>&1; then",
-                "  found=1",
-                "  gemini mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
-                "  gemini mcp add --scope user " + name + " " + command + " || fail=1",
-                "fi",
-                "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then",
-                "  found=1",
-                "  agy_bin=\"\$HOME/.local/bin/agy\"",
-                "  command -v agy >/dev/null 2>&1 && agy_bin=agy",
-                "  \"\$agy_bin\" mcp remove " + name + " >/dev/null 2>&1 || true",
-                "  \"\$agy_bin\" mcp add " + name + " " + command + " || fail=1",
-                "fi",
-                "if command -v copilot >/dev/null 2>&1; then",
-                "  found=1",
-                "  copilot mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
-                "  copilot mcp add " + name + " -- " + command + " || fail=1",
-                "fi",
-                "if command -v kilo >/dev/null 2>&1; then",
-                "  found=1",
-                "  kilo mcp add " + name + " -- " + command + " || fail=1",
-                "fi",
-                "if command -v codebuddy >/dev/null 2>&1; then",
-                "  found=1",
-                "  codebuddy mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
-                "  codebuddy mcp add --scope user " + name + " -- " + command + " || fail=1",
-                "fi",
-                "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then",
-                "  found=1",
-                "  qwen_bin=\"\$HOME/.local/bin/qwen\"",
-                "  command -v qwen >/dev/null 2>&1 && qwen_bin=qwen",
-                "  \"\$qwen_bin\" mcp remove --scope user " + name + " >/dev/null 2>&1 || true",
-                "  \"\$qwen_bin\" mcp add --scope user " + name + " " + command + " || fail=1",
-                "fi",
-                "if [ \"\$found\" = 0 ]; then echo mcp_no_agents=1; echo 未发现已安装的智能体，跳过连接器配置; fi",
-                "[ \"\$fail\" = 0 ]",
-            ).joinToString("\n")
+            when (id) {
+                "opencode" ->
+                    // 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径；优先写全局配置，
+                    // 旧版不支持 --global 时回退项目配置。
+                    "if command -v opencode >/dev/null 2>&1 || [ -x \"\$HOME/.opencode/bin/opencode\" ]; then\n" +
+                        "  found=1\n" +
+                        "  oc=\"\$HOME/.opencode/bin/opencode\"\n" +
+                        "  command -v opencode >/dev/null 2>&1 && oc=opencode\n" +
+                        "  \"\$oc\" mcp add " +
+                        name +
+                        " --global -- " +
+                        command +
+                        " || \"\$oc\" mcp add " +
+                        name +
+                        " -- " +
+                        command +
+                        " || fail=1\n" +
+                        "fi"
+                "claude" ->
+                    mcpCliAdd(
+                        "command -v claude >/dev/null 2>&1",
+                        "claude mcp remove --scope user " + name,
+                        "claude mcp add --scope user " + name + " -- " + command,
+                    )
+                "codex" ->
+                    mcpCliAdd(
+                        "command -v codex >/dev/null 2>&1",
+                        "codex mcp remove " + name,
+                        "codex mcp add " + name + " -- " + command,
+                    )
+                "gemini" ->
+                    mcpCliAdd(
+                        "command -v gemini >/dev/null 2>&1",
+                        "gemini mcp remove --scope user " + name,
+                        "gemini mcp add --scope user " + name + " " + command,
+                    )
+                "antigravity" ->
+                    "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then\n" +
+                        "  found=1\n" +
+                        "  agy_bin=\"\$HOME/.local/bin/agy\"\n" +
+                        "  command -v agy >/dev/null 2>&1 && agy_bin=agy\n" +
+                        "  \"\$agy_bin\" mcp remove " +
+                        name +
+                        " >/dev/null 2>&1 || true\n" +
+                        "  \"\$agy_bin\" mcp add " +
+                        name +
+                        " " +
+                        command +
+                        " || fail=1\n" +
+                        "fi"
+                "copilot" ->
+                    mcpCliAdd(
+                        "command -v copilot >/dev/null 2>&1",
+                        "copilot mcp remove " + name,
+                        "copilot mcp add " + name + " -- " + command,
+                    )
+                // kilo 无 mcp remove 子命令，add 会更新同名项。
+                "kilo" ->
+                    "if command -v kilo >/dev/null 2>&1; then\n" +
+                        "  found=1\n" +
+                        "  kilo mcp add " +
+                        name +
+                        " -- " +
+                        command +
+                        " || fail=1\n" +
+                        "fi"
+                "codebuddy" ->
+                    mcpCliAdd(
+                        "command -v codebuddy >/dev/null 2>&1",
+                        "codebuddy mcp remove --scope user " + name,
+                        "codebuddy mcp add --scope user " + name + " -- " + command,
+                    )
+                "qwen" ->
+                    "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then\n" +
+                        "  found=1\n" +
+                        "  qwen_bin=\"\$HOME/.local/bin/qwen\"\n" +
+                        "  command -v qwen >/dev/null 2>&1 && qwen_bin=qwen\n" +
+                        "  \"\$qwen_bin\" mcp remove --scope user " +
+                        name +
+                        " >/dev/null 2>&1 || true\n" +
+                        "  \"\$qwen_bin\" mcp add --scope user " +
+                        name +
+                        " " +
+                        command +
+                        " || fail=1\n" +
+                        "fi"
+                else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
+            }
+
+        /** 单个智能体的注册移除片段；未安装该智能体时跳过。 */
+        private fun mcpAgentRemoveScript(
+            id: String,
+            name: String,
+        ): String =
+            when (id) {
+                "opencode" ->
+                    mcpConfigRemoveScript(
+                        name,
+                        "\"\$HOME/.config/opencode/opencode.json\" \"\$HOME/.config/opencode/opencode.jsonc\" " +
+                            "\"\$HOME/opencode.json\" \"\$HOME/opencode.jsonc\"",
+                    )
+                "kilo" ->
+                    mcpConfigRemoveScript(
+                        name,
+                        "\"\$HOME/.config/kilo/kilo.json\" \"\$HOME/.config/kilo/kilo.jsonc\" " +
+                            "\"\$HOME/.config/kilo/opencode.json\" \"\$HOME/.config/kilo/opencode.jsonc\" " +
+                            "\"\$HOME/kilo.json\" \"\$HOME/kilo.jsonc\" " +
+                            "\"\$HOME/.kilo/kilo.json\" \"\$HOME/.kilo/kilo.jsonc\"",
+                    )
+                "claude" ->
+                    mcpCliRemove(
+                        "command -v claude >/dev/null 2>&1",
+                        "claude mcp remove --scope user " + name,
+                    )
+                "codex" ->
+                    mcpCliRemove(
+                        "command -v codex >/dev/null 2>&1",
+                        "codex mcp remove " + name,
+                    )
+                "gemini" ->
+                    mcpCliRemove(
+                        "command -v gemini >/dev/null 2>&1",
+                        "gemini mcp remove --scope user " + name,
+                    )
+                "antigravity" ->
+                    "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then " +
+                        "agy_bin=\"\$HOME/.local/bin/agy\"; command -v agy >/dev/null 2>&1 && agy_bin=agy; " +
+                        "\"\$agy_bin\" mcp remove " +
+                        name +
+                        " >/dev/null 2>&1 || true; fi"
+                "copilot" ->
+                    mcpCliRemove(
+                        "command -v copilot >/dev/null 2>&1",
+                        "copilot mcp remove " + name,
+                    )
+                "codebuddy" ->
+                    mcpCliRemove(
+                        "command -v codebuddy >/dev/null 2>&1",
+                        "codebuddy mcp remove --scope user " + name,
+                    )
+                "qwen" ->
+                    "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then " +
+                        "qwen_bin=\"\$HOME/.local/bin/qwen\"; command -v qwen >/dev/null 2>&1 && qwen_bin=qwen; " +
+                        "\"\$qwen_bin\" mcp remove --scope user " +
+                        name +
+                        " >/dev/null 2>&1 || true; fi"
+                else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
+            }
+
+        /** CLI 智能体的幂等注册：先 remove 再 add，避免旧配置残留。 */
+        private fun mcpCliAdd(
+            condition: String,
+            removeCmd: String,
+            addCmd: String,
+        ): String =
+            "if " + condition + "; then\n" +
+                "  found=1\n" +
+                "  " + removeCmd + " >/dev/null 2>&1 || true\n" +
+                "  " + addCmd + " || fail=1\n" +
+                "fi"
+
+        private fun mcpCliRemove(
+            condition: String,
+            removeCmd: String,
+        ): String = "if " + condition + "; then " + removeCmd + " >/dev/null 2>&1 || true; fi"
+
+        /** opencode/kilo 无 mcp remove：从 JSONC 配置文件里精确删除注册项。 */
+        private fun mcpConfigRemoveScript(
+            name: String,
+            files: String,
+        ): String =
+            "if command -v node >/dev/null 2>&1; then " +
+                "for f in " + files + "; do " +
+                "[ -f \"\$f\" ] || continue; " +
+                "node /usr/local/lib/ubox/ubox-jsonc.cjs remove \"\$f\" " + name + " || true; " +
+                "done; " +
+                "else echo 未找到 node，跳过 opencode/kilo 的 MCP 配置清理; fi"
 
         /**
-         * 生成 Gen Image 连接器的完整配置脚本：先写带环境变量的启动器，再注册到智能体。
+         * 生成 Gen Image 连接器的完整配置脚本：先写带环境变量的启动器，再按勾选注册到智能体。
          *
          * <p>配置值通过启动器脚本注入，而非各客户端的 `--env` 参数，避免逐个适配差异。
          */
         @JvmStatic
-        fun genImageConfigureScript(config: GenImageConfig): String =
+        fun genImageConfigureScript(
+            config: GenImageConfig,
+            selected: Set<String>?,
+        ): String =
             "command -v gen-image-mcp >/dev/null 2>&1 || { echo 未找到 gen-image-mcp，请先安装; exit 1; }\n" +
                 "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1\n" +
                 config.launcherScript() +
                 "__UBOX_GEN_IMAGE__\n" +
                 "chmod 700 /usr/local/bin/gen-image-mcp-run || exit 1\n" +
-                mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run")
+                mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run", selected)
 
-        /** 从已安装的智能体移除指定连接器；未安装的智能体跳过，失败静默。 */
+        /** 从全部智能体移除指定连接器；未安装的智能体跳过，失败静默。 */
         @JvmStatic
-        fun mcpRemoveScript(name: String): String =
-            listOf(
-                // opencode / kilo 没有 mcp remove 子命令，只能从配置文件里删注册项；
-                // 其余智能体仍走各自 CLI 的 remove。
-                "if command -v node >/dev/null 2>&1; then " +
-                    "for f in \"\$HOME/.config/opencode/opencode.json\" \"\$HOME/.config/opencode/opencode.jsonc\" " +
-                    "\"\$HOME/opencode.json\" \"\$HOME/opencode.jsonc\" " +
-                    "\"\$HOME/.config/kilo/kilo.json\" \"\$HOME/.config/kilo/kilo.jsonc\" " +
-                    "\"\$HOME/.config/kilo/opencode.json\" \"\$HOME/.config/kilo/opencode.jsonc\" " +
-                    "\"\$HOME/kilo.json\" \"\$HOME/kilo.jsonc\" " +
-                    "\"\$HOME/.kilo/kilo.json\" \"\$HOME/.kilo/kilo.jsonc\"; do " +
-                    "[ -f \"\$f\" ] || continue; " +
-                    "node /usr/local/lib/ubox/ubox-jsonc.cjs remove \"\$f\" " +
-                    name +
-                    " || true; " +
-                    "done; " +
-                    "else echo 未找到 node，跳过 opencode/kilo 的 MCP 配置清理; fi",
-                "if command -v claude >/dev/null 2>&1; then claude mcp remove --scope user " +
-                    name +
-                    " >/dev/null 2>&1 || true; fi",
-                "if command -v codex >/dev/null 2>&1; then codex mcp remove " + name + " >/dev/null 2>&1 || true; fi",
-                "if command -v gemini >/dev/null 2>&1; then gemini mcp remove --scope user " +
-                    name +
-                    " >/dev/null 2>&1 || true; fi",
-                "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then " +
-                    "agy_bin=\"\$HOME/.local/bin/agy\"; command -v agy >/dev/null 2>&1 && agy_bin=agy; " +
-                    "\"\$agy_bin\" mcp remove " +
-                    name +
-                    " >/dev/null 2>&1 || true; fi",
-                "if command -v copilot >/dev/null 2>&1; then copilot mcp remove " +
-                    name +
-                    " >/dev/null 2>&1 || true; fi",
-                "if command -v codebuddy >/dev/null 2>&1; then codebuddy mcp remove --scope user " +
-                    name +
-                    " >/dev/null 2>&1 || true; fi",
-                "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then " +
-                    "qwen_bin=\"\$HOME/.local/bin/qwen\"; command -v qwen >/dev/null 2>&1 && qwen_bin=qwen; " +
-                    "\"\$qwen_bin\" mcp remove " +
-                    name +
-                    " >/dev/null 2>&1 || true; fi",
-            ).joinToString("\n")
+        fun mcpRemoveScript(name: String): String {
+            val script = StringBuilder()
+            for (id in MCP_AGENT_IDS) script.append(mcpAgentRemoveScript(id, name)).append('\n')
+            return script.toString().trim()
+        }
 
         /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */
         @JvmStatic
@@ -702,18 +783,7 @@ class Toolbox private constructor() {
             bin: String,
             userData: Array<String>?,
             pkg: String,
-        ): Tool = npmData(id, title, summary, bin, userData, pkg, null)
-
-        /** npm 包 + 安装后配置脚本（MCP 连接器）。 */
-        private fun npmData(
-            id: String,
-            title: String,
-            summary: String,
-            bin: String,
-            userData: Array<String>?,
-            pkg: String,
-            configureScript: String?,
-        ): Tool = Tool(id, title, summary, Kind.NPM, arrayOf(pkg), bin, userData, configureScript)
+        ): Tool = Tool(id, title, summary, Kind.NPM, arrayOf(pkg), bin, userData)
 
         private fun go(): Tool =
             Tool(

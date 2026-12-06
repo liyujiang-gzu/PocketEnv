@@ -8,6 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
@@ -34,6 +37,10 @@ public class ToolboxTest {
       for (Toolbox.Tool tool : section.tools())
         if (tool.id().equals(id)) return tool;
     throw new IllegalArgumentException("无此工具: " + id);
+  }
+
+  private static Set<String> allAgents() {
+    return new LinkedHashSet<>(Toolbox.MCP_AGENT_IDS);
   }
 
   @Test public void apt安装命令包含全部包名() {
@@ -155,28 +162,28 @@ public class ToolboxTest {
     Toolbox.Tool forma = tool("forma-3d");
     assertTrue(forma.installCommand().startsWith("ubox-install npm forma-3d"));
     assertTrue(forma.statusCheck().contains("command -v forma-3d-mcp"));
-    // 普通工具没有安装后配置，MCP 连接器安装时会自动带配置脚本
-    assertNull(tool("git").configureCommand());
-    assertEquals(Toolbox.mcpConfigureScript(), forma.configureCommand());
-    // 配置前先确认二进制确实存在，且多行脚本要整体放进花括号受 && 约束
-    assertTrue(forma.installAndConfigureCommand().contains(
-        "&& command -v forma-3d-mcp >/dev/null 2>&1 && { "));
-    assertTrue(forma.installAndConfigureCommand().contains(Toolbox.mcpConfigureScript()));
-    assertTrue(forma.installAndConfigureCommand().endsWith("\n}"));
+    // 安装只装包，不自动注册；注册由设置页按勾选的智能体触发
+    assertFalse(forma.installCommand().contains("mcp add"));
+    assertTrue(Toolbox.isConnector("forma-3d"));
+    assertTrue(Toolbox.isConnector("gen-image"));
+    assertFalse(Toolbox.isConnector("git"));
+    assertTrue(Toolbox.connectorConfigScript("forma-3d", Set.of("claude"))
+        .contains("claude mcp add"));
+    assertNull("gen-image 需先写启动器", Toolbox.connectorConfigScript("gen-image", Set.of("claude")));
     assertNotNull(Toolbox.find("forma-3d"));
 
     Toolbox.Tool gen = tool("gen-image");
     assertTrue(gen.installCommand().startsWith("ubox-install npm gen-image-mcp"));
     assertTrue(gen.statusCheck().contains("command -v gen-image-mcp"));
-    assertNull(gen.configureCommand()); // 运行时配置，脚本由 Activity 生成
 
-    String generic = Toolbox.mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run");
+    String generic = Toolbox.mcpConfigureScript(
+        "gen-image", "/usr/local/bin/gen-image-mcp-run", allAgents());
     assertTrue(generic.contains("mcp add gen-image -- /usr/local/bin/gen-image-mcp-run"));
     assertTrue(generic.contains("mcp remove"));
     assertTrue(generic.contains("if [ \"$found\" = 0 ]; then echo mcp_no_agents=1;"));
 
     GenImageConfig cfg = new GenImageConfig("https://x", "k", "m");
-    String script = Toolbox.genImageConfigureScript(cfg);
+    String script = Toolbox.genImageConfigureScript(cfg, allAgents());
     assertTrue(script.contains("cat > /usr/local/bin/gen-image-mcp-run"));
     assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run"));
     assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"));
@@ -207,7 +214,7 @@ public class ToolboxTest {
   }
 
   @Test public void MCP配置覆盖全部已安装智能体且可重复执行() {
-    String script = Toolbox.mcpConfigureScript();
+    String script = Toolbox.mcpConfigureScript("forma", "forma-3d-mcp", allAgents());
     String add = "forma-3d-mcp";
     // opencode 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径；
     // 优先写全局配置，旧版不支持 --global 时回退项目配置
@@ -233,7 +240,58 @@ public class ToolboxTest {
     assertTrue(script.contains("[ \"$fail\" = 0 ]"));
   }
 
-  @Test public void 安装失败跳过MCP配置而成功时执行() throws Exception {
+  @Test public void MCP配置只注册勾选的智能体并清理未勾选者() {
+    String script = Toolbox.mcpConfigureScript("forma", "forma-3d-mcp",
+        new java.util.LinkedHashSet<>(java.util.List.of("claude", "kilo")));
+    assertTrue("勾选的 claude 应注册", script.contains("claude mcp add --scope user forma -- forma-3d-mcp"));
+    assertTrue("勾选的 kilo 应注册", script.contains("kilo mcp add forma -- forma-3d-mcp"));
+    assertFalse("未勾选的 copilot 不应注册", script.contains("copilot mcp add forma"));
+    assertFalse("未勾选的 opencode 不应注册", script.contains("mcp add forma --global"));
+    // 未勾选的 CLI 智能体移除既有注册
+    assertTrue(script.contains("codex mcp remove forma"));
+    assertTrue(script.contains("copilot mcp remove forma"));
+    // 未勾选的 opencode 走配置文件删除；勾选的 kilo 不走清理，避免误删刚注册的项
+    assertTrue(script.contains("ubox-jsonc.cjs remove"));
+    assertTrue(script.contains("\"$HOME/.config/opencode/opencode.json\""));
+    assertFalse(script.contains("\"$HOME/.config/kilo/kilo.json\""));
+  }
+
+  @Test public void MCP未勾选任何智能体时只清理不注册() {
+    String script = Toolbox.mcpConfigureScript("forma", "forma-3d-mcp", java.util.Set.of());
+    assertFalse(script.contains("mcp add"));
+    assertTrue(script.contains("codex mcp remove forma"));
+    assertTrue(script.contains("ubox-jsonc.cjs remove"));
+    // 空选择是有意的“全部取消”，不应误报未发现智能体
+    assertFalse(script.contains("mcp_no_agents=1"));
+  }
+
+  @Test public void MCP脚本在各种勾选组合下语法有效() throws Exception {
+    Assume.assumeTrue(Files.isExecutable(Paths.get("/bin/bash")));
+    List<Set<String>> cases = List.of(
+        Set.of(),
+        Set.of("opencode"),
+        Set.of("kilo", "qwen"),
+        new LinkedHashSet<>(Toolbox.MCP_AGENT_IDS));
+    for (Set<String> selected : cases) {
+      assertEquals("勾选 " + selected + " 时生成的脚本语法应有效", 0,
+          bashSyntaxCheck(Toolbox.mcpConfigureScript("forma", "forma-3d-mcp", selected)));
+    }
+    assertEquals(0, bashSyntaxCheck(Toolbox.mcpRemoveScript("forma")));
+    assertEquals(0, bashSyntaxCheck(Toolbox.genImageConfigureScript(
+        new GenImageConfig("https://x", "k", "m"), Set.of("claude"))));
+  }
+
+  private static int bashSyntaxCheck(String script) throws Exception {
+    Process process = new ProcessBuilder("/bin/bash", "-n").start();
+    process.getOutputStream().write(script.getBytes(StandardCharsets.UTF_8));
+    process.getOutputStream().close();
+    boolean done = process.waitFor(30, TimeUnit.SECONDS);
+    if (!done) process.destroyForcibly();
+    assertTrue("bash -n 超时", done);
+    return process.exitValue();
+  }
+
+  @Test public void 安装只装包不自动注册连接器() throws Exception {
     Assume.assumeTrue(Files.isExecutable(Paths.get("/bin/bash")));
     Path dir = Files.createTempDirectory("forma-mcp-test");
     Path home = Files.createDirectory(dir.resolve("home"));
@@ -247,11 +305,11 @@ public class ToolboxTest {
     int ok = runMcpInstall(dir.resolve("ok-bin"), home,
         "#!/bin/bash\nexit 0\n", true);
     assertEquals("安装成功应返回 0", 0, ok);
-    assertTrue("安装成功应调用智能体配置",
-        new String(Files.readAllBytes(log), StandardCharsets.UTF_8).contains("mcp add forma"));
+    assertFalse("安装成功也不应自动注册，注册由用户配置时勾选",
+        Files.exists(log));
   }
 
-  /** 在受限 PATH/HOME 下运行一次安装+配置命令，返回退出码。 */
+  /** 在受限 PATH/HOME 下运行一次安装命令，返回退出码。 */
   private static int runMcpInstall(Path bin, Path home, String installer, boolean withBinary)
       throws Exception {
     Files.createDirectories(bin);
@@ -262,7 +320,7 @@ public class ToolboxTest {
         "#!/bin/bash\necho CALLED \"$@\" >> " + bin.getParent().resolve("copilot.log") + "\n");
     if (withBinary) writeScript(bin.resolve("forma-3d-mcp"), "#!/bin/bash\nexit 0\n");
     ProcessBuilder builder =
-        new ProcessBuilder("/bin/bash", "-c", tool("forma-3d").installAndConfigureCommand());
+        new ProcessBuilder("/bin/bash", "-c", tool("forma-3d").installCommand());
     builder.redirectErrorStream(true);
     builder.environment().clear();
     builder.environment().put("PATH", bin.toString());

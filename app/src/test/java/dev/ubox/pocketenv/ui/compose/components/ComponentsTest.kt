@@ -172,6 +172,33 @@ class ComponentsTest {
     }
 
     @Test
+    fun 多选框按勾选返回选项id() {
+        var selected: List<String>? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.MultiSelect(
+                        title = "选择智能体",
+                        message = "勾选后注册",
+                        options =
+                            listOf(
+                                DialogState.Choice("opencode", "OpenCode"),
+                                DialogState.Choice("claude", "Claude Code"),
+                            ),
+                        initialSelected = setOf(0, 1),
+                        confirmLabel = "应用",
+                        onDismiss = {},
+                        onConfirm = { selected = it },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        assertEquals(listOf("claude"), selected)
+    }
+
+    @Test
     fun 单选弹窗恢复后保留选中项() {
         var picked = -1
         val restoration = StateRestorationTester(compose)
