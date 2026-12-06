@@ -28,12 +28,15 @@ object ConsentSection {
     private const val AGREEMENT_ASSET = "privacy/agreement.md"
 
     /** 是否已同意隐私政策与用户协议。 */
-    fun consentGranted(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_CONSENT, false)
+    fun consentGranted(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_CONSENT, false)
 
     /** 写入同意状态。 */
-    fun setConsentGranted(context: Context, granted: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun setConsentGranted(
+        context: Context,
+        granted: Boolean,
+    ) {
+        context
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_CONSENT, granted)
             .apply()
@@ -48,9 +51,16 @@ object ConsentSection {
     /** 用户协议正文；读取失败返回带错误信息的提示文本。 */
     fun agreementBody(context: Context): String = readAssetOr(context, AGREEMENT_ASSET, "用户协议")
 
-    private fun readAssetOr(context: Context, path: String, label: String): String =
+    private fun readAssetOr(
+        context: Context,
+        path: String,
+        label: String,
+    ): String =
         try {
-            context.assets.open(path).bufferedReader().use { it.readText() }
+            context.assets
+                .open(path)
+                .bufferedReader()
+                .use { it.readText() }
         } catch (error: Exception) {
             "无法加载$label：${error.message ?: error.toString()}"
         }

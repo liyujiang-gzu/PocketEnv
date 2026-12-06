@@ -179,6 +179,27 @@ sealed interface DialogState {
         val busy: Boolean = false,
         override val onDismiss: Runnable,
     ) : DialogState
+
+    /** 同意弹窗的单份文档：id 供回调识别，label 用于勾选行，body 为全文。 */
+    data class ConsentItem(
+        val id: String,
+        val label: String,
+        val body: String,
+    )
+
+    /**
+     * 首次启动同意弹窗：两份文档全文内联、默认不勾选、拒绝不强制退出。
+     * 底部「同意并继续」仅在所有 checkbox 都勾选后才可点击；「暂不使用」是用户主动退出。
+     */
+    data class Consent(
+        val title: String,
+        val message: String,
+        val items: List<ConsentItem>,
+        val confirmLabel: String,
+        val dismissLabel: String,
+        override val onDismiss: Runnable,
+        val onConfirm: Consumer<List<String>>,
+    ) : DialogState
 }
 
 @Composable
@@ -192,6 +213,7 @@ fun PocketDialog(state: DialogState) {
         is DialogState.Menu -> MenuDialog(state)
         is DialogState.Form -> FormDialog(state)
         is DialogState.Output -> OutputDialog(state)
+        is DialogState.Consent -> ConsentDialog(state)
     }
 }
 
@@ -586,6 +608,69 @@ private fun OutputDialog(state: DialogState.Output) {
             ) {
                 Text(stringResource(R.string.dialog_close))
             }
+        },
+    )
+}
+
+/** 首次启动同意弹窗：文档全文内联、默认不勾选、拒绝不强制退出。 */
+@Composable
+private fun ConsentDialog(state: DialogState.Consent) {
+    var checked by remember { mutableStateOf(emptySet<Int>()) }
+    val allChecked = checked.size == state.items.size
+    AlertDialog(
+        // 不可点击外部关闭，只能「同意并继续」或「暂不使用（退出）」
+        onDismissRequest = {},
+        title = { Text(state.title) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(state.message, style = MaterialTheme.typography.bodyMedium)
+                state.items.forEachIndexed { index, item ->
+                    ContentCard(modifier = Modifier.padding(top = 4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                item.body,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            CheckboxChoiceRow(
+                                checked = checked.contains(index),
+                                label = item.label,
+                                tag = TestTags.dialogItem(index),
+                                onToggle = {
+                                    checked =
+                                        if (checked.contains(index)) {
+                                            checked - index
+                                        } else {
+                                            checked + index
+                                        }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    state.onConfirm.accept(
+                        state.items.mapIndexedNotNull { i, item ->
+                            if (checked.contains(i)) item.id else null
+                        },
+                    )
+                },
+                enabled = allChecked,
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = { state.onDismiss.run() },
+                modifier = Modifier.testTag(TestTags.DIALOG_CANCEL),
+            ) { Text(state.dismissLabel) }
         },
     )
 }
