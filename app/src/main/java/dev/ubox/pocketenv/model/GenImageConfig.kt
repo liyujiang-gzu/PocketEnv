@@ -58,6 +58,9 @@ class GenImageConfig(
         return value
     }
 
-    /** 单引号包裹并按 POSIX 规则转义内部单引号，防止值被 shell 展开或截断。 */
-    private fun shQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+    companion object {
+        /** 单引号包裹并按 POSIX 规则转义内部单引号，防止值被 shell 展开或截断。 */
+        @JvmStatic
+        fun shQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+    }
 }

@@ -35,6 +35,7 @@ import androidx.core.net.toUri
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GenImageConfig
+import dev.ubox.pocketenv.model.GenImageModels
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
@@ -674,15 +675,28 @@ open class SettingsActivity :
             prefs().getString(KEY_GEN_IMAGE_API_KEY, "") ?: "",
             prefs().getString(KEY_GEN_IMAGE_MODELS, "") ?: "",
             null,
+            emptyList(),
         )
     }
 
+    /**
+     * 弹配置表单。options 为已获取的模型列表，非空时模型框可下拉选择；
+     * error 用于校验或拉取失败后原地回显。
+     */
     private fun showGenImageConfig(
         base: String,
         apiKey: String,
         models: String,
         error: String?,
+        options: List<String>,
     ) {
+        val actions =
+            listOf(
+                DialogState.FormAction(
+                    1,
+                    getString(R.string.settings_gen_image_fetch_models),
+                ) { values -> fetchGenImageModels(values, options) },
+            )
         ui.dialog =
             DialogState.Form(
                 getString(R.string.settings_gen_image_config_title),
@@ -690,19 +704,30 @@ open class SettingsActivity :
                 listOf(
                     DialogState.Field(getString(R.string.settings_gen_image_base_url_label), base),
                     DialogState.Field(getString(R.string.settings_gen_image_api_key_label), apiKey, true),
-                    DialogState.Field(getString(R.string.settings_gen_image_models_label), models),
+                    DialogState.Field(
+                        getString(R.string.settings_gen_image_models_label),
+                        models,
+                        false,
+                        false,
+                        options,
+                    ),
                 ),
                 getString(R.string.settings_gen_image_save),
                 error,
                 ::dismissDialog,
-            ) { values -> onGenImageConfigSaved(values) }
+                Consumer { values -> onGenImageConfigSaved(values, options) },
+                actions,
+            )
     }
 
     /** 校验并保存表单；缺项时带错误重弹，不落盘。 */
-    private fun onGenImageConfigSaved(values: List<String>) {
+    private fun onGenImageConfigSaved(
+        values: List<String>,
+        options: List<String>,
+    ) {
         val config = GenImageConfig(values[0], values[1], values[2])
         if (!config.isComplete()) {
-            showGenImageConfig(values[0], values[1], values[2], getString(R.string.settings_gen_image_incomplete))
+            showGenImageConfig(values[0], values[1], values[2], getString(R.string.settings_gen_image_incomplete), options)
             return
         }
         prefs().edit {
@@ -712,6 +737,77 @@ open class SettingsActivity :
         }
         dismissDialog()
         applyGenImageConfig(config)
+    }
+
+    /**
+     * 从服务的 /v1/models 拉取模型列表。请求在 guest 内用 Node 发出，与服务运行环境一致；
+     * 成功后回填表单，模型框为空时自动填入第一个模型。
+     */
+    private fun fetchGenImageModels(
+        values: List<String>,
+        options: List<String>,
+    ) {
+        val base = values[0]
+        val apiKey = values[1]
+        val models = values[2]
+        if (base.isBlank() || apiKey.isBlank()) {
+            showGenImageConfig(
+                base,
+                apiKey,
+                models,
+                getString(R.string.settings_gen_image_missing_credentials),
+                options,
+            )
+            return
+        }
+        ui.dialog =
+            DialogState.Output(
+                getString(R.string.settings_gen_image_fetching_models),
+                getString(R.string.project_running),
+                false,
+                true,
+                ::dismissDialog,
+            )
+        Async.run(
+            this,
+            "gen-image-models",
+            {
+                UbuntuProcess.runScript(this, GenImageModels.listScript(base, apiKey), UbuntuProcess.timeoutMs(30))
+            },
+            { output ->
+                val fetched = GenImageModels.parse(output)
+                if (fetched.isEmpty()) {
+                    showGenImageConfig(
+                        base,
+                        apiKey,
+                        models,
+                        getString(R.string.settings_gen_image_models_empty),
+                        options,
+                    )
+                    return@run
+                }
+                val selected = if (models.isBlank()) fetched[0] else models
+                showGenImageConfig(base, apiKey, selected, null, fetched)
+                snacker.show(
+                    resources.getQuantityString(
+                        R.plurals.settings_gen_image_models_fetched,
+                        fetched.size,
+                        fetched.size,
+                    ),
+                    false,
+                )
+            },
+            { error ->
+                val detail = error.message ?: error.toString()
+                showGenImageConfig(
+                    base,
+                    apiKey,
+                    models,
+                    getString(R.string.settings_gen_image_models_failed, detail),
+                    options,
+                )
+            },
+        )
     }
 
     /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */
@@ -821,10 +917,11 @@ open class SettingsActivity :
                 getString(R.string.settings_git_config_save),
                 null,
                 ::dismissDialog,
-            ) { values ->
-                dismissDialog()
-                saveGitConfig(values[0].trim(), values[1].trim(), values[2].trim())
-            }
+                Consumer { values ->
+                    dismissDialog()
+                    saveGitConfig(values[0].trim(), values[1].trim(), values[2].trim())
+                },
+            )
     }
 
     /**
@@ -844,16 +941,17 @@ open class SettingsActivity :
                 getString(R.string.settings_db_config_save),
                 null,
                 ::dismissDialog,
-            ) { values ->
-                dismissDialog()
-                val user = values[0].trim()
-                val password = values[1]
-                if (user.isEmpty() || password.isEmpty()) {
-                    snacker.show(getString(R.string.settings_db_config_required))
-                } else {
-                    saveDbUser(toolId, user, password)
-                }
-            }
+                Consumer { values ->
+                    dismissDialog()
+                    val user = values[0].trim()
+                    val password = values[1]
+                    if (user.isEmpty() || password.isEmpty()) {
+                        snacker.show(getString(R.string.settings_db_config_required))
+                    } else {
+                        saveDbUser(toolId, user, password)
+                    }
+                },
+            )
     }
 
     /** 后台执行建用户/改密脚本，结果 Snackbar 提示（脚本经 proot 以 root 运行，无需已知口令）。 */
