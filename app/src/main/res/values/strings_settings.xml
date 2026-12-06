@@ -31,7 +31,7 @@
     <string name="settings_mcp_agents_message">勾选的智能体将注册连接器；取消勾选会移除已有注册。</string>
     <string name="settings_mcp_agents_confirm">应用</string>
     <string name="settings_gen_image_config_title">Gen Image 配置</string>
-    <string name="settings_gen_image_config_message">填写生图服务的根地址（不带 /v1）、API Key 与模型列表（逗号分隔）。模型按顺序在失败时自动切换。</string>
+    <string name="settings_gen_image_config_message">填写生图服务的根地址（不带 /v1）、API Key 与模型列表（逗号分隔）。点击「获取模型列表」可从服务拉取并下拉选择；模型按顺序在失败时自动切换。</string>
     <string name="settings_gen_image_base_url_label">服务根地址 GEN_IMAGE_BASE_URL</string>
     <string name="settings_gen_image_api_key_label">API Key GEN_IMAGE_API_KEY</string>
     <string name="settings_gen_image_models_label">模型列表 GEN_IMAGE_MODEL</string>
@@ -41,6 +41,15 @@
     <string name="settings_gen_image_install_failed">安装 Gen Image 失败</string>
     <string name="settings_gen_image_configured">Gen Image 连接器已配置</string>
     <string name="settings_gen_image_config_failed">配置 Gen Image 连接器失败：%1$s</string>
+    <string name="settings_gen_image_fetch_models">获取模型列表</string>
+    <string name="settings_gen_image_fetching_models">正在获取模型列表…</string>
+    <plurals name="settings_gen_image_models_fetched">
+        <item quantity="one">已获取 %1$d 个模型，可从下拉列表选择</item>
+        <item quantity="other">已获取 %1$d 个模型，可从下拉列表选择</item>
+    </plurals>
+    <string name="settings_gen_image_models_empty">未获取到模型，请手动填写模型 ID</string>
+    <string name="settings_gen_image_models_failed">获取模型列表失败：%1$s</string>
+    <string name="settings_gen_image_missing_credentials">请先填写服务地址和 API Key</string>
     <string name="settings_section_sources">内核与发行版</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>

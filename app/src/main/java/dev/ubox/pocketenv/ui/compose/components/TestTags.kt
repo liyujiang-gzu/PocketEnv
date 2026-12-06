@@ -89,4 +89,11 @@ object TestTags {
     fun dialogItem(index: Int) = "dialog_item_$index"
 
     fun dialogField(index: Int) = "dialog_field_$index"
+
+    fun dialogFieldAction(index: Int) = "dialog_field_action_$index"
+
+    fun dialogFieldOption(
+        index: Int,
+        optionIndex: Int,
+    ) = "dialog_field_option_${index}_$optionIndex"
 }

@@ -3,6 +3,7 @@ package dev.ubox.pocketenv.activity;
 import dev.ubox.pocketenv.BuildConfig;
 import dev.ubox.pocketenv.R;
 import dev.ubox.pocketenv.model.GenImageConfig;
+import dev.ubox.pocketenv.model.GenImageModels;
 import dev.ubox.pocketenv.model.GitOps;
 import dev.ubox.pocketenv.model.MirrorOption;
 import dev.ubox.pocketenv.model.Mirrors;
@@ -507,29 +508,40 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         prefs().getString(KEY_GEN_IMAGE_BASE, ""),
         prefs().getString(KEY_GEN_IMAGE_API_KEY, ""),
         prefs().getString(KEY_GEN_IMAGE_MODELS, ""),
-        null);
+        null,
+        List.of());
   }
 
-  private void showGenImageConfig(String base, String apiKey, String models, String error) {
+  /**
+   * 弹配置表单。options 为已获取的模型列表，非空时模型框可下拉选择；
+   * error 用于校验或拉取失败后原地回显。
+   */
+  private void showGenImageConfig(String base, String apiKey, String models, String error,
+      List<String> options) {
+    List<DialogState.FormAction> actions = List.of(new DialogState.FormAction(
+        1, getString(R.string.settings_gen_image_fetch_models),
+        values -> fetchGenImageModels(values, options)));
     ui.setDialog(new DialogState.Form(
         getString(R.string.settings_gen_image_config_title),
         getString(R.string.settings_gen_image_config_message),
         Arrays.asList(
             new DialogState.Field(getString(R.string.settings_gen_image_base_url_label), base),
             new DialogState.Field(getString(R.string.settings_gen_image_api_key_label), apiKey, true),
-            new DialogState.Field(getString(R.string.settings_gen_image_models_label), models)),
+            new DialogState.Field(getString(R.string.settings_gen_image_models_label), models,
+                false, false, options)),
         getString(R.string.settings_gen_image_save),
         error,
         this::dismissDialog,
-        values -> onGenImageConfigSaved(values)));
+        values -> onGenImageConfigSaved(values, options),
+        actions));
   }
 
   /** 校验并保存表单；缺项时带错误重弹，不落盘。 */
-  private void onGenImageConfigSaved(List<String> values) {
+  private void onGenImageConfigSaved(List<String> values, List<String> options) {
     GenImageConfig config = new GenImageConfig(values.get(0), values.get(1), values.get(2));
     if (!config.isComplete()) {
       showGenImageConfig(values.get(0), values.get(1), values.get(2),
-          getString(R.string.settings_gen_image_incomplete));
+          getString(R.string.settings_gen_image_incomplete), options);
       return;
     }
     prefs().edit()
@@ -539,6 +551,44 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
         .apply();
     dismissDialog();
     applyGenImageConfig(config);
+  }
+
+  /**
+   * 从服务的 /v1/models 拉取模型列表。请求在 guest 内用 Node 发出，与服务运行环境一致；
+   * 成功后回填表单，模型框为空时自动填入第一个模型。
+   */
+  private void fetchGenImageModels(List<String> values, List<String> options) {
+    String base = values.get(0);
+    String apiKey = values.get(1);
+    String models = values.get(2);
+    if (base.isBlank() || apiKey.isBlank()) {
+      showGenImageConfig(base, apiKey, models,
+          getString(R.string.settings_gen_image_missing_credentials), options);
+      return;
+    }
+    ui.setDialog(new DialogState.Output(
+        getString(R.string.settings_gen_image_fetching_models),
+        getString(R.string.project_running), false, true, this::dismissDialog));
+    Async.run(this, "gen-image-models",
+        () -> UbuntuProcess.runScript(this, GenImageModels.listScript(base, apiKey),
+            UbuntuProcess.timeoutMs(30)),
+        output -> {
+          List<String> fetched = GenImageModels.parse(output);
+          if (fetched.isEmpty()) {
+            showGenImageConfig(base, apiKey, models,
+                getString(R.string.settings_gen_image_models_empty), options);
+            return;
+          }
+          String selected = models.isBlank() ? fetched.get(0) : models;
+          showGenImageConfig(base, apiKey, selected, null, fetched);
+          snacker.show(getResources().getQuantityString(
+              R.plurals.settings_gen_image_models_fetched, fetched.size(), fetched.size()), false);
+        },
+        error -> {
+          String detail = error.getMessage() == null ? error.toString() : error.getMessage();
+          showGenImageConfig(base, apiKey, models,
+              getString(R.string.settings_gen_image_models_failed, detail), options);
+        });
   }
 
   /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */

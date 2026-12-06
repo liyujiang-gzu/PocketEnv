@@ -246,6 +246,62 @@ class ComponentsTest {
     }
 
     @Test
+    fun 表单操作按钮回传当前输入() {
+        var values: List<String>? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Form(
+                        title = "Gen Image",
+                        fields =
+                            listOf(
+                                DialogState.Field("地址"),
+                                DialogState.Field("Key"),
+                                DialogState.Field("模型"),
+                            ),
+                        confirmLabel = "保存",
+                        onDismiss = {},
+                        onConfirm = {},
+                        actions =
+                            listOf(
+                                DialogState.FormAction(1, "获取模型列表") { values = it },
+                            ),
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.dialogField(0)).performTextInput("https://x")
+        compose.onNodeWithTag(TestTags.dialogField(1)).performTextInput("key")
+        compose.onNodeWithTag(TestTags.dialogFieldAction(1)).performClick()
+        assertEquals(listOf("https://x", "key", ""), values)
+    }
+
+    @Test
+    fun 表单模型字段可从下拉选择() {
+        var values: List<String>? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Form(
+                        title = "Gen Image",
+                        fields =
+                            listOf(
+                                DialogState.Field("模型", options = listOf("gpt-image-2", "gpt-image-1.5")),
+                            ),
+                        confirmLabel = "保存",
+                        onDismiss = {},
+                        onConfirm = { values = it },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.dialogField(0)).performClick()
+        compose.onNodeWithTag(TestTags.dialogFieldOption(0, 1)).performClick()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        assertEquals(listOf("gpt-image-1.5"), values)
+    }
+
+    @Test
     fun 勾选弹窗恢复后保留勾选与说明() {
         var files: List<String>? = null
         var message: String? = null

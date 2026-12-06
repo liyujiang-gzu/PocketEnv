@@ -25,6 +25,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -132,7 +138,7 @@ sealed interface DialogState {
             val dangerIndex: Int = -1,
         ) : DialogState
 
-    /** 表单字段：label + 初始值；password 掩码，multiline 多行。 */
+    /** 表单字段：label + 初始值；password 掩码，multiline 多行，options 非空时可下拉选择。 */
     data class Field
         @JvmOverloads
         constructor(
@@ -140,18 +146,30 @@ sealed interface DialogState {
             val initial: String = "",
             val password: Boolean = false,
             val multiline: Boolean = false,
+            val options: List<String> = emptyList(),
         )
 
+    /** 表单字段下方的操作按钮；fieldIndex 指向所属字段，点击时回传当前全部字段值。 */
+    data class FormAction(
+        val fieldIndex: Int,
+        val label: String,
+        val onClick: Consumer<List<String>>,
+    )
+
     /** 多字段表单（Git 署名、数据库账号、SSH 公钥/密码等）。 */
-    data class Form(
-        val title: String,
-        val message: String? = null,
-        val fields: List<Field>,
-        val confirmLabel: String,
-        val error: String? = null,
-        override val onDismiss: Runnable,
-        val onConfirm: Consumer<List<String>>,
-    ) : DialogState
+    data class Form
+        @JvmOverloads
+        constructor(
+            val title: String,
+            val message: String? = null,
+            val fields: List<Field>,
+            val confirmLabel: String,
+            val error: String? = null,
+            override val onDismiss: Runnable,
+            val onConfirm: Consumer<List<String>>,
+            /** 字段下方的操作按钮（如获取模型列表）。 */
+            val actions: List<FormAction> = emptyList(),
+        ) : DialogState
 
     data class Output(
         val title: String,
@@ -428,6 +446,7 @@ private fun MultiSelectDialog(state: DialogState.MultiSelect) {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FormDialog(state: DialogState.Form) {
     var values by rememberSaveable(state.fields) { mutableStateOf(state.fields.map { it.initial }) }
@@ -443,22 +462,23 @@ private fun FormDialog(state: DialogState.Form) {
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }
                 state.fields.forEachIndexed { index, field ->
-                    OutlinedTextField(
+                    FormField(
+                        field = field,
                         value = values.getOrElse(index) { "" },
+                        index = index,
                         onValueChange = { updated ->
                             values = values.toMutableList().also { it[index] = updated }
                         },
-                        label = { Text(field.label) },
-                        singleLine = !field.multiline,
-                        visualTransformation =
-                            if (field.password) {
-                                PasswordVisualTransformation()
-                            } else {
-                                VisualTransformation.None
-                            },
-                        minLines = if (field.multiline) 3 else 1,
-                        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
                     )
+                    state.actions.filter { it.fieldIndex == index }.forEach { action ->
+                        TextButton(
+                            onClick = { action.onClick.accept(values) },
+                            modifier =
+                                Modifier
+                                    .align(Alignment.End)
+                                    .testTag(TestTags.dialogFieldAction(index)),
+                        ) { Text(action.label) }
+                    }
                 }
                 state.error?.let {
                     Text(
@@ -477,6 +497,70 @@ private fun FormDialog(state: DialogState.Form) {
         },
         dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
     )
+}
+
+/** 单行文本字段；有 options 时渲染为可编辑的下拉框，既可直接输入也可从列表选择。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FormField(
+    field: DialogState.Field,
+    value: String,
+    index: Int,
+    onValueChange: (String) -> Unit,
+) {
+    val visualTransformation =
+        if (field.password) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        }
+    if (field.options.isEmpty()) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(field.label) },
+            singleLine = !field.multiline,
+            visualTransformation = visualTransformation,
+            minLines = if (field.multiline) 3 else 1,
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
+        )
+        return
+    }
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(field.label) },
+            singleLine = true,
+            visualTransformation = visualTransformation,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier =
+                Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    .fillMaxWidth()
+                    .testTag(TestTags.dialogField(index)),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            field.options.forEachIndexed { optionIndex, option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        onValueChange(option)
+                        expanded = false
+                    },
+                    modifier = Modifier.testTag(TestTags.dialogFieldOption(index, optionIndex)),
+                )
+            }
+        }
+    }
 }
 
 @Composable
