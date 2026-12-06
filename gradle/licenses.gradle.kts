@@ -112,17 +112,82 @@ afterEvaluate {
         ),
     )
 
+    // 用 Provider 捕获 runtimeClasspath，执行期不再直接访问 configurations（配置缓存友好）。
+    // AGP 9 的 runtime classpath 按 variant 命名（无裸 runtimeClasspath）；
+    // debug/release 依赖一致，取 debug 即可覆盖打包进 APK 的全部组件。
+    // 声明在 resolveComponents 之前，供 generate/verify 两个任务共享。
+    val debugArtifacts = configurations.named("debugRuntimeClasspath").map { configuration ->
+        configuration.incoming.artifactView { }.artifacts
+    }
+
+    // 解析当前 debugRuntimeClasspath 的组件集合；由 generate/verify 两个任务共享。
+    // 依赖与 logger 均显式传参，避免闭包捕获脚本的 Project（配置缓存序列化要求）。
+    fun resolveComponents(
+        artifacts: org.gradle.api.provider.Provider<org.gradle.api.artifacts.ArtifactCollection>,
+        log: org.gradle.api.logging.Logger,
+    ): List<Map<String, Any?>> {
+        val components = mutableListOf<Map<String, Any?>>()
+        val seen = HashSet<String>()
+        artifacts.get().artifacts.forEach { result ->
+            val id = result.id.componentIdentifier as? ModuleComponentIdentifier ?: return@forEach
+            val key = "${id.group}:${id.module}"
+            if (!seen.add(key)) return@forEach
+            var meta = licenseByArtifact[key]
+            if (meta == null) {
+                for ((prefix, candidate) in licenseByGroupPrefix) {
+                    if (id.group.startsWith(prefix)) {
+                        meta = candidate
+                        break
+                    }
+                }
+            }
+            if (meta == null) {
+                log.lifecycle("generateLicenseReport: WARNING 未识别的依赖 $key，许可标为 UNKNOWN")
+                meta = mapOf(
+                    "name" to null, "license" to "UNKNOWN",
+                    "homepage" to null, "licenseFile" to null, "type" to null,
+                )
+            }
+            components += mapOf<String, Any?>(
+                "name" to (meta["name"] ?: id.module),
+                "version" to id.version,
+                "license" to meta["license"],
+                "homepage" to meta["homepage"],
+                "licenseFile" to meta["licenseFile"],
+                "type" to "gradle",
+            )
+        }
+        components += licenseBundledComponents
+        components.sortWith(
+            compareBy<Map<String, Any?>> { it["type"].toString() }
+                .thenBy { it["name"].toString().lowercase() }
+        )
+        return components
+    }
+
+    fun buildJson(components: List<Map<String, Any?>>): String =
+        JsonBuilder(components).toPrettyString()
+
+    fun buildMarkdown(components: List<Map<String, Any?>>): String {
+        val md = StringBuilder()
+        md.append("# 第三方组件与开源许可清单\n\n")
+        md.append("自动生成，共 **${components.size}** 个组件。重新生成：`./gradlew generateLicenseReport`\n\n")
+        md.append("| 组件 | 版本 | 许可 | 来源 | 主页 |\n|---|---|---|---|---|\n")
+        components.forEach { c ->
+            md.append("| ${c["name"]} | ${c["version"] ?: "—"} | ${c["license"]} | ${c["type"]} | ${c["homepage"] ?: "—"} |\n")
+        }
+        val unknown = components.filter { it["license"].toString().startsWith("UNKNOWN") }
+        if (unknown.isNotEmpty()) {
+            md.append("\n## ⚠️ 许可待确认\n\n以下组件许可无法确证，对外分发前请人工核实：\n\n")
+            unknown.forEach { md.append("- **${it["name"]}**：${it["license"]}\n") }
+        }
+        return md.toString()
+    }
+
     // 显式锚定到 rootProject，避免依赖 `apply from` 下 file() 以应用方项目为基准的隐式语义
     val outputFile = rootProject.file("app/src/main/assets/licenses/licenses.json")
     // Markdown 报告输出到项目根目录，与 README.md 同级，便于随源码分发查看
     val reportFile = rootProject.file("THIRD_PARTY_NOTICES.md")
-
-    // 用 Provider 捕获 runtimeClasspath，执行期不再直接访问 configurations（配置缓存友好）。
-    // AGP 9 的 runtime classpath 按 variant 命名（无裸 runtimeClasspath）；
-    // debug/release 依赖一致，取 debug 即可覆盖打包进 APK 的全部组件。
-    val debugArtifacts = configurations.named("debugRuntimeClasspath").map { configuration ->
-        configuration.incoming.artifactView { }.artifacts
-    }
 
     tasks.register("generateLicenseReport") {
         group = "documentation"
@@ -134,50 +199,9 @@ afterEvaluate {
         outputs.file(reportFile)
 
         doLast {
-            val components = mutableListOf<Map<String, Any?>>()
-
-            // 1) Gradle 依赖（自动枚举，含传递依赖）
-            val seen = HashSet<String>()
-            debugArtifacts.get().artifacts.forEach { result ->
-                val id = result.id.componentIdentifier as? ModuleComponentIdentifier ?: return@forEach
-                val key = "${id.group}:${id.module}"
-                if (!seen.add(key)) return@forEach
-                var meta = licenseByArtifact[key]
-                if (meta == null) {
-                    for ((prefix, candidate) in licenseByGroupPrefix) {
-                        if (id.group.startsWith(prefix)) {
-                            meta = candidate
-                            break
-                        }
-                    }
-                }
-                if (meta == null) {
-                    logger.lifecycle("generateLicenseReport: WARNING 未识别的依赖 $key，许可标为 UNKNOWN")
-                    meta = mapOf(
-                        "name" to null, "license" to "UNKNOWN",
-                        "homepage" to null, "licenseFile" to null, "type" to null,
-                    )
-                }
-                components += mapOf<String, Any?>(
-                    "name" to (meta["name"] ?: id.module),
-                    "version" to id.version,
-                    "license" to meta["license"],
-                    "homepage" to meta["homepage"],
-                    "licenseFile" to meta["licenseFile"],
-                    "type" to "gradle",
-                )
-            }
-
-            // 2) 原生库 + 随包组件
-            components += licenseBundledComponents
-
-            components.sortWith(
-                compareBy<Map<String, Any?>> { it["type"].toString() }
-                    .thenBy { it["name"].toString().lowercase() }
-            )
-
+            val components = resolveComponents(debugArtifacts, logger)
             // 3) 写 JSON（应用内许可页消费）
-            val json = JsonBuilder(components).toPrettyString()
+            val json = buildJson(components)
             outputFile.parentFile.mkdirs()
             if (!outputFile.exists() || outputFile.readText() != json) {
                 outputFile.writeText(json)
@@ -187,21 +211,42 @@ afterEvaluate {
             }
 
             // 4) 写 Markdown 报告（人工核对）
-            val md = StringBuilder()
-            md.append("# 第三方组件与开源许可清单\n\n")
-            md.append("自动生成，共 **${components.size}** 个组件。重新生成：`./gradlew generateLicenseReport`\n\n")
-            md.append("| 组件 | 版本 | 许可 | 来源 | 主页 |\n|---|---|---|---|---|\n")
-            components.forEach { c ->
-                md.append("| ${c["name"]} | ${c["version"] ?: "—"} | ${c["license"]} | ${c["type"]} | ${c["homepage"] ?: "—"} |\n")
-            }
-            val unknown = components.filter { it["license"].toString().startsWith("UNKNOWN") }
-            if (unknown.isNotEmpty()) {
-                md.append("\n## ⚠️ 许可待确认\n\n以下组件许可无法确证，对外分发前请人工核实：\n\n")
-                unknown.forEach { md.append("- **${it["name"]}**：${it["license"]}\n") }
-            }
+            val md = buildMarkdown(components)
             reportFile.parentFile.mkdirs()
-            reportFile.writeText(md.toString())
+            reportFile.writeText(md)
             logger.lifecycle("generateLicenseReport: 报告已写入 $reportFile")
+        }
+    }
+
+    // 清单漂移护栏：与 lockfile(--offline) / spotlessCheck 同思路。先快照当前已入库的
+    // 两份许可产物，再按同一逻辑重算，若任一文件被改动则说明原文件与实际打包依赖不一致。
+    // 挂到 check，CI / 本地 check 时自动校验依赖增删后是否忘了重新 generate。
+    tasks.register("verifyLicenseReport") {
+        group = "verification"
+        description = "重算第三方许可清单并断言与已入库产物一致，防止依赖变化后清单漂移"
+        dependsOn("processDebugResources") // 确保 configuration 可解析
+        inputs.files(debugArtifacts.map { it.artifactFiles })
+        inputs.files(rootProject.file("app/jniLibs"))
+        inputs.files(outputFile, reportFile)
+
+        doLast {
+            val components = resolveComponents(debugArtifacts, logger)
+            val expectedJson = buildJson(components)
+            val expectedMd = buildMarkdown(components)
+            val drifted = mutableListOf<String>()
+            if (outputFile.exists() && outputFile.readText() != expectedJson) {
+                drifted += outputFile.path
+            }
+            if (reportFile.exists() && reportFile.readText() != expectedMd) {
+                drifted += reportFile.path
+            }
+            if (drifted.isNotEmpty()) {
+                throw GradleException(
+                    "第三方许可清单漂移：${drifted.joinToString(", ")} 与当前打包依赖不一致。\n" +
+                        "请运行 ./gradlew generateLicenseReport 重新生成并提交更新后的文件。"
+                )
+            }
+            logger.lifecycle("verifyLicenseReport: 许可清单与实际打包依赖一致")
         }
     }
 }

@@ -208,7 +208,7 @@ apksigner verify --verbose "$APK"
 - **aarch64 aapt2 适配**：Linux aarch64 首次构建前运行 `./scripts/setup-aapt2.sh`，脚本按 CPU 架构选取本机 `build-tools/<ver>/aapt2`，写入用户级 `~/.gradle/gradle.properties`；其他平台自动跳过（详见 `docs/pitfalls/arm64-android-sdk.md`）。
 - **release 资源优化**：`gradle.properties` 设 `android.r8.optimizedResourceShrinking=true`（资源路径短化开启）。历史上 ARM64 aapt2 在该路径有 bug，当前工具链已复测未复现（详见 `docs/pitfalls/release-apk-missing-resources.md`）。
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
-- **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle.kts`，由 `app/build.gradle.kts` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。
+- **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle.kts`，由 `app/build.gradle.kts` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。**清单漂移护栏 `./gradlew verifyLicenseReport`**（已挂到 `check`）：重算许可并断言与入库产物一致，依赖增删后若忘了重跑 `generateLicenseReport`，`check`/CI 会失败并提示。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls/`，排查前先查阅。
 
 ---
