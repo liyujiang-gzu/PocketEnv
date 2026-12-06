@@ -83,7 +83,7 @@
 
 > 合规注意事项：本项目用了 GPL 协议的 proot 动态链接库，主程序没有使用进程隔离手段，可能有被认定为“衍生作品”而非“聚合体”的风险。由于 GPL 协议的传染性，即使你只用其二进制库、一行代码都没抄，只要对外分发，就得提供完整的源代码才没有法律风险。
 
-- **本项目自有代码**：采用国内通行的 MulanPSL-2.0 许可（见 `LICENSE`），木兰宽松许可证的法律条款以中文为准。
+- **本项目自有代码**：采用国内通行的 [MulanPSL-2.0](LICENSE) 许可（见 `LICENSE`），木兰宽松许可证的法律条款以中文为准。
 - **ubuntu-box 基线代码**：原仓库声明沿用 DSHA 的 MIT 许可（见 `assets/licenses/DSHA-LICENSE.txt`）。
 - **libproot.so / libprootloader.so / libprootloader32.so**：Termux 分支的 [proot](https://github.com/proot-me/proot)，GPL-2.0（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时需要按 GPL 提供[对应源码](https://github.com/termux/proot)。
 - **libtalloc.so**：来源同 DSHA，原仓库标注“LGPL family; exact binary revision unverified”，已核实为 LGPL-3.0。
@@ -95,4 +95,4 @@
 
 ## 版权声明
 
-Copyright © 2026 口袋环境（PocketEnv）, gzu-liyujiang (1032694760@qq.com), Licensed under MulanPSL-2.0.
+Copyright © 2026 口袋环境（PocketEnv）, gzu-liyujiang (1032694760@qq.com), Licensed under [MulanPSL-2.0](LICENSE).
