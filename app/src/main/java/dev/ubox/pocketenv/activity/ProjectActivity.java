@@ -796,6 +796,8 @@ public class ProjectActivity extends AppCompatActivity
   }
 
   public void showGitMissingDialog() {
+    // 首次启动同意未决时，不得被 git 缺失提示覆盖（同意见不得被绕过）
+    if (ConsentSection.needsConsent(this)) return;
     if (gitMissingDialog != null && ui.getDialog() == gitMissingDialog) return;
     gitMissingDialog = new DialogState.Confirm(
         getString(R.string.git_missing_title),

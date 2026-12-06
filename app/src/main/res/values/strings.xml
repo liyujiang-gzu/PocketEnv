@@ -13,7 +13,7 @@
     <string name="consent_item_privacy">隐私政策</string>
     <string name="consent_item_agreement">用户协议</string>
     <string name="consent_agree">同意并继续</string>
-    <string name="consent_decline">暂不使用</string>
+    <string name="consent_decline">退出，暂不使用</string>
 
     <!-- 页面标题（AndroidManifest） -->
     <string name="title_settings">设置</string>

@@ -630,11 +630,13 @@ private fun ConsentDialog(state: DialogState.Consent) {
                 state.items.forEachIndexed { index, item ->
                     ContentCard(modifier = Modifier.padding(top = 4.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                item.body,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
+                            SelectionContainer {
+                                Text(
+                                    item.body,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                             CheckboxChoiceRow(
                                 checked = checked.contains(index),
                                 label = item.label,

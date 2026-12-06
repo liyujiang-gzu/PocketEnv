@@ -13,7 +13,7 @@
     <string name="consent_item_privacy">Privacy Policy</string>
     <string name="consent_item_agreement">User Agreement</string>
     <string name="consent_agree">Agree and continue</string>
-    <string name="consent_decline">Not now</string>
+    <string name="consent_decline">Exit for now</string>
 
     <!-- Screen titles (AndroidManifest) -->
     <string name="title_settings">Settings</string>
