@@ -29,8 +29,8 @@ need_node() {
 case "$kind" in
   apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" ;;
   apt-remove) repair_dpkg; apt-get remove -y "$@" && apt-get autoremove -y ;;
-  npm)        need_node && npm install -g "$@" ;;
-  npm-remove) npm uninstall -g "$@" ;;
+  npm)        need_node && npm install --global --loglevel info "$@" ;;
+  npm-remove) npm uninstall --global --loglevel info "$@" ;;
   node)       ubox-node "$@" ;;
   uv)
     # uv 用 Astral 官方脚本装到 ~/.local/bin，而该目录不在非交互 shell 的默认

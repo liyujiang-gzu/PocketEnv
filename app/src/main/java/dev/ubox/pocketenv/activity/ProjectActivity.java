@@ -213,9 +213,9 @@ public class ProjectActivity extends AppCompatActivity
   public static String viteDepsScript() {
     return "if [ -f package-lock.json ]; then\n"
         + "  echo '检测到 package-lock.json，按 lock 冻结依赖…'\n"
-        + "  npm ci --loglevel verbose || { echo 'npm ci 失败'; exit 1; }\n"
+        + "  npm ci --loglevel info || { echo 'npm ci 失败'; exit 1; }\n"
         + "else\n"
-        + "  npm install --loglevel verbose || { echo 'npm install 失败'; exit 1; }\n"
+        + "  npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n"
         + "fi";
   }
 

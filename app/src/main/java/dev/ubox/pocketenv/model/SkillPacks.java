@@ -48,16 +48,16 @@ public final class SkillPacks {
     switch (id) {
       case "superpowers":
         // 原版 superpowers 无单行 npx 安装器，走 skills CLI 装整套技能到通用目录
-        return "npx -y --loglevel verbose skills add obra/superpowers --skill '*' -g -a codex -y";
+        return "npx --yes --loglevel info skills add obra/superpowers --skill '*' -g -a codex -y";
       case "superpowers_zh":
         // Codex 的全局目录就是 ~/.agents/skills（与其它开放 agent 共用）
-        return "npx -y --loglevel verbose superpowers-zh --global --tool codex";
+        return "npx --yes --loglevel info superpowers-zh --global --tool codex";
       case "brooks":
-        return "npx -y --loglevel verbose brooks-lint install agents";
+        return "npx --yes --loglevel info brooks-lint install agents";
       case "impeccable":
-        return "npx -y --loglevel verbose impeccable install -y --providers=codex --scope=global";
+        return "npx --yes --loglevel info impeccable install -y --providers=codex --scope=global";
       case "jscpd":
-        return "npx -y --loglevel verbose skills add kucherenko/jscpd --skill jscpd -g -a codex -y";
+        return "npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd -g -a codex -y";
       default:
         throw new IllegalArgumentException("未知技能包: " + id);
     }
