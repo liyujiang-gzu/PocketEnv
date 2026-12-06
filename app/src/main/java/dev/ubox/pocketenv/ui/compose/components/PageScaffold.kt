@@ -26,11 +26,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +71,13 @@ fun PageScaffold(
     Scaffold(
         modifier = modifier,
         snackbarHost = {
-            snackbarHostState?.let { SnackbarHost(it) }
+            snackbarHostState?.let {
+                // Snackbar 颜色取自 ambient ColorScheme 的 snackbarContainer/inverseSurface，
+                // 包一层暗色方案使全应用 Snackbar 呈暗黑风格（不随系统浅/深色切换）。
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    SnackbarHost(it)
+                }
+            }
         },
         topBar = {
             TopAppBar(
