@@ -1099,11 +1099,12 @@ open class SettingsActivity :
         if (cursor != null) {
             try {
                 if (cursor.moveToFirst()) return cursor.getString(0)
+            } catch (error: RuntimeException) {
+                // 个别文件提供方不支持查询，交给扩展名兜底
             } finally {
                 cursor.close()
             }
         }
-        // 个别文件提供方不支持查询，交给扩展名兜底
         return null
     }
 
