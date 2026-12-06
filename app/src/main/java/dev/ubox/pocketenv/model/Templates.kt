@@ -1,0 +1,83 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.model
+
+import dev.ubox.pocketenv.util.Shell
+import java.util.regex.Pattern
+
+/**
+ * 「新建项目」的纯逻辑：模板定位、项目名称校验、创建脚本与模板内 package.json 改名。
+ *
+ * <p>纯函数，无 Android 依赖，可单元测试。模板 zip 打进 APK assets，由调用方在宿主侧
+ * 解压到 guest 可见的 staging 目录后，再执行本类生成的脚本把内容搬进工作区并 git init。
+ */
+class Templates private constructor() {
+    companion object {
+        /** Vue 3 模板在 assets 下的相对路径。 */
+        @JvmField
+        val VUE3_ASSET = "template/hello-vue3.zip"
+
+        /** 模板 package.json 里写死的项目名，创建时替换为用户输入。 */
+        @JvmField
+        val VUE3_PLACEHOLDER_NAME = "hello-vue3"
+
+        /** 合法项目名：字母/数字开头，只含字母数字与 . _ -。 */
+        private val NAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+        /** 项目名称是否合法（用作目录名，兼作 shellQuote 之外的显式防呆）。 */
+        @JvmStatic
+        fun isValidName(name: String?): Boolean = name != null && NAME.matcher(name).matches()
+
+        /**
+         * 生成把 staging 内容搬进工作区的 guest 脚本：建目标目录、拷入 staging 全部内容
+         * （含隐藏文件）、删 staging、进目录 {@code git init}。不自动首次提交。
+         */
+        @JvmStatic
+        fun createScript(
+            workspaceDir: String,
+            name: String,
+            stagingGuestDir: String,
+        ): String {
+            val target = Shell.quote(workspaceDir + "/" + name)
+            val staging = Shell.quote(stagingGuestDir)
+            // 目标目录已存在则报错退出（防覆盖），并清掉暂存目录，避免残留
+            val failIfExists =
+                "[ -e " +
+                    target +
+                    " ] && { echo " +
+                    Shell.quote("创建失败：目标目录已存在 " + workspaceDir + "/" + name) +
+                    "; rm -rf " +
+                    staging +
+                    "; exit 1; }; "
+            return failIfExists +
+                "mkdir -p " +
+                target +
+                " && cp -a " +
+                Shell.quote(stagingGuestDir + "/.") +
+                " " +
+                Shell.quote(workspaceDir + "/" + name + "/") +
+                " && rm -rf " +
+                staging +
+                " && cd " +
+                target +
+                " && git init"
+        }
+
+        /** 把模板 package.json 里写死的 name 字段替换为用户项目名。 */
+        @JvmStatic
+        fun packageJsonWithName(
+            json: String,
+            name: String,
+        ): String = json.replace("\"name\": \"" + VUE3_PLACEHOLDER_NAME + "\"", "\"name\": \"" + name + "\"")
+    }
+}
