@@ -21,7 +21,7 @@
 |---|---|---|
 | 语言 | Java | 17（`source/targetCompatibility`） |
 | 构建 | Gradle | 9.9.3（wrapper） |
-| Android 构建 | AGP | 9.3.3 |
+| Android 构建 | AGP | 9.5.3 |
 | 编译/目标 SDK | compileSdk / targetSdk | 36（Android 16） |
 | 最低支持 | minSdk | 26（Android 8.0） |
 | ABI | abiFilters | 仅 `arm64-v8a` |
@@ -30,7 +30,7 @@
 | 应用 UI | Jetpack Compose（Material 3） | Compose BOM 2026.04.01 / activity-compose 1.12.4 |
 | 页面导航 | Navigation 3 | navigation3 1.2.2（设置页内二级页面） |
 | 状态管理 | ViewModel + StateFlow | lifecycle 2.10.0（试点：第三方许可列表） |
-| 路由序列化 | kotlinx.serialization | 插件随 Kotlin 2.2.10 |
+| 路由序列化 | kotlinx.serialization | 插件随 Kotlin 2.3.20 |
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |

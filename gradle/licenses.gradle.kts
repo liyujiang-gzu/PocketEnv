@@ -37,49 +37,49 @@ afterEvaluate {
         "androidx." to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://developer.android.com/jetpack/androidx",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         "org.jetbrains.kotlin." to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/JetBrains/kotlin",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         "org.jetbrains.kotlinx" to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/Kotlin",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         // 注意不带尾点：annotations 的 group 恰好是 org.jetbrains
         "org.jetbrains" to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/JetBrains/java-annotations",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         "com.termux." to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/termux/termux-app",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         "org.apache.commons" to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://commons.apache.org/",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         "commons-" to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://commons.apache.org/",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         "com.google.guava" to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/google/guava",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to "android",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         // jspecify 仅提供注解，随 guava 传递引入
         "org.jspecify" to mapOf(
             "name" to null, "license" to "CC0-1.0",
             "homepage" to "https://github.com/jspecify/jspecify",
-            "licenseFile" to "licenses/CC0-1.0.txt", "type" to "android",
+            "licenseFile" to "licenses/CC0-1.0.txt", "type" to null,
         ),
     )
 
