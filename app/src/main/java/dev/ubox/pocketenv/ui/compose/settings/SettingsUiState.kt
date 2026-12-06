@@ -43,6 +43,7 @@ class SettingsUiState {
     var skillInstalled by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
     /** 权限与数据开关。 */
+    var notification by mutableStateOf(false)
     var battery by mutableStateOf(false)
     var storage by mutableStateOf(false)
     var ubuntu by mutableStateOf(false)
@@ -101,6 +102,8 @@ interface SettingsCallbacks {
     fun onSshSetPassword()
 
     fun onSshLog()
+
+    fun onNotification()
 
     fun onBattery()
 

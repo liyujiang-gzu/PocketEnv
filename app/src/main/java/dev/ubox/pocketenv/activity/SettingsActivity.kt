@@ -27,6 +27,7 @@ import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.content.pm.PackageManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
@@ -1087,6 +1088,10 @@ open class SettingsActivity :
 
     // ---------------------------------------------------------------- 权限与数据
 
+    override fun onNotification() {
+        requestNotificationPermission()
+    }
+
     override fun onBattery() {
         requestIgnoreBatteryOptimizations()
     }
@@ -1276,6 +1281,8 @@ open class SettingsActivity :
         // 内联 SDK_INT 判断而非走 AndroidCompat，便于 lint 流分析识别 API 30 守卫
         ui.storage = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
         ui.battery = ignoringBatteryOptimizations()
+        // 通知权限：API 33+ 需动态检查，低版本默认已授权
+        ui.notification = isNotificationPermissionGranted()
         // 纯软件控制：开关真实状态就是 prefs 标志值，直接回读同步
         ui.ubuntu = SafAccess.granted(this)
     }
@@ -1317,6 +1324,37 @@ open class SettingsActivity :
             Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
                 .setData("package:$packageName".toUri()),
         )
+    }
+
+    /**
+     * 请求「通知栏通知」权限：API 33+ 需动态申请，低版本直接授权。
+     */
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // API 33+ (Android 13): 需动态申请 POST_NOTIFICATIONS 权限
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(
+                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
+                    0xFF01, // 随机请求码
+                )
+                return
+            }
+        }
+        // 低版本默认已授权，直接同步状态
+        ui.notification = isNotificationPermissionGranted()
+    }
+
+    /**
+     * 检查通知权限是否已授予。
+     */
+    private fun isNotificationPermissionGranted(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true // 低版本默认已授权
+        }
     }
 
     private fun confirmReset() {
