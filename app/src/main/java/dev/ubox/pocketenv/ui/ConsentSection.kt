@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.ui
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * 隐私政策与用户协议的同意状态与正文读取。
@@ -37,11 +38,9 @@ object ConsentSection {
         context: Context,
         granted: Boolean,
     ) {
-        context
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_CONSENT, granted)
-            .apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putBoolean(KEY_CONSENT, granted)
+        }
     }
 
     /** 是否需要弹出首次启动同意弹窗（未同意时需要）。 */

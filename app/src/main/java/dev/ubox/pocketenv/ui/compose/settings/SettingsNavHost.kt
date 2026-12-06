@@ -19,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -174,9 +175,9 @@ fun SettingsNavHost(
                     val key = route.key
                     val title =
                         if (key == "privacy") {
-                            context.getString(R.string.consent_item_privacy)
+                            stringResource(R.string.consent_item_privacy)
                         } else {
-                            context.getString(R.string.consent_item_agreement)
+                            stringResource(R.string.consent_item_agreement)
                         }
                     val body =
                         if (key == "privacy") {
