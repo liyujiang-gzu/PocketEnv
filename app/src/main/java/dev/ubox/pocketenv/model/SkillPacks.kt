@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv.model
 
 /**
- * 设置页「智能 → Agent Skills」内置技能包：语言选择、安装命令与安装检测。
+ * 设置页「智能 → Agent Skills」内置技能包：语言选择、安装命令、卸载命令与安装检测。
  *
  * <p>全部安装到通用目录 {@code ~/.agents/skills}，Codex / Gemini / Copilot 等
  * 读取该目录的 AI Agent 可直接发现；各安装器统一用映射到该目录的通用目标
@@ -21,22 +21,71 @@ package dev.ubox.pocketenv.model
  * 依赖，可单元测试。
  */
 class SkillPacks private constructor() {
-    /** id：稳定标识；marker：通用目录下用于判断已安装的技能目录名。 */
+    /**
+     * id：稳定标识；marker：通用目录下用于判断已安装的技能目录名；
+     * dirs：卸载时删除的技能目录，同一技能家族的不同变体共用并集。
+     */
     class Pack(
         private val id: String,
         private val marker: String,
+        private val dirs: List<String>,
     ) {
         fun id(): String = id
 
         fun marker(): String = marker
+
+        fun dirs(): List<String> = dirs
     }
 
     companion object {
-        private val SUPERPOWERS = Pack("superpowers", "brainstorming")
-        private val SUPERPOWERS_ZH = Pack("superpowers_zh", "brainstorming")
-        private val BROOKS = Pack("brooks", "brooks-review")
-        private val IMPECCABLE = Pack("impeccable", "impeccable")
-        private val JSCPD = Pack("jscpd", "jscpd")
+        /**
+         * superpowers 中英文版共用同一族技能目录（中文版是英文版的超集）。
+         * 卸载任一版本都按并集删除，避免切换语言后残留另一版本的专属目录；
+         * 清单对应上游安装器内容，上游增删技能时需同步更新。
+         */
+        private val SUPERPOWERS_DIRS =
+            listOf(
+                "brainstorming",
+                "chinese-code-review",
+                "chinese-commit-conventions",
+                "chinese-documentation",
+                "chinese-git-workflow",
+                "diagnosing-superpowers",
+                "dispatching-parallel-agents",
+                "executing-plans",
+                "finishing-a-development-branch",
+                "mcp-builder",
+                "receiving-code-review",
+                "requesting-code-review",
+                "subagent-driven-development",
+                "systematic-debugging",
+                "test-driven-development",
+                "using-git-worktrees",
+                "using-superpowers",
+                "verification-before-completion",
+                "workflow-runner",
+                "writing-plans",
+                "writing-skills",
+            )
+
+        /** brooks-lint 的技能目录，其中 _shared 只被 brooks 系列引用。 */
+        private val BROOKS_DIRS =
+            listOf(
+                "_shared",
+                "brooks-audit",
+                "brooks-debt",
+                "brooks-health",
+                "brooks-review",
+                "brooks-sweep",
+                "brooks-test",
+                "brooks-verify",
+            )
+
+        private val SUPERPOWERS = Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS)
+        private val SUPERPOWERS_ZH = Pack("superpowers_zh", "brainstorming", SUPERPOWERS_DIRS)
+        private val BROOKS = Pack("brooks", "brooks-review", BROOKS_DIRS)
+        private val IMPECCABLE = Pack("impeccable", "impeccable", listOf("impeccable"))
+        private val JSCPD = Pack("jscpd", "jscpd", listOf("jscpd"))
 
         private val ALL = listOf(SUPERPOWERS, SUPERPOWERS_ZH, BROOKS, IMPECCABLE, JSCPD)
 
@@ -72,6 +121,28 @@ class SkillPacks private constructor() {
                 "jscpd" -> "npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd -g -a codex -y"
                 else -> throw IllegalArgumentException("未知技能包: " + id)
             }
+
+        /**
+         * 卸载命令：删除该技能包（同族变体取并集）在通用目录下的技能目录。
+         *
+         * <p>brooks / impeccable 未提供卸载命令，superpowers-zh 的卸载同样只是删目录；
+         * 统一走 rm 既不依赖 Node，也能覆盖全部安装器。
+         */
+        @JvmStatic
+        fun uninstallCommand(id: String): String {
+            val command = StringBuilder("rm -rf")
+            for (dir in pack(id).dirs()) {
+                command.append(" \"\$HOME/.agents/skills/").append(dir).append("\"")
+            }
+            return command.toString()
+        }
+
+        private fun pack(id: String): Pack {
+            for (pack in ALL) {
+                if (pack.id() == id) return pack
+            }
+            throw IllegalArgumentException("未知技能包: " + id)
+        }
 
         /** 安装检测脚本：每行输出 {@code skill_<id>=1/0}，供设置页状态解析。 */
         @JvmStatic

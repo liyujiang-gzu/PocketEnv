@@ -535,35 +535,20 @@ open class SettingsActivity :
 
     // ---------------------------------------------------------------- 工具
 
-    override fun onToolClick(tool: Toolbox.Tool) {
+    override fun onInstallTool(tool: Toolbox.Tool) {
         if (tool.id() == "gen-image" && !isInstalled(tool.id())) {
             installGenImage(tool)
             return
         }
-        if (!isInstalled(tool.id())) {
-            runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand())
-            return
-        }
-        ui.dialog =
-            DialogState.Menu(
-                getString(R.string.settings_tool_installed_title, tool.title()),
-                listOf(
-                    DialogState.MenuItem("reinstall", getString(R.string.settings_reinstall)),
-                    DialogState.MenuItem("uninstall", getString(R.string.settings_uninstall)),
-                ),
-                ::dismissDialog,
-                Consumer { key ->
-                    dismissDialog()
-                    if (key == "reinstall") {
-                        runInTerminal(
-                            getString(R.string.settings_install_action, tool.title()),
-                            tool.installCommand(),
-                        )
-                    } else {
-                        confirmRemove(tool)
-                    }
-                },
-            )
+        runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand())
+    }
+
+    override fun onReinstallTool(tool: Toolbox.Tool) {
+        runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand())
+    }
+
+    override fun onUninstallTool(tool: Toolbox.Tool) {
+        confirmRemove(tool)
     }
 
     override fun onConfigureTool(toolId: String) {
@@ -778,6 +763,27 @@ open class SettingsActivity :
         title: String,
     ) {
         runInTerminal(getString(R.string.settings_install_action, title), SkillPacks.installCommand(packId))
+    }
+
+    override fun onSkillUninstall(
+        packId: String,
+        title: String,
+    ) {
+        ui.dialog =
+            DialogState.Confirm(
+                getString(R.string.settings_uninstall_title, title),
+                getString(R.string.settings_skill_uninstall_message),
+                getString(R.string.settings_uninstall),
+                true,
+                getString(R.string.dialog_cancel),
+                ::dismissDialog,
+            ) {
+                dismissDialog()
+                runInTerminal(
+                    getString(R.string.settings_uninstall) + " " + title,
+                    SkillPacks.uninstallCommand(packId),
+                )
+            }
     }
 
     /** 点击 Git 行的「配置」：读取现有全局用户名/邮箱后弹窗修改。 */

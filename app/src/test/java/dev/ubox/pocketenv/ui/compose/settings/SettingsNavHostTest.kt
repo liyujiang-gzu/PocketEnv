@@ -48,11 +48,20 @@ class SettingsNavHostTest {
 
             override fun onChooseMirror() {}
 
-            override fun onToolClick(tool: Toolbox.Tool) {}
+            override fun onInstallTool(tool: Toolbox.Tool) {}
+
+            override fun onReinstallTool(tool: Toolbox.Tool) {}
+
+            override fun onUninstallTool(tool: Toolbox.Tool) {}
 
             override fun onConfigureTool(toolId: String) {}
 
             override fun onSkillInstall(
+                packId: String,
+                title: String,
+            ) {}
+
+            override fun onSkillUninstall(
                 packId: String,
                 title: String,
             ) {}

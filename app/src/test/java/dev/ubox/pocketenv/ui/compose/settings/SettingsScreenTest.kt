@@ -12,8 +12,8 @@
  */
 package dev.ubox.pocketenv.ui.compose.settings
 
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -43,10 +43,14 @@ class SettingsScreenTest {
 
     private class RecordingCallbacks : SettingsCallbacks {
         var back = false
-        var tool: Toolbox.Tool? = null
+        var installTool: Toolbox.Tool? = null
+        var reinstallTool: Toolbox.Tool? = null
+        var uninstallTool: Toolbox.Tool? = null
         var configuredTool: String? = null
         var skillId: String? = null
         var skillTitle: String? = null
+        var skillUninstallId: String? = null
+        var skillUninstallTitle: String? = null
         var sshToggle = false
 
         override fun onBack() {
@@ -57,8 +61,16 @@ class SettingsScreenTest {
 
         override fun onChooseMirror() {}
 
-        override fun onToolClick(tool: Toolbox.Tool) {
-            this.tool = tool
+        override fun onInstallTool(tool: Toolbox.Tool) {
+            installTool = tool
+        }
+
+        override fun onReinstallTool(tool: Toolbox.Tool) {
+            reinstallTool = tool
+        }
+
+        override fun onUninstallTool(tool: Toolbox.Tool) {
+            uninstallTool = tool
         }
 
         override fun onConfigureTool(toolId: String) {
@@ -71,6 +83,14 @@ class SettingsScreenTest {
         ) {
             skillId = packId
             skillTitle = title
+        }
+
+        override fun onSkillUninstall(
+            packId: String,
+            title: String,
+        ) {
+            skillUninstallId = packId
+            skillUninstallTitle = title
         }
 
         override fun onSshToggle() {
@@ -140,12 +160,37 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 环境页点击工具回调对应工具() {
+    fun 未安装工具卡片不可点_由安装按钮触发安装() {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { tab = 1 }, callbacks)
 
-        compose.onNodeWithTag(TestTags.tool("git")).performClick()
-        assertEquals("git", callbacks.tool?.id())
+        compose.onNodeWithTag(TestTags.tool("git")).assertHasNoClickAction()
+        compose.onNodeWithTag(TestTags.toolInstall("git")).performClick()
+        assertEquals("git", callbacks.installTool?.id())
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
+    fun 已安装工具竖排展示重装卸载与配置() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("git" to true)
+            },
+            callbacks,
+        )
+
+        compose.onNodeWithTag(TestTags.tool("git")).assertHasNoClickAction()
+        compose.onNodeWithTag(TestTags.toolInstall("git")).assertDoesNotExist()
+        // 已安装不再显示状态标记，直接以「重装/更新」等操作呈现
+        compose.onNodeWithText("已安装").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.toolReinstall("git")).performClick()
+        compose.onNodeWithTag(TestTags.toolUninstall("git")).performClick()
+        compose.onNodeWithTag(TestTags.toolConfig("git")).performClick()
+        assertEquals("git", callbacks.reinstallTool?.id())
+        assertEquals("git", callbacks.uninstallTool?.id())
+        assertEquals("git", callbacks.configuredTool)
     }
 
     @Test
@@ -163,23 +208,30 @@ class SettingsScreenTest {
             callbacks,
         )
 
-        // 智能体工具按 ToolCard 渲染，已装的可点
+        // 智能体工具按 ToolCard 渲染：卡片不可点，重装走按钮
         compose.onNodeWithTag(TestTags.tool("opencode")).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.tool("opencode")).performClick()
-        assertEquals("opencode", callbacks.tool?.id())
+        compose.onNodeWithTag(TestTags.tool("opencode")).assertHasNoClickAction()
+        compose.onNodeWithTag(TestTags.toolReinstall("opencode")).performClick()
+        assertEquals("opencode", callbacks.reinstallTool?.id())
         // 三个分区标题存在（页面可滚动，可能不在可视区内）
         compose.onNodeWithText(context.getString(R.string.settings_section_ai_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_mcp)).assertExists()
-        // 技能包：已安装的按钮禁用，未安装的可点击安装
-        compose.onNodeWithTag(TestTags.skill("brooks")).performScrollTo().assertIsNotEnabled()
+        // 技能包：已安装显示卸载，未安装显示安装
+        compose.onNodeWithTag(TestTags.skill("brooks")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.skillUninstall("brooks")).performScrollTo().performClick()
+        assertEquals("brooks", callbacks.skillUninstallId)
+        assertEquals(
+            context.getString(R.string.settings_skill_brooks_title),
+            callbacks.skillUninstallTitle,
+        )
         compose.onNodeWithTag(TestTags.skill("jscpd")).performScrollTo().performClick()
         assertEquals("jscpd", callbacks.skillId)
         assertEquals(context.getString(R.string.settings_skill_jscpd_title), callbacks.skillTitle)
-        // MCP 分区展示 Forma 3D 连接器
+        // MCP 分区展示 Forma 3D 连接器，未安装时由安装按钮触发
         compose.onNodeWithTag(TestTags.tool("forma-3d")).assertExists()
-        compose.onNodeWithTag(TestTags.tool("forma-3d")).performScrollTo().performClick()
-        assertEquals("forma-3d", callbacks.tool?.id())
+        compose.onNodeWithTag(TestTags.toolInstall("forma-3d")).performScrollTo().performClick()
+        assertEquals("forma-3d", callbacks.installTool?.id())
     }
 
     @Test

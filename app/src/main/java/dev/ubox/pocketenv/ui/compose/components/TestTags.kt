@@ -66,9 +66,17 @@ object TestTags {
 
     fun tool(id: String) = "tool_$id"
 
+    fun toolInstall(id: String) = "tool_install_$id"
+
+    fun toolReinstall(id: String) = "tool_reinstall_$id"
+
+    fun toolUninstall(id: String) = "tool_uninstall_$id"
+
     fun toolConfig(id: String) = "tool_config_$id"
 
     fun skill(id: String) = "skill_$id"
+
+    fun skillUninstall(id: String) = "skill_uninstall_$id"
 
     fun skillCard(id: String) = "skill_card_$id"
 
@@ -84,4 +92,11 @@ object TestTags {
     fun dialogItem(key: String) = "dialog_item_${'$'}$key"
 
     fun dialogField(index: Int) = "dialog_field_$index"
+
+    fun dialogFieldAction(index: Int) = "dialog_field_action_$index"
+
+    fun dialogFieldOption(
+        index: Int,
+        optionIndex: Int,
+    ) = "dialog_field_option_${index}_$optionIndex"
 }

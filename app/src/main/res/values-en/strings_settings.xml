@@ -20,6 +20,7 @@
     <string name="settings_skill_impeccable_summary">Design skills and UI anti-pattern detection for higher-quality interfaces</string>
     <string name="settings_skill_jscpd_title">Jscpd</string>
     <string name="settings_skill_jscpd_summary">Detect copy-paste and near-duplicate code to find refactoring hotspots</string>
+    <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills. Agents will stop loading them.</string>
     <string name="settings_section_mcp">MCP Server</string>
     <string name="settings_mcp_configuring">Configuring the connector for the selected agents…</string>
     <string name="settings_mcp_configured">Connector configured for the selected agents</string>
@@ -30,7 +31,7 @@
     <string name="settings_mcp_agents_message">Checked agents will register the connector; unchecking removes an existing registration.</string>
     <string name="settings_mcp_agents_confirm">Apply</string>
     <string name="settings_gen_image_config_title">Gen Image configuration</string>
-    <string name="settings_gen_image_config_message">Enter the image API root URL (without /v1), the API key, and a comma-separated model list. Models are tried in order with automatic fallback.</string>
+    <string name="settings_gen_image_config_message">Enter the image API root URL (without /v1), the API key, and a comma-separated model list. Tap “Fetch models” to load and pick from the service; models are tried in order with automatic fallback.</string>
     <string name="settings_gen_image_base_url_label">Base URL GEN_IMAGE_BASE_URL</string>
     <string name="settings_gen_image_api_key_label">API key GEN_IMAGE_API_KEY</string>
     <string name="settings_gen_image_models_label">Models GEN_IMAGE_MODEL</string>
@@ -40,6 +41,15 @@
     <string name="settings_gen_image_install_failed">Failed to install Gen Image</string>
     <string name="settings_gen_image_configured">Gen Image connector configured</string>
     <string name="settings_gen_image_config_failed">Failed to configure the Gen Image connector: %1$s</string>
+    <string name="settings_gen_image_fetch_models">Fetch models</string>
+    <string name="settings_gen_image_fetching_models">Fetching models…</string>
+    <plurals name="settings_gen_image_models_fetched">
+        <item quantity="one">Fetched %1$d model; choose one from the dropdown</item>
+        <item quantity="other">Fetched %1$d models; choose one from the dropdown</item>
+    </plurals>
+    <string name="settings_gen_image_models_empty">No models returned; enter a model ID manually</string>
+    <string name="settings_gen_image_models_failed">Failed to fetch models: %1$s</string>
+    <string name="settings_gen_image_missing_credentials">Fill in the base URL and API key first</string>
     <string name="settings_section_sources">Kernel and distribution</string>
     <string name="settings_row_kernel">Kernel</string>
     <string name="settings_row_distro">Distribution</string>
@@ -56,10 +66,8 @@
 
     <!-- 设置页：工具安装 / 卸载 -->
     <string name="settings_install">Install</string>
-    <string name="settings_installed">Installed</string>
     <string name="settings_install_action">Install %1$s</string>
-    <string name="settings_tool_installed_title">%1$s is installed</string>
-    <string name="settings_reinstall">Reinstall / update</string>
+    <string name="settings_reinstall">Reinstall/update</string>
     <string name="settings_uninstall">Uninstall</string>
     <string name="settings_uninstall_title">Uninstall %1$s?</string>
     <string name="settings_uninstall_apt_message">Runs apt-get remove %1$s. Other software depending on these packages may be removed too.</string>
