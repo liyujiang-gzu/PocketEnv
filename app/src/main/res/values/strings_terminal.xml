@@ -38,6 +38,11 @@
     <string name="terminal_delete_failed">删除失败：%1$s</string>
     <string name="terminal_session_exited">%1$s（已退出）</string>
 
+    <!-- 高危快捷键（清屏 / 中断）二次确认 Snackbar -->
+    <string name="terminal_confirm_clear">确认清屏 Ctrl+L？</string>
+    <string name="terminal_confirm_sigint">确认中断 Ctrl+C？</string>
+    <string name="terminal_confirm_action">确认</string>
+
     <!-- 前台通知：渠道名、运行中会话数、保持唤醒标记 -->
     <string name="terminal_channel">终端会话</string>
     <string name="terminal_notification_running">%1$d 个会话运行中</string>
