@@ -5,12 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import dev.ubox.pocketenv.model.GenImageModels;
-
+import java.util.List;
 import org.junit.Test;
 
-import java.util.List;
-
-/** Gen Image 模型列表脚本生成与输出解析。 */
 public class GenImageModelsTest {
   @Test public void 脚本请求模型列表并转义凭据() {
     String script = GenImageModels.listScript(" https://x/ ", "a'b$c`d");

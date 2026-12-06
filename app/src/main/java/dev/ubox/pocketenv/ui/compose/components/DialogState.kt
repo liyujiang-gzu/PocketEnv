@@ -364,48 +364,6 @@ private fun CheckboxChoiceRow(
 }
 
 @Composable
-private fun MultiSelectDialog(state: DialogState.MultiSelect) {
-    var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
-    AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
-        title = { Text(state.title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                state.message?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-                state.options.forEachIndexed { index, option ->
-                    CheckboxChoiceRow(
-                        checked = selected.contains(index),
-                        label = option.label,
-                        tag = TestTags.dialogItem(index),
-                        onToggle = {
-                            selected =
-                                if (selected.contains(index)) {
-                                    selected - index
-                                } else {
-                                    selected + index
-                                }
-                        },
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { state.onConfirm.accept(selected.sorted().map { state.options[it].id }) },
-                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-            ) { Text(state.confirmLabel) }
-        },
-        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
-    )
-}
-
-@Composable
 private fun ChecklistDialog(state: DialogState.Checklist) {
     var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
     var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
@@ -445,6 +403,49 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
         confirmButton = {
             Button(
                 onClick = { state.onConfirm.accept(selected.map { state.options[it] }, text) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MultiSelectDialog(state: DialogState.MultiSelect) {
+    var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
+    AlertDialog(
+        onDismissRequest = { state.onDismiss.run() },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                state.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                state.options.forEachIndexed { index, option ->
+                    CheckboxChoiceRow(
+                        checked = selected.contains(index),
+                        label = option.label,
+                        tag = TestTags.dialogItem(index),
+                        onToggle = {
+                            selected =
+                                if (selected.contains(index)) {
+                                    selected - index
+                                } else {
+                                    selected + index
+                                }
+                        },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { state.onConfirm.accept(selected.sorted().map { state.options[it].id }) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) { Text(state.confirmLabel) }
         },
