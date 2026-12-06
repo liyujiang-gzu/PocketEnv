@@ -255,6 +255,8 @@ public final class Rootfs {
       writeAsset(context, "guest/ping", new File(local, "ping"), OWNER_RWX_GROUP_OTHER_RX);
     writeAsset(
         context, "guest/node-compat.cjs", new File(rootfs, "usr/local/lib/ubox/node-compat.cjs"), OWNER_RW_GROUP_OTHER_R);
+    writeAsset(
+        context, "guest/ubox-jsonc.cjs", new File(rootfs, "usr/local/lib/ubox/ubox-jsonc.cjs"), OWNER_RW_GROUP_OTHER_R);
     File uboxLib = new File(rootfs, "usr/local/lib/ubox");
     writeAsset(context, "guest/base-files.txt", new File(uboxLib, "base-files.txt"), OWNER_RW_GROUP_OTHER_R);
     writeAsset(context, "guest/base-packages.txt", new File(uboxLib, "base-packages.txt"), OWNER_RW_GROUP_OTHER_R);

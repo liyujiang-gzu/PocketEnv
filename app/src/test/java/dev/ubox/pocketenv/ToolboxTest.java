@@ -3,6 +3,7 @@ package dev.ubox.pocketenv;
 import dev.ubox.pocketenv.model.GenImageConfig;
 import dev.ubox.pocketenv.model.Toolbox;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -191,13 +192,27 @@ public class ToolboxTest {
     String remove = gen.removeCommand();
     assertTrue(remove.contains("rm -f /usr/local/bin/gen-image-mcp-run"));
     assertTrue(remove.contains("mcp remove --scope user gen-image"));
+
+    // forma-3d 连接器卸载同样撤销各智能体的注册
+    String formaRemove = forma.removeCommand();
+    assertTrue(formaRemove.startsWith("ubox-install npm-remove forma-3d"));
+    assertTrue(formaRemove.contains("rm -f /usr/local/bin/forma-3d-mcp"));
+    assertTrue(formaRemove.contains("mcp remove forma"));
+    // opencode / kilo 没有 mcp remove 子命令：改从配置里精确删除，覆盖全局与项目位置
+    assertTrue(formaRemove.contains("ubox-jsonc.cjs remove"));
+    assertTrue(formaRemove.contains("\"$HOME/.config/opencode/opencode.json\""));
+    assertTrue(formaRemove.contains("\"$HOME/.config/kilo/kilo.json\""));
+    assertFalse(formaRemove.contains("\"$oc\" mcp remove"));
+    assertFalse(formaRemove.contains("kilo mcp remove"));
   }
 
   @Test public void MCP配置覆盖全部已安装智能体且可重复执行() {
     String script = Toolbox.mcpConfigureScript();
-    String add = "npx -y -p forma-3d --loglevel verbose forma-3d-mcp";
-    // opencode 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径
+    String add = "forma-3d-mcp";
+    // opencode 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径；
+    // 优先写全局配置，旧版不支持 --global 时回退项目配置
     assertTrue(script.contains("oc=\"$HOME/.opencode/bin/opencode\""));
+    assertTrue(script.contains("\"$oc\" mcp add forma --global -- " + add));
     assertTrue(script.contains("\"$oc\" mcp add forma -- " + add));
     // 其余智能体先 remove 再 add，保证重复执行不残留旧配置
     for (String agent : new String[] {"claude", "codex", "gemini", "copilot", "codebuddy"})
@@ -487,6 +502,79 @@ public class ToolboxTest {
     assertTrue(script.contains("END $do0$;"));
     // EXECUTE 定界符未受牵连（本例密码不含 $q$），密码完整闭合
     assertTrue(script.contains("PASSWORD 'x$do$y'$q$;"));
+  }
+
+  @Test public void JSONC配置删除只移除目标键并保留注释() throws Exception {
+    Assume.assumeTrue("需要 node 运行配置清理脚本",
+        Files.isExecutable(Paths.get("/usr/bin/node"))
+            || Files.isExecutable(Paths.get("/usr/local/bin/node")));
+    File helper = findAsset("src/main/assets/guest/ubox-jsonc.cjs",
+        "app/src/main/assets/guest/ubox-jsonc.cjs");
+    assertTrue("缺少 ubox-jsonc.cjs", helper.isFile());
+
+    // opencode v2：mcp.servers.<name>，含注释与尾逗号
+    Path v2 = Files.createTempFile("mcp-v2", ".jsonc");
+    Files.write(v2, ("{\n  // 保留注释\n  \"mcp\": {\"servers\": {\n"
+        + "    \"forma\": {\"type\": \"local\", \"command\": [\"forma-3d-mcp\"]},\n"
+        + "    \"other\": {\"type\": \"local\", \"command\": [\"x\"]},\n"
+        + "  }},\n}\n").getBytes(StandardCharsets.UTF_8));
+    assertEquals(0, runNode(helper, v2, "forma"));
+    String v2Text = new String(Files.readAllBytes(v2), StandardCharsets.UTF_8);
+    assertFalse(v2Text.contains("\"forma\""));
+    assertTrue(v2Text.contains("\"other\""));
+    assertTrue(v2Text.contains("// 保留注释"));
+
+    // kilo / 旧版 opencode：mcp.<name>，目标键位于末尾
+    Path v1 = Files.createTempFile("mcp-v1", ".json");
+    Files.write(v1, ("{\"mcp\":{\"other\":{},\"forma\":{\"type\":\"local\"}}}")
+        .getBytes(StandardCharsets.UTF_8));
+    assertEquals(0, runNode(helper, v1, "forma"));
+    String v1Text = new String(Files.readAllBytes(v1), StandardCharsets.UTF_8);
+    assertFalse(v1Text.contains("\"forma\""));
+    assertEquals("{\"mcp\":{\"other\":{}}}", v1Text);
+  }
+
+  @Test public void MCP卸载对opencode和kilo改走配置清理() throws Exception {
+    Assume.assumeTrue("需要 bash", Files.isExecutable(Paths.get("/bin/bash")));
+    Path dir = Files.createTempDirectory("mcp-remove-test");
+    Path home = Files.createDirectory(dir.resolve("home"));
+    Path bin = Files.createDirectory(dir.resolve("bin"));
+    Path log = dir.resolve("node.log");
+    writeScript(bin.resolve("node"), "#!/bin/bash\necho \"$@\" >> " + log + "\n");
+    Files.createDirectories(home.resolve(".config/opencode"));
+    Files.createDirectories(home.resolve(".config/kilo"));
+    Files.write(home.resolve(".config/opencode/opencode.json"), "{}".getBytes(StandardCharsets.UTF_8));
+    Files.write(home.resolve(".config/kilo/kilo.json"), "{}".getBytes(StandardCharsets.UTF_8));
+
+    ProcessBuilder builder = new ProcessBuilder("/bin/bash", "-c", Toolbox.mcpRemoveScript("forma"));
+    builder.redirectErrorStream(true);
+    builder.environment().clear();
+    builder.environment().put("PATH", bin + ":/usr/bin:/bin");
+    builder.environment().put("HOME", home.toString());
+    assertEquals(0, builder.start().waitFor());
+
+    // 只对存在的配置文件调用清理脚本，参数为 remove <file> forma
+    String calls = new String(Files.readAllBytes(log), StandardCharsets.UTF_8);
+    assertTrue(calls.contains("remove " + home.resolve(".config/opencode/opencode.json") + " forma"));
+    assertTrue(calls.contains("remove " + home.resolve(".config/kilo/kilo.json") + " forma"));
+    assertFalse("不存在的配置文件不应触发清理",
+        calls.contains(home.resolve(".config/kilo/kilo.jsonc").toString()));
+  }
+
+  private static int runNode(File helper, Path file, String name) throws Exception {
+    ProcessBuilder builder = new ProcessBuilder(
+        "node", helper.getAbsolutePath(), "remove", file.toString(), name);
+    builder.redirectErrorStream(true);
+    return builder.start().waitFor();
+  }
+
+  /** 单元测试工作目录可能是模块目录或仓库根，按候选路径依次查找。 */
+  private static File findAsset(String... candidates) {
+    for (String path : candidates) {
+      File file = new File(path);
+      if (file.isFile()) return file;
+    }
+    return new File(candidates[0]);
   }
 
   @Test public void 未知数据库类型抛错() {

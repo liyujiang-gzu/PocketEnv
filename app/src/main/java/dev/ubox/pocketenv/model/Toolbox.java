@@ -79,13 +79,17 @@ public final class Toolbox {
           // 卸载时一并删掉，避免孤儿软链残留。
           // codebuddy 另在 ~/.local/share/codebuddy 落运行时数据（属本体，非用户配置），
           // 与 npm 包一并无条件删；用户配置 ~/.codebuddy、~/.workbuddy 交 userData 弹窗决定。
+          // 兜底软链用 ; 而非 &&：npm 卸载失败时也清掉，避免命令指向已删除的二进制
+          // （失败信息仍会打印在终端里）。
           String npmRemove = "ubox-install npm-remove " + String.join(" ", packages)
-              + " && rm -f /usr/local/bin/" + check;
+              + " ; rm -f /usr/local/bin/" + check;
           if (id.equals("codebuddy"))
-            npmRemove += " && rm -rf \"$HOME/.local/share/codebuddy\"";
+            npmRemove += " ; rm -rf \"$HOME/.local/share/codebuddy\"";
+          if (id.equals("forma-3d"))
+            // 连接器卸载后撤销各智能体里的 MCP 注册，避免智能体拉起已删除的二进制。
+            npmRemove += " ; " + mcpRemoveScript("forma");
           if (id.equals("gen-image"))
             // 启动器是绝对路径且可能含 API Key，先于 npm 卸载删除；随后撤销各智能体的注册。
-            // 用 ; 分隔而非 &&，保证任一步失败时其余清理仍执行。
             npmRemove = "rm -f /usr/local/bin/gen-image-mcp-run ; " + npmRemove
                 + " ; " + mcpRemoveScript("gen-image");
           return npmRemove;
@@ -318,7 +322,9 @@ public final class Toolbox {
    * 与“配置成功”，避免给出误导性的成功提示。
    */
   public static String mcpConfigureScript() {
-    return mcpConfigureScript("forma", "npx -y -p forma-3d --loglevel verbose forma-3d-mcp");
+    // 连接器本体是 npm install -g 全局安装，forma-3d-mcp 已在 PATH；直接注册 bin，
+    // 无需再 npx -p 临时拉包（避免与全局安装重复下载/缓存）。
+    return mcpConfigureScript("forma", "forma-3d-mcp");
   }
 
   /** 通用的连接器注册脚本：把 {@code command} 以 {@code name} 注册到已安装的智能体。 */
@@ -329,7 +335,8 @@ public final class Toolbox {
         "  found=1",
         "  oc=\"$HOME/.opencode/bin/opencode\"",
         "  command -v opencode >/dev/null 2>&1 && oc=opencode",
-        "  \"$oc\" mcp add " + name + " -- " + command + " || fail=1",
+        "  \"$oc\" mcp add " + name + " --global -- " + command
+            + " || \"$oc\" mcp add " + name + " -- " + command + " || fail=1",
         "fi",
         "if command -v claude >/dev/null 2>&1; then",
         "  found=1",
@@ -395,9 +402,19 @@ public final class Toolbox {
   /** 从已安装的智能体移除指定连接器；未安装的智能体跳过，失败静默。 */
   public static String mcpRemoveScript(String name) {
     return String.join("\n",
-        "if command -v opencode >/dev/null 2>&1 || [ -x \"$HOME/.opencode/bin/opencode\" ]; then "
-            + "oc=\"$HOME/.opencode/bin/opencode\"; command -v opencode >/dev/null 2>&1 && oc=opencode; "
-            + "\"$oc\" mcp remove " + name + " >/dev/null 2>&1 || true; fi",
+        // opencode / kilo 没有 mcp remove 子命令，只能从配置文件里删注册项；
+        // 其余智能体仍走各自 CLI 的 remove。
+        "if command -v node >/dev/null 2>&1; then "
+            + "for f in \"$HOME/.config/opencode/opencode.json\" \"$HOME/.config/opencode/opencode.jsonc\" "
+            + "\"$HOME/opencode.json\" \"$HOME/opencode.jsonc\" "
+            + "\"$HOME/.config/kilo/kilo.json\" \"$HOME/.config/kilo/kilo.jsonc\" "
+            + "\"$HOME/.config/kilo/opencode.json\" \"$HOME/.config/kilo/opencode.jsonc\" "
+            + "\"$HOME/kilo.json\" \"$HOME/kilo.jsonc\" "
+            + "\"$HOME/.kilo/kilo.json\" \"$HOME/.kilo/kilo.jsonc\"; do "
+            + "[ -f \"$f\" ] || continue; "
+            + "node /usr/local/lib/ubox/ubox-jsonc.cjs remove \"$f\" " + name + " || true; "
+            + "done; "
+            + "else echo 未找到 node，跳过 opencode/kilo 的 MCP 配置清理; fi",
         "if command -v claude >/dev/null 2>&1; then claude mcp remove --scope user "
             + name + " >/dev/null 2>&1 || true; fi",
         "if command -v codex >/dev/null 2>&1; then codex mcp remove "
@@ -408,8 +425,6 @@ public final class Toolbox {
             + "agy_bin=\"$HOME/.local/bin/agy\"; command -v agy >/dev/null 2>&1 && agy_bin=agy; "
             + "\"$agy_bin\" mcp remove " + name + " >/dev/null 2>&1 || true; fi",
         "if command -v copilot >/dev/null 2>&1; then copilot mcp remove "
-            + name + " >/dev/null 2>&1 || true; fi",
-        "if command -v kilo >/dev/null 2>&1; then kilo mcp remove "
             + name + " >/dev/null 2>&1 || true; fi",
         "if command -v codebuddy >/dev/null 2>&1; then codebuddy mcp remove --scope user "
             + name + " >/dev/null 2>&1 || true; fi",
