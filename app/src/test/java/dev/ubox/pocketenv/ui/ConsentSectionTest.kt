@@ -18,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -53,12 +54,28 @@ class ConsentSectionTest {
         for (keyword in required) {
             assertTrue("隐私政策缺少关键词：$keyword", body.contains(keyword))
         }
+        assertFalse("隐私政策正文不应是错误提示", body.contains("无法加载"))
     }
 
     @Test
     fun 用户协议正文可读() {
         val body = ConsentSection.agreementBody(context)
         assertTrue(body.isNotEmpty())
-        assertTrue(body.contains("协议"))
+        assertTrue("用户协议缺少标题", body.contains("# 口袋环境（PocketEnv）用户协议"))
+        assertFalse("用户协议正文不应是错误提示", body.contains("无法加载"))
+    }
+
+    @Test
+    fun 隐私政策读取失败返回提示文本() {
+        val failing = Mockito.mock(Context::class.java)
+        val body = ConsentSection.privacyBody(failing)
+        assertTrue("读取失败应返回提示，实际：$body", body.contains("无法加载隐私政策"))
+    }
+
+    @Test
+    fun 用户协议读取失败返回提示文本() {
+        val failing = Mockito.mock(Context::class.java)
+        val body = ConsentSection.agreementBody(failing)
+        assertTrue("读取失败应返回提示，实际：$body", body.contains("无法加载用户协议"))
     }
 }
