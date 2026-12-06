@@ -210,3 +210,64 @@ apksigner verify --verbose "$APK"
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
 - **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle.kts`，由 `app/build.gradle.kts` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls/`，排查前先查阅。
+
+---
+
+## 附录：Gradle / AGP / 内置 KGP（Kotlin）官方支持矩阵
+
+> 数据来源：Kotlin 官方「Configure a Gradle project」兼容性矩阵、Gradle 官方「Compatibility Notes」（`https://docs.gradle.org/current/userguide/compatibility.html`）、Google「Android Gradle plugin」发行说明。**今天为 2026-12-06**，Kotlin 最新稳定版 2.5.0，Gradle 最新版 9.9.3。
+
+### 本项目当前工具链
+
+| 组件 | 版本 | 官方备注 |
+|---|---|---|
+| **Gradle** | **9.9.3** | 当前大版本 9 的最新稳定版 |
+| **AGP** | **9.5.3** | 当前最新稳定线；AGP 9.0 起内置 Kotlin |
+| **Kotlin / KGP** | **2.4.21** | 对齐 Gradle 9.9.x 内置 Kotlin 版本 |
+
+### KGP ↔ Gradle ↔ AGP 官方支持矩阵
+
+| KGP (Kotlin) | Gradle 支持范围 | AGP 支持范围 |
+|---|---|---|
+| **2.5.0** | 8.14 – 9.8.1 | 8.8.2 – 9.4.1 |
+| **2.4.20 – 2.4.21** | 7.6.3 – 9.7.0 | 8.5.2 – 9.3.1 |
+| **2.4.0 – 2.4.10** | 7.6.3 – 9.5.0 | 8.5.2 – 9.1.0 |
+| **2.3.20 – 2.3.21** | 7.6.3 – 9.3.0 | 8.2.2 – 9.0.0 |
+| **2.3.10** | 7.6.3 – 9.0.0 | 8.2.2 – 9.0.0 |
+| **2.3.0** | 7.6.3 – 9.0.0 | 8.2.2 – 8.13.0 |
+| **2.2.20 – 2.2.21** | 7.6.3 – 8.14 | 7.3.1 – 8.11.1 |
+| **2.2.0 – 2.2.10** | 7.6.3 – 8.14 | 7.3.1 – 8.10.0 |
+| **2.1.20 – 2.1.21** | 7.6.3 – 8.12.1 | 7.3.1 – 8.7.2 |
+| **2.1.0 – 2.1.10** | 7.6.3 – 8.10 | 7.3.1 – 8.7.2 |
+| **2.0.20 – 2.0.21** | 6.8.3 – 8.8 | 7.1.3 – 8.5 |
+| **2.0.0** | 6.8.3 – 8.5 | 7.1.3 – 8.3.1 |
+| **1.9.20 – 1.9.25** | 6.8.3 – 8.1.1 | 4.2.2 – 8.1.0 |
+
+### Gradle 内置 Kotlin（嵌入式 Kotlin 版本 ↔ 最低 Gradle）
+
+| 内置 Kotlin | 最低 Gradle | Kotlin 语言版本 |
+|---|---|---|
+| **2.4.21** | **9.9.0** | 2.2 |
+| 2.4.10 | 9.8.0 | 2.2 |
+| 2.4.0 | 9.7.0 | 2.2 |
+| 2.3.21 | 9.6.0 | 2.2 |
+| 2.3.20 | 9.5.0 | 2.2 |
+| 2.3.0 | 9.4.0 | 2.2 |
+| 2.2.21 | 9.3.0 | 2.2 |
+| 2.2.20 | 9.2.0 | 2.2 |
+| 2.2.0 | 9.0.0 | 2.2 |
+| 2.0.21 | 8.12 | 1.8 |
+| 2.0.20 | 8.11 | 1.8 |
+| 1.9.24 | 8.10 | 1.8 |
+
+### Gradle ↔ AGP 官方测试范围
+
+- **Gradle 9.9.3** 官方测试过的 AGP 范围：**9.0 – 9.5.0-alpha10**。
+- **AGP 最低 Gradle**：AGP 9.0 需 Gradle ≥ 9.1.0；AGP 9.5 需 Gradle ≥ 9.6.0、API 37。
+- **AGP 9.0 起内置 Kotlin**：启用 `built-in Kotlin`，不再需要单独应用 `org.jetbrains.kotlin.android`（`kotlin-android`）插件；项目当前正是此模式。
+
+### 重要说明
+
+1. **Gradle 9.9.3 官方内置 Kotlin 是 2.4.21**——本项目 KGP 已对齐到 2.4.21。
+2. **KGP 2.4.21 官方标注的 AGP 上限是 9.3.1**；项目用 AGP 9.5.3 略超。但 AGP 9.0+ 内置 Kotlin，会协调 KGP 版本，且 Gradle 官方只测试到 AGP 9.5.0-alpha10。若遇弃用告警，属官方「可用但略超标注」的预期行为。
+3. **工具链自带的 Kotlin 与项目 KGP 是独立版本**：AGP 9.5.3 的 lint 工具链（`com.android.tools.lint:32.5.3`）与测试平台仍自用 `kotlin-stdlib:2.2.10` 等旧版本，无法通过升级 AGP 或项目 KGP 消除（见 `app/gradle.lockfile` 的 `androidLintTool` / `unified-test-platform-*` 配置）。清理旧版本工具链缓存时，**必须保留**这些 lockfile 仍引用的版本，否则 lint / 测试平台解析失败。
