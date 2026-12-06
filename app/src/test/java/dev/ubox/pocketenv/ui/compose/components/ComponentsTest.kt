@@ -251,22 +251,26 @@ class ComponentsTest {
     }
 
     @Test
-    fun 菜单弹窗点击条目返回索引() {
-        var selected = -1
+    fun 菜单弹窗点击条目返回key() {
+        var selected = ""
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 PocketDialog(
                     DialogState.Menu(
                         title = "操作",
-                        items = listOf("拉取", "推送"),
+                        items =
+                            listOf(
+                                DialogState.MenuItem("pull", "拉取"),
+                                DialogState.MenuItem("push", "推送"),
+                            ),
                         onDismiss = {},
                         onSelect = { selected = it },
                     ),
                 )
             }
         }
-        compose.onNodeWithTag(TestTags.dialogItem(1)).performClick()
-        assertEquals(1, selected)
+        compose.onNodeWithTag(TestTags.dialogItem("push")).performClick()
+        assertEquals("push", selected)
     }
 
     @Test

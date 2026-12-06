@@ -103,16 +103,22 @@ sealed interface DialogState {
         val onConfirm: BiConsumer<List<String>, String>,
     ) : DialogState
 
+    /** 菜单项：稳定 key + 展示文案。菜单区分一律走 key，避免按下标运算。 */
+    data class MenuItem(
+        val key: String,
+        val label: String,
+    )
+
     data class Menu
         @JvmOverloads
         constructor(
             val title: String,
-            val items: List<String>,
+            val items: List<MenuItem>,
             override val onDismiss: Runnable,
-            val onSelect: IntConsumer,
+            val onSelect: Consumer<String>,
             val message: String? = null,
-            /** 破坏性操作条目下标；该条目用错误色并加分隔线，-1 表示没有。 */
-            val dangerIndex: Int = -1,
+            /** 破坏性操作条目 key；该条目用错误色并加分隔线，null 表示没有。 */
+            val dangerKey: String? = null,
         ) : DialogState
 
     /** 表单字段：label + 初始值；password 掩码，multiline 多行。 */
@@ -275,18 +281,18 @@ private fun MenuDialog(state: DialogState.Menu) {
                     )
                 }
                 state.items.forEachIndexed { index, item ->
-                    if (index == state.dangerIndex && index > 0) {
+                    if (item.key == state.dangerKey && index > 0) {
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     }
                     TextButton(
-                        onClick = { state.onSelect.accept(index) },
-                        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(index)),
+                        onClick = { state.onSelect.accept(item.key) },
+                        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(item.key)),
                     ) {
                         Text(
-                            text = item,
+                            text = item.label,
                             modifier = Modifier.fillMaxWidth(),
                             color =
-                                if (index == state.dangerIndex) {
+                                if (item.key == state.dangerKey) {
                                     MaterialTheme.colorScheme.error
                                 } else {
                                     MaterialTheme.colorScheme.primary

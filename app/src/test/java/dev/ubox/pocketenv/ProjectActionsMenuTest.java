@@ -126,15 +126,18 @@ public class ProjectActionsMenuTest {
     DialogState.Menu menu = (DialogState.Menu) openActions(activity, "web", "Node.js · Git 仓库");
     assertEquals(context.getString(R.string.project_actions), menu.getTitle());
     assertEquals("web", menu.getMessage());
-    assertEquals(5, menu.getDangerIndex());
+    assertEquals("delete", menu.getDangerKey());
     assertEquals(6, menu.getItems().size());
-    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(0));
-    assertEquals(context.getString(R.string.project_action_push), menu.getItems().get(1));
-    assertEquals(context.getString(R.string.project_action_commit), menu.getItems().get(2));
-    assertEquals(context.getString(R.string.project_action_log), menu.getItems().get(3));
+    assertEquals("git-pull", menu.getItems().get(0).getKey());
+    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(0).getLabel());
+    assertEquals("git-push", menu.getItems().get(1).getKey());
+    assertEquals("git-commit", menu.getItems().get(2).getKey());
+    assertEquals("git-log", menu.getItems().get(3).getKey());
+    assertEquals("agent:testagent", menu.getItems().get(4).getKey());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
-        menu.getItems().get(4));
-    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(5));
+        menu.getItems().get(4).getLabel());
+    assertEquals("delete", menu.getItems().get(5).getKey());
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(5).getLabel());
   }
 
   @Test public void 无Agent时Git项目仍展示提交与删除() throws IOException {
@@ -142,11 +145,13 @@ public class ProjectActionsMenuTest {
     activity.seedProject("web", "Git 仓库");
     DialogState.Menu menu = (DialogState.Menu) openActions(activity, "web", "Git 仓库");
     assertEquals(5, menu.getItems().size());
-    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(0));
-    assertEquals(context.getString(R.string.project_action_push), menu.getItems().get(1));
-    assertEquals(context.getString(R.string.project_action_commit), menu.getItems().get(2));
-    assertEquals(context.getString(R.string.project_action_log), menu.getItems().get(3));
-    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(4));
+    assertEquals("git-pull", menu.getItems().get(0).getKey());
+    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(0).getLabel());
+    assertEquals("git-push", menu.getItems().get(1).getKey());
+    assertEquals("git-commit", menu.getItems().get(2).getKey());
+    assertEquals("git-log", menu.getItems().get(3).getKey());
+    assertEquals("delete", menu.getItems().get(4).getKey());
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(4).getLabel());
   }
 
   @Test public void 无Agent时非Git项目仍提示先安装Agent() throws IOException {
@@ -202,14 +207,14 @@ public class ProjectActionsMenuTest {
   @Test public void git提交菜单项进入提交流程() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库");
-    ((DialogState.Menu) openActions(activity, "web", "Git 仓库")).getOnSelect().accept(2);
+    ((DialogState.Menu) openActions(activity, "web", "Git 仓库")).getOnSelect().accept("git-commit");
     assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.commitDir);
   }
 
   @Test public void git历史记录菜单项进入历史流程() throws IOException {
     TestProjectActivity activity = launch();
     activity.seedProject("web", "Git 仓库");
-    ((DialogState.Menu) openActions(activity, "web", "Git 仓库")).getOnSelect().accept(3);
+    ((DialogState.Menu) openActions(activity, "web", "Git 仓库")).getOnSelect().accept("git-log");
     assertEquals(Projects.resolveWorkspace(activity.workspace) + "/web", activity.logDir);
   }
 
@@ -218,9 +223,11 @@ public class ProjectActionsMenuTest {
     activity.seedProject("plain", "Node.js");
     DialogState.Menu menu = (DialogState.Menu) openActions(activity, "plain", "Node.js");
     assertEquals(2, menu.getItems().size());
+    assertEquals("agent:testagent", menu.getItems().get(0).getKey());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
-        menu.getItems().get(0));
-    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(1));
+        menu.getItems().get(0).getLabel());
+    assertEquals("delete", menu.getItems().get(1).getKey());
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(1).getLabel());
   }
 
   @Test public void 提交弹窗文件默认全选且缺提交信息不提交() throws IOException {
@@ -268,10 +275,13 @@ public class ProjectActionsMenuTest {
     activity.seedProject("app", "Android · Gradle");
     DialogState.Menu menu = (DialogState.Menu) openActions(activity, "app", "Android · Gradle");
     // 运行提到首位，其后直接 Agent 打开，末尾删除；无 Git 项
-    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0));
+    assertEquals("run", menu.getItems().get(0).getKey());
+    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0).getLabel());
+    assertEquals("agent:testagent", menu.getItems().get(1).getKey());
     assertEquals(context.getString(R.string.project_open_with_format, "测试 Agent"),
-        menu.getItems().get(1));
-    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(2));
+        menu.getItems().get(1).getLabel());
+    assertEquals("delete", menu.getItems().get(2).getKey());
+    assertEquals(context.getString(R.string.project_action_delete_menu), menu.getItems().get(2).getLabel());
     assertEquals(3, menu.getItems().size());
   }
 
@@ -280,14 +290,17 @@ public class ProjectActionsMenuTest {
     activity.seedProject("app", "Android · Gradle · Git 仓库");
     DialogState.Menu menu =
         (DialogState.Menu) openActions(activity, "app", "Android · Gradle · Git 仓库");
-    // gitStart=1：运行占 index 0，Git 四项从 index 1 起，末位删除
-    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0));
-    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(1));
-    assertEquals(context.getString(R.string.project_action_push), menu.getItems().get(2));
-    assertEquals(context.getString(R.string.project_action_commit), menu.getItems().get(3));
-    assertEquals(context.getString(R.string.project_action_log), menu.getItems().get(4));
+    // 运行占首项，其后 Git 四项，末位删除；以 key 区分
+    assertEquals("run", menu.getItems().get(0).getKey());
+    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0).getLabel());
+    assertEquals("git-pull", menu.getItems().get(1).getKey());
+    assertEquals(context.getString(R.string.project_action_pull), menu.getItems().get(1).getLabel());
+    assertEquals("git-push", menu.getItems().get(2).getKey());
+    assertEquals("git-commit", menu.getItems().get(3).getKey());
+    assertEquals("git-log", menu.getItems().get(4).getKey());
+    assertEquals("delete", menu.getItems().get(menu.getItems().size() - 1).getKey());
     assertEquals(context.getString(R.string.project_action_delete_menu),
-        menu.getItems().get(menu.getItems().size() - 1));
+        menu.getItems().get(menu.getItems().size() - 1).getLabel());
   }
 
   @Test public void vite项目操作菜单运行在首位() throws IOException {
@@ -295,7 +308,8 @@ public class ProjectActionsMenuTest {
     activity.seedProject("web", "Vite · Node.js · Git 仓库");
     DialogState.Menu menu =
         (DialogState.Menu) openActions(activity, "web", "Vite · Node.js · Git 仓库");
-    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0));
+    assertEquals("run", menu.getItems().get(0).getKey());
+    assertEquals(context.getString(R.string.project_action_run), menu.getItems().get(0).getLabel());
   }
 
   @Test public void vite依赖脚本有lock用ci无lock回退install() {

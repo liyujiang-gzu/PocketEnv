@@ -67,7 +67,7 @@ import java.net.URL
 import java.util.Calendar
 import java.util.HashMap
 import java.util.Locale
-import java.util.function.IntConsumer
+import java.util.function.Consumer
 
 /**
  * 设置页：软件源切换、工具安装、SSH 管理。安装在新终端会话里执行，进度和错误都直接可见。
@@ -482,19 +482,19 @@ open class SettingsActivity :
         options: Array<MirrorOption>,
         current: String,
     ) {
-        val items = ArrayList<String>()
+        val items = ArrayList<DialogState.MenuItem>()
         for (option in options) {
             val mark = if (option.isCurrent(current)) "  ✓" else ""
-            items.add(option.label(this) + mark + "\n" + option.detail)
+            items.add(DialogState.MenuItem(option.id, option.label(this) + mark + "\n" + option.detail))
         }
         ui.dialog =
             DialogState.Menu(
                 getString(titleRes),
                 items,
                 ::dismissDialog,
-                IntConsumer { which ->
+                Consumer { key ->
                     dismissDialog()
-                    applyMirror(options[which])
+                    options.firstOrNull { it.id == key }?.let { applyMirror(it) }
                 },
             )
     }
@@ -542,11 +542,14 @@ open class SettingsActivity :
         ui.dialog =
             DialogState.Menu(
                 getString(R.string.settings_tool_installed_title, tool.title()),
-                listOf(getString(R.string.settings_reinstall), getString(R.string.settings_uninstall)),
+                listOf(
+                    DialogState.MenuItem("reinstall", getString(R.string.settings_reinstall)),
+                    DialogState.MenuItem("uninstall", getString(R.string.settings_uninstall)),
+                ),
                 ::dismissDialog,
-                IntConsumer { which ->
+                Consumer { key ->
                     dismissDialog()
-                    if (which == 0) {
+                    if (key == "reinstall") {
                         runInTerminal(
                             getString(R.string.settings_install_action, tool.title()),
                             tool.installAndConfigureCommand(),
@@ -850,11 +853,14 @@ open class SettingsActivity :
         ui.dialog =
             DialogState.Menu(
                 title,
-                listOf(getString(R.string.settings_keep_data), getString(R.string.settings_discard_data)),
+                listOf(
+                    DialogState.MenuItem("keep", getString(R.string.settings_keep_data)),
+                    DialogState.MenuItem("discard", getString(R.string.settings_discard_data)),
+                ),
                 ::dismissDialog,
-                IntConsumer { which ->
+                Consumer { key ->
                     dismissDialog()
-                    if (which == 0) {
+                    if (key == "keep") {
                         uninstall(tool, title, tool.removeCommand())
                     } else {
                         uninstall(

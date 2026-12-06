@@ -58,26 +58,28 @@ public class NewProjectMenuTest {
   @Test public void 点新建项目弹出八种模板菜单_Vue3在首位() throws IOException {
     DialogState.Menu menu = openMenu(launch(ProjectActivity.class));
     assertEquals(8, menu.getItems().size());
-    assertEquals(context.getString(R.string.project_template_vue), menu.getItems().get(0));
-    assertEquals(context.getString(R.string.project_template_springboot), menu.getItems().get(1));
-    assertEquals(context.getString(R.string.project_template_uniappx), menu.getItems().get(2));
-    assertEquals(context.getString(R.string.project_template_goframe), menu.getItems().get(3));
-    assertEquals(context.getString(R.string.project_template_react), menu.getItems().get(4));
-    assertEquals(context.getString(R.string.project_template_php), menu.getItems().get(5));
-    assertEquals(context.getString(R.string.project_template_android), menu.getItems().get(6));
-    assertEquals(context.getString(R.string.project_template_goio), menu.getItems().get(7));
+    assertEquals("vue", menu.getItems().get(0).getKey());
+    assertEquals(context.getString(R.string.project_template_vue), menu.getItems().get(0).getLabel());
+    assertEquals("springboot", menu.getItems().get(1).getKey());
+    assertEquals(context.getString(R.string.project_template_springboot), menu.getItems().get(1).getLabel());
+    assertEquals("uniappx", menu.getItems().get(2).getKey());
+    assertEquals("goframe", menu.getItems().get(3).getKey());
+    assertEquals("react", menu.getItems().get(4).getKey());
+    assertEquals("php", menu.getItems().get(5).getKey());
+    assertEquals("android", menu.getItems().get(6).getKey());
+    assertEquals("goio", menu.getItems().get(7).getKey());
   }
 
   @Test public void 选择非Vue3模板提示开发中敬请期待() throws IOException {
     ProjectActivity activity = launch(ProjectActivity.class);
-    openMenu(activity).getOnSelect().accept(1);
+    openMenu(activity).getOnSelect().accept("springboot");
     assertEquals(context.getString(R.string.project_coming_soon), activity.snacker.lastSnack().getMessage());
     assertNull(activity.ui.getDialog());
   }
 
   @Test public void 选择Vue3模板弹出项目名称输入框() throws IOException {
     ProjectActivity activity = launch(ProjectActivity.class);
-    openMenu(activity).getOnSelect().accept(0);
+    openMenu(activity).getOnSelect().accept("vue");
     DialogState.Input dialog = (DialogState.Input) activity.ui.getDialog();
     assertNotNull(dialog);
     assertEquals(context.getString(R.string.project_new_vue3_title), dialog.getTitle());
@@ -85,7 +87,7 @@ public class NewProjectMenuTest {
 
   @Test public void 合法项目名触发Vue3创建() throws IOException {
     CapturingProjectActivity activity = launch(CapturingProjectActivity.class);
-    openMenu(activity).getOnSelect().accept(0);
+    openMenu(activity).getOnSelect().accept("vue");
     DialogState.Input dialog = (DialogState.Input) activity.ui.getDialog();
     dialog.getOnConfirm().accept("web-app");
     assertEquals("web-app", activity.createdName);
@@ -94,7 +96,7 @@ public class NewProjectMenuTest {
 
   @Test public void 非法项目名提示且不创建() throws IOException {
     CapturingProjectActivity activity = launch(CapturingProjectActivity.class);
-    openMenu(activity).getOnSelect().accept(0);
+    openMenu(activity).getOnSelect().accept("vue");
     DialogState.Input dialog = (DialogState.Input) activity.ui.getDialog();
     dialog.getOnConfirm().accept("a b");
     assertEquals(context.getString(R.string.project_name_invalid), activity.snacker.lastSnack().getMessage());

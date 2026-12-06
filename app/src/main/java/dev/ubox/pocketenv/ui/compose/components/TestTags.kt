@@ -80,5 +80,8 @@ object TestTags {
 
     fun dialogItem(index: Int) = "dialog_item_$index"
 
+    /** 菜单（Menu）按稳定 key 定位条目，区别于其他弹窗的下标 tag。 */
+    fun dialogItem(key: String) = "dialog_item_${'$'}$key"
+
     fun dialogField(index: Int) = "dialog_field_$index"
 }
