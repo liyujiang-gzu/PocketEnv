@@ -414,6 +414,24 @@ class InstallScreenTest {
     }
 
     @Test
+    fun 工具安装阶段不展示Ubuntu下载进度() {
+        val state =
+            InstallUiState().apply {
+                phase = InstallPhase.RUNNING
+                runningFrom = InstallPhase.TOOLS
+                status = "正在安装常用工具"
+                indeterminate = true
+                // 模拟 rootfs 下载结束后遗留的字节数
+                downloadDone = 100L * 1024 * 1024
+                downloadTotal = 200L * 1024 * 1024
+            }
+        render(RecordingCallbacks(), state)
+        compose.onNodeWithTag(TestTags.INSTALL_DOWNLOAD_INFO).assertDoesNotExist()
+        // 第五步仍需展示不确定进度条
+        compose.onNodeWithTag(TestTags.INSTALL_PROGRESS).assertIsDisplayed()
+    }
+
+    @Test
     fun 无确定进度时展示滚动进度条() {
         val state =
             InstallUiState().apply {
