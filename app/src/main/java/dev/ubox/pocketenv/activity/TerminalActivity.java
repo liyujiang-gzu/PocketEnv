@@ -618,11 +618,12 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
         refreshModifiers();
         break;
       // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
+      // 清屏 / 中断属高危操作，先弹 Snackbar 二次确认，确认才生效
       case "CLEAR":
-        terminalView.inputCodePoint('L', true, false);
+        confirmExtraKey(R.string.terminal_confirm_clear, () -> terminalView.inputCodePoint('L', true, false));
         break;
       case "SIGINT":
-        terminalView.inputCodePoint('C', true, false);
+        confirmExtraKey(R.string.terminal_confirm_sigint, () -> terminalView.inputCodePoint('C', true, false));
         break;
       default: {
         int keyCode = extraKeyKeyCode(label);
@@ -632,6 +633,15 @@ public class TerminalActivity extends AppCompatActivity implements TerminalCallb
         break;
       }
     }
+  }
+
+  /** 高危快捷键（清屏 / 中断）二次确认：弹带「确认」按钮的 Snackbar，点击才执行 [action]。 */
+  private void confirmExtraKey(int messageRes, Runnable action) {
+    snacker.show(
+        getString(messageRes),
+        false,
+        getString(R.string.terminal_confirm_action),
+        action);
   }
 
   /**

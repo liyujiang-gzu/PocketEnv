@@ -14,16 +14,21 @@ package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 
-/** 一条待展示的瞬时消息。 */
-data class Snack(
-    val message: String,
-    val long: Boolean = false,
-)
+/** 一条待展示的瞬时消息；可选携带 [actionLabel] 与 [onAction]，点击按钮时执行 [onAction]。 */
+data class Snack
+    @JvmOverloads
+    constructor(
+        val message: String,
+        val long: Boolean = false,
+        val actionLabel: String? = null,
+        val onAction: (() -> Unit)? = null,
+    )
 
 /**
  * 应用级瞬时反馈：各 Activity 的 Compose 宿主调用 `SnackbarCollector`，
@@ -37,10 +42,15 @@ fun SnackbarCollector(
 ) {
     LaunchedEffect(host, messages) {
         messages.collect { snack ->
-            host.showSnackbar(
-                message = snack.message,
-                duration = if (snack.long) SnackbarDuration.Long else SnackbarDuration.Short,
-            )
+            val result =
+                host.showSnackbar(
+                    message = snack.message,
+                    actionLabel = snack.actionLabel,
+                    duration = if (snack.long) SnackbarDuration.Long else SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                snack.onAction?.invoke()
+            }
         }
     }
 }
