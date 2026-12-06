@@ -241,6 +241,8 @@ tasks.configureEach {
 // spotlessCheck 挂到 check 任务：CI / 本地 check 时自动校验版权文件头与代码风格
 tasks.named("check") {
     dependsOn("spotlessCheck")
+    // 许可清单漂移护栏：重算并与入库产物对比，防止依赖增删后清单不同步
+    dependsOn("verifyLicenseReport")
 }
 
 dependencies {

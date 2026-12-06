@@ -1,6 +1,6 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **103** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **104** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
@@ -43,7 +43,7 @@
 | graphics-path | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | interpolator | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | jspecify | 1.0.0 | CC0-1.0 | gradle | https://github.com/jspecify/jspecify |
-| kotlin-stdlib | 2.2.10 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlin-stdlib | 2.4.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-coroutines-core-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | gradle | https://github.com/Kotlin |
@@ -59,6 +59,7 @@
 | lifecycle-runtime-ktx-android | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel-android | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| lifecycle-viewmodel-compose-android | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel-ktx | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel-savedstate-android | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | listenablefuture | 1.0 | Apache-2.0 | gradle | https://github.com/google/guava |

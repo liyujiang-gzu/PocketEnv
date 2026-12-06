@@ -313,7 +313,7 @@
     },
     {
         "name": "kotlin-stdlib",
-        "version": "2.2.10",
+        "version": "2.4.21",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -433,6 +433,14 @@
     },
     {
         "name": "lifecycle-viewmodel-android",
+        "version": "2.10.0",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "lifecycle-viewmodel-compose-android",
         "version": "2.10.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
