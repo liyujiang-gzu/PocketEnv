@@ -10,6 +10,7 @@ import dev.ubox.pocketenv.runtime.RootfsDownloader;
 import dev.ubox.pocketenv.runtime.TemplateImport;
 import dev.ubox.pocketenv.runtime.TerminalService;
 import dev.ubox.pocketenv.runtime.UbuntuProcess;
+import dev.ubox.pocketenv.ui.ConsentSection;
 import dev.ubox.pocketenv.ui.EdgeToEdgeKt;
 import dev.ubox.pocketenv.ui.OnboardingFlow;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
@@ -129,9 +130,31 @@ public class ProjectActivity extends AppCompatActivity
     if (rootfs().isInstalled()) {
       if (rootfs().isSetupPending()) onboarding.showSetup();
       else showHub();
-      return;
+    } else {
+      onboarding.showInstall();
     }
-    onboarding.showInstall();
+    if (ConsentSection.needsConsent(this)) showConsent();
+  }
+
+  /** 首次启动同意弹窗：未同意时弹出，同意后不再弹；「暂不使用」为用户主动退出。 */
+  private void showConsent() {
+    List<DialogState.ConsentItem> items = List.of(
+        new DialogState.ConsentItem("privacy", getString(R.string.consent_item_privacy),
+            ConsentSection.privacyBody(this)),
+        new DialogState.ConsentItem("agreement", getString(R.string.consent_item_agreement),
+            ConsentSection.agreementBody(this)));
+    // 首启在 install 流程用 installUi；rootfs 已装（升级场景）用项目台的 ui
+    boolean hub = rootfs().isInstalled() && !rootfs().isSetupPending();
+    DialogState.Consent consent = new DialogState.Consent(
+        getString(R.string.consent_title), getString(R.string.consent_message), items,
+        getString(R.string.consent_agree), getString(R.string.consent_decline),
+        // 暂不使用：结束首启页即退出应用；不强制退出（拒绝动作本身不退出）
+        this::finish,
+        ids -> {
+          ConsentSection.setConsentGranted(this, true);
+          if (hub) ui.setDialog(null); else installUi.setDialog(null);
+        });
+    if (hub) ui.setDialog(consent); else installUi.setDialog(consent);
   }
 
   /** 回到项目台时异步重扫工作区并重测 git；首次由 showHub 完成首扫，避免重复。 */

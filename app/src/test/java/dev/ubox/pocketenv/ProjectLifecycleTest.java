@@ -23,6 +23,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.function.Consumer;
 
+import dev.ubox.pocketenv.ui.ConsentSection;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 
 /** 项目页生命周期：回到项目台刷新列表、返回键弹退出确认。 */
@@ -30,6 +31,11 @@ import dev.ubox.pocketenv.ui.compose.components.DialogState;
 @Config(sdk = 35)
 public class ProjectLifecycleTest {
   private final Context context = RuntimeEnvironment.getApplication();
+
+  /** 首次启动同意弹窗与项目台流程独立：预先同意隐私弹窗，专注项目台行为。 */
+  @org.junit.Before public void grantConsent() {
+    ConsentSection.setConsentGranted(context, true);
+  }
 
   /** 覆写刷新以计数，避免启动真实后台扫描线程。 */
   public static class CountingProjectActivity extends ProjectActivity {

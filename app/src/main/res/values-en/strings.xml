@@ -7,6 +7,14 @@
     <string name="menu_settings">Settings</string>
     <string name="menu_more">More</string>
 
+    <!-- First-launch consent dialog -->
+    <string name="consent_title">Privacy &amp; User Agreement</string>
+    <string name="consent_message">PocketEnv is an open-source local tool: no account system, no self-hosted server, no third-party analytics SDK. Your data is processed only on your device and is not shared externally. Please read the two documents below before deciding.</string>
+    <string name="consent_item_privacy">Privacy Policy</string>
+    <string name="consent_item_agreement">User Agreement</string>
+    <string name="consent_agree">Agree and continue</string>
+    <string name="consent_decline">Not now</string>
+
     <!-- Screen titles (AndroidManifest) -->
     <string name="title_settings">Settings</string>
     <string name="title_licenses">Third-party licenses</string>

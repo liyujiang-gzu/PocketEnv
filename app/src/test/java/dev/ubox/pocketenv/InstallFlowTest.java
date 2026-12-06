@@ -19,6 +19,7 @@ import org.robolectric.annotation.Config;
 import java.io.File;
 import java.io.IOException;
 
+import dev.ubox.pocketenv.ui.ConsentSection;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase;
 
@@ -44,6 +45,8 @@ public class InstallFlowTest {
 
   @Before public void cleanRootfs() {
     deleteRecursively(new File(context.getFilesDir(), "ubox/rootfs"));
+    // 首次启动同意弹窗与安装流程独立：本测试专注安装流程，预先同意隐私弹窗
+    ConsentSection.setConsentGranted(context, true);
   }
 
   private static void deleteRecursively(File file) {

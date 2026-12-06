@@ -28,6 +28,7 @@ import java.util.function.Consumer;
 
 import dev.ubox.pocketenv.model.Projects;
 import dev.ubox.pocketenv.model.Toolbox;
+import dev.ubox.pocketenv.ui.ConsentSection;
 import dev.ubox.pocketenv.ui.compose.components.DialogState;
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState;
 
@@ -36,6 +37,11 @@ import dev.ubox.pocketenv.ui.compose.project.AgentLoadState;
 @Config(sdk = 35)
 public class ProjectActionsMenuTest {
   private final Context context = RuntimeEnvironment.getApplication();
+
+  /** 首次启动同意弹窗与项目台流程独立：预先同意隐私弹窗，专注项目台行为。 */
+  @org.junit.Before public void grantConsent() {
+    ConsentSection.setConsentGranted(context, true);
+  }
 
   /**
    * 测试用项目页：禁用后台扫描/检测线程，改为直接注入状态，避免异步回调覆盖测试数据。

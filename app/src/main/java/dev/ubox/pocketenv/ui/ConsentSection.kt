@@ -28,9 +28,11 @@ object ConsentSection {
     private const val AGREEMENT_ASSET = "privacy/agreement.md"
 
     /** 是否已同意隐私政策与用户协议。 */
+    @JvmStatic
     fun consentGranted(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_CONSENT, false)
 
     /** 写入同意状态。 */
+    @JvmStatic
     fun setConsentGranted(
         context: Context,
         granted: Boolean,
@@ -43,12 +45,15 @@ object ConsentSection {
     }
 
     /** 是否需要弹出首次启动同意弹窗（未同意时需要）。 */
+    @JvmStatic
     fun needsConsent(context: Context): Boolean = !consentGranted(context)
 
     /** 隐私政策正文；读取失败返回带错误信息的提示文本。 */
+    @JvmStatic
     fun privacyBody(context: Context): String = readAssetOr(context, PRIVACY_ASSET, "隐私政策")
 
     /** 用户协议正文；读取失败返回带错误信息的提示文本。 */
+    @JvmStatic
     fun agreementBody(context: Context): String = readAssetOr(context, AGREEMENT_ASSET, "用户协议")
 
     private fun readAssetOr(
