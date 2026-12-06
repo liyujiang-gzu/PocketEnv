@@ -126,8 +126,8 @@ private val TABS =
 /** Git / Node / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
 private val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image")
 
-/** 已安装且可配置：弹窗式工具或自带配置脚本的连接器。 */
-private fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || tool.configureCommand() != null
+/** 已安装且可配置：弹窗式工具或 MCP 连接器。 */
+private fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || Toolbox.isConnector(tool.id())
 
 @Composable
 private fun SystemTab(

@@ -51,9 +51,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /** 设置页：软件源切换、工具安装、SSH 管理。安装在新终端会话里执行，进度和错误都直接可见。
  *
@@ -83,6 +87,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
   private static final String KEY_GEN_IMAGE_BASE = "gen_image_base_url";
   private static final String KEY_GEN_IMAGE_API_KEY = "gen_image_api_key";
   private static final String KEY_GEN_IMAGE_MODELS = "gen_image_models";
+  /** MCP 连接器上次勾选的智能体集合，按连接器 id 分别保存。 */
+  private static final String KEY_MCP_AGENTS_PREFIX = "mcp_agents_";
 
   /** npm 源（registry）：切换走 ubox-npm-registry。 */
   private static final MirrorOption[] NPM_REGISTRIES = {
@@ -388,7 +394,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     }
     if (!isInstalled(tool.id())) {
       runInTerminal(getString(R.string.settings_install_action, tool.title()),
-          tool.installAndConfigureCommand());
+          tool.installCommand());
       return;
     }
     ui.setDialog(new DialogState.Menu(
@@ -399,7 +405,7 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
           dismissDialog();
           if (which == 0)
             runInTerminal(getString(R.string.settings_install_action, tool.title()),
-                tool.installAndConfigureCommand());
+                tool.installCommand());
           else confirmRemove(tool);
         }));
   }
@@ -411,8 +417,8 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
       return;
     }
     Toolbox.Tool tool = Toolbox.find(toolId);
-    // 自带配置脚本的工具（MCP 连接器）走通用脚本配置，其余走各自的弹窗
-    if (tool != null && tool.configureCommand() != null) {
+    // MCP 连接器先选智能体，再按勾选注册；其余工具走各自的配置弹窗
+    if (Toolbox.isConnector(toolId)) {
       configureMcp(tool);
       return;
     }
@@ -427,12 +433,58 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     }
   }
 
-  /** 把连接器幂等注册到已安装的智能体，可重复点击覆盖旧配置。 */
+  /** 让用户勾选要注册的智能体，确认后按勾选结果注册/移除。 */
   private void configureMcp(Toolbox.Tool tool) {
-    String script = tool.configureCommand();
-    if (script == null) return;
-    runConnectorConfigure("configure-" + tool.id(), script,
-        R.string.settings_mcp_configured, R.string.settings_mcp_config_failed, false);
+    if (tool == null) return;
+    showMcpAgentPicker(tool, ids -> {
+      String script = Toolbox.connectorConfigScript(tool.id(), new HashSet<>(ids));
+      if (script == null) return;
+      runConnectorConfigure("configure-" + tool.id(), script,
+          ids.isEmpty() ? R.string.settings_mcp_removed : R.string.settings_mcp_configured,
+          R.string.settings_mcp_config_failed, false);
+    });
+  }
+
+  /**
+   * 弹出智能体多选框：只列已安装的智能体，默认全选，并记住上次勾选。
+   * 没有已安装智能体时直接提示，不执行脚本。
+   */
+  private void showMcpAgentPicker(Toolbox.Tool tool, Consumer<List<String>> onConfirm) {
+    List<Toolbox.Tool> agents = new ArrayList<>();
+    for (Toolbox.Tool agent : Toolbox.aiAgents())
+      if (isInstalled(agent.id())) agents.add(agent);
+    if (agents.isEmpty()) {
+      snacker.show(getString(R.string.settings_mcp_no_agents), true);
+      return;
+    }
+    String key = KEY_MCP_AGENTS_PREFIX + tool.id();
+    Set<String> saved = prefs().getStringSet(key, null);
+    List<DialogState.Choice> choices = new ArrayList<>();
+    Set<Integer> selected = new LinkedHashSet<>();
+    for (int i = 0; i < agents.size(); i++) {
+      Toolbox.Tool agent = agents.get(i);
+      choices.add(new DialogState.Choice(agent.id(), agent.title()));
+      // 从未保存过时默认全选；保存过空集合表示用户主动全部取消
+      if (saved == null || saved.contains(agent.id())) selected.add(i);
+    }
+    ui.setDialog(new DialogState.MultiSelect(
+        getString(R.string.settings_mcp_agents_title, tool.title()),
+        getString(R.string.settings_mcp_agents_message),
+        choices, selected,
+        getString(R.string.settings_mcp_agents_confirm),
+        this::dismissDialog,
+        ids -> {
+          dismissDialog();
+          saveMcpAgents(tool.id(), ids);
+          onConfirm.accept(ids);
+        }));
+  }
+
+  /** 保存连接器勾选的智能体，供下次配置沿用。 */
+  public void saveMcpAgents(String toolId, List<String> ids) {
+    prefs().edit()
+        .putStringSet(KEY_MCP_AGENTS_PREFIX + toolId, new HashSet<>(ids))
+        .apply();
   }
 
   /** Gen Image 需要先安装；安装成功后弹配置表单，保存时再写启动器并注册。 */
@@ -492,10 +544,15 @@ public class SettingsActivity extends AppCompatActivity implements SettingsCallb
     applyGenImageConfig(config);
   }
 
-  /** 写启动器脚本并注册到已安装智能体；完成后刷新状态。 */
+  /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */
   private void applyGenImageConfig(GenImageConfig config) {
-    runConnectorConfigure("configure-gen-image", Toolbox.genImageConfigureScript(config),
-        R.string.settings_gen_image_configured, R.string.settings_gen_image_config_failed, true);
+    Toolbox.Tool tool = Toolbox.find("gen-image");
+    if (tool == null) return;
+    showMcpAgentPicker(tool, ids ->
+        runConnectorConfigure("configure-gen-image",
+            Toolbox.genImageConfigureScript(config, new HashSet<>(ids)),
+            ids.isEmpty() ? R.string.settings_mcp_removed : R.string.settings_gen_image_configured,
+            R.string.settings_gen_image_config_failed, true));
   }
 
   /** 统一的连接器配置执行：忙态、无智能体提示、成功/失败反馈。 */
