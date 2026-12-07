@@ -34,6 +34,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GenImageConfig
@@ -44,19 +45,20 @@ import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.model.UpdateMeta
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.runtime.UbuntuProcess
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.SshSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
-import dev.ubox.pocketenv.util.Async
 import dev.ubox.pocketenv.util.Io
 import dev.ubox.pocketenv.util.SafAccess
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
@@ -523,19 +525,17 @@ open class SettingsActivity :
                 true,
                 ::dismissDialog,
             )
-        Async.run(
-            this,
-            "install-gen-image",
-            { UbuntuProcess.runScript(this, tool.installCommand(), UbuntuProcess.timeoutMs(600)) },
-            { _ ->
+        viewModel.installTool(
+            tool.installCommand(),
+            onSuccess = {
                 viewModel.refreshStatus()
                 showGenImageConfig()
             },
-            { error: Exception ->
+            onError = { detail ->
                 ui.dialog =
                     DialogState.Output(
                         getString(R.string.settings_gen_image_install_failed),
-                        error.message ?: error.toString(),
+                        detail,
                         false,
                         false,
                         ::dismissDialog,
@@ -735,13 +735,7 @@ open class SettingsActivity :
 
     /** 点击 Git 行的「配置」：读取现有全局用户名/邮箱后弹窗修改。 */
     private fun showGitConfigDialog() {
-        Async.run(
-            this,
-            "git-config-read",
-            { UbuntuProcess.runScript(this, GitOps.configReadScript(), UbuntuProcess.timeoutMs(15)) },
-            { output -> showGitConfigInput(output) },
-            { _ -> showGitConfigInput("") },
-        )
+        viewModel.readGitConfig { output -> showGitConfigInput(output) }
     }
 
     /**
@@ -1017,36 +1011,32 @@ open class SettingsActivity :
                 true,
                 Runnable {},
             )
-        Async.run(
-            this,
-            "restore-copy",
-            {
-                val sidecar = File(archive.path + ".sha256")
-                sidecar.delete() // 避免上一次选择留下的旧校验文件误伤本次归档
-                val input = contentResolver.openInputStream(uri)
-                val out = FileOutputStream(partial)
-                try {
-                    if (input == null) throw IOException(getString(R.string.settings_restore_read_failed))
-                    Io.transferTo(input, out)
-                } finally {
-                    input?.close()
-                    out.close()
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val sidecar = File(archive.path + ".sha256")
+                    sidecar.delete() // 避免上一次选择留下的旧校验文件误伤本次归档
+                    val input = contentResolver.openInputStream(uri)
+                    val out = FileOutputStream(partial)
+                    try {
+                        if (input == null) throw IOException(getString(R.string.settings_restore_read_failed))
+                        Io.transferTo(input, out)
+                    } finally {
+                        input?.close()
+                        out.close()
+                    }
+                    archive.delete()
+                    if (!partial.renameTo(archive)) throw IOException(getString(R.string.settings_restore_write_failed, archive))
+                    copyChecksum(uri, archive)
                 }
-                archive.delete()
-                if (!partial.renameTo(archive)) throw IOException(getString(R.string.settings_restore_write_failed, archive))
-                copyChecksum(uri, archive)
-                null
-            },
-            { _ ->
                 dismissDialog()
                 stopSshThenRestore(archive)
-            },
-            { error: Exception ->
+            } catch (error: Exception) {
                 dismissDialog()
                 partial.delete()
                 snacker.show(getString(R.string.settings_restore_copy_failed, error.message), true)
-            },
-        )
+            }
+        }
     }
 
     /** 从标准备份目录选择时顺带复制同名 .sha256；拿不到就跳过，由脚本退化为 gzip 校验。 */
@@ -1084,16 +1074,13 @@ open class SettingsActivity :
             runInTerminal(action, command)
             return
         }
-        Async.run(
-            this,
-            "restore-stop-ssh",
-            {
-                svc.stopSsh()
-                null
-            },
-            { _ -> runInTerminal(action, command) },
-            { _ -> runInTerminal(action, command) },
-        )
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                // 停止 SSH 失败也继续恢复，不阻断流程
+                runCatching { svc.stopSsh() }
+            }
+            runInTerminal(action, command)
+        }
     }
 
     private fun displayName(uri: Uri): String? {

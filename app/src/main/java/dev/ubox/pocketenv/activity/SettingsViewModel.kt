@@ -162,6 +162,35 @@ class SettingsViewModel(
         }
     }
 
+    /** 安装工具（可能是耗时安装，如 Gen Image）；成功/失败回调。 */
+    fun installTool(
+        command: String,
+        onSuccess: () -> Unit,
+        onError: (detail: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { repository.installTool(command) }
+                onSuccess()
+            } catch (error: Exception) {
+                onError(error.message ?: error.toString())
+            }
+        }
+    }
+
+    /** 读取 git 全局配置；失败回退空输出，由 UI 展示空表单。 */
+    fun readGitConfig(onRead: (String) -> Unit) {
+        viewModelScope.launch {
+            val output =
+                try {
+                    withContext(Dispatchers.IO) { repository.gitConfigRead() }
+                } catch (error: Exception) {
+                    ""
+                }
+            onRead(output)
+        }
+    }
+
     /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
     fun switchMirror(option: MirrorOption) {
         ui.status = context.getString(R.string.settings_switching)
