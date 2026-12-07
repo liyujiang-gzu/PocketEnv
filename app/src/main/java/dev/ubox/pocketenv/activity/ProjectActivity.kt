@@ -80,23 +80,6 @@ open class ProjectActivity :
                 "else\n" +
                 "  npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
                 "fi"
-
-        /** 解析状态脚本输出为三态：git=1 已装，git=0 未装，其余视为检测失败。 */
-        private fun parseGitState(output: String): GitState {
-            val installed = Toolbox.parseInstalled(output)["git"]
-            return when {
-                installed == null -> GitState.UNKNOWN
-                installed -> GitState.INSTALLED
-                else -> GitState.MISSING
-            }
-        }
-    }
-
-    /** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
-    enum class GitState {
-        INSTALLED,
-        MISSING,
-        UNKNOWN,
     }
 
     /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
@@ -137,9 +120,6 @@ open class ProjectActivity :
     /** 首次 onResume 由 showHub 完成首扫，跳过以免重复扫描；后续返回时刷新列表。 */
     private var firstResume = true
 
-    /** 引导安装弹窗的当前引用：装完或取消后据此关闭，避免返回项目台时残留。 */
-    private var gitMissingDialog: DialogState? = null
-
     /** 设置页回传安装/卸载命令或重置请求。 */
     private val settingsLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -159,6 +139,7 @@ open class ProjectActivity :
         super.onCreate(savedInstanceState)
         onboarding = OnboardingFlow(this, installUi, Runnable { showHub() }, ::install)
         viewModel.onInstalled = { onboarding.refreshPermissions() }
+        viewModel.onOpenGitInstall = { openSettingsForGit() }
         val r = rootfs()
         if (r.isInstalled()) {
             if (r.isSetupPending()) onboarding.showSetup() else showHub()
@@ -878,18 +859,8 @@ open class ProjectActivity :
 
     // ================================================================ Git 可用性 / 执行反馈
 
-    /** 检测 git 安装状态：已安装则关闭引导安装弹窗；确认未安装且允许提示时弹出该弹窗。检测失败不弹，交由后续 git 操作时再测。 */
-    fun refreshGit(promptIfMissing: Boolean) {
-        checkGitInstalled(
-            Consumer { state ->
-                if (state == GitState.INSTALLED) {
-                    dismissGitMissingDialog()
-                } else if (state == GitState.MISSING && promptIfMissing) {
-                    showGitMissingDialog()
-                }
-            },
-        )
-    }
+    /** 检测 git 安装状态：已装关引导弹窗，确认未装且允许提示时弹窗；检测失败不弹。 */
+    fun refreshGit(promptIfMissing: Boolean) = viewModel.refreshGit(promptIfMissing, ConsentSection.needsConsent(this))
 
     /** 从 TerminalService 同步 SSH 运行状态到 UI。 */
     private fun refreshSshState() {
@@ -898,61 +869,20 @@ open class ProjectActivity :
     }
 
     /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
-    fun ensureGit(onReady: Runnable) {
-        checkGitInstalled(
-            Consumer { state ->
-                if (state == GitState.INSTALLED) {
-                    onReady.run()
-                } else {
-                    showGitMissingDialog()
-                }
-            },
-        )
-    }
+    fun ensureGit(onReady: Runnable) = viewModel.ensureGit(ConsentSection.needsConsent(this), onReady)
 
     /** 检测 git 是否已安装，结果回调到 UI 线程；包级可见以便测试注入。 */
-    open fun checkGitInstalled(callback: Consumer<GitState>) {
-        val git = Toolbox.find("git")!!
-        viewModel.runScript(
-            "git-check",
-            git.statusCheck(),
-            15,
-            onDone = { output -> callback.accept(parseGitState(output)) },
-            onError = { callback.accept(GitState.UNKNOWN) },
-        )
-    }
+    open fun checkGitInstalled(callback: Consumer<GitState>) = viewModel.checkGitInstalled { state -> callback.accept(state) }
 
-    fun showGitMissingDialog() {
-        // 首次启动同意未决时，不得被 git 缺失提示覆盖（同意见不得被绕过）
-        if (ConsentSection.needsConsent(this)) return
-        val current = gitMissingDialog
-        if (current != null && ui.dialog == current) return
-        val dialog =
-            DialogState.Confirm(
-                getString(R.string.git_missing_title),
-                getString(R.string.git_missing_message),
-                getString(R.string.git_missing_install),
-                false,
-                getString(R.string.dialog_cancel),
-                Runnable { dismissGitMissingDialog() },
-                Runnable { openSettingsForGit() },
-            )
-        gitMissingDialog = dialog
-        ui.dialog = gitMissingDialog
-    }
+    /** 弹出「git 未安装」引导弹窗；首次同意未决时不覆盖同意弹窗。 */
+    fun showGitMissingDialog() = viewModel.showGitMissingDialog(ConsentSection.needsConsent(this))
 
     /** 「去安装」：先关弹窗，再带环境 Tab 打开设置页。 */
     private fun openSettingsForGit() {
-        dismissGitMissingDialog()
+        viewModel.dismissGitMissingDialog()
         val intent = Intent(this, SettingsActivity::class.java)
         intent.putExtra(SettingsActivity.EXTRA_TAB, 1)
         settingsLauncher.launch(intent)
-    }
-
-    private fun dismissGitMissingDialog() {
-        val current = gitMissingDialog
-        if (current != null && ui.dialog == current) ui.dialog = null
-        gitMissingDialog = null
     }
 
     /**

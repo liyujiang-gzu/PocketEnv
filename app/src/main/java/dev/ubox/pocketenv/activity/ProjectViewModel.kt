@@ -27,6 +27,7 @@ import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.RootfsDownloader
+import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
@@ -39,6 +40,13 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.ArrayList
 import java.util.HashMap
+
+/** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
+enum class GitState {
+    INSTALLED,
+    MISSING,
+    UNKNOWN,
+}
 
 /**
  * 项目台 ViewModel：承载项目台状态与后台脚本执行，Activity 只做装配与生命周期。
@@ -100,6 +108,86 @@ class ProjectViewModel(
             .getSharedPreferences(PREF, Context.MODE_PRIVATE)
             .edit { putString(KEY_WORKSPACE, trimmed) }
         refreshProjects(trimmed)
+    }
+
+    /** 引导安装 git 的弹窗引用：装完或取消后据此关闭，避免返回项目台时残留。 */
+    private var gitMissingDialog: DialogState? = null
+
+    /** 「去安装」回调，由 Activity 注入以带环境 Tab 打开设置页。 */
+    @JvmField
+    var onOpenGitInstall: (() -> Unit)? = null
+
+    /** 检测 git 安装状态：已装则关闭引导弹窗；确认未装且允许提示时弹出该弹窗。 */
+    fun refreshGit(
+        promptIfMissing: Boolean,
+        consentPending: Boolean,
+    ) {
+        checkGitInstalled { state ->
+            if (state == GitState.INSTALLED) {
+                dismissGitMissingDialog()
+            } else if (state == GitState.MISSING && promptIfMissing) {
+                showGitMissingDialog(consentPending)
+            }
+        }
+    }
+
+    /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
+    fun ensureGit(
+        consentPending: Boolean,
+        onReady: Runnable,
+    ) {
+        checkGitInstalled { state ->
+            if (state == GitState.INSTALLED) onReady.run() else showGitMissingDialog(consentPending)
+        }
+    }
+
+    /** 检测 git 是否已安装，结果回调在主线程。 */
+    fun checkGitInstalled(callback: (GitState) -> Unit) {
+        val git = Toolbox.find("git")!!
+        runScript(
+            "git-check",
+            git.statusCheck(),
+            15,
+            onDone = { output -> callback(parseGitState(output)) },
+            onError = { callback(GitState.UNKNOWN) },
+        )
+    }
+
+    /** 弹出「git 未安装」引导弹窗；首次同意未决时不得覆盖同意弹窗。 */
+    fun showGitMissingDialog(consentPending: Boolean) {
+        if (consentPending) return
+        val current = gitMissingDialog
+        if (current != null && ui.dialog == current) return
+        val app = getApplication<Application>()
+        val dialog =
+            DialogState.Confirm(
+                app.getString(R.string.git_missing_title),
+                app.getString(R.string.git_missing_message),
+                app.getString(R.string.git_missing_install),
+                false,
+                app.getString(R.string.dialog_cancel),
+                Runnable { dismissGitMissingDialog() },
+                Runnable { onOpenGitInstall?.invoke() },
+            )
+        gitMissingDialog = dialog
+        ui.dialog = dialog
+    }
+
+    /** 关闭引导安装弹窗（仅在仍显示该弹窗时清空）。 */
+    fun dismissGitMissingDialog() {
+        val current = gitMissingDialog
+        if (current != null && ui.dialog == current) ui.dialog = null
+        gitMissingDialog = null
+    }
+
+    /** 解析状态脚本输出为三态：git=1 已装，git=0 未装，其余视为检测失败。 */
+    private fun parseGitState(output: String): GitState {
+        val installed = Toolbox.parseInstalled(output)["git"]
+        return when {
+            installed == null -> GitState.UNKNOWN
+            installed -> GitState.INSTALLED
+            else -> GitState.MISSING
+        }
     }
 
     /** 检测已安装的 AI Agent 并刷新 [ui]。 */
