@@ -1,0 +1,96 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv
+
+import android.content.Context
+import dev.ubox.pocketenv.activity.ProjectViewModel
+import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * ProjectViewModel 的同步状态契约（工作区、Git 引导弹窗）。
+ *
+ * <p>后台脚本协程（viewModelScope + Dispatchers.IO）在 JVM 单测里会真实跑 IO，
+ * 故此处只测不触发 IO 的同步路径；脚本类逻辑由宿主侧集成测试覆盖。
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ProjectViewModelTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val viewModel = ProjectViewModel(app)
+
+    @Test
+    fun `初始状态`() {
+        assertTrue(viewModel.projects.isEmpty())
+        assertTrue(viewModel.installedAgents.isEmpty())
+        assertEquals(AgentLoadState.LOADING, viewModel.agentLoadState)
+        assertNull(viewModel.workspace)
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `loadWorkspace 使用默认工作区`() {
+        viewModel.loadWorkspace()
+
+        assertEquals("~/work/", viewModel.workspace)
+        assertEquals("~/work/", viewModel.ui.workspace)
+    }
+
+    @Test
+    fun `saveWorkspace 更新状态并持久化`() {
+        viewModel.saveWorkspace("~/proj")
+
+        assertEquals("~/proj", viewModel.workspace)
+        assertEquals("~/proj", viewModel.ui.workspace)
+        val stored =
+            app.getSharedPreferences("project", Context.MODE_PRIVATE).getString("workspace", null)
+        assertEquals("~/proj", stored)
+    }
+
+    @Test
+    fun `saveWorkspace 空白输入忽略`() {
+        viewModel.saveWorkspace("   ")
+
+        assertNull(viewModel.workspace)
+    }
+
+    @Test
+    fun `git 缺失提示在同意未决时不弹出`() {
+        viewModel.showGitMissingDialog(consentPending = true)
+
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `git 缺失提示弹出引导弹窗`() {
+        viewModel.showGitMissingDialog(consentPending = false)
+
+        assertTrue(viewModel.ui.dialog is DialogState.Confirm)
+    }
+
+    @Test
+    fun `dismissGitMissingDialog 关闭弹窗`() {
+        viewModel.showGitMissingDialog(consentPending = false)
+        viewModel.dismissGitMissingDialog()
+
+        assertNull(viewModel.ui.dialog)
+    }
+}
