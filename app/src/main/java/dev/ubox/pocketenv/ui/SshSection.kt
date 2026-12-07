@@ -20,7 +20,6 @@ import dev.ubox.pocketenv.activity.SettingsViewModel
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
-import dev.ubox.pocketenv.util.Async
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.Inet4Address
@@ -113,32 +112,25 @@ class SshSection(
         val bound = service ?: return
         state.sshBusy = true
         if (bound.isSshRunning()) {
-            Async.run(
-                host.activity,
-                "settings-ssh-stop",
-                Async.Task { bound.stopSsh() },
-                { freed ->
+            viewModel.stopSsh(
+                bound,
+                onDone = { freed ->
                     state.sshBusy = false
                     updateUi()
                     if (!freed) {
                         host.showSnack(host.activity.getString(R.string.ssh_port_busy, TerminalService.SSH_PORT), true)
                     }
                 },
-                { error ->
+                onError = {
                     state.sshBusy = false
                     updateUi()
                 },
             )
             return
         }
-        Async.run(
-            host.activity,
-            "settings-ssh-start",
-            Async.Task {
-                bound.startSsh()
-                null
-            },
-            { ignored ->
+        viewModel.startSsh(
+            bound,
+            onDone = {
                 // sshd 启动需要一两秒，之后检查它是否还活着
                 state.sshBusy = true
                 updateUi()
@@ -155,10 +147,10 @@ class SshSection(
                     }
                 }, 2500)
             },
-            { error ->
+            onError = { detail ->
                 state.sshBusy = false
                 updateUi()
-                host.showSnack(host.activity.getString(R.string.ssh_start_failed, error.message), true)
+                host.showSnack(host.activity.getString(R.string.ssh_start_failed, detail), true)
             },
         )
     }

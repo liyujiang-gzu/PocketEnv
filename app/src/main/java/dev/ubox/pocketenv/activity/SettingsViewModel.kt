@@ -21,6 +21,7 @@ import dev.ubox.pocketenv.data.SettingsRepository
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
+import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -217,6 +218,38 @@ class SettingsViewModel(
             try {
                 val output = withContext(Dispatchers.IO) { repository.setRootPassword(password) }
                 onDone(output)
+            } catch (error: Exception) {
+                onError(error.message ?: error.toString())
+            }
+        }
+    }
+
+    /** 停止 SSH；回调是否已释放端口。 */
+    fun stopSsh(
+        service: TerminalService,
+        onDone: (freed: Boolean) -> Unit,
+        onError: (detail: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val freed = withContext(Dispatchers.IO) { service.stopSsh() }
+                onDone(freed)
+            } catch (error: Exception) {
+                onError(error.message ?: error.toString())
+            }
+        }
+    }
+
+    /** 启动 SSH；启动请求完成后回调（sshd 真正就绪由调用方延时确认）。 */
+    fun startSsh(
+        service: TerminalService,
+        onDone: () -> Unit,
+        onError: (detail: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { service.startSsh() }
+                onDone()
             } catch (error: Exception) {
                 onError(error.message ?: error.toString())
             }
