@@ -847,15 +847,7 @@ open class SettingsActivity :
         user: String,
         password: String,
     ) {
-        val script = Toolbox.dbUserScript(toolId, user, password)
-        val label = dbLabel(toolId)
-        Async.run(
-            this,
-            "db-user-" + toolId,
-            { UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(30)) },
-            { _ -> snacker.show(getString(R.string.settings_db_config_saved, label), true) },
-            { error: Exception -> snacker.show(getString(R.string.settings_db_config_failed, label, error.message), true) },
-        )
+        viewModel.saveDbUser(toolId, user, password, dbLabel(toolId))
     }
 
     private fun saveGitConfig(
@@ -863,15 +855,7 @@ open class SettingsActivity :
         email: String,
         branch: String,
     ) {
-        val script = GitOps.configWriteScript(name, email, branch)
-        if (script.isEmpty()) return
-        Async.run(
-            this,
-            "git-config-write",
-            { UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(15)) },
-            { _ -> snacker.show(getString(R.string.settings_git_config_saved)) },
-            { error: Exception -> snacker.show(getString(R.string.settings_git_config_failed, error.message), true) },
-        )
+        viewModel.saveGitConfig(name, email, branch)
     }
 
     private fun confirmRemove(tool: Toolbox.Tool) {

@@ -86,6 +86,46 @@ class SettingsViewModel(
         }
     }
 
+    /** 保存数据库用户/密码：后台执行脚本并反馈。 */
+    fun saveDbUser(
+        toolId: String,
+        user: String,
+        password: String,
+        label: String,
+    ) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { repository.saveDbUser(toolId, user, password) }
+                onShowMessage?.invoke(context.getString(R.string.settings_db_config_saved, label), true)
+            } catch (error: Exception) {
+                onShowMessage?.invoke(
+                    context.getString(R.string.settings_db_config_failed, label, error.message),
+                    true,
+                )
+            }
+        }
+    }
+
+    /** 写 git 全局配置：后台执行脚本并反馈；三项全空时无需写。 */
+    fun saveGitConfig(
+        name: String,
+        email: String,
+        branch: String,
+    ) {
+        if (name.isBlank() && email.isBlank() && branch.isBlank()) return
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { repository.gitConfigWrite(name, email, branch) }
+                onShowMessage?.invoke(context.getString(R.string.settings_git_config_saved), false)
+            } catch (error: Exception) {
+                onShowMessage?.invoke(
+                    context.getString(R.string.settings_git_config_failed, error.message),
+                    true,
+                )
+            }
+        }
+    }
+
     /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
     fun switchMirror(option: MirrorOption) {
         ui.status = context.getString(R.string.settings_switching)
