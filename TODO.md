@@ -8,8 +8,6 @@
 ## 阶段二：完整 MAD 范式重构（进行中）
 - [ ] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF）
 - [ ] Repository 抽象数据源（mirror/tool/git/ssh/update 等）
-- [ ] Async.run 替换为 viewModelScope 协程（structured concurrency）；
-      迁移完成后废弃并移除 util/Async.kt
 - [ ] SharedPreferences 替换为 Jetpack DataStore（Preferences 版）
       - 现有 5 处使用点：ProjectActivity 工作区 / SettingsActivity gen-image+MCP /
         SshManager / ConsentSection / SafAccess

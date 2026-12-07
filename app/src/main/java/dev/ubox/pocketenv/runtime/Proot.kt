@@ -16,7 +16,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.system.ErrnoException
 import android.system.Os
-import dev.ubox.pocketenv.util.Async
 import dev.ubox.pocketenv.util.Io
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -26,9 +25,7 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.ArrayList
 import java.util.Collections
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 import java.util.function.Consumer
 
 /**
@@ -197,26 +194,27 @@ class Proot(
         val process = builder.start()
         val output = ByteArrayOutputStream()
         val reader =
-            Async.background(
-                "proot-run-output",
-            ) {
+            Thread({
                 try {
                     process.inputStream.use { `in` -> Io.transferTo(`in`, output) }
                 } catch (ignored: IOException) {
                     // 进程被结束时流会关闭
                 }
+            }, "proot-run-output").apply {
+                isDaemon = true
+                start()
             }
         if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
             throw IOException("命令超时")
         }
         try {
-            reader.get(2, TimeUnit.SECONDS)
-        } catch (ignored: ExecutionException) {
-            reader.cancel(true)
-        } catch (ignored: TimeoutException) {
-            reader.cancel(true)
+            reader.join(2000)
+        } catch (interrupted: InterruptedException) {
+            reader.interrupt()
+            Thread.currentThread().interrupt()
         }
+        if (reader.isAlive) reader.interrupt()
         // 退出码非 0 说明命令确实失败（如 apt 安装失败、git clone 失败），必须上抛，
         // 否则调用方会把失败当成成功静默跳过。状态检测脚本按设计恒退出 0，不受影响。
         ensureSuccess(process.exitValue(), Io.decodeUtf8(output.toByteArray()))
@@ -236,9 +234,7 @@ class Proot(
         val process = builder.start()
         val output = StringBuilder()
         val reader =
-            Async.background(
-                "proot-run-streaming",
-            ) {
+            Thread({
                 try {
                     process.inputStream
                         .bufferedReader(StandardCharsets.UTF_8)
@@ -255,18 +251,21 @@ class Proot(
                 } catch (ignored: IOException) {
                     // 进程被结束时流会关闭
                 }
+            }, "proot-run-streaming").apply {
+                isDaemon = true
+                start()
             }
         if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
             throw IOException("命令超时")
         }
         try {
-            reader.get(2, TimeUnit.SECONDS)
-        } catch (ignored: ExecutionException) {
-            reader.cancel(true)
-        } catch (ignored: TimeoutException) {
-            reader.cancel(true)
+            reader.join(2000)
+        } catch (interrupted: InterruptedException) {
+            reader.interrupt()
+            Thread.currentThread().interrupt()
         }
+        if (reader.isAlive) reader.interrupt()
         val fullOutput = synchronized(output) { output.toString() }
         ensureSuccess(process.exitValue(), fullOutput)
         return fullOutput

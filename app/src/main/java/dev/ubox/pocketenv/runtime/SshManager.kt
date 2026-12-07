@@ -23,7 +23,6 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import androidx.core.content.edit
-import dev.ubox.pocketenv.util.Async
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -180,14 +179,12 @@ class SshManager(
 
     /** sshd 自行退出（配置错误、崩溃）时释放锁并刷新通知。 */
     private fun watch(process: Process) {
-        Async.background(
-            "ubox-sshd-watch",
-        ) {
+        Thread({
             try {
                 process.waitFor()
             } catch (interrupted: InterruptedException) {
                 Thread.currentThread().interrupt()
-                return@background
+                return@Thread
             }
             Handler(context.mainLooper).post {
                 if (sshProcess !== process) return@post
@@ -195,6 +192,9 @@ class SshManager(
                 releaseLocks()
                 listener.onSshChanged()
             }
+        }, "ubox-sshd-watch").apply {
+            isDaemon = true
+            start()
         }
     }
 
