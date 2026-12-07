@@ -13,18 +13,28 @@
 package dev.ubox.pocketenv.activity
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.data.ProjectRepository
 import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.model.Toolbox
+import dev.ubox.pocketenv.runtime.Rootfs
+import dev.ubox.pocketenv.runtime.RootfsDownloader
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
+import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.ProjectUiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.ArrayList
 import java.util.HashMap
 
@@ -51,6 +61,9 @@ class ProjectViewModel(
     /** 已扫描项目（与 [ui] 同步）。 */
     @JvmField
     val projects: MutableList<Projects.Project> = ArrayList()
+
+    /** 主线程投递器，用于把工作线程进度回调切回 UI。 */
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     /** 已安装 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
     @JvmField
@@ -114,6 +127,120 @@ class ProjectViewModel(
                 ui.loading = false
             },
         )
+    }
+
+    /** 下载速度估算：上一次进度回调的字节数与时间。 */
+    private var lastDone = 0L
+    private var lastTimeMs = 0L
+    private var lastSpeed = 0L
+
+    /** rootfs 安装完成回调，由 Activity 注入以继续权限引导。 */
+    @JvmField
+    var onInstalled: (() -> Unit)? = null
+
+    /** 下载并解压 Ubuntu rootfs；customUrl 非空时优先使用自定义地址。 */
+    fun install(
+        rootfs: Rootfs,
+        sourceIndex: Int,
+        customUrl: String,
+        customSha256: String,
+    ) {
+        val app = getApplication<Application>()
+        installUi.phase = InstallPhase.RUNNING
+        installUi.indeterminate = false
+        installUi.status = app.getString(R.string.project_preparing_download)
+        installUi.progress = 0f
+        lastDone = 0
+        lastTimeMs = 0
+        lastSpeed = 0
+        installUi.downloadDone = 0
+        installUi.downloadTotal = -1
+        installUi.speedBytes = 0
+        installUi.etaSeconds = -1
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val tarball =
+                        RootfsDownloader(app).download(
+                            sourceIndex,
+                            customUrl,
+                            customSha256,
+                            RootfsDownloader.Progress { done, total ->
+                                postToMain {
+                                    installUi.status = app.getString(R.string.project_rootfs_downloading)
+                                    installUi.progress =
+                                        if (total > 0) done.toFloat() / total else 0f
+                                    installUi.indeterminate = total <= 0
+                                    installUi.downloadDone = done
+                                    installUi.downloadTotal = total
+                                    updateDownloadSpeed(done)
+                                }
+                            },
+                        )
+                    rootfs.install(
+                        app,
+                        tarball,
+                        Rootfs.Progress { stage, done, total ->
+                            postToMain {
+                                installUi.status = stage
+                                installUi.progress =
+                                    if (total > 0) done.toFloat() / total else 0f
+                            }
+                        },
+                    )
+                }
+                if (!viewModelScope.isActive) return@launch
+                try {
+                    rootfs.markSetupPending()
+                } catch (error: IOException) {
+                    Log.w(TAG, "写入初始化标记失败", error)
+                }
+                installUi.indeterminate = false
+                installUi.progress = 0f
+                installUi.status = ""
+                installUi.phase = InstallPhase.PERMISSIONS
+                onInstalled?.invoke()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                if (!viewModelScope.isActive) return@launch
+                installUi.failedFrom = InstallPhase.SOURCE
+                installUi.phase = InstallPhase.FAILED
+                installUi.indeterminate = false
+                installUi.status = app.getString(R.string.project_install_failed, error.message)
+            }
+        }
+    }
+
+    /** 根据两次进度回调的字节差与时间差估算下载速度（指数平滑），并换算预计剩余秒数。 */
+    private fun updateDownloadSpeed(done: Long) {
+        val now = SystemClock.elapsedRealtime()
+        val delta = now - lastTimeMs
+        var speed = lastSpeed
+        if (delta > 0 && done >= lastDone) {
+            val instant = (done - lastDone) * 1000L / delta
+            speed =
+                if (lastSpeed == 0L) {
+                    instant
+                } else {
+                    (lastSpeed * 0.7 + instant * 0.3).toLong()
+                }
+        }
+        lastDone = done
+        lastTimeMs = now
+        lastSpeed = speed
+        installUi.speedBytes = speed
+        val total = installUi.downloadTotal
+        if (total > 0 && speed > 0) {
+            installUi.etaSeconds = (total - done) * 1000L / speed / 1000L
+        } else {
+            installUi.etaSeconds = -1
+        }
+    }
+
+    /** 切回主线程执行（进度回调来自下载/解压工作线程）。 */
+    private fun postToMain(block: () -> Unit) {
+        mainHandler.post(block)
     }
 
     /**

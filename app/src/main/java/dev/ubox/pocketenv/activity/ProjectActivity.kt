@@ -15,8 +15,6 @@ package dev.ubox.pocketenv.activity
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.os.SystemClock
-import android.util.Log
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,14 +24,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.model.Templates
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.Rootfs
-import dev.ubox.pocketenv.runtime.RootfsDownloader
 import dev.ubox.pocketenv.runtime.TemplateImport
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.runtime.UbuntuProcess
@@ -50,11 +46,8 @@ import dev.ubox.pocketenv.util.AppExit
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import java.util.ArrayList
 import java.util.LinkedHashSet
 import java.util.function.BiConsumer
@@ -136,11 +129,6 @@ open class ProjectActivity :
         }
     }
 
-    /** 下载速度估算状态：上一次进度回调的字节数与时间。 */
-    private var lastDone: Long = 0
-    private var lastTimeMs: Long = 0
-    private var lastSpeed: Long = 0
-
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     @JvmField var workspace: String? = null
 
@@ -176,6 +164,7 @@ open class ProjectActivity :
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)
         onboarding = OnboardingFlow(this, installUi, Runnable { showHub() }, ::install)
+        viewModel.onInstalled = { onboarding.refreshPermissions() }
         val r = rootfs()
         if (r.isInstalled()) {
             if (r.isSetupPending()) onboarding.showSetup() else showHub()
@@ -1134,101 +1123,10 @@ open class ProjectActivity :
         onboarding.onSkipOpencode()
     }
 
-    /** 根据两次进度回调的字节差与时间差估算下载速度（指数平滑），并换算预计剩余秒数。 */
-    private fun updateDownloadSpeed(done: Long) {
-        val now = SystemClock.elapsedRealtime()
-        val delta = now - lastTimeMs
-        var speed = lastSpeed
-        if (delta > 0 && done >= lastDone) {
-            val instant = (done - lastDone) * 1000L / delta
-            speed =
-                if (lastSpeed == 0L) {
-                    instant
-                } else {
-                    (lastSpeed * 0.7 + instant * 0.3).toLong()
-                }
-        }
-        lastDone = done
-        lastTimeMs = now
-        lastSpeed = speed
-        installUi.speedBytes = speed
-        val total = installUi.downloadTotal
-        if (total > 0 && speed > 0) {
-            installUi.etaSeconds = (total - done) * 1000L / speed / 1000L
-        } else {
-            installUi.etaSeconds = -1
-        }
-    }
-
-    /** 下载并解压 Ubuntu rootfs。customUrl 非空时优先使用自定义地址，成功后进入初始化步骤。 */
+    /** 下载并解压 Ubuntu rootfs（由 ViewModel 执行）；customUrl 非空时优先使用自定义地址。 */
     open fun install(
         sourceIndex: Int,
         customUrl: String,
         customSha256: String,
-    ) {
-        installUi.phase = InstallPhase.RUNNING
-        installUi.indeterminate = false
-        installUi.status = getString(R.string.project_preparing_download)
-        installUi.progress = 0f
-        lastDone = 0
-        lastTimeMs = 0
-        lastSpeed = 0
-        installUi.downloadDone = 0
-        installUi.downloadTotal = -1
-        installUi.speedBytes = 0
-        installUi.etaSeconds = -1
-        lifecycleScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    val tarball =
-                        RootfsDownloader(this@ProjectActivity).download(
-                            sourceIndex,
-                            customUrl,
-                            customSha256,
-                            RootfsDownloader.Progress { done, total ->
-                                runOnUiThread {
-                                    if (isFinishing || isDestroyed) return@runOnUiThread
-                                    installUi.status = getString(R.string.project_rootfs_downloading)
-                                    installUi.progress =
-                                        if (total > 0) done.toFloat() / total else 0f
-                                    installUi.indeterminate = total <= 0
-                                    installUi.downloadDone = done
-                                    installUi.downloadTotal = total
-                                    updateDownloadSpeed(done)
-                                }
-                            },
-                        )
-                    rootfs().install(
-                        this@ProjectActivity,
-                        tarball,
-                        Rootfs.Progress { stage, done, total ->
-                            runOnUiThread {
-                                if (isFinishing || isDestroyed) return@runOnUiThread
-                                installUi.status = stage
-                                installUi.progress =
-                                    if (total > 0) done.toFloat() / total else 0f
-                            }
-                        },
-                    )
-                }
-                if (isFinishing || isDestroyed) return@launch
-                try {
-                    rootfs().markSetupPending()
-                } catch (error: IOException) {
-                    Log.w(TAG, "写入初始化标记失败", error)
-                }
-                installUi.indeterminate = false
-                installUi.progress = 0f
-                installUi.status = ""
-                installUi.phase = InstallPhase.PERMISSIONS
-                onboarding.refreshPermissions()
-            } catch (error: Exception) {
-                if (isFinishing || isDestroyed) return@launch
-                installUi.failedFrom = InstallPhase.SOURCE
-                installUi.phase = InstallPhase.FAILED
-                installUi.indeterminate = false
-                installUi.status = getString(R.string.project_install_failed, error.message)
-            }
-        }
-    }
+    ) = viewModel.install(rootfs(), sourceIndex, customUrl, customSha256)
 }
