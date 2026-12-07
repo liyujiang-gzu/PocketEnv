@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.FileProvider
@@ -41,9 +42,7 @@ import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
-import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks
-import dev.ubox.pocketenv.ui.compose.project.ProjectUiState
 import dev.ubox.pocketenv.ui.compose.project.showProjectHubCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AppExit
@@ -116,8 +115,11 @@ open class ProjectActivity :
 
     @JvmField val snacker = SnackbarMixin()
 
+    /** 项目台/安装向导状态与后台脚本执行宿主。 */
+    private val viewModel: ProjectViewModel by viewModels()
+
     /** 首次安装/初始化向导：承载源选择、下载进度、权限、APT、工具、OpenCode 等流程逻辑。 */
-    @JvmField val installUi = InstallUiState()
+    val installUi get() = viewModel.installUi
 
     /** rootfs 目录布局与安装状态；整个 Activity 复用同一份，避免重复 new。 */
     private var rootfs: Rootfs? = null
@@ -140,7 +142,7 @@ open class ProjectActivity :
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     @JvmField var workspace: String? = null
 
-    @JvmField val ui = ProjectUiState()
+    val ui get() = viewModel.ui
 
     @JvmField val projects: MutableList<Projects.Project> = ArrayList()
 
@@ -173,7 +175,8 @@ open class ProjectActivity :
             if (data != null) handleSettingsResult(data)
         }
 
-    private val onboarding = OnboardingFlow(this, installUi, Runnable { showHub() }, ::install)
+    /** 首次安装/初始化流程编排；在 onCreate（super 之后）初始化，避免构造期请求 ViewModel。 */
+    private lateinit var onboarding: OnboardingFlow
 
     override fun snackbar(): SnackbarMixin = snacker
 
@@ -181,6 +184,7 @@ open class ProjectActivity :
         installSplashScreen()
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)
+        onboarding = OnboardingFlow(this, installUi, Runnable { showHub() }, ::install)
         val r = rootfs()
         if (r.isInstalled()) {
             if (r.isSetupPending()) onboarding.showSetup() else showHub()
@@ -586,11 +590,11 @@ open class ProjectActivity :
         ui.agentState = AgentLoadState.LOADING
         val script = StringBuilder()
         for (tool in Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n')
-        Async.run(
-            this,
+        viewModel.runScript(
             "project-agents",
-            Async.Task { UbuntuProcess.runScript(this, script.toString(), UbuntuProcess.timeoutMs(30)) },
-            { output ->
+            script.toString(),
+            30,
+            onDone = { output ->
                 installedAgents.clear()
                 val installed = Toolbox.parseInstalled(output)
                 for (tool in Toolbox.aiAgents()) {
@@ -600,13 +604,12 @@ open class ProjectActivity :
                 ui.installedAgents = ArrayList(installedAgents.values)
                 ui.agentState = AgentLoadState.DONE
             },
-            { error ->
+            onError = { error ->
                 // 检测失败与「未安装」不同：记日志与错误消息，点开项目时提示检测失败而非「未安装」
                 agentLoadState = AgentLoadState.FAILED
                 lastAgentError = error.message
                 ui.agentError = lastAgentError
                 ui.agentState = AgentLoadState.FAILED
-                Log.w(TAG, "agent detection failed", error)
             },
         )
     }
@@ -616,19 +619,17 @@ open class ProjectActivity :
         ui.loading = true
         ui.scanError = null
         val resolved = Projects.resolveWorkspace(workspace)
-        Async.run(
-            this,
+        viewModel.runScript(
             "scan-projects",
-            Async.Task {
-                UbuntuProcess.runScript(this, Projects.listingScript(resolved), UbuntuProcess.timeoutMs(20))
-            },
-            { output ->
+            Projects.listingScript(resolved),
+            20,
+            onDone = { output ->
                 projects.clear()
                 projects.addAll(Projects.parse(output))
                 ui.projects = ArrayList(projects)
                 ui.loading = false
             },
-            { error ->
+            onError = { error ->
                 ui.scanError = error.message
                 ui.loading = false
             },
@@ -989,14 +990,12 @@ open class ProjectActivity :
     /** 检测 git 是否已安装，结果回调到 UI 线程；包级可见以便测试注入。 */
     open fun checkGitInstalled(callback: Consumer<GitState>) {
         val git = Toolbox.find("git")!!
-        Async.run(
-            this,
+        viewModel.runScript(
             "git-check",
-            Async.Task {
-                UbuntuProcess.runScript(this, git.statusCheck(), UbuntuProcess.timeoutMs(15))
-            },
-            { output -> callback.accept(parseGitState(output)) },
-            { error -> callback.accept(GitState.UNKNOWN) },
+            git.statusCheck(),
+            15,
+            onDone = { output -> callback.accept(parseGitState(output)) },
+            onError = { callback.accept(GitState.UNKNOWN) },
         )
     }
 
