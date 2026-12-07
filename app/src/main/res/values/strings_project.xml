@@ -96,6 +96,7 @@
     <!-- 首装初始化：APT 源 + 常用工具 -->
     <string name="project_permissions_title">权限设置</string>
     <string name="project_permissions_hint">Ubuntu 环境已就绪。建议授予以下权限以稳定运行，之后可在「设置」里随时更改。</string>
+    <string name="project_permissions_notification">系统通知栏</string>
     <string name="project_permissions_battery">忽略电池优化</string>
     <string name="project_permissions_storage">访问 /sdcard 文件</string>
     <string name="project_permissions_ubuntu">访问 Ubuntu 文件</string>

@@ -151,6 +151,13 @@ private fun SystemTab(
 
     SectionHeader(stringResource(R.string.settings_section_permissions))
     PermissionCard(
+        titleRes = R.string.project_permissions_notification,
+        descRes = R.string.settings_notification_desc,
+        checked = state.notification,
+        tag = "notification",
+        onClick = callbacks::onNotification,
+    )
+    PermissionCard(
         titleRes = R.string.project_permissions_battery,
         descRes = R.string.settings_battery_desc,
         checked = state.battery,
@@ -620,6 +627,8 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
     override fun onSshSetPassword() {}
 
     override fun onSshLog() {}
+
+    override fun onNotification() {}
 
     override fun onBattery() {}
 

@@ -1,0 +1,149 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.model
+
+import dev.ubox.pocketenv.util.Shell
+
+/**
+ * Git 项目操作的纯逻辑：变更列表查询与解析、暂存并提交的命令拼装、全局身份读写命令。
+ *
+ * <p>纯字符串 + 纯函数，无 Android 依赖，可单元测试。实际执行由调用方经
+ * [dev.ubox.pocketenv.runtime.UbuntuProcess.runScript] 完成，本类只负责生成脚本与解析输出。
+ */
+class GitOps private constructor() {
+    companion object {
+        /**
+         * 查询工作区变更（porcelain v1 的 `-z` 格式，NUL 分隔且路径不做引号转义）。
+         *
+         * <p>用 `-z` 而非按行输出：含换行/引号/反斜杠的路径在普通格式下会被 C 风格
+         * 转义，回传给 `git add` 时无法还原；`-z` 直接给原始字节，原样回传即可。
+         * 默认不含被 .gitignore 忽略的文件。
+         */
+        @JvmStatic
+        fun statusScript(dir: String): String = "cd " + Shell.quote(dir) + " && git status --porcelain -z"
+
+        /**
+         * 解析 `git status --porcelain -z` 输出为变更文件路径列表。
+         *
+         * <p>每项格式为两列状态 + 空格 + 路径，以 NUL 分隔；重命名/复制项是
+         * `XY new\0old\0`，取新路径并跳过紧随其后的旧路径。空项忽略。
+         */
+        @JvmStatic
+        fun changedFiles(porcelain: String?): List<String> {
+            val files = ArrayList<String>()
+            if (porcelain.isNullOrEmpty()) return files
+            val entries = porcelain.split("\u0000")
+            var i = 0
+            while (i < entries.size) {
+                val entry = entries[i]
+                if (entry.length < 4) {
+                    i++
+                    continue
+                }
+                val path = entry.substring(3)
+                val x = entry[0]
+                val y = entry[1]
+                // -z 下重命名/复制的旧路径作为下一项单独出现，跳过它
+                if (x == 'R' || x == 'C' || y == 'R' || y == 'C') i++
+                if (path.isNotEmpty()) files.add(path)
+                i++
+            }
+            return files
+        }
+
+        /**
+         * 只暂存勾选的文件并提交：`git add -- <files…> && git commit -m <msg> -- <files…>`。
+         *
+         * <p>commit 末尾必须再限定路径，否则会把索引里此前已暂存、但用户未勾选的文件一并提交。
+         */
+        @JvmStatic
+        fun commitScript(
+            dir: String,
+            files: List<String>,
+            message: String,
+        ): String {
+            val paths = StringBuilder()
+            for (file in files) {
+                paths.append(' ').append(Shell.quote(file))
+            }
+            return "cd " +
+                Shell.quote(dir) +
+                " && git add --" +
+                paths +
+                " && git commit -m " +
+                Shell.quote(message) +
+                " --" +
+                paths
+        }
+
+        /**
+         * 读取全局 user.name / user.email / init.defaultBranch，输出 `name=<值>` /
+         * `email=<值>` / `branch=<值>` 三行。
+         *
+         * <p>用 echo + 命令替换：未配置时 git 退出码非 0，直接串联会被当失败且丢失其余项，
+         * 加前缀后无论是否配置都能稳定解析。
+         */
+        @JvmStatic
+        fun configReadScript(): String =
+            "echo \"name=$(git config --global user.name)\"; " +
+                "echo \"email=$(git config --global user.email)\"; " +
+                "echo \"branch=$(git config --global init.defaultBranch)\""
+
+        /** 从 [configReadScript] 的输出里取出某项值，缺失返回空串。 */
+        @JvmStatic
+        fun configValue(
+            output: String?,
+            key: String,
+        ): String {
+            val prefix = key + "="
+            if (output == null) return ""
+            for (line in output.split("\n")) {
+                if (line.startsWith(prefix)) return line.substring(prefix.length).trim()
+            }
+            return ""
+        }
+
+        /**
+         * 写入全局 user.name / user.email / init.defaultBranch；参数为 null 或空则跳过该项。
+         *
+         * <p>`branch` 对应 `init.defaultBranch`，决定 `git init`
+         * 新建仓库时的默认分支名。
+         */
+        @JvmStatic
+        fun configWriteScript(
+            name: String?,
+            email: String?,
+            branch: String?,
+        ): String {
+            val parts = ArrayList<String>()
+            if (!name.isNullOrBlank()) parts.add("git config --global user.name " + Shell.quote(name))
+            if (!email.isNullOrBlank()) parts.add("git config --global user.email " + Shell.quote(email))
+            if (!branch.isNullOrBlank()) parts.add("git config --global init.defaultBranch " + Shell.quote(branch))
+            return parts.joinToString(" && ")
+        }
+
+        /**
+         * 查询最近提交历史，每条一行：`<说明> <日期> <作者>`（不含 hash）。
+         *
+         * <p>用单行 `%s`（subject，git 已去掉换行）等单行占位符，输出可直接逐行展示。
+         * 空仓库（尚无提交）时 git 退出码非 0，加 `2>/dev/null || true` 吞掉错误、
+         * 返回空输出，由调用方判空给出「暂无提交」提示。
+         */
+        @JvmStatic
+        fun logScript(dir: String): String =
+            "cd " +
+                Shell.quote(dir) +
+                " && git log -n 30" +
+                " --pretty=format:'%s %ad %an' --date=short 2>/dev/null || true"
+    }
+}

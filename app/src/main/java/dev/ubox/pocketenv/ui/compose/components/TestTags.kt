@@ -40,6 +40,7 @@ object TestTags {
     const val INSTALL_OPENCODE_START = "install_opencode_start"
     const val INSTALL_OPENCODE_SKIP = "install_opencode_skip"
     const val INSTALL_PERM_BATTERY = "install_perm_battery"
+    const val INSTALL_PERM_NOTIFICATION = "install_perm_notification"
     const val INSTALL_PERM_STORAGE = "install_perm_storage"
     const val INSTALL_PERM_UBUNTU = "install_perm_ubuntu"
     const val INSTALL_PERM_CONTINUE = "install_perm_continue"
@@ -87,6 +88,9 @@ object TestTags {
     fun sessionSwitch(index: Int) = "session_switch_$index"
 
     fun dialogItem(index: Int) = "dialog_item_$index"
+
+    /** 菜单（Menu）按稳定 key 定位条目，区别于其他弹窗的下标 tag。 */
+    fun dialogItem(key: String) = "dialog_item_${'$'}$key"
 
     fun dialogField(index: Int) = "dialog_field_$index"
 
