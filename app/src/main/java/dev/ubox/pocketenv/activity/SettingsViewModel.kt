@@ -191,6 +191,38 @@ class SettingsViewModel(
         }
     }
 
+    /** 追加 authorized_keys（已过滤有效行）；成功/失败回调。 */
+    fun appendAuthorizedKeys(
+        text: String,
+        onDone: () -> Unit,
+        onError: (detail: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { repository.appendAuthorizedKeys(text) }
+                onDone()
+            } catch (error: Exception) {
+                onError(error.message ?: error.toString())
+            }
+        }
+    }
+
+    /** 设置 root 密码；成功回传脚本输出，失败回传错误信息。 */
+    fun setRootPassword(
+        password: String,
+        onDone: (output: String) -> Unit,
+        onError: (detail: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val output = withContext(Dispatchers.IO) { repository.setRootPassword(password) }
+                onDone(output)
+            } catch (error: Exception) {
+                onError(error.message ?: error.toString())
+            }
+        }
+    }
+
     /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
     fun switchMirror(option: MirrorOption) {
         ui.status = context.getString(R.string.settings_switching)

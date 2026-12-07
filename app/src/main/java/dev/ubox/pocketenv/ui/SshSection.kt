@@ -15,16 +15,12 @@ package dev.ubox.pocketenv.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Handler
-import android.util.Base64
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.runtime.Rootfs
+import dev.ubox.pocketenv.activity.SettingsViewModel
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.runtime.UbuntuProcess
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import dev.ubox.pocketenv.util.Async
-import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.Inet4Address
@@ -43,6 +39,7 @@ import java.util.function.Consumer
 class SshSection(
     private val host: SshHost,
     private val state: SettingsUiState,
+    private val viewModel: SettingsViewModel,
 ) {
     private var service: TerminalService? = null
     private var installed = false
@@ -212,20 +209,17 @@ class SshSection(
             host.showSnack(host.activity.getString(R.string.ssh_no_key_found), true)
             return
         }
-        val ssh = File(Rootfs(host.activity).rootfs, "root/.ssh")
-        val file = File(ssh, "authorized_keys")
-        try {
-            ssh.mkdirs()
-            android.system.Os.chmod(ssh.absolutePath, 0x1C0) // 0700
-            FileOutputStream(file, true).use { out ->
-                out.write(keys.toString().toByteArray(StandardCharsets.UTF_8))
-            }
-            android.system.Os.chmod(file.absolutePath, 0x180) // 0600
-            host.showSnack(host.activity.getString(R.string.ssh_key_added))
-        } catch (error: Exception) {
-            host.showSnack(host.activity.getString(R.string.ssh_key_write_failed, error.message), true)
-        }
-        host.refreshStatus()
+        viewModel.appendAuthorizedKeys(
+            keys.toString(),
+            onDone = {
+                host.showSnack(host.activity.getString(R.string.ssh_key_added))
+                host.refreshStatus()
+            },
+            onError = { detail ->
+                host.showSnack(host.activity.getString(R.string.ssh_key_write_failed, detail), true)
+                host.refreshStatus()
+            },
+        )
     }
 
     fun setRootPassword() {
@@ -246,23 +240,9 @@ class SshSection(
             host.showSnack(host.activity.getString(R.string.ssh_password_too_short), true)
             return
         }
-        // base64 传入，避免密码中的特殊字符被 shell 解释
-        val encoded =
-            Base64.encodeToString(
-                ("root:" + password).toByteArray(StandardCharsets.UTF_8),
-                Base64.NO_WRAP,
-            )
-        Async.run(
-            host.activity,
-            "settings-password",
-            Async.Task {
-                UbuntuProcess.runScript(
-                    host.activity,
-                    "printf %s $encoded | base64 -d | chpasswd && echo ok",
-                    UbuntuProcess.timeoutMs(20),
-                )
-            },
-            { output ->
+        viewModel.setRootPassword(
+            password,
+            onDone = { output ->
                 host.showSnack(
                     if (output.trim().endsWith("ok")) {
                         host.activity.getString(R.string.ssh_password_saved)
@@ -273,8 +253,8 @@ class SshSection(
                 )
                 host.refreshStatus()
             },
-            { error ->
-                host.showSnack(host.activity.getString(R.string.ssh_password_failed, error.message), true)
+            onError = { detail ->
+                host.showSnack(host.activity.getString(R.string.ssh_password_failed, detail), true)
                 host.refreshStatus()
             },
         )

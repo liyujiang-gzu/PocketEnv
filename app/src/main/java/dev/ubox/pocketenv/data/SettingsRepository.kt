@@ -16,11 +16,14 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.system.Os
+import android.util.Base64
 import dev.ubox.pocketenv.model.GenImageModels
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
+import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.UbuntuProcess
 import dev.ubox.pocketenv.util.Io
 import dev.ubox.pocketenv.util.Shell
@@ -31,6 +34,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.charset.StandardCharsets
 
 /**
  * 设置页数据源：封装对 guest（UbuntuProcess 脚本）与本地 prefs/文件/网络的访问。
@@ -64,6 +68,34 @@ class SettingsRepository(
 
     /** 运行连接器配置脚本（MCP 注册等），返回脚本输出。 */
     fun runConnectorScript(script: String): String = UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(120))
+
+    // ---------------- 局域网 SSH ----------------
+
+    /** 追加写入 authorized_keys 并修正权限（0700 目录 / 0600 文件）。 */
+    fun appendAuthorizedKeys(text: String) {
+        val ssh = File(Rootfs(context).rootfs, "root/.ssh")
+        val file = File(ssh, "authorized_keys")
+        ssh.mkdirs()
+        Os.chmod(ssh.absolutePath, 0x1C0) // 0700
+        FileOutputStream(file, true).use { out ->
+            out.write(text.toByteArray(StandardCharsets.UTF_8))
+        }
+        Os.chmod(file.absolutePath, 0x180) // 0600
+    }
+
+    /** 设置 root 密码（base64 传入避免特殊字符被 shell 解释），返回脚本输出。 */
+    fun setRootPassword(password: String): String {
+        val encoded =
+            Base64.encodeToString(
+                ("root:" + password).toByteArray(StandardCharsets.UTF_8),
+                Base64.NO_WRAP,
+            )
+        return UbuntuProcess.runScript(
+            context,
+            "printf %s $encoded | base64 -d | chpasswd && echo ok",
+            UbuntuProcess.timeoutMs(20),
+        )
+    }
 
     // ---------------- Git 配置 ----------------
 

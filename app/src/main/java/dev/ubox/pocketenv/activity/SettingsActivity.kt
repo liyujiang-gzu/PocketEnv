@@ -302,7 +302,7 @@ open class SettingsActivity :
             }
         ui.tab = maxOf(0, minOf(3, tab))
 
-        val ssh = SshSection(this, ui)
+        val ssh = SshSection(this, ui, viewModel)
         sshSection = ssh
         // SSH 状态由 ViewModel 解析状态脚本后回调同步
         viewModel.onSshStatus = { sshd, keys, sshpw ->
