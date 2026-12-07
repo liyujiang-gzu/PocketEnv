@@ -13,10 +13,12 @@
 package dev.ubox.pocketenv.activity
 
 import android.app.Application
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
@@ -76,6 +78,29 @@ class ProjectViewModel(
     /** 最近一次 Agent 检测失败的错误消息。 */
     @JvmField
     var lastAgentError: String? = null
+
+    /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
+    @JvmField
+    var workspace: String? = null
+
+    /** 从偏好读取工作区路径并同步到 [ui]。 */
+    fun loadWorkspace() {
+        val prefs = getApplication<Application>().getSharedPreferences(PREF, Context.MODE_PRIVATE)
+        workspace = prefs.getString(KEY_WORKSPACE, Projects.DEFAULT_WORKSPACE)
+        ui.workspace = workspace ?: ""
+    }
+
+    /** 保存工作区并刷新项目列表；空白输入忽略。 */
+    fun saveWorkspace(value: String) {
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) return
+        workspace = trimmed
+        ui.workspace = trimmed
+        getApplication<Application>()
+            .getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            .edit { putString(KEY_WORKSPACE, trimmed) }
+        refreshProjects(trimmed)
+    }
 
     /** 检测已安装的 AI Agent 并刷新 [ui]。 */
     fun refreshAgents() {
@@ -280,5 +305,7 @@ class ProjectViewModel(
 
     companion object {
         private const val TAG = "Project"
+        private const val PREF = "project"
+        private const val KEY_WORKSPACE = "workspace"
     }
 }

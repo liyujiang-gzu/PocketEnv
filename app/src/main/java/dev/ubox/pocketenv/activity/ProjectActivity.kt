@@ -13,7 +13,6 @@
 package dev.ubox.pocketenv.activity
 
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
@@ -22,7 +21,6 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.FileProvider
-import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GitOps
@@ -72,10 +70,6 @@ open class ProjectActivity :
     Snackable {
     companion object {
         private const val TAG = "PocketEnv"
-
-        /** 工作区路径持久化（默认 ~/work/）。 */
-        private const val PREF = "project"
-        private const val KEY_WORKSPACE = "workspace"
 
         /** Vite 依赖安装段：有 lock 文件用 npm ci 冻结依赖，否则回退 npm install。抽成纯函数便于单测。 */
         @JvmStatic
@@ -130,7 +124,7 @@ open class ProjectActivity :
     }
 
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
-    @JvmField var workspace: String? = null
+    val workspace: String? get() = viewModel.workspace
 
     val ui get() = viewModel.ui
 
@@ -430,8 +424,7 @@ open class ProjectActivity :
     /** rootfs 已就绪：挂载 Compose 项目台。 */
     private fun showHub() {
         hubReady = true
-        workspace = prefs().getString(KEY_WORKSPACE, Projects.DEFAULT_WORKSPACE)
-        ui.workspace = workspace ?: ""
+        viewModel.loadWorkspace()
 
         showProjectHubCompose(ui, this, snackbarHost, snacker.flow())
         // 返回键等同右上角「退出」：只在项目台拦截，安装流程保持默认返回
@@ -1030,16 +1023,11 @@ open class ProjectActivity :
                     val trimmed = value.trim()
                     if (trimmed.isEmpty()) return@Consumer
                     closeDialog()
-                    workspace = trimmed
-                    ui.workspace = trimmed
-                    prefs().edit { putString(KEY_WORKSPACE, trimmed) }
-                    refreshProjects()
+                    viewModel.saveWorkspace(trimmed)
                 },
                 getString(R.string.project_workspace_label),
             )
     }
-
-    private fun prefs(): SharedPreferences = getSharedPreferences(PREF, MODE_PRIVATE)
 
     /** 进入终端：command 为空则开普通会话，否则在指定目录执行该命令（拉起 agent）。 */
     private fun enterTerminal(
