@@ -13,6 +13,6 @@
       - 现有 5 处使用点：ProjectActivity 工作区 / SettingsActivity gen-image+MCP /
         SshManager / ConsentSection / SafAccess
       - 方案：dataStore 扩展 + Flow + edit{}，依赖 datastore-preferences
-- [ ] 补回 Java→Kotlin 迁移删除的测试（已恢复 21 个纯模型/工具测试文件；
-      剩余为旧 Activity/Compose 交互，多已由新 ui/compose 结构测试覆盖）
+- [ ] 补回 Java→Kotlin 迁移删除的测试（已恢复 23 个测试文件，含 ViewModel
+      同步状态；剩余为旧 Activity/Compose 交互，多已由新 ui/compose 结构测试覆盖）
 - [ ] 全量测试 + lint + spotless 绿门
