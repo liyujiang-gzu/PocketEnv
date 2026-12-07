@@ -1,0 +1,230 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Projects 纯逻辑单测：类型识别、工作区解析、列表脚本与输出解析。 */
+class ProjectsTest {
+    // ---------------------------------------------------------- detectType
+
+    @Test
+    fun `识别 Node 项目`() {
+        assertEquals("Node.js", Projects.detectType(setOf("package.json")))
+    }
+
+    @Test
+    fun `识别 Python 项目`() {
+        assertEquals("Python", Projects.detectType(setOf("pyproject.toml")))
+        assertEquals("Python", Projects.detectType(setOf("requirements.txt")))
+        assertEquals("Python", Projects.detectType(setOf("setup.py")))
+    }
+
+    @Test
+    fun `识别 Go Gradle Maven Rust Kotlin`() {
+        assertEquals("Go", Projects.detectType(setOf("go.mod")))
+        assertEquals("Go", Projects.detectType(setOf("go.work")))
+        assertEquals("Gradle", Projects.detectType(setOf("build.gradle")))
+        assertEquals("Gradle", Projects.detectType(setOf("build.gradle.kts")))
+        assertEquals("Maven", Projects.detectType(setOf("pom.xml")))
+        assertEquals("Rust", Projects.detectType(setOf("Cargo.toml")))
+        assertEquals("Kotlin", Projects.detectType(setOf(".kotlin")))
+    }
+
+    @Test
+    fun `仅 Git 仓库`() {
+        assertEquals("Git 仓库", Projects.detectType(setOf(".git")))
+    }
+
+    @Test
+    fun `无标记时识别为通用目录`() {
+        assertEquals("通用目录", Projects.detectType(setOf()))
+        assertEquals("通用目录", Projects.detectType(setOf("random.txt")))
+    }
+
+    @Test
+    fun `具体语言优先于 Git`() {
+        // 既是 node 项目又是 git 仓库时，两个语言级命中都返回（Node.js 规则在前）
+        assertEquals("Node.js · Git 仓库", Projects.detectType(setOf("package.json", ".git")))
+    }
+
+    // ---------------------------------------------------------- 两级识别（框架 > 语言）
+
+    @Test
+    fun `框架优先于语言`() {
+        assertEquals(
+            "Spring Boot · Maven",
+            Projects.detectType(setOf("src/main/resources/application.yml", "pom.xml")),
+        )
+    }
+
+    @Test
+    fun `多命中用点号连接`() {
+        assertEquals("Flutter · Dart / Flutter", Projects.detectType(setOf("pubspec.yaml")))
+    }
+
+    @Test
+    fun `Spring Boot 识别 yaml 与 properties`() {
+        assertEquals("Spring Boot", Projects.detectType(setOf("src/main/resources/application.properties")))
+        assertEquals("Spring Boot", Projects.detectType(setOf("src/main/resources/application.yaml")))
+        assertEquals("Spring Boot", Projects.detectType(setOf("src/main/resources/application.yml")))
+    }
+
+    @Test
+    fun `子目录标记命中`() {
+        assertEquals("Next.js", Projects.detectType(setOf("next.config.mjs")))
+        assertEquals("Android", Projects.detectType(setOf("app/src/main/AndroidManifest.xml")))
+        assertEquals("Tauri", Projects.detectType(setOf("src-tauri/tauri.conf.json")))
+    }
+
+    @Test
+    fun `目录标记命中`() {
+        assertEquals("Git 仓库", Projects.detectType(setOf(".git")))
+        assertEquals("WordPress", Projects.detectType(setOf("wp-config.php")))
+        assertEquals("WordPress", Projects.detectType(setOf("wp-content")))
+        assertEquals("WordPress", Projects.detectType(setOf("wp-includes")))
+    }
+
+    @Test
+    fun `多个框架按规则顺序`() {
+        assertEquals(
+            "Spring Boot · Spring Cloud",
+            Projects.detectType(
+                setOf(
+                    "src/main/resources/bootstrap.yml",
+                    "src/main/resources/application.yml",
+                ),
+            ),
+        )
+    }
+
+    // ---------------------------------------------------------- resolveWorkspace
+
+    @Test
+    fun `空白时解析默认工作区`() {
+        assertEquals("/root/work", Projects.resolveWorkspace(null))
+        assertEquals("/root/work", Projects.resolveWorkspace(""))
+        assertEquals("/root/work", Projects.resolveWorkspace("   "))
+        assertEquals("/root/work", Projects.resolveWorkspace("~/work/"))
+    }
+
+    @Test
+    fun `波浪号展开为用户目录`() {
+        assertEquals("/root", Projects.resolveWorkspace("~"))
+        assertEquals("/root/proj", Projects.resolveWorkspace("~/proj"))
+        assertEquals("/root/proj", Projects.resolveWorkspace("~/proj/"))
+        assertEquals("/root/proj", Projects.resolveWorkspace("~/proj//"))
+    }
+
+    @Test
+    fun `相对路径挂到用户目录下`() {
+        assertEquals("/root/work", Projects.resolveWorkspace("work"))
+        assertEquals("/root/a/b", Projects.resolveWorkspace("a/b"))
+    }
+
+    @Test
+    fun `绝对路径保持不变`() {
+        assertEquals("/opt/ws", Projects.resolveWorkspace("/opt/ws"))
+        assertEquals("/opt/ws", Projects.resolveWorkspace("/opt/ws/"))
+    }
+
+    // ---------------------------------------------------------- listingScript
+
+    @Test
+    fun `脚本创建目录并遍历`() {
+        val script = Projects.listingScript("/root/work")
+        assertTrue("应先确保目录存在", script.contains("mkdir -p '/root/work'"))
+        assertTrue("应进入工作区目录", script.contains("cd '/root/work'"))
+        assertTrue("应遍历一级子目录", script.contains("for d in */"))
+        assertTrue("应检查 git 目录标记", script.contains("\"\${d}.git\""))
+        assertTrue(script.contains("package.json"))
+        assertTrue(script.contains("go.work"))
+        assertTrue(script.contains("echo \"\$m|\$n\""))
+    }
+
+    @Test
+    fun `脚本转义路径中的单引号`() {
+        val script = Projects.listingScript("/root/it's")
+        assertTrue(script.contains("'/root/it'\\''s'"))
+    }
+
+    @Test
+    fun `子目录标记拼接目录变量`() {
+        val script = Projects.listingScript("/root/work")
+        assertTrue("子路径应拼到 \${d} 后", script.contains("\"\${d}src/main/resources/application.yml\""))
+        assertTrue("根级标记同样带 \${d}", script.contains("\"\${d}package.json\""))
+    }
+
+    @Test
+    fun `目录标记使用 -d 判断`() {
+        val script = Projects.listingScript("/root/work")
+        assertTrue("git 目录标记用 -d", script.contains("[ -d \"\${d}.git\" ]"))
+        assertTrue("wp-content 目录标记用 -d", script.contains("[ -d \"\${d}wp-content\" ]"))
+        assertTrue("wp-includes 目录标记用 -d", script.contains("[ -d \"\${d}wp-includes\" ]"))
+    }
+
+    @Test
+    fun `大小写变体探测小写`() {
+        val script = Projects.listingScript("/root/work")
+        assertTrue("Makefile 应探测 makefile", script.contains("\"\${d}makefile\""))
+        assertTrue("Dockerfile 应探测 dockerfile", script.contains("\"\${d}dockerfile\""))
+    }
+
+    @Test
+    fun `小写命中仍记录规范路径`() {
+        val script = Projects.listingScript("/root/work")
+        assertTrue(script.contains("m=\"\${m}Makefile,\""))
+    }
+
+    // ---------------------------------------------------------- parse
+
+    @Test
+    fun `解析基本输出`() {
+        val output = "package.json,|web\ngo.mod,|api\n|note\n"
+        val projects = Projects.parse(output)
+        assertEquals(3, projects.size)
+        assertEquals(Projects.Project("web", "Node.js"), projects[0])
+        assertEquals(Projects.Project("api", "Go"), projects[1])
+        assertEquals(Projects.Project("note", "通用目录"), projects[2])
+    }
+
+    @Test
+    fun `解析多个标记`() {
+        val projects = Projects.parse("pyproject.toml,.git,|app\n")
+        assertEquals(1, projects.size)
+        assertEquals("Python · Git 仓库", projects[0].type())
+    }
+
+    @Test
+    fun `解析含竖线的目录名`() {
+        val projects = Projects.parse("package.json,|a|weird|name\n")
+        assertEquals(1, projects.size)
+        assertEquals("a|weird|name", projects[0].name())
+        assertEquals("Node.js", projects[0].type())
+    }
+
+    @Test
+    fun `跳过格式错误与空行`() {
+        val projects = Projects.parse("\n\nno-bar-here\nCargo.toml,|\nCargo.toml,|ok\n")
+        assertEquals(1, projects.size)
+        assertEquals("ok", projects[0].name())
+    }
+
+    @Test
+    fun `解析空输入`() {
+        assertTrue(Projects.parse(null).isEmpty())
+        assertTrue(Projects.parse("").isEmpty())
+    }
+}
