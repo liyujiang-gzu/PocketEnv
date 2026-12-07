@@ -44,10 +44,13 @@ class SettingsViewModel(
     val ui = SettingsUiState()
 
     /** 当前生效的各源原始值，供源选择弹窗标注 ✓。 */
-    private var currentMirror: String = ""
-    private var currentNpm: String = ""
-    private var currentPypi: String = ""
-    private var currentGo: String = ""
+    var currentMirror: String = ""
+    var currentNpm: String = ""
+    var currentPypi: String = ""
+    var currentGo: String = ""
+
+    /** SSH 状态同步回调（Activity 注册，更新 SshSection）；null 表示尚未注册。 */
+    var onSshStatus: ((sshd: Boolean, keys: Int, sshpw: Boolean) -> Unit)? = null
 
     init {
         ui.skillPacks =
@@ -145,6 +148,7 @@ class SettingsViewModel(
         currentPypi = pypiMirror
         currentGo = goProxy
         ui.mirror = describeMirror(mirror)
+        onSshStatus?.invoke(result["sshd"] == true, keys, result["sshpw"] == true)
         ui.status = ""
     }
 

@@ -29,6 +29,7 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.edit
@@ -49,7 +50,6 @@ import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.SshSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
-import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.Async
@@ -67,7 +67,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Calendar
-import java.util.HashMap
 import java.util.HashSet
 import java.util.LinkedHashSet
 import java.util.Locale
@@ -223,13 +222,6 @@ open class SettingsActivity :
             return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "restore.tar.gz" else cleaned
         }
 
-        private fun parseInt(value: String): Int =
-            try {
-                value.split("\\s+")[0].toInt()
-            } catch (error: NumberFormatException) {
-                0
-            }
-
         /** 数据库工具 id → 展示用名称，供弹窗标题与 Snackbar 共用，避免映射写两遍。 */
         private fun dbLabel(toolId: String): String = if (toolId == "mysql") "MySQL" else "PostgreSQL"
 
@@ -280,7 +272,9 @@ open class SettingsActivity :
 
     override fun snackbar(): SnackbarMixin = snacker
 
-    @JvmField val ui = SettingsUiState()
+    private val viewModel: SettingsViewModel by viewModels()
+
+    @JvmField val ui = viewModel.ui
 
     /** 系统文件选择器返回的备份文件。 */
     private val backupLauncher =
@@ -291,11 +285,6 @@ open class SettingsActivity :
             handleBackupPicked(uri)
         }
 
-    /** 当前生效的各源原始值，供源选择弹窗标注 ✓。 */
-    private var currentMirror: String = ""
-    private var currentNpm: String = ""
-    private var currentPypi: String = ""
-    private var currentGo: String = ""
     private var service: TerminalService? = null
     private var sshSection: SshSection? = null
 
@@ -335,10 +324,13 @@ open class SettingsActivity :
                 intent.getIntExtra(EXTRA_TAB, 0)
             }
         ui.tab = maxOf(0, minOf(3, tab))
-        ui.skillPacks = SkillPacks.forLocale(resources.configuration.locales[0].language)
 
         val ssh = SshSection(this, ui)
         sshSection = ssh
+        // SSH 状态由 ViewModel 解析状态脚本后回调同步
+        viewModel.onSshStatus = { sshd, keys, sshpw ->
+            sshSection?.updateStatus(sshd, keys, sshpw)
+        }
         // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
         val license = LicenseSection(applicationContext)
         licenseSection = license
@@ -360,7 +352,7 @@ open class SettingsActivity :
     override fun onResume() {
         super.onResume()
         updatePermissionUi()
-        refreshStatus()
+        viewModel.refreshStatus()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -387,101 +379,17 @@ open class SettingsActivity :
 
     // ---------------------------------------------------------------- 状态
 
+    /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
     fun refreshStatus() {
-        val statusScript = Toolbox.statusScript() + SkillPacks.statusScript()
-        Async.run(
-            this,
-            "settings-status",
-            { UbuntuProcess.runScript(this, statusScript, UbuntuProcess.timeoutMs(30)) },
-            { output -> applyStatus(output) },
-            { error: Exception -> ui.status = getString(R.string.settings_status_check_failed, error.message) },
-        )
+        viewModel.refreshStatus()
     }
-
-    /** 解析状态脚本输出并刷新 UI。 */
-    private fun applyStatus(output: String) {
-        val result = HashMap<String, Boolean>()
-        val skills = HashMap<String, Boolean>()
-        var mirror = ""
-        var npmRegistry = ""
-        var pypiMirror = ""
-        var goProxy = ""
-        var kernel = ""
-        var distro = ""
-        var keys = 0
-        for (line in output.split("\n")) {
-            // npm 源行是空格分隔（URL 含 =），单独处理
-            if (line.startsWith("npmreg ")) {
-                npmRegistry = line.substring("npmreg ".length).trim()
-                continue
-            }
-            // PyPI 源行同样空格分隔
-            if (line.startsWith("pypi ")) {
-                pypiMirror = line.substring("pypi ".length).trim()
-                continue
-            }
-            // GO 源行同样空格分隔
-            if (line.startsWith("goproxy ")) {
-                goProxy = line.substring("goproxy ".length).trim()
-                continue
-            }
-            // 内核/发行版信息行同样空格分隔（值含空格，如 "Linux 6.8.0"、"Ubuntu 24.04.5 LTS"）
-            if (line.startsWith("kernel ")) {
-                kernel = line.substring("kernel ".length).trim()
-                continue
-            }
-            if (line.startsWith("distro ")) {
-                distro = line.substring("distro ".length).trim()
-                continue
-            }
-            val split = line.indexOf('=')
-            if (split <= 0) continue
-            val key = line.substring(0, split)
-            val value = line.substring(split + 1).trim()
-            when {
-                key == "mirror" -> mirror = value
-                key == "sshkeys" -> keys = parseInt(value)
-                key.startsWith("skill_") -> skills[key.substring("skill_".length)] = value == "1"
-                else -> result[key] = value == "1"
-            }
-        }
-        ui.kernel = if (kernel.isEmpty()) getString(R.string.settings_reading) else kernel
-        ui.distro = if (distro.isEmpty()) getString(R.string.settings_reading) else distro
-        ui.skillInstalled = skills
-        applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
-    }
-
-    /** 按解析结果刷新各分区。包内可见，便于单独验证解析逻辑。 */
-    fun applyStatus(
-        result: Map<String, Boolean>,
-        mirror: String,
-        npmRegistry: String,
-        pypiMirror: String,
-        goProxy: String,
-        keys: Int,
-    ) {
-        val installed = HashMap<String, Boolean>()
-        result.forEach { (id, yes) ->
-            if (yes == true) installed[id] = true
-        }
-        ui.installed = installed
-        currentMirror = mirror
-        currentNpm = npmRegistry
-        currentPypi = pypiMirror
-        currentGo = goProxy
-        ui.mirror = describeMirror(mirror)
-        sshSection!!.updateStatus(result["sshd"] == true, keys, result["sshpw"] == true)
-        ui.status = ""
-    }
-
-    private fun describeMirror(uri: String): String = MirrorOption.describe(this, Mirrors.APT, uri)
 
     private fun isInstalled(id: String): Boolean = ui.installed[id] == true
 
     // ---------------------------------------------------------------- 软件源
 
     override fun onChooseMirror() {
-        showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, currentMirror)
+        showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, viewModel.currentMirror)
     }
 
     private fun showMirrorMenu(
@@ -514,25 +422,25 @@ open class SettingsActivity :
             { UbuntuProcess.runScript(this, "ubox-" + option.script + " " + option.id, UbuntuProcess.timeoutMs(15)) },
             { _ ->
                 snacker.show(getString(R.string.settings_mirror_switched, option.label(this)), true)
-                refreshStatus()
+                viewModel.refreshStatus()
             },
             { error: Exception ->
                 snacker.show(getString(R.string.settings_mirror_switch_failed, error.message), true)
-                refreshStatus()
+                viewModel.refreshStatus()
             },
         )
     }
 
     private fun chooseNpmRegistry() {
-        showMirrorMenu(R.string.settings_mirror_pick_npm, NPM_REGISTRIES, currentNpm)
+        showMirrorMenu(R.string.settings_mirror_pick_npm, NPM_REGISTRIES, viewModel.currentNpm)
     }
 
     private fun choosePypiMirror() {
-        showMirrorMenu(R.string.settings_mirror_pick_pypi, PYPI_MIRRORS, currentPypi)
+        showMirrorMenu(R.string.settings_mirror_pick_pypi, PYPI_MIRRORS, viewModel.currentPypi)
     }
 
     private fun chooseGoProxy() {
-        showMirrorMenu(R.string.settings_mirror_pick_go, GO_PROXIES, currentGo)
+        showMirrorMenu(R.string.settings_mirror_pick_go, GO_PROXIES, viewModel.currentGo)
     }
 
     // ---------------------------------------------------------------- 工具
@@ -653,7 +561,7 @@ open class SettingsActivity :
             "install-gen-image",
             { UbuntuProcess.runScript(this, tool.installCommand(), UbuntuProcess.timeoutMs(600)) },
             { _ ->
-                refreshStatus()
+                viewModel.refreshStatus()
                 showGenImageConfig()
             },
             { error: Exception ->
@@ -843,7 +751,7 @@ open class SettingsActivity :
                 // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
                 val noAgents = output != null && output.contains("mcp_no_agents=1")
                 snacker.show(getString(if (noAgents) R.string.settings_mcp_no_agents else configuredRes), true)
-                if (refresh) refreshStatus()
+                if (refresh) viewModel.refreshStatus()
             },
             { error: Exception ->
                 ui.status = ""
