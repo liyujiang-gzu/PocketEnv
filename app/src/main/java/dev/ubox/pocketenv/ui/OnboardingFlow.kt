@@ -19,6 +19,7 @@ import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.activity.ProjectActivity
 import dev.ubox.pocketenv.model.Toolbox
@@ -28,8 +29,10 @@ import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.showInstallCompose
 import dev.ubox.pocketenv.util.AppExit
-import dev.ubox.pocketenv.util.Async
 import dev.ubox.pocketenv.util.SafAccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.function.Consumer
 
@@ -287,43 +290,40 @@ class OnboardingFlow(
         installUi.logTail = ""
         installUi.status = activity.getString(R.string.project_setup_switching_apt)
         val onLine = logSink()
-        Async.run(
-            activity,
-            "onboarding-tools",
-            Async.Task {
-                UbuntuProcess.runScriptStreaming(
-                    activity,
-                    "ubox-mirror $mirrorId",
-                    UbuntuProcess.timeoutMs(30),
-                    onLine,
-                )
-                activity.runOnUiThread {
-                    if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                    installUi.status = activity.getString(R.string.project_setup_installing_tools)
+        activity.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    UbuntuProcess.runScriptStreaming(
+                        activity,
+                        "ubox-mirror $mirrorId",
+                        UbuntuProcess.timeoutMs(30),
+                        onLine,
+                    )
                 }
-                UbuntuProcess.runScriptStreaming(
-                    activity,
-                    Toolbox.onboardingInstallCommand(),
-                    UbuntuProcess.timeoutMs(1800),
-                    onLine,
-                )
-            },
-            { ignored ->
-                if (activity.isFinishing || activity.isDestroyed) return@run
+                if (activity.isFinishing || activity.isDestroyed) return@launch
+                installUi.status = activity.getString(R.string.project_setup_installing_tools)
+                withContext(Dispatchers.IO) {
+                    UbuntuProcess.runScriptStreaming(
+                        activity,
+                        Toolbox.onboardingInstallCommand(),
+                        UbuntuProcess.timeoutMs(1800),
+                        onLine,
+                    )
+                }
+                if (activity.isFinishing || activity.isDestroyed) return@launch
                 installUi.indeterminate = false
                 installUi.progress = 0f
                 installUi.status = ""
                 installUi.logTail = ""
                 installUi.phase = InstallPhase.OPENCODE
-            },
-            { error ->
-                if (activity.isFinishing || activity.isDestroyed) return@run
+            } catch (error: Exception) {
+                if (activity.isFinishing || activity.isDestroyed) return@launch
                 installUi.failedFrom = InstallPhase.TOOLS
                 installUi.phase = InstallPhase.FAILED
                 installUi.indeterminate = false
                 installUi.status = activity.getString(R.string.project_setup_failed, error.message)
-            },
-        )
+            }
+        }
     }
 
     // ---------------------------------------------------------------- OpenCode 引导
@@ -352,31 +352,28 @@ class OnboardingFlow(
         installUi.logTail = ""
         installUi.status = activity.getString(R.string.project_setup_installing_opencode)
         val onLine = logSink()
-        Async.run(
-            activity,
-            "onboarding-opencode",
-            Async.Task {
-                UbuntuProcess.runScriptStreaming(
-                    activity,
-                    opencode.installCommand(),
-                    UbuntuProcess.timeoutMs(1800),
-                    onLine,
-                )
-            },
-            { ignored ->
-                if (activity.isFinishing || activity.isDestroyed) return@run
+        activity.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    UbuntuProcess.runScriptStreaming(
+                        activity,
+                        opencode.installCommand(),
+                        UbuntuProcess.timeoutMs(1800),
+                        onLine,
+                    )
+                }
+                if (activity.isFinishing || activity.isDestroyed) return@launch
                 installUi.logTail = ""
                 completeSetup()
-            },
-            { error ->
-                if (activity.isFinishing || activity.isDestroyed) return@run
+            } catch (error: Exception) {
+                if (activity.isFinishing || activity.isDestroyed) return@launch
                 installUi.failedFrom = InstallPhase.OPENCODE
                 installUi.phase = InstallPhase.FAILED
                 installUi.indeterminate = false
                 installUi.logTail = ""
                 installUi.status = activity.getString(R.string.project_setup_opencode_failed, error.message)
-            },
-        )
+            }
+        }
     }
 
     /** 初始化完成或跳过后：清掉待完成标记，进入项目台。 */
