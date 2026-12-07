@@ -31,6 +31,7 @@ import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.lifecycle.lifecycleScope
@@ -44,7 +45,6 @@ import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.terminal.SessionItem
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks
-import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
 import dev.ubox.pocketenv.ui.compose.terminal.showTerminalCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AppExit
@@ -119,7 +119,10 @@ open class TerminalActivity :
             }
     }
 
-    @JvmField val ui = TerminalUiState()
+    /** 终端页可观察状态（由 ViewModel 持有）。 */
+    val ui get() = viewModel.ui
+
+    private val viewModel: TerminalViewModel by viewModels()
 
     /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
     @JvmField val snackbarHost = SnackbarHostState()
@@ -140,7 +143,6 @@ open class TerminalActivity :
     /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
     private var pendingCommand: String? = null
     private var pendingName: String? = null
-    private lateinit var commandStore: CommandStore
     private lateinit var commandExecutor: CommandExecutor
     private var service: TerminalService? = null
     private var bound: Boolean = false
@@ -215,8 +217,8 @@ open class TerminalActivity :
         terminalView.setTextSize(textSize)
         terminalView.setTypeface(Typeface.MONOSPACE)
 
-        commandStore = CommandStore(this)
         // 命令执行协作：当前会话 / 新建会话 / 写入（追加换行 + UTF-8）
+        viewModel.bind(CommandStore(this))
         commandExecutor =
             CommandExecutor(
                 { terminalView.currentSession },
@@ -494,7 +496,7 @@ open class TerminalActivity :
 
     /** 刷新抽屉命令列表（从持久化存储读取）。 */
     private fun refreshCommands() {
-        ui.commands = commandStore.load()
+        viewModel.refreshCommands()
     }
 
     /** 刷新抽屉会话快照与唤醒状态。 */
@@ -514,26 +516,28 @@ open class TerminalActivity :
 
     override fun onRunCommand(index: Int) {
         if (service == null) return
-        val commands = commandStore.load()
-        if (index < 0 || index >= commands.size) return
+        val commands = viewModel.commands()
+        if (index !in commands.indices) return
         if (commandExecutor.execute(commands[index])) setDrawerOpen(false)
     }
 
     override fun onNewCommand() {
-        promptCommand(getString(R.string.terminal_new_command), "") { command -> addCommand(command) }
+        promptCommand(getString(R.string.terminal_new_command), "") { command ->
+            viewModel.addCommand(command)
+        }
     }
 
     override fun onEditCommand(index: Int) {
-        val commands = commandStore.load()
-        if (index < 0 || index >= commands.size) return
+        val commands = viewModel.commands()
+        if (index !in commands.indices) return
         promptCommand(getString(R.string.terminal_edit_command), commands[index]) { command ->
-            updateCommand(index, command)
+            viewModel.updateCommand(index, command)
         }
     }
 
     override fun onDeleteCommand(index: Int) {
-        val commands = commandStore.load()
-        if (index < 0 || index >= commands.size) return
+        val commands = viewModel.commands()
+        if (index !in commands.indices) return
         val command = commands[index]
         ui.dialog =
             DialogState.Confirm(
@@ -545,10 +549,7 @@ open class TerminalActivity :
                 ::dismissDialog,
             ) {
                 dismissDialog()
-                val next = commandStore.load().toMutableList()
-                if (index < next.size) next.removeAt(index)
-                commandStore.save(next)
-                refreshCommands()
+                viewModel.deleteCommand(index)
             }
     }
 
@@ -573,24 +574,6 @@ open class TerminalActivity :
                 },
                 getString(R.string.terminal_command_label),
             )
-    }
-
-    private fun addCommand(command: String) {
-        val commands = commandStore.load().toMutableList()
-        commands.add(command)
-        commandStore.save(commands)
-        refreshCommands()
-    }
-
-    private fun updateCommand(
-        index: Int,
-        command: String,
-    ) {
-        val commands = commandStore.load().toMutableList()
-        if (index < 0 || index >= commands.size) return
-        commands[index] = command
-        commandStore.save(commands)
-        refreshCommands()
     }
 
     /** 命令输入回调，避免依赖 java.util.function（desugar 差异）。 */
