@@ -17,11 +17,16 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.data.ProjectRepository
+import dev.ubox.pocketenv.model.Projects
+import dev.ubox.pocketenv.model.Toolbox
+import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.ProjectUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.ArrayList
+import java.util.HashMap
 
 /**
  * 项目台 ViewModel：承载项目台状态与后台脚本执行，Activity 只做装配与生命周期。
@@ -42,6 +47,74 @@ class ProjectViewModel(
     /** 项目台状态。 */
     @JvmField
     val ui = ProjectUiState()
+
+    /** 已扫描项目（与 [ui] 同步）。 */
+    @JvmField
+    val projects: MutableList<Projects.Project> = ArrayList()
+
+    /** 已安装 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
+    @JvmField
+    val installedAgents: MutableMap<String, Toolbox.Tool> = HashMap()
+
+    /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」。 */
+    @JvmField
+    var agentLoadState: AgentLoadState = AgentLoadState.LOADING
+
+    /** 最近一次 Agent 检测失败的错误消息。 */
+    @JvmField
+    var lastAgentError: String? = null
+
+    /** 检测已安装的 AI Agent 并刷新 [ui]。 */
+    fun refreshAgents() {
+        agentLoadState = AgentLoadState.LOADING
+        ui.agentState = AgentLoadState.LOADING
+        val script = StringBuilder()
+        for (tool in Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n')
+        runScript(
+            "project-agents",
+            script.toString(),
+            30,
+            onDone = { output ->
+                installedAgents.clear()
+                val installed = Toolbox.parseInstalled(output)
+                for (tool in Toolbox.aiAgents()) {
+                    if (installed[tool.id()] == true) installedAgents[tool.id()] = tool
+                }
+                agentLoadState = AgentLoadState.DONE
+                ui.installedAgents = ArrayList(installedAgents.values)
+                ui.agentState = AgentLoadState.DONE
+            },
+            onError = { error ->
+                // 检测失败与「未安装」不同：保留错误消息，点开项目时提示检测失败
+                agentLoadState = AgentLoadState.FAILED
+                lastAgentError = error.message
+                ui.agentError = lastAgentError
+                ui.agentState = AgentLoadState.FAILED
+            },
+        )
+    }
+
+    /** 扫描工作区下的项目并刷新 [ui]。 */
+    fun refreshProjects(workspace: String?) {
+        ui.loading = true
+        ui.scanError = null
+        val resolved = Projects.resolveWorkspace(workspace)
+        runScript(
+            "scan-projects",
+            Projects.listingScript(resolved),
+            20,
+            onDone = { output ->
+                projects.clear()
+                projects.addAll(Projects.parse(output))
+                ui.projects = ArrayList(projects)
+                ui.loading = false
+            },
+            onError = { error ->
+                ui.scanError = error.message
+                ui.loading = false
+            },
+        )
+    }
 
     /**
      * 在后台执行脚本，结束回主线程回调。

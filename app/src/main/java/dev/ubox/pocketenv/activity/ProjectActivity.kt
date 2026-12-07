@@ -56,7 +56,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.ArrayList
-import java.util.HashMap
 import java.util.LinkedHashSet
 import java.util.function.BiConsumer
 import java.util.function.Consumer
@@ -147,19 +146,8 @@ open class ProjectActivity :
 
     val ui get() = viewModel.ui
 
-    @JvmField val projects: MutableList<Projects.Project> = ArrayList()
-
-    /** 已安装的 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
-    @JvmField val installedAgents: MutableMap<String, Toolbox.Tool> = HashMap()
-
     /** 最近一次用户通过菜单打开的 Agent id，用于"继续上次会话"。 */
     private var lastUsedAgentId: String? = null
-
-    /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
-    @JvmField var agentLoadState: AgentLoadState = AgentLoadState.LOADING
-
-    /** 最近一次 agent 检测失败的错误消息，用于失败提示展示。 */
-    private var lastAgentError: String? = null
 
     /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
     private var hubReady = false
@@ -272,16 +260,17 @@ open class ProjectActivity :
         // 点击直接进入"继续上次会话"模式
         val lastId = lastUsedAgentId
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        if (lastId != null && installedAgents.containsKey(lastId)) {
-            val agent = installedAgents[lastId]!!
+        val agents = viewModel.installedAgents
+        if (lastId != null && agents.containsKey(lastId)) {
+            val agent = agents[lastId]!!
             enterTerminal(
                 project.name() + " · " + agent.title(),
                 "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
             )
             return
         }
-        if (installedAgents.isNotEmpty()) {
-            val agent = installedAgents.values.iterator().next()
+        if (agents.isNotEmpty()) {
+            val agent = agents.values.iterator().next()
             enterTerminal(
                 project.name() + " · " + agent.title(),
                 "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
@@ -587,61 +576,15 @@ open class ProjectActivity :
     }
 
     /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
-    open fun refreshAgents() {
-        agentLoadState = AgentLoadState.LOADING
-        ui.agentState = AgentLoadState.LOADING
-        val script = StringBuilder()
-        for (tool in Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n')
-        viewModel.runScript(
-            "project-agents",
-            script.toString(),
-            30,
-            onDone = { output ->
-                installedAgents.clear()
-                val installed = Toolbox.parseInstalled(output)
-                for (tool in Toolbox.aiAgents()) {
-                    if (installed[tool.id()] == true) installedAgents[tool.id()] = tool
-                }
-                agentLoadState = AgentLoadState.DONE
-                ui.installedAgents = ArrayList(installedAgents.values)
-                ui.agentState = AgentLoadState.DONE
-            },
-            onError = { error ->
-                // 检测失败与「未安装」不同：记日志与错误消息，点开项目时提示检测失败而非「未安装」
-                agentLoadState = AgentLoadState.FAILED
-                lastAgentError = error.message
-                ui.agentError = lastAgentError
-                ui.agentState = AgentLoadState.FAILED
-            },
-        )
-    }
+    open fun refreshAgents() = viewModel.refreshAgents()
 
     /** 扫描工作区下的项目并刷新 Compose 列表。 */
-    open fun refreshProjects() {
-        ui.loading = true
-        ui.scanError = null
-        val resolved = Projects.resolveWorkspace(workspace)
-        viewModel.runScript(
-            "scan-projects",
-            Projects.listingScript(resolved),
-            20,
-            onDone = { output ->
-                projects.clear()
-                projects.addAll(Projects.parse(output))
-                ui.projects = ArrayList(projects)
-                ui.loading = false
-            },
-            onError = { error ->
-                ui.scanError = error.message
-                ui.loading = false
-            },
-        )
-    }
+    open fun refreshProjects() = viewModel.refreshProjects(workspace)
 
     /** 长按项目：弹出「操作」菜单——Android/Vite 首列「运行」，Git 仓库再列拉取/推送，然后 Agent 打开，末尾删除。 */
     fun showOpenWith(project: Projects.Project): DialogState {
         // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
-        if (agentLoadState == AgentLoadState.LOADING) {
+        if (viewModel.agentLoadState == AgentLoadState.LOADING) {
             return showDialog(
                 DialogState.Output(
                     getString(R.string.project_actions),
@@ -652,11 +595,11 @@ open class ProjectActivity :
                 ),
             )
         }
-        if (agentLoadState == AgentLoadState.FAILED) {
+        if (viewModel.agentLoadState == AgentLoadState.FAILED) {
             return showDialog(
                 DialogState.Confirm(
                     getString(R.string.project_actions),
-                    getString(R.string.project_agents_check_failed, lastAgentError),
+                    getString(R.string.project_agents_check_failed, viewModel.lastAgentError),
                     getString(R.string.project_retry),
                     false,
                     getString(R.string.dialog_cancel),
@@ -672,7 +615,7 @@ open class ProjectActivity :
         val isAndroid = Projects.isAndroidType(project.type())
         val isVite = Projects.isViteType(project.type())
         // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
-        if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
+        if (viewModel.installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
             return showDialog(
                 DialogState.Confirm(
                     getString(R.string.project_actions),
@@ -700,7 +643,7 @@ open class ProjectActivity :
             items.add(DialogState.MenuItem("git-commit", getString(R.string.project_action_commit)))
             items.add(DialogState.MenuItem("git-log", getString(R.string.project_action_log)))
         }
-        for (agent in installedAgents.values) {
+        for (agent in viewModel.installedAgents.values) {
             items.add(
                 DialogState.MenuItem(
                     "agent:${agent.id()}",
@@ -726,7 +669,7 @@ open class ProjectActivity :
                         key == "git-commit" -> startGitCommit(project.name(), dir)
                         key == "git-log" -> startGitLog(project.name(), dir)
                         key.startsWith("agent:") -> {
-                            val agent = installedAgents[key.removePrefix("agent:")]
+                            val agent = viewModel.installedAgents[key.removePrefix("agent:")]
                             if (agent != null) {
                                 lastUsedAgentId = agent.id()
                                 enterTerminal(
