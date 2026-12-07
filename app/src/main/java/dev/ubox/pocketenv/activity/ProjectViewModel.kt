@@ -54,10 +54,23 @@ class ProjectViewModel(
         onDone: (output: String) -> Unit,
         onError: (error: Exception) -> Unit,
     ) {
+        runTask(name, { repository.runScript(command, timeoutMs) }, onDone, onError)
+    }
+
+    /**
+     * 在后台执行任意任务，结束回主线程回调。
+     * 用于需要宿主侧预处理（如模板解压）再执行脚本的场景。
+     */
+    fun runTask(
+        name: String,
+        task: () -> String,
+        onDone: (result: String) -> Unit,
+        onError: (error: Exception) -> Unit,
+    ) {
         viewModelScope.launch {
             try {
-                val output = withContext(Dispatchers.IO) { repository.runScript(command, timeoutMs) }
-                onDone(output)
+                val result = withContext(Dispatchers.IO) { task() }
+                onDone(result)
             } catch (error: Exception) {
                 Log.e(TAG, "$name failed", error)
                 onError(error)

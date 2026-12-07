@@ -33,6 +33,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
+import androidx.lifecycle.lifecycleScope
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
@@ -47,11 +48,13 @@ import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
 import dev.ubox.pocketenv.ui.compose.terminal.showTerminalCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AppExit
-import dev.ubox.pocketenv.util.Async
 import dev.ubox.pocketenv.util.CommandExecutor
 import dev.ubox.pocketenv.util.CommandStore
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.function.Consumer
 
@@ -651,24 +654,18 @@ open class TerminalActivity :
             for (s in svc.sessions().toList()) svc.removeSession(s)
         }
         showInstall(getString(R.string.terminal_deleting_old))
-        Async.run(
-            this,
-            "rootfs-reset",
-            {
-                Rootfs(this).delete()
-                null
-            },
-            {
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) { Rootfs(this@TerminalActivity).delete() }
                 val connected = service
-                if (connected != null) connected.setOnExit(this::finishAndRemoveTask)
+                if (connected != null) connected.setOnExit(this@TerminalActivity::finishAndRemoveTask)
                 // 重装流程统一走启动页（源选择 + 下载 + 解压）
-                startActivity(Intent(this, ProjectActivity::class.java))
+                startActivity(Intent(this@TerminalActivity, ProjectActivity::class.java))
                 finish()
-            },
-            { error: Exception ->
+            } catch (error: Exception) {
                 ui.installStatus = getString(R.string.terminal_delete_failed, error.message)
-            },
-        )
+            }
+        }
     }
 
     private fun showKeyboard() {

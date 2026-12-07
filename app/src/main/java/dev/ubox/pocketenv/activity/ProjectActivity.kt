@@ -26,6 +26,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.Projects
@@ -46,10 +47,12 @@ import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks
 import dev.ubox.pocketenv.ui.compose.project.showProjectHubCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AppExit
-import dev.ubox.pocketenv.util.Async
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.ArrayList
@@ -323,7 +326,7 @@ open class ProjectActivity :
                 "basename \"\$APK\""
         runWithOutputDialog(
             getString(R.string.project_action_build_started, project.name()),
-            Async.Task {
+            {
                 UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(600))
             },
             Runnable {
@@ -430,15 +433,14 @@ open class ProjectActivity :
             service.setOnExit(null) // 退出服务时不要触发终端页的 finishAndRemoveTask
             service.exit()
         }
-        Async.run(
-            this,
+        viewModel.runTask(
             "rootfs-reset",
-            Async.Task {
+            {
                 rootfs().delete()
-                null
+                ""
             },
-            { ignored -> recreate() },
-            { error ->
+            onDone = { recreate() },
+            onError = { error ->
                 snacker.show(
                     getString(R.string.terminal_delete_failed, error.message),
                     true,
@@ -496,7 +498,7 @@ open class ProjectActivity :
             Runnable {
                 runWithOutputDialog(
                     getString(R.string.project_clone_started),
-                    Async.Task {
+                    {
                         UbuntuProcess.runScript(
                             this,
                             "cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url),
@@ -570,7 +572,7 @@ open class ProjectActivity :
                 val token = "t" + System.nanoTime()
                 runWithOutputDialog(
                     getString(R.string.project_create_started, name),
-                    Async.Task {
+                    {
                         val staging = TemplateImport.extract(this, rootfs(), Templates.VUE3_ASSET, token, name)
                         UbuntuProcess.runScript(
                             this,
@@ -757,7 +759,7 @@ open class ProjectActivity :
             Runnable {
                 runWithOutputDialog(
                     getString(startedRes),
-                    Async.Task {
+                    {
                         UbuntuProcess.runScript(this, "cd " + Shell.quote(dir) + " && " + gitCmd, UbuntuProcess.timeoutMs(120))
                     },
                     Runnable { refreshProjects() },
@@ -773,13 +775,11 @@ open class ProjectActivity :
     ) {
         ensureGit(
             Runnable {
-                Async.run(
-                    this,
+                viewModel.runScript(
                     "git-status-" + name,
-                    Async.Task {
-                        UbuntuProcess.runScript(this, GitOps.statusScript(dir), UbuntuProcess.timeoutMs(30))
-                    },
-                    { output ->
+                    GitOps.statusScript(dir),
+                    30,
+                    onDone = { output ->
                         val files = GitOps.changedFiles(output)
                         if (files.isEmpty()) {
                             snacker.show(getString(R.string.project_commit_empty))
@@ -787,7 +787,7 @@ open class ProjectActivity :
                             showCommitDialog(name, dir, files)
                         }
                     },
-                    { error ->
+                    onError = { error ->
                         snacker.show(
                             getString(
                                 R.string.project_action_git_failed,
@@ -845,7 +845,7 @@ open class ProjectActivity :
     ) {
         runWithOutputDialog(
             getString(R.string.project_commit_running),
-            Async.Task {
+            {
                 UbuntuProcess.runScript(this, GitOps.commitScript(dir, files, message), UbuntuProcess.timeoutMs(120))
             },
             Runnable { refreshProjects() },
@@ -859,14 +859,12 @@ open class ProjectActivity :
     ) {
         ensureGit(
             Runnable {
-                Async.run(
-                    this,
+                viewModel.runScript(
                     "git-log-" + name,
-                    Async.Task {
-                        UbuntuProcess.runScript(this, GitOps.logScript(dir), UbuntuProcess.timeoutMs(30))
-                    },
-                    { output -> showGitLogDialog(output) },
-                    { error ->
+                    GitOps.logScript(dir),
+                    30,
+                    onDone = { output -> showGitLogDialog(output) },
+                    onError = { error ->
                         snacker.show(
                             getString(R.string.project_action_git_failed, "git log", error.message),
                             true,
@@ -946,7 +944,7 @@ open class ProjectActivity :
     ) {
         runWithOutputDialog(
             getString(R.string.project_action_delete_started),
-            Async.Task {
+            {
                 UbuntuProcess.runScript(this, "rm -rf " + Shell.quote(dir), UbuntuProcess.timeoutMs(120))
             },
             Runnable { refreshProjects() },
@@ -1040,7 +1038,7 @@ open class ProjectActivity :
      */
     fun runWithOutputDialog(
         title: String,
-        task: Async.Task<String>,
+        task: () -> String,
         onDone: Runnable?,
     ) {
         ui.dialog =
@@ -1051,13 +1049,12 @@ open class ProjectActivity :
                 true,
                 Runnable { closeDialog() },
             )
-        Async.run(
-            this,
+        viewModel.runTask(
             "run-script",
             task,
-            { result ->
+            onDone = { result ->
                 val text =
-                    if (result == null || result.isEmpty()) {
+                    if (result.isEmpty()) {
                         getString(R.string.project_done)
                     } else {
                         result
@@ -1072,7 +1069,7 @@ open class ProjectActivity :
                     )
                 onDone?.run()
             },
-            { error ->
+            onError = { error ->
                 ui.dialog =
                     DialogState.Output(
                         title,
@@ -1237,44 +1234,41 @@ open class ProjectActivity :
         installUi.downloadTotal = -1
         installUi.speedBytes = 0
         installUi.etaSeconds = -1
-        Async.run(
-            this,
-            "rootfs-install",
-            Async.Task {
-                val tarball =
-                    RootfsDownloader(this).download(
-                        sourceIndex,
-                        customUrl,
-                        customSha256,
-                        RootfsDownloader.Progress { done, total ->
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val tarball =
+                        RootfsDownloader(this@ProjectActivity).download(
+                            sourceIndex,
+                            customUrl,
+                            customSha256,
+                            RootfsDownloader.Progress { done, total ->
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    installUi.status = getString(R.string.project_rootfs_downloading)
+                                    installUi.progress =
+                                        if (total > 0) done.toFloat() / total else 0f
+                                    installUi.indeterminate = total <= 0
+                                    installUi.downloadDone = done
+                                    installUi.downloadTotal = total
+                                    updateDownloadSpeed(done)
+                                }
+                            },
+                        )
+                    rootfs().install(
+                        this@ProjectActivity,
+                        tarball,
+                        Rootfs.Progress { stage, done, total ->
                             runOnUiThread {
                                 if (isFinishing || isDestroyed) return@runOnUiThread
-                                installUi.status = getString(R.string.project_rootfs_downloading)
+                                installUi.status = stage
                                 installUi.progress =
                                     if (total > 0) done.toFloat() / total else 0f
-                                installUi.indeterminate = total <= 0
-                                installUi.downloadDone = done
-                                installUi.downloadTotal = total
-                                updateDownloadSpeed(done)
                             }
                         },
                     )
-                rootfs().install(
-                    this,
-                    tarball,
-                    Rootfs.Progress { stage, done, total ->
-                        runOnUiThread {
-                            if (isFinishing || isDestroyed) return@runOnUiThread
-                            installUi.status = stage
-                            installUi.progress =
-                                if (total > 0) done.toFloat() / total else 0f
-                        }
-                    },
-                )
-                null
-            },
-            { ignored ->
-                if (isFinishing || isDestroyed) return@run
+                }
+                if (isFinishing || isDestroyed) return@launch
                 try {
                     rootfs().markSetupPending()
                 } catch (error: IOException) {
@@ -1285,14 +1279,13 @@ open class ProjectActivity :
                 installUi.status = ""
                 installUi.phase = InstallPhase.PERMISSIONS
                 onboarding.refreshPermissions()
-            },
-            { error ->
-                if (isFinishing || isDestroyed) return@run
+            } catch (error: Exception) {
+                if (isFinishing || isDestroyed) return@launch
                 installUi.failedFrom = InstallPhase.SOURCE
                 installUi.phase = InstallPhase.FAILED
                 installUi.indeterminate = false
                 installUi.status = getString(R.string.project_install_failed, error.message)
-            },
-        )
+            }
+        }
     }
 }
