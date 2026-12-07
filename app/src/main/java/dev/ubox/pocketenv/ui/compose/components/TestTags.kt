@@ -40,6 +40,7 @@ object TestTags {
     const val INSTALL_OPENCODE_START = "install_opencode_start"
     const val INSTALL_OPENCODE_SKIP = "install_opencode_skip"
     const val INSTALL_PERM_BATTERY = "install_perm_battery"
+    const val INSTALL_PERM_NOTIFICATION = "install_perm_notification"
     const val INSTALL_PERM_STORAGE = "install_perm_storage"
     const val INSTALL_PERM_UBUNTU = "install_perm_ubuntu"
     const val INSTALL_PERM_CONTINUE = "install_perm_continue"

@@ -415,6 +415,12 @@ private fun PermissionsSetup(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     PermissionRow(
+        R.string.project_permissions_notification,
+        state.notificationGranted,
+        TestTags.INSTALL_PERM_NOTIFICATION,
+        callbacks::onRequestNotification,
+    )
+    PermissionRow(
         R.string.project_permissions_battery,
         state.batteryGranted,
         TestTags.INSTALL_PERM_BATTERY,
@@ -743,6 +749,8 @@ private object NoOpInstallCallbacks : InstallCallbacks {
     override fun onInstallOpencode() {}
 
     override fun onSkipOpencode() {}
+
+    override fun onRequestNotification() {}
 
     override fun onRequestBattery() {}
 

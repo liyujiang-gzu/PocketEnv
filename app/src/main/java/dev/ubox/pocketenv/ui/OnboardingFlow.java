@@ -105,6 +105,7 @@ public final class OnboardingFlow {
         (PowerManager) activity.getSystemService(android.content.Context.POWER_SERVICE);
     installUi.setBatteryGranted(
         power != null && power.isIgnoringBatteryOptimizations(activity.getPackageName()));
+    installUi.setNotificationGranted(isNotificationPermissionGranted());
     installUi.setStorageGranted(allFilesAccessGranted());
     installUi.setUbuntuGranted(SafAccess.granted(activity));
   }
@@ -202,6 +203,19 @@ public final class OnboardingFlow {
     refreshPermissions();
   }
 
+  public void onRequestNotification() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      if (activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+          != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        activity.requestPermissions(
+            new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+            0xFF02);
+        return;
+      }
+    }
+    refreshPermissions();
+  }
+
   public void onContinuePermissions() {
     installUi.setPhase(InstallPhase.APT_SOURCE);
     installUi.setStatus("");
@@ -215,6 +229,14 @@ public final class OnboardingFlow {
     } catch (RuntimeException error) {
       return false;
     }
+  }
+
+  private boolean isNotificationPermissionGranted() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      return activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+          == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+    return true; // 低版本默认已授权
   }
 
   // ---------------------------------------------------------------- APT 源与常用工具

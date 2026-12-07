@@ -1120,6 +1120,10 @@ open class ProjectActivity :
         onboarding.onChangeAptSource()
     }
 
+    override fun onRequestNotification() {
+        onboarding.onRequestNotification()
+    }
+
     override fun onRequestBattery() {
         onboarding.onRequestBattery()
     }
