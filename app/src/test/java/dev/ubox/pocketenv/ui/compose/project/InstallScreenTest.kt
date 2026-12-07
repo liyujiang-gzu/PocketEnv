@@ -113,6 +113,9 @@ class InstallScreenTest {
             storageRequested = true
         }
 
+        override fun onRequestNotification() {
+        }
+
         override fun onGrantUbuntu() {
             ubuntuGranted = true
         }

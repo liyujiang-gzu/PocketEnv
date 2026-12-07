@@ -10,6 +10,10 @@
     <!-- 隐私政策/用户协议条目（设置页跳转） -->
     <string name="consent_item_privacy">隐私政策</string>
     <string name="consent_item_agreement">用户协议</string>
+    <string name="consent_title">隐私与用户协议</string>
+    <string name="consent_message">口袋环境是开源本地工具：无账号体系、无自有服务器、无第三方统计 SDK，您的数据仅在设备本地处理、不对外共享。请阅读以下两份文档后作出选择。</string>
+    <string name="consent_agree">同意并继续</string>
+    <string name="consent_decline">退出，暂不使用</string>
 
     <!-- 页面标题（AndroidManifest） -->
     <string name="title_settings">设置</string>

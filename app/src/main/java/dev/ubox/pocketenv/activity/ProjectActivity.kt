@@ -35,6 +35,7 @@ import dev.ubox.pocketenv.runtime.RootfsDownloader
 import dev.ubox.pocketenv.runtime.TemplateImport
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.runtime.UbuntuProcess
+import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.OnboardingFlow
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
@@ -183,9 +184,53 @@ open class ProjectActivity :
         val r = rootfs()
         if (r.isInstalled()) {
             if (r.isSetupPending()) onboarding.showSetup() else showHub()
+            if (ConsentSection.needsConsent(this)) showConsent()
             return
         }
         onboarding.showInstall()
+        if (ConsentSection.needsConsent(this)) showConsent()
+    }
+
+    /** 首次启动同意弹窗：未同意时弹出，同意后不再弹；「暂不使用」为用户主动退出。 */
+    private fun showConsent() {
+        val items =
+            listOf(
+                DialogState.ConsentItem(
+                    "privacy",
+                    getString(R.string.consent_item_privacy),
+                    ConsentSection.privacyBody(this),
+                ),
+                DialogState.ConsentItem(
+                    "agreement",
+                    getString(R.string.consent_item_agreement),
+                    ConsentSection.agreementBody(this),
+                ),
+            )
+        // 首启在 install 流程用 installUi；rootfs 已装（升级场景）用项目台的 ui
+        val hub = rootfs().isInstalled() && !rootfs().isSetupPending()
+        val consent =
+            DialogState.Consent(
+                getString(R.string.consent_title),
+                getString(R.string.consent_message),
+                items,
+                getString(R.string.consent_agree),
+                getString(R.string.consent_decline),
+                // 暂不使用：结束首启页即退出应用；不强制退出（拒绝动作本身不退出）
+                Runnable { finish() },
+                Consumer { ids ->
+                    ConsentSection.setConsentGranted(this, true)
+                    if (hub) {
+                        ui.dialog = null
+                    } else {
+                        installUi.dialog = null
+                    }
+                },
+            )
+        if (hub) {
+            ui.dialog = consent
+        } else {
+            installUi.dialog = consent
+        }
     }
 
     /** 回到项目台时异步重扫工作区并重测 git；首次由 showHub 完成首扫，避免重复。 */
@@ -956,6 +1001,8 @@ open class ProjectActivity :
     }
 
     fun showGitMissingDialog() {
+        // 首次启动同意未决时，不得被 git 缺失提示覆盖（同意见不得被绕过）
+        if (ConsentSection.needsConsent(this)) return
         val current = gitMissingDialog
         if (current != null && ui.dialog == current) return
         val dialog =

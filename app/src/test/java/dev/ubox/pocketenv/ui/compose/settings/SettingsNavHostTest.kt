@@ -77,6 +77,8 @@ class SettingsNavHostTest {
 
             override fun onSshLog() {}
 
+            override fun onNotification() {}
+
             override fun onBattery() {}
 
             override fun onStorage() {}

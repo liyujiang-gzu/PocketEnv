@@ -239,7 +239,7 @@ open class TerminalActivity :
         consumeLaunchCommand(intent)
 
         // 启动页（ProjectActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
-        if (!Rootfs(this).isInstalled) {
+        if (!Rootfs(this).isInstalled()) {
             startActivity(Intent(this, ProjectActivity::class.java))
             finish()
             return
@@ -419,8 +419,8 @@ open class TerminalActivity :
 
     override fun onToggleWakeLock() {
         val svc = service ?: return
-        svc.setWakeLock(!svc.isWakeLockHeld)
-        ui.wakeLock = svc.isWakeLockHeld
+        svc.setWakeLock(!svc.isWakeLockHeld())
+        ui.wakeLock = svc.isWakeLockHeld()
     }
 
     override fun onRestartEnvironment() {
@@ -504,7 +504,7 @@ open class TerminalActivity :
                 val name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.title)
                 items.add(SessionItem(name, session.isRunning(), session == current))
             }
-            ui.wakeLock = svc.isWakeLockHeld
+            ui.wakeLock = svc.isWakeLockHeld()
         }
         ui.sessions = items
     }

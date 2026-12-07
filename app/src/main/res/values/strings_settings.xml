@@ -127,7 +127,7 @@
     <string name="settings_about_source_repos">GitEE：https://gitee.com/li_yu_jiang/PocketEnv\nGitHub：https://github.com/liyujiang-gzu/PocketEnv</string>
     <string name="settings_row_source">项目源码</string>
     <string name="settings_row_feedback">意见反馈</string>
-    <string name="settings_feedback_desc">点此提交问题或建议</string>
+    <string name="settings_feedback_desc">海纳百川，有容乃大：点此提交问题或建议，有任何需求都可以提。</string>
     <string name="settings_row_version">版本更新</string>
     <string name="settings_section_copyright">版权声明</string>
     <string name="settings_copyright_text">Copyright © %1$d 口袋环境（PocketEnv）, gzu-liyujiang (%2$s), Licensed under MulanPSL-2.0.</string>

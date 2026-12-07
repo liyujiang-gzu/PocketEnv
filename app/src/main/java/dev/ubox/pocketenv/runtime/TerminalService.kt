@@ -1,0 +1,263 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.runtime
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Binder
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import com.termux.terminal.TerminalSession
+import com.termux.terminal.TerminalSessionClient
+import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.activity.TerminalActivity
+import java.io.File
+import java.io.IOException
+import java.util.ArrayList
+
+/** 持有所有终端会话；前台服务保证切到后台后 Agent 仍在运行。SSH 进程管理委托给 SshManager。 */
+class TerminalService : Service() {
+    inner class LocalBinder : Binder() {
+        fun service(): TerminalService = this@TerminalService
+    }
+
+    private val binder: IBinder = LocalBinder()
+    private val sessions: MutableList<TerminalSession> = ArrayList()
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var onExit: Runnable? = null
+    private var sshManager: SshManager? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL,
+                getString(R.string.terminal_channel),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
+        )
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIFICATION_ID, notification, 0)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        sshManager = SshManager(this) { updateNotification() }
+        sshManager!!.autostartIfNeeded()
+    }
+
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        if (intent != null && ACTION_EXIT == intent.action) {
+            exit()
+            return START_NOT_STICKY
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder = binder
+
+    override fun onDestroy() {
+        instance = null
+        sshManager?.stopQuietly()
+        for (session in sessions) session.finishIfRunning()
+        sessions.clear()
+        releaseWakeLock()
+        super.onDestroy()
+    }
+
+    fun sessions(): List<TerminalSession> = sessions
+
+    @Throws(IOException::class)
+    fun createSession(client: TerminalSessionClient): TerminalSession = createSession(client, null, null)
+
+    /** guestCommand 为 null 时启动登录 shell，否则执行这条命令（用于设置页的安装任务）。 */
+    @Throws(IOException::class)
+    fun createSession(
+        client: TerminalSessionClient,
+        name: String?,
+        guestCommand: String?,
+    ): TerminalSession {
+        val rootfs = Rootfs(this)
+        rootfs.refreshGuestFiles(this)
+        val proot = Proot(this, rootfs)
+        proot.prepare()
+        val argv: Array<String> =
+            if (guestCommand == null) {
+                proot.argv()
+            } else {
+                proot.argv("/bin/bash", "-lc", guestCommand)
+            }
+        val session =
+            TerminalSession(
+                argv[0],
+                rootfs.base.absolutePath,
+                argv,
+                proot.environment(),
+                5000,
+                client,
+            )
+        // 默认会话不设名称，展示时由 TerminalActivity 按列表序号补「会话N / N. 标题」
+        session.mSessionName = name
+        sessions.add(session)
+        updateNotification()
+        return session
+    }
+
+    fun removeSession(session: TerminalSession) {
+        session.finishIfRunning()
+        sessions.remove(session)
+        updateNotification()
+    }
+
+    /** Activity 不在前台时，会话回调交给这个空实现。 */
+    fun detachClient(fallback: TerminalSessionClient) {
+        for (session in sessions) session.updateTerminalSessionClient(fallback)
+    }
+
+    // ---------------------------------------------------------------- SSH（委托 SshManager）
+
+    fun sshLog(): File = sshManager!!.logFile()
+
+    fun isSshRunning(): Boolean = sshManager != null && sshManager!!.isRunning()
+
+    /** 在后台（不占终端会话）运行 sshd，输出写到 sshd.log。 */
+    @Synchronized
+    @Throws(IOException::class)
+    fun startSsh() {
+        sshManager!!.start()
+    }
+
+    /** 停止 sshd；返回 8022 是否已释放，false 表示端口仍被其他程序占用。 */
+    @Synchronized
+    fun stopSsh(): Boolean = sshManager!!.stop()
+
+    fun setOnExit(onExit: Runnable?) {
+        this.onExit = onExit
+    }
+
+    /** 同进程内的服务实例；未绑定服务的页面据此复用同一套退出流程。 */
+    fun exit() {
+        sshManager?.stopQuietly()
+        for (session in ArrayList(sessions)) session.finishIfRunning()
+        sessions.clear()
+        releaseWakeLock()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        onExit?.run()
+    }
+
+    /**
+     * 重启运行环境：结束全部会话与 SSH，前台服务保持运行。
+     * 下次进入终端时由页面按需新建会话，避免 stopSelf/start 的竞态。
+     */
+    fun restart() {
+        sshManager?.stopQuietly()
+        for (session in ArrayList(sessions)) session.finishIfRunning()
+        sessions.clear()
+        releaseWakeLock()
+        sshManager?.autostartIfNeeded()
+        updateNotification()
+    }
+
+    fun isWakeLockHeld(): Boolean = wakeLock != null && wakeLock!!.isHeld
+
+    // 终端会话需要长时间保持唤醒，由用户显式开关控制，不设超时。
+    @SuppressLint("WakelockTimeout")
+    fun setWakeLock(hold: Boolean) {
+        if (hold && !isWakeLockHeld()) {
+            wakeLock =
+                getSystemService(PowerManager::class.java)
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ubox:sessions")
+            wakeLock!!.acquire()
+        } else if (!hold) {
+            releaseWakeLock()
+        }
+        updateNotification()
+    }
+
+    private fun releaseWakeLock() {
+        if (wakeLock != null && wakeLock!!.isHeld) wakeLock!!.release()
+        wakeLock = null
+    }
+
+    private fun updateNotification() {
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification())
+    }
+
+    private fun buildNotification(): Notification {
+        val open =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, TerminalActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val exit =
+            PendingIntent.getService(
+                this,
+                1,
+                Intent(this, TerminalService::class.java).setAction(ACTION_EXIT),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val text =
+            getString(R.string.terminal_notification_running, sessions.size) +
+                (if (isSshRunning()) " · SSH :$SSH_PORT" else "") +
+                (if (isWakeLockHeld()) getString(R.string.terminal_notification_wakelock) else "")
+        return Notification
+            .Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(text)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, getString(R.string.terminal_menu_exit), exit).build())
+            .build()
+    }
+
+    companion object {
+        @JvmField
+        val ACTION_EXIT = "dev.ubox.pocketenv.EXIT"
+
+        @JvmField
+        val SSH_PORT = SshManager.SSH_PORT
+
+        private const val CHANNEL = "sessions"
+        private const val NOTIFICATION_ID = 1
+
+        @Volatile
+        private var instance: TerminalService? = null
+
+        /** 同进程内的服务实例；未绑定服务的页面据此复用同一套退出流程。 */
+        @JvmStatic
+        fun instance(): TerminalService? = instance
+    }
+}

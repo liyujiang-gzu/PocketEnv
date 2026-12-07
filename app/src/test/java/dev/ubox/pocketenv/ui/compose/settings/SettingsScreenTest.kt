@@ -105,6 +105,8 @@ class SettingsScreenTest {
 
         override fun onSshLog() {}
 
+        override fun onNotification() {}
+
         override fun onBattery() {}
 
         override fun onStorage() {}

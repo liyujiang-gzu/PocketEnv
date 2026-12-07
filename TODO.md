@@ -1,16 +1,11 @@
 # 待办
 
-## 阶段一：全部 24 个 Java 主代码迁 Kotlin（自底向上，每步绿门）
-- [x] util 层（11 个）：Shell / Io / SafAccess / Snackable / SnackbarMixin /
-      AndroidCompat / CrashHandler / AppExit / Async / CommandStore / CommandExecutor
-- [x] runtime 层（7 个）：Proot / UbuntuProcess / Rootfs / RootfsDownloader /
-      SshManager / TemplateImport / TerminalService
-- [x] ui 层：LicenseSection / OnboardingFlow / SshSection
-- [x] provider：RootfsProvider
-- [x] 入口：PocketEnvApp / CrashActivity
-- [ ] 全量测试 + lint + spotless 绿门（进行中）
+## 阶段一：全部 Java 主代码迁 Kotlin ✅（已全量绿门通过）
+- [x] util 层 11 个 / runtime 层 7 个 / ui 层 3 个 / provider 1 个 / 入口 2 个
+- [x] 全量测试 + lint + spotless 绿门通过（103 测试全绿）
+- [x] 恢复 main 合并时丢失的隐私同意弹窗功能
 
-## 阶段二：完整 MAD 范式重构
+## 阶段二：完整 MAD 范式重构（进行中）
 - [ ] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF）
 - [ ] Repository 抽象数据源（mirror/tool/git/ssh/update 等）
 - [ ] Async.run 替换为 viewModelScope 协程（structured concurrency）；
