@@ -1,0 +1,161 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.activity
+
+import android.app.Application
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.data.SettingsRepository
+import dev.ubox.pocketenv.model.MirrorOption
+import dev.ubox.pocketenv.model.Mirrors
+import dev.ubox.pocketenv.model.SkillPacks
+import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.HashMap
+
+/**
+ * 设置页 ViewModel：承载设置页业务逻辑，Activity 只做 Compose 装配与生命周期。
+ *
+ * <p>MAD 重构（阶段二）：从 SettingsActivity 拆出的状态宿主。持有 [SettingsUiState]，
+ * 通过 viewModelScope 协程 + [SettingsRepository] 执行 guest 脚本/网络等耗时操作。
+ * 后续将逐步把镜像切换、工具安装、SSH、备份恢复、更新检查等逻辑迁入。
+ */
+class SettingsViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
+    private val repository = SettingsRepository(application)
+    private val context = application
+
+    /** 设置页可观察状态。 */
+    val ui = SettingsUiState()
+
+    /** 当前生效的各源原始值，供源选择弹窗标注 ✓。 */
+    private var currentMirror: String = ""
+    private var currentNpm: String = ""
+    private var currentPypi: String = ""
+    private var currentGo: String = ""
+
+    init {
+        ui.skillPacks =
+            SkillPacks.forLocale(
+                application.resources.configuration.locales[0]
+                    .language,
+            )
+    }
+
+    /** 状态刷新：后台执行状态检测脚本，解析后更新 UI 状态。 */
+    fun refreshStatus() {
+        ui.status = context.getString(R.string.settings_checking_status)
+        viewModelScope.launch {
+            val output =
+                try {
+                    withContext(Dispatchers.IO) { repository.statusScriptOutput() }
+                } catch (error: Exception) {
+                    Log.e("Settings", "status check failed", error)
+                    ui.status = context.getString(R.string.settings_status_check_failed, error.message)
+                    return@launch
+                }
+            applyStatus(output)
+        }
+    }
+
+    /** 解析状态脚本输出并刷新 UI。 */
+    private fun applyStatus(output: String) {
+        val result = HashMap<String, Boolean>()
+        val skills = HashMap<String, Boolean>()
+        var mirror = ""
+        var npmRegistry = ""
+        var pypiMirror = ""
+        var goProxy = ""
+        var kernel = ""
+        var distro = ""
+        var keys = 0
+        for (line in output.split("\n")) {
+            // npm 源行是空格分隔（URL 含 =），单独处理
+            if (line.startsWith("npmreg ")) {
+                npmRegistry = line.substring("npmreg ".length).trim()
+                continue
+            }
+            // PyPI 源行同样空格分隔
+            if (line.startsWith("pypi ")) {
+                pypiMirror = line.substring("pypi ".length).trim()
+                continue
+            }
+            // GO 源行同样空格分隔
+            if (line.startsWith("goproxy ")) {
+                goProxy = line.substring("goproxy ".length).trim()
+                continue
+            }
+            // 内核/发行版信息行同样空格分隔（值含空格，如 "Linux 6.8.0"、"Ubuntu 24.04.5 LTS"）
+            if (line.startsWith("kernel ")) {
+                kernel = line.substring("kernel ".length).trim()
+                continue
+            }
+            if (line.startsWith("distro ")) {
+                distro = line.substring("distro ".length).trim()
+                continue
+            }
+            val split = line.indexOf('=')
+            if (split <= 0) continue
+            val key = line.substring(0, split)
+            val value = line.substring(split + 1).trim()
+            when {
+                key == "mirror" -> mirror = value
+                key == "sshkeys" -> keys = parseInt(value)
+                key.startsWith("skill_") -> skills[key.substring("skill_".length)] = value == "1"
+                else -> result[key] = value == "1"
+            }
+        }
+        ui.kernel = if (kernel.isEmpty()) context.getString(R.string.settings_reading) else kernel
+        ui.distro = if (distro.isEmpty()) context.getString(R.string.settings_reading) else distro
+        ui.skillInstalled = skills
+        applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
+    }
+
+    /** 按解析结果刷新各分区。 */
+    fun applyStatus(
+        result: Map<String, Boolean>,
+        mirror: String,
+        npmRegistry: String,
+        pypiMirror: String,
+        goProxy: String,
+        keys: Int,
+    ) {
+        val installed = HashMap<String, Boolean>()
+        result.forEach { (id, yes) ->
+            if (yes == true) installed[id] = true
+        }
+        ui.installed = installed
+        currentMirror = mirror
+        currentNpm = npmRegistry
+        currentPypi = pypiMirror
+        currentGo = goProxy
+        ui.mirror = describeMirror(mirror)
+        ui.status = ""
+    }
+
+    private fun describeMirror(uri: String): String = MirrorOption.describe(context, Mirrors.APT, uri)
+
+    private fun isInstalled(id: String): Boolean = ui.installed[id] == true
+
+    private fun parseInt(value: String): Int =
+        try {
+            value.split("\\s+".toRegex())[0].toInt()
+        } catch (error: NumberFormatException) {
+            0
+        }
+}
