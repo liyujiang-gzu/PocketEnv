@@ -37,7 +37,6 @@ import androidx.core.net.toUri
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GenImageConfig
-import dev.ubox.pocketenv.model.GenImageModels
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
@@ -672,46 +671,38 @@ open class SettingsActivity :
                 true,
                 ::dismissDialog,
             )
-        Async.run(
-            this,
-            "gen-image-models",
-            {
-                UbuntuProcess.runScript(this, GenImageModels.listScript(base, apiKey), UbuntuProcess.timeoutMs(30))
-            },
-            { output ->
-                val fetched = GenImageModels.parse(output)
-                if (fetched.isEmpty()) {
-                    showGenImageConfig(
-                        base,
-                        apiKey,
-                        models,
-                        getString(R.string.settings_gen_image_models_empty),
-                        options,
-                    )
-                    return@run
-                }
-                val selected = if (models.isBlank()) fetched[0] else models
-                showGenImageConfig(base, apiKey, selected, null, fetched)
-                snacker.show(
-                    resources.getQuantityString(
-                        R.plurals.settings_gen_image_models_fetched,
-                        fetched.size,
-                        fetched.size,
-                    ),
-                    false,
-                )
-            },
-            { error ->
-                val detail = error.message ?: error.toString()
+        viewModel.fetchGenImageModels(base, apiKey) { fetched, error ->
+            if (error != null) {
                 showGenImageConfig(
                     base,
                     apiKey,
                     models,
-                    getString(R.string.settings_gen_image_models_failed, detail),
+                    getString(R.string.settings_gen_image_models_failed, error),
                     options,
                 )
-            },
-        )
+                return@fetchGenImageModels
+            }
+            if (fetched.isNullOrEmpty()) {
+                showGenImageConfig(
+                    base,
+                    apiKey,
+                    models,
+                    getString(R.string.settings_gen_image_models_empty),
+                    options,
+                )
+                return@fetchGenImageModels
+            }
+            val selected = if (models.isBlank()) fetched[0] else models
+            showGenImageConfig(base, apiKey, selected, null, fetched)
+            snacker.show(
+                resources.getQuantityString(
+                    R.plurals.settings_gen_image_models_fetched,
+                    fetched.size,
+                    fetched.size,
+                ),
+                false,
+            )
+        }
     }
 
     /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */

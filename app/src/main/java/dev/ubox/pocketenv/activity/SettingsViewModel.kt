@@ -126,6 +126,25 @@ class SettingsViewModel(
         }
     }
 
+    /**
+     * 拉取 Gen Image 模型列表（后台）。
+     * 成功回传模型列表（可能为空），失败回传错误信息，由 UI 决定重弹表单或提示。
+     */
+    fun fetchGenImageModels(
+        base: String,
+        apiKey: String,
+        onResult: (models: List<String>?, error: String?) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val models = withContext(Dispatchers.IO) { repository.fetchGenImageModels(base, apiKey) }
+                onResult(models, null)
+            } catch (error: Exception) {
+                onResult(null, error.message ?: error.toString())
+            }
+        }
+    }
+
     /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
     fun switchMirror(option: MirrorOption) {
         ui.status = context.getString(R.string.settings_switching)
