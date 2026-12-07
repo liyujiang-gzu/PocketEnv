@@ -335,6 +335,10 @@ open class SettingsActivity :
         viewModel.onMirrorMessage = { message, longDuration ->
             snacker.show(message, longDuration)
         }
+        // 连接器配置等通用消息由 ViewModel 回调，此处显示 Snackbar
+        viewModel.onShowMessage = { message, longDuration ->
+            snacker.show(message, longDuration)
+        }
         // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
         val license = LicenseSection(applicationContext)
         licenseSection = license
@@ -724,7 +728,7 @@ open class SettingsActivity :
         }
     }
 
-    /** 统一的连接器配置执行：忙态、无智能体提示、成功/失败反馈。 */
+    /** 统一的连接器配置执行：忙态、成功/失败反馈（下沉到 ViewModel）。 */
     private fun runConnectorConfigure(
         task: String,
         script: String,
@@ -732,24 +736,7 @@ open class SettingsActivity :
         failedRes: Int,
         refresh: Boolean,
     ) {
-        ui.status = getString(R.string.settings_mcp_configuring)
-        Async.run(
-            this,
-            task,
-            { UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(120)) },
-            { output ->
-                ui.status = ""
-                // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
-                val noAgents = output != null && output.contains("mcp_no_agents=1")
-                snacker.show(getString(if (noAgents) R.string.settings_mcp_no_agents else configuredRes), true)
-                if (refresh) viewModel.refreshStatus()
-            },
-            { error: Exception ->
-                ui.status = ""
-                val detail = error.message ?: error.toString()
-                snacker.show(getString(failedRes, detail), true)
-            },
-        )
+        viewModel.runConnectorScript(task, script, configuredRes, failedRes, refresh)
     }
 
     private fun prefs(): SharedPreferences = getSharedPreferences(PREFS, MODE_PRIVATE)

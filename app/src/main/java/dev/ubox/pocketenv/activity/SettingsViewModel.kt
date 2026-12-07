@@ -55,6 +55,37 @@ class SettingsViewModel(
     /** 镜像切换结果消息回调（Activity 注册，显示 Snackbar）。 */
     var onMirrorMessage: ((message: String, longDuration: Boolean) -> Unit)? = null
 
+    /** 通用消息回调（Activity 注册，显示 Snackbar）。 */
+    var onShowMessage: ((message: String, longDuration: Boolean) -> Unit)? = null
+
+    /** 统一的连接器配置执行：忙态、成功/失败反馈。 */
+    fun runConnectorScript(
+        task: String,
+        script: String,
+        configuredRes: Int,
+        failedRes: Int,
+        refresh: Boolean,
+    ) {
+        ui.status = context.getString(R.string.settings_mcp_configuring)
+        viewModelScope.launch {
+            try {
+                val output = withContext(Dispatchers.IO) { repository.runConnectorScript(script) }
+                ui.status = ""
+                // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
+                val noAgents = output != null && output.contains("mcp_no_agents=1")
+                onShowMessage?.invoke(
+                    context.getString(if (noAgents) R.string.settings_mcp_no_agents else configuredRes),
+                    true,
+                )
+                if (refresh) refreshStatus()
+            } catch (error: Exception) {
+                ui.status = ""
+                val detail = error.message ?: error.toString()
+                onShowMessage?.invoke(context.getString(failedRes, detail), true)
+            }
+        }
+    }
+
     /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
     fun switchMirror(option: MirrorOption) {
         ui.status = context.getString(R.string.settings_switching)
