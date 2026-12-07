@@ -331,6 +331,10 @@ open class SettingsActivity :
         viewModel.onSshStatus = { sshd, keys, sshpw ->
             sshSection?.updateStatus(sshd, keys, sshpw)
         }
+        // 镜像切换结果由 ViewModel 回调，此处显示 Snackbar
+        viewModel.onMirrorMessage = { message, longDuration ->
+            snacker.show(message, longDuration)
+        }
         // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
         val license = LicenseSection(applicationContext)
         licenseSection = license
@@ -415,20 +419,7 @@ open class SettingsActivity :
     }
 
     private fun applyMirror(option: MirrorOption) {
-        ui.status = getString(R.string.settings_switching)
-        Async.run(
-            this,
-            "settings-mirror-" + option.id,
-            { UbuntuProcess.runScript(this, "ubox-" + option.script + " " + option.id, UbuntuProcess.timeoutMs(15)) },
-            { _ ->
-                snacker.show(getString(R.string.settings_mirror_switched, option.label(this)), true)
-                viewModel.refreshStatus()
-            },
-            { error: Exception ->
-                snacker.show(getString(R.string.settings_mirror_switch_failed, error.message), true)
-                viewModel.refreshStatus()
-            },
-        )
+        viewModel.switchMirror(option)
     }
 
     private fun chooseNpmRegistry() {

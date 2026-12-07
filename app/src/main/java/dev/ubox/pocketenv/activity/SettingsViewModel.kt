@@ -52,6 +52,30 @@ class SettingsViewModel(
     /** SSH 状态同步回调（Activity 注册，更新 SshSection）；null 表示尚未注册。 */
     var onSshStatus: ((sshd: Boolean, keys: Int, sshpw: Boolean) -> Unit)? = null
 
+    /** 镜像切换结果消息回调（Activity 注册，显示 Snackbar）。 */
+    var onMirrorMessage: ((message: String, longDuration: Boolean) -> Unit)? = null
+
+    /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
+    fun switchMirror(option: MirrorOption) {
+        ui.status = context.getString(R.string.settings_switching)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { repository.switchMirror(option) }
+                onMirrorMessage?.invoke(
+                    context.getString(R.string.settings_mirror_switched, option.label(context)),
+                    true,
+                )
+            } catch (error: Exception) {
+                Log.e("Settings", "mirror switch failed", error)
+                onMirrorMessage?.invoke(
+                    context.getString(R.string.settings_mirror_switch_failed, error.message),
+                    true,
+                )
+            }
+            refreshStatus()
+        }
+    }
+
     init {
         ui.skillPacks =
             SkillPacks.forLocale(
