@@ -251,7 +251,8 @@ open class SettingsActivity :
 
     private val viewModel: SettingsViewModel by viewModels()
 
-    @JvmField val ui = viewModel.ui
+    /** 设置页可观察状态（与 ViewModel 共享）；惰性访问，避免构造期请求 ViewModel。 */
+    val ui get() = viewModel.ui
 
     /** 系统文件选择器返回的备份文件。 */
     private val backupLauncher =
