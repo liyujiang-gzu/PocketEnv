@@ -74,6 +74,20 @@
 
 根构建、`app` 模块与 `settings` 均为 Kotlin DSL（`.gradle.kts`），依赖版本与坐标集中在 `gradle/libs.versions.toml`（通过 `libs.*` 访问器引用）。新增/升级依赖改该目录文件，不要在 `app/build.gradle.kts` 里写死版本号或裸坐标。
 
+### 版本号三段式
+
+`versionCode` / `versionName` 由 `gradle/version.gradle.kts`（经 `app/build.gradle.kts` `apply from` 引入）动态计算，取值来源为入库的 `app/version.properties`：
+
+| 项 | 规则 | 例（2026 年 / 大版本 1 / 计数 571） |
+|---|---|---|
+| `versionCode` | `YY`(年2位) + `MM`(大版本号2位) + `RRRR`(计数器4位补零) = 8 位 | `26010571` |
+| `versionName` | `YYYY.M.RRRR`（大版本不补零） | `2026.1.571` |
+
+- `majorVersion`（大版本号）：大版本发布时人工在 `app/version.properties` 递增（v1→1、v2→2）。
+- `buildCounter`（计数器）：**仅 release 构建**（`assembleRelease` / `bundleRelease`）成功后自动 +1 写回；debug 构建只读不增。文件/键缺失时兜底用 git 提交数（`git rev-list --count HEAD`），再兜底 1。
+- 年份取自构建机当前年（`LocalDate.now().year`），无需人工维护。
+- `version.gradle.kts` 算好的 `versionCodeValue` / `versionNameValue` 通过 `extra` 属性回传主脚本注入 `defaultConfig`，`BuildConfig.VERSION_CODE` / `VERSION_NAME` 随之生成（设置页「关于」展示）。
+
 ### 依赖锁定（dependency locking）
 
 `app/gradle.lockfile` 已入库，锁定全部可解析配置的传递依赖精确版本（`LockMode.STRICT`），避免上游发新版导致构建漂移。约定：
@@ -164,14 +178,19 @@ app/build/reports/lint-results-debug.txt
 ```sh
 # Release 打包
 ./gradlew assembleRelease
-# 产物：app/build/outputs/apk/release/PocketEnv-<versionName>.apk（versionName 由 app/build.gradle.kts 动态决定）
+# 产物：app/build/outputs/apk/release/PocketEnv-<versionName>.apk
+# versionName 由 gradle/version.gradle.kts 动态计算（三段式：YYYY.M.RRRR，见下方「版本号三段式」）
 ```
 
 **务必验证产物**（`BUILD SUCCESSFUL ≠ 产物正确`，见 `docs/pitfalls/release-apk-missing-resources.md`）：
 
 ```bash
-# versionName 是动态的，先按 app/build.gradle.kts 拼出实际产物路径
-VER=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+# versionName 是动态的，按 app/version.properties 拼出实际产物路径
+#   versionName = <年>.<majorVersion>.<buildCounter>（例 2026.1.571）
+YEAR=$(date +%Y)
+MAJOR=$(sed -n 's/^majorVersion=//p' app/version.properties)
+COUNT=$(sed -n 's/^buildCounter=//p' app/version.properties)
+VER="${YEAR}.${MAJOR}.${COUNT}"
 APK="app/build/outputs/apk/release/PocketEnv-${VER}.apk"
 
 # 检查 APK 是否含 manifest / 资源

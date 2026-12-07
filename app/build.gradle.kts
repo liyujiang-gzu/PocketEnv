@@ -76,6 +76,15 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
+// ---------------------------------------------------------------------------
+// 版本号三段式：解析逻辑与 release 计数器写回外置到 gradle/version.gradle.kts
+// （取值来源：入库的 app/version.properties；debug 只读不增，release 成功后计数器 +1）。
+// 算好的 versionCode / versionName 通过 extra 属性回传，此处读取后注入 defaultConfig。
+// ---------------------------------------------------------------------------
+apply(from = "$rootDir/gradle/version.gradle.kts")
+val versionCodeValue: Int = extra["versionCodeValue"] as Int
+val versionNameValue: String = extra["versionNameValue"] as String
+
 android {
     namespace = "dev.ubox.pocketenv"
     compileSdk = 36
@@ -84,8 +93,8 @@ android {
         applicationId = "dev.ubox.pocketenv"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2026120
-        versionName = "1.2.0"
+        versionCode = versionCodeValue
+        versionName = versionNameValue
         // 仪器化测试入口：arm64 真机/模拟器上验证启动、前台服务与 proot
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
@@ -205,6 +214,7 @@ android {
 // versionName 配置期已静态确定，从 defaultConfig 读取。
 // ---------------------------------------------------------------------------
 val buildDirPath = layout.buildDirectory.get().asFile
+
 // run 块内声明为局部变量：doLast 只捕获局部值，不捕获脚本对象（配置缓存要求）
 run {
     val releaseApkDir = File(buildDirPath, "outputs/apk/release")
