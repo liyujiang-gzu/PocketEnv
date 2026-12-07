@@ -145,6 +145,23 @@ class SettingsViewModel(
         }
     }
 
+    /** 拉取版本元数据（后台）；成功后回调 JSON 文本，失败提示并清空忙态。 */
+    fun checkUpdate(
+        metaUrl: String,
+        onFetched: (String) -> Unit,
+    ) {
+        ui.status = context.getString(R.string.settings_checking_update)
+        viewModelScope.launch {
+            try {
+                val json = withContext(Dispatchers.IO) { repository.fetchUpdateMetaText(metaUrl) }
+                onFetched(json)
+            } catch (error: Exception) {
+                ui.status = ""
+                onShowMessage?.invoke(context.getString(R.string.settings_check_update_failed, error.message), true)
+            }
+        }
+    }
+
     /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
     fun switchMirror(option: MirrorOption) {
         ui.status = context.getString(R.string.settings_switching)

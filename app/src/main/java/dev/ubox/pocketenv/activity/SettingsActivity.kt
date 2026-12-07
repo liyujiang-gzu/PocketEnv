@@ -58,13 +58,10 @@ import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Calendar
 import java.util.HashSet
 import java.util.LinkedHashSet
@@ -223,30 +220,6 @@ open class SettingsActivity :
 
         /** 数据库工具 id → 展示用名称，供弹窗标题与 Snackbar 共用，避免映射写两遍。 */
         private fun dbLabel(toolId: String): String = if (toolId == "mysql") "MySQL" else "PostgreSQL"
-
-        /** 拉取远端文本（版本元数据 JSON）。 */
-        private fun fetchText(url: String): String {
-            val connection = URL(url).openConnection() as HttpURLConnection
-            connection.connectTimeout = 8000
-            connection.readTimeout = 8000
-            connection.setRequestProperty("User-Agent", "PocketEnv-UpdateCheck")
-            try {
-                val code = connection.responseCode
-                if (code != 200) throw IOException("HTTP $code")
-                val out = ByteArrayOutputStream()
-                val buffer = ByteArray(4096)
-                connection.inputStream.use { input ->
-                    var read = 0
-                    while (read != -1) {
-                        read = input.read(buffer)
-                        if (read != -1) out.write(buffer, 0, read)
-                    }
-                }
-                return out.toString("UTF-8")
-            } finally {
-                connection.disconnect()
-            }
-        }
 
         /** 解析版本元数据 JSON（org.json），字段缺失时给出兜底值。 */
         private fun parseUpdateMeta(json: String): UpdateMeta {
@@ -1334,17 +1307,7 @@ open class SettingsActivity :
         metaUrl: String,
         source: UpdateSource,
     ) {
-        ui.status = getString(R.string.settings_checking_update)
-        Async.run(
-            this,
-            "check-update",
-            { fetchText(metaUrl) },
-            { json -> onUpdateChecked(json, source) },
-            { error: Exception ->
-                ui.status = ""
-                snacker.show(getString(R.string.settings_check_update_failed, error.message), true)
-            },
-        )
+        viewModel.checkUpdate(metaUrl) { json -> onUpdateChecked(json, source) }
     }
 
     /** 更新元数据回主线程处理：无新版本提示已是最新，有则弹窗。 */
