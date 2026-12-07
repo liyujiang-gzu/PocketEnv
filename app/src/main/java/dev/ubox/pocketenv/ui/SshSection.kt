@@ -17,7 +17,6 @@ import android.content.ClipboardManager
 import android.os.Handler
 import android.util.Base64
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.activity.SettingsActivity
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.runtime.UbuntuProcess
@@ -39,10 +38,10 @@ import java.util.function.Consumer
  * 设置页「局域网访问」（SSH）逻辑：启停、公钥/密码管理、日志。
  *
  * <p>UI 由 Compose 渲染，本类只更新 [SettingsUiState] 与弹窗状态。
- * SSH 状态数据由 SettingsActivity 检测后通过 [updateStatus] 推入。
+ * SSH 状态数据由宿主检测后通过 [updateStatus] 推入。
  */
 class SshSection(
-    private val host: SettingsActivity,
+    private val host: SshHost,
     private val state: SettingsUiState,
 ) {
     private var service: TerminalService? = null
@@ -111,21 +110,21 @@ class SshSection(
     fun toggle() {
         if (state.sshBusy) return
         if (!installed) {
-            host.runInTerminal(host.getString(R.string.ssh_install_action), "ubox-install apt openssh-server")
+            host.runInTerminal(host.activity.getString(R.string.ssh_install_action), "ubox-install apt openssh-server")
             return
         }
         val bound = service ?: return
         state.sshBusy = true
         if (bound.isSshRunning()) {
             Async.run(
-                host,
+                host.activity,
                 "settings-ssh-stop",
                 Async.Task { bound.stopSsh() },
                 { freed ->
                     state.sshBusy = false
                     updateUi()
                     if (!freed) {
-                        host.snacker.show(host.getString(R.string.ssh_port_busy, TerminalService.SSH_PORT), true)
+                        host.showSnack(host.activity.getString(R.string.ssh_port_busy, TerminalService.SSH_PORT), true)
                     }
                 },
                 { error ->
@@ -136,7 +135,7 @@ class SshSection(
             return
         }
         Async.run(
-            host,
+            host.activity,
             "settings-ssh-start",
             Async.Task {
                 bound.startSsh()
@@ -146,7 +145,7 @@ class SshSection(
                 // sshd 启动需要一两秒，之后检查它是否还活着
                 state.sshBusy = true
                 updateUi()
-                Handler(host.mainLooper).postDelayed({
+                Handler(host.activity.mainLooper).postDelayed({
                     state.sshBusy = false
                     updateUi()
                     if (service != null && !service!!.isSshRunning()) {
@@ -154,7 +153,7 @@ class SshSection(
                     } else {
                         val warned = host.maybeWarnBatteryOptimization()
                         if (!warned && keyCount == 0 && !hasPassword) {
-                            host.snacker.show(host.getString(R.string.ssh_started_hint), true)
+                            host.showSnack(host.activity.getString(R.string.ssh_started_hint), true)
                         }
                     }
                 }, 2500)
@@ -162,7 +161,7 @@ class SshSection(
             { error ->
                 state.sshBusy = false
                 updateUi()
-                host.snacker.show(host.getString(R.string.ssh_start_failed, error.message), true)
+                host.showSnack(host.activity.getString(R.string.ssh_start_failed, error.message), true)
             },
         )
     }
@@ -170,31 +169,31 @@ class SshSection(
     fun copyCommand() {
         val addresses = lanAddresses()
         if (addresses.isEmpty()) {
-            host.snacker.show(host.getString(R.string.ssh_not_connected))
+            host.showSnack(host.activity.getString(R.string.ssh_not_connected))
             return
         }
         val command = commandFor(addresses[0])
-        host
+        host.activity
             .getSystemService(ClipboardManager::class.java)
             .setPrimaryClip(ClipData.newPlainText("ssh", command))
-        host.snacker.show(host.getString(R.string.ssh_copied, command))
+        host.showSnack(host.activity.getString(R.string.ssh_copied, command))
     }
 
     fun addPublicKey() {
         var initial = ""
-        val clip = host.getSystemService(ClipboardManager::class.java).primaryClip
+        val clip = host.activity.getSystemService(ClipboardManager::class.java).primaryClip
         if (clip != null && clip.itemCount > 0) {
-            val copied = clip.getItemAt(0).coerceToText(host)
+            val copied = clip.getItemAt(0).coerceToText(host.activity)
             if (copied != null && copied.toString().trim().matches(Regex("^(ssh-|ecdsa-|sk-)\\S+ \\S+.*"))) {
                 initial = copied.toString().trim()
             }
         }
         state.dialog =
             DialogState.Form(
-                host.getString(R.string.ssh_add_key_row),
-                host.getString(R.string.ssh_add_key_message),
-                listOf(DialogState.Field(host.getString(R.string.ssh_public_key_label), initial, false, true)),
-                host.getString(R.string.ssh_add),
+                host.activity.getString(R.string.ssh_add_key_row),
+                host.activity.getString(R.string.ssh_add_key_message),
+                listOf(DialogState.Field(host.activity.getString(R.string.ssh_public_key_label), initial, false, true)),
+                host.activity.getString(R.string.ssh_add),
                 null,
                 Runnable { dismissDialog() },
                 Consumer { values -> savePublicKeys(values[0]) },
@@ -210,10 +209,10 @@ class SshSection(
             }
         }
         if (keys.isEmpty()) {
-            host.snacker.show(host.getString(R.string.ssh_no_key_found), true)
+            host.showSnack(host.activity.getString(R.string.ssh_no_key_found), true)
             return
         }
-        val ssh = File(Rootfs(host).rootfs, "root/.ssh")
+        val ssh = File(Rootfs(host.activity).rootfs, "root/.ssh")
         val file = File(ssh, "authorized_keys")
         try {
             ssh.mkdirs()
@@ -222,9 +221,9 @@ class SshSection(
                 out.write(keys.toString().toByteArray(StandardCharsets.UTF_8))
             }
             android.system.Os.chmod(file.absolutePath, 0x180) // 0600
-            host.snacker.show(host.getString(R.string.ssh_key_added))
+            host.showSnack(host.activity.getString(R.string.ssh_key_added))
         } catch (error: Exception) {
-            host.snacker.show(host.getString(R.string.ssh_key_write_failed, error.message), true)
+            host.showSnack(host.activity.getString(R.string.ssh_key_write_failed, error.message), true)
         }
         host.refreshStatus()
     }
@@ -232,10 +231,10 @@ class SshSection(
     fun setRootPassword() {
         state.dialog =
             DialogState.Form(
-                host.getString(R.string.ssh_password_title),
-                host.getString(R.string.ssh_password_message),
-                listOf(DialogState.Field(host.getString(R.string.ssh_password_label), "", true, false)),
-                host.getString(R.string.ssh_save),
+                host.activity.getString(R.string.ssh_password_title),
+                host.activity.getString(R.string.ssh_password_message),
+                listOf(DialogState.Field(host.activity.getString(R.string.ssh_password_label), "", true, false)),
+                host.activity.getString(R.string.ssh_save),
                 null,
                 Runnable { dismissDialog() },
                 Consumer { values -> savePassword(values[0]) },
@@ -244,7 +243,7 @@ class SshSection(
 
     private fun savePassword(password: String) {
         if (password.length < 6 || password.contains("\n") || password.contains(":")) {
-            host.snacker.show(host.getString(R.string.ssh_password_too_short), true)
+            host.showSnack(host.activity.getString(R.string.ssh_password_too_short), true)
             return
         }
         // base64 传入，避免密码中的特殊字符被 shell 解释
@@ -254,28 +253,28 @@ class SshSection(
                 Base64.NO_WRAP,
             )
         Async.run(
-            host,
+            host.activity,
             "settings-password",
             Async.Task {
                 UbuntuProcess.runScript(
-                    host,
+                    host.activity,
                     "printf %s $encoded | base64 -d | chpasswd && echo ok",
                     UbuntuProcess.timeoutMs(20),
                 )
             },
             { output ->
-                host.snacker.show(
+                host.showSnack(
                     if (output.trim().endsWith("ok")) {
-                        host.getString(R.string.ssh_password_saved)
+                        host.activity.getString(R.string.ssh_password_saved)
                     } else {
-                        host.getString(R.string.ssh_password_failed, output.trim())
+                        host.activity.getString(R.string.ssh_password_failed, output.trim())
                     },
                     true,
                 )
                 host.refreshStatus()
             },
             { error ->
-                host.snacker.show(host.getString(R.string.ssh_password_failed, error.message), true)
+                host.showSnack(host.activity.getString(R.string.ssh_password_failed, error.message), true)
                 host.refreshStatus()
             },
         )
@@ -299,8 +298,8 @@ class SshSection(
         }
         state.dialog =
             DialogState.Output(
-                host.getString(R.string.ssh_log_title),
-                if (log.isEmpty()) host.getString(R.string.ssh_no_log) else log,
+                host.activity.getString(R.string.ssh_log_title),
+                if (log.isEmpty()) host.activity.getString(R.string.ssh_no_log) else log,
                 true,
                 false,
                 Runnable { dismissDialog() },

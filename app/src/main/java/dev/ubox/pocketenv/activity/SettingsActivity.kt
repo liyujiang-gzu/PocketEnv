@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.activity
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -46,6 +47,7 @@ import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.model.UpdateMeta
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.LicenseSection
+import dev.ubox.pocketenv.ui.SshHost
 import dev.ubox.pocketenv.ui.SshSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
@@ -79,6 +81,7 @@ import java.util.function.Consumer
 open class SettingsActivity :
     AppCompatActivity(),
     SettingsCallbacks,
+    SshHost,
     Snackable {
     companion object {
         const val EXTRA_NAME = "name"
@@ -361,8 +364,18 @@ open class SettingsActivity :
 
     // ---------------------------------------------------------------- 状态
 
+    override val activity: Activity
+        get() = this
+
+    override fun showSnack(
+        message: CharSequence,
+        longDuration: Boolean,
+    ) {
+        snacker.show(message, longDuration)
+    }
+
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
-    fun refreshStatus() {
+    override fun refreshStatus() {
         viewModel.refreshStatus()
     }
 
@@ -883,7 +896,7 @@ open class SettingsActivity :
     }
 
     /** 交给 TerminalActivity 在新会话中执行，便于看到实时输出。 */
-    fun runInTerminal(
+    override fun runInTerminal(
         name: String,
         command: String,
     ) {
@@ -1210,7 +1223,7 @@ open class SettingsActivity :
     }
 
     /** 锁屏后 Doze 会挂起网络，提示把应用加入电池优化白名单，否则仅靠唤醒锁仍可能断连。 */
-    fun maybeWarnBatteryOptimization(): Boolean {
+    override fun maybeWarnBatteryOptimization(): Boolean {
         if (isFinishing() || ignoringBatteryOptimizations()) return false
         ui.dialog =
             DialogState.Confirm(
