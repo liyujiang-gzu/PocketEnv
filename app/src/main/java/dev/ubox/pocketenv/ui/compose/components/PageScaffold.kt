@@ -16,7 +16,9 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,12 +30,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -69,23 +71,62 @@ fun PageScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
+    snackbarRemainingSeconds: MutableState<Int>? = null,
     maxContentWidth: Dp = DefaultMaxContentWidth,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
         snackbarHost = {
-            snackbarHostState?.let {
+            snackbarHostState?.let { hostState ->
                 // Snackbar 统一暗黑风格：品牌深色背景 + 浅色文字（不随系统浅/深色切换）。
-                // Material3 默认 snackbarContainer 取自 inverseSurface（浅色），故用自定义 snackbar 显式指定深色。
+                // 自定义 Snackbar 布局：左侧消息 + 右侧倒计时 + 操作按钮。
                 MaterialTheme(colorScheme = PocketDarkColors) {
-                    SnackbarHost(it) { data ->
-                        Snackbar(
-                            snackbarData = data,
-                            containerColor = PocketSurfaceContainerHigh,
+                    SnackbarHost(hostState) { data ->
+                        androidx.compose.material3.Surface(
+                            modifier = Modifier.padding(16.dp),
+                            shape = androidx.compose.material3.SnackbarDefaults.shape,
+                            color = PocketSurfaceContainerHigh,
                             contentColor = PocketOnSurface,
-                            actionColor = pocketCyan,
-                        )
+                            shadowElevation = 6.dp,
+                        ) {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = data.visuals.message,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                // 显示倒计时（如果提供）
+                                if (snackbarRemainingSeconds != null && snackbarRemainingSeconds.value > 0) {
+                                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                                    Text(
+                                        text = "${snackbarRemainingSeconds.value}s",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = PocketOnSurface.copy(alpha = 0.7f),
+                                    )
+                                }
+                                // 显示操作按钮（如果有）
+                                data.visuals.actionLabel?.let { actionLabel ->
+                                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                                    androidx.compose.material3.TextButton(
+                                        onClick = { data.performAction() },
+                                        contentPadding =
+                                            androidx.compose.foundation.layout
+                                                .PaddingValues(0.dp),
+                                    ) {
+                                        Text(
+                                            text = actionLabel,
+                                            color = pocketCyan,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

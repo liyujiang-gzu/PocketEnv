@@ -14,6 +14,8 @@ package dev.ubox.pocketenv.ui.compose.project
 
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import dev.ubox.pocketenv.activity.ProjectActivity
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
@@ -29,11 +31,17 @@ fun ProjectActivity.showProjectHubCompose(
 ) {
     setContent {
         PocketEnvTheme {
-            SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+            val snackbarRemainingSeconds = remember { mutableIntStateOf(0) }
+            SnackbarCollector(
+                host = snackbarHostState,
+                messages = snackMessages,
+                remainingSeconds = snackbarRemainingSeconds,
+            )
             ProjectHubScreen(
                 state = state,
                 callbacks = callbacks,
                 snackbarHostState = snackbarHostState,
+                snackbarRemainingSeconds = snackbarRemainingSeconds,
             )
         }
     }
@@ -48,11 +56,17 @@ fun ProjectActivity.showInstallCompose(
 ) {
     setContent {
         PocketEnvTheme {
-            SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+            val snackbarRemainingSeconds = remember { mutableIntStateOf(0) }
+            SnackbarCollector(
+                host = snackbarHostState,
+                messages = snackMessages,
+                remainingSeconds = snackbarRemainingSeconds,
+            )
             InstallScreen(
                 state = state,
                 callbacks = callbacks,
                 snackbarHostState = snackbarHostState,
+                snackbarRemainingSeconds = snackbarRemainingSeconds,
             )
         }
     }

@@ -14,6 +14,8 @@ package dev.ubox.pocketenv.ui.compose.terminal
 
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import com.termux.view.TerminalView
 import dev.ubox.pocketenv.activity.TerminalActivity
 import dev.ubox.pocketenv.ui.compose.components.Snack
@@ -31,12 +33,18 @@ fun TerminalActivity.showTerminalCompose(
 ) {
     setContent {
         PocketEnvTheme {
-            SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+            val snackbarRemainingSeconds = remember { mutableIntStateOf(0) }
+            SnackbarCollector(
+                host = snackbarHostState,
+                messages = snackMessages,
+                remainingSeconds = snackbarRemainingSeconds,
+            )
             TerminalScreen(
                 state = state,
                 callbacks = callbacks,
                 terminalView = terminalView,
                 snackbarHostState = snackbarHostState,
+                snackbarRemainingSeconds = snackbarRemainingSeconds,
             )
         }
     }

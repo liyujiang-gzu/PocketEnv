@@ -102,12 +102,18 @@ fun SettingsActivity.showSettingsNav(
             LocalNavigationEventDispatcherOwner provides this@showSettingsNav,
         ) {
             PocketEnvTheme {
-                SnackbarCollector(host = snackbarHostState, messages = snackMessages)
+                val snackbarRemainingSeconds = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                SnackbarCollector(
+                    host = snackbarHostState,
+                    messages = snackMessages,
+                    remainingSeconds = snackbarRemainingSeconds,
+                )
                 SettingsNavHost(
                     state = state,
                     callbacks = callbacks,
                     section = section,
                     snackbarHostState = snackbarHostState,
+                    snackbarRemainingSeconds = snackbarRemainingSeconds,
                 )
             }
         }
@@ -125,6 +131,7 @@ fun SettingsNavHost(
     callbacks: SettingsCallbacks,
     section: LicenseSection,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute)
     NavDisplay(
@@ -140,6 +147,7 @@ fun SettingsNavHost(
                         onPrivacy = { backStack.add(DocRoute("privacy")) },
                         onAgreement = { backStack.add(DocRoute("agreement")) },
                         snackbarHostState = snackbarHostState,
+                        snackbarRemainingSeconds = snackbarRemainingSeconds,
                     )
                 }
                 entry<ThirdPartyRoute> {
