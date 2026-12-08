@@ -106,7 +106,7 @@ open class TerminalActivity :
                 "ESC" -> KeyEvent.KEYCODE_ESCAPE
                 "TAB" -> KeyEvent.KEYCODE_TAB
                 "ENTER" -> KeyEvent.KEYCODE_ENTER
-                "BKSPACE" -> KeyEvent.KEYCODE_DEL
+                "BKSP" -> KeyEvent.KEYCODE_DEL
                 "DEL" -> KeyEvent.KEYCODE_FORWARD_DEL
                 "←" -> KeyEvent.KEYCODE_DPAD_LEFT
                 "↓" -> KeyEvent.KEYCODE_DPAD_DOWN
