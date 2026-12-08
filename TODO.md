@@ -1,5 +1,9 @@
 # 待办
 
+## SSH 密码设置后列表未同步（已完成，worktree：fix-ssh-pw，待并入）
+- [x] savePassword 在 chpasswd 成功后直接同步 state.sshHasPassword=true，避免依赖异步状态脚本回读
+- [x] spotless + lint + 相关单测绿门
+
 ## debug 构建专属图标：通知栏 / SAF / 闪屏（已完成，worktree：debug-icons，待并入）
 - [x] src/debug/res 覆盖三图，统一叠青色 D 角标，与 debug 桌面图标一致
       - ic_notification.xml（通知栏）

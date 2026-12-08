@@ -240,14 +240,13 @@ class SshSection(
             onDone = { output ->
                 // 保存完成即关闭弹窗，避免「已设置」提示后弹窗残留
                 dismissDialog()
-                host.showSnack(
-                    if (output.trim().endsWith("ok")) {
-                        host.activity.getString(R.string.ssh_password_saved)
-                    } else {
-                        host.activity.getString(R.string.ssh_password_failed, output.trim())
-                    },
-                    true,
-                )
+                if (output.trim().endsWith("ok")) {
+                    // chpasswd 已确认成功，密码状态确定，直接同步列表，避免依赖异步状态脚本回读
+                    state.sshHasPassword = true
+                    host.showSnack(host.activity.getString(R.string.ssh_password_saved), true)
+                } else {
+                    host.showSnack(host.activity.getString(R.string.ssh_password_failed, output.trim()), true)
+                }
                 host.refreshStatus()
             },
             onError = { detail ->
