@@ -37,25 +37,12 @@ class ProjectRestartTest {
     @Before
     fun clean() {
         runBlocking { ConsentSection.setConsentGranted(context, true) }
-        deleteRecursively(java.io.File(context.filesDir, "ubox/rootfs"))
-    }
-
-    private fun deleteRecursively(file: java.io.File) {
-        file.listFiles()?.forEach { deleteRecursively(it) }
-        file.delete()
-    }
-
-    private fun fakeInstalled() {
-        val rootfs = java.io.File(context.filesDir, "ubox/rootfs")
-        val bin = java.io.File(rootfs, "bin")
-        bin.mkdirs()
-        java.io.File(rootfs, ".ubox-installed").createNewFile()
-        java.io.File(bin, "bash").createNewFile()
+        TestRootfs.reset(context)
     }
 
     @Test
     fun 服务未运行时重启菜单仍应弹出确认弹窗() {
-        fakeInstalled()
+        TestRootfs.fakeInstalled(context)
         // 前置：项目页未绑定前台服务时的常态（无活动终端会话）
         assertNull(TerminalService.instance())
 

@@ -35,25 +35,12 @@ class ConsentFlowTest {
     @Before
     fun cleanConsent() {
         runBlocking { ConsentSection.setConsentGranted(context, false) }
-        deleteRecursively(java.io.File(context.filesDir, "ubox/rootfs"))
-    }
-
-    private fun deleteRecursively(file: java.io.File) {
-        file.listFiles()?.forEach { deleteRecursively(it) }
-        file.delete()
-    }
-
-    private fun fakeInstalled() {
-        val rootfs = java.io.File(context.filesDir, "ubox/rootfs")
-        val bin = java.io.File(rootfs, "bin")
-        bin.mkdirs()
-        java.io.File(rootfs, ".ubox-installed").createNewFile()
-        java.io.File(bin, "bash").createNewFile()
+        TestRootfs.reset(context)
     }
 
     @Test
     fun 同意未决时git提示不得覆盖同意弹窗() {
-        fakeInstalled()
+        TestRootfs.fakeInstalled(context)
         val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
 
         // rootfs 已装走 hub 路径，同意弹窗挂在 ui.dialog 上

@@ -32,7 +32,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.io.File
 
 /** 快捷命令端到端流程：抽屉入口 → 输入弹窗 → 确认后立即显示并持久化。 */
 @RunWith(RobolectricTestRunner::class)
@@ -42,11 +41,7 @@ class TerminalQuickCommandTest {
 
     init {
         val context = RuntimeEnvironment.getApplication()
-        val rootfs = File(context.filesDir, "ubox/rootfs")
-        val bin = File(rootfs, "bin")
-        bin.mkdirs()
-        File(rootfs, ".ubox-installed").createNewFile()
-        File(rootfs, "bin/bash").createNewFile()
+        TestRootfs.fakeInstalled(context)
         val service = Intent(context, TerminalService::class.java)
         Shadows.shadowOf(context as Application).setComponentNameAndServiceForBindServiceForIntent(
             service,
