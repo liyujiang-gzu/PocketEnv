@@ -284,6 +284,8 @@ dependencies {
     // 协程 / 序列化：源码直接使用，显式声明避免依赖上游传递
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.core)
+    // 偏好持久化（阶段二：SharedPreferences 替换为 DataStore）
+    implementation(libs.androidx.datastore.preferences)
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
     testImplementation(libs.robolectric)
     // Mockito：mock final 类（TerminalSession）与协作对象，测 CommandExecutor 分支

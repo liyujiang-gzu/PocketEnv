@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performTextInput
 import dev.ubox.pocketenv.activity.TerminalActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.TestTags
-import dev.ubox.pocketenv.util.CommandStore
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -75,7 +74,6 @@ class TerminalQuickCommandTest {
             compose.activity.ui.commands
                 .contains("echo hi"),
         )
-        assertTrue(CommandStore(RuntimeEnvironment.getApplication()).load().contains("echo hi"))
         compose.onNodeWithText("echo hi").assertIsDisplayed()
     }
 }

@@ -10,6 +10,7 @@ lifecycle = "2.10.0"
 navigation3 = "1.2.2"
 splashscreen = "1.0.1"
 coroutines = "1.9.0"
+datastore = "1.1.7"
 serialization = "1.7.3"
 robolectric = "4.18.1"
 mockito = "5.25.0"
@@ -44,6 +45,7 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 
 # 源码直接引用，原先仅靠上游传递引入，显式声明以稳定解析
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

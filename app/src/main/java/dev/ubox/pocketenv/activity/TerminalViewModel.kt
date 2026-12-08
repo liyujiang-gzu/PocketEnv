@@ -14,8 +14,10 @@ package dev.ubox.pocketenv.activity
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
 import dev.ubox.pocketenv.util.CommandStore
+import kotlinx.coroutines.launch
 
 /**
  * 终端页 ViewModel：承载可观察状态与快捷命令持久化。
@@ -23,6 +25,9 @@ import dev.ubox.pocketenv.util.CommandStore
  * <p>MAD 重构（阶段二）：从 TerminalActivity 拆出。终端会话/服务与
  * TerminalView 仍由 Activity 编排（生命周期强相关），快捷命令的增删改查
  * 与持久化下沉到 ViewModel。
+ *
+ * <p>快捷命令经 DataStore 异步读写；[ui.commands] 缓存当前列表供同步
+ * 查询，mutation 先更新缓存再异步落盘。
  */
 class TerminalViewModel(
     application: Application,
@@ -33,46 +38,46 @@ class TerminalViewModel(
     /** 终端页可观察状态（会话快照/命令列表/弹窗等）。 */
     val ui = TerminalUiState()
 
-    /** 绑定数据源并载入已有命令。 */
+    /** 绑定数据源并异步载入已有命令。 */
     fun bind(store: CommandStore) {
         commandStore = store
         refreshCommands()
     }
 
-    /** 从偏好读取快捷命令并同步到 [ui]。 */
+    /** 从 DataStore 读取快捷命令并同步到 [ui.commands]。 */
     fun refreshCommands() {
-        ui.commands = commandStore.load()
+        viewModelScope.launch { ui.commands = commandStore.load() }
     }
 
-    /** 当前快捷命令列表（弹窗/执行前取最新，避免持有过期快照）。 */
-    fun commands(): List<String> = commandStore.load()
+    /** 当前快捷命令列表（取自缓存 [ui.commands]，mutation 已即时更新）。 */
+    fun commands(): List<String> = ui.commands
 
-    /** 追加一条快捷命令并持久化。 */
+    /** 追加一条快捷命令并异步持久化。 */
     fun addCommand(command: String) {
-        val commands = commandStore.load().toMutableList()
+        val commands = ui.commands.toMutableList()
         commands.add(command)
-        commandStore.save(commands)
-        refreshCommands()
+        ui.commands = commands
+        viewModelScope.launch { commandStore.save(commands) }
     }
 
-    /** 替换指定快捷命令并持久化；越界忽略。 */
+    /** 替换指定快捷命令并异步持久化；越界忽略。 */
     fun updateCommand(
         index: Int,
         command: String,
     ) {
-        val commands = commandStore.load().toMutableList()
+        val commands = ui.commands.toMutableList()
         if (index !in commands.indices) return
         commands[index] = command
-        commandStore.save(commands)
-        refreshCommands()
+        ui.commands = commands
+        viewModelScope.launch { commandStore.save(commands) }
     }
 
-    /** 删除指定快捷命令并持久化；越界忽略。 */
+    /** 删除指定快捷命令并异步持久化；越界忽略。 */
     fun deleteCommand(index: Int) {
-        val commands = commandStore.load().toMutableList()
+        val commands = ui.commands.toMutableList()
         if (index !in commands.indices) return
         commands.removeAt(index)
-        commandStore.save(commands)
-        refreshCommands()
+        ui.commands = commands
+        viewModelScope.launch { commandStore.save(commands) }
     }
 }

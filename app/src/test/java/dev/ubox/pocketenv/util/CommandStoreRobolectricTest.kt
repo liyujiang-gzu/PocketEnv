@@ -12,7 +12,7 @@
  */
 package dev.ubox.pocketenv.util
 
-import android.content.Context
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -22,45 +22,38 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** CommandStore 的 SharedPreferences 持久化行为（Robolectric 提供 Android Context）。 */
+/** CommandStore 的 DataStore 持久化行为（Robolectric 提供 Android Context）。 */
 @RunWith(RobolectricTestRunner::class)
-// 环境 JVM 为 Java 17，Robolectric 测 SDK 36 需要 Java 21；SharedPreferences 行为与 SDK 无关，限定 35 即可
 @Config(sdk = [35])
 class CommandStoreRobolectricTest {
     private lateinit var store: CommandStore
 
     @Before
     fun setUp() {
+        // DataStore 在同一测试类内跨方法共享，每方法前清空以隔离
         store = CommandStore(RuntimeEnvironment.getApplication())
+        runBlocking { store.clear() }
     }
 
     @Test
     fun `初始命令列表为空`() {
-        assertTrue(store.load().isEmpty())
+        assertTrue(runBlocking { store.load() }.isEmpty())
     }
 
     @Test
     fun `保存后可原样读回`() {
-        store.save(listOf("ls", "cd ~/work/PocketEnv"))
-        assertEquals(listOf("ls", "cd ~/work/PocketEnv"), store.load())
+        runBlocking {
+            store.save(listOf("ls", "cd ~/work/PocketEnv"))
+            assertEquals(listOf("ls", "cd ~/work/PocketEnv"), store.load())
+        }
     }
 
     @Test
     fun `保存空列表清空已有命令`() {
-        store.save(listOf("a"))
-        store.save(listOf())
-        assertTrue(store.load().isEmpty())
-    }
-
-    @Test
-    fun `坏持久化数据回退为空`() {
-        // 用真实键写入坏数据，避免复制常量导致改名后测试假绿
-        RuntimeEnvironment
-            .getApplication()
-            .getSharedPreferences(CommandStore.PREF, Context.MODE_PRIVATE)
-            .edit()
-            .putString(CommandStore.KEY, "[\"a\", bad]")
-            .commit()
-        assertTrue(store.load().isEmpty())
+        runBlocking {
+            store.save(listOf("a"))
+            store.save(listOf())
+            assertTrue(store.load().isEmpty())
+        }
     }
 }

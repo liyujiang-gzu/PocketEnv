@@ -13,28 +13,33 @@
 package dev.ubox.pocketenv.util
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
 
 /**
  * 抽屉「命令与会话」里常用命令的持久化存储。
  *
- * <p>以 JSON 数组字符串存入 SharedPreferences；编解码用纯 Kotlin/Java 实现（不依赖
- * android.jar 的 org.json，便于 JVM 单元测试），坏数据一律回退为空列表。
+ * <p>以 JSON 数组字符串存入 DataStore（Preferences 版）；编解码用纯 Kotlin 实现
+ * （不依赖 android.jar 的 org.json，便于 JVM 单元测试），坏数据一律回退为空列表。
+ *
+ * <p>DataStore 异步：[load]/[save] 为 suspend，调用方改协程。
  */
 class CommandStore(
     context: Context,
 ) {
-    private val prefs: SharedPreferences = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+    private val prefs = Prefs(context)
 
-    fun load(): List<String> = decode(prefs.getString(KEY, null))
+    suspend fun load(): List<String> = decode(prefs.string(prefs.commandJson))
 
-    fun save(commands: List<String>) {
-        prefs.edit { putString(KEY, encode(commands)) }
+    suspend fun save(commands: List<String>) {
+        prefs.putString(prefs.commandJson, encode(commands))
+    }
+
+    /** 清空持久化数据（测试隔离用）。 */
+    suspend fun clear() {
+        prefs.clear()
     }
 
     companion object {
-        // 包级可见：测试需注入坏持久化数据（Robolectric），引用真实键而非复制
+        // 包级可见：测试需引用编码格式常量
         const val PREF = "command_store"
         const val KEY = "commands"
 
