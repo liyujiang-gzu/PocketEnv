@@ -1,10 +1,11 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **104** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **135** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
 | ubuntu-box (基线代码，剥离自 DSHA) | — | MIT | forked | https://github.com/biyan113/ubuntu-box |
+| accompanist-drawablepainter | 0.37.3 | Apache-2.0 | gradle | https://github.com/google/accompanist |
 | activity | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-compose | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-ktx | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -14,11 +15,22 @@
 | annotation-jvm | 1.9.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotations | 23.0.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | Apache Commons Compress | 1.28.0 | Apache-2.0 | gradle | https://commons.apache.org/proper/commons-compress/ |
-| appcompat | 1.7.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| appcompat-resources | 1.7.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| appcompat | 1.7.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| appcompat-resources | 1.7.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | autofill | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| autolink | 0.12.0 | MIT | gradle | https://github.com/robinst/autolink-java |
+| coil-android | 3.3.0 | Apache-2.0 | gradle | https://github.com/coil-kt/coil |
+| coil-compose-android | 3.3.0 | Apache-2.0 | gradle | https://github.com/coil-kt/coil |
+| coil-compose-core-android | 3.3.0 | Apache-2.0 | gradle | https://github.com/coil-kt/coil |
+| coil-core-android | 3.3.0 | Apache-2.0 | gradle | https://github.com/coil-kt/coil |
+| coil-network-core-android | 3.3.0 | Apache-2.0 | gradle | https://github.com/coil-kt/coil |
+| coil-network-okhttp-jvm | 3.3.0 | Apache-2.0 | gradle | https://github.com/coil-kt/coil |
 | collection-jvm | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | collection-ktx | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| commonmark | 0.26.0 | BSD-2-Clause | gradle | https://github.com/commonmark/commonmark-java |
+| commonmark-ext-autolink | 0.26.0 | BSD-2-Clause | gradle | https://github.com/commonmark/commonmark-java |
+| commonmark-ext-gfm-strikethrough | 0.26.0 | BSD-2-Clause | gradle | https://github.com/commonmark/commonmark-java |
+| commonmark-ext-gfm-tables | 0.26.0 | BSD-2-Clause | gradle | https://github.com/commonmark/commonmark-java |
 | commons-codec | 1.19.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
 | commons-io | 2.20.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
 | commons-lang3 | 3.18.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
@@ -32,20 +44,32 @@
 | cursoradapter | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | customview | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | customview-poolingcontainer | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-core-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-core-okio-jvm | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-core-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-external-protobuf | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-proto | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | documentfile | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | drawerlayout | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | dynamicanimation | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | emoji2 | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | emoji2-views-helper | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| exifinterface | 1.4.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | foundation-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | foundation-layout-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | fragment | 1.5.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | graphics-path | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | interpolator | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | jspecify | 1.0.0 | CC0-1.0 | gradle | https://github.com/jspecify/jspecify |
+| kotlin-android-extensions-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlin-parcelize-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlin-stdlib | 2.4.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
-| kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
-| kotlinx-coroutines-core-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlin-stdlib-jdk7 | 1.8.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlin-stdlib-jdk8 | 1.8.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlinx-coroutines-android | 1.10.2 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlinx-coroutines-core-jvm | 1.10.2 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | legacy-support-core-utils | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-common-java8 | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -73,9 +97,15 @@
 | navigation3-ui-android | 1.2.2 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | navigationevent-android | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | navigationevent-compose-android | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| okhttp | 4.12.0 | Apache-2.0 | gradle | https://square.github.io/okhttp/ |
+| okio-jvm | 3.15.0 | Apache-2.0 | gradle | https://github.com/square/okio/ |
 | print | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| profileinstaller | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| profileinstaller | 1.4.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | resourceinspection-annotation | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| richtext-commonmark-android | 1.0.0-alpha05 | Apache-2.0 | gradle | https://github.com/halilozercan/compose-richtext |
+| richtext-markdown-android | 1.0.0-alpha05 | Apache-2.0 | gradle | https://github.com/halilozercan/compose-richtext |
+| richtext-ui-android | 1.0.0-alpha05 | Apache-2.0 | gradle | https://github.com/halilozercan/compose-richtext |
+| richtext-ui-material3-android | 1.0.0-alpha05 | Apache-2.0 | gradle | https://github.com/halilozercan/compose-richtext |
 | runtime-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | runtime-annotation-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | runtime-retain-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -89,6 +119,7 @@
 | tracing | 1.2.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | transition | 1.6.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | ui-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| ui-backhandler-android-debug | 1.9.1 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | ui-geometry-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | ui-graphics-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | ui-test-manifest | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |

@@ -258,6 +258,8 @@ tasks.named("check") {
 dependencies {
     implementation(libs.termux.terminal.view)
     implementation(libs.commons.compress)
+    implementation(libs.richtext.commonmark)
+    implementation(libs.richtext.ui.material3)
     // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
     implementation(libs.androidx.appcompat)
     // activity 1.12+ 实现 NavigationEventDispatcherOwner，Navigation 3 的系统返回依赖它

@@ -1,9 +1,12 @@
 # 待办
 
-## 阶段一：全部 Java 主代码迁 Kotlin ✅（已全量绿门通过）
-- [x] util 层 11 个 / runtime 层 7 个 / ui 层 3 个 / provider 1 个 / 入口 2 个
-- [x] 全量测试 + lint + spotless 绿门通过（103 测试全绿）
-- [x] 恢复 main 合并时丢失的隐私同意弹窗功能
+## 阶段三：首启隐私/用户协议弹窗交互优化（已完成，worktree：consent-md，待并入）
+- [x] 引入 richtext（commonmark + ui-material3），Markdown 渲染全文
+- [x] 新增 MarkdownDocScreen（全屏，M3 RichText 渲染）
+- [x] 改造 ConsentDialog：文档不内嵌、列表外链、勾选在前、点击看详情
+- [x] 设置页 DocRoute 同步用 MarkdownDocScreen
+- [x] 更新测试 + spotless + lint 绿门
+- [x] 生成许可清单（新增依赖 Apache-2.0/BSD-2/MIT）并验证一致
 
 ## 阶段二：完整 MAD 范式重构（进行中）
 - [x] util/Async 移除，Proot/SshManager 改守护线程

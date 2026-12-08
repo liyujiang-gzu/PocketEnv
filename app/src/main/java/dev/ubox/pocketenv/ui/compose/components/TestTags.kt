@@ -89,6 +89,9 @@ object TestTags {
 
     fun dialogItem(index: Int) = "dialog_item_$index"
 
+    /** 同意弹窗中打开文档详情的链接（按下标定位）。 */
+    fun docLink(index: Int) = "dialog_doc_$index"
+
     /** 菜单（Menu）按稳定 key 定位条目，区别于其他弹窗的下标 tag。 */
     fun dialogItem(key: String) = "dialog_item_${'$'}$key"
 

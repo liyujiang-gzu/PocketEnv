@@ -50,8 +50,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.compose.license.MarkdownDocScreen
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.IntConsumer
@@ -619,11 +621,22 @@ private fun OutputDialog(state: DialogState.Output) {
     )
 }
 
-/** 首次启动同意弹窗：文档全文内联、默认不勾选、拒绝不强制退出。 */
+/** 首次启动同意弹窗：文档以链接行展示、默认不勾选、拒绝不强制退出；点文档标题打开全屏阅读页。 */
 @Composable
 private fun ConsentDialog(state: DialogState.Consent) {
     var checked by remember { mutableStateOf(emptySet<Int>()) }
+    var viewing by remember { mutableStateOf<DialogState.ConsentItem?>(null) }
     val allChecked = checked.size == state.items.size
+    val current = viewing
+    if (current != null) {
+        // 全屏阅读页：返回后回到弹窗，勾选状态保留（同层 remember 不随切换丢失）
+        MarkdownDocScreen(
+            title = current.label,
+            body = current.body,
+            onBack = { viewing = null },
+        )
+        return
+    }
     AlertDialog(
         // 不可点击外部关闭，只能「同意并继续」或「暂不使用（退出）」
         onDismissRequest = {},
@@ -631,33 +644,40 @@ private fun ConsentDialog(state: DialogState.Consent) {
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(state.message, style = MaterialTheme.typography.bodyMedium)
                 state.items.forEachIndexed { index, item ->
-                    ContentCard(modifier = Modifier.padding(top = 4.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            SelectionContainer {
-                                Text(
-                                    item.body,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                            CheckboxChoiceRow(
-                                checked = checked.contains(index),
-                                label = item.label,
-                                tag = TestTags.dialogItem(index),
-                                onToggle = {
-                                    checked =
-                                        if (checked.contains(index)) {
-                                            checked - index
-                                        } else {
-                                            checked + index
-                                        }
-                                },
-                            )
-                        }
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = checked.contains(index),
+                            onCheckedChange = {
+                                checked =
+                                    if (checked.contains(index)) {
+                                        checked - index
+                                    } else {
+                                        checked + index
+                                    }
+                            },
+                            modifier = Modifier.testTag(TestTags.dialogItem(index)),
+                        )
+                        Text(
+                            text = stringResource(R.string.consent_item_toggle, item.label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                            modifier =
+                                Modifier
+                                    .clickable { viewing = item }
+                                    .testTag(TestTags.docLink(index))
+                                    .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
+                        )
                     }
                 }
             }
