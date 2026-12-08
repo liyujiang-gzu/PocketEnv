@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- debug 构建专属通知栏图标：复用主源集白色终端字形，右上角叠青色字母 D 角标，
+     与 debug 桌面图标（青色 D）同款标记，与 release 一眼区分。仅存在于 src/debug。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- 原终端字形（主源集白色字形） -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4,7l6,5l-6,5l-1.5,-1.8l4,-3.2l-4,-3.2z M11,16h9v2.5h-9z" />
+    <!-- 青色字母 D 角标（源自 ic_launcher_foreground_debug.xml，缩放并定位到右上角） -->
+    <group
+        android:translateX="-45.7"
+        android:translateY="-56.5"
+        android:scaleX="0.1667"
+        android:scaleY="0.1667">
+        <path
+            android:fillColor="#FF4DD0E1"
+            android:pathData="M352,348L370,348Q392,348 400,360Q406,368 406,370Q406,380 400,384Q392,396 370,396L352,396ZM364,360L364,384L370,384Q382,384 387,377Q391,372 391,370Q391,364 387,363Q382,360 370,360Z" />
+    </group>
+</vector>
