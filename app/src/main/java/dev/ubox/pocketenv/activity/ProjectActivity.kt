@@ -291,6 +291,23 @@ open class ProjectActivity :
         )
     }
 
+    /** 未检测到 release 签名：弹「未检测到有效的签名配置」确认框，「配置签名」暂为开发中占位。 */
+    fun showNoSigningDialog() {
+        ui.dialog =
+            DialogState.Confirm(
+                getString(R.string.project_action_generate_release),
+                getString(R.string.project_generate_release_no_signing),
+                getString(R.string.project_generate_release_configure_signing),
+                false,
+                getString(R.string.dialog_cancel),
+                Runnable { closeDialog() },
+                Runnable {
+                    closeDialog()
+                    snacker.show(getString(R.string.project_coming_soon))
+                },
+            )
+    }
+
     /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
     private fun installLatestApk() {
         try {

@@ -55,6 +55,9 @@
     <string name="git_missing_install">去安装</string>
     <string name="project_action_run">运行</string>
     <string name="project_action_build_started">正在构建「%1$s」…</string>
+    <string name="project_action_generate_release">生成发布包</string>
+    <string name="project_generate_release_no_signing">未检测到有效的签名配置，先创建签名文件吧</string>
+    <string name="project_generate_release_configure_signing">配置签名</string>
     <string name="project_install_apk_not_found">未找到 APK，请检查 /sdcard/Download/</string>
     <string name="project_install_apk_failed">APK 安装失败</string>
     <string name="project_action_delete_started">正在删除项目…</string>
