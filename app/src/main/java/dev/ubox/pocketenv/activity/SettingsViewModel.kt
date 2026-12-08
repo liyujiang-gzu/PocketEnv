@@ -22,8 +22,11 @@ import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.runtime.TerminalService
+import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.HashMap
@@ -50,11 +53,16 @@ class SettingsViewModel(
     var currentPypi: String = ""
     var currentGo: String = ""
 
-    /** 镜像切换结果消息回调（Activity 注册，显示 Snackbar）。 */
-    var onMirrorMessage: ((message: String, longDuration: Boolean) -> Unit)? = null
-
-    /** 通用消息回调（Activity 注册，显示 Snackbar）。 */
-    var onShowMessage: ((message: String, longDuration: Boolean) -> Unit)? = null
+    /**
+     * Snackbar 事件流：各业务方法成功/失败时发射 [Snack]，宿主 Compose 收集展示。
+     * 取代原 onMirrorMessage/onShowMessage 回调（Activity 不再注入）。
+     * replay=0 + 单槽 buffer + DROP_OLDEST：UI 未就绪时不阻塞后台线程。
+     */
+    val snacks =
+        MutableSharedFlow<Snack>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     /** 统一的连接器配置执行：忙态、成功/失败反馈。 */
     fun runConnectorScript(
@@ -71,15 +79,14 @@ class SettingsViewModel(
                 ui.status = ""
                 // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
                 val noAgents = output != null && output.contains("mcp_no_agents=1")
-                onShowMessage?.invoke(
-                    context.getString(if (noAgents) R.string.settings_mcp_no_agents else configuredRes),
-                    true,
+                snacks.tryEmit(
+                    Snack(context.getString(if (noAgents) R.string.settings_mcp_no_agents else configuredRes), true),
                 )
                 if (refresh) refreshStatus()
             } catch (error: Exception) {
                 ui.status = ""
                 val detail = error.message ?: error.toString()
-                onShowMessage?.invoke(context.getString(failedRes, detail), true)
+                snacks.tryEmit(Snack(context.getString(failedRes, detail), true))
             }
         }
     }
@@ -94,11 +101,10 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repository.saveDbUser(toolId, user, password) }
-                onShowMessage?.invoke(context.getString(R.string.settings_db_config_saved, label), true)
+                snacks.tryEmit(Snack(context.getString(R.string.settings_db_config_saved, label), true))
             } catch (error: Exception) {
-                onShowMessage?.invoke(
-                    context.getString(R.string.settings_db_config_failed, label, error.message),
-                    true,
+                snacks.tryEmit(
+                    Snack(context.getString(R.string.settings_db_config_failed, label, error.message), true),
                 )
             }
         }
@@ -114,11 +120,10 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repository.gitConfigWrite(name, email, branch) }
-                onShowMessage?.invoke(context.getString(R.string.settings_git_config_saved), false)
+                snacks.tryEmit(Snack(context.getString(R.string.settings_git_config_saved)))
             } catch (error: Exception) {
-                onShowMessage?.invoke(
-                    context.getString(R.string.settings_git_config_failed, error.message),
-                    true,
+                snacks.tryEmit(
+                    Snack(context.getString(R.string.settings_git_config_failed, error.message), true),
                 )
             }
         }
@@ -155,7 +160,7 @@ class SettingsViewModel(
                 onFetched(json)
             } catch (error: Exception) {
                 ui.status = ""
-                onShowMessage?.invoke(context.getString(R.string.settings_check_update_failed, error.message), true)
+                snacks.tryEmit(Snack(context.getString(R.string.settings_check_update_failed, error.message), true))
             }
         }
     }
@@ -259,15 +264,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repository.switchMirror(option) }
-                onMirrorMessage?.invoke(
-                    context.getString(R.string.settings_mirror_switched, option.label(context)),
-                    true,
+                snacks.tryEmit(
+                    Snack(context.getString(R.string.settings_mirror_switched, option.label(context)), true),
                 )
             } catch (error: Exception) {
                 Log.e("Settings", "mirror switch failed", error)
-                onMirrorMessage?.invoke(
-                    context.getString(R.string.settings_mirror_switch_failed, error.message),
-                    true,
+                snacks.tryEmit(
+                    Snack(context.getString(R.string.settings_mirror_switch_failed, error.message), true),
                 )
             }
             refreshStatus()

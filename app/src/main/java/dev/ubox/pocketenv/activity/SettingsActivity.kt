@@ -47,6 +47,7 @@ import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.SshHost
 import dev.ubox.pocketenv.ui.SshSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
@@ -58,6 +59,10 @@ import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -298,19 +303,12 @@ open class SettingsActivity :
 
         val ssh = SshSection(this, ui, viewModel)
         sshSection = ssh
-        // 镜像切换结果由 ViewModel 回调，此处显示 Snackbar
-        viewModel.onMirrorMessage = { message, longDuration ->
-            snacker.show(message, longDuration)
-        }
-        // 连接器配置等通用消息由 ViewModel 回调，此处显示 Snackbar
-        viewModel.onShowMessage = { message, longDuration ->
-            snacker.show(message, longDuration)
-        }
         // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
         val license = LicenseSection(applicationContext)
         licenseSection = license
         license.components() // 提前解析许可清单，避免在 Compose 组合期读取 assets
-        showSettingsNav(ui, this, license, snackbarHost, snacker.flow())
+        // Snackbar 合并 Activity 直投（备份/权限/更新）与 ViewModel 业务消息（镜像/配置）两源
+        showSettingsNav(ui, this, license, snackbarHost, mergedSnacks())
         bindService(Intent(this, TerminalService::class.java), connection, Context.BIND_AUTO_CREATE)
     }
 
@@ -363,6 +361,19 @@ open class SettingsActivity :
     ) {
         snacker.show(message, longDuration)
     }
+
+    /**
+     * 合并两个 Snackbar 源：Activity 直投（备份/权限/更新）与 ViewModel 业务消息（镜像/配置）。
+     * [coroutineScope] 并发收集，任一源发射即转发；两流均无限，故作用域随宿主销毁而取消。
+     */
+    private fun mergedSnacks(): Flow<Snack> =
+        flow {
+            coroutineScope {
+                val primary = launch { snacker.flow().collect { emit(it) } }
+                val secondary = launch { viewModel.snacks.collect { emit(it) } }
+                kotlinx.coroutines.joinAll(primary, secondary)
+            }
+        }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
     override fun refreshStatus() {
