@@ -318,19 +318,15 @@ class TerminalScreenTest {
         val current = app.getString(R.string.terminal_current)
         compose.onNodeWithText(current).assertIsDisplayed()
         compose
-            .onNodeWithContentDescription(app.getString(R.string.terminal_run_named, "ls -la"))
-            .assertIsDisplayed()
-        compose
             .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "ls -la"))
-            .assertIsDisplayed()
-        compose
-            .onNodeWithContentDescription(app.getString(R.string.terminal_switch_named, "2. node"))
             .assertIsDisplayed()
         compose
             .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "2. node"))
             .assertIsDisplayed()
-        // 当前会话没有切换按钮，其他会话点 ▶ 切换
+        // ▶ 已收进 ⋮：当前会话菜单无「切换」，其他会话展开菜单后首项为「切换」
         compose.onNodeWithTag(TestTags.sessionSwitch(0)).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.sessionMenu(1)).performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag(TestTags.sessionSwitch(1)).performClick()
         assertEquals(1, callbacks.switched)
     }
@@ -348,6 +344,8 @@ class TerminalScreenTest {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
+        compose.onNodeWithTag(TestTags.commandMenu(0)).performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag(TestTags.commandRun(0)).performClick()
         assertEquals(0, callbacks.ran)
         assertEquals(-1, callbacks.edited)

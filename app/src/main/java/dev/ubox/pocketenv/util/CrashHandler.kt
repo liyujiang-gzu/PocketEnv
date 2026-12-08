@@ -124,8 +124,7 @@ class CrashHandler private constructor(
 
         /** 安装到当前进程；重复安装或位于崩溃页进程时直接跳过。 */
         @JvmStatic
-        fun install(context: Context) {
-            val app = context.applicationContext
+        fun install(app: Application) {
             if (isCrashProcess(app)) return
 
             val old = Thread.getDefaultUncaughtExceptionHandler()
