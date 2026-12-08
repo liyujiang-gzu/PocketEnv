@@ -18,14 +18,6 @@
 - [x] 电池优化/所有文件访问：跳系统页的 startActivity 加 try/catch + 错误提示
 - [x] 验证通过（spotlessCheck + 设置单测 + lintDebug）
 
-## 阶段三：首启隐私/用户协议弹窗交互优化（已完成，worktree：consent-md，待并入）
-- [x] 引入 richtext（commonmark + ui-material3），Markdown 渲染全文
-- [x] 新增 MarkdownDocScreen（全屏，M3 RichText 渲染）
-- [x] 改造 ConsentDialog：文档不内嵌、列表外链、勾选在前、点击看详情
-- [x] 设置页 DocRoute 同步用 MarkdownDocScreen
-- [x] 更新测试 + spotless + lint 绿门
-- [x] 生成许可清单（新增依赖 Apache-2.0/BSD-2/MIT）并验证一致
-
 ## 阶段二：完整 MAD 范式重构（进行中）
 - [x] util/Async 移除，Proot/SshManager 改守护线程
 - [ ] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF）

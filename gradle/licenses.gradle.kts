@@ -81,43 +81,10 @@ afterEvaluate {
             "homepage" to "https://github.com/jspecify/jspecify",
             "licenseFile" to "licenses/CC0-1.0.txt", "type" to null,
         ),
-        // compose-richtext（含 commonmark 解析）统一 Apache-2.0
-        "com.halilibo.compose-richtext" to mapOf(
-            "name" to null, "license" to "Apache-2.0",
-            "homepage" to "https://github.com/halilozercan/compose-richtext",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
-        ),
-        // commonmark-java（richtext 传递引入）BSD 2-Clause
-        "org.commonmark" to mapOf(
-            "name" to null, "license" to "BSD-2-Clause",
-            "homepage" to "https://github.com/commonmark/commonmark-java",
-            "licenseFile" to "licenses/BSD-2-Clause.txt", "type" to null,
-        ),
-        // autolink（commonmark 传递引入）MIT
-        "org.nibor.autolink" to mapOf(
-            "name" to null, "license" to "MIT",
-            "homepage" to "https://github.com/robinst/autolink-java",
-            "licenseFile" to "licenses/MIT.txt", "type" to null,
-        ),
-        // richtext 的 Markdown 图片渲染经 coil3/okhttp/okio/accompanist，均 Apache-2.0
-        "io.coil-kt.coil3" to mapOf(
-            "name" to null, "license" to "Apache-2.0",
-            "homepage" to "https://github.com/coil-kt/coil",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
-        ),
-        "com.google.accompanist" to mapOf(
-            "name" to null, "license" to "Apache-2.0",
-            "homepage" to "https://github.com/google/accompanist",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
-        ),
-        "com.squareup.okhttp3" to mapOf(
-            "name" to null, "license" to "Apache-2.0",
-            "homepage" to "https://square.github.io/okhttp/",
-            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
-        ),
+        // okio 为 androidx.datastore 的传递依赖（非 richtext 残留），统一 Apache-2.0
         "com.squareup.okio" to mapOf(
             "name" to null, "license" to "Apache-2.0",
-            "homepage" to "https://github.com/square/okio/",
+            "homepage" to "https://github.com/square/okio",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
     )

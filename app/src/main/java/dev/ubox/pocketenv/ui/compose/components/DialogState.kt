@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +54,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.ui.compose.license.MarkdownDocScreen
 import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.IntConsumer
@@ -629,7 +629,8 @@ private fun ConsentDialog(state: DialogState.Consent) {
     val allChecked = checked.size == state.items.size
     val current = viewing
     if (current != null) {
-        // 全屏阅读页：返回后回到弹窗，勾选状态保留（同层 remember 不随切换丢失）
+        // 全屏阅读页：系统返回与顶栏返回一致回到弹窗，勾选状态保留（同层 remember 不随切换丢失）
+        BackHandler { viewing = null }
         MarkdownDocScreen(
             title = current.label,
             body = current.body,

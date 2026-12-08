@@ -8,14 +8,6 @@
         "type": "forked"
     },
     {
-        "name": "accompanist-drawablepainter",
-        "version": "0.37.3",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/google/accompanist",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "activity",
         "version": "1.12.4",
         "license": "Apache-2.0",
@@ -89,7 +81,7 @@
     },
     {
         "name": "appcompat",
-        "version": "1.7.1",
+        "version": "1.7.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -97,7 +89,7 @@
     },
     {
         "name": "appcompat-resources",
-        "version": "1.7.1",
+        "version": "1.7.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -108,62 +100,6 @@
         "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "autolink",
-        "version": "0.12.0",
-        "license": "MIT",
-        "homepage": "https://github.com/robinst/autolink-java",
-        "licenseFile": "licenses/MIT.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "coil-android",
-        "version": "3.3.0",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/coil-kt/coil",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "coil-compose-android",
-        "version": "3.3.0",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/coil-kt/coil",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "coil-compose-core-android",
-        "version": "3.3.0",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/coil-kt/coil",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "coil-core-android",
-        "version": "3.3.0",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/coil-kt/coil",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "coil-network-core-android",
-        "version": "3.3.0",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/coil-kt/coil",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "coil-network-okhttp-jvm",
-        "version": "3.3.0",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/coil-kt/coil",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -181,38 +117,6 @@
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "commonmark",
-        "version": "0.26.0",
-        "license": "BSD-2-Clause",
-        "homepage": "https://github.com/commonmark/commonmark-java",
-        "licenseFile": "licenses/BSD-2-Clause.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "commonmark-ext-autolink",
-        "version": "0.26.0",
-        "license": "BSD-2-Clause",
-        "homepage": "https://github.com/commonmark/commonmark-java",
-        "licenseFile": "licenses/BSD-2-Clause.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "commonmark-ext-gfm-strikethrough",
-        "version": "0.26.0",
-        "license": "BSD-2-Clause",
-        "homepage": "https://github.com/commonmark/commonmark-java",
-        "licenseFile": "licenses/BSD-2-Clause.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "commonmark-ext-gfm-tables",
-        "version": "0.26.0",
-        "license": "BSD-2-Clause",
-        "homepage": "https://github.com/commonmark/commonmark-java",
-        "licenseFile": "licenses/BSD-2-Clause.txt",
         "type": "gradle"
     },
     {
@@ -416,14 +320,6 @@
         "type": "gradle"
     },
     {
-        "name": "exifinterface",
-        "version": "1.4.1",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "foundation-android",
         "version": "1.11.0",
         "license": "Apache-2.0",
@@ -497,7 +393,7 @@
     },
     {
         "name": "kotlin-stdlib-jdk7",
-        "version": "1.8.21",
+        "version": "1.8.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -505,7 +401,7 @@
     },
     {
         "name": "kotlin-stdlib-jdk8",
-        "version": "1.8.21",
+        "version": "1.8.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -513,7 +409,7 @@
     },
     {
         "name": "kotlinx-coroutines-android",
-        "version": "1.10.2",
+        "version": "1.9.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -521,7 +417,7 @@
     },
     {
         "name": "kotlinx-coroutines-core-jvm",
-        "version": "1.10.2",
+        "version": "1.9.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -744,18 +640,10 @@
         "type": "gradle"
     },
     {
-        "name": "okhttp",
-        "version": "4.12.0",
-        "license": "Apache-2.0",
-        "homepage": "https://square.github.io/okhttp/",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "okio-jvm",
-        "version": "3.15.0",
+        "version": "3.4.0",
         "license": "Apache-2.0",
-        "homepage": "https://github.com/square/okio/",
+        "homepage": "https://github.com/square/okio",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -769,7 +657,7 @@
     },
     {
         "name": "profileinstaller",
-        "version": "1.4.1",
+        "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -780,38 +668,6 @@
         "version": "1.0.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "richtext-commonmark-android",
-        "version": "1.0.0-alpha05",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/halilozercan/compose-richtext",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "richtext-markdown-android",
-        "version": "1.0.0-alpha05",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/halilozercan/compose-richtext",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "richtext-ui-android",
-        "version": "1.0.0-alpha05",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/halilozercan/compose-richtext",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "richtext-ui-material3-android",
-        "version": "1.0.0-alpha05",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/halilozercan/compose-richtext",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -916,14 +772,6 @@
         "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "ui-backhandler-android-debug",
-        "version": "1.9.1",
-        "license": "Apache-2.0",
-        "homepage": "https://github.com/JetBrains/java-annotations",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },

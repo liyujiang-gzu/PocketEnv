@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package dev.ubox.pocketenv.ui.compose.license
+package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,16 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.halilibo.richtext.commonmark.Markdown
-import com.halilibo.richtext.ui.material3.RichText
-import dev.ubox.pocketenv.ui.compose.components.ContentCard
-import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
 /**
  * Markdown 文档全屏阅读页：标题 + 可滚动、随 Material3 主题渲染的 Markdown 正文。
  *
- * 用于隐私政策 / 用户协议等 Markdown 文档；许可正文（纯文本）仍走 [LicenseDetailScreen]。
+ * 用于隐私政策 / 用户协议等 Markdown 文档；许可正文（纯文本）仍走 LicenseDetailScreen。
  */
 @Composable
 fun MarkdownDocScreen(
@@ -49,14 +45,13 @@ fun MarkdownDocScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             ContentCard {
-                RichText(
+                MarkdownText(
+                    body = body,
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .padding(12.dp),
-                ) {
-                    Markdown(body)
-                }
+                )
             }
         }
     }
