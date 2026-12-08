@@ -2,8 +2,11 @@
 <resources>
     <!-- 终端界面：抽屉、命令、会话、菜单 -->
     <string name="terminal_drawer_title">命令与会话</string>
+    <string name="terminal_drawer_close">关闭</string>
     <string name="terminal_section_commands">快捷命令</string>
     <string name="terminal_section_sessions">活跃会话</string>
+    <string name="terminal_current">当前</string>
+    <string name="terminal_no_sessions">暂无活跃会话</string>
     <string name="terminal_action_new_command">新建命令</string>
     <string name="terminal_action_new_session">新建会话</string>
     <string name="terminal_menu_keyboard">键盘</string>
@@ -20,7 +23,7 @@
     <string name="terminal_exit_title">退出？</string>
     <string name="terminal_exit_message">将结束全部会话、退出并结束应用进程。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
     <string name="terminal_exit">退出</string>
-    <string name="terminal_no_commands">暂无命令，点左下角「新建命令」添加</string>
+    <string name="terminal_no_commands">暂无命令，点底部「新建命令」添加</string>
     <string name="terminal_run">执行</string>
     <string name="terminal_edit">编辑</string>
     <string name="terminal_delete">删除</string>

@@ -24,32 +24,42 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -83,6 +94,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -368,63 +380,58 @@ private fun DrawerContent(
     callbacks: TerminalCallbacks,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Text(
-            text = stringResource(R.string.terminal_drawer_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        DrawerHeader(callbacks)
         Column(
             modifier =
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
         ) {
-            SectionLabel(R.string.terminal_section_commands)
+            SectionLabel(R.string.terminal_section_commands, state.commands.size)
             if (state.commands.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.terminal_no_commands),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                DrawerHint(R.string.terminal_no_commands)
             } else {
                 state.commands.forEachIndexed { index, command ->
                     CommandRow(index, command, callbacks)
                 }
             }
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            SectionLabel(R.string.terminal_section_sessions)
-            state.sessions.forEachIndexed { index, session ->
-                SessionRow(index, session, callbacks)
+            SectionLabel(R.string.terminal_section_sessions, state.sessions.size)
+            if (state.sessions.isEmpty()) {
+                DrawerHint(R.string.terminal_no_sessions)
+            } else {
+                state.sessions.forEachIndexed { index, session ->
+                    SessionRow(index, session, callbacks)
+                }
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(Modifier.fillMaxWidth().padding(12.dp)) {
-            Button(
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilledTonalButton(
                 onClick = callbacks::onNewCommand,
-                modifier = Modifier.weight(1f).padding(end = 4.dp),
+                modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
                 Text(
                     text = stringResource(R.string.terminal_action_new_command),
                     style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
                     modifier = Modifier.padding(start = 4.dp),
                 )
             }
             Button(
                 onClick = callbacks::onNewSession,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
                 Text(
                     text = stringResource(R.string.terminal_action_new_session),
                     style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
                     modifier = Modifier.padding(start = 4.dp),
                 )
             }
@@ -433,12 +440,66 @@ private fun DrawerContent(
 }
 
 @Composable
-private fun SectionLabel(titleRes: Int) {
+private fun DrawerHeader(callbacks: TerminalCallbacks) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.terminal_drawer_title),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = callbacks::onToggleDrawer,
+            modifier = Modifier.testTag(TestTags.TERMINAL_DRAWER_CLOSE),
+        ) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = stringResource(R.string.terminal_drawer_close),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(
+    titleRes: Int,
+    count: Int,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun DrawerHint(textRes: Int) {
     Text(
-        text = stringResource(titleRes),
-        style = MaterialTheme.typography.labelLarge,
+        text = stringResource(textRes),
+        style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
 
@@ -448,30 +509,56 @@ private fun CommandRow(
     command: String,
     callbacks: TerminalCallbacks,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .heightIn(min = 56.dp)
+                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = command,
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             )
-            DrawerAction(stringResource(R.string.terminal_run), MaterialTheme.colorScheme.primary) {
+            DrawerIconAction(
+                icon = Icons.Default.PlayArrow,
+                label = stringResource(R.string.terminal_run),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag(TestTags.commandRun(index)),
+            ) {
                 callbacks.onRunCommand(index)
             }
-            DrawerAction(stringResource(R.string.terminal_edit), MaterialTheme.colorScheme.onSurfaceVariant) {
-                callbacks.onEditCommand(index)
-            }
-            DrawerAction(stringResource(R.string.terminal_delete), MaterialTheme.colorScheme.error) {
-                callbacks.onDeleteCommand(index)
+            Box {
+                DrawerIconAction(
+                    icon = Icons.Default.MoreVert,
+                    label = stringResource(R.string.menu_more),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(TestTags.commandMenu(index)),
+                ) { menuOpen = true }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DrawerMenuItem(R.string.terminal_edit, Icons.Default.Edit) {
+                        menuOpen = false
+                        callbacks.onEditCommand(index)
+                    }
+                    DrawerMenuItem(
+                        R.string.terminal_delete,
+                        Icons.Default.Delete,
+                        MaterialTheme.colorScheme.error,
+                    ) {
+                        menuOpen = false
+                        callbacks.onDeleteCommand(index)
+                    }
+                }
             }
         }
     }
@@ -483,6 +570,7 @@ private fun SessionRow(
     session: SessionItem,
     callbacks: TerminalCallbacks,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val foreground =
         if (session.current) {
             MaterialTheme.colorScheme.onPrimaryContainer
@@ -500,9 +588,25 @@ private fun SessionRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .heightIn(min = 56.dp)
+                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (session.running) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    ),
+            )
+            Spacer(Modifier.width(12.dp))
             Text(
                 text =
                     if (session.running) {
@@ -514,38 +618,77 @@ private fun SessionRow(
                 color = foreground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                modifier = Modifier.weight(1f),
             )
-            DrawerAction(
-                stringResource(R.string.terminal_switch),
-                if (session.current) foreground else MaterialTheme.colorScheme.primary,
-                Modifier.testTag(TestTags.sessionSwitch(index)),
-            ) { callbacks.onSwitchSession(index) }
-            DrawerAction(stringResource(R.string.terminal_stop), MaterialTheme.colorScheme.error) {
-                callbacks.onStopSession(index)
+            if (session.current) {
+                Text(
+                    text = stringResource(R.string.terminal_current),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = foreground,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            } else {
+                DrawerIconAction(
+                    icon = Icons.Default.PlayArrow,
+                    label = stringResource(R.string.terminal_switch),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag(TestTags.sessionSwitch(index)),
+                ) {
+                    callbacks.onSwitchSession(index)
+                }
+            }
+            Box {
+                DrawerIconAction(
+                    icon = Icons.Default.MoreVert,
+                    label = stringResource(R.string.menu_more),
+                    tint = if (session.current) foreground else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(TestTags.sessionMenu(index)),
+                ) { menuOpen = true }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DrawerMenuItem(
+                        R.string.terminal_stop,
+                        Icons.Default.Stop,
+                        MaterialTheme.colorScheme.error,
+                    ) {
+                        menuOpen = false
+                        callbacks.onStopSession(index)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DrawerAction(
+private fun DrawerIconAction(
+    icon: ImageVector,
     label: String,
-    color: Color,
+    tint: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = color)
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(22.dp),
+        )
     }
+}
+
+@Composable
+private fun DrawerMenuItem(
+    labelRes: Int,
+    icon: ImageVector,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(stringResource(labelRes), color = color) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
+        onClick = onClick,
+    )
 }
 
 /**

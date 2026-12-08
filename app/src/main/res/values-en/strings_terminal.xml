@@ -2,8 +2,11 @@
 <resources>
     <!-- 终端界面：抽屉、命令、会话、菜单 -->
     <string name="terminal_drawer_title">Commands &amp; sessions</string>
+    <string name="terminal_drawer_close">Close</string>
     <string name="terminal_section_commands">Quick commands</string>
     <string name="terminal_section_sessions">Active sessions</string>
+    <string name="terminal_current">Current</string>
+    <string name="terminal_no_sessions">No active sessions</string>
     <string name="terminal_action_new_command">New command</string>
     <string name="terminal_action_new_session">New session</string>
     <string name="terminal_menu_keyboard">Keyboard</string>
@@ -20,7 +23,7 @@
     <string name="terminal_exit_title">Exit?</string>
     <string name="terminal_exit_message">Ends all sessions, exits, and stops the app process.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
     <string name="terminal_exit">Exit</string>
-    <string name="terminal_no_commands">No commands yet. Tap “New command” at the bottom left to add one</string>
+    <string name="terminal_no_commands">No commands yet. Tap “New command” at the bottom to add one</string>
     <string name="terminal_run">Run</string>
     <string name="terminal_edit">Edit</string>
     <string name="terminal_delete">Delete</string>

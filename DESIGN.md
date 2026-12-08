@@ -212,7 +212,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 首装向导是可滚动的单列表单，外层 16dp 内边距并消费 IME inset；设置页内容区独立滚动；项目台与许可列表使用 `LazyColumn`。终端页把剩余高度留给 `TerminalView`，底部固定两行 48dp 额外按键，键盘弹出时由 `imePadding` 收缩终端而不是遮住输入行。
 
-抽屉宽度固定 280dp；抽屉内命令/会话卡片左右 8dp、上下 4dp，分区标签左右 16dp、上 20dp / 下 8dp。所有页面遵循 edge-to-edge，状态栏、导航栏、刘海与 IME inset 必须被消费。
+抽屉宽度固定 280dp；抽屉内命令/会话卡片左右 8dp、上下 4dp，行高不小于 56dp；分区标签左右 16dp、上 20dp / 下 8dp。所有页面遵循 edge-to-edge，状态栏、导航栏、刘海与 IME inset 必须被消费。
 
 ## Elevation & Depth
 
@@ -253,7 +253,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 ### Navigation
 - **Top app bar:** 一级页面标题 + 可选返回箭头 + 右侧图标动作（更多、会话）。系统 Back 始终可用。
 - **Tabs:** 设置页四项 `PrimaryTabRow`，选中项主色文字与指示条；不把 Tab 做成卡片或底部导航。
-- **Drawer:** 终端会话抽屉，280dp，当前会话用 `primaryContainer` 整行反白；命令/会话行动作以文字按钮排在行尾。
+- **Drawer:** 终端会话抽屉，280dp，当前会话用 `primaryContainer` 整行反白；命令/会话行尾固定「▶ 执行/切换 + ⋮ 更多」，更多菜单承载编辑/删除/结束；会话运行状态用 8dp 圆点（运行中 `tertiary`、已退出 `onSurfaceVariant`）表示；头部提供关闭按钮。
 - **Menus:** 顶栏更多菜单使用 `DropdownMenu`；项目操作使用 `AlertDialog` 式菜单，删除项以 error 色 + 分隔线与普通项分开。
 
 ### Terminal Extra Keys

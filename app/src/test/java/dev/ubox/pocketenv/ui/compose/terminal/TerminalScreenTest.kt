@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.ui.compose.terminal
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -52,6 +53,9 @@ class TerminalScreenTest {
         var switched = -1
         var ran = -1
         var stopped = -1
+        var edited = -1
+        var deleted = -1
+        var toggles = 0
         var newSession = false
 
         override fun onBack() {
@@ -62,7 +66,9 @@ class TerminalScreenTest {
             drawerChanged = open
         }
 
-        override fun onToggleDrawer() {}
+        override fun onToggleDrawer() {
+            toggles++
+        }
 
         override fun onOpenSettings() {
             settings = true
@@ -90,9 +96,13 @@ class TerminalScreenTest {
             ran = index
         }
 
-        override fun onEditCommand(index: Int) {}
+        override fun onEditCommand(index: Int) {
+            edited = index
+        }
 
-        override fun onDeleteCommand(index: Int) {}
+        override fun onDeleteCommand(index: Int) {
+            deleted = index
+        }
 
         override fun onSwitchSession(index: Int) {
             switched = index
@@ -272,7 +282,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 抽屉展开展示命令与会话并可切换() {
+    fun 抽屉展开展示命令与会话并标记当前会话() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState().apply {
@@ -289,9 +299,116 @@ class TerminalScreenTest {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
-        compose.onNodeWithText("ls -la").assertIsDisplayed()
+        compose.onNodeWithText("ls -la").assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithText("1. bash").assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.sessionSwitch(0)).performClick()
-        assertEquals(0, callbacks.switched)
+        val current =
+            RuntimeEnvironment
+                .getApplication()
+                .getString(R.string.terminal_current)
+        compose.onNodeWithText(current).assertIsDisplayed()
+        // 当前会话没有切换按钮，其他会话点 ▶ 切换
+        compose.onNodeWithTag(TestTags.sessionSwitch(0)).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.sessionSwitch(1)).performClick()
+        assertEquals(1, callbacks.switched)
+    }
+
+    @Test
+    fun 点击命令执行按钮只触发执行() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState().apply {
+                drawerOpen = true
+                commands = listOf("echo hi")
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.commandRun(0)).performClick()
+        assertEquals(0, callbacks.ran)
+        assertEquals(-1, callbacks.edited)
+        assertEquals(-1, callbacks.deleted)
+    }
+
+    @Test
+    fun 命令更多菜单可编辑和删除() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState().apply {
+                drawerOpen = true
+                commands = listOf("echo hi")
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.commandMenu(0)).performClick()
+        compose.waitForIdle()
+        val edit =
+            RuntimeEnvironment
+                .getApplication()
+                .getString(R.string.terminal_edit)
+        compose.onNodeWithText(edit).performClick()
+        assertEquals(0, callbacks.edited)
+
+        compose.onNodeWithTag(TestTags.commandMenu(0)).performClick()
+        compose.waitForIdle()
+        val delete =
+            RuntimeEnvironment
+                .getApplication()
+                .getString(R.string.terminal_delete)
+        compose.onNodeWithText(delete).performClick()
+        assertEquals(0, callbacks.deleted)
+    }
+
+    @Test
+    fun 会话更多菜单可结束会话() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState().apply {
+                drawerOpen = true
+                sessions = listOf(SessionItem("1. bash", running = true, current = false))
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.sessionMenu(0)).performClick()
+        compose.waitForIdle()
+        val stop =
+            RuntimeEnvironment
+                .getApplication()
+                .getString(R.string.terminal_stop)
+        compose.onNodeWithText(stop).performClick()
+        assertEquals(0, callbacks.stopped)
+    }
+
+    @Test
+    fun 抽屉关闭按钮触发收起() {
+        val callbacks = RecordingCallbacks()
+        render(TerminalUiState().apply { drawerOpen = true }, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).performClick()
+        assertEquals(1, callbacks.toggles)
+    }
+
+    @Test
+    fun 无会话时抽屉展示空态() {
+        render(TerminalUiState().apply { drawerOpen = true })
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        val empty =
+            RuntimeEnvironment
+                .getApplication()
+                .getString(R.string.terminal_no_sessions)
+        compose.onNodeWithText(empty).assertIsDisplayed()
     }
 }
