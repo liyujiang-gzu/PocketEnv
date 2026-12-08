@@ -53,8 +53,8 @@ fun SnackbarCollector(
             val duration = if (snack.long) SnackbarDuration.Long else SnackbarDuration.Short
             val durationMs =
                 when (duration) {
-                    SnackbarDuration.Short -> 4000L
-                    SnackbarDuration.Long -> 10000L
+                    SnackbarDuration.Short -> SnackbarDurations.SHORT_MS
+                    SnackbarDuration.Long -> SnackbarDurations.LONG_MS
                     else -> 0L
                 }
 
