@@ -22,7 +22,11 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.util.Log
-import androidx.core.content.edit
+import dev.ubox.pocketenv.util.Prefs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -48,6 +52,9 @@ class SshManager(
         fun onSshChanged()
     }
 
+    /** 持久化与缓存加载用作用域（随服务生命周期）。 */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
     private val context: Context = context
     private val wakeLock: PowerManager.WakeLock
     private val wifiLock: WifiManager.WifiLock?
@@ -55,6 +62,10 @@ class SshManager(
     // 设置页在后台线程启停 SSH，UI 线程读状态，需要 volatile 保证可见性
     @Volatile
     private var sshProcess: Process? = null
+
+    /** SSH 启停标记内存缓存：启动时从 DataStore 加载，启停时同步更新。 */
+    @Volatile
+    private var sshEnabled: Boolean = false
 
     init {
         val power = context.getSystemService(PowerManager::class.java)
@@ -69,6 +80,11 @@ class SshManager(
                 WifiManager.WIFI_MODE_FULL_HIGH_PERF
             }
         wifiLock = if (wifi == null) null else wifi.createWifiLock(lockType, "ubox:sshd")
+        // 异步加载上次启停标记到缓存（autostartIfNeeded 读缓存）
+        scope.launch {
+            val prefs = Prefs(context)
+            sshEnabled = prefs.boolean(prefs.sshEnabled)
+        }
     }
 
     fun logFile(): File = File(Rootfs(context).base, "sshd.log")
@@ -93,9 +109,8 @@ class SshManager(
             )
         acquireLocks()
         watch(sshProcess!!)
-        context
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit { putBoolean(PREF_SSH, true) }
+        sshEnabled = true
+        persistEnabled(true)
         listener.onSshChanged()
     }
 
@@ -103,9 +118,8 @@ class SshManager(
     @Synchronized
     fun stop(): Boolean {
         val freed = stopProcess()
-        context
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit { putBoolean(PREF_SSH, false) }
+        sshEnabled = false
+        persistEnabled(false)
         listener.onSshChanged()
         return freed
     }
@@ -118,15 +132,21 @@ class SshManager(
 
     /** 恢复上次会话的 SSH 开关状态（前台服务重建时）。 */
     fun autostartIfNeeded() {
-        if (!context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_SSH, false) ||
-            !Rootfs(context).isInstalled()
-        ) {
+        if (!sshEnabled || !Rootfs(context).isInstalled()) {
             return
         }
         try {
             start()
         } catch (error: IOException) {
             Log.e("PocketEnv", "ssh autostart failed", error)
+        }
+    }
+
+    /** 异步持久化启停标记（缓存已同步更新）。 */
+    private fun persistEnabled(enabled: Boolean) {
+        scope.launch {
+            val prefs = Prefs(context)
+            prefs.putBoolean(prefs.sshEnabled, enabled)
         }
     }
 
@@ -282,12 +302,6 @@ class SshManager(
     }
 
     companion object {
-        @JvmField
-        val PREFS = "ubox"
-
-        @JvmField
-        val PREF_SSH = "ssh_enabled"
-
         @JvmField
         val SSH_PORT = 8022
     }
