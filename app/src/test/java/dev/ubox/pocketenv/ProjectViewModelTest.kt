@@ -12,13 +12,15 @@
  */
 package dev.ubox.pocketenv
 
-import android.content.Context
 import dev.ubox.pocketenv.activity.ProjectViewModel
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
+import dev.ubox.pocketenv.util.Prefs
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,6 +39,13 @@ class ProjectViewModelTest {
     private val app = RuntimeEnvironment.getApplication()
     private val viewModel = ProjectViewModel(app)
 
+    // DataStore 文件在同测试类各方法间共享，逐方法清理以保证默认值断言稳定。
+    @Before
+    fun clearPrefs() =
+        runBlocking {
+            Prefs(app).clear()
+        }
+
     @Test
     fun `初始状态`() {
         assertTrue(viewModel.projects.isEmpty())
@@ -48,7 +57,7 @@ class ProjectViewModelTest {
 
     @Test
     fun `loadWorkspace 使用默认工作区`() {
-        viewModel.loadWorkspace()
+        runBlocking { viewModel.loadWorkspace() }
 
         assertEquals("~/work/", viewModel.workspace)
         assertEquals("~/work/", viewModel.ui.workspace)
@@ -56,18 +65,18 @@ class ProjectViewModelTest {
 
     @Test
     fun `saveWorkspace 更新状态并持久化`() {
-        viewModel.saveWorkspace("~/proj")
+        runBlocking { viewModel.saveWorkspace("~/proj") }
 
         assertEquals("~/proj", viewModel.workspace)
         assertEquals("~/proj", viewModel.ui.workspace)
-        val stored =
-            app.getSharedPreferences("project", Context.MODE_PRIVATE).getString("workspace", null)
+        val prefs = Prefs(app)
+        val stored = runBlocking { prefs.string(prefs.workspace) }
         assertEquals("~/proj", stored)
     }
 
     @Test
     fun `saveWorkspace 空白输入忽略`() {
-        viewModel.saveWorkspace("   ")
+        runBlocking { viewModel.saveWorkspace("   ") }
 
         assertNull(viewModel.workspace)
     }

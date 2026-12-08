@@ -17,6 +17,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.firstOrNull
 
@@ -32,12 +33,14 @@ private val Context.prefsDataStore by preferencesDataStore(name = "pocketenv")
  *
  * <p>DataStore 为异步：所有读写均 suspend，主线程即时读的调用方改协程。
  *
- * @param context 应用或组件上下文，用于定位偏好文件。
+ * @param context 应用或组件上下文，仅用于定位偏好文件；
+ *   内部改用 applicationContext，避免持有 Activity 造成泄漏。
  */
 class Prefs(
-    private val context: Context,
+    context: Context,
 ) {
-    private val dataStore = context.prefsDataStore
+    // 只取自 applicationContext，且不保留对入参的引用，规避长生命周期泄漏。
+    private val dataStore = context.applicationContext.prefsDataStore
 
     /** 快捷命令 JSON（[CommandStore] 编码格式）。 */
     val commandJson: Preferences.Key<String> = stringPreferencesKey(KEY_COMMANDS)
@@ -54,6 +57,18 @@ class Prefs(
     /** 项目工作区路径。 */
     val workspace: Preferences.Key<String> = stringPreferencesKey(KEY_WORKSPACE)
 
+    /** Gen Image 服务地址。 */
+    val genImageBase: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_BASE)
+
+    /** Gen Image 访问密钥。 */
+    val genImageApiKey: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_API_KEY)
+
+    /** Gen Image 默认模型。 */
+    val genImageModels: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
+
+    /** 某连接器上次勾选的智能体 id 集合。 */
+    fun mcpAgents(toolId: String): Preferences.Key<Set<String>> = stringSetPreferencesKey(KEY_MCP_AGENTS_PREFIX + toolId)
+
     suspend fun string(key: Preferences.Key<String>): String? {
         val prefs = dataStore.data.firstOrNull() ?: return null
         return prefs[key] as? String
@@ -62,6 +77,11 @@ class Prefs(
     suspend fun boolean(key: Preferences.Key<Boolean>): Boolean {
         val prefs = dataStore.data.firstOrNull() ?: return false
         return prefs[key] as? Boolean ?: false
+    }
+
+    suspend fun stringSet(key: Preferences.Key<Set<String>>): Set<String>? {
+        val prefs = dataStore.data.firstOrNull() ?: return null
+        return prefs[key] as? Set<String>
     }
 
     suspend fun putString(
@@ -74,6 +94,13 @@ class Prefs(
     suspend fun putBoolean(
         key: Preferences.Key<Boolean>,
         value: Boolean,
+    ) {
+        dataStore.edit { it[key] = value }
+    }
+
+    suspend fun putStringSet(
+        key: Preferences.Key<Set<String>>,
+        value: Set<String>,
     ) {
         dataStore.edit { it[key] = value }
     }
@@ -93,5 +120,9 @@ class Prefs(
         private const val KEY_SAF = "saf_granted"
         private const val KEY_SSH_ENABLED = "ssh_enabled"
         private const val KEY_WORKSPACE = "workspace"
+        private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
+        private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
+        private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
+        private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
     }
 }

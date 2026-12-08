@@ -13,12 +13,10 @@
 package dev.ubox.pocketenv.activity
 
 import android.app.Application
-import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
@@ -32,6 +30,7 @@ import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.ProjectUiState
+import dev.ubox.pocketenv.util.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -92,21 +91,20 @@ class ProjectViewModel(
     var workspace: String? = null
 
     /** 从偏好读取工作区路径并同步到 [ui]。 */
-    fun loadWorkspace() {
-        val prefs = getApplication<Application>().getSharedPreferences(PREF, Context.MODE_PRIVATE)
-        workspace = prefs.getString(KEY_WORKSPACE, Projects.DEFAULT_WORKSPACE)
+    suspend fun loadWorkspace() {
+        val prefs = Prefs(getApplication())
+        workspace = prefs.string(prefs.workspace) ?: Projects.DEFAULT_WORKSPACE
         ui.workspace = workspace ?: ""
     }
 
     /** 保存工作区并刷新项目列表；空白输入忽略。 */
-    fun saveWorkspace(value: String) {
+    suspend fun saveWorkspace(value: String) {
         val trimmed = value.trim()
         if (trimmed.isEmpty()) return
         workspace = trimmed
         ui.workspace = trimmed
-        getApplication<Application>()
-            .getSharedPreferences(PREF, Context.MODE_PRIVATE)
-            .edit { putString(KEY_WORKSPACE, trimmed) }
+        val prefs = Prefs(getApplication())
+        prefs.putString(prefs.workspace, trimmed)
         refreshProjects(trimmed)
     }
 
@@ -393,7 +391,5 @@ class ProjectViewModel(
 
     companion object {
         private const val TAG = "Project"
-        private const val PREF = "project"
-        private const val KEY_WORKSPACE = "workspace"
     }
 }

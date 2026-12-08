@@ -406,7 +406,7 @@ open class ProjectActivity :
     /** rootfs 已就绪：挂载 Compose 项目台。 */
     private fun showHub() {
         hubReady = true
-        viewModel.loadWorkspace()
+        lifecycleScope.launch { viewModel.loadWorkspace() }
 
         showProjectHubCompose(ui, this, snackbarHost, snacker.flow())
         // 返回键等同右上角「退出」：只在项目台拦截，安装流程保持默认返回
@@ -954,7 +954,7 @@ open class ProjectActivity :
                     val trimmed = value.trim()
                     if (trimmed.isEmpty()) return@Consumer
                     closeDialog()
-                    viewModel.saveWorkspace(trimmed)
+                    lifecycleScope.launch { viewModel.saveWorkspace(trimmed) }
                 },
                 getString(R.string.project_workspace_label),
             )

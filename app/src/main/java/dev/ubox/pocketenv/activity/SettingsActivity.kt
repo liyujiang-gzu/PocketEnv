@@ -18,7 +18,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -33,7 +32,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
-import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.BuildConfig
@@ -54,6 +52,7 @@ import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.Io
+import dev.ubox.pocketenv.util.Prefs
 import dev.ubox.pocketenv.util.SafAccess
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
@@ -93,15 +92,6 @@ open class SettingsActivity :
 
         /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
         private const val STATE_TAB = "state_tab"
-
-        /** Gen Image 连接器的配置存放于集中 prefs 文件。 */
-        private const val PREFS = "ubox"
-        private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
-        private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
-        private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
-
-        /** MCP 连接器上次勾选的智能体集合，按连接器 id 分别保存。 */
-        private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
 
         /** 项目 GitHub 开源地址，项目源码跳转用。 */
         private const val GITHUB_URL = "https://github.com/liyujiang-gzu/PocketEnv"
@@ -449,7 +439,7 @@ open class SettingsActivity :
 
     override fun onConfigureTool(toolId: String) {
         if (toolId == "gen-image") {
-            showGenImageConfig()
+            lifecycleScope.launch { showGenImageConfig() }
             return
         }
         val tool = Toolbox.find(toolId)
@@ -471,16 +461,18 @@ open class SettingsActivity :
     /** 让用户勾选要注册的智能体，确认后按勾选结果注册/移除。 */
     private fun configureMcp(tool: Toolbox.Tool?) {
         if (tool == null) return
-        showMcpAgentPicker(tool) { ids ->
-            val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids))
-            if (script == null) return@showMcpAgentPicker
-            runConnectorConfigure(
-                "configure-" + tool.id(),
-                script,
-                if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
-                R.string.settings_mcp_config_failed,
-                false,
-            )
+        lifecycleScope.launch {
+            showMcpAgentPicker(tool) { ids ->
+                val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids))
+                if (script == null) return@showMcpAgentPicker
+                runConnectorConfigure(
+                    "configure-" + tool.id(),
+                    script,
+                    if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
+                    R.string.settings_mcp_config_failed,
+                    false,
+                )
+            }
         }
     }
 
@@ -488,7 +480,7 @@ open class SettingsActivity :
      * 弹出智能体多选框：只列已安装的智能体，默认全选，并记住上次勾选。
      * 没有已安装智能体时直接提示，不执行脚本。
      */
-    private fun showMcpAgentPicker(
+    private suspend fun showMcpAgentPicker(
         tool: Toolbox.Tool,
         onConfirm: Consumer<List<String>>,
     ) {
@@ -498,8 +490,7 @@ open class SettingsActivity :
             snacker.show(getString(R.string.settings_mcp_no_agents), true)
             return
         }
-        val key = KEY_MCP_AGENTS_PREFIX + tool.id()
-        val saved = prefs().getStringSet(key, null)
+        val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))
         val choices = ArrayList<DialogState.Choice>()
         val selected = LinkedHashSet<Int>()
         for (i in agents.indices) {
@@ -518,18 +509,20 @@ open class SettingsActivity :
                 ::dismissDialog,
                 Consumer { ids ->
                     dismissDialog()
-                    saveMcpAgents(tool.id(), ids)
-                    onConfirm.accept(ids)
+                    lifecycleScope.launch {
+                        saveMcpAgents(tool.id(), ids)
+                        onConfirm.accept(ids)
+                    }
                 },
             )
     }
 
     /** 保存连接器勾选的智能体，供下次配置沿用。 */
-    fun saveMcpAgents(
+    suspend fun saveMcpAgents(
         toolId: String,
         ids: List<String>,
     ) {
-        prefs().edit { putStringSet(KEY_MCP_AGENTS_PREFIX + toolId, HashSet(ids)) }
+        prefs.putStringSet(prefs.mcpAgents(toolId), HashSet(ids))
     }
 
     /** Gen Image 需要先安装；安装成功后弹配置表单，保存时再写启动器并注册。 */
@@ -546,7 +539,7 @@ open class SettingsActivity :
             tool.installCommand(),
             onSuccess = {
                 viewModel.refreshStatus()
-                showGenImageConfig()
+                lifecycleScope.launch { showGenImageConfig() }
             },
             onError = { detail ->
                 ui.dialog =
@@ -562,11 +555,11 @@ open class SettingsActivity :
     }
 
     /** 弹 Gen Image 配置表单，预填已保存的值。 */
-    private fun showGenImageConfig() {
+    private suspend fun showGenImageConfig() {
         showGenImageConfig(
-            prefs().getString(KEY_GEN_IMAGE_BASE, "") ?: "",
-            prefs().getString(KEY_GEN_IMAGE_API_KEY, "") ?: "",
-            prefs().getString(KEY_GEN_IMAGE_MODELS, "") ?: "",
+            prefs.string(prefs.genImageBase) ?: "",
+            prefs.string(prefs.genImageApiKey) ?: "",
+            prefs.string(prefs.genImageModels) ?: "",
             null,
             emptyList(),
         )
@@ -608,13 +601,13 @@ open class SettingsActivity :
                 getString(R.string.settings_gen_image_save),
                 error,
                 ::dismissDialog,
-                Consumer { values -> onGenImageConfigSaved(values, options) },
+                Consumer { values -> lifecycleScope.launch { onGenImageConfigSaved(values, options) } },
                 actions,
             )
     }
 
     /** 校验并保存表单；缺项时带错误重弹，不落盘。 */
-    private fun onGenImageConfigSaved(
+    private suspend fun onGenImageConfigSaved(
         values: List<String>,
         options: List<String>,
     ) {
@@ -623,11 +616,9 @@ open class SettingsActivity :
             showGenImageConfig(values[0], values[1], values[2], getString(R.string.settings_gen_image_incomplete), options)
             return
         }
-        prefs().edit {
-            putString(KEY_GEN_IMAGE_BASE, config.baseUrl())
-            putString(KEY_GEN_IMAGE_API_KEY, config.apiKey())
-            putString(KEY_GEN_IMAGE_MODELS, config.models())
-        }
+        prefs.putString(prefs.genImageBase, config.baseUrl())
+        prefs.putString(prefs.genImageApiKey, config.apiKey())
+        prefs.putString(prefs.genImageModels, config.models())
         dismissDialog()
         applyGenImageConfig(config)
     }
@@ -696,7 +687,7 @@ open class SettingsActivity :
     }
 
     /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */
-    private fun applyGenImageConfig(config: GenImageConfig) {
+    private suspend fun applyGenImageConfig(config: GenImageConfig) {
         val tool = Toolbox.find("gen-image") ?: return
         showMcpAgentPicker(tool) { ids ->
             runConnectorConfigure(
@@ -720,7 +711,7 @@ open class SettingsActivity :
         viewModel.runConnectorScript(task, script, configuredRes, failedRes, refresh)
     }
 
-    private fun prefs(): SharedPreferences = getSharedPreferences(PREFS, MODE_PRIVATE)
+    private val prefs by lazy { Prefs(this) }
 
     override fun onSkillInstall(
         packId: String,
@@ -854,7 +845,7 @@ open class SettingsActivity :
                     ::dismissDialog,
                 ) {
                     dismissDialog()
-                    uninstall(tool, title, tool.removeCommand())
+                    lifecycleScope.launch { uninstall(tool, title, tool.removeCommand()) }
                 }
             return
         }
@@ -870,13 +861,15 @@ open class SettingsActivity :
                 Consumer { key ->
                     dismissDialog()
                     if (key == "keep") {
-                        uninstall(tool, title, tool.removeCommand())
+                        lifecycleScope.launch { uninstall(tool, title, tool.removeCommand()) }
                     } else {
-                        uninstall(
-                            tool,
-                            getString(R.string.settings_uninstall_with_data, tool.title()),
-                            tool.removeCommand() + " && " + purge,
-                        )
+                        lifecycleScope.launch {
+                            uninstall(
+                                tool,
+                                getString(R.string.settings_uninstall_with_data, tool.title()),
+                                tool.removeCommand() + " && " + purge,
+                            )
+                        }
                     }
                 },
                 getString(R.string.settings_uninstall_data_message),
@@ -884,17 +877,15 @@ open class SettingsActivity :
     }
 
     /** 卸载 Gen Image 时同步清除应用内配置，避免密钥与失效配置残留。 */
-    private fun uninstall(
+    private suspend fun uninstall(
         tool: Toolbox.Tool,
         title: String,
         command: String,
     ) {
         if (tool.id() == "gen-image") {
-            prefs().edit {
-                remove(KEY_GEN_IMAGE_BASE)
-                remove(KEY_GEN_IMAGE_API_KEY)
-                remove(KEY_GEN_IMAGE_MODELS)
-            }
+            prefs.remove(prefs.genImageBase)
+            prefs.remove(prefs.genImageApiKey)
+            prefs.remove(prefs.genImageModels)
         }
         runInTerminal(title, command)
     }
