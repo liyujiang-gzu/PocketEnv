@@ -58,6 +58,8 @@
     <string name="project_action_generate_release">Generate release package</string>
     <string name="project_generate_release_no_signing">No valid signing configuration detected. Create a signing file first.</string>
     <string name="project_generate_release_configure_signing">Configure signing</string>
+    <string name="project_action_generate_release_started">Generating release package for "%1$s"…</string>
+    <string name="project_generate_release_check_failed">Signing check failed: %1$s</string>
     <string name="project_install_apk_not_found">APK not found; check /sdcard/Download/</string>
     <string name="project_install_apk_failed">APK install failed</string>
     <string name="project_action_delete_started">Deleting project…</string>

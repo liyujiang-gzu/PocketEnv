@@ -308,6 +308,31 @@ open class ProjectActivity :
             )
     }
 
+    /** 生成发布包：先检测 release 签名，已配置则构建，未配置则弹「配置签名」占位。 */
+    fun onGenerateRelease(project: Projects.Project) {
+        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
+        viewModel.runTask(
+            "generate-release-check",
+            { UbuntuProcess.runScript(this, Projects.releaseSigningCheckScript(dir), UbuntuProcess.timeoutMs(30)) },
+            onDone = { output ->
+                if (Projects.isReleaseSigned(output)) buildReleaseApk(project) else showNoSigningDialog()
+            },
+            onError = { error ->
+                snacker.show(getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
+            },
+        )
+    }
+
+    /** 已配置签名：构建 release APK 并拷贝到 /sdcard/Download/（不自动安装）。 */
+    private fun buildReleaseApk(project: Projects.Project) {
+        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
+        runWithOutputDialog(
+            getString(R.string.project_action_generate_release_started, project.name()),
+            { UbuntuProcess.runScript(this, Projects.releaseBuildScript(dir), UbuntuProcess.timeoutMs(600)) },
+            Runnable { refreshProjects() },
+        )
+    }
+
     /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
     private fun installLatestApk() {
         try {
@@ -603,6 +628,9 @@ open class ProjectActivity :
         if (isAndroid || isVite) {
             items.add(DialogState.MenuItem("run", getString(R.string.project_action_run)))
         }
+        if (isAndroid) {
+            items.add(DialogState.MenuItem("generate-release", getString(R.string.project_action_generate_release)))
+        }
         if (isGit) {
             items.add(DialogState.MenuItem("git-pull", getString(R.string.project_action_pull)))
             items.add(DialogState.MenuItem("git-push", getString(R.string.project_action_push)))
@@ -628,6 +656,7 @@ open class ProjectActivity :
                     closeDialog()
                     when {
                         key == "run" -> onProjectRun(project)
+                        key == "generate-release" -> onGenerateRelease(project)
                         key == "git-pull" ->
                             runProjectGit(dir, "git pull", R.string.project_action_pull_started)
                         key == "git-push" ->
