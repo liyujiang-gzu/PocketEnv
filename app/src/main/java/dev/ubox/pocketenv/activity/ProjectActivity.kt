@@ -332,17 +332,11 @@ open class ProjectActivity :
     override fun onRestartEnvironment() {
         // 重启是彻底重启应用，不依赖前台服务是否在运行；服务未运行时 AppRestart 会直接调度重启。
         ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.terminal_restart_title),
-                getString(R.string.terminal_restart_message),
-                getString(R.string.terminal_restart),
-                true,
-                getString(R.string.dialog_cancel),
+            AppRestart.confirmState(
+                this,
                 Runnable { closeDialog() },
-                Runnable {
-                    closeDialog()
-                    AppRestart.restart(this, null, ProjectActivity::class.java)
-                },
+                null,
+                ProjectActivity::class.java,
             )
     }
 

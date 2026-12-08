@@ -17,7 +17,9 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.TerminalService
+import dev.ubox.pocketenv.ui.compose.components.DialogState
 
 /**
  * 彻底重启应用：项目启动页与终端页的「重启环境」菜单共用。
@@ -32,6 +34,35 @@ object AppRestart {
     private const val RELAUNCH_DELAY_MS = 200L
 
     private const val REQUEST_CODE = 1
+
+    /**
+     * 构造「重启环境」确认弹窗状态，调用方负责 `ui.setDialog(…)`。
+     * 收敛文案与「确认后收尾」的编排，避免项目页与终端页各写一份。
+     *
+     * @param activity    当前 Activity，用于取文案
+     * @param closeDialog 关闭弹窗的回调（Activity 各自的 ui.setDialog(null)）
+     * @param service     终端页已绑定的服务；项目页未绑定传 null
+     * @param target      重启后落回的目标 Activity（调用方传入，避免 util 反向依赖 activity 包）
+     */
+    @JvmStatic
+    fun confirmState(
+        activity: Activity,
+        closeDialog: Runnable,
+        service: TerminalService?,
+        target: Class<out Activity>,
+    ): DialogState.Confirm =
+        DialogState.Confirm(
+            activity.getString(R.string.terminal_restart_title),
+            activity.getString(R.string.terminal_restart_message),
+            activity.getString(R.string.terminal_restart),
+            true,
+            activity.getString(R.string.dialog_cancel),
+            closeDialog,
+            Runnable {
+                closeDialog.run()
+                restart(activity, service, target)
+            },
+        )
 
     /**
      * 彻底重启应用。优先查同进程服务实例；参数 service 只作兜底

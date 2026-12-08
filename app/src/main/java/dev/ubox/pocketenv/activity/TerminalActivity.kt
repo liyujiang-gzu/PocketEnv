@@ -433,17 +433,12 @@ open class TerminalActivity :
     /** 重启：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */
     private fun confirmRestart() {
         ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.terminal_restart_title),
-                getString(R.string.terminal_restart_message),
-                getString(R.string.terminal_restart),
-                true,
-                getString(R.string.dialog_cancel),
+            AppRestart.confirmState(
+                this,
                 ::dismissDialog,
-            ) {
-                dismissDialog()
-                AppRestart.restart(this, service, ProjectActivity::class.java)
-            }
+                service,
+                ProjectActivity::class.java,
+            )
     }
 
     private fun handleSettingsResult(data: Intent) {
