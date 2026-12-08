@@ -406,7 +406,6 @@ private fun DrawerContent(
                 }
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -531,19 +530,19 @@ private fun CommandRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             )
-            DrawerIconAction(
-                icon = Icons.Default.PlayArrow,
-                label = stringResource(R.string.terminal_run_named, command),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.testTag(TestTags.commandRun(index)),
-            ) {
-                callbacks.onRunCommand(index)
-            }
             DrawerMoreMenu(
                 label = command,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag(TestTags.commandMenu(index)),
             ) { dismiss ->
+                DrawerMenuItem(
+                    R.string.terminal_run_named,
+                    Icons.Default.PlayArrow,
+                    color = MaterialTheme.colorScheme.primary,
+                    formatArgs = command,
+                    onClick = { callbacks.onRunCommand(index) },
+                    modifier = Modifier.testTag(TestTags.commandRun(index)),
+                )
                 DrawerMenuItem(R.string.terminal_edit, Icons.Default.Edit) {
                     dismiss()
                     callbacks.onEditCommand(index)
@@ -629,21 +628,22 @@ private fun SessionRow(
                     color = foreground,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
-            } else {
-                DrawerIconAction(
-                    icon = Icons.Default.PlayArrow,
-                    label = stringResource(R.string.terminal_switch_named, session.label),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.testTag(TestTags.sessionSwitch(index)),
-                ) {
-                    callbacks.onSwitchSession(index)
-                }
             }
             DrawerMoreMenu(
                 label = session.label,
                 tint = if (session.current) foreground else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag(TestTags.sessionMenu(index)),
             ) { dismiss ->
+                if (!session.current) {
+                    DrawerMenuItem(
+                        R.string.terminal_switch_named,
+                        Icons.Default.PlayArrow,
+                        color = MaterialTheme.colorScheme.primary,
+                        formatArgs = session.label,
+                        onClick = { callbacks.onSwitchSession(index) },
+                        modifier = Modifier.testTag(TestTags.sessionSwitch(index)),
+                    )
+                }
                 DrawerMenuItem(
                     R.string.terminal_stop,
                     Icons.Default.Stop,
@@ -701,12 +701,23 @@ private fun DrawerMenuItem(
     labelRes: Int,
     icon: ImageVector,
     color: Color = MaterialTheme.colorScheme.onSurface,
+    formatArgs: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
-        text = { Text(stringResource(labelRes), color = color) },
+        text = {
+            val label =
+                if (formatArgs != null) {
+                    stringResource(labelRes, formatArgs)
+                } else {
+                    stringResource(labelRes)
+                }
+            Text(label, color = color)
+        },
         leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
         onClick = onClick,
+        modifier = modifier,
     )
 }
 
