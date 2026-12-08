@@ -17,4 +17,4 @@
 - [ ] 全量测试 + lint + spotless 绿门
 
 ## 阶段三：UI 体验增强
-- [ ] Snackbar 倒计时：右侧独立倒计时区域，所有 Snackbar 均显示剩余秒数
+- [x] Snackbar 倒计时：右侧独立倒计时区域，所有 Snackbar 均显示剩余秒数
