@@ -549,7 +549,7 @@ private fun CommandRow(
                 DrawerMenuItem(
                     R.string.terminal_delete,
                     Icons.Default.Delete,
-                    MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error,
                 ) {
                     dismiss()
                     callbacks.onDeleteCommand(index)
@@ -646,7 +646,7 @@ private fun SessionRow(
                 DrawerMenuItem(
                     R.string.terminal_stop,
                     Icons.Default.Stop,
-                    MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error,
                 ) {
                     dismiss()
                     callbacks.onStopSession(index)
@@ -699,9 +699,9 @@ private fun DrawerMoreMenu(
 private fun DrawerMenuItem(
     labelRes: Int,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurface,
     formatArgs: String? = null,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
