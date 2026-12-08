@@ -28,11 +28,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +43,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.compose.theme.PocketDarkColors
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
+import dev.ubox.pocketenv.ui.compose.theme.PocketOnSurface
+import dev.ubox.pocketenv.ui.compose.theme.PocketSurfaceContainerHigh
+import dev.ubox.pocketenv.ui.compose.theme.pocketCyan
 import kotlin.OptIn
 
 /** 页面内容默认最大宽度：平板/折叠屏上避免列表与长文被拉得过宽，手机不受影响。 */
@@ -72,10 +76,17 @@ fun PageScaffold(
         modifier = modifier,
         snackbarHost = {
             snackbarHostState?.let {
-                // Snackbar 颜色取自 ambient ColorScheme 的 snackbarContainer/inverseSurface，
-                // 包一层暗色方案使全应用 Snackbar 呈暗黑风格（不随系统浅/深色切换）。
-                MaterialTheme(colorScheme = darkColorScheme()) {
-                    SnackbarHost(it)
+                // Snackbar 统一暗黑风格：品牌深色背景 + 浅色文字（不随系统浅/深色切换）。
+                // Material3 默认 snackbarContainer 取自 inverseSurface（浅色），故用自定义 snackbar 显式指定深色。
+                MaterialTheme(colorScheme = PocketDarkColors) {
+                    SnackbarHost(it) { data ->
+                        Snackbar(
+                            snackbarData = data,
+                            containerColor = PocketSurfaceContainerHigh,
+                            contentColor = PocketOnSurface,
+                            actionColor = pocketCyan,
+                        )
+                    }
                 }
             }
         },
