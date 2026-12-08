@@ -42,6 +42,7 @@ import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks
 import dev.ubox.pocketenv.ui.compose.project.showProjectHubCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AppExit
+import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
@@ -349,10 +350,9 @@ open class ProjectActivity :
             )
     }
 
-    /** 重启运行环境：结束全部会话与 SSH，服务保持运行；下次进终端自动新建会话。 */
+    /** 重启运行环境：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */
     private fun restartService(service: TerminalService) {
-        service.restart()
-        snacker.show(getString(R.string.project_restart_done))
+        AppRestart.restart(this, service, ProjectActivity::class.java)
     }
 
     override fun onExit() {

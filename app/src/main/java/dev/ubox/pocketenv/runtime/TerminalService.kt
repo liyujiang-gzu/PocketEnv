@@ -175,19 +175,6 @@ class TerminalService : Service() {
         onExit?.run()
     }
 
-    /**
-     * 重启运行环境：结束全部会话与 SSH，前台服务保持运行。
-     * 下次进入终端时由页面按需新建会话，避免 stopSelf/start 的竞态。
-     */
-    fun restart() {
-        sshManager?.stopQuietly()
-        for (session in ArrayList(sessions)) session.finishIfRunning()
-        sessions.clear()
-        releaseWakeLock()
-        sshManager?.autostartIfNeeded()
-        updateNotification()
-    }
-
     fun isWakeLockHeld(): Boolean = wakeLock != null && wakeLock!!.isHeld
 
     // 终端会话需要长时间保持唤醒，由用户显式开关控制，不设超时。

@@ -14,8 +14,8 @@
     <string name="terminal_title_exited">%1$s (exited, press Enter to close)</string>
     <string name="terminal_session_unnamed">Session %1$d</string>
     <string name="terminal_session_numbered">%1$d. %2$s</string>
-    <string name="terminal_restart_title">Restart environment?</string>
-    <string name="terminal_restart_message">Ends all current sessions and starts a fresh one.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
+    <string name="terminal_restart_title">Restart app?</string>
+    <string name="terminal_restart_message">Restarts the app completely: ends all sessions and stops background services, then relaunches.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
     <string name="terminal_restart">Restart</string>
     <string name="terminal_exit_title">Exit?</string>
     <string name="terminal_exit_message">Ends all sessions, exits, and stops the app process.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>

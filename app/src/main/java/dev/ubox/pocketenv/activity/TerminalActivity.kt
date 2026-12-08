@@ -48,6 +48,7 @@ import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks
 import dev.ubox.pocketenv.ui.compose.terminal.showTerminalCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AppExit
+import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.CommandExecutor
 import dev.ubox.pocketenv.util.CommandStore
 import dev.ubox.pocketenv.util.Snackable
@@ -436,7 +437,7 @@ open class TerminalActivity :
         ui.dialog = AppExit.confirmState(this, ::dismissDialog, service)
     }
 
-    /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */
+    /** 重启：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */
     private fun confirmRestart() {
         ui.dialog =
             DialogState.Confirm(
@@ -448,16 +449,8 @@ open class TerminalActivity :
                 ::dismissDialog,
             ) {
                 dismissDialog()
-                restartAll()
+                AppRestart.restart(this, service, ProjectActivity::class.java)
             }
-    }
-
-    /** 结束全部会话，再开一个新会话；前台服务不停止。 */
-    private fun restartAll() {
-        val svc = service ?: return
-        for (s in svc.sessions().toList()) svc.removeSession(s)
-        newSession()
-        refreshSessions()
     }
 
     private fun handleSettingsResult(data: Intent) {

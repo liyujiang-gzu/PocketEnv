@@ -14,8 +14,8 @@
     <string name="terminal_title_exited">%1$s（已退出，回车关闭）</string>
     <string name="terminal_session_unnamed">会话%1$d</string>
     <string name="terminal_session_numbered">%1$d. %2$s</string>
-    <string name="terminal_restart_title">重启环境？</string>
-    <string name="terminal_restart_message">将结束当前全部会话，并启动一个全新会话。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
+    <string name="terminal_restart_title">重启应用？</string>
+    <string name="terminal_restart_message">将彻底重启应用：结束全部会话并关闭后台服务，随后重新启动。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
     <string name="terminal_restart">重启</string>
     <string name="terminal_exit_title">退出？</string>
     <string name="terminal_exit_message">将结束全部会话、退出并结束应用进程。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
