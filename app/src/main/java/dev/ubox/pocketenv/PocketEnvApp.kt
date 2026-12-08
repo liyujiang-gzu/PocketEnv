@@ -13,17 +13,32 @@
 package dev.ubox.pocketenv
 
 import android.app.Application
+import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.util.CrashHandler
+import dev.ubox.pocketenv.util.SafAccess
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
- * 应用进程入口：安装崩溃捕获。
+ * 应用进程入口：安装崩溃捕获，加载内存缓存的偏好状态。
  *
  * <p>崩溃日志与崩溃页跟随应用进程：进程被杀后由系统回收其子进程，
  * 无需额外清理。崩溃页运行在独立的 `:crash` 进程，主进程被结束时仍可展示。
+ *
+ * <p>[ConsentSection] 与 [SafAccess] 用内存缓存供同步读取（ContentProvider、
+ * Activity.onCreate 不可 suspend），启动时从 DataStore 异步加载到缓存。
  */
 class PocketEnvApp : Application() {
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
+        appScope.launch {
+            ConsentSection.load(this@PocketEnvApp)
+            SafAccess.load(this@PocketEnvApp)
+        }
     }
 }

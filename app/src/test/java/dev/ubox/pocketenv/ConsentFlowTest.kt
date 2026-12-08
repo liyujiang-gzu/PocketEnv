@@ -16,6 +16,7 @@ import android.content.Context
 import dev.ubox.pocketenv.activity.ProjectActivity
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -33,7 +34,7 @@ class ConsentFlowTest {
 
     @Before
     fun cleanConsent() {
-        ConsentSection.setConsentGranted(context, false)
+        runBlocking { ConsentSection.setConsentGranted(context, false) }
         deleteRecursively(java.io.File(context.filesDir, "ubox/rootfs"))
     }
 

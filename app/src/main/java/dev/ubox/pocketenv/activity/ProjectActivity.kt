@@ -22,6 +22,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.FileProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.Projects
@@ -143,11 +144,11 @@ open class ProjectActivity :
         val r = rootfs()
         if (r.isInstalled()) {
             if (r.isSetupPending()) onboarding.showSetup() else showHub()
-            if (ConsentSection.needsConsent(this)) showConsent()
+            if (ConsentSection.needsConsent()) showConsent()
             return
         }
         onboarding.showInstall()
-        if (ConsentSection.needsConsent(this)) showConsent()
+        if (ConsentSection.needsConsent()) showConsent()
     }
 
     /** 首次启动同意弹窗：未同意时弹出，同意后不再弹；「暂不使用」为用户主动退出。 */
@@ -177,7 +178,7 @@ open class ProjectActivity :
                 // 暂不使用：结束首启页即退出应用；不强制退出（拒绝动作本身不退出）
                 Runnable { finish() },
                 Consumer { ids ->
-                    ConsentSection.setConsentGranted(this, true)
+                    lifecycleScope.launch { ConsentSection.setConsentGranted(this@ProjectActivity, true) }
                     if (hub) {
                         ui.dialog = null
                     } else {
@@ -860,7 +861,7 @@ open class ProjectActivity :
     // ================================================================ Git 可用性 / 执行反馈
 
     /** 检测 git 安装状态：已装关引导弹窗，确认未装且允许提示时弹窗；检测失败不弹。 */
-    fun refreshGit(promptIfMissing: Boolean) = viewModel.refreshGit(promptIfMissing, ConsentSection.needsConsent(this))
+    fun refreshGit(promptIfMissing: Boolean) = viewModel.refreshGit(promptIfMissing, ConsentSection.needsConsent())
 
     /** 从 TerminalService 同步 SSH 运行状态到 UI。 */
     private fun refreshSshState() {
@@ -869,13 +870,13 @@ open class ProjectActivity :
     }
 
     /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
-    fun ensureGit(onReady: Runnable) = viewModel.ensureGit(ConsentSection.needsConsent(this), onReady)
+    fun ensureGit(onReady: Runnable) = viewModel.ensureGit(ConsentSection.needsConsent(), onReady)
 
     /** 检测 git 是否已安装，结果回调到 UI 线程；包级可见以便测试注入。 */
     open fun checkGitInstalled(callback: Consumer<GitState>) = viewModel.checkGitInstalled { state -> callback.accept(state) }
 
     /** 弹出「git 未安装」引导弹窗；首次同意未决时不覆盖同意弹窗。 */
-    fun showGitMissingDialog() = viewModel.showGitMissingDialog(ConsentSection.needsConsent(this))
+    fun showGitMissingDialog() = viewModel.showGitMissingDialog(ConsentSection.needsConsent())
 
     /** 「去安装」：先关弹窗，再带环境 Tab 打开设置页。 */
     private fun openSettingsForGit() {

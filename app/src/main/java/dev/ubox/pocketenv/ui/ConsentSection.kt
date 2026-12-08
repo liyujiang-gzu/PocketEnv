@@ -13,39 +13,52 @@
 package dev.ubox.pocketenv.ui
 
 import android.content.Context
-import androidx.core.content.edit
+import dev.ubox.pocketenv.util.Prefs
 
 /**
  * 隐私政策与用户协议的同意状态与正文读取。
  *
- * <p>同意状态存私有 SharedPreferences("privacy")，键 privacy_consent_v1；
+ * <p>同意状态存 DataStore（[Prefs]），键 [Prefs.consentGranted]；
  * 正文随 APK 打包在 assets/privacy/ 下，离线可读。供首次启动
  * （ProjectActivity）与设置页「关于」入口（SettingsActivity）共用。
+ *
+ * <p>同意状态被 ProjectActivity 多处同步读取（是否弹窗、Git 检测保护），
+ * ContentProvider/ViewModel 无法 suspend，故用内存缓存 [cached]；
+ * 启动时从 DataStore 加载，写入时同步更新。加载前缓存为 [DEFAULT]。
  */
 object ConsentSection {
-    private const val PREFS = "privacy"
-    private const val KEY_CONSENT = "privacy_consent_v1"
     private const val PRIVACY_ASSET = "privacy/privacy.md"
     private const val AGREEMENT_ASSET = "privacy/agreement.md"
 
-    /** 是否已同意隐私政策与用户协议。 */
-    @JvmStatic
-    fun consentGranted(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_CONSENT, false)
+    /** 默认未同意（首次启动须弹窗）。 */
+    const val DEFAULT = false
 
-    /** 写入同意状态。 */
+    @Volatile
+    private var cached: Boolean = DEFAULT
+
+    /** 启动时从 DataStore 加载同意状态到缓存。应在 Activity 早期调用。 */
+    suspend fun load(context: Context) {
+        val prefs = Prefs(context)
+        cached = prefs.boolean(prefs.consentGranted)
+    }
+
+    /** 是否已同意隐私政策与用户协议。加载前返回 [DEFAULT]。 */
     @JvmStatic
-    fun setConsentGranted(
+    fun consentGranted(): Boolean = cached
+
+    /** 写入同意状态到 DataStore 并同步更新缓存（调用方需在协程中执行）。 */
+    suspend fun setConsentGranted(
         context: Context,
         granted: Boolean,
     ) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
-            putBoolean(KEY_CONSENT, granted)
-        }
+        cached = granted
+        val prefs = Prefs(context)
+        prefs.putBoolean(prefs.consentGranted, granted)
     }
 
     /** 是否需要弹出首次启动同意弹窗（未同意时需要）。 */
     @JvmStatic
-    fun needsConsent(context: Context): Boolean = !consentGranted(context)
+    fun needsConsent(): Boolean = !consentGranted()
 
     /** 隐私政策正文；读取失败返回带错误信息的提示文本。 */
     @JvmStatic

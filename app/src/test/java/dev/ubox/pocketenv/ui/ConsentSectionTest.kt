@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.ui
 
 import android.content.Context
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -30,20 +31,20 @@ class ConsentSectionTest {
 
     @Before
     fun resetConsent() {
-        ConsentSection.setConsentGranted(context, false)
+        runBlocking { ConsentSection.setConsentGranted(context, false) }
     }
 
     @Test
     fun 未同意时needsConsent为true() {
-        assertTrue(ConsentSection.needsConsent(context))
-        assertFalse(ConsentSection.consentGranted(context))
+        assertTrue(ConsentSection.needsConsent())
+        assertFalse(ConsentSection.consentGranted())
     }
 
     @Test
     fun 同意后不再需要() {
-        ConsentSection.setConsentGranted(context, true)
-        assertFalse(ConsentSection.needsConsent(context))
-        assertTrue(ConsentSection.consentGranted(context))
+        runBlocking { ConsentSection.setConsentGranted(context, true) }
+        assertFalse(ConsentSection.needsConsent())
+        assertTrue(ConsentSection.consentGranted())
     }
 
     @Test
