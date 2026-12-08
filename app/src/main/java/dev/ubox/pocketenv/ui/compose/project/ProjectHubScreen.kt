@@ -65,12 +65,14 @@ fun ProjectHubScreen(
     state: ProjectUiState,
     callbacks: ProjectHubCallbacks,
     snackbarHostState: SnackbarHostState? = null,
+    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     Box {
         PageScaffold(
             title = stringResource(R.string.project_title),
             actions = { HubOverflowMenu(callbacks) },
             snackbarHostState = snackbarHostState,
+            snackbarRemainingSeconds = snackbarRemainingSeconds,
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.padding(padding),

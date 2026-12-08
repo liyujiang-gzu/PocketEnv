@@ -106,6 +106,7 @@ fun TerminalScreen(
     callbacks: TerminalCallbacks,
     terminalView: TerminalView,
     snackbarHostState: SnackbarHostState? = null,
+    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     val drawerState =
         rememberDrawerState(
@@ -143,6 +144,7 @@ fun TerminalScreen(
                         title = state.title,
                         onBack = callbacks::onBack,
                         snackbarHostState = snackbarHostState,
+                        snackbarRemainingSeconds = snackbarRemainingSeconds,
                         // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
                         maxContentWidth = Dp.Infinity,
                         actions = {

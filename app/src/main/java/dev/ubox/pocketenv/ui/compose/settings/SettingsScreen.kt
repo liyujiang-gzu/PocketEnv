@@ -71,12 +71,14 @@ fun SettingsScreen(
     onPrivacy: () -> Unit,
     onAgreement: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
+    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     Box {
         PageScaffold(
             title = stringResource(R.string.title_settings),
             onBack = callbacks::onBack,
             snackbarHostState = snackbarHostState,
+            snackbarRemainingSeconds = snackbarRemainingSeconds,
         ) { padding ->
             Column(Modifier.padding(padding).fillMaxSize()) {
                 PrimaryTabRow(selectedTabIndex = state.tab) {

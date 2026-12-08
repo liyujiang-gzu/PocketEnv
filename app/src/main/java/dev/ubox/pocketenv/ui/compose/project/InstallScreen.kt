@@ -70,11 +70,13 @@ fun InstallScreen(
     state: InstallUiState,
     callbacks: InstallCallbacks,
     snackbarHostState: SnackbarHostState? = null,
+    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     Box {
         PageScaffold(
             title = stringResource(R.string.project_install_title),
             snackbarHostState = snackbarHostState,
+            snackbarRemainingSeconds = snackbarRemainingSeconds,
             actions = {
                 // 只有在 SOURCE 和 RUNNING 阶段显示取消按钮
                 if (state.phase == InstallPhase.SOURCE || state.phase == InstallPhase.RUNNING) {
