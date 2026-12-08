@@ -330,11 +330,7 @@ open class ProjectActivity :
     }
 
     override fun onRestartEnvironment() {
-        val service = TerminalService.instance()
-        if (service == null) {
-            snacker.show(getString(R.string.project_restart_unavailable))
-            return
-        }
+        // 重启是彻底重启应用，不依赖前台服务是否在运行；服务未运行时 AppRestart 会直接调度重启。
         ui.dialog =
             DialogState.Confirm(
                 getString(R.string.terminal_restart_title),
@@ -345,14 +341,9 @@ open class ProjectActivity :
                 Runnable { closeDialog() },
                 Runnable {
                     closeDialog()
-                    restartService(service)
+                    AppRestart.restart(this, null, ProjectActivity::class.java)
                 },
             )
-    }
-
-    /** 重启运行环境：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */
-    private fun restartService(service: TerminalService) {
-        AppRestart.restart(this, service, ProjectActivity::class.java)
     }
 
     override fun onExit() {
