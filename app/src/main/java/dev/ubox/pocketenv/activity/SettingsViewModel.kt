@@ -50,9 +50,6 @@ class SettingsViewModel(
     var currentPypi: String = ""
     var currentGo: String = ""
 
-    /** SSH 状态同步回调（Activity 注册，更新 SshSection）；null 表示尚未注册。 */
-    var onSshStatus: ((sshd: Boolean, keys: Int, sshpw: Boolean) -> Unit)? = null
-
     /** 镜像切换结果消息回调（Activity 注册，显示 Snackbar）。 */
     var onMirrorMessage: ((message: String, longDuration: Boolean) -> Unit)? = null
 
@@ -373,7 +370,10 @@ class SettingsViewModel(
         currentPypi = pypiMirror
         currentGo = goProxy
         ui.mirror = describeMirror(mirror)
-        onSshStatus?.invoke(result["sshd"] == true, keys, result["sshpw"] == true)
+        // SSH 三个不依赖 service 的字段直接写 State；sshRunning/sshCommands 由 SshSection.bind 在 service 绑定时刷新
+        ui.sshInstalled = result["sshd"] == true
+        ui.sshKeyCount = keys
+        ui.sshHasPassword = result["sshpw"] == true
         ui.status = ""
     }
 

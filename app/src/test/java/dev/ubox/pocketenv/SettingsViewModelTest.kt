@@ -29,10 +29,7 @@ class SettingsViewModelTest {
     private val viewModel = SettingsViewModel(app)
 
     @Test
-    fun `applyStatus 记录已安装并同步镜像与 SSH`() {
-        var ssh: List<Any>? = null
-        viewModel.onSshStatus = { sshd, keys, sshpw -> ssh = listOf(sshd, keys, sshpw) }
-
+    fun `applyStatus 记录已安装并同步镜像与 SSH 状态`() {
         viewModel.applyStatus(
             mapOf("git" to true, "curl" to false, "sshd" to true, "sshpw" to false),
             "mirror",
@@ -47,7 +44,9 @@ class SettingsViewModelTest {
         assertEquals("npm", viewModel.currentNpm)
         assertEquals("pypi", viewModel.currentPypi)
         assertEquals("go", viewModel.currentGo)
-        assertEquals(listOf(true, 2, false), ssh)
+        assertEquals("sshd 应同步为已安装", true, viewModel.ui.sshInstalled)
+        assertEquals("ssh 公钥数应同步为 2", 2, viewModel.ui.sshKeyCount)
+        assertEquals("ssh 密码未设应保持 false", false, viewModel.ui.sshHasPassword)
         assertTrue(viewModel.ui.status.isEmpty())
     }
 

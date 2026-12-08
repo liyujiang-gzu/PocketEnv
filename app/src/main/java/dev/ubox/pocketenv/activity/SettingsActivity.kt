@@ -298,10 +298,6 @@ open class SettingsActivity :
 
         val ssh = SshSection(this, ui, viewModel)
         sshSection = ssh
-        // SSH 状态由 ViewModel 解析状态脚本后回调同步
-        viewModel.onSshStatus = { sshd, keys, sshpw ->
-            sshSection?.updateStatus(sshd, keys, sshpw)
-        }
         // 镜像切换结果由 ViewModel 回调，此处显示 Snackbar
         viewModel.onMirrorMessage = { message, longDuration ->
             snacker.show(message, longDuration)

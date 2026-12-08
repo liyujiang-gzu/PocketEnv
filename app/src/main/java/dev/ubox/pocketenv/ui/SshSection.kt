@@ -33,7 +33,8 @@ import java.util.function.Consumer
  * 设置页「局域网访问」（SSH）逻辑：启停、公钥/密码管理、日志。
  *
  * <p>UI 由 Compose 渲染，本类只更新 [SettingsUiState] 与弹窗状态。
- * SSH 状态数据由宿主检测后通过 [updateStatus] 推入。
+ * SSH 静态状态（installed/keys/password）由 ViewModel 状态检测写入；
+ * 依赖 service 的 running 与命令列表由 [bind] 在 service 绑定时刷新。
  */
 class SshSection(
     private val host: SshHost,
@@ -41,34 +42,16 @@ class SshSection(
     private val viewModel: SettingsViewModel,
 ) {
     private var service: TerminalService? = null
-    private var installed = false
-    private var keyCount = 0
-    private var hasPassword = false
 
-    /** 注入 TerminalService 绑定（连接/断开时调用）。 */
+    /** 注入 TerminalService 绑定（连接/断开时调用），刷新 running 与命令列表。 */
     fun bind(service: TerminalService) {
         this.service = service
         updateUi()
     }
 
-    /** 设置页状态检测完成后推入 SSH 相关状态。 */
-    fun updateStatus(
-        installed: Boolean,
-        keyCount: Int,
-        hasPassword: Boolean,
-    ) {
-        this.installed = installed
-        this.keyCount = keyCount
-        this.hasPassword = hasPassword
-        updateUi()
-    }
-
+    /** 刷新依赖 service 的 SSH 字段：running 与命令列表（installed/keys/password 由 ViewModel 状态检测写）。 */
     private fun updateUi() {
-        val running = service != null && service!!.isSshRunning()
-        state.sshInstalled = installed
-        state.sshRunning = running
-        state.sshKeyCount = keyCount
-        state.sshHasPassword = hasPassword
+        state.sshRunning = service != null && service!!.isSshRunning()
         state.sshCommands = lanAddresses()
     }
 
@@ -105,7 +88,7 @@ class SshSection(
 
     fun toggle() {
         if (state.sshBusy) return
-        if (!installed) {
+        if (!state.sshInstalled) {
             host.runInTerminal(host.activity.getString(R.string.ssh_install_action), "ubox-install apt openssh-server")
             return
         }
@@ -141,7 +124,7 @@ class SshSection(
                         showLog()
                     } else {
                         val warned = host.maybeWarnBatteryOptimization()
-                        if (!warned && keyCount == 0 && !hasPassword) {
+                        if (!warned && state.sshKeyCount == 0 && !state.sshHasPassword) {
                             host.showSnack(host.activity.getString(R.string.ssh_started_hint), true)
                         }
                     }
