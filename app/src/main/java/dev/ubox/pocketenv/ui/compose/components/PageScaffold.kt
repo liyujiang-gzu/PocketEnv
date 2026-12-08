@@ -34,7 +34,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Alignment
@@ -46,7 +45,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.compose.theme.PocketDarkColors
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
+import dev.ubox.pocketenv.ui.compose.theme.PocketOnSurface
+import dev.ubox.pocketenv.ui.compose.theme.PocketSurfaceContainerHigh
+import dev.ubox.pocketenv.ui.compose.theme.pocketCyan
 import kotlin.OptIn
 
 /** 页面内容默认最大宽度：平板/折叠屏上避免列表与长文被拉得过宽，手机不受影响。 */
@@ -76,16 +79,15 @@ fun PageScaffold(
         modifier = modifier,
         snackbarHost = {
             snackbarHostState?.let { hostState ->
-                // Snackbar 颜色取自 ambient ColorScheme 的 snackbarContainer/inverseSurface，
-                // 包一层暗色方案使全应用 Snackbar 呈暗黑风格（不随系统浅/深色切换）。
-                MaterialTheme(colorScheme = darkColorScheme()) {
+                // Snackbar 统一暗黑风格：品牌深色背景 + 浅色文字（不随系统浅/深色切换）。
+                // 自定义 Snackbar 布局：左侧消息 + 右侧倒计时 + 操作按钮。
+                MaterialTheme(colorScheme = PocketDarkColors) {
                     SnackbarHost(hostState) { data ->
-                        // 自定义 Snackbar 布局：左侧消息 + 右侧倒计时
                         androidx.compose.material3.Surface(
                             modifier = Modifier.padding(16.dp),
                             shape = androidx.compose.material3.SnackbarDefaults.shape,
-                            color = MaterialTheme.colorScheme.inverseSurface,
-                            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                            color = PocketSurfaceContainerHigh,
+                            contentColor = PocketOnSurface,
                             shadowElevation = 6.dp,
                         ) {
                             Row(
@@ -105,7 +107,7 @@ fun PageScaffold(
                                     Text(
                                         text = "${snackbarRemainingSeconds.value}s",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
+                                        color = PocketOnSurface.copy(alpha = 0.7f),
                                     )
                                 }
                                 // 显示操作按钮（如果有）
@@ -119,7 +121,7 @@ fun PageScaffold(
                                     ) {
                                         Text(
                                             text = actionLabel,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = pocketCyan,
                                         )
                                     }
                                 }

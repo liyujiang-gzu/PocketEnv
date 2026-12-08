@@ -224,6 +224,62 @@
         "type": "gradle"
     },
     {
+        "name": "datastore-android",
+        "version": "1.1.7",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "datastore-core-android",
+        "version": "1.1.7",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "datastore-core-okio-jvm",
+        "version": "1.1.7",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "datastore-preferences-android",
+        "version": "1.1.7",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "datastore-preferences-core-android",
+        "version": "1.1.7",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "datastore-preferences-external-protobuf",
+        "version": "1.1.7",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "datastore-preferences-proto",
+        "version": "1.1.7",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
         "name": "documentfile",
         "version": "1.0.0",
         "license": "Apache-2.0",
@@ -312,8 +368,40 @@
         "type": "gradle"
     },
     {
+        "name": "kotlin-android-extensions-runtime",
+        "version": "1.9.22",
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/JetBrains/java-annotations",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "kotlin-parcelize-runtime",
+        "version": "1.9.22",
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/JetBrains/java-annotations",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
         "name": "kotlin-stdlib",
         "version": "2.4.21",
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/JetBrains/java-annotations",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "kotlin-stdlib-jdk7",
+        "version": "1.8.0",
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/JetBrains/java-annotations",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "kotlin-stdlib-jdk8",
+        "version": "1.8.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -548,6 +636,14 @@
         "version": "1.1.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "okio-jvm",
+        "version": "3.4.0",
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/square/okio",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },

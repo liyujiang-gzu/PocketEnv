@@ -1,6 +1,6 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **104** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **116** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
@@ -32,6 +32,13 @@
 | cursoradapter | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | customview | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | customview-poolingcontainer | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-core-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-core-okio-jvm | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-core-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-external-protobuf | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| datastore-preferences-proto | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | documentfile | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | drawerlayout | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | dynamicanimation | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -43,7 +50,11 @@
 | graphics-path | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | interpolator | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | jspecify | 1.0.0 | CC0-1.0 | gradle | https://github.com/jspecify/jspecify |
+| kotlin-android-extensions-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlin-parcelize-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlin-stdlib | 2.4.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlin-stdlib-jdk7 | 1.8.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlin-stdlib-jdk8 | 1.8.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-coroutines-core-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | gradle | https://github.com/Kotlin |
@@ -73,6 +84,7 @@
 | navigation3-ui-android | 1.2.2 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | navigationevent-android | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | navigationevent-compose-android | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| okio-jvm | 3.4.0 | Apache-2.0 | gradle | https://github.com/square/okio |
 | print | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | profileinstaller | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | resourceinspection-annotation | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |

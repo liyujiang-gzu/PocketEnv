@@ -42,6 +42,7 @@ import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks
 import dev.ubox.pocketenv.ui.compose.project.showProjectHubCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AppExit
+import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
@@ -329,30 +330,14 @@ open class ProjectActivity :
     }
 
     override fun onRestartEnvironment() {
-        val service = TerminalService.instance()
-        if (service == null) {
-            snacker.show(getString(R.string.project_restart_unavailable))
-            return
-        }
+        // 重启是彻底重启应用，不依赖前台服务是否在运行；服务未运行时 AppRestart 会直接调度重启。
         ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.terminal_restart_title),
-                getString(R.string.terminal_restart_message),
-                getString(R.string.terminal_restart),
-                true,
-                getString(R.string.dialog_cancel),
+            AppRestart.confirmState(
+                this,
                 Runnable { closeDialog() },
-                Runnable {
-                    closeDialog()
-                    restartService(service)
-                },
+                null,
+                ProjectActivity::class.java,
             )
-    }
-
-    /** 重启运行环境：结束全部会话与 SSH，服务保持运行；下次进终端自动新建会话。 */
-    private fun restartService(service: TerminalService) {
-        service.restart()
-        snacker.show(getString(R.string.project_restart_done))
     }
 
     override fun onExit() {

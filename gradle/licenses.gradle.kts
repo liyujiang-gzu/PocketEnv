@@ -81,6 +81,12 @@ afterEvaluate {
             "homepage" to "https://github.com/jspecify/jspecify",
             "licenseFile" to "licenses/CC0-1.0.txt", "type" to null,
         ),
+        // okio 为 androidx.datastore 的传递依赖（非 richtext 残留），统一 Apache-2.0
+        "com.squareup.okio" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/square/okio",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
+        ),
     )
 
     // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。

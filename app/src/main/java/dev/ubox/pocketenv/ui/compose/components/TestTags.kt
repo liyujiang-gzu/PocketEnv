@@ -52,6 +52,7 @@ object TestTags {
     const val TERMINAL_VIEW = "terminal_view"
     const val TERMINAL_MENU = "terminal_menu"
     const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
+    const val TERMINAL_DRAWER_CLOSE = "terminal_drawer_close"
 
     const val DIALOG_CONFIRM = "dialog_confirm"
     const val DIALOG_CANCEL = "dialog_cancel"
@@ -85,9 +86,18 @@ object TestTags {
 
     fun extraKey(key: String) = "extra_key_${key.trim()}"
 
+    fun commandRun(index: Int) = "command_run_$index"
+
+    fun commandMenu(index: Int) = "command_menu_$index"
+
     fun sessionSwitch(index: Int) = "session_switch_$index"
 
+    fun sessionMenu(index: Int) = "session_menu_$index"
+
     fun dialogItem(index: Int) = "dialog_item_$index"
+
+    /** 同意弹窗中打开文档详情的链接（按下标定位）。 */
+    fun docLink(index: Int) = "dialog_doc_$index"
 
     /** 菜单（Menu）按稳定 key 定位条目，区别于其他弹窗的下标 tag。 */
     fun dialogItem(key: String) = "dialog_item_${'$'}$key"

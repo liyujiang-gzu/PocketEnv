@@ -301,7 +301,7 @@ class Toolbox private constructor() {
                     curlBin +
                     "/" +
                     check +
-                    "\"]; " +
+                    "\" ]; " +
                     "then echo " +
                     id +
                     "=1; else echo " +
@@ -917,8 +917,8 @@ class Toolbox private constructor() {
         val SSH_STATUS_CHECKS =
             """
             [ -x /usr/sbin/sshd ] && echo sshd=1 || echo sshd=0
-            echo sshkeys=\$(grep -cE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null || echo 0)
-            awk -F: '\$1=="root"{print "sshpw=" ((\$2 ~ /^[!*]/ || \$2 == "") ? 0 : 1)}' /etc/shadow
+            echo sshkeys=$(grep -cE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null || echo 0)
+            awk -F: '$1=="root"{print "sshpw=" (($2 ~ /^[!*]/ || $2 == "") ? 0 : 1)}' /etc/shadow
             """.trimIndent()
 
         /** 组装整段状态检测脚本：软件源当前值 + 全部工具 + SSH 状态。 */

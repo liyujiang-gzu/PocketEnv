@@ -100,4 +100,37 @@ class ToolboxTest {
         assertTrue(script.contains("claude mcp add"))
         assertTrue(script.contains("gen-image -- /usr/local/bin/gen-image-mcp-run"))
     }
+
+    // ---------------------------------------------------------------- 状态脚本回归
+
+    /** 状态脚本必须能被 bash 无语法错误地解析，且不含 raw 字符串误用的裸 \$ 转义。 */
+    @Test
+    fun `状态脚本无裸反斜杠美元`() {
+        // SSH_STATUS_CHECKS 是 raw 字符串，里面 \$ 不会被 Kotlin 消费，会原样产出 \$
+        // 给 bash，导致 `\$(...)` 语法错误。最终脚本里不允许出现反斜杠+美元。
+        val script = Toolbox.statusScript()
+        assertFalse(
+            "statusScript 含裸反斜杠美元，会被 bash 当作字面 $ 而报语法错误",
+            script.contains("\\" + "$"),
+        )
+    }
+
+    /** 所有状态检测的 test 表达式必须闭合：`[ -x "路径" ]` 中引号与 ] 之间要有空格。 */
+    @Test
+    fun `状态检测的 test 表达式均已闭合`() {
+        val script = Toolbox.statusScript()
+        assertFalse(
+            "statusScript 含 `\" ]` 相邻（缺失空格），会导致 [: missing ']']",
+            script.contains("\"" + "]"),
+        )
+        val sections = Toolbox.SECTIONS.toList() + listOf(Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
+        for (section in sections) {
+            for (t in section.tools()) {
+                assertFalse(
+                    "${section.title()} 的工具状态检测含未闭合 test：${t.statusCheck()}",
+                    t.statusCheck().contains("\"" + "]"),
+                )
+            }
+        }
+    }
 }

@@ -73,8 +73,9 @@ object AppExit {
         }
     }
 
-    /** 从最近任务移除并杀掉当前进程，确保 JVM/ART 真正退出、不留后台残留。 */
-    private fun kill(activity: Activity) {
+    /** 从最近任务移除并杀掉当前进程，确保 JVM/ART 真正退出、不留后台残留。退出与重启共用。 */
+    @JvmStatic
+    fun kill(activity: Activity) {
         activity.finishAndRemoveTask()
         android.os.Process.killProcess(android.os.Process.myPid())
         System.exit(0)

@@ -12,16 +12,13 @@
  */
 package dev.ubox.pocketenv.activity
 
-import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.graphics.Typeface
-import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
@@ -47,7 +44,9 @@ import dev.ubox.pocketenv.ui.compose.terminal.SessionItem
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks
 import dev.ubox.pocketenv.ui.compose.terminal.showTerminalCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
+import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.AppExit
+import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.CommandExecutor
 import dev.ubox.pocketenv.util.CommandStore
 import dev.ubox.pocketenv.util.Snackable
@@ -107,7 +106,7 @@ open class TerminalActivity :
                 "ESC" -> KeyEvent.KEYCODE_ESCAPE
                 "TAB" -> KeyEvent.KEYCODE_TAB
                 "ENTER" -> KeyEvent.KEYCODE_ENTER
-                "BKSPACE" -> KeyEvent.KEYCODE_DEL
+                "BKSP" -> KeyEvent.KEYCODE_DEL
                 "DEL" -> KeyEvent.KEYCODE_FORWARD_DEL
                 "←" -> KeyEvent.KEYCODE_DPAD_LEFT
                 "↓" -> KeyEvent.KEYCODE_DPAD_DOWN
@@ -230,12 +229,7 @@ open class TerminalActivity :
 
         showTerminalCompose(ui, this, terminalView, snackbarHost, snacker.flow())
 
-        if (
-            Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        }
+        AndroidCompat.requestNotificationPermission(this, 1)
 
         // 返回键：抽屉展开时先关抽屉，否则交回系统默认（走预测性返回手势）
         onBackPressedDispatcher.addCallback(this, backCallback)
@@ -436,28 +430,15 @@ open class TerminalActivity :
         ui.dialog = AppExit.confirmState(this, ::dismissDialog, service)
     }
 
-    /** 重启：结束全部会话并启动一个新会话（前台服务保持运行）。 */
+    /** 重启：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */
     private fun confirmRestart() {
         ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.terminal_restart_title),
-                getString(R.string.terminal_restart_message),
-                getString(R.string.terminal_restart),
-                true,
-                getString(R.string.dialog_cancel),
+            AppRestart.confirmState(
+                this,
                 ::dismissDialog,
-            ) {
-                dismissDialog()
-                restartAll()
-            }
-    }
-
-    /** 结束全部会话，再开一个新会话；前台服务不停止。 */
-    private fun restartAll() {
-        val svc = service ?: return
-        for (s in svc.sessions().toList()) svc.removeSession(s)
-        newSession()
-        refreshSessions()
+                service,
+                ProjectActivity::class.java,
+            )
     }
 
     private fun handleSettingsResult(data: Intent) {

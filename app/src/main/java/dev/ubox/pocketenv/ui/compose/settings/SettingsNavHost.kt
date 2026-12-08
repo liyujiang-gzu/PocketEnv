@@ -32,6 +32,7 @@ import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.activity.SettingsActivity
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.LicenseSection
+import dev.ubox.pocketenv.ui.compose.components.MarkdownDocScreen
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
@@ -193,7 +194,7 @@ fun SettingsNavHost(
                         } else {
                             ConsentSection.agreementBody(context)
                         }
-                    LicenseDetailScreen(
+                    MarkdownDocScreen(
                         title = title,
                         body = body,
                         onBack = { backStack.removeLastOrNull() },

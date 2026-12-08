@@ -246,11 +246,7 @@ class Rootfs(
         gids.add((android.os.Process.myUid() % 100000).toString())
         val group = StringBuilder()
         val gshadow = StringBuilder()
-        val known = java.util.HashSet<String>()
-        for (line in read(File(root, "etc/group")).split("\n")) {
-            val fields = line.split(":", limit = -1)
-            if (fields.size > 2) known.add(fields[2])
-        }
+        val known = groupGids(read(File(root, "etc/group")))
         for (gid in gids) {
             if (known.contains(gid)) continue
             group
@@ -375,6 +371,18 @@ class Rootfs(
             if (normalized.isEmpty() || normalized == ".") return null
             for (part in normalized.split("/")) if (part == "..") return null
             return normalized
+        }
+
+        /** 解析 /etc/group 文本，返回已存在的 gid（第三字段）集合，供补写 Android 补充组时去重。
+         *  注意：Kotlin 的 split 要求 limit >= 0，不能套用 Java 的 -1 写法，默认 0 即「无限制、保留末尾空字段」。 */
+        @JvmStatic
+        internal fun groupGids(content: String): Set<String> {
+            val gids = java.util.HashSet<String>()
+            for (line in content.split("\n")) {
+                val fields = line.split(":")
+                if (fields.size > 2) gids.add(fields[2])
+            }
+            return gids
         }
 
         @JvmStatic

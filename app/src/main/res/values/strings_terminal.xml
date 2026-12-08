@@ -2,8 +2,11 @@
 <resources>
     <!-- 终端界面：抽屉、命令、会话、菜单 -->
     <string name="terminal_drawer_title">命令与会话</string>
+    <string name="terminal_drawer_close">关闭</string>
     <string name="terminal_section_commands">快捷命令</string>
     <string name="terminal_section_sessions">活跃会话</string>
+    <string name="terminal_current">当前</string>
+    <string name="terminal_no_sessions">暂无活跃会话</string>
     <string name="terminal_action_new_command">新建命令</string>
     <string name="terminal_action_new_session">新建会话</string>
     <string name="terminal_menu_keyboard">键盘</string>
@@ -14,14 +17,14 @@
     <string name="terminal_title_exited">%1$s（已退出，回车关闭）</string>
     <string name="terminal_session_unnamed">会话%1$d</string>
     <string name="terminal_session_numbered">%1$d. %2$s</string>
-    <string name="terminal_restart_title">重启环境？</string>
-    <string name="terminal_restart_message">将结束当前全部会话，并启动一个全新会话。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
+    <string name="terminal_restart_title">重启应用？</string>
+    <string name="terminal_restart_message">将彻底重启应用：结束全部会话并关闭后台服务，随后重新启动。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
     <string name="terminal_restart">重启</string>
     <string name="terminal_exit_title">退出？</string>
     <string name="terminal_exit_message">将结束全部会话、退出并结束应用进程。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
     <string name="terminal_exit">退出</string>
-    <string name="terminal_no_commands">暂无命令，点左下角「新建命令」添加</string>
-    <string name="terminal_run">执行</string>
+    <string name="terminal_no_commands">暂无命令，点底部「新建命令」添加</string>
+    <string name="terminal_run_named">执行：%1$s</string>
     <string name="terminal_edit">编辑</string>
     <string name="terminal_delete">删除</string>
     <string name="terminal_new_command">新建命令</string>
@@ -30,7 +33,10 @@
     <string name="terminal_delete_command_title">删除命令？</string>
     <string name="terminal_command_hint">如：cd ~/work/PocketEnv</string>
     <string name="terminal_ok">确定</string>
-    <string name="terminal_switch">切换</string>
+    <string name="terminal_switch_named">切换到 %1$s</string>
+    <string name="terminal_more_named">%1$s 的更多操作</string>
+    <string name="terminal_session_running">运行中</string>
+    <string name="terminal_session_exited_state">已退出</string>
     <string name="terminal_stop">结束</string>
     <string name="terminal_stop_running_title">结束运行中的会话？</string>
     <string name="terminal_stop_running_message">会话：%1$s\n\n将终止该会话正在执行的命令（如安装或编译），未保存的输出会丢失。</string>
