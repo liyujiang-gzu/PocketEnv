@@ -204,10 +204,13 @@ class SshSection(
         viewModel.appendAuthorizedKeys(
             keys.toString(),
             onDone = {
+                // 添加完成即关闭弹窗
+                dismissDialog()
                 host.showSnack(host.activity.getString(R.string.ssh_key_added))
                 host.refreshStatus()
             },
             onError = { detail ->
+                dismissDialog()
                 host.showSnack(host.activity.getString(R.string.ssh_key_write_failed, detail), true)
                 host.refreshStatus()
             },
@@ -235,6 +238,8 @@ class SshSection(
         viewModel.setRootPassword(
             password,
             onDone = { output ->
+                // 保存完成即关闭弹窗，避免「已设置」提示后弹窗残留
+                dismissDialog()
                 host.showSnack(
                     if (output.trim().endsWith("ok")) {
                         host.activity.getString(R.string.ssh_password_saved)
@@ -246,6 +251,7 @@ class SshSection(
                 host.refreshStatus()
             },
             onError = { detail ->
+                dismissDialog()
                 host.showSnack(host.activity.getString(R.string.ssh_password_failed, detail), true)
                 host.refreshStatus()
             },
