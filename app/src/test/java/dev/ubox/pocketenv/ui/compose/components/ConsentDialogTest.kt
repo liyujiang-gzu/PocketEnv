@@ -12,11 +12,12 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,7 +34,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
 class ConsentDialogTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val items =
         listOf(
@@ -152,6 +153,26 @@ class ConsentDialogTest {
         compose.onNodeWithTag(TestTags.BACK).performClick()
 
         // 勾选状态不丢，且仍未全选，确认按钮保持禁用
+        compose.onNodeWithTag(TestTags.dialogItem(0)).assertIsOn()
+        compose.onNodeWithTag(TestTags.dialogItem(1)).assertIsOff()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).assertIsNotEnabled()
+    }
+
+    @Test
+    fun 系统返回键关闭详情并保留勾选状态() {
+        render(state({}, {}))
+
+        compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
+        compose.onNodeWithTag(TestTags.docLink(0)).performClick()
+        // 详情页已打开（顶栏返回箭头存在）
+        compose.onNodeWithTag(TestTags.BACK).assertExists()
+
+        // 模拟系统返回键（BackHandler 消费，回到弹窗而非退出）
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+
+        // 系统返回后回到弹窗：链接行仍在、勾选状态保留、仍未全选
+        compose.onNodeWithTag(TestTags.docLink(0)).assertExists()
         compose.onNodeWithTag(TestTags.dialogItem(0)).assertIsOn()
         compose.onNodeWithTag(TestTags.dialogItem(1)).assertIsOff()
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).assertIsNotEnabled()

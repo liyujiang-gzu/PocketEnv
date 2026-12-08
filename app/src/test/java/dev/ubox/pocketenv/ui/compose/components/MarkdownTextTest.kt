@@ -12,13 +12,8 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import org.junit.Rule
 import org.junit.Test
@@ -38,24 +33,6 @@ class MarkdownTextTest {
             PocketEnvTheme { MarkdownText(body = "无标记段落。") }
         }
         compose.onNodeWithText("无标记段落。").assertExists()
-    }
-
-    @Test
-    fun 手写粗体AnnotatedString可渲染() {
-        compose.setContent {
-            PocketEnvTheme {
-                Text(
-                    text =
-                        buildAnnotatedString {
-                            pushStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                            append("手写加粗")
-                            pop()
-                        },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-        compose.onNodeWithText("手写加粗").assertExists()
     }
 
     @Test
