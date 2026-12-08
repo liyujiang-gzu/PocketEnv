@@ -13,16 +13,48 @@
 package dev.ubox.pocketenv.util
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
+import androidx.datastore.core.DataMigration
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.ubox.pocketenv.model.GenImageConfig
 import kotlinx.coroutines.flow.firstOrNull
+import java.io.IOException
 
-// 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例。
-private val Context.prefsDataStore by preferencesDataStore(name = "pocketenv")
+private const val TAG = "Prefs"
+
+private const val KEY_COMMANDS = "commands"
+private const val KEY_CONSENT = "consent_granted"
+private const val KEY_SAF = "saf_granted"
+private const val KEY_SSH_ENABLED = "ssh_enabled"
+private const val KEY_WORKSPACE = "workspace"
+private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
+private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
+private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
+private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
+private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
+
+private val K_COMMANDS: Preferences.Key<String> = stringPreferencesKey(KEY_COMMANDS)
+private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
+private val K_SAF: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SAF)
+private val K_SSH_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SSH_ENABLED)
+private val K_WORKSPACE: Preferences.Key<String> = stringPreferencesKey(KEY_WORKSPACE)
+private val K_GEN_IMAGE_BASE: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_BASE)
+private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_API_KEY)
+private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
+private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_LEGACY_MIGRATED)
+
+// 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例，并导入旧 SharedPreferences。
+private val Context.prefsDataStore by preferencesDataStore(
+    name = "pocketenv",
+    produceMigrations = { context -> listOf(LegacyPrefsMigration(context)) },
+)
 
 /**
  * 偏好持久化中枢：SharedPreferences 替换为 DataStore（Preferences 版）。
@@ -43,86 +75,148 @@ class Prefs(
     private val dataStore = context.applicationContext.prefsDataStore
 
     /** 快捷命令 JSON（[CommandStore] 编码格式）。 */
-    val commandJson: Preferences.Key<String> = stringPreferencesKey(KEY_COMMANDS)
+    val commandJson: Preferences.Key<String> = K_COMMANDS
 
     /** 隐私与数据收集同意状态。 */
-    val consentGranted: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
+    val consentGranted: Preferences.Key<Boolean> = K_CONSENT
 
     /** SAF 授权（ubuntu rootfs 下载）。 */
-    val safGranted: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SAF)
+    val safGranted: Preferences.Key<Boolean> = K_SAF
 
     /** SSH 服务启停标记（崩溃恢复用）。 */
-    val sshEnabled: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SSH_ENABLED)
+    val sshEnabled: Preferences.Key<Boolean> = K_SSH_ENABLED
 
     /** 项目工作区路径。 */
-    val workspace: Preferences.Key<String> = stringPreferencesKey(KEY_WORKSPACE)
+    val workspace: Preferences.Key<String> = K_WORKSPACE
 
     /** Gen Image 服务地址。 */
-    val genImageBase: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_BASE)
+    val genImageBase: Preferences.Key<String> = K_GEN_IMAGE_BASE
 
     /** Gen Image 访问密钥。 */
-    val genImageApiKey: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_API_KEY)
+    val genImageApiKey: Preferences.Key<String> = K_GEN_IMAGE_API_KEY
 
     /** Gen Image 默认模型。 */
-    val genImageModels: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
+    val genImageModels: Preferences.Key<String> = K_GEN_IMAGE_MODELS
 
     /** 某连接器上次勾选的智能体 id 集合。 */
     fun mcpAgents(toolId: String): Preferences.Key<Set<String>> = stringSetPreferencesKey(KEY_MCP_AGENTS_PREFIX + toolId)
 
-    suspend fun string(key: Preferences.Key<String>): String? {
-        val prefs = dataStore.data.firstOrNull() ?: return null
-        return prefs[key] as? String
+    /** 读取 Gen Image 配置；未保存的项为空串，便于表单原样预填。 */
+    suspend fun genImageConfig(): GenImageConfig {
+        val prefs = snapshot()
+        return GenImageConfig(
+            prefs?.get(K_GEN_IMAGE_BASE),
+            prefs?.get(K_GEN_IMAGE_API_KEY),
+            prefs?.get(K_GEN_IMAGE_MODELS),
+        )
     }
 
-    suspend fun boolean(key: Preferences.Key<Boolean>): Boolean {
-        val prefs = dataStore.data.firstOrNull() ?: return false
-        return prefs[key] as? Boolean ?: false
-    }
+    /** 三项配置单事务写入，避免进程中断后留下混合旧值。 */
+    suspend fun putGenImageConfig(config: GenImageConfig) =
+        edit {
+            it[K_GEN_IMAGE_BASE] = config.baseUrl()
+            it[K_GEN_IMAGE_API_KEY] = config.apiKey()
+            it[K_GEN_IMAGE_MODELS] = config.models()
+        }
 
-    suspend fun stringSet(key: Preferences.Key<Set<String>>): Set<String>? {
-        val prefs = dataStore.data.firstOrNull() ?: return null
-        return prefs[key] as? Set<String>
-    }
+    /** 三项配置单事务清除。 */
+    suspend fun clearGenImageConfig() =
+        edit {
+            it.remove(K_GEN_IMAGE_BASE)
+            it.remove(K_GEN_IMAGE_API_KEY)
+            it.remove(K_GEN_IMAGE_MODELS)
+        }
+
+    suspend fun string(key: Preferences.Key<String>): String? = snapshot()?.get(key)
+
+    suspend fun boolean(key: Preferences.Key<Boolean>): Boolean = snapshot()?.get(key) ?: false
+
+    suspend fun stringSet(key: Preferences.Key<Set<String>>): Set<String>? = snapshot()?.get(key)
 
     suspend fun putString(
         key: Preferences.Key<String>,
         value: String,
-    ) {
-        dataStore.edit { it[key] = value }
-    }
+    ) = edit { it[key] = value }
 
     suspend fun putBoolean(
         key: Preferences.Key<Boolean>,
         value: Boolean,
-    ) {
-        dataStore.edit { it[key] = value }
-    }
+    ) = edit { it[key] = value }
 
     suspend fun putStringSet(
         key: Preferences.Key<Set<String>>,
         value: Set<String>,
-    ) {
-        dataStore.edit { it[key] = value }
-    }
-
-    suspend fun remove(key: Preferences.Key<*>) {
-        dataStore.edit { it.remove(key) }
-    }
+    ) = edit { it[key] = value }
 
     /** 清空全部偏好（测试隔离用）。 */
-    suspend fun clear() {
-        dataStore.edit { it.clear() }
+    suspend fun clear() = edit { it.clear() }
+
+    // 读失败按“无数据”处理，避免偏好损坏直接击穿调用方；写失败记录后继续。
+    private suspend fun snapshot(): Preferences? =
+        try {
+            dataStore.data.firstOrNull()
+        } catch (e: IOException) {
+            Log.w(TAG, "读取偏好失败", e)
+            null
+        }
+
+    private suspend fun edit(block: suspend (MutablePreferences) -> Unit) {
+        try {
+            dataStore.edit(block)
+        } catch (e: IOException) {
+            Log.w(TAG, "写入偏好失败", e)
+        }
+    }
+}
+
+/**
+ * 一次性迁移旧 SharedPreferences 文件到 DataStore。
+ *
+ * <p>旧版本把偏好分散在 project/command_store/ubox/privacy 四个文件，
+ * 部分键名与新键不同（saf_access→saf_granted、privacy_consent_v1→consent_granted），
+ * 故逐键显式映射；用标记键保证只导入一次。
+ */
+internal class LegacyPrefsMigration(
+    private val context: Context,
+) : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[K_LEGACY_MIGRATED] != true && LEGACY_FILES.any { legacy(it).all.isNotEmpty() }
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val target = currentData.toMutablePreferences()
+        legacy("project").getString("workspace", null)?.let { target.putIfMissing(K_WORKSPACE, it) }
+        legacy("command_store").getString("commands", null)?.let { target.putIfMissing(K_COMMANDS, it) }
+
+        val ubox = legacy("ubox")
+        ubox.getString("gen_image_base_url", null)?.let { target.putIfMissing(K_GEN_IMAGE_BASE, it) }
+        ubox.getString("gen_image_api_key", null)?.let { target.putIfMissing(K_GEN_IMAGE_API_KEY, it) }
+        ubox.getString("gen_image_models", null)?.let { target.putIfMissing(K_GEN_IMAGE_MODELS, it) }
+        if (ubox.getBoolean("ssh_enabled", false)) target.putIfMissing(K_SSH_ENABLED, true)
+        if (ubox.getBoolean("saf_access", false)) target.putIfMissing(K_SAF, true)
+        for ((name, value) in ubox.all) {
+            @Suppress("UNCHECKED_CAST")
+            val ids = value as? Set<String> ?: continue
+            if (name.startsWith(KEY_MCP_AGENTS_PREFIX)) {
+                target.putIfMissing(stringSetPreferencesKey(name), ids)
+            }
+        }
+        if (legacy("privacy").getBoolean("privacy_consent_v1", false)) target.putIfMissing(K_CONSENT, true)
+
+        target[K_LEGACY_MIGRATED] = true
+        return target
     }
 
-    companion object {
-        private const val KEY_COMMANDS = "commands"
-        private const val KEY_CONSENT = "consent_granted"
-        private const val KEY_SAF = "saf_granted"
-        private const val KEY_SSH_ENABLED = "ssh_enabled"
-        private const val KEY_WORKSPACE = "workspace"
-        private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
-        private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
-        private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
-        private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
+    override suspend fun cleanUp() = Unit
+
+    private fun legacy(name: String): SharedPreferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+
+    private companion object {
+        val LEGACY_FILES = listOf("project", "command_store", "ubox", "privacy")
     }
+}
+
+private fun <T> MutablePreferences.putIfMissing(
+    key: Preferences.Key<T>,
+    value: T,
+) {
+    if (this[key] == null) this[key] = value
 }

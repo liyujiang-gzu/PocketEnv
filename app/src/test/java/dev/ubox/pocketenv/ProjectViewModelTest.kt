@@ -75,6 +75,19 @@ class ProjectViewModelTest {
     }
 
     @Test
+    fun `saveWorkspace 后新实例可读回`() {
+        runBlocking {
+            viewModel.saveWorkspace("~/proj")
+
+            val restarted = ProjectViewModel(app)
+            restarted.loadWorkspace()
+
+            assertEquals("~/proj", restarted.workspace)
+            assertEquals("~/proj", restarted.ui.workspace)
+        }
+    }
+
+    @Test
     fun `saveWorkspace 空白输入忽略`() {
         runBlocking { viewModel.saveWorkspace("   ") }
 
