@@ -6,6 +6,12 @@
 
 本项目从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
 
+## 技术范式
+
+- 技术栈高度现代化：OpenJDK 17、Gradle 9.9.3、AGP 9.5.3、Kotlin 2.4.21、Compose BOM 2026.04.01、SplashScreen API
+- 工程实践超高标准：依赖锁定/依赖地狱防护、签名 v2/v3、R8 minify、Robolectric、Jacoco、Spotless/ktlint
+- 架构符合官方规范：Activity(薄)、Composable(MutableState)、ViewModel(StateFlow)、viewModelScope、Repository、DataStore
+
 ## 功能特性
 
 - 完整的 Ubuntu 24.04 环境运行在 Android 上
@@ -43,7 +49,8 @@
 
 **构建要求：**
 - OpenJDK 17
-- Gradle 9.9.3（AGP 9.3.3）
+- Kotlin 2.4.21
+- Gradle 9.9.3（AGP 9.5.3）
 - Android SDK 36 (Android 8.0+)
 
 ## 使用方法
