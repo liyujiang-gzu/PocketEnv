@@ -1104,8 +1104,7 @@ open class SettingsActivity :
 
     /** 返回设置页时刷新授权与电池优化状态（从系统页返回后同步开关真实状态）。 */
     private fun updatePermissionUi() {
-        // 内联 SDK_INT 判断而非走 AndroidCompat，便于 lint 流分析识别 API 30 守卫
-        ui.storage = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+        ui.storage = AndroidCompat.managedExternalStorageGranted(this)
         ui.battery = ignoringBatteryOptimizations()
         // 通知权限：API 33+ 需动态检查，低版本默认已授权
         ui.notification = isNotificationPermissionGranted()
@@ -1126,8 +1125,9 @@ open class SettingsActivity :
     }
 
     /** 授权/撤销「所有文件访问」：系统无编程撤销接口，统一跳系统页由用户开/关，返回后 onResume 同步。 */
+    @SuppressLint("InlinedApi")
     private fun requestAllFilesAccess() {
-        if (Build.VERSION.SDK_INT < 30) {
+        if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
             snacker.show(getString(R.string.settings_storage_not_needed))
             // 系统无此权限概念，开关复位为关
             ui.storage = false

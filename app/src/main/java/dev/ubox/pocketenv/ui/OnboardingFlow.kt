@@ -15,7 +15,6 @@ package dev.ubox.pocketenv.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
-import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.net.toUri
@@ -202,8 +201,9 @@ class OnboardingFlow(
         }
     }
 
+    @SuppressLint("InlinedApi")
     fun onRequestStorage() {
-        if (Build.VERSION.SDK_INT < 30) {
+        if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
             activity.snacker.show(activity.getString(R.string.settings_storage_not_needed))
             installUi.storageGranted = false
             return
@@ -235,14 +235,7 @@ class OnboardingFlow(
     }
 
     /** 所有文件访问状态：Robolectric 下该 API 会抛越界异常，测试环境按未授权处理。 */
-    private fun allFilesAccessGranted(): Boolean {
-        if (Build.VERSION.SDK_INT < 30) return false
-        return try {
-            Environment.isExternalStorageManager()
-        } catch (error: RuntimeException) {
-            false
-        }
-    }
+    private fun allFilesAccessGranted(): Boolean = AndroidCompat.managedExternalStorageGranted(activity)
 
     private fun isNotificationPermissionGranted(): Boolean = AndroidCompat.notificationPermissionGranted(activity)
 

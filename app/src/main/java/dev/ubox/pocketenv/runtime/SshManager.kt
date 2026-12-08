@@ -22,6 +22,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.util.Log
+import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,7 @@ import java.util.concurrent.TimeUnit
  * <p>从 TerminalService 拆出，让 Service 只负责前台通知与会话生命周期。
  * 状态变更通过 [Listener] 通知宿主刷新前台通知。
  */
+@SuppressLint("InlinedApi")
 class SshManager(
     context: Context,
     private val listener: Listener,
@@ -74,7 +76,7 @@ class SshManager(
         val wifi = context.getSystemService(WifiManager::class.java)
         // 极少数无 Wi-Fi 的设备（如电视盒子）wifi 可能为 null
         val lockType =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (AndroidCompat.supportsLowLatencyWifi(Build.VERSION.SDK_INT)) {
                 WifiManager.WIFI_MODE_FULL_LOW_LATENCY
             } else {
                 WifiManager.WIFI_MODE_FULL_HIGH_PERF

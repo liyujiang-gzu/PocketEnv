@@ -18,6 +18,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Environment
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
@@ -35,6 +36,22 @@ object AndroidCompat {
     /** 通知权限分水岭：Android 13 (API 33) 起为运行时权限，更低版本无需申请。 */
     @JvmStatic
     fun supportsPostNotifications(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.TIRAMISU
+
+    /** Android 10 (API 29) 起支持低延迟 Wi-Fi 锁模式。 */
+    @JvmStatic
+    fun supportsLowLatencyWifi(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.Q
+
+    /** Android 12 (API 31) 起支持 Material You 动态取色。 */
+    @JvmStatic
+    fun supportsDynamicColor(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.S
+
+    /** Android 9 (API 28) 起可用 Application.getProcessName()。 */
+    @JvmStatic
+    fun supportsGetProcessName(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.P
+
+    /** Android 9 (API 28) 起长版本号可用 longVersionCode。 */
+    @JvmStatic
+    fun supportsLongVersionCode(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.P
 
     /**
      * 请求「系统通知栏」运行时权限；仅 Android 13 (API 33) 起需要动态申请。
@@ -69,5 +86,20 @@ object AndroidCompat {
         if (!supportsPostNotifications(Build.VERSION.SDK_INT)) return true
         return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * 是否已授予「所有文件访问」：API 30 起才需要且可判断，更低版本视为未授予。
+     * 方法内以 [supportsManagedExternalStorage] 守卫；Robolectric 下该 API 抛异常按未授予处理。
+     */
+    @SuppressLint("NewApi")
+    @JvmStatic
+    fun managedExternalStorageGranted(context: Context): Boolean {
+        if (!supportsManagedExternalStorage(Build.VERSION.SDK_INT)) return false
+        return try {
+            Environment.isExternalStorageManager()
+        } catch (error: RuntimeException) {
+            false
+        }
     }
 }

@@ -46,6 +46,30 @@ class AndroidCompatibilityTest {
     }
 
     @Test
+    fun `低延迟 Wi-Fi 锁模式只在 API29 及以上可用`() {
+        assertFalse(AndroidCompat.supportsLowLatencyWifi(28))
+        assertTrue(AndroidCompat.supportsLowLatencyWifi(29))
+    }
+
+    @Test
+    fun `Material You 动态取色只在 API31 及以上可用`() {
+        assertFalse(AndroidCompat.supportsDynamicColor(30))
+        assertTrue(AndroidCompat.supportsDynamicColor(31))
+    }
+
+    @Test
+    fun `getProcessName 只在 API28 及以上可用`() {
+        assertFalse(AndroidCompat.supportsGetProcessName(27))
+        assertTrue(AndroidCompat.supportsGetProcessName(28))
+    }
+
+    @Test
+    fun `长版本号只在 API28 及以上可用`() {
+        assertFalse(AndroidCompat.supportsLongVersionCode(27))
+        assertTrue(AndroidCompat.supportsLongVersionCode(28))
+    }
+
+    @Test
     fun `UTF8 解码支持中文和所有支持的 Android 版本`() {
         assertEquals(
             "中文",
