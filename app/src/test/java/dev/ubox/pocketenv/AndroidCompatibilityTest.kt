@@ -40,6 +40,12 @@ class AndroidCompatibilityTest {
     }
 
     @Test
+    fun `通知权限申请只在 API33 及以上需要`() {
+        assertFalse(AndroidCompat.supportsPostNotifications(32))
+        assertTrue(AndroidCompat.supportsPostNotifications(33))
+    }
+
+    @Test
     fun `UTF8 解码支持中文和所有支持的 Android 版本`() {
         assertEquals(
             "中文",

@@ -12,16 +12,13 @@
  */
 package dev.ubox.pocketenv.activity
 
-import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.graphics.Typeface
-import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
@@ -47,6 +44,7 @@ import dev.ubox.pocketenv.ui.compose.terminal.SessionItem
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks
 import dev.ubox.pocketenv.ui.compose.terminal.showTerminalCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
+import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.AppExit
 import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.CommandExecutor
@@ -231,12 +229,7 @@ open class TerminalActivity :
 
         showTerminalCompose(ui, this, terminalView, snackbarHost, snacker.flow())
 
-        if (
-            Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        }
+        AndroidCompat.requestNotificationPermission(this, 1)
 
         // 返回键：抽屉展开时先关抽屉，否则交回系统默认（走预测性返回手势）
         onBackPressedDispatcher.addCallback(this, backCallback)

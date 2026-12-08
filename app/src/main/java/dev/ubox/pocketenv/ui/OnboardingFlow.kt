@@ -28,6 +28,7 @@ import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.showInstallCompose
+import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.AppExit
 import dev.ubox.pocketenv.util.SafAccess
 import kotlinx.coroutines.Dispatchers
@@ -223,17 +224,8 @@ class OnboardingFlow(
     }
 
     fun onRequestNotification() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                activity.requestPermissions(
-                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                    0xFF02,
-                )
-                return
-            }
-        }
+        // 已发出申请则等回调刷新；否则直接刷新（低版本默认已授权）
+        if (AndroidCompat.requestNotificationPermission(activity, 0xFF02)) return
         refreshPermissions()
     }
 
@@ -252,13 +244,7 @@ class OnboardingFlow(
         }
     }
 
-    private fun isNotificationPermissionGranted(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-        }
-        return true // 低版本默认已授权
-    }
+    private fun isNotificationPermissionGranted(): Boolean = AndroidCompat.notificationPermissionGranted(activity)
 
     // ---------------------------------------------------------------- APT 源与常用工具
 

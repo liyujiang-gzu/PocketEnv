@@ -12,7 +12,16 @@
  */
 package dev.ubox.pocketenv.util
 
-/** 按 SDK 分档的能力判断，集中在此避免各处内联数字。 */
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+
+/** 按 SDK 分档的能力判断与权限适配，集中在此避免各处内联系统版本逻辑；底层复用 AndroidX 适配。 */
 object AndroidCompat {
     @JvmStatic
     fun supportsManagedExternalStorage(sdkInt: Int): Boolean = sdkInt >= 30
@@ -22,4 +31,43 @@ object AndroidCompat {
 
     @JvmStatic
     fun supportsSpecialForegroundService(sdkInt: Int): Boolean = sdkInt >= 34
+
+    /** 通知权限分水岭：Android 13 (API 33) 起为运行时权限，更低版本无需申请。 */
+    @JvmStatic
+    fun supportsPostNotifications(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.TIRAMISU
+
+    /**
+     * 请求「系统通知栏」运行时权限；仅 Android 13 (API 33) 起需要动态申请。
+     * 方法内以 [supportsPostNotifications] 守卫，低版本不会触达，故抑制 InlinedApi。
+     *
+     * @return 是否已发出权限请求；false 表示已授权或低版本无需申请。
+     */
+    @SuppressLint("InlinedApi")
+    @JvmStatic
+    fun requestNotificationPermission(
+        activity: Activity,
+        requestCode: Int,
+    ): Boolean {
+        if (!supportsPostNotifications(Build.VERSION.SDK_INT)) return false
+        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        ActivityCompat.requestPermissions(
+            activity,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            requestCode,
+        )
+        return true
+    }
+
+    /** 通知权限是否已授予；Android 13 以下默认已授予。方法内以 [supportsPostNotifications] 守卫，抑制 InlinedApi。 */
+    @SuppressLint("InlinedApi")
+    @JvmStatic
+    fun notificationPermissionGranted(context: Context): Boolean {
+        if (!supportsPostNotifications(Build.VERSION.SDK_INT)) return true
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+    }
 }
