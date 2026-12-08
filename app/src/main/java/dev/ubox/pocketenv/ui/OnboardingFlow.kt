@@ -112,7 +112,7 @@ class OnboardingFlow(
         installUi.batteryGranted = power != null && power.isIgnoringBatteryOptimizations(activity.packageName)
         installUi.notificationGranted = isNotificationPermissionGranted()
         installUi.storageGranted = allFilesAccessGranted()
-        installUi.ubuntuGranted = SafAccess.granted(activity)
+        installUi.ubuntuGranted = SafAccess.granted()
     }
 
     // ---------------------------------------------------------------- 源选择与备份
@@ -218,7 +218,7 @@ class OnboardingFlow(
     }
 
     fun onGrantUbuntu() {
-        SafAccess.setGranted(activity, true)
+        activity.lifecycleScope.launch { SafAccess.setGranted(activity, true) }
         refreshPermissions()
     }
 

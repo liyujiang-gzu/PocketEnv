@@ -231,7 +231,7 @@ class RootfsProvider : DocumentsProvider() {
      * 「授权访问 Ubuntu」开关是否开启。各查询入口先调：关闭即隐藏 root、第三方读不到内容。
      * 只管第三方 SAF 可见性，不影响 proot/终端对文件的读写（走 Rootfs 内部路径，不经 SAF）。
      */
-    private fun safAccessNotGranted(): Boolean = !SafAccess.granted(context)
+    private fun safAccessNotGranted(): Boolean = !SafAccess.granted()
 
     private fun addDocument(
         cursor: MatrixCursor,

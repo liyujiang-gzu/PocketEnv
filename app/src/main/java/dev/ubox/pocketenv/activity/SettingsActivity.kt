@@ -288,6 +288,9 @@ open class SettingsActivity :
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        // 从 DataStore 加载 SAF 开关缓存（ContentProvider 同步读用）
+        lifecycleScope.launch { SafAccess.load(this@SettingsActivity) }
+
         ui.status = getString(R.string.settings_checking_status)
         ui.kernel = getString(R.string.settings_reading)
         ui.distro = getString(R.string.settings_reading)
@@ -1119,14 +1122,14 @@ open class SettingsActivity :
         // 通知权限：API 33+ 需动态检查，低版本默认已授权
         ui.notification = isNotificationPermissionGranted()
         // 纯软件控制：开关真实状态就是 prefs 标志值，直接回读同步
-        ui.ubuntu = SafAccess.granted(this)
+        ui.ubuntu = SafAccess.granted()
     }
 
     /** 切换「授权访问 Ubuntu」：写 prefs 标志，provider 即时生效，回读同步开关。 */
     private fun toggleUbuntuAccess() {
-        val granted = !SafAccess.granted(this)
-        SafAccess.setGranted(this, granted)
+        val granted = !SafAccess.granted()
         ui.ubuntu = granted
+        lifecycleScope.launch { SafAccess.setGranted(this@SettingsActivity, granted) }
     }
 
     private fun ignoringBatteryOptimizations(): Boolean {
