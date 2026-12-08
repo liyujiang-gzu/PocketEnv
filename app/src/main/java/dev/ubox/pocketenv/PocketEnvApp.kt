@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /**
  * 应用进程入口：安装崩溃捕获，加载内存缓存的偏好状态。
@@ -28,7 +29,8 @@ import kotlinx.coroutines.launch
  * 无需额外清理。崩溃页运行在独立的 `:crash` 进程，主进程被结束时仍可展示。
  *
  * <p>[ConsentSection] 与 [SafAccess] 用内存缓存供同步读取（ContentProvider、
- * Activity.onCreate 不可 suspend），启动时从 DataStore 异步加载到缓存。
+ * Activity.onCreate 不可 suspend）。同意状态须在首个 Activity 前同步就绪（冷启动
+ * 竞态会误弹隐私政策弹窗），故启动时同步加载；SAF 默认值安全，启动时异步加载。
  */
 class PocketEnvApp : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -36,9 +38,11 @@ class PocketEnvApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
-        appScope.launch {
-            ConsentSection.load(this@PocketEnvApp)
-            SafAccess.load(this@PocketEnvApp)
-        }
+        // 同意状态需在首个 Activity 的 onCreate 前同步就绪：ProjectActivity 的同意弹窗
+        // 与 git 缺失引导都同步读 ConsentSection，若异步加载，冷启动会读到「未同意」默认值，
+        // 导致已同意用户每次冷启动都弹隐私政策弹窗、git 缺失引导被错误抑制。
+        // 数据仅单个布尔，主线程阻塞数毫秒可接受（远低于 ANR 阈值）。
+        runBlocking { ConsentSection.load(this@PocketEnvApp) }
+        appScope.launch { SafAccess.load(this@PocketEnvApp) }
     }
 }
