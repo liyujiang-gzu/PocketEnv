@@ -15,6 +15,3 @@
 - [ ] 补回 Java→Kotlin 迁移删除的测试（已恢复 23 个测试文件，含 ViewModel
       同步状态；剩余为旧 Activity/Compose 交互，多已由新 ui/compose 结构测试覆盖）
 - [ ] 全量测试 + lint + spotless 绿门
-
-## 阶段三：UI 体验增强
-- [x] Snackbar 倒计时：右侧独立倒计时区域，所有 Snackbar 均显示剩余秒数
