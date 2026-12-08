@@ -1,5 +1,10 @@
 # 待办
 
+## 设置页权限开关状态实时同步修复（已完成，worktree：fix-settings-permissions，待并入）
+- [x] 通知权限：补 onRequestPermissionsResult，弹窗返回后刷新开关真实状态
+- [x] 电池优化/所有文件访问：跳系统页的 startActivity 加 try/catch + 错误提示
+- [x] 验证通过（spotlessCheck + 设置单测 + lintDebug）
+
 ## 阶段三：首启隐私/用户协议弹窗交互优化（已完成，worktree：consent-md，待并入）
 - [x] 引入 richtext（commonmark + ui-material3），Markdown 渲染全文
 - [x] 新增 MarkdownDocScreen（全屏，M3 RichText 渲染）

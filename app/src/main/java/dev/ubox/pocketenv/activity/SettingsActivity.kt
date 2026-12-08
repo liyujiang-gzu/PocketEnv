@@ -1134,10 +1134,14 @@ open class SettingsActivity :
             return
         }
         // 该系统页带本应用的开关，用户可在此开启或撤销；真实状态由 onResume 回读
-        startActivity(
-            Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-                .setData("package:$packageName".toUri()),
-        )
+        try {
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                    .setData("package:$packageName".toUri()),
+            )
+        } catch (error: Exception) {
+            snacker.show(getString(R.string.project_permissions_open_failed))
+        }
     }
 
     /**
@@ -1146,10 +1150,15 @@ open class SettingsActivity :
      */
     @SuppressLint("BatteryLife")
     private fun requestIgnoreBatteryOptimizations() {
-        startActivity(
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                .setData("package:$packageName".toUri()),
-        )
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                    .setData("package:$packageName".toUri()),
+            )
+        } catch (error: Exception) {
+            // 个别 ROM 未提供该 action，提示后交由系统设置手动授权
+            snacker.show(getString(R.string.project_permissions_open_failed))
+        }
     }
 
     /**
@@ -1181,6 +1190,19 @@ open class SettingsActivity :
         } else {
             true // 低版本默认已授权
         }
+
+    /**
+     * 动态权限弹窗返回后刷新开关真实状态（否则通知权限点了没反应，开关停在旧值）。
+     */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // 统一刷新：通知权限等系统弹窗返回后回读真实状态
+        updatePermissionUi()
+    }
 
     private fun confirmReset() {
         ui.dialog =
