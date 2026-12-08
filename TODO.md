@@ -1,12 +1,12 @@
 # 待办
 
-## debug 构建专属图标：通知栏 / SAF / 闪屏（进行中，worktree：debug-icons）
-- [ ] src/debug/res 覆盖三图，统一叠青色 D 角标，与 debug 桌面图标一致
+## debug 构建专属图标：通知栏 / SAF / 闪屏（已完成，worktree：debug-icons，待并入）
+- [x] src/debug/res 覆盖三图，统一叠青色 D 角标，与 debug 桌面图标一致
       - ic_notification.xml（通知栏）
       - ic_launcher.xml（SAF 文档/根图标，RootfsProvider）
       - splash_logo.xml（闪屏）
-- [ ] 验证：debug 资源覆盖生效（同 res 名覆盖）、release 不受影响
-- [ ] spotless/lint 绿门
+- [x] 验证：debug 资源覆盖生效（同 res 名覆盖）、release 不受影响
+- [x] spotless/lint 绿门
 
 ## 零星系统版本判断收入 AndroidCompat（已完成，worktree：refactor-notif-perm，待并入）
 - [x] 存储权限：supportsManagedExternalStorage 接入 SettingsActivity / OnboardingFlow（@SuppressLint）
