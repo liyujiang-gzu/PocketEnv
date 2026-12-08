@@ -12,11 +12,13 @@
  */
 package dev.ubox.pocketenv.ui.compose.theme
 
+import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import dev.ubox.pocketenv.util.AndroidCompat
 
 /**
  * 应用主题：深色-only；Android 12+ 默认关闭动态色以保证品牌色一致性，可在设置中开启。
@@ -28,13 +30,14 @@ import androidx.compose.ui.platform.LocalContext
  * 请确保在 `ComponentActivity.setContent { PocketEnvTheme { ... } }` 等 Activity 作用域下使用。
  */
 @Composable
+@SuppressLint("NewApi, InlinedApi")
 fun PocketEnvTheme(
     useDynamicColor: Boolean = false, // 默认关闭动态色，保证品牌色一致性
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val scheme =
-        if (useDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (useDynamicColor && AndroidCompat.supportsDynamicColor(Build.VERSION.SDK_INT)) {
             dynamicDarkColorScheme(context)
         } else {
             PocketDarkColors

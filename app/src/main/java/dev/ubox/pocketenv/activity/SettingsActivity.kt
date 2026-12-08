@@ -18,7 +18,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -51,6 +50,7 @@ import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
+import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.Io
 import dev.ubox.pocketenv.util.Prefs
 import dev.ubox.pocketenv.util.SafAccess
@@ -1104,8 +1104,7 @@ open class SettingsActivity :
 
     /** 返回设置页时刷新授权与电池优化状态（从系统页返回后同步开关真实状态）。 */
     private fun updatePermissionUi() {
-        // 内联 SDK_INT 判断而非走 AndroidCompat，便于 lint 流分析识别 API 30 守卫
-        ui.storage = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+        ui.storage = AndroidCompat.managedExternalStorageGranted(this)
         ui.battery = ignoringBatteryOptimizations()
         // 通知权限：API 33+ 需动态检查，低版本默认已授权
         ui.notification = isNotificationPermissionGranted()
@@ -1126,8 +1125,9 @@ open class SettingsActivity :
     }
 
     /** 授权/撤销「所有文件访问」：系统无编程撤销接口，统一跳系统页由用户开/关，返回后 onResume 同步。 */
+    @SuppressLint("InlinedApi")
     private fun requestAllFilesAccess() {
-        if (Build.VERSION.SDK_INT < 30) {
+        if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
             snacker.show(getString(R.string.settings_storage_not_needed))
             // 系统无此权限概念，开关复位为关
             ui.storage = false
@@ -1165,31 +1165,13 @@ open class SettingsActivity :
      * 请求「通知栏通知」权限：API 33+ 需动态申请，低版本直接授权。
      */
     private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // API 33+ (Android 13): 需动态申请 POST_NOTIFICATIONS 权限
-            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                requestPermissions(
-                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                    0xFF01, // 随机请求码
-                )
-                return
-            }
-        }
-        // 低版本默认已授权，直接同步状态
-        ui.notification = isNotificationPermissionGranted()
+        // 已发出申请则等弹窗返回后由 onRequestPermissionsResult 刷新；否则直接同步
+        if (AndroidCompat.requestNotificationPermission(this, 0xFF01)) return
+        ui.notification = AndroidCompat.notificationPermissionGranted(this)
     }
 
-    /**
-     * 检查通知权限是否已授予。
-     */
-    private fun isNotificationPermissionGranted(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true // 低版本默认已授权
-        }
+    /** 检查通知权限是否已授予（API 33 以下默认已授权）。 */
+    private fun isNotificationPermissionGranted(): Boolean = AndroidCompat.notificationPermissionGranted(this)
 
     /**
      * 动态权限弹窗返回后刷新开关真实状态（否则通知权限点了没反应，开关停在旧值）。

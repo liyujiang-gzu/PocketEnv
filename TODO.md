@@ -1,5 +1,18 @@
 # 待办
 
+## 零星系统版本判断收入 AndroidCompat（已完成，worktree：refactor-notif-perm，待并入）
+- [x] 存储权限：supportsManagedExternalStorage 接入 SettingsActivity / OnboardingFlow（@SuppressLint）
+- [x] Wi-Fi 低延迟模式：SshManager 新增 supportsLowLatencyWifi
+- [x] 前台服务类型：TerminalService 接入 supportsForegroundServiceType / supportsSpecialForegroundService
+- [x] 动态取色：Theme 新增 supportsDynamicColor
+- [x] 进程名/长版本号：CrashHandler 新增 supportsGetProcessName / supportsLongVersionCode
+- [x] 单测 + spotless + lint 绿门
+
+## 通知权限适配抽取复用（已完成，worktree：refactor-notif-perm，待并入）
+- [x] AndroidCompat 新增 notificationPermissionGranted / requestNotificationPermission 复用（底层复用 AndroidX）
+- [x] SettingsActivity / OnboardingFlow / TerminalActivity 三处改走复用
+- [x] 单测 + spotless + lint 绿门
+
 ## 设置页权限开关状态实时同步修复（已完成，worktree：fix-settings-permissions，待并入）
 - [x] 通知权限：补 onRequestPermissionsResult，弹窗返回后刷新开关真实状态
 - [x] 电池优化/所有文件访问：跳系统页的 startActivity 加 try/catch + 错误提示

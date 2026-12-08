@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv.util
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -91,6 +92,7 @@ class CrashHandler private constructor(
 
     /** 设备、系统与应用版本等环境信息，便于定位非代码问题。 */
     @Suppress("DEPRECATION")
+    @SuppressLint("NewApi, InlinedApi")
     private fun header(): String {
         var version = "unknown"
         var code = 0L
@@ -99,7 +101,7 @@ class CrashHandler private constructor(
                 appContext.packageManager.getPackageInfo(appContext.packageName, 0)
             version = info.versionName ?: "unknown"
             code =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                if (AndroidCompat.supportsLongVersionCode(Build.VERSION.SDK_INT)) {
                     info.longVersionCode
                 } else {
                     info.versionCode.toLong()
@@ -165,8 +167,9 @@ class CrashHandler private constructor(
          * 当前进程名。API 28+ 用系统 API；更低版本读 `/proc/self/cmdline`，
          * 避免依赖隐藏 API。
          */
+        @SuppressLint("NewApi, InlinedApi")
         private fun processName(context: Context): String {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (AndroidCompat.supportsGetProcessName(Build.VERSION.SDK_INT)) {
                 return Application.getProcessName()
             }
             try {

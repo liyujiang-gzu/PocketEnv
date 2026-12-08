@@ -28,6 +28,7 @@ import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.activity.TerminalActivity
+import dev.ubox.pocketenv.util.AndroidCompat
 import java.io.File
 import java.io.IOException
 import java.util.ArrayList
@@ -44,6 +45,7 @@ class TerminalService : Service() {
     private var onExit: Runnable? = null
     private var sshManager: SshManager? = null
 
+    @SuppressLint("NewApi, InlinedApi")
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -56,16 +58,18 @@ class TerminalService : Service() {
             ),
         )
         val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-            )
-        } else if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIFICATION_ID, notification, 0)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        when {
+            AndroidCompat.supportsSpecialForegroundService(Build.VERSION.SDK_INT) -> {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+                )
+            }
+            AndroidCompat.supportsForegroundServiceType(Build.VERSION.SDK_INT) -> {
+                startForeground(NOTIFICATION_ID, notification, 0)
+            }
+            else -> startForeground(NOTIFICATION_ID, notification)
         }
         sshManager = SshManager(this) { updateNotification() }
         sshManager!!.autostartIfNeeded()

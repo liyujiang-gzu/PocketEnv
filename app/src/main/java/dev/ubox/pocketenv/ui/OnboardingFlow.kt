@@ -15,7 +15,6 @@ package dev.ubox.pocketenv.ui
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
-import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.net.toUri
@@ -28,6 +27,7 @@ import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.showInstallCompose
+import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.AppExit
 import dev.ubox.pocketenv.util.SafAccess
 import kotlinx.coroutines.Dispatchers
@@ -201,8 +201,9 @@ class OnboardingFlow(
         }
     }
 
+    @SuppressLint("InlinedApi")
     fun onRequestStorage() {
-        if (Build.VERSION.SDK_INT < 30) {
+        if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
             activity.snacker.show(activity.getString(R.string.settings_storage_not_needed))
             installUi.storageGranted = false
             return
@@ -223,17 +224,8 @@ class OnboardingFlow(
     }
 
     fun onRequestNotification() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                activity.requestPermissions(
-                    arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                    0xFF02,
-                )
-                return
-            }
-        }
+        // 已发出申请则等回调刷新；否则直接刷新（低版本默认已授权）
+        if (AndroidCompat.requestNotificationPermission(activity, 0xFF02)) return
         refreshPermissions()
     }
 
@@ -243,22 +235,9 @@ class OnboardingFlow(
     }
 
     /** 所有文件访问状态：Robolectric 下该 API 会抛越界异常，测试环境按未授权处理。 */
-    private fun allFilesAccessGranted(): Boolean {
-        if (Build.VERSION.SDK_INT < 30) return false
-        return try {
-            Environment.isExternalStorageManager()
-        } catch (error: RuntimeException) {
-            false
-        }
-    }
+    private fun allFilesAccessGranted(): Boolean = AndroidCompat.managedExternalStorageGranted(activity)
 
-    private fun isNotificationPermissionGranted(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-        }
-        return true // 低版本默认已授权
-    }
+    private fun isNotificationPermissionGranted(): Boolean = AndroidCompat.notificationPermissionGranted(activity)
 
     // ---------------------------------------------------------------- APT 源与常用工具
 
