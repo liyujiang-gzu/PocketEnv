@@ -509,7 +509,6 @@ private fun CommandRow(
     command: String,
     callbacks: TerminalCallbacks,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(16.dp),
@@ -532,32 +531,28 @@ private fun CommandRow(
             )
             DrawerIconAction(
                 icon = Icons.Default.PlayArrow,
-                label = stringResource(R.string.terminal_run),
+                label = stringResource(R.string.terminal_run_named, command),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.testTag(TestTags.commandRun(index)),
             ) {
                 callbacks.onRunCommand(index)
             }
-            Box {
-                DrawerIconAction(
-                    icon = Icons.Default.MoreVert,
-                    label = stringResource(R.string.menu_more),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag(TestTags.commandMenu(index)),
-                ) { menuOpen = true }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DrawerMenuItem(R.string.terminal_edit, Icons.Default.Edit) {
-                        menuOpen = false
-                        callbacks.onEditCommand(index)
-                    }
-                    DrawerMenuItem(
-                        R.string.terminal_delete,
-                        Icons.Default.Delete,
-                        MaterialTheme.colorScheme.error,
-                    ) {
-                        menuOpen = false
-                        callbacks.onDeleteCommand(index)
-                    }
+            DrawerMoreMenu(
+                label = command,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(TestTags.commandMenu(index)),
+            ) { dismiss ->
+                DrawerMenuItem(R.string.terminal_edit, Icons.Default.Edit) {
+                    dismiss()
+                    callbacks.onEditCommand(index)
+                }
+                DrawerMenuItem(
+                    R.string.terminal_delete,
+                    Icons.Default.Delete,
+                    MaterialTheme.colorScheme.error,
+                ) {
+                    dismiss()
+                    callbacks.onDeleteCommand(index)
                 }
             }
         }
@@ -570,13 +565,22 @@ private fun SessionRow(
     session: SessionItem,
     callbacks: TerminalCallbacks,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     val foreground =
         if (session.current) {
             MaterialTheme.colorScheme.onPrimaryContainer
         } else {
             MaterialTheme.colorScheme.onSurface
         }
+    val label =
+        if (session.running) {
+            session.label
+        } else {
+            stringResource(R.string.terminal_session_exited, session.label)
+        }
+    val state =
+        stringResource(
+            if (session.running) R.string.terminal_session_running else R.string.terminal_session_exited_state,
+        )
     Surface(
         color =
             if (session.current) {
@@ -591,6 +595,7 @@ private fun SessionRow(
             modifier =
                 Modifier
                     .heightIn(min = 56.dp)
+                    .semantics(mergeDescendants = true) { stateDescription = state }
                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -608,12 +613,7 @@ private fun SessionRow(
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                text =
-                    if (session.running) {
-                        session.label
-                    } else {
-                        stringResource(R.string.terminal_session_exited, session.label)
-                    },
+                text = label,
                 style = MaterialTheme.typography.bodyMedium,
                 color = foreground,
                 maxLines = 1,
@@ -630,29 +630,25 @@ private fun SessionRow(
             } else {
                 DrawerIconAction(
                     icon = Icons.Default.PlayArrow,
-                    label = stringResource(R.string.terminal_switch),
+                    label = stringResource(R.string.terminal_switch_named, session.label),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.testTag(TestTags.sessionSwitch(index)),
                 ) {
                     callbacks.onSwitchSession(index)
                 }
             }
-            Box {
-                DrawerIconAction(
-                    icon = Icons.Default.MoreVert,
-                    label = stringResource(R.string.menu_more),
-                    tint = if (session.current) foreground else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag(TestTags.sessionMenu(index)),
-                ) { menuOpen = true }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DrawerMenuItem(
-                        R.string.terminal_stop,
-                        Icons.Default.Stop,
-                        MaterialTheme.colorScheme.error,
-                    ) {
-                        menuOpen = false
-                        callbacks.onStopSession(index)
-                    }
+            DrawerMoreMenu(
+                label = session.label,
+                tint = if (session.current) foreground else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(TestTags.sessionMenu(index)),
+            ) { dismiss ->
+                DrawerMenuItem(
+                    R.string.terminal_stop,
+                    Icons.Default.Stop,
+                    MaterialTheme.colorScheme.error,
+                ) {
+                    dismiss()
+                    callbacks.onStopSession(index)
                 }
             }
         }
@@ -674,6 +670,27 @@ private fun DrawerIconAction(
             tint = tint,
             modifier = Modifier.size(22.dp),
         )
+    }
+}
+
+@Composable
+private fun DrawerMoreMenu(
+    label: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable (dismiss: () -> Unit) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        DrawerIconAction(
+            icon = Icons.Default.MoreVert,
+            label = stringResource(R.string.terminal_more_named, label),
+            tint = tint,
+            modifier = modifier,
+        ) { menuOpen = true }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            content { menuOpen = false }
+        }
     }
 }
 

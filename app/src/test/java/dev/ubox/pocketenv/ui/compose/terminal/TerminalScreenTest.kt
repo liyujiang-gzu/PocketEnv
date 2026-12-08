@@ -13,11 +13,15 @@
 package dev.ubox.pocketenv.ui.compose.terminal
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -300,12 +304,31 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("ls -la").assertIsDisplayed().assertHasNoClickAction()
-        compose.onNodeWithText("1. bash").assertIsDisplayed()
-        val current =
-            RuntimeEnvironment
-                .getApplication()
-                .getString(R.string.terminal_current)
+        compose.onNodeWithText("2. node").assertIsDisplayed().assertHasNoClickAction()
+        val app = RuntimeEnvironment.getApplication()
+        compose
+            .onNodeWithText("1. bash")
+            .assertIsDisplayed()
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.StateDescription,
+                    app.getString(R.string.terminal_session_running),
+                ),
+            )
+        val current = app.getString(R.string.terminal_current)
         compose.onNodeWithText(current).assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(app.getString(R.string.terminal_run_named, "ls -la"))
+            .assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "ls -la"))
+            .assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(app.getString(R.string.terminal_switch_named, "2. node"))
+            .assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "2. node"))
+            .assertIsDisplayed()
         // 当前会话没有切换按钮，其他会话点 ▶ 切换
         compose.onNodeWithTag(TestTags.sessionSwitch(0)).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.sessionSwitch(1)).performClick()
@@ -410,5 +433,29 @@ class TerminalScreenTest {
                 .getApplication()
                 .getString(R.string.terminal_no_sessions)
         compose.onNodeWithText(empty).assertIsDisplayed()
+    }
+
+    @Test
+    fun 已退出会话标记退出状态语义() {
+        val state =
+            TerminalUiState().apply {
+                drawerOpen = true
+                sessions = listOf(SessionItem("1. bash", running = false, current = false))
+            }
+        render(state)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        val app = RuntimeEnvironment.getApplication()
+        compose
+            .onNodeWithText(app.getString(R.string.terminal_session_exited, "1. bash"))
+            .assertIsDisplayed()
+            .assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.StateDescription,
+                    app.getString(R.string.terminal_session_exited_state),
+                ),
+            )
     }
 }
