@@ -922,7 +922,9 @@ open class SettingsActivity :
     // ---------------------------------------------------------------- 权限与数据
 
     override fun onNotification() {
-        requestNotificationPermission()
+        // 未授权 → 请求授予；已授权 → 跳系统通知设置页（系统无编程式撤销通知权限的接口，与电池/存储开关一致）
+        if (AndroidCompat.requestNotificationPermission(this, 0xFF01)) return
+        openAppNotificationSettings()
     }
 
     override fun onBattery() {
@@ -1168,6 +1170,19 @@ open class SettingsActivity :
         // 已发出申请则等弹窗返回后由 onRequestPermissionsResult 刷新；否则直接同步
         if (AndroidCompat.requestNotificationPermission(this, 0xFF01)) return
         ui.notification = AndroidCompat.notificationPermissionGranted(this)
+    }
+
+    /**
+     * 已授予通知权限时跳系统通知设置页：系统无编程式撤销通知权限的接口（API 33+ 只能用户在系统设置里管理），
+     * 用户在系统页关闭后返回，真实状态由 onResume 回读同步，与电池/存储开关交互一致。
+     */
+    private fun openAppNotificationSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        } catch (error: Exception) {
+            // 个别 ROM 未提供该 action，提示后交由系统设置手动授权
+            snacker.show(getString(R.string.project_permissions_open_failed))
+        }
     }
 
     /** 检查通知权限是否已授予（API 33 以下默认已授权）。 */

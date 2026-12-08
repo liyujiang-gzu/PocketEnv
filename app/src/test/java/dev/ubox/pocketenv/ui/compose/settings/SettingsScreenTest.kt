@@ -53,6 +53,7 @@ class SettingsScreenTest {
         var skillUninstallId: String? = null
         var skillUninstallTitle: String? = null
         var sshToggle = false
+        var notificationClicked = false
 
         override fun onBack() {
             back = true
@@ -106,7 +107,9 @@ class SettingsScreenTest {
 
         override fun onSshLog() {}
 
-        override fun onNotification() {}
+        override fun onNotification() {
+            notificationClicked = true
+        }
 
         override fun onBattery() {}
 
@@ -330,5 +333,16 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag(TestTags.BACK).performClick()
         assertTrue(callbacks.back)
+    }
+
+    @Test
+    fun 系统页通知权限行点击触发onNotification回调() {
+        val callbacks = RecordingCallbacks()
+        render(SettingsUiState().apply { tab = 0 }, callbacks)
+
+        compose.onNodeWithTag(TestTags.settingsRow("notification")).performScrollTo().performClick()
+
+        // 用户行为：点击通知栏权限行应触发权限请求回调
+        assertTrue("点击系统通知栏权限行应触发 onNotification，实际未触发", callbacks.notificationClicked)
     }
 }

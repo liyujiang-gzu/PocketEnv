@@ -4,6 +4,12 @@
 - [x] savePassword 在 chpasswd 成功后直接同步 state.sshHasPassword=true，避免依赖异步状态脚本回读
 - [x] spotless + lint + 相关单测绿门
 
+## 设置页系统通知栏权限点击没反应（已完成，worktree：fix-notif-perm，待并入）
+- [x] 根因：onNotification 单向——只在未授权时请求，已授权时无操作 → 点击没反应
+- [x] 写回归测试：未授权点击请求 POST_NOTIFICATIONS；已授权点击跳系统通知设置页
+- [x] 修复 onNotification：未授权→请求；已授权→跳系统通知设置页（与电池/存储一致）
+- [x] 验证：单测 + spotless/lint 绿门
+
 ## debug 构建专属图标：通知栏 / SAF / 闪屏（已完成，worktree：debug-icons，待并入）
 - [x] src/debug/res 覆盖三图，统一叠青色 D 角标，与 debug 桌面图标一致
       - ic_notification.xml（通知栏）
