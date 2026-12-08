@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.activity
 
 import android.app.Application
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -276,6 +277,12 @@ class SettingsViewModel(
             refreshStatus()
         }
     }
+
+    /** 备份恢复：复制归档到 guest 可见目录并复制同名校验文件；委托 [SettingsRepository]，调用方在 IO 调度器内调用。 */
+    fun copyRestoreArchive(
+        uri: Uri,
+        name: String,
+    ): java.io.File = repository.copyRestoreArchive(uri, name)
 
     init {
         ui.skillPacks =
