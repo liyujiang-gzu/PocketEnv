@@ -46,3 +46,9 @@
 - [ ] 补回 Java→Kotlin 迁移删除的测试（已恢复 23 个测试文件，含 ViewModel
       同步状态；剩余为旧 Activity/Compose 交互，多已由新 ui/compose 结构测试覆盖）
 - [ ] 全量测试 + lint + spotless 绿门
+
+## brooks-health T1：高变更负担 Activity 业务逻辑补聚焦单测（已完成，worktree：fix-test-coverage，待并入）
+- [x] 分析可测性：Git commit/log 校验逻辑最聚焦、可安全测试（不触发真实进程）
+- [x] 写聚焦单测 ProjectGitCommitTest：空选择→need_file、空信息→need_message、空日志→暂无提交
+- [x] 变异检验：移除空选择校验→测试 FAIL，确认测试有效
+- [x] 验证：全量 app 单测 + spotless 绿门（生产代码零改动）
