@@ -33,6 +33,8 @@
 
 ## 应用截图
 
+> 随着版本迭代更新，截图可能变化，以最新版本的实际运行效果为准。
+
 <table>
   <tr><td><img src="screenshot/1.jpg" alt="项目管理页" /></td></tr>
   <tr><td><img src="screenshot/2.jpg" alt="智能编程页" /></td></tr>
