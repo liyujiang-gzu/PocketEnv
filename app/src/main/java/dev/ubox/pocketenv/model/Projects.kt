@@ -320,5 +320,26 @@ class Projects private constructor() {
             }
             return projects
         }
+
+        /** 签名检测脚本输出是否为「已配置签名」。 */
+        @JvmStatic
+        fun isReleaseSigned(output: String?): Boolean = output?.trim() == "signed"
+
+        /** 生成检查 release 是否配置签名的 guest 脚本：grep signingConfig 于模块/根构建文件。 */
+        @JvmStatic
+        fun releaseSigningCheckScript(dir: String): String =
+            "cd " + Shell.quote(dir) + "\n" +
+                "if grep -q \"signingConfig\" app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts 2>/dev/null; then echo signed; else echo unsigned; fi"
+
+        /** 生成构建 release APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（不安装）。 */
+        @JvmStatic
+        fun releaseBuildScript(dir: String): String =
+            "cd " + Shell.quote(dir) + "\n" +
+                "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
+                "./gradlew clean assembleRelease -q\n" +
+                "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' | head -1)\"\n" +
+                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 release APK'; exit 1; }\n" +
+                "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
+                "basename \"\$APK\""
     }
 }

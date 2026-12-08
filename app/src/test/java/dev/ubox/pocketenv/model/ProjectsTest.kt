@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -226,5 +227,39 @@ class ProjectsTest {
     fun `解析空输入`() {
         assertTrue(Projects.parse(null).isEmpty())
         assertTrue(Projects.parse("").isEmpty())
+    }
+
+    // ---------------------------------------------------------- release 签名 / 构建脚本
+
+    @Test
+    fun `签名检测输出解析`() {
+        assertTrue(Projects.isReleaseSigned("signed"))
+        assertFalse(Projects.isReleaseSigned("unsigned"))
+        assertFalse(Projects.isReleaseSigned(""))
+        assertFalse(Projects.isReleaseSigned(null))
+    }
+
+    @Test
+    fun `签名检测脚本grep模块与根构建文件`() {
+        val script = Projects.releaseSigningCheckScript("/root/work/app")
+        assertTrue(script.contains("cd '/root/work/app'"))
+        assertTrue(script.contains("grep -q \"signingConfig\""))
+        assertTrue(script.contains("app/build.gradle"))
+        assertTrue(script.contains("app/build.gradle.kts"))
+        assertTrue(script.contains("build.gradle"))
+        assertTrue(script.contains("2>/dev/null"))
+        assertTrue(script.contains("echo signed"))
+        assertTrue(script.contains("echo unsigned"))
+    }
+
+    @Test
+    fun `release构建脚本带clean且拷贝到下载目录`() {
+        val script = Projects.releaseBuildScript("/root/work/app")
+        assertTrue(script.contains("cd '/root/work/app'"))
+        assertTrue(script.contains("source /etc/profile.d/ubox-android-sdk.sh"))
+        assertTrue(script.contains("./gradlew clean assembleRelease -q"))
+        assertTrue(script.contains("apk/release"))
+        assertTrue(script.contains("/sdcard/Download/"))
+        assertTrue(script.contains("basename"))
     }
 }
