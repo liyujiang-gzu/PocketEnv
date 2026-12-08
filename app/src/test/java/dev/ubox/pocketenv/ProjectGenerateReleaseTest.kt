@@ -23,6 +23,7 @@ import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,5 +74,17 @@ class ProjectGenerateReleaseTest {
         vm.installedAgents.clear()
         val menu = activity.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) as DialogState.Menu
         assertFalse(menu.items.map { it.key }.contains("generate-release"))
+    }
+
+    @Test
+    fun 未签名检测结果走占位弹窗_不构建() {
+        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
+        activity.onReleaseSigningChecked(Projects.Project("app", "Android · Gradle"), "unsigned")
+        val dialog = activity.ui.dialog
+        assertTrue("未签名应走配置签名弹窗，实际：$dialog", dialog is DialogState.Confirm)
+        assertEquals(
+            context.getString(R.string.project_generate_release_no_signing),
+            (dialog as DialogState.Confirm).message,
+        )
     }
 }

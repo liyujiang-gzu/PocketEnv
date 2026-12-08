@@ -314,13 +314,19 @@ open class ProjectActivity :
         viewModel.runTask(
             "generate-release-check",
             { UbuntuProcess.runScript(this, Projects.releaseSigningCheckScript(dir), UbuntuProcess.timeoutMs(30)) },
-            onDone = { output ->
-                if (Projects.isReleaseSigned(output)) buildReleaseApk(project) else showNoSigningDialog()
-            },
+            onDone = { output -> onReleaseSigningChecked(project, output) },
             onError = { error ->
                 snacker.show(getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
             },
         )
+    }
+
+    /** 检测结果决策：已配置签名则构建 release APK，未配置则弹「配置签名」占位提示。 */
+    fun onReleaseSigningChecked(
+        project: Projects.Project,
+        output: String,
+    ) {
+        if (Projects.isReleaseSigned(output)) buildReleaseApk(project) else showNoSigningDialog()
     }
 
     /** 已配置签名：构建 release APK 并拷贝到 /sdcard/Download/（不自动安装）。 */
