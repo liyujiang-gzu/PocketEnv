@@ -12,9 +12,10 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -115,10 +116,44 @@ class ConsentDialogTest {
     }
 
     @Test
-    fun 正文内联展示() {
+    fun 正文不再内嵌而是链接行() {
         render(state({}, {}))
 
-        compose.onNodeWithText("隐私正文：收集范围、用途、存储、共享、撤回同意").assertIsDisplayed()
-        compose.onNodeWithText("协议正文：许可与责任边界").assertIsDisplayed()
+        // 弹窗内不展示正文全文，只保留「同意《...》」链接行（按 tag 定位，locale 无关）
+        compose.onNodeWithText("隐私正文：收集范围、用途、存储、共享、撤回同意").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.docLink(0)).assertExists()
+        compose.onNodeWithTag(TestTags.docLink(1)).assertExists()
+    }
+
+    @Test
+    fun 点击文档链接打开全屏详情_返回后回到弹窗() {
+        render(state({}, {}))
+
+        compose.onNodeWithTag(TestTags.docLink(0)).performClick()
+
+        // 全屏阅读页出现（返回箭头在顶栏），标题为文档名
+        compose.onNodeWithTag(TestTags.BACK).assertExists()
+        compose.onNodeWithText("隐私政策").assertExists()
+        // Markdown 正文渲染（正文文本可见）
+        compose.onNodeWithText("隐私正文：收集范围、用途、存储、共享、撤回同意").assertExists()
+
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+
+        // 返回后回到弹窗，链接行仍在
+        compose.onNodeWithTag(TestTags.docLink(0)).assertExists()
+    }
+
+    @Test
+    fun 返回详情后勾选状态保留() {
+        render(state({}, {}))
+
+        compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
+        compose.onNodeWithTag(TestTags.docLink(0)).performClick()
+        compose.onNodeWithTag(TestTags.BACK).performClick()
+
+        // 勾选状态不丢，且仍未全选，确认按钮保持禁用
+        compose.onNodeWithTag(TestTags.dialogItem(0)).assertIsOn()
+        compose.onNodeWithTag(TestTags.dialogItem(1)).assertIsOff()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).assertIsNotEnabled()
     }
 }
