@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.ui.compose.components
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,13 +45,14 @@ import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 
-/** 独立条目卡片：标题 + 可选副标题 + 左右插槽，点击目标不小于 56dp。
+/** 独立条目卡片：标题 + 可选副标题 + 左右插槽 + 文字描述下方的右侧操作区，点击目标不小于 56dp。
  *  可点击且未传 [trailing] 时，右侧重居中显示箭头指示。 */
 @Composable
 fun ItemCard(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    actions: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -62,40 +64,52 @@ fun ItemCard(
     val shape = RoundedCornerShape(16.dp)
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     val content: @Composable () -> Unit = {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (leading != null) {
-                leading()
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                subtitle?.let {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (leading != null) {
+                    leading()
+                    Spacer(Modifier.width(12.dp))
+                }
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    subtitle?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                when {
+                    trailing != null -> trailing()
+                    showChevron ->
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
                 }
             }
-            when {
-                trailing != null -> trailing()
-                showChevron ->
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
+            actions?.let {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    it()
+                }
             }
         }
     }

@@ -14,6 +14,7 @@ package dev.ubox.pocketenv.ui.compose.settings
 
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -177,7 +178,7 @@ class SettingsScreenTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
-    fun 已安装工具竖排展示重装卸载与配置() {
+    fun 已安装工具操作横排位于描述下方且右对齐() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -191,6 +192,24 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.toolInstall("git")).assertDoesNotExist()
         // 已安装不再显示状态标记，直接以「重装/更新」等操作呈现
         compose.onNodeWithText("已安装").assertDoesNotExist()
+
+        val card = compose.onNodeWithTag(TestTags.tool("git")).getBoundsInRoot()
+        val title = compose.onNodeWithText("Git").getBoundsInRoot()
+        val summary = compose.onNodeWithText("版本管理，AI Agent 改代码基本都需要").getBoundsInRoot()
+        val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("git")).getBoundsInRoot()
+        val uninstall = compose.onNodeWithTag(TestTags.toolUninstall("git")).getBoundsInRoot()
+        val config = compose.onNodeWithTag(TestTags.toolConfig("git")).getBoundsInRoot()
+
+        // 横排：三个操作同一行，从左到右依次排列
+        assertEquals(reinstall.top.value, uninstall.top.value, 1f)
+        assertEquals(uninstall.top.value, config.top.value, 1f)
+        assertTrue(reinstall.left < uninstall.left)
+        assertTrue(uninstall.left < config.left)
+        // 位于文字描述下方
+        assertTrue(reinstall.top >= summary.bottom)
+        // 靠右对齐：操作区右留白与标题左留白一致（不绑定具体内边距数值）
+        assertEquals(card.right.value - config.right.value, title.left.value - card.left.value, 1f)
+
         compose.onNodeWithTag(TestTags.toolReinstall("git")).performClick()
         compose.onNodeWithTag(TestTags.toolUninstall("git")).performClick()
         compose.onNodeWithTag(TestTags.toolConfig("git")).performClick()

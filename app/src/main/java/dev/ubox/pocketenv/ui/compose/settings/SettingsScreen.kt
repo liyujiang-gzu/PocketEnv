@@ -435,8 +435,11 @@ private fun ToolCard(
     ItemCard(
         title = tool.title(),
         subtitle = tool.summary(),
-        trailing = {
-            Column(horizontalAlignment = Alignment.End) {
+        actions = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (installed) {
                     ToolAction(R.string.settings_reinstall, TestTags.toolReinstall(tool.id())) {
                         callbacks.onReinstallTool(tool)
