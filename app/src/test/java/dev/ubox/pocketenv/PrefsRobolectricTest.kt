@@ -21,6 +21,7 @@ import dev.ubox.pocketenv.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -103,6 +104,11 @@ class PrefsRobolectricTest {
             assertEquals(true, migrated[prefs.safGranted])
             assertEquals(true, migrated[prefs.consentGranted])
             assertEquals(setOf("claude"), migrated[prefs.mcpAgents("gen-image")])
+
+            // 标记已写入后不应再次迁移；清理旧文件后标记缺失也不会复活旧值。
+            assertFalse(migration.shouldMigrate(migrated))
+            migration.cleanUp()
+            LEGACY_FILES.forEach { assertTrue(legacy(it).all.isEmpty()) }
         }
 
     private fun legacy(name: String) = app.getSharedPreferences(name, Context.MODE_PRIVATE)

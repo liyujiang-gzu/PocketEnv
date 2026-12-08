@@ -15,11 +15,14 @@ package dev.ubox.pocketenv.util
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.core.content.edit
 import androidx.datastore.core.DataMigration
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -53,6 +56,7 @@ private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(
 // 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例，并导入旧 SharedPreferences。
 private val Context.prefsDataStore by preferencesDataStore(
     name = "pocketenv",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
     produceMigrations = { context -> listOf(LegacyPrefsMigration(context)) },
 )
 
@@ -205,7 +209,9 @@ internal class LegacyPrefsMigration(
         return target
     }
 
-    override suspend fun cleanUp() = Unit
+    override suspend fun cleanUp() {
+        LEGACY_FILES.forEach { legacy(it).edit { clear() } }
+    }
 
     private fun legacy(name: String): SharedPreferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
