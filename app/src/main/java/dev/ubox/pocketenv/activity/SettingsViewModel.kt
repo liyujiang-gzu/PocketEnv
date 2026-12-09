@@ -23,6 +23,7 @@ import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.runtime.TerminalService
+import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.HashMap
+import java.util.function.Consumer
 
 /**
  * 设置页 ViewModel：承载设置页业务逻辑，Activity 只做 Compose 装配与生命周期。
@@ -283,6 +285,29 @@ class SettingsViewModel(
         uri: Uri,
         name: String,
     ): java.io.File = repository.copyRestoreArchive(uri, name)
+
+    /** 镜像源选择菜单：组装 Menu 写 ui.dialog；当前项带 ✓，选中切换走 [switchMirror]。 */
+    fun showMirrorMenu(
+        titleRes: Int,
+        options: Array<MirrorOption>,
+        current: String,
+    ) {
+        val items = ArrayList<DialogState.MenuItem>()
+        for (option in options) {
+            val mark = if (option.isCurrent(current)) "  ✓" else ""
+            items.add(DialogState.MenuItem(option.id, option.label(context) + mark + "\n" + option.detail))
+        }
+        ui.dialog =
+            DialogState.Menu(
+                context.getString(titleRes),
+                items,
+                Runnable { ui.dialog = null },
+                Consumer { key ->
+                    ui.dialog = null
+                    options.firstOrNull { it.id == key }?.let { switchMirror(it) }
+                },
+            )
+    }
 
     init {
         ui.skillPacks =

@@ -13,9 +13,12 @@
 package dev.ubox.pocketenv
 
 import dev.ubox.pocketenv.activity.SettingsViewModel
+import dev.ubox.pocketenv.model.Mirrors
+import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import kotlinx.coroutines.flow.SharedFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,5 +69,18 @@ class SettingsViewModelTest {
         // 改由 snacks 流暴露给宿主 Compose 收集（宿主把 viewModel.snacks 接到 SnackbarCollector）。
         val snacks: SharedFlow<Snack> = viewModel.snacks
         assertEquals("snacks 流应已暴露", true, snacks is SharedFlow<Snack>)
+    }
+
+    @Test
+    fun `showMirrorMenu 组装镜像菜单并标记当前项`() {
+        // current 传当前生效的域名（isCurrent 按 value 匹配），official 的 value 为 ports.ubuntu.com
+        viewModel.showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, "ports.ubuntu.com")
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        assertEquals(app.getString(R.string.settings_mirror_pick_apt), dialog.title)
+        assertTrue("菜单应有条目", dialog.items.isNotEmpty())
+        val currentItem = dialog.items.first { it.key == "official" }
+        assertTrue("当前镜像项应带选中标记", currentItem.label.contains("✓"))
+        val otherItem = dialog.items.first { it.key == "tuna" }
+        assertFalse("非当前镜像项不应带选中标记", otherItem.label.contains("✓"))
     }
 }

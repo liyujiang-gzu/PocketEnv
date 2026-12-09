@@ -381,45 +381,19 @@ open class SettingsActivity :
     // ---------------------------------------------------------------- 软件源
 
     override fun onChooseMirror() {
-        showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, viewModel.currentMirror)
-    }
-
-    private fun showMirrorMenu(
-        titleRes: Int,
-        options: Array<MirrorOption>,
-        current: String,
-    ) {
-        val items = ArrayList<DialogState.MenuItem>()
-        for (option in options) {
-            val mark = if (option.isCurrent(current)) "  ✓" else ""
-            items.add(DialogState.MenuItem(option.id, option.label(this) + mark + "\n" + option.detail))
-        }
-        ui.dialog =
-            DialogState.Menu(
-                getString(titleRes),
-                items,
-                ::dismissDialog,
-                Consumer { key ->
-                    dismissDialog()
-                    options.firstOrNull { it.id == key }?.let { applyMirror(it) }
-                },
-            )
-    }
-
-    private fun applyMirror(option: MirrorOption) {
-        viewModel.switchMirror(option)
+        viewModel.showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, viewModel.currentMirror)
     }
 
     private fun chooseNpmRegistry() {
-        showMirrorMenu(R.string.settings_mirror_pick_npm, NPM_REGISTRIES, viewModel.currentNpm)
+        viewModel.showMirrorMenu(R.string.settings_mirror_pick_npm, NPM_REGISTRIES, viewModel.currentNpm)
     }
 
     private fun choosePypiMirror() {
-        showMirrorMenu(R.string.settings_mirror_pick_pypi, PYPI_MIRRORS, viewModel.currentPypi)
+        viewModel.showMirrorMenu(R.string.settings_mirror_pick_pypi, PYPI_MIRRORS, viewModel.currentPypi)
     }
 
     private fun chooseGoProxy() {
-        showMirrorMenu(R.string.settings_mirror_pick_go, GO_PROXIES, viewModel.currentGo)
+        viewModel.showMirrorMenu(R.string.settings_mirror_pick_go, GO_PROXIES, viewModel.currentGo)
     }
 
     // ---------------------------------------------------------------- 工具
