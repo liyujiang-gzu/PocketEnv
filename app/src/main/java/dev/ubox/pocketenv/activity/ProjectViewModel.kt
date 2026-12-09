@@ -152,8 +152,9 @@ class ProjectViewModel(
                     if (key == "vue") {
                         onNewVue3()
                     } else {
-                        snacks.tryEmit(Snack(app.getString(R.string.project_coming_soon)))
-                        lastSnack = Snack(app.getString(R.string.project_coming_soon))
+                        val snack = Snack(app.getString(R.string.project_coming_soon))
+                        lastSnack = snack
+                        snacks.tryEmit(snack)
                     }
                 },
             )
