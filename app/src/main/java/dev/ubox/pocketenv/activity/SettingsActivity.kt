@@ -34,7 +34,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.model.GenImageConfig
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
@@ -63,8 +62,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
-import java.util.HashSet
-import java.util.LinkedHashSet
 import java.util.Locale
 import java.util.function.Consumer
 
@@ -376,7 +373,7 @@ open class SettingsActivity :
 
     override fun onInstallTool(tool: Toolbox.Tool) {
         if (tool.id() == "gen-image" && !isInstalled(tool.id())) {
-            installGenImage(tool)
+            viewModel.installGenImage(tool)
             return
         }
         runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand())
@@ -392,7 +389,7 @@ open class SettingsActivity :
 
     override fun onConfigureTool(toolId: String) {
         if (toolId == "gen-image") {
-            lifecycleScope.launch { showGenImageConfig() }
+            viewModel.showGenImageConfig()
             return
         }
         val tool = Toolbox.find(toolId)
@@ -409,242 +406,6 @@ open class SettingsActivity :
             "mysql", "postgres" -> viewModel.showDbUserDialog(toolId)
             else -> {}
         }
-    }
-
-    /**
-     * 弹出智能体多选框：只列已安装的智能体，默认全选，并记住上次勾选。
-     * 没有已安装智能体时直接提示，不执行脚本。
-     *
-     * <p>链 B（Gen Image）暂未下沉，此方法随任务 2 一并删除。
-     */
-    private suspend fun showMcpAgentPicker(
-        tool: Toolbox.Tool,
-        onConfirm: Consumer<List<String>>,
-    ) {
-        val agents = ArrayList<Toolbox.Tool>()
-        for (agent in Toolbox.aiAgents()) if (isInstalled(agent.id())) agents.add(agent)
-        if (agents.isEmpty()) {
-            snacker.show(getString(R.string.settings_mcp_no_agents), true)
-            return
-        }
-        val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))
-        val choices = ArrayList<DialogState.Choice>()
-        val selected = LinkedHashSet<Int>()
-        for (i in agents.indices) {
-            val agent = agents[i]
-            choices.add(DialogState.Choice(agent.id(), agent.title()))
-            // 从未保存过时默认全选；保存过空集合表示用户主动全部取消
-            if (saved == null || saved.contains(agent.id())) selected.add(i)
-        }
-        ui.dialog =
-            DialogState.MultiSelect(
-                getString(R.string.settings_mcp_agents_title, tool.title()),
-                getString(R.string.settings_mcp_agents_message),
-                choices,
-                selected,
-                getString(R.string.settings_mcp_agents_confirm),
-                ::dismissDialog,
-                Consumer { ids ->
-                    dismissDialog()
-                    onConfirm.accept(ids)
-                    lifecycleScope.launch { saveMcpAgents(tool.id(), ids) }
-                },
-            )
-    }
-
-    /** 保存连接器勾选的智能体，供下次配置沿用。 */
-    private suspend fun saveMcpAgents(
-        toolId: String,
-        ids: List<String>,
-    ) {
-        prefs.putStringSet(prefs.mcpAgents(toolId), HashSet(ids))
-    }
-
-    /** Gen Image 需要先安装；安装成功后弹配置表单，保存时再写启动器并注册。 */
-    private fun installGenImage(tool: Toolbox.Tool) {
-        ui.dialog =
-            DialogState.Output(
-                getString(R.string.settings_gen_image_installing),
-                getString(R.string.project_running),
-                false,
-                true,
-                ::dismissDialog,
-            )
-        viewModel.installTool(
-            tool.installCommand(),
-            onSuccess = {
-                viewModel.refreshStatus()
-                lifecycleScope.launch { showGenImageConfig() }
-            },
-            onError = { detail ->
-                ui.dialog =
-                    DialogState.Output(
-                        getString(R.string.settings_gen_image_install_failed),
-                        detail,
-                        false,
-                        false,
-                        ::dismissDialog,
-                    )
-            },
-        )
-    }
-
-    /** 弹 Gen Image 配置表单，预填已保存的值。 */
-    private suspend fun showGenImageConfig() {
-        val config = prefs.genImageConfig()
-        showGenImageConfig(
-            config.baseUrl(),
-            config.apiKey(),
-            config.models(),
-            null,
-            emptyList(),
-        )
-    }
-
-    /**
-     * 弹配置表单。options 为已获取的模型列表，非空时模型框可下拉选择；
-     * error 用于校验或拉取失败后原地回显。
-     */
-    private fun showGenImageConfig(
-        base: String,
-        apiKey: String,
-        models: String,
-        error: String?,
-        options: List<String>,
-    ) {
-        val actions =
-            listOf(
-                DialogState.FormAction(
-                    1,
-                    getString(R.string.settings_gen_image_fetch_models),
-                ) { values -> fetchGenImageModels(values, options) },
-            )
-        ui.dialog =
-            DialogState.Form(
-                getString(R.string.settings_gen_image_config_title),
-                getString(R.string.settings_gen_image_config_message),
-                listOf(
-                    DialogState.Field(getString(R.string.settings_gen_image_base_url_label), base),
-                    DialogState.Field(getString(R.string.settings_gen_image_api_key_label), apiKey, true),
-                    DialogState.Field(
-                        getString(R.string.settings_gen_image_models_label),
-                        models,
-                        false,
-                        false,
-                        options,
-                    ),
-                ),
-                getString(R.string.settings_gen_image_save),
-                error,
-                ::dismissDialog,
-                Consumer { values -> onGenImageConfigSaved(values, options) },
-                actions,
-            )
-    }
-
-    /** 校验并保存表单；缺项时带错误重弹，不落盘。 */
-    private fun onGenImageConfigSaved(
-        values: List<String>,
-        options: List<String>,
-    ) {
-        val config = GenImageConfig(values[0], values[1], values[2])
-        if (!config.isComplete()) {
-            showGenImageConfig(values[0], values[1], values[2], getString(R.string.settings_gen_image_incomplete), options)
-            return
-        }
-        dismissDialog()
-        lifecycleScope.launch { prefs.putGenImageConfig(config) }
-        applyGenImageConfig(config)
-    }
-
-    /**
-     * 从服务的 /v1/models 拉取模型列表。请求在 guest 内用 Node 发出，与服务运行环境一致；
-     * 成功后回填表单，模型框为空时自动填入第一个模型。
-     */
-    private fun fetchGenImageModels(
-        values: List<String>,
-        options: List<String>,
-    ) {
-        val base = values[0]
-        val apiKey = values[1]
-        val models = values[2]
-        if (base.isBlank() || apiKey.isBlank()) {
-            showGenImageConfig(
-                base,
-                apiKey,
-                models,
-                getString(R.string.settings_gen_image_missing_credentials),
-                options,
-            )
-            return
-        }
-        ui.dialog =
-            DialogState.Output(
-                getString(R.string.settings_gen_image_fetching_models),
-                getString(R.string.project_running),
-                false,
-                true,
-                ::dismissDialog,
-            )
-        viewModel.fetchGenImageModels(base, apiKey) { fetched, error ->
-            if (error != null) {
-                showGenImageConfig(
-                    base,
-                    apiKey,
-                    models,
-                    getString(R.string.settings_gen_image_models_failed, error),
-                    options,
-                )
-                return@fetchGenImageModels
-            }
-            if (fetched.isNullOrEmpty()) {
-                showGenImageConfig(
-                    base,
-                    apiKey,
-                    models,
-                    getString(R.string.settings_gen_image_models_empty),
-                    options,
-                )
-                return@fetchGenImageModels
-            }
-            val selected = if (models.isBlank()) fetched[0] else models
-            showGenImageConfig(base, apiKey, selected, null, fetched)
-            snacker.show(
-                resources.getQuantityString(
-                    R.plurals.settings_gen_image_models_fetched,
-                    fetched.size,
-                    fetched.size,
-                ),
-                false,
-            )
-        }
-    }
-
-    /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */
-    private fun applyGenImageConfig(config: GenImageConfig) {
-        val tool = Toolbox.find("gen-image") ?: return
-        lifecycleScope.launch {
-            showMcpAgentPicker(tool) { ids ->
-                runConnectorConfigure(
-                    "configure-gen-image",
-                    Toolbox.genImageConfigureScript(config, HashSet(ids)),
-                    if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_gen_image_configured,
-                    R.string.settings_gen_image_config_failed,
-                    true,
-                )
-            }
-        }
-    }
-
-    /** 统一的连接器配置执行：忙态、成功/失败反馈（下沉到 ViewModel）。 */
-    private fun runConnectorConfigure(
-        task: String,
-        script: String,
-        configuredRes: Int,
-        failedRes: Int,
-        refresh: Boolean,
-    ) {
-        viewModel.runConnectorScript(task, script, configuredRes, failedRes, refresh)
     }
 
     private val prefs by lazy { Prefs(this) }

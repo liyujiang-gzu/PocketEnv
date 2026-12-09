@@ -4,7 +4,6 @@
 - [x] util/Async 移除，Proot/SshManager 改守护线程
 - [ ] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF）
 - [ ] Repository 抽象数据源（mirror/tool/git/ssh/update 等）
-- [ ] 阶段二-C：Gen Image 配置链下沉 ViewModel
 - [x] SharedPreferences 替换为 Jetpack DataStore（Preferences 版）
       - 5 处使用点全部迁移：ProjectActivity 工作区 / SettingsActivity gen-image+MCP /
         SshManager / ConsentSection / SafAccess，统一经 Prefs 中枢 suspend 读写

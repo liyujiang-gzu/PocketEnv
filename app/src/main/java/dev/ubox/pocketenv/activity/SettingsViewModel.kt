@@ -20,6 +20,7 @@ import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.data.SettingsRepository
+import dev.ubox.pocketenv.model.GenImageConfig
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
@@ -526,6 +527,185 @@ class SettingsViewModel(
         ids: List<String>,
     ) {
         prefs.putStringSet(prefs.mcpAgents(toolId), HashSet(ids))
+    }
+
+    /** Gen Image 配置入口：读取已保存配置后弹表单（无保存则为空）。 */
+    fun showGenImageConfig() {
+        viewModelScope.launch {
+            val config = prefs.genImageConfig()
+            showGenImageConfigForm(config.baseUrl(), config.apiKey(), config.models(), null, emptyList())
+        }
+    }
+
+    /**
+     * 弹 Gen Image 配置表单。options 为已获取的模型列表，非空时模型框可下拉选择；
+     * error 用于校验或拉取失败后原地回显。
+     */
+    internal fun showGenImageConfigForm(
+        base: String,
+        apiKey: String,
+        models: String,
+        error: String?,
+        options: List<String>,
+    ) {
+        val actions =
+            listOf(
+                DialogState.FormAction(
+                    1,
+                    context.getString(R.string.settings_gen_image_fetch_models),
+                ) { values -> fetchGenImageModelsForForm(values, options) },
+            )
+        ui.dialog =
+            DialogState.Form(
+                context.getString(R.string.settings_gen_image_config_title),
+                context.getString(R.string.settings_gen_image_config_message),
+                listOf(
+                    DialogState.Field(context.getString(R.string.settings_gen_image_base_url_label), base),
+                    DialogState.Field(context.getString(R.string.settings_gen_image_api_key_label), apiKey, true),
+                    DialogState.Field(
+                        context.getString(R.string.settings_gen_image_models_label),
+                        models,
+                        false,
+                        false,
+                        options,
+                    ),
+                ),
+                context.getString(R.string.settings_gen_image_save),
+                error,
+                Runnable { ui.dialog = null },
+                Consumer { values -> onGenImageConfigSaved(values, options) },
+                actions,
+            )
+    }
+
+    /** 校验并保存表单；缺项时带错误重弹，不落盘。 */
+    private fun onGenImageConfigSaved(
+        values: List<String>,
+        options: List<String>,
+    ) {
+        val config = GenImageConfig(values[0], values[1], values[2])
+        if (!config.isComplete()) {
+            showGenImageConfigForm(
+                values[0],
+                values[1],
+                values[2],
+                context.getString(R.string.settings_gen_image_incomplete),
+                options,
+            )
+            return
+        }
+        ui.dialog = null
+        viewModelScope.launch {
+            prefs.putGenImageConfig(config)
+            applyGenImageConfig(config)
+        }
+    }
+
+    /** 从服务的 /v1/models 拉取模型列表并回填表单；缺凭据/失败/空结果带错误重弹。 */
+    private fun fetchGenImageModelsForForm(
+        values: List<String>,
+        options: List<String>,
+    ) {
+        val base = values[0]
+        val apiKey = values[1]
+        val models = values[2]
+        if (base.isBlank() || apiKey.isBlank()) {
+            showGenImageConfigForm(
+                base,
+                apiKey,
+                models,
+                context.getString(R.string.settings_gen_image_missing_credentials),
+                options,
+            )
+            return
+        }
+        ui.dialog =
+            DialogState.Output(
+                context.getString(R.string.settings_gen_image_fetching_models),
+                context.getString(R.string.project_running),
+                false,
+                true,
+                Runnable { ui.dialog = null },
+            )
+        fetchGenImageModels(base, apiKey) { fetched, error ->
+            if (error != null) {
+                showGenImageConfigForm(
+                    base,
+                    apiKey,
+                    models,
+                    context.getString(R.string.settings_gen_image_models_failed, error),
+                    options,
+                )
+                return@fetchGenImageModels
+            }
+            if (fetched.isNullOrEmpty()) {
+                showGenImageConfigForm(
+                    base,
+                    apiKey,
+                    models,
+                    context.getString(R.string.settings_gen_image_models_empty),
+                    options,
+                )
+                return@fetchGenImageModels
+            }
+            val selected = if (models.isBlank()) fetched[0] else models
+            showGenImageConfigForm(base, apiKey, selected, null, fetched)
+            snacks.tryEmit(
+                Snack(
+                    context.resources.getQuantityString(
+                        R.plurals.settings_gen_image_models_fetched,
+                        fetched.size,
+                        fetched.size,
+                    ),
+                    false,
+                ),
+            )
+        }
+    }
+
+    /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */
+    private fun applyGenImageConfig(config: GenImageConfig) {
+        val tool = Toolbox.find("gen-image") ?: return
+        viewModelScope.launch {
+            showMcpAgentPicker(tool) { ids ->
+                runConnectorScript(
+                    "configure-gen-image",
+                    Toolbox.genImageConfigureScript(config, HashSet(ids)),
+                    if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_gen_image_configured,
+                    R.string.settings_gen_image_config_failed,
+                    true,
+                )
+            }
+        }
+    }
+
+    /** Gen Image 需要先安装；安装成功后弹配置表单，失败展示错误详情。 */
+    fun installGenImage(tool: Toolbox.Tool) {
+        ui.dialog =
+            DialogState.Output(
+                context.getString(R.string.settings_gen_image_installing),
+                context.getString(R.string.project_running),
+                false,
+                true,
+                Runnable { ui.dialog = null },
+            )
+        installTool(
+            tool.installCommand(),
+            onSuccess = {
+                refreshStatus()
+                showGenImageConfig()
+            },
+            onError = { detail ->
+                ui.dialog =
+                    DialogState.Output(
+                        context.getString(R.string.settings_gen_image_install_failed),
+                        detail,
+                        false,
+                        false,
+                        Runnable { ui.dialog = null },
+                    )
+            },
+        )
     }
 
     init {

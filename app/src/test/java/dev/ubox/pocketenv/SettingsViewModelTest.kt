@@ -173,4 +173,42 @@ class SettingsViewModelTest {
             viewModel.showMcpAgentPicker(Toolbox.find("forma-3d")!!) { }
             assertNull("无已安装智能体时不应弹窗", viewModel.ui.dialog)
         }
+
+    @Test
+    fun `showGenImageConfigForm 组装配置表单与拉取模型按钮`() {
+        viewModel.showGenImageConfigForm("http://x", "key", "", null, emptyList())
+        val dialog = viewModel.ui.dialog as DialogState.Form
+        assertEquals("基础地址/API Key/模型三个字段", 3, dialog.fields.size)
+        val fetch = dialog.actions.single()
+        assertEquals("拉取按钮挂在 API Key 字段（下标 1）", 1, fetch.fieldIndex)
+    }
+
+    @Test
+    fun `保存不完整配置时带错误重弹表单`() {
+        viewModel.showGenImageConfigForm("", "", "", null, emptyList())
+        val dialog = viewModel.ui.dialog as DialogState.Form
+        dialog.onConfirm.accept(listOf("", "", ""))
+        val again = viewModel.ui.dialog as DialogState.Form
+        assertEquals(
+            "缺项应带错误重弹",
+            app.getString(R.string.settings_gen_image_incomplete),
+            again.error,
+        )
+    }
+
+    @Test
+    fun `拉取模型缺少凭据时带错误重弹表单`() {
+        viewModel.showGenImageConfigForm("", "key", "", null, emptyList())
+        val dialog = viewModel.ui.dialog as DialogState.Form
+        dialog.actions
+            .single()
+            .onClick
+            .accept(listOf("", "key", ""))
+        val again = viewModel.ui.dialog as DialogState.Form
+        assertEquals(
+            "缺凭据应带错误重弹",
+            app.getString(R.string.settings_gen_image_missing_credentials),
+            again.error,
+        )
+    }
 }
