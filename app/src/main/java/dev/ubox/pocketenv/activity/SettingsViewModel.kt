@@ -345,6 +345,35 @@ class SettingsViewModel(
             )
     }
 
+    /** 数据库账号配置表单（用户名/密码），保存走 [saveDbUser]；空输入提示（复刻原行为：先关弹窗）。 */
+    fun showDbUserDialog(toolId: String) {
+        ui.dialog =
+            DialogState.Form(
+                context.getString(R.string.settings_db_config_title, dbLabel(toolId)),
+                context.getString(R.string.settings_db_config_message),
+                listOf(
+                    DialogState.Field(context.getString(R.string.settings_db_config_user_label), ""),
+                    DialogState.Field(context.getString(R.string.settings_db_config_password_label), "", true),
+                ),
+                context.getString(R.string.settings_db_config_save),
+                null,
+                Runnable { ui.dialog = null },
+                Consumer { values ->
+                    ui.dialog = null
+                    val user = values[0].trim()
+                    val password = values[1]
+                    if (user.isEmpty() || password.isEmpty()) {
+                        snacks.tryEmit(Snack(context.getString(R.string.settings_db_config_required)))
+                    } else {
+                        saveDbUser(toolId, user, password, dbLabel(toolId))
+                    }
+                },
+            )
+    }
+
+    /** 数据库名称标签：MySQL / PostgreSQL。 */
+    private fun dbLabel(toolId: String): String = if (toolId == "mysql") "MySQL" else "PostgreSQL"
+
     init {
         ui.skillPacks =
             SkillPacks.forLocale(

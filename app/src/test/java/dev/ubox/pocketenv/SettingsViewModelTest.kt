@@ -19,6 +19,7 @@ import dev.ubox.pocketenv.ui.compose.components.Snack
 import kotlinx.coroutines.flow.SharedFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,5 +92,22 @@ class SettingsViewModelTest {
         viewModel.showGitConfigInput("name=Alice\nemail=a@b.c\nbranch=main")
         val dialog = viewModel.ui.dialog as DialogState.Form
         assertEquals("Git 表单应有 3 个字段", 3, dialog.fields.size)
+    }
+
+    @Test
+    fun `showDbUserDialog 组装数据库账号表单`() {
+        viewModel.showDbUserDialog("mysql")
+        val dialog = viewModel.ui.dialog as DialogState.Form
+        assertEquals(app.getString(R.string.settings_db_config_title, "MySQL"), dialog.title)
+        assertEquals("用户名 + 密码两个字段", 2, dialog.fields.size)
+    }
+
+    @Test
+    fun `showDbUserDialog 空输入时提示并关闭弹窗`() {
+        viewModel.showDbUserDialog("mysql")
+        val dialog = viewModel.ui.dialog as DialogState.Form
+        // 触发 onConfirm 空用户名/密码：应提示校验失败且关闭弹窗（复刻原 Activity 行为）
+        dialog.onConfirm.accept(listOf("", ""))
+        assertNull("空输入应关闭弹窗", viewModel.ui.dialog)
     }
 }

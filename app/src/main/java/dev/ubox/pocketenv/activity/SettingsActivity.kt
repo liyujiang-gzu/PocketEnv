@@ -212,9 +212,6 @@ open class SettingsActivity :
             return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "restore.tar.gz" else cleaned
         }
 
-        /** 数据库工具 id → 展示用名称，供弹窗标题与 Snackbar 共用，避免映射写两遍。 */
-        private fun dbLabel(toolId: String): String = if (toolId == "mysql") "MySQL" else "PostgreSQL"
-
         /** 解析版本元数据 JSON（org.json），字段缺失时给出兜底值。 */
         private fun parseUpdateMeta(json: String): UpdateMeta {
             val jsonObj = JSONObject(json)
@@ -429,7 +426,7 @@ open class SettingsActivity :
             "node" -> chooseNpmRegistry()
             "python" -> choosePypiMirror()
             "golang" -> chooseGoProxy()
-            "mysql", "postgres" -> showDbUserDialog(toolId)
+            "mysql", "postgres" -> viewModel.showDbUserDialog(toolId)
             else -> {}
         }
     }
@@ -714,45 +711,6 @@ open class SettingsActivity :
                     SkillPacks.uninstallCommand(packId),
                 )
             }
-    }
-
-    /**
-     * 点击 MySQL / PostgreSQL 行的「配置」：弹窗设置默认用户名与密码（凭据落到 Ubuntu 侧数据库）。
-     *
-     * @param toolId `mysql` 或 `postgres`
-     */
-    private fun showDbUserDialog(toolId: String) {
-        ui.dialog =
-            DialogState.Form(
-                getString(R.string.settings_db_config_title, dbLabel(toolId)),
-                getString(R.string.settings_db_config_message),
-                listOf(
-                    DialogState.Field(getString(R.string.settings_db_config_user_label), ""),
-                    DialogState.Field(getString(R.string.settings_db_config_password_label), "", true),
-                ),
-                getString(R.string.settings_db_config_save),
-                null,
-                ::dismissDialog,
-                Consumer { values ->
-                    dismissDialog()
-                    val user = values[0].trim()
-                    val password = values[1]
-                    if (user.isEmpty() || password.isEmpty()) {
-                        snacker.show(getString(R.string.settings_db_config_required))
-                    } else {
-                        saveDbUser(toolId, user, password)
-                    }
-                },
-            )
-    }
-
-    /** 后台执行建用户/改密脚本，结果 Snackbar 提示（脚本经 proot 以 root 运行，无需已知口令）。 */
-    private fun saveDbUser(
-        toolId: String,
-        user: String,
-        password: String,
-    ) {
-        viewModel.saveDbUser(toolId, user, password, dbLabel(toolId))
     }
 
     private fun confirmRemove(tool: Toolbox.Tool) {
