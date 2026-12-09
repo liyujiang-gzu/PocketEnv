@@ -55,7 +55,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.util.function.Consumer
 
 /**
  * 终端页：Compose 渲染外壳（标题栏、会话抽屉、额外按键），
@@ -503,62 +502,17 @@ open class TerminalActivity :
     }
 
     override fun onNewCommand() {
-        promptCommand(getString(R.string.terminal_new_command), "") { command ->
-            viewModel.addCommand(command)
-        }
+        viewModel.promptCommand(getString(R.string.terminal_new_command), "") { viewModel.addCommand(it) }
     }
 
     override fun onEditCommand(index: Int) {
-        val commands = viewModel.commands()
-        if (index !in commands.indices) return
-        promptCommand(getString(R.string.terminal_edit_command), commands[index]) { command ->
-            viewModel.updateCommand(index, command)
-        }
+        val command = viewModel.commands().getOrNull(index) ?: return
+        viewModel.promptCommand(getString(R.string.terminal_edit_command), command) { viewModel.updateCommand(index, it) }
     }
 
     override fun onDeleteCommand(index: Int) {
-        val commands = viewModel.commands()
-        if (index !in commands.indices) return
-        val command = commands[index]
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.terminal_delete_command_title),
-                command,
-                getString(R.string.terminal_delete),
-                true,
-                getString(R.string.dialog_cancel),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                viewModel.deleteCommand(index)
-            }
+        viewModel.confirmDeleteCommand(index)
     }
-
-    /** 命令输入弹窗：新建预填为空，编辑预填原命令；空输入不保存。 */
-    private fun promptCommand(
-        title: String,
-        initial: String,
-        onOk: CommandCallback,
-    ) {
-        ui.dialog =
-            DialogState.Input(
-                title,
-                getString(R.string.terminal_command_hint),
-                initial,
-                getString(R.string.terminal_ok),
-                null,
-                ::dismissDialog,
-                Consumer { command ->
-                    dismissDialog()
-                    val trimmed = command.trim()
-                    if (trimmed.isNotEmpty()) onOk(trimmed)
-                },
-                getString(R.string.terminal_command_label),
-            )
-    }
-
-    /** 命令输入回调，避免依赖 java.util.function（desugar 差异）。 */
-    private typealias CommandCallback = (String) -> Unit
 
     override fun onNewSession() {
         setDrawerOpen(false)

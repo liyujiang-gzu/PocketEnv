@@ -15,9 +15,12 @@ package dev.ubox.pocketenv.activity
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
 import dev.ubox.pocketenv.util.CommandStore
 import kotlinx.coroutines.launch
+import java.util.function.Consumer
 
 /**
  * 终端页 ViewModel：承载可观察状态与快捷命令持久化。
@@ -37,6 +40,9 @@ class TerminalViewModel(
 
     /** 终端页可观察状态（会话快照/命令列表/弹窗等）。 */
     val ui = TerminalUiState()
+
+    /** Application Context，用于取文案资源。 */
+    private val app = getApplication<Application>()
 
     /** 绑定数据源并异步载入已有命令。 */
     fun bind(store: CommandStore) {
@@ -79,5 +85,46 @@ class TerminalViewModel(
         commands.removeAt(index)
         ui.commands = commands
         viewModelScope.launch { commandStore.save(commands) }
+    }
+
+    /** 命令输入弹窗：新建预填为空，编辑预填原命令；空输入忽略不保存（先关弹窗）。 */
+    internal fun promptCommand(
+        title: String,
+        initial: String,
+        onOk: (String) -> Unit,
+    ) {
+        ui.dialog =
+            DialogState.Input(
+                title,
+                app.getString(R.string.terminal_command_hint),
+                initial,
+                app.getString(R.string.terminal_ok),
+                null,
+                Runnable { ui.dialog = null },
+                Consumer { command ->
+                    ui.dialog = null
+                    val trimmed = command.trim()
+                    if (trimmed.isNotEmpty()) onOk(trimmed)
+                },
+                app.getString(R.string.terminal_command_label),
+            )
+    }
+
+    /** 删除快捷命令确认；确认后删除该命令。 */
+    fun confirmDeleteCommand(index: Int) {
+        val commands = commands()
+        if (index !in commands.indices) return
+        ui.dialog =
+            DialogState.Confirm(
+                app.getString(R.string.terminal_delete_command_title),
+                commands[index],
+                app.getString(R.string.terminal_delete),
+                true,
+                app.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                deleteCommand(index)
+            }
     }
 }
