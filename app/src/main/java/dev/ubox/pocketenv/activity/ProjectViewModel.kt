@@ -250,6 +250,33 @@ class ProjectViewModel(
             }
     }
 
+    /** 未检测到 release 签名：弹「配置签名」占位确认框。 */
+    fun showNoSigningDialog() {
+        ui.dialog =
+            DialogState.Confirm(
+                app.getString(R.string.project_action_generate_release),
+                app.getString(R.string.project_generate_release_no_signing),
+                app.getString(R.string.project_generate_release_configure_signing),
+                false,
+                app.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                val snack = Snack(app.getString(R.string.project_coming_soon))
+                lastSnack = snack
+                snacks.tryEmit(snack)
+            }
+    }
+
+    /** 检测结果决策：已配置签名则触发构建（回调宿主），未配置则弹「配置签名」占位。 */
+    fun onReleaseSigningChecked(
+        project: Projects.Project,
+        output: String,
+        onBuildRelease: (Projects.Project) -> Unit,
+    ) {
+        if (Projects.isReleaseSigned(output)) onBuildRelease(project) else showNoSigningDialog()
+    }
+
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     @JvmField
     var workspace: String? = null

@@ -23,6 +23,7 @@ import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,6 +38,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class ProjectGenerateReleaseTest {
     private val context: Context = RuntimeEnvironment.getApplication()
+    private val app = RuntimeEnvironment.getApplication()
 
     @Before
     fun clean() {
@@ -46,13 +48,13 @@ class ProjectGenerateReleaseTest {
 
     @Test
     fun 未签名弹配置签名提示_点配置签名提示开发中() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-        activity.showNoSigningDialog()
-        val dialog = activity.ui.dialog as DialogState.Confirm
+        val viewModel = ProjectViewModel(app)
+        viewModel.showNoSigningDialog()
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
         assertEquals(context.getString(R.string.project_generate_release_no_signing), dialog.message)
         assertEquals(context.getString(R.string.project_generate_release_configure_signing), dialog.confirmLabel)
         dialog.onConfirm.run()
-        assertEquals(context.getString(R.string.project_coming_soon), activity.snackbar().lastSnack()?.message)
+        assertEquals(context.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
     }
 
     @Test
@@ -78,13 +80,15 @@ class ProjectGenerateReleaseTest {
 
     @Test
     fun 未签名检测结果走占位弹窗_不构建() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-        activity.onReleaseSigningChecked(Projects.Project("app", "Android · Gradle"), "unsigned")
-        val dialog = activity.ui.dialog
+        val viewModel = ProjectViewModel(app)
+        var built: Projects.Project? = null
+        viewModel.onReleaseSigningChecked(Projects.Project("app", "Android · Gradle"), "unsigned") { built = it }
+        val dialog = viewModel.ui.dialog
         assertTrue("未签名应走配置签名弹窗，实际：$dialog", dialog is DialogState.Confirm)
         assertEquals(
             context.getString(R.string.project_generate_release_no_signing),
             (dialog as DialogState.Confirm).message,
         )
+        assertNull("未签名不应构建，实际：$built", built)
     }
 }

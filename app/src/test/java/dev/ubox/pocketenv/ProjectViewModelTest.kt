@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv
 
 import dev.ubox.pocketenv.activity.ProjectViewModel
+import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.util.Prefs
@@ -187,5 +188,31 @@ class ProjectViewModelTest {
         second.onConfirm.run()
         assertEquals("第二次确认后才删除", "demo" to "/tmp/demo", deleted)
         assertNull("删除后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showNoSigningDialog 点配置签名提示开发中`() {
+        viewModel.showNoSigningDialog()
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.project_generate_release_no_signing), dialog.message)
+        dialog.onConfirm.run()
+        assertEquals("确认后应提示开发中", app.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `onReleaseSigningChecked 未签名走占位弹窗不构建`() {
+        var built: Projects.Project? = null
+        viewModel.onReleaseSigningChecked(Projects.Project("app", "Android · Gradle"), "unsigned") { built = it }
+        assertTrue("未签名应弹占位", viewModel.ui.dialog is DialogState.Confirm)
+        assertNull("未签名不应构建", built)
+    }
+
+    @Test
+    fun `onReleaseSigningChecked 已签名触发构建`() {
+        var built: Projects.Project? = null
+        viewModel.onReleaseSigningChecked(Projects.Project("app", "Android · Gradle"), "signed") { built = it }
+        assertEquals("已签名应触发构建", Projects.Project("app", "Android · Gradle"), built)
+        assertNull("构建时不应弹占位", viewModel.ui.dialog)
     }
 }

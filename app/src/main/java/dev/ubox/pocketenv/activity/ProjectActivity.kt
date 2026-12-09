@@ -308,42 +308,17 @@ open class ProjectActivity :
         )
     }
 
-    /** 未检测到 release 签名：弹「未检测到有效的签名配置」确认框，「配置签名」暂为开发中占位。 */
-    fun showNoSigningDialog() {
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.project_action_generate_release),
-                getString(R.string.project_generate_release_no_signing),
-                getString(R.string.project_generate_release_configure_signing),
-                false,
-                getString(R.string.dialog_cancel),
-                Runnable { closeDialog() },
-                Runnable {
-                    closeDialog()
-                    snacker.show(getString(R.string.project_coming_soon))
-                },
-            )
-    }
-
     /** 生成发布包：先检测 release 签名，已配置则构建，未配置则弹「配置签名」占位。 */
     fun onGenerateRelease(project: Projects.Project) {
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         viewModel.runTask(
             "generate-release-check",
             { UbuntuProcess.runScript(this, Projects.releaseSigningCheckScript(dir), UbuntuProcess.timeoutMs(30)) },
-            onDone = { output -> onReleaseSigningChecked(project, output) },
+            onDone = { output -> viewModel.onReleaseSigningChecked(project, output) { p -> buildReleaseApk(p) } },
             onError = { error ->
                 snacker.show(getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
             },
         )
-    }
-
-    /** 检测结果决策：已配置签名则构建 release APK，未配置则弹「配置签名」占位提示。 */
-    fun onReleaseSigningChecked(
-        project: Projects.Project,
-        output: String,
-    ) {
-        if (Projects.isReleaseSigned(output)) buildReleaseApk(project) else showNoSigningDialog()
     }
 
     /** 已配置签名：构建 release APK 并拷贝到 /sdcard/Download/（不自动安装）。 */
