@@ -708,6 +708,98 @@ class SettingsViewModel(
         )
     }
 
+    /** 技能卸载确认；确认后把卸载命令交给宿主终端执行。 */
+    fun confirmSkillUninstall(
+        title: String,
+        command: String,
+        onRunInTerminal: (String, String) -> Unit,
+    ) {
+        ui.dialog =
+            DialogState.Confirm(
+                context.getString(R.string.settings_uninstall_title, title),
+                context.getString(R.string.settings_skill_uninstall_message),
+                context.getString(R.string.settings_uninstall),
+                true,
+                context.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                onRunInTerminal(context.getString(R.string.settings_uninstall) + " " + title, command)
+            }
+    }
+
+    /** 工具卸载确认：有用户数据时先选保留/清理，再执行卸载（gen-image 先清应用内配置）。 */
+    fun confirmRemove(
+        tool: Toolbox.Tool,
+        onRunInTerminal: (String, String) -> Unit,
+    ) {
+        val purge = tool.dataPurgeCommand()
+        val title = context.getString(R.string.settings_uninstall_title, tool.title())
+        if (purge == null) {
+            // 无用户数据的工具，直接确认卸载
+            val message =
+                if (tool.kind() == Toolbox.Kind.APT) {
+                    context.getString(R.string.settings_uninstall_apt_message, tool.packages().joinToString(" "))
+                } else {
+                    context.getString(R.string.settings_uninstall_local_message)
+                }
+            ui.dialog =
+                DialogState.Confirm(
+                    title,
+                    message,
+                    context.getString(R.string.settings_uninstall),
+                    true,
+                    context.getString(R.string.dialog_cancel),
+                    Runnable { ui.dialog = null },
+                ) {
+                    ui.dialog = null
+                    uninstall(tool, title, tool.removeCommand(), onRunInTerminal)
+                }
+            return
+        }
+        // 有用户数据（编译/项目缓存等）的开发环境：先问是否一并清理
+        ui.dialog =
+            DialogState.Menu(
+                title,
+                listOf(
+                    DialogState.MenuItem("keep", context.getString(R.string.settings_keep_data)),
+                    DialogState.MenuItem("discard", context.getString(R.string.settings_discard_data)),
+                ),
+                Runnable { ui.dialog = null },
+                Consumer { key ->
+                    ui.dialog = null
+                    if (key == "keep") {
+                        uninstall(tool, title, tool.removeCommand(), onRunInTerminal)
+                    } else {
+                        uninstall(
+                            tool,
+                            context.getString(R.string.settings_uninstall_with_data, tool.title()),
+                            tool.removeCommand() + " && " + purge,
+                            onRunInTerminal,
+                        )
+                    }
+                },
+                context.getString(R.string.settings_uninstall_data_message),
+            )
+    }
+
+    /** 卸载 Gen Image 时先同步清除应用内配置，再交给终端执行（避免密钥残留）。 */
+    private fun uninstall(
+        tool: Toolbox.Tool,
+        title: String,
+        command: String,
+        onRunInTerminal: (String, String) -> Unit,
+    ) {
+        if (tool.id() == "gen-image") {
+            viewModelScope.launch {
+                prefs.clearGenImageConfig()
+                onRunInTerminal(title, command)
+            }
+        } else {
+            onRunInTerminal(title, command)
+        }
+    }
+
     init {
         ui.skillPacks =
             SkillPacks.forLocale(

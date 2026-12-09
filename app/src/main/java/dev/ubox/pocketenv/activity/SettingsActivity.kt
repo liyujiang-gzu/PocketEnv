@@ -48,7 +48,6 @@ import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AndroidCompat
-import dev.ubox.pocketenv.util.Prefs
 import dev.ubox.pocketenv.util.SafAccess
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
@@ -63,7 +62,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Calendar
 import java.util.Locale
-import java.util.function.Consumer
 
 /**
  * 设置页：软件源切换、工具安装、SSH 管理。安装在新终端会话里执行，进度和错误都直接可见。
@@ -384,7 +382,7 @@ open class SettingsActivity :
     }
 
     override fun onUninstallTool(tool: Toolbox.Tool) {
-        confirmRemove(tool)
+        viewModel.confirmRemove(tool, ::runInTerminal)
     }
 
     override fun onConfigureTool(toolId: String) {
@@ -408,8 +406,6 @@ open class SettingsActivity :
         }
     }
 
-    private val prefs by lazy { Prefs(this) }
-
     override fun onSkillInstall(
         packId: String,
         title: String,
@@ -421,85 +417,7 @@ open class SettingsActivity :
         packId: String,
         title: String,
     ) {
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.settings_uninstall_title, title),
-                getString(R.string.settings_skill_uninstall_message),
-                getString(R.string.settings_uninstall),
-                true,
-                getString(R.string.dialog_cancel),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                runInTerminal(
-                    getString(R.string.settings_uninstall) + " " + title,
-                    SkillPacks.uninstallCommand(packId),
-                )
-            }
-    }
-
-    private fun confirmRemove(tool: Toolbox.Tool) {
-        val purge = tool.dataPurgeCommand()
-        val title = getString(R.string.settings_uninstall_title, tool.title())
-        if (purge == null) {
-            // 无用户数据的工具，直接确认卸载
-            val message =
-                if (tool.kind() == Toolbox.Kind.APT) {
-                    getString(R.string.settings_uninstall_apt_message, tool.packages().joinToString(" "))
-                } else {
-                    getString(R.string.settings_uninstall_local_message)
-                }
-            ui.dialog =
-                DialogState.Confirm(
-                    title,
-                    message,
-                    getString(R.string.settings_uninstall),
-                    true,
-                    getString(R.string.dialog_cancel),
-                    ::dismissDialog,
-                ) {
-                    dismissDialog()
-                    lifecycleScope.launch { uninstall(tool, title, tool.removeCommand()) }
-                }
-            return
-        }
-        // 有用户数据（编译/项目缓存等）的开发环境：先问是否一并清理
-        ui.dialog =
-            DialogState.Menu(
-                title,
-                listOf(
-                    DialogState.MenuItem("keep", getString(R.string.settings_keep_data)),
-                    DialogState.MenuItem("discard", getString(R.string.settings_discard_data)),
-                ),
-                ::dismissDialog,
-                Consumer { key ->
-                    dismissDialog()
-                    if (key == "keep") {
-                        lifecycleScope.launch { uninstall(tool, title, tool.removeCommand()) }
-                    } else {
-                        lifecycleScope.launch {
-                            uninstall(
-                                tool,
-                                getString(R.string.settings_uninstall_with_data, tool.title()),
-                                tool.removeCommand() + " && " + purge,
-                            )
-                        }
-                    }
-                },
-                getString(R.string.settings_uninstall_data_message),
-            )
-    }
-
-    /** 卸载 Gen Image 时同步清除应用内配置，避免密钥与失效配置残留。 */
-    private suspend fun uninstall(
-        tool: Toolbox.Tool,
-        title: String,
-        command: String,
-    ) {
-        if (tool.id() == "gen-image") {
-            prefs.clearGenImageConfig()
-        }
-        runInTerminal(title, command)
+        viewModel.confirmSkillUninstall(title, SkillPacks.uninstallCommand(packId), ::runInTerminal)
     }
 
     /** 交给 TerminalActivity 在新会话中执行，便于看到实时输出。 */

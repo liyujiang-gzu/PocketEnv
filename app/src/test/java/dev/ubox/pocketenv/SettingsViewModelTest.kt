@@ -211,4 +211,42 @@ class SettingsViewModelTest {
             again.error,
         )
     }
+
+    @Test
+    fun `confirmSkillUninstall 确认后经回调交给终端执行`() {
+        var captured: Pair<String, String>? = null
+        viewModel.confirmSkillUninstall("Demo", "rm -rf x") { name, command -> captured = name to command }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        dialog.onConfirm.run()
+        assertEquals(
+            "标题应为「卸载 + 技能名」",
+            app.getString(R.string.settings_uninstall) + " Demo",
+            captured?.first,
+        )
+        assertEquals("命令应原样透传", "rm -rf x", captured?.second)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `confirmRemove 有用户数据时弹保留或清理菜单`() {
+        viewModel.confirmRemove(Toolbox.find("claude")!!) { _, _ -> }
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        assertEquals("保留数据与清理数据两个条目", listOf("keep", "discard"), dialog.items.map { it.key })
+        assertEquals(app.getString(R.string.settings_uninstall_data_message), dialog.message)
+    }
+
+    @Test
+    fun `confirmRemove 无用户数据时直接确认卸载`() {
+        var captured: Pair<String, String>? = null
+        viewModel.confirmRemove(Toolbox.find("node")!!) { name, command -> captured = name to command }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        dialog.onConfirm.run()
+        assertEquals(
+            "直接卸载应使用「卸载 + 工具标题」",
+            app.getString(R.string.settings_uninstall_title, Toolbox.find("node")!!.title()),
+            captured?.first,
+        )
+        assertEquals("命令应为 removeCommand", Toolbox.find("node")!!.removeCommand(), captured?.second)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
 }
