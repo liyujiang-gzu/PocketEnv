@@ -210,6 +210,46 @@ class ProjectViewModel(
             )
     }
 
+    /** 删除项目：第一次确认，第二次确认后才真正删除目录。 */
+    fun confirmDeleteProject(
+        name: String,
+        dir: String,
+        onDelete: (String, String) -> Unit,
+    ) {
+        ui.dialog =
+            DialogState.Confirm(
+                app.getString(R.string.project_action_delete),
+                app.getString(R.string.project_action_delete_confirm, name),
+                app.getString(R.string.project_action_delete_button),
+                true,
+                app.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                showSecondDeleteConfirm(name, dir, onDelete)
+            }
+    }
+
+    /** 第二次删除确认：复用同一套按钮/文案，确认后执行删除。 */
+    fun showSecondDeleteConfirm(
+        name: String,
+        dir: String,
+        onDelete: (String, String) -> Unit,
+    ) {
+        ui.dialog =
+            DialogState.Confirm(
+                app.getString(R.string.project_action_delete),
+                app.getString(R.string.project_action_delete_confirm2, name),
+                app.getString(R.string.project_action_delete_button),
+                true,
+                app.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                onDelete(name, dir)
+            }
+    }
+
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     @JvmField
     var workspace: String? = null

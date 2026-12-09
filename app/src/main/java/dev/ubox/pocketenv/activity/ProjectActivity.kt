@@ -646,7 +646,7 @@ open class ProjectActivity :
                                 )
                             }
                         }
-                        key == "delete" -> confirmDeleteProject(project.name(), dir)
+                        key == "delete" -> viewModel.confirmDeleteProject(project.name(), dir) { name, d -> doDelete(name, d) }
                     }
                 },
                 project.name(),
@@ -752,26 +752,6 @@ open class ProjectActivity :
         )
     }
 
-    /** 删除项目：第一次确认，第二次确认后才真正删除目录。返回第一次确认弹窗（供测试断言）。 */
-    fun confirmDeleteProject(
-        name: String,
-        dir: String,
-    ): DialogState.Confirm =
-        showDialog(
-            DialogState.Confirm(
-                getString(R.string.project_action_delete),
-                getString(R.string.project_action_delete_confirm, name),
-                getString(R.string.project_action_delete_button),
-                true,
-                getString(R.string.dialog_cancel),
-                Runnable { closeDialog() },
-                Runnable {
-                    closeDialog()
-                    showSecondDeleteConfirm(name, dir)
-                },
-            ),
-        )
-
     /** 删除确认链的最终动作：真正执行删除。positive 按钮 handler 与测试共用。 */
     fun doDelete(
         name: String,
@@ -779,26 +759,6 @@ open class ProjectActivity :
     ) {
         deleteProject(name, dir)
     }
-
-    /** 第二次删除确认：复用同一套按钮/文案。 */
-    fun showSecondDeleteConfirm(
-        name: String,
-        dir: String,
-    ): DialogState.Confirm =
-        showDialog(
-            DialogState.Confirm(
-                getString(R.string.project_action_delete),
-                getString(R.string.project_action_delete_confirm2, name),
-                getString(R.string.project_action_delete_button),
-                true,
-                getString(R.string.dialog_cancel),
-                Runnable { closeDialog() },
-                Runnable {
-                    closeDialog()
-                    doDelete(name, dir)
-                },
-            ),
-        )
 
     /** 真正删除项目目录并刷新列表。 */
     open fun deleteProject(

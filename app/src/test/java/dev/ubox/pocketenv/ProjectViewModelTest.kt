@@ -175,4 +175,17 @@ class ProjectViewModelTest {
         val output = viewModel.ui.dialog as DialogState.Output
         assertEquals(app.getString(R.string.project_log_empty), output.text)
     }
+
+    @Test
+    fun `confirmDeleteProject 两次确认后才执行删除`() {
+        var deleted: Pair<String, String>? = null
+        viewModel.confirmDeleteProject("demo", "/tmp/demo") { name, dir -> deleted = name to dir }
+        val first = viewModel.ui.dialog as DialogState.Confirm
+        first.onConfirm.run()
+        assertNull("第一次确认不应删除", deleted)
+        val second = viewModel.ui.dialog as DialogState.Confirm
+        second.onConfirm.run()
+        assertEquals("第二次确认后才删除", "demo" to "/tmp/demo", deleted)
+        assertNull("删除后弹窗应关闭", viewModel.ui.dialog)
+    }
 }
