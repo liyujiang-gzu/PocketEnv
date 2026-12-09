@@ -21,7 +21,6 @@ import android.content.ServiceConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.os.IBinder
 import android.os.PowerManager
 import android.provider.DocumentsContract
@@ -47,24 +46,25 @@ import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.SshHost
 import dev.ubox.pocketenv.ui.SshSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AndroidCompat
-import dev.ubox.pocketenv.util.Io
 import dev.ubox.pocketenv.util.Prefs
 import dev.ubox.pocketenv.util.SafAccess
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.IOException
 import java.util.Calendar
 import java.util.HashSet
 import java.util.LinkedHashSet
@@ -298,23 +298,12 @@ open class SettingsActivity :
 
         val ssh = SshSection(this, ui, viewModel)
         sshSection = ssh
-        // SSH 状态由 ViewModel 解析状态脚本后回调同步
-        viewModel.onSshStatus = { sshd, keys, sshpw ->
-            sshSection?.updateStatus(sshd, keys, sshpw)
-        }
-        // 镜像切换结果由 ViewModel 回调，此处显示 Snackbar
-        viewModel.onMirrorMessage = { message, longDuration ->
-            snacker.show(message, longDuration)
-        }
-        // 连接器配置等通用消息由 ViewModel 回调，此处显示 Snackbar
-        viewModel.onShowMessage = { message, longDuration ->
-            snacker.show(message, longDuration)
-        }
         // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
         val license = LicenseSection(applicationContext)
         licenseSection = license
         license.components() // 提前解析许可清单，避免在 Compose 组合期读取 assets
-        showSettingsNav(ui, this, license, snackbarHost, snacker.flow())
+        // Snackbar 合并 Activity 直投（备份/权限/更新）与 ViewModel 业务消息（镜像/配置）两源
+        showSettingsNav(ui, this, license, snackbarHost, mergedSnacks())
         bindService(Intent(this, TerminalService::class.java), connection, Context.BIND_AUTO_CREATE)
     }
 
@@ -367,6 +356,20 @@ open class SettingsActivity :
     ) {
         snacker.show(message, longDuration)
     }
+
+    /**
+     * 合并两个 Snackbar 源：Activity 直投（备份/权限/更新）与 ViewModel 业务消息（镜像/配置）。
+     * 用 [channelFlow]（而非 flow）：两个生产者并发 emit，channelFlow 经 channel 串行转发，
+     * 避免 flow builder 的「并发 emit」不变量违例。作用域随宿主销毁取消。
+     */
+    private fun mergedSnacks(): Flow<Snack> =
+        channelFlow {
+            coroutineScope {
+                val primary = launch { snacker.flow().collect { send(it) } }
+                val secondary = launch { viewModel.snacks.collect { send(it) } }
+                kotlinx.coroutines.joinAll(primary, secondary)
+            }
+        }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
     override fun refreshStatus() {
@@ -994,7 +997,7 @@ open class SettingsActivity :
             }
     }
 
-    private fun copyAndRestore(
+    fun copyAndRestore(
         uri: Uri,
         name: String,
     ) {
@@ -1003,13 +1006,6 @@ open class SettingsActivity :
             snacker.show(getString(R.string.settings_restore_no_storage), true)
             return
         }
-        val dir = File(external, "restore")
-        if (!dir.isDirectory && !dir.mkdirs()) {
-            snacker.show(getString(R.string.settings_restore_mktmp_failed, dir), true)
-            return
-        }
-        val archive = File(dir, name)
-        val partial = File(dir, name + ".part")
         ui.dialog =
             DialogState.Output(
                 getString(R.string.settings_restore_preparing),
@@ -1020,56 +1016,14 @@ open class SettingsActivity :
             )
         lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    val sidecar = File(archive.path + ".sha256")
-                    sidecar.delete() // 避免上一次选择留下的旧校验文件误伤本次归档
-                    val input = contentResolver.openInputStream(uri)
-                    val out = FileOutputStream(partial)
-                    try {
-                        if (input == null) throw IOException(getString(R.string.settings_restore_read_failed))
-                        Io.transferTo(input, out)
-                    } finally {
-                        input?.close()
-                        out.close()
-                    }
-                    archive.delete()
-                    if (!partial.renameTo(archive)) throw IOException(getString(R.string.settings_restore_write_failed, archive))
-                    copyChecksum(uri, archive)
-                }
+                // 复制归档 + 同名校验文件已收敛到 Repository（copyAndRestore 去重后唯一来源）
+                val archive = withContext(Dispatchers.IO) { viewModel.copyRestoreArchive(uri, name) }
                 dismissDialog()
                 stopSshThenRestore(archive)
             } catch (error: Exception) {
                 dismissDialog()
-                partial.delete()
                 snacker.show(getString(R.string.settings_restore_copy_failed, error.message), true)
             }
-        }
-    }
-
-    /** 从标准备份目录选择时顺带复制同名 .sha256；拿不到就跳过，由脚本退化为 gzip 校验。 */
-    private fun copyChecksum(
-        uri: Uri,
-        archive: File,
-    ) {
-        try {
-            if (uri.authority != "com.android.externalstorage.documents") return
-            val docId = DocumentsContract.getDocumentId(uri)
-            val split = docId.indexOf(':')
-            if (split <= 0) return
-            val volume = docId.substring(0, split)
-            val root = if (volume == "primary") Environment.getExternalStorageDirectory() else File("/storage", volume)
-            val source = File(root, docId.substring(split + 1) + ".sha256")
-            if (!source.isFile) return
-            val input = FileInputStream(source)
-            val out = FileOutputStream(File(archive.path + ".sha256"))
-            try {
-                Io.transferTo(input, out)
-            } finally {
-                input.close()
-                out.close()
-            }
-        } catch (ignored: Exception) {
-            // 无存储权限或文件提供方不支持定位旁文件
         }
     }
 
