@@ -35,6 +35,7 @@ import dev.ubox.pocketenv.runtime.UbuntuProcess
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.OnboardingFlow
 import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
@@ -46,6 +47,11 @@ import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.Shell
 import dev.ubox.pocketenv.util.Snackable
 import dev.ubox.pocketenv.util.SnackbarMixin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.ArrayList
@@ -135,6 +141,19 @@ open class ProjectActivity :
 
     override fun snackbar(): SnackbarMixin = snacker
 
+    /**
+     * 合并两个 Snackbar 源：Activity 直投（备份/权限/更新等）与 ViewModel 业务消息。
+     * 用 [channelFlow]：两个生产者并发 emit，channelFlow 经 channel 串行转发。
+     */
+    private fun mergedSnacks(): Flow<Snack> =
+        channelFlow {
+            coroutineScope {
+                val primary = launch { snacker.flow().collect { send(it) } }
+                val secondary = launch { viewModel.snacks.collect { send(it) } }
+                joinAll(primary, secondary)
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enablePocketEdgeToEdge()
@@ -215,11 +234,11 @@ open class ProjectActivity :
     }
 
     override fun onCloneProject() {
-        showCloneDialog()
+        viewModel.showCloneDialog(::cloneProject)
     }
 
     override fun onNewProject() {
-        showNewProjectMenu()
+        viewModel.showNewProjectMenu { showNewVue3NameDialog() }
     }
 
     override fun onProjectClick(project: Projects.Project) {
@@ -441,7 +460,7 @@ open class ProjectActivity :
         hubReady = true
         lifecycleScope.launch { viewModel.loadWorkspace() }
 
-        showProjectHubCompose(ui, this, snackbarHost, snacker.flow())
+        showProjectHubCompose(ui, this, snackbarHost, mergedSnacks())
         // 返回键等同右上角「退出」：只在项目台拦截，安装流程保持默认返回
         onBackPressedDispatcher.addCallback(
             this,
@@ -455,26 +474,6 @@ open class ProjectActivity :
         refreshProjects()
         refreshGit(true)
         refreshSshState()
-    }
-
-    private fun showCloneDialog() {
-        ui.dialog =
-            DialogState.Input(
-                getString(R.string.project_clone),
-                getString(R.string.project_clone_hint),
-                "",
-                getString(R.string.project_clone_confirm),
-                null,
-                Runnable { closeDialog() },
-                Consumer { url ->
-                    val trimmed = url.trim()
-                    if (trimmed.isNotEmpty()) {
-                        closeDialog()
-                        cloneProject(trimmed)
-                    }
-                },
-                getString(R.string.project_clone_label),
-            )
     }
 
     /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */
@@ -495,36 +494,6 @@ open class ProjectActivity :
                 )
             },
         )
-    }
-
-    private fun showNewProjectMenu() {
-        // key 为模板标识，仅 vue 已实现，其余「敬请期待」
-        val templates =
-            listOf(
-                DialogState.MenuItem("vue", getString(R.string.project_template_vue)),
-                DialogState.MenuItem("springboot", getString(R.string.project_template_springboot)),
-                DialogState.MenuItem("uniappx", getString(R.string.project_template_uniappx)),
-                DialogState.MenuItem("goframe", getString(R.string.project_template_goframe)),
-                DialogState.MenuItem("react", getString(R.string.project_template_react)),
-                DialogState.MenuItem("php", getString(R.string.project_template_php)),
-                DialogState.MenuItem("android", getString(R.string.project_template_android)),
-                DialogState.MenuItem("goio", getString(R.string.project_template_goio)),
-            )
-
-        ui.dialog =
-            DialogState.Menu(
-                getString(R.string.project_new),
-                templates,
-                Runnable { closeDialog() },
-                Consumer { key: String ->
-                    closeDialog()
-                    if (key == "vue") {
-                        showNewVue3NameDialog()
-                    } else {
-                        snacker.show(getString(R.string.project_coming_soon))
-                    }
-                },
-            )
     }
 
     /** 输入 Vue 3 项目名，校验通过后创建骨架并 git init。 */

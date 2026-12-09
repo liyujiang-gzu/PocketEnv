@@ -26,6 +26,7 @@ import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.RootfsDownloader
 import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
@@ -33,12 +34,15 @@ import dev.ubox.pocketenv.ui.compose.project.ProjectUiState
 import dev.ubox.pocketenv.util.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.ArrayList
 import java.util.HashMap
+import java.util.function.Consumer
 
 /** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
 enum class GitState {
@@ -58,6 +62,7 @@ class ProjectViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     private val repository = ProjectRepository(application)
+    private val app = getApplication<Application>()
 
     /** 首次安装/初始化向导状态。 */
     @JvmField
@@ -85,6 +90,67 @@ class ProjectViewModel(
     /** 最近一次 Agent 检测失败的错误消息。 */
     @JvmField
     var lastAgentError: String? = null
+
+    /**
+     * 项目台瞬时反馈流：各业务方法成功/失败时发射 [Snack]，宿主 Compose 收集展示。
+     * 取代 Activity 直投的 snacker（并入后仍由 [SnackbarMixin] 统一收口）。
+     * replay=0 + 单槽 buffer + DROP_OLDEST：UI 未就绪时不阻塞后台线程。
+     */
+    val snacks =
+        MutableSharedFlow<Snack>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    /** 克隆弹窗；确认后把修剪后的 URL 交给宿主执行 git clone。 */
+    fun showCloneDialog(onClone: (String) -> Unit) {
+        ui.dialog =
+            DialogState.Input(
+                app.getString(R.string.project_clone),
+                app.getString(R.string.project_clone_hint),
+                "",
+                app.getString(R.string.project_clone_confirm),
+                null,
+                Runnable { ui.dialog = null },
+                Consumer { url ->
+                    val trimmed = url.trim()
+                    if (trimmed.isNotEmpty()) {
+                        ui.dialog = null
+                        onClone(trimmed)
+                    }
+                },
+                app.getString(R.string.project_clone_label),
+            )
+    }
+
+    /** 新建项目菜单：vue 已实现，其余「敬请期待」。 */
+    fun showNewProjectMenu(onNewVue3: () -> Unit) {
+        val templates =
+            listOf(
+                DialogState.MenuItem("vue", app.getString(R.string.project_template_vue)),
+                DialogState.MenuItem("springboot", app.getString(R.string.project_template_springboot)),
+                DialogState.MenuItem("uniappx", app.getString(R.string.project_template_uniappx)),
+                DialogState.MenuItem("goframe", app.getString(R.string.project_template_goframe)),
+                DialogState.MenuItem("react", app.getString(R.string.project_template_react)),
+                DialogState.MenuItem("php", app.getString(R.string.project_template_php)),
+                DialogState.MenuItem("android", app.getString(R.string.project_template_android)),
+                DialogState.MenuItem("goio", app.getString(R.string.project_template_goio)),
+            )
+        ui.dialog =
+            DialogState.Menu(
+                app.getString(R.string.project_new),
+                templates,
+                Runnable { ui.dialog = null },
+                Consumer { key ->
+                    ui.dialog = null
+                    if (key == "vue") {
+                        onNewVue3()
+                    } else {
+                        snacks.tryEmit(Snack(app.getString(R.string.project_coming_soon)))
+                    }
+                },
+            )
+    }
 
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     @JvmField

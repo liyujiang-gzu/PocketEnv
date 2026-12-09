@@ -115,4 +115,24 @@ class ProjectViewModelTest {
 
         assertNull(viewModel.ui.dialog)
     }
+
+    @Test
+    fun `showCloneDialog 确认后经回调交给宿主克隆`() {
+        var cloned: String? = null
+        viewModel.showCloneDialog { url -> cloned = url }
+        val dialog = viewModel.ui.dialog as DialogState.Input
+        dialog.onConfirm.accept("  https://gitee.com/x.git  ")
+        assertEquals("应把修剪后的 URL 交给宿主", "https://gitee.com/x.git", cloned)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showNewProjectMenu 点 vue 触发 Vue3 新建`() {
+        var vue3 = false
+        viewModel.showNewProjectMenu(onNewVue3 = { vue3 = true })
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        dialog.onSelect.accept("vue")
+        assertTrue("点 vue 应触发 Vue3 新建", vue3)
+        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+    }
 }
