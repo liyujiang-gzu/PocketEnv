@@ -275,4 +275,33 @@ class SettingsViewModelTest {
         assertEquals(app.getString(R.string.settings_restore_preparing), output.title)
         assertNull("复制完成前不应触发恢复回调", restoredName)
     }
+
+    @Test
+    fun `confirmReset 两次确认后才执行重置`() {
+        var reset = false
+        viewModel.confirmReset { reset = true }
+        val first = viewModel.ui.dialog as DialogState.Confirm
+        first.onConfirm.run()
+        assertFalse("第一次确认不应执行重置", reset)
+        val second = viewModel.ui.dialog as DialogState.Confirm
+        second.onConfirm.run()
+        assertTrue("第二次确认后才执行重置", reset)
+        assertNull("重置后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `maybeShowBatteryWarning 无需提示时不弹窗`() {
+        assertFalse(viewModel.maybeShowBatteryWarning(false) { })
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `maybeShowBatteryWarning 需要提示时弹窗并返回 true`() {
+        var requested = false
+        assertTrue(viewModel.maybeShowBatteryWarning(true) { requested = true })
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        dialog.onConfirm.run()
+        assertTrue("确认后应请求电池优化设置", requested)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
 }

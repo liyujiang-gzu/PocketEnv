@@ -868,6 +868,58 @@ class SettingsViewModel(
         }
     }
 
+    /** 重置不可恢复：先普通确认，再风险确认，第二次确认后才回调宿主结束页面。 */
+    fun confirmReset(onReset: () -> Unit) {
+        ui.dialog =
+            DialogState.Confirm(
+                context.getString(R.string.settings_row_reset),
+                context.getString(R.string.settings_reset_message),
+                context.getString(R.string.settings_reset_positive),
+                true,
+                context.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                confirmResetAgain(onReset)
+            }
+    }
+
+    private fun confirmResetAgain(onReset: () -> Unit) {
+        ui.dialog =
+            DialogState.Confirm(
+                context.getString(R.string.settings_reset_risk_title),
+                context.getString(R.string.settings_reset_risk_message),
+                context.getString(R.string.settings_reset_confirm),
+                true,
+                context.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                onReset()
+            }
+    }
+
+    /** 锁屏/Doze 会挂起网络：未忽略电池优化时提示，返回是否已弹窗。 */
+    fun maybeShowBatteryWarning(
+        shouldShow: Boolean,
+        onRequestBattery: () -> Unit,
+    ): Boolean {
+        if (!shouldShow) return false
+        ui.dialog =
+            DialogState.Confirm(
+                context.getString(R.string.settings_battery_warn_title),
+                context.getString(R.string.settings_battery_warn_message),
+                context.getString(R.string.settings_battery_warn_go),
+                false,
+                context.getString(R.string.settings_battery_warn_later),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                onRequestBattery()
+            }
+        return true
+    }
+
     init {
         ui.skillPacks =
             SkillPacks.forLocale(

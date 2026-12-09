@@ -42,7 +42,6 @@ import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.SshHost
 import dev.ubox.pocketenv.ui.SshSection
-import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
 import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
@@ -480,7 +479,10 @@ open class SettingsActivity :
     }
 
     override fun onReset() {
-        confirmReset()
+        viewModel.confirmReset {
+            setResult(RESULT_OK, Intent().putExtra(EXTRA_RESET, true))
+            finish()
+        }
     }
 
     /** 系统文件选择器挑备份文件；选中后复制到 guest 可见的应用外部目录再恢复。 */
@@ -632,55 +634,11 @@ open class SettingsActivity :
         updatePermissionUi()
     }
 
-    private fun confirmReset() {
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.settings_row_reset),
-                getString(R.string.settings_reset_message),
-                getString(R.string.settings_reset_positive),
-                true,
-                getString(R.string.dialog_cancel),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                confirmResetAgain()
-            }
-    }
-
-    /** 重置不可恢复，再确认一次。 */
-    private fun confirmResetAgain() {
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.settings_reset_risk_title),
-                getString(R.string.settings_reset_risk_message),
-                getString(R.string.settings_reset_confirm),
-                true,
-                getString(R.string.dialog_cancel),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                setResult(RESULT_OK, Intent().putExtra(EXTRA_RESET, true))
-                finish()
-            }
-    }
-
     /** 锁屏后 Doze 会挂起网络，提示把应用加入电池优化白名单，否则仅靠唤醒锁仍可能断连。 */
-    override fun maybeWarnBatteryOptimization(): Boolean {
-        if (isFinishing() || ignoringBatteryOptimizations()) return false
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.settings_battery_warn_title),
-                getString(R.string.settings_battery_warn_message),
-                getString(R.string.settings_battery_warn_go),
-                false,
-                getString(R.string.settings_battery_warn_later),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                requestIgnoreBatteryOptimizations()
-            }
-        return true
-    }
+    override fun maybeWarnBatteryOptimization(): Boolean =
+        viewModel.maybeShowBatteryWarning(isFinishing() || ignoringBatteryOptimizations()) {
+            requestIgnoreBatteryOptimizations()
+        }
 
     // ---------------------------------------------------------------- 关于
 
