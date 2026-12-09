@@ -13,8 +13,6 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
-import androidx.lifecycle.ViewModelProvider
-import dev.ubox.pocketenv.activity.ProjectActivity
 import dev.ubox.pocketenv.activity.ProjectViewModel
 import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.ui.ConsentSection
@@ -28,7 +26,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -59,22 +56,20 @@ class ProjectGenerateReleaseTest {
 
     @Test
     fun android项目菜单生成发布包紧跟运行() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-        val vm = ViewModelProvider(activity)[ProjectViewModel::class.java]
+        val vm = ProjectViewModel(app)
         vm.agentLoadState = AgentLoadState.DONE
         vm.installedAgents.clear()
-        val menu = activity.showOpenWith(Projects.Project("app", "Android · Gradle")) as DialogState.Menu
+        val menu = vm.showOpenWith(Projects.Project("app", "Android · Gradle")) { _, _, _ -> } as DialogState.Menu
         val keys = menu.items.map { it.key }
         assertEquals(keys.indexOf("run") + 1, keys.indexOf("generate-release"))
     }
 
     @Test
     fun vite项目菜单不含生成发布包() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-        val vm = ViewModelProvider(activity)[ProjectViewModel::class.java]
+        val vm = ProjectViewModel(app)
         vm.agentLoadState = AgentLoadState.DONE
         vm.installedAgents.clear()
-        val menu = activity.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) as DialogState.Menu
+        val menu = vm.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> } as DialogState.Menu
         assertFalse(menu.items.map { it.key }.contains("generate-release"))
     }
 

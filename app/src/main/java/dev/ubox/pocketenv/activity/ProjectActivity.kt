@@ -36,7 +36,6 @@ import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.OnboardingFlow
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
-import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks
@@ -54,7 +53,6 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.io.File
-import java.util.ArrayList
 import java.util.function.Consumer
 
 /**
@@ -116,9 +114,6 @@ open class ProjectActivity :
     val workspace: String? get() = viewModel.workspace
 
     val ui get() = viewModel.ui
-
-    /** 最近一次用户通过菜单打开的 Agent id，用于"继续上次会话"。 */
-    private var lastUsedAgentId: String? = null
 
     /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
     private var hubReady = false
@@ -241,7 +236,7 @@ open class ProjectActivity :
 
     override fun onProjectClick(project: Projects.Project) {
         // 点击直接进入"继续上次会话"模式
-        val lastId = lastUsedAgentId
+        val lastId = viewModel.lastUsedAgentId
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         val agents = viewModel.installedAgents
         if (lastId != null && agents.containsKey(lastId)) {
@@ -264,7 +259,7 @@ open class ProjectActivity :
     }
 
     override fun onProjectLongClick(project: Projects.Project) {
-        showOpenWith(project)
+        viewModel.showOpenWith(project, ::handleOpenWithAction)
     }
 
     fun onProjectRun(project: Projects.Project) {
@@ -520,119 +515,31 @@ open class ProjectActivity :
     /** 扫描工作区下的项目并刷新 Compose 列表。 */
     open fun refreshProjects() = viewModel.refreshProjects(workspace)
 
-    /** 长按项目：弹出「操作」菜单——Android/Vite 首列「运行」，Git 仓库再列拉取/推送，然后 Agent 打开，末尾删除。 */
-    fun showOpenWith(project: Projects.Project): DialogState {
-        // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
-        if (viewModel.agentLoadState == AgentLoadState.LOADING) {
-            return showDialog(
-                DialogState.Output(
-                    getString(R.string.project_actions),
-                    getString(R.string.project_checking_agents),
-                    false,
-                    false,
-                    Runnable { closeDialog() },
-                ),
-            )
+    /** 长按操作菜单的动作分发：把 [viewModel.showOpenWith] 的 key 映射到具体执行动作。 */
+    private fun handleOpenWithAction(
+        key: String,
+        project: Projects.Project,
+        dir: String,
+    ) {
+        when {
+            key == "run" -> onProjectRun(project)
+            key == "generate-release" -> onGenerateRelease(project)
+            key == "git-pull" -> runProjectGit(dir, "git pull", R.string.project_action_pull_started)
+            key == "git-push" -> runProjectGit(dir, "git push", R.string.project_action_push_started)
+            key == "git-commit" -> startGitCommit(project.name(), dir)
+            key == "git-log" -> startGitLog(project.name(), dir)
+            key == "settings" -> onOpenSettings()
+            key.startsWith("agent:") -> {
+                val agent = viewModel.installedAgents[key.removePrefix("agent:")]
+                if (agent != null) {
+                    enterTerminal(
+                        project.name() + " · " + agent.title(),
+                        "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
+                    )
+                }
+            }
+            key == "delete" -> viewModel.confirmDeleteProject(project.name(), dir) { name, d -> doDelete(name, d) }
         }
-        if (viewModel.agentLoadState == AgentLoadState.FAILED) {
-            return showDialog(
-                DialogState.Confirm(
-                    getString(R.string.project_actions),
-                    getString(R.string.project_agents_check_failed, viewModel.lastAgentError),
-                    getString(R.string.project_retry),
-                    false,
-                    getString(R.string.dialog_cancel),
-                    Runnable { closeDialog() },
-                    Runnable {
-                        closeDialog()
-                        refreshAgents()
-                    },
-                ),
-            )
-        }
-        val isGit = Projects.isGitType(project.type())
-        val isAndroid = Projects.isAndroidType(project.type())
-        val isVite = Projects.isViteType(project.type())
-        // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
-        if (viewModel.installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
-            return showDialog(
-                DialogState.Confirm(
-                    getString(R.string.project_actions),
-                    getString(R.string.project_no_agent),
-                    getString(R.string.menu_settings),
-                    false,
-                    getString(R.string.dialog_cancel),
-                    Runnable { closeDialog() },
-                    Runnable {
-                        closeDialog()
-                        onOpenSettings()
-                    },
-                ),
-            )
-        }
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        val items = ArrayList<DialogState.MenuItem>()
-        // 「运行」放首位（仅 Android/Vite），其后 Git 操作，再 Agent 打开，末尾删除；一律用稳定 key 区分
-        if (isAndroid || isVite) {
-            items.add(DialogState.MenuItem("run", getString(R.string.project_action_run)))
-        }
-        if (isAndroid) {
-            items.add(DialogState.MenuItem("generate-release", getString(R.string.project_action_generate_release)))
-        }
-        if (isGit) {
-            items.add(DialogState.MenuItem("git-pull", getString(R.string.project_action_pull)))
-            items.add(DialogState.MenuItem("git-push", getString(R.string.project_action_push)))
-            items.add(DialogState.MenuItem("git-commit", getString(R.string.project_action_commit)))
-            items.add(DialogState.MenuItem("git-log", getString(R.string.project_action_log)))
-        }
-        for (agent in viewModel.installedAgents.values) {
-            items.add(
-                DialogState.MenuItem(
-                    "agent:${agent.id()}",
-                    getString(R.string.project_open_with_format, agent.title()),
-                ),
-            )
-        }
-        items.add(DialogState.MenuItem("delete", getString(R.string.project_action_delete_menu)))
-
-        return showDialog(
-            DialogState.Menu(
-                getString(R.string.project_actions),
-                items,
-                Runnable { closeDialog() },
-                Consumer { key: String ->
-                    closeDialog()
-                    when {
-                        key == "run" -> onProjectRun(project)
-                        key == "generate-release" -> onGenerateRelease(project)
-                        key == "git-pull" ->
-                            runProjectGit(dir, "git pull", R.string.project_action_pull_started)
-                        key == "git-push" ->
-                            runProjectGit(dir, "git push", R.string.project_action_push_started)
-                        key == "git-commit" -> startGitCommit(project.name(), dir)
-                        key == "git-log" -> startGitLog(project.name(), dir)
-                        key.startsWith("agent:") -> {
-                            val agent = viewModel.installedAgents[key.removePrefix("agent:")]
-                            if (agent != null) {
-                                lastUsedAgentId = agent.id()
-                                enterTerminal(
-                                    project.name() + " · " + agent.title(),
-                                    "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
-                                )
-                            }
-                        }
-                        key == "delete" -> viewModel.confirmDeleteProject(project.name(), dir) { name, d -> doDelete(name, d) }
-                    }
-                },
-                project.name(),
-                "delete",
-            ),
-        )
-    }
-
-    private inline fun <reified T : DialogState> showDialog(dialog: T): T {
-        ui.dialog = dialog
-        return dialog
     }
 
     /** 在项目目录后台执行一条 git 命令（拉取/推送），弹窗展示输出，完成刷新。 */

@@ -215,4 +215,59 @@ class ProjectViewModelTest {
         assertEquals("已签名应触发构建", Projects.Project("app", "Android · Gradle"), built)
         assertNull("构建时不应弹占位", viewModel.ui.dialog)
     }
+
+    @Test
+    fun `showOpenWith agent 检测中弹输出窗`() {
+        viewModel.agentLoadState = AgentLoadState.LOADING
+        val dialog = viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> }
+        assertTrue("检测中应弹 Output 弹窗", dialog is DialogState.Output)
+        assertEquals(app.getString(R.string.project_checking_agents), (dialog as DialogState.Output).text)
+    }
+
+    @Test
+    fun `showOpenWith agent 检测失败弹重试确认框`() {
+        viewModel.agentLoadState = AgentLoadState.FAILED
+        viewModel.lastAgentError = "boom"
+        val dialog = viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> }
+        assertTrue("检测失败应弹 Confirm 弹窗", dialog is DialogState.Confirm)
+        val confirm = dialog as DialogState.Confirm
+        confirm.onConfirm.run()
+        assertEquals("确认后应重试 agent 检测", AgentLoadState.LOADING, viewModel.agentLoadState)
+    }
+
+    @Test
+    fun `showOpenWith 无 agent 且非 git android vite 弹去设置`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        var openedSettings = false
+        val dialog =
+            viewModel.showOpenWith(Projects.Project("doc", "Doc · 其他")) { key, _, _ ->
+                if (key == "settings") openedSettings = true
+            }
+        assertTrue("无 agent 应弹 Confirm", dialog is DialogState.Confirm)
+        val confirm = dialog as DialogState.Confirm
+        confirm.onConfirm.run()
+        assertTrue("确认后应触发打开设置", openedSettings)
+    }
+
+    @Test
+    fun `showOpenWith 组装操作菜单并分发改动`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.workspace = "~/work"
+        val actions = mutableListOf<String>()
+        val menu =
+            viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { key, _, dir ->
+                actions.add(key)
+            }
+        val keys = (menu as DialogState.Menu).items.map { it.key }
+        // Vite+Git：run 在前，git 四项，delete 末尾
+        assertEquals(keys.first(), "run")
+        assertTrue(keys.contains("git-pull"))
+        assertTrue(keys.contains("git-commit"))
+        assertEquals(keys.last(), "delete")
+        menu.onSelect.accept("git-pull")
+        assertEquals("git-pull", actions.single())
+        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+    }
 }

@@ -278,6 +278,117 @@ class ProjectViewModel(
         if (Projects.isReleaseSigned(output)) onBuildRelease(project) else showNoSigningDialog()
     }
 
+    /** 最近一次用户通过菜单打开的 Agent id，用于「继续上次会话」。 */
+    @JvmField
+    var lastUsedAgentId: String? = null
+
+    /**
+     * 长按项目弹出「操作」菜单：Android/Vite 首列「运行」，Git 仓库再列拉取/推送，
+     * 然后 Agent 打开，末尾删除。状态分支（检测中/检测失败/无 agent）在此判定，
+     * 动作经 [onAction] 回调交给宿主执行。
+     */
+    fun showOpenWith(
+        project: Projects.Project,
+        onAction: (key: String, project: Projects.Project, dir: String) -> Unit,
+    ): DialogState {
+        // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
+        if (agentLoadState == AgentLoadState.LOADING) {
+            return showProjectDialog(
+                DialogState.Output(
+                    app.getString(R.string.project_actions),
+                    app.getString(R.string.project_checking_agents),
+                    false,
+                    false,
+                    Runnable { ui.dialog = null },
+                ),
+            )
+        }
+        if (agentLoadState == AgentLoadState.FAILED) {
+            return showProjectDialog(
+                DialogState.Confirm(
+                    app.getString(R.string.project_actions),
+                    app.getString(R.string.project_agents_check_failed, lastAgentError),
+                    app.getString(R.string.project_retry),
+                    false,
+                    app.getString(R.string.dialog_cancel),
+                    Runnable { ui.dialog = null },
+                    Runnable {
+                        ui.dialog = null
+                        refreshAgents()
+                    },
+                ),
+            )
+        }
+        val isGit = Projects.isGitType(project.type())
+        val isAndroid = Projects.isAndroidType(project.type())
+        val isVite = Projects.isViteType(project.type())
+        // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
+        if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
+            return showProjectDialog(
+                DialogState.Confirm(
+                    app.getString(R.string.project_actions),
+                    app.getString(R.string.project_no_agent),
+                    app.getString(R.string.menu_settings),
+                    false,
+                    app.getString(R.string.dialog_cancel),
+                    Runnable { ui.dialog = null },
+                    Runnable {
+                        ui.dialog = null
+                        onAction("settings", project, "")
+                    },
+                ),
+            )
+        }
+        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
+        val items = ArrayList<DialogState.MenuItem>()
+        // 「运行」放首位（仅 Android/Vite），其后 Git 操作，再 Agent 打开，末尾删除；一律用稳定 key 区分
+        if (isAndroid || isVite) {
+            items.add(DialogState.MenuItem("run", app.getString(R.string.project_action_run)))
+        }
+        if (isAndroid) {
+            items.add(DialogState.MenuItem("generate-release", app.getString(R.string.project_action_generate_release)))
+        }
+        if (isGit) {
+            items.add(DialogState.MenuItem("git-pull", app.getString(R.string.project_action_pull)))
+            items.add(DialogState.MenuItem("git-push", app.getString(R.string.project_action_push)))
+            items.add(DialogState.MenuItem("git-commit", app.getString(R.string.project_action_commit)))
+            items.add(DialogState.MenuItem("git-log", app.getString(R.string.project_action_log)))
+        }
+        for (agent in installedAgents.values) {
+            items.add(
+                DialogState.MenuItem(
+                    "agent:${agent.id()}",
+                    app.getString(R.string.project_open_with_format, agent.title()),
+                ),
+            )
+        }
+        items.add(DialogState.MenuItem("delete", app.getString(R.string.project_action_delete_menu)))
+
+        return showProjectDialog(
+            DialogState.Menu(
+                app.getString(R.string.project_actions),
+                items,
+                Runnable { ui.dialog = null },
+                Consumer { key: String ->
+                    ui.dialog = null
+                    if (key.startsWith("agent:")) {
+                        val agent = installedAgents[key.removePrefix("agent:")]
+                        if (agent != null) lastUsedAgentId = agent.id()
+                    }
+                    onAction(key, project, dir)
+                },
+                project.name(),
+                "delete",
+            ),
+        )
+    }
+
+    /** 组装并写入项目台弹窗，返回弹窗供测试断言。 */
+    private fun <T : DialogState> showProjectDialog(dialog: T): T {
+        ui.dialog = dialog
+        return dialog
+    }
+
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     @JvmField
     var workspace: String? = null
