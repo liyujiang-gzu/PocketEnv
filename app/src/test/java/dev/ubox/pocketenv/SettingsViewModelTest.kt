@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv
 
+import android.net.Uri
 import dev.ubox.pocketenv.activity.SettingsViewModel
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.Toolbox
@@ -248,5 +249,30 @@ class SettingsViewModelTest {
         )
         assertEquals("命令应为 removeCommand", Toolbox.find("node")!!.removeCommand(), captured?.second)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showBackupConfirm 确认后经回调交给终端执行`() {
+        var captured: Pair<String, String>? = null
+        viewModel.showBackupConfirm { name, command -> captured = name to command }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        dialog.onConfirm.run()
+        assertEquals(app.getString(R.string.settings_backup_action), captured?.first)
+        assertEquals("ubox-backup", captured?.second)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `confirmRestore 确认后进入复制忙态`() {
+        var restoredName: String? = null
+        viewModel.confirmRestore(Uri.parse("content://dev.ubox.pocketenv/nonexistent"), "a.tar.gz") {
+            restoredName = it.name
+        }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        dialog.onConfirm.run()
+        val output = viewModel.ui.dialog as DialogState.Output
+        assertTrue("确认后应进入复制忙态", output.busy)
+        assertEquals(app.getString(R.string.settings_restore_preparing), output.title)
+        assertNull("复制完成前不应触发恢复回调", restoredName)
     }
 }

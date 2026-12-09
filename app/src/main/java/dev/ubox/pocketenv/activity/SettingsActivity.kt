@@ -313,9 +313,8 @@ open class SettingsActivity :
             snacker.show(getString(R.string.settings_backup_pick_hint), true)
             return
         }
-        confirmRestore(uri, safeFileName(name))
+        viewModel.confirmRestore(uri, safeFileName(name), ::stopSshThenRestore)
     }
-
     // ---------------------------------------------------------------- 状态
 
     override val activity: Activity
@@ -473,18 +472,7 @@ open class SettingsActivity :
     }
 
     override fun onBackup() {
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.settings_backup_title),
-                getString(R.string.settings_backup_confirm_message),
-                getString(R.string.settings_backup_confirm_label),
-                false,
-                getString(R.string.dialog_cancel),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                runInTerminal(getString(R.string.settings_backup_action), "ubox-backup")
-            }
+        viewModel.showBackupConfirm(::runInTerminal)
     }
 
     override fun onRestore() {
@@ -509,52 +497,11 @@ open class SettingsActivity :
         backupLauncher.launch(intent)
     }
 
-    private fun confirmRestore(
-        uri: Uri,
-        name: String,
-    ) {
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.settings_restore_title),
-                getString(R.string.settings_restore_message, name),
-                getString(R.string.settings_restore_confirm),
-                false,
-                getString(R.string.dialog_cancel),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                copyAndRestore(uri, name)
-            }
-    }
-
     fun copyAndRestore(
         uri: Uri,
         name: String,
     ) {
-        val external = getExternalFilesDir(null)
-        if (external == null) {
-            snacker.show(getString(R.string.settings_restore_no_storage), true)
-            return
-        }
-        ui.dialog =
-            DialogState.Output(
-                getString(R.string.settings_restore_preparing),
-                getString(R.string.settings_restore_copying) + "\n\n" + getString(R.string.settings_restore_copy_hint),
-                false,
-                true,
-                Runnable {},
-            )
-        lifecycleScope.launch {
-            try {
-                // 复制归档 + 同名校验文件已收敛到 Repository（copyAndRestore 去重后唯一来源）
-                val archive = withContext(Dispatchers.IO) { viewModel.copyRestoreArchive(uri, name) }
-                dismissDialog()
-                stopSshThenRestore(archive)
-            } catch (error: Exception) {
-                dismissDialog()
-                snacker.show(getString(R.string.settings_restore_copy_failed, error.message), true)
-            }
-        }
+        viewModel.copyAndRestore(uri, name, ::stopSshThenRestore)
     }
 
     private fun stopSshThenRestore(archive: File) {

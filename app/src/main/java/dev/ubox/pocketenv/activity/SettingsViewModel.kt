@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.util.HashMap
 import java.util.HashSet
 import java.util.LinkedHashSet
@@ -797,6 +798,73 @@ class SettingsViewModel(
             }
         } else {
             onRunInTerminal(title, command)
+        }
+    }
+
+    /** 备份确认；确认后把备份命令交给宿主终端执行。 */
+    fun showBackupConfirm(onRunInTerminal: (String, String) -> Unit) {
+        ui.dialog =
+            DialogState.Confirm(
+                context.getString(R.string.settings_backup_title),
+                context.getString(R.string.settings_backup_confirm_message),
+                context.getString(R.string.settings_backup_confirm_label),
+                false,
+                context.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                onRunInTerminal(context.getString(R.string.settings_backup_action), "ubox-backup")
+            }
+    }
+
+    /** 恢复确认；确认后复制归档，成功后回调宿主停止 SSH 并进入恢复终端。 */
+    fun confirmRestore(
+        uri: Uri,
+        name: String,
+        onRestore: (File) -> Unit,
+    ) {
+        ui.dialog =
+            DialogState.Confirm(
+                context.getString(R.string.settings_restore_title),
+                context.getString(R.string.settings_restore_message, name),
+                context.getString(R.string.settings_restore_confirm),
+                false,
+                context.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                copyAndRestore(uri, name, onRestore)
+            }
+    }
+
+    /** 把归档复制到 guest 可见目录：忙态 → 复制 → 成功回调 / 失败提示。 */
+    internal fun copyAndRestore(
+        uri: Uri,
+        name: String,
+        onRestore: (File) -> Unit,
+    ) {
+        val external = context.getExternalFilesDir(null)
+        if (external == null) {
+            snacks.tryEmit(Snack(context.getString(R.string.settings_restore_no_storage), true))
+            return
+        }
+        ui.dialog =
+            DialogState.Output(
+                context.getString(R.string.settings_restore_preparing),
+                context.getString(R.string.settings_restore_copying) + "\n\n" + context.getString(R.string.settings_restore_copy_hint),
+                false,
+                true,
+                Runnable {},
+            )
+        viewModelScope.launch {
+            try {
+                val archive = withContext(Dispatchers.IO) { copyRestoreArchive(uri, name) }
+                ui.dialog = null
+                onRestore(archive)
+            } catch (error: Exception) {
+                ui.dialog = null
+                snacks.tryEmit(Snack(context.getString(R.string.settings_restore_copy_failed, error.message), true))
+            }
         }
     }
 
