@@ -14,9 +14,11 @@ package dev.ubox.pocketenv
 
 import dev.ubox.pocketenv.activity.SettingsViewModel
 import dev.ubox.pocketenv.model.Mirrors
+import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -143,4 +145,32 @@ class SettingsViewModelTest {
         dialog.onPick.accept(1)
         assertEquals("更新源分支不应打开链接", null, opened)
     }
+
+    @Test
+    fun `configureMcp 组装智能体多选框且从未保存时默认全选`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true, "codex" to true), "", "", "", "", 0)
+            viewModel.showMcpAgentPicker(Toolbox.find("forma-3d")!!) { }
+            val dialog = viewModel.ui.dialog as DialogState.MultiSelect
+            assertEquals("只列出已安装智能体", 2, dialog.options.size)
+            assertEquals("从未保存时应默认全选", setOf(0, 1), dialog.initialSelected)
+        }
+
+    @Test
+    fun `configureMcp 保存过空集合时默认全不选`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            viewModel.saveMcpAgents("forma-3d", emptyList())
+            viewModel.showMcpAgentPicker(Toolbox.find("forma-3d")!!) { }
+            val dialog = viewModel.ui.dialog as DialogState.MultiSelect
+            assertTrue("保存过空集合时应全不选", dialog.initialSelected.isEmpty())
+        }
+
+    @Test
+    fun `configureMcp 无已安装智能体时提示且不弹窗`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            viewModel.showMcpAgentPicker(Toolbox.find("forma-3d")!!) { }
+            assertNull("无已安装智能体时不应弹窗", viewModel.ui.dialog)
+        }
 }

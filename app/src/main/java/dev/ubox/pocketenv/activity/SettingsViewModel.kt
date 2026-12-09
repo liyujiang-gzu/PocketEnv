@@ -24,11 +24,13 @@ import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
+import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.model.UpdateMeta
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
+import dev.ubox.pocketenv.util.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -36,6 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.HashMap
+import java.util.HashSet
+import java.util.LinkedHashSet
 import java.util.function.Consumer
 import java.util.function.IntConsumer
 
@@ -51,6 +55,7 @@ class SettingsViewModel(
 ) : AndroidViewModel(application) {
     private val repository = SettingsRepository(application)
     private val context = application
+    private val prefs = Prefs(application)
 
     /** 设置页可观察状态。 */
     val ui = SettingsUiState()
@@ -456,6 +461,71 @@ class SettingsViewModel(
                 ui.dialog = null
                 onOpenUrl(url)
             }
+    }
+
+    /** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除。 */
+    fun configureMcp(tool: Toolbox.Tool?) {
+        if (tool == null) return
+        viewModelScope.launch {
+            showMcpAgentPicker(tool) { ids ->
+                val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids))
+                if (script == null) return@showMcpAgentPicker
+                runConnectorScript(
+                    "configure-" + tool.id(),
+                    script,
+                    if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
+                    R.string.settings_mcp_config_failed,
+                    false,
+                )
+            }
+        }
+    }
+
+    /**
+     * 弹出智能体多选框：只列已安装的智能体，默认全选，并记住上次勾选。
+     * 没有已安装智能体时直接提示，不执行脚本。
+     */
+    internal suspend fun showMcpAgentPicker(
+        tool: Toolbox.Tool,
+        onConfirm: (List<String>) -> Unit,
+    ) {
+        val agents = ArrayList<Toolbox.Tool>()
+        for (agent in Toolbox.aiAgents()) if (isInstalled(agent.id())) agents.add(agent)
+        if (agents.isEmpty()) {
+            snacks.tryEmit(Snack(context.getString(R.string.settings_mcp_no_agents), true))
+            return
+        }
+        val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))
+        val choices = ArrayList<DialogState.Choice>()
+        val selected = LinkedHashSet<Int>()
+        for (i in agents.indices) {
+            val agent = agents[i]
+            choices.add(DialogState.Choice(agent.id(), agent.title()))
+            // 从未保存过时默认全选；保存过空集合表示用户主动全部取消
+            if (saved == null || saved.contains(agent.id())) selected.add(i)
+        }
+        ui.dialog =
+            DialogState.MultiSelect(
+                context.getString(R.string.settings_mcp_agents_title, tool.title()),
+                context.getString(R.string.settings_mcp_agents_message),
+                choices,
+                selected,
+                context.getString(R.string.settings_mcp_agents_confirm),
+                Runnable { ui.dialog = null },
+                Consumer { ids ->
+                    ui.dialog = null
+                    onConfirm(ids)
+                    viewModelScope.launch { saveMcpAgents(tool.id(), ids) }
+                },
+            )
+    }
+
+    /** 保存连接器勾选的智能体，供下次配置沿用。 */
+    internal suspend fun saveMcpAgents(
+        toolId: String,
+        ids: List<String>,
+    ) {
+        prefs.putStringSet(prefs.mcpAgents(toolId), HashSet(ids))
     }
 
     init {

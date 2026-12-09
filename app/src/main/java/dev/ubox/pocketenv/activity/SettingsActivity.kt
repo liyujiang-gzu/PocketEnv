@@ -398,7 +398,7 @@ open class SettingsActivity :
         val tool = Toolbox.find(toolId)
         // MCP 连接器先选智能体，再按勾选注册；其余工具走各自的配置弹窗
         if (Toolbox.isConnector(toolId)) {
-            configureMcp(tool)
+            viewModel.configureMcp(tool)
             return
         }
         when (toolId) {
@@ -411,27 +411,11 @@ open class SettingsActivity :
         }
     }
 
-    /** 让用户勾选要注册的智能体，确认后按勾选结果注册/移除。 */
-    private fun configureMcp(tool: Toolbox.Tool?) {
-        if (tool == null) return
-        lifecycleScope.launch {
-            showMcpAgentPicker(tool) { ids ->
-                val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids))
-                if (script == null) return@showMcpAgentPicker
-                runConnectorConfigure(
-                    "configure-" + tool.id(),
-                    script,
-                    if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
-                    R.string.settings_mcp_config_failed,
-                    false,
-                )
-            }
-        }
-    }
-
     /**
      * 弹出智能体多选框：只列已安装的智能体，默认全选，并记住上次勾选。
      * 没有已安装智能体时直接提示，不执行脚本。
+     *
+     * <p>链 B（Gen Image）暂未下沉，此方法随任务 2 一并删除。
      */
     private suspend fun showMcpAgentPicker(
         tool: Toolbox.Tool,
@@ -469,7 +453,7 @@ open class SettingsActivity :
     }
 
     /** 保存连接器勾选的智能体，供下次配置沿用。 */
-    suspend fun saveMcpAgents(
+    private suspend fun saveMcpAgents(
         toolId: String,
         ids: List<String>,
     ) {
