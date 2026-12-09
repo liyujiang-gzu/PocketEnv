@@ -31,8 +31,8 @@ class TerminalViewModelTest {
     private val app = RuntimeEnvironment.getApplication()
     private val viewModel = TerminalViewModel(app)
 
-    // 各用例只断言同步的 ui.commands（addCommand 同步更新后再异步落盘），
-    // 无需等待 DataStore。切勿在 Robolectric 主线程 runBlocking 写 DataStore：会死锁。
+    // 各用例只断言同步的 ui.commands（addCommand 同步更新后再异步落盘），无需等待 DataStore。
+    // DataStore 读写已在 Prefs 层固定到 IO 调度器，主线程发起也不会占住写槽。
     @Before
     fun bindStore() {
         viewModel.bind(CommandStore(app))

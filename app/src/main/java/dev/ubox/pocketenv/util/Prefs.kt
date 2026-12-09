@@ -27,7 +27,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.ubox.pocketenv.model.GenImageConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private const val TAG = "Prefs"
@@ -157,18 +159,24 @@ class Prefs(
 
     // 读失败按“无数据”处理，避免偏好损坏直接击穿调用方；写失败记录后继续。
     private suspend fun snapshot(): Preferences? =
-        try {
-            dataStore.data.firstOrNull()
-        } catch (e: IOException) {
-            Log.w(TAG, "读取偏好失败", e)
-            null
+        withContext(Dispatchers.IO) {
+            try {
+                dataStore.data.firstOrNull()
+            } catch (e: IOException) {
+                Log.w(TAG, "读取偏好失败", e)
+                null
+            }
         }
 
+    // 写入固定在 IO 调度器执行：避免把调用方（如 Main）上下文带入 DataStore
+    // 单写 actor，主线程被阻塞时该续体不恢复会占住写槽导致后续写永久挂起。
     private suspend fun edit(block: suspend (MutablePreferences) -> Unit) {
-        try {
-            dataStore.edit(block)
-        } catch (e: IOException) {
-            Log.w(TAG, "写入偏好失败", e)
+        withContext(Dispatchers.IO) {
+            try {
+                dataStore.edit(block)
+            } catch (e: IOException) {
+                Log.w(TAG, "写入偏好失败", e)
+            }
         }
     }
 }
