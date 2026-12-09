@@ -16,14 +16,17 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import dev.ubox.pocketenv.activity.TerminalActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.TestTags
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -70,5 +73,48 @@ class TerminalQuickCommandTest {
                 .contains("echo hi"),
         )
         compose.onNodeWithText("echo hi").assertIsDisplayed()
+    }
+
+    @Test
+    fun 编辑快捷命令预填原命令并更新列表() {
+        settle()
+        // 同一 UI 线程内落列表并立即触发编辑，避免异步 load 覆盖种子数据
+        compose.runOnUiThread {
+            compose.activity.ui.commands = listOf("echo a", "echo b")
+            compose.activity.onEditCommand(1)
+        }
+        compose.waitForIdle()
+
+        // 编辑弹窗应预填被编辑的命令，而非空串
+        compose.onNodeWithTag(TestTags.DIALOG_INPUT).assertTextContains("echo b")
+        compose.onNodeWithTag(TestTags.DIALOG_INPUT).performTextReplacement("ls -l")
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        compose.waitForIdle()
+
+        // 命中 index=1 且走 update 而非 add
+        assertEquals(listOf("echo a", "ls -l"), compose.activity.ui.commands)
+    }
+
+    @Test
+    fun 删除快捷命令确认后移除() {
+        settle()
+        compose.runOnUiThread {
+            compose.activity.ui.commands = listOf("echo a", "echo b")
+            compose.activity.onDeleteCommand(0)
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        compose.waitForIdle()
+
+        assertEquals(listOf("echo b"), compose.activity.ui.commands)
+    }
+
+    /** 让 Activity 初始化（服务绑定 → 命令初始 load）彻底结算，之后种入数据才不被异步覆盖。 */
+    private fun settle() {
+        compose.runOnUiThread { compose.activity.ui.drawerOpen = true }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
     }
 }

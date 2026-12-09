@@ -31,6 +31,8 @@ class TerminalViewModelTest {
     private val app = RuntimeEnvironment.getApplication()
     private val viewModel = TerminalViewModel(app)
 
+    // 各用例只断言同步的 ui.commands（addCommand 同步更新后再异步落盘），
+    // 无需等待 DataStore。切勿在 Robolectric 主线程 runBlocking 写 DataStore：会死锁。
     @Before
     fun bindStore() {
         viewModel.bind(CommandStore(app))
@@ -43,6 +45,17 @@ class TerminalViewModelTest {
         val dialog = viewModel.ui.dialog as DialogState.Input
         dialog.onConfirm.accept("  echo hi  ")
         assertEquals("应把修剪后的命令交给 onOk", "echo hi", saved)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `promptCommand 编辑时预填原命令且确认回传修剪值`() {
+        var updated: String? = null
+        viewModel.promptCommand(app.getString(R.string.terminal_edit_command), "echo b") { updated = it }
+        val dialog = viewModel.ui.dialog as DialogState.Input
+        assertEquals("编辑弹窗应预填原命令（防新建/编辑接线错位）", "echo b", dialog.initial)
+        dialog.onConfirm.accept("  ls -l  ")
+        assertEquals("编辑确认应回传修剪值", "ls -l", updated)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
     }
 
@@ -65,5 +78,26 @@ class TerminalViewModelTest {
         dialog.onConfirm.run()
         assertEquals("确认后应删除 index=1", listOf("echo a"), viewModel.commands())
         assertNull("删除后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `confirmDeleteCommand 取消不删除`() {
+        viewModel.addCommand("echo a")
+        viewModel.addCommand("echo b")
+        viewModel.confirmDeleteCommand(0)
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        dialog.onDismiss.run()
+        assertEquals("取消后命令列表不变", listOf("echo a", "echo b"), viewModel.commands())
+        assertNull("取消后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `confirmDeleteCommand 负数与末尾越界均不弹窗`() {
+        viewModel.addCommand("echo a")
+        viewModel.confirmDeleteCommand(-1)
+        assertNull("负数下标不应弹窗", viewModel.ui.dialog)
+        viewModel.confirmDeleteCommand(viewModel.commands().size)
+        assertNull("末尾越界（== size）不应弹窗", viewModel.ui.dialog)
+        assertEquals("越界不应改动列表", listOf("echo a"), viewModel.commands())
     }
 }
