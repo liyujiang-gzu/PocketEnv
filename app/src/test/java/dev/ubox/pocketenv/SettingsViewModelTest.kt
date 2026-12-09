@@ -83,4 +83,13 @@ class SettingsViewModelTest {
         val otherItem = dialog.items.first { it.key == "tuna" }
         assertFalse("非当前镜像项不应带选中标记", otherItem.label.contains("✓"))
     }
+
+    @Test
+    fun `showGitConfigInput 组装 Git 配置表单`() {
+        // showGitConfigInput 是同步纯组装（解析 readGitConfig 的 output），设为 internal 以直接可测；
+        // showGitConfigDialog 只调 readGitConfig { output -> showGitConfigInput(output) }，异步链已由 readGitConfig 覆盖。
+        viewModel.showGitConfigInput("name=Alice\nemail=a@b.c\nbranch=main")
+        val dialog = viewModel.ui.dialog as DialogState.Form
+        assertEquals("Git 表单应有 3 个字段", 3, dialog.fields.size)
+    }
 }

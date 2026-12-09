@@ -35,7 +35,6 @@ import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GenImageConfig
-import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
@@ -426,7 +425,7 @@ open class SettingsActivity :
             return
         }
         when (toolId) {
-            "git" -> showGitConfigDialog()
+            "git" -> viewModel.showGitConfigDialog()
             "node" -> chooseNpmRegistry()
             "python" -> choosePypiMirror()
             "golang" -> chooseGoProxy()
@@ -717,42 +716,6 @@ open class SettingsActivity :
             }
     }
 
-    /** 点击 Git 行的「配置」：读取现有全局用户名/邮箱后弹窗修改。 */
-    private fun showGitConfigDialog() {
-        viewModel.readGitConfig { output -> showGitConfigInput(output) }
-    }
-
-    /**
-     * 三输入框（用户名 / 邮箱 / 默认分支），预填现有值，保存写回全局配置。
-     *
-     * 默认分支对应 `init.defaultBranch`，为空时用 `main` 作为起步值。
-     */
-    private fun showGitConfigInput(output: String) {
-        val name = GitOps.configValue(output, "name")
-        val email = GitOps.configValue(output, "email")
-        val branch = GitOps.configValue(output, "branch")
-        ui.dialog =
-            DialogState.Form(
-                getString(R.string.settings_git_config_title),
-                getString(R.string.settings_git_config_message),
-                listOf(
-                    DialogState.Field(getString(R.string.settings_git_config_name_label), name),
-                    DialogState.Field(getString(R.string.settings_git_config_email_label), email),
-                    DialogState.Field(
-                        getString(R.string.settings_git_config_branch_label),
-                        if (branch.isEmpty()) "main" else branch,
-                    ),
-                ),
-                getString(R.string.settings_git_config_save),
-                null,
-                ::dismissDialog,
-                Consumer { values ->
-                    dismissDialog()
-                    saveGitConfig(values[0].trim(), values[1].trim(), values[2].trim())
-                },
-            )
-    }
-
     /**
      * 点击 MySQL / PostgreSQL 行的「配置」：弹窗设置默认用户名与密码（凭据落到 Ubuntu 侧数据库）。
      *
@@ -790,14 +753,6 @@ open class SettingsActivity :
         password: String,
     ) {
         viewModel.saveDbUser(toolId, user, password, dbLabel(toolId))
-    }
-
-    private fun saveGitConfig(
-        name: String,
-        email: String,
-        branch: String,
-    ) {
-        viewModel.saveGitConfig(name, email, branch)
     }
 
     private fun confirmRemove(tool: Toolbox.Tool) {

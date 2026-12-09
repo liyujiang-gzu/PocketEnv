@@ -19,6 +19,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.data.SettingsRepository
+import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
@@ -305,6 +306,41 @@ class SettingsViewModel(
                 Consumer { key ->
                     ui.dialog = null
                     options.firstOrNull { it.id == key }?.let { switchMirror(it) }
+                },
+            )
+    }
+
+    /** Git 配置：读取现有用户名/邮箱/分支后弹窗修改（经 [readGitConfig] 异步回调组装）。 */
+    fun showGitConfigDialog() {
+        readGitConfig { output -> showGitConfigInput(output) }
+    }
+
+    /**
+     * Git 配置三输入框表单（用户名/邮箱/默认分支），预填现有值，保存写回全局配置。
+     * internal 供单测直接验证同步组装（showGitConfigDialog 只做异步 readGitConfig 转发）。
+     */
+    internal fun showGitConfigInput(output: String) {
+        val name = GitOps.configValue(output, "name")
+        val email = GitOps.configValue(output, "email")
+        val branch = GitOps.configValue(output, "branch")
+        ui.dialog =
+            DialogState.Form(
+                context.getString(R.string.settings_git_config_title),
+                context.getString(R.string.settings_git_config_message),
+                listOf(
+                    DialogState.Field(context.getString(R.string.settings_git_config_name_label), name),
+                    DialogState.Field(context.getString(R.string.settings_git_config_email_label), email),
+                    DialogState.Field(
+                        context.getString(R.string.settings_git_config_branch_label),
+                        if (branch.isEmpty()) "main" else branch,
+                    ),
+                ),
+                context.getString(R.string.settings_git_config_save),
+                null,
+                Runnable { ui.dialog = null },
+                Consumer { values ->
+                    ui.dialog = null
+                    saveGitConfig(values[0].trim(), values[1].trim(), values[2].trim())
                 },
             )
     }
