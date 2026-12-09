@@ -55,8 +55,6 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.ArrayList
-import java.util.LinkedHashSet
-import java.util.function.BiConsumer
 import java.util.function.Consumer
 
 /**
@@ -697,7 +695,7 @@ open class ProjectActivity :
                         if (files.isEmpty()) {
                             snacker.show(getString(R.string.project_commit_empty))
                         } else {
-                            showCommitDialog(name, dir, files)
+                            viewModel.showCommitDialog(name, dir, files, ::runCommit)
                         }
                     },
                     onError = { error ->
@@ -712,40 +710,6 @@ open class ProjectActivity :
                     },
                 )
             },
-        )
-    }
-
-    /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确定后只暂存勾选项并提交。 */
-    fun showCommitDialog(
-        name: String,
-        dir: String,
-        files: List<String>,
-    ): DialogState.Checklist {
-        val selected = LinkedHashSet<Int>()
-        for (i in files.indices) selected.add(i)
-        return showDialog(
-            DialogState.Checklist(
-                getString(R.string.project_action_commit),
-                files,
-                selected,
-                getString(R.string.project_commit_message_hint),
-                "",
-                getString(R.string.project_commit_confirm),
-                null,
-                Runnable { closeDialog() },
-                BiConsumer { chosen: List<String>, text: String ->
-                    if (chosen.isEmpty()) {
-                        snacker.show(getString(R.string.project_commit_need_file))
-                        return@BiConsumer
-                    }
-                    if (text.trim().isEmpty()) {
-                        snacker.show(getString(R.string.project_commit_need_message))
-                        return@BiConsumer
-                    }
-                    closeDialog()
-                    runCommit(name, dir, chosen, text.trim())
-                },
-            ),
         )
     }
 
@@ -776,7 +740,7 @@ open class ProjectActivity :
                     "git-log-" + name,
                     GitOps.logScript(dir),
                     30,
-                    onDone = { output -> showGitLogDialog(output) },
+                    onDone = { output -> viewModel.showGitLogDialog(output) },
                     onError = { error ->
                         snacker.show(
                             getString(R.string.project_action_git_failed, "git log", error.message),
@@ -785,20 +749,6 @@ open class ProjectActivity :
                     },
                 )
             },
-        )
-    }
-
-    /** 弹窗展示提交历史（等宽字体逐行：hash 日期 作者: 说明）；空仓库给「暂无提交」提示。 */
-    fun showGitLogDialog(output: String?) {
-        val text = output?.trim().orEmpty()
-        showDialog(
-            DialogState.Output(
-                getString(R.string.project_action_log),
-                if (text.isEmpty()) getString(R.string.project_log_empty) else text,
-                true,
-                false,
-                Runnable { closeDialog() },
-            ),
         )
     }
 

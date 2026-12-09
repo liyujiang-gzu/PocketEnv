@@ -135,4 +135,44 @@ class ProjectViewModelTest {
         assertTrue("点 vue 应触发 Vue3 新建", vue3)
         assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
     }
+
+    @Test
+    fun `showCommitDialog 空选择提示 need_file 且不关闭弹窗`() {
+        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
+        val dialog = viewModel.ui.dialog as DialogState.Checklist
+        dialog.onConfirm.accept(emptyList(), "feat: x")
+        assertEquals("空选择应提示 need_file", app.getString(R.string.project_commit_need_file), viewModel.lastSnack?.message)
+        assertTrue("空选择不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
+    }
+
+    @Test
+    fun `showCommitDialog 空白信息提示 need_message 且不关闭弹窗`() {
+        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
+        val dialog = viewModel.ui.dialog as DialogState.Checklist
+        dialog.onConfirm.accept(listOf("a.txt"), "   ")
+        assertEquals("空白信息应提示 need_message", app.getString(R.string.project_commit_need_message), viewModel.lastSnack?.message)
+        assertTrue("空白信息不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
+    }
+
+    @Test
+    fun `showCommitDialog 有效提交经回调执行`() {
+        var captured: List<String>? = null
+        var message: String? = null
+        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, chosen, msg ->
+            captured = chosen
+            message = msg
+        }
+        val dialog = viewModel.ui.dialog as DialogState.Checklist
+        dialog.onConfirm.accept(listOf("b.txt"), "  feat: x  ")
+        assertEquals("应传勾选文件", listOf("b.txt"), captured)
+        assertEquals("应传修剪后的提交信息", "feat: x", message)
+        assertNull("有效提交后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showGitLogDialog 空输出显示暂无提交`() {
+        viewModel.showGitLogDialog("")
+        val output = viewModel.ui.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_log_empty), output.text)
+    }
 }

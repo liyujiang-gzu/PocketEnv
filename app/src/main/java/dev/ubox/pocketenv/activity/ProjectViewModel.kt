@@ -42,6 +42,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.ArrayList
 import java.util.HashMap
+import java.util.LinkedHashSet
+import java.util.function.BiConsumer
 import java.util.function.Consumer
 
 /** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
@@ -102,6 +104,10 @@ class ProjectViewModel(
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
+    /** 最近一次投递的提示，供单测断言（生产运行只读不依赖）。 */
+    @Volatile
+    var lastSnack: Snack? = null
+
     /** 克隆弹窗；确认后把修剪后的 URL 交给宿主执行 git clone。 */
     fun showCloneDialog(onClone: (String) -> Unit) {
         ui.dialog =
@@ -147,8 +153,60 @@ class ProjectViewModel(
                         onNewVue3()
                     } else {
                         snacks.tryEmit(Snack(app.getString(R.string.project_coming_soon)))
+                        lastSnack = Snack(app.getString(R.string.project_coming_soon))
                     }
                 },
+            )
+    }
+
+    /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确认后只暂存勾选项并提交。 */
+    fun showCommitDialog(
+        name: String,
+        dir: String,
+        files: List<String>,
+        onCommit: (name: String, dir: String, files: List<String>, message: String) -> Unit,
+    ) {
+        val selected = LinkedHashSet<Int>()
+        for (i in files.indices) selected.add(i)
+        ui.dialog =
+            DialogState.Checklist(
+                app.getString(R.string.project_action_commit),
+                files,
+                selected,
+                app.getString(R.string.project_commit_message_hint),
+                "",
+                app.getString(R.string.project_commit_confirm),
+                null,
+                Runnable { ui.dialog = null },
+                BiConsumer { chosen: List<String>, text: String ->
+                    if (chosen.isEmpty()) {
+                        val snack = Snack(app.getString(R.string.project_commit_need_file))
+                        lastSnack = snack
+                        snacks.tryEmit(snack)
+                        return@BiConsumer
+                    }
+                    if (text.trim().isEmpty()) {
+                        val snack = Snack(app.getString(R.string.project_commit_need_message))
+                        lastSnack = snack
+                        snacks.tryEmit(snack)
+                        return@BiConsumer
+                    }
+                    ui.dialog = null
+                    onCommit(name, dir, chosen, text.trim())
+                },
+            )
+    }
+
+    /** 弹窗展示提交历史；空仓库给「暂无提交」提示。 */
+    fun showGitLogDialog(output: String?) {
+        val text = output?.trim().orEmpty()
+        ui.dialog =
+            DialogState.Output(
+                app.getString(R.string.project_action_log),
+                if (text.isEmpty()) app.getString(R.string.project_log_empty) else text,
+                true,
+                false,
+                Runnable { ui.dialog = null },
             )
     }
 

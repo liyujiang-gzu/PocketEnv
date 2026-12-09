@@ -3,6 +3,7 @@
 ## 阶段二：完整 MAD 范式重构（进行中）
 - [x] util/Async 移除，Proot/SshManager 改守护线程
 - [ ] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF）
+- [ ] 阶段 E：Git 提交日志弹窗下沉 ViewModel
 - [ ] Repository 抽象数据源（mirror/tool/git/ssh/update 等）
 - [x] SharedPreferences 替换为 Jetpack DataStore（Preferences 版）
       - 5 处使用点全部迁移：ProjectActivity 工作区 / SettingsActivity gen-image+MCP /

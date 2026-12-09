@@ -12,55 +12,56 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.activity.ProjectActivity
+import dev.ubox.pocketenv.activity.ProjectViewModel
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** ProjectActivity 的 Git 提交/日志校验逻辑：brooks-health T1 补的聚焦单测。 */
+/** ProjectViewModel 的 Git 提交/日志校验逻辑：brooks-health T1 补的聚焦单测。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ProjectGitCommitTest {
+    private val app = RuntimeEnvironment.getApplication()
+
     @Test
     fun 提交未勾选文件提示need_file且不关闭弹窗() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-
-        val dialog = activity.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt"))
+        val viewModel = ProjectViewModel(app)
+        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
+        val dialog = viewModel.ui.dialog as DialogState.Checklist
         dialog.onConfirm.accept(emptyList(), "feat: x")
 
-        val expected = activity.getString(R.string.project_commit_need_file)
-        assertEquals("空选择应提示 need_file，实际：${activity.snacker.lastSnack()?.message}", expected, activity.snacker.lastSnack()?.message)
+        val expected = app.getString(R.string.project_commit_need_file)
+        assertEquals("空选择应提示 need_file，实际：${viewModel.lastSnack?.message}", expected, viewModel.lastSnack?.message)
         // 未提交：弹窗仍在，避免空勾选清空弹窗误伤
-        assertTrue("空选择不应关闭弹窗，实际：${activity.ui.dialog}", activity.ui.dialog is DialogState.Checklist)
+        assertTrue("空选择不应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Checklist)
     }
 
     @Test
     fun 提交信息为空白时提示need_message且不关闭弹窗() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-
-        val dialog = activity.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt"))
+        val viewModel = ProjectViewModel(app)
+        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
+        val dialog = viewModel.ui.dialog as DialogState.Checklist
         dialog.onConfirm.accept(listOf("a.txt"), "   ")
 
-        val expected = activity.getString(R.string.project_commit_need_message)
-        assertEquals("空提交信息应提示 need_message，实际：${activity.snacker.lastSnack()?.message}", expected, activity.snacker.lastSnack()?.message)
-        assertTrue("空信息不应关闭弹窗，实际：${activity.ui.dialog}", activity.ui.dialog is DialogState.Checklist)
+        val expected = app.getString(R.string.project_commit_need_message)
+        assertEquals("空提交信息应提示 need_message，实际：${viewModel.lastSnack?.message}", expected, viewModel.lastSnack?.message)
+        assertTrue("空信息不应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Checklist)
     }
 
     @Test
     fun 空Git日志显示暂无提交提示() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
+        val viewModel = ProjectViewModel(app)
+        viewModel.showGitLogDialog("")
 
-        activity.showGitLogDialog("")
-
-        val output = activity.ui.dialog as? DialogState.Output
-        assertNotNull("git log 空输出应弹 Output 弹窗，实际：${activity.ui.dialog}", output)
-        val expected = activity.getString(R.string.project_log_empty)
+        val output = viewModel.ui.dialog as? DialogState.Output
+        assertNotNull("git log 空输出应弹 Output 弹窗，实际：${viewModel.ui.dialog}", output)
+        val expected = app.getString(R.string.project_log_empty)
         assertEquals("空日志应显示「暂无提交」，实际：${output?.text}", expected, output?.text)
     }
 }
