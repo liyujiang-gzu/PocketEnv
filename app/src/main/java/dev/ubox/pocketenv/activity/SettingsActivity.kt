@@ -39,7 +39,6 @@ import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
-import dev.ubox.pocketenv.model.UpdateMeta
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.SshHost
@@ -62,7 +61,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
 import java.util.HashSet
@@ -104,9 +102,6 @@ open class SettingsActivity :
 
         /** 作者联系邮箱，联系作者跳转用。 */
         private const val AUTHOR_EMAIL = "1032694760@qq.com"
-
-        /** 版本更新地址，跳转 GitHub Releases。 */
-        private const val RELEASES_URL = "https://github.com/liyujiang-gzu/PocketEnv/releases/"
 
         /** 版本元数据地址（仓库根目录 update.json），按更新源选择。 */
         private const val META_URL_GITEE = "https://gitee.com/li_yu_jiang/PocketEnv/raw/main/update.json"
@@ -211,21 +206,6 @@ open class SettingsActivity :
             val cleaned = name.replace('/', '_').replace('\\', '_').trim()
             return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "restore.tar.gz" else cleaned
         }
-
-        /** 解析版本元数据 JSON（org.json），字段缺失时给出兜底值。 */
-        private fun parseUpdateMeta(json: String): UpdateMeta {
-            val jsonObj = JSONObject(json)
-            return UpdateMeta(
-                jsonObj.optInt("versionCode", 0),
-                jsonObj.optString("versionName", ""),
-                jsonObj.optString("releaseNotes", ""),
-                jsonObj.optString("releaseUrlGitee", RELEASES_URL),
-                jsonObj.optString("releaseUrlGithub", RELEASES_URL),
-            )
-        }
-
-        /** 更新源枚举，决定有新版本时跳转哪个平台的发布页。 */
-        private enum class UpdateSource { GITEE, GITHUB }
     }
 
     /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
@@ -1095,25 +1075,31 @@ open class SettingsActivity :
     // ---------------------------------------------------------------- 关于
 
     override fun onSourceRepo() {
-        showPlatformPicker(R.string.settings_pick_source_repo, R.string.settings_open, GITEE_URL, GITHUB_URL)
+        viewModel.showPlatformPicker(R.string.settings_pick_source_repo, R.string.settings_open, GITEE_URL, GITHUB_URL) { url ->
+            openUrl(url)
+        }
     }
 
     override fun onFeedback() {
-        showPlatformPicker(
+        viewModel.showPlatformPicker(
             R.string.settings_pick_feedback_platform,
             R.string.settings_open,
             FEEDBACK_URL_GITEE,
             FEEDBACK_URL_GITHUB,
-        )
+        ) { url ->
+            openUrl(url)
+        }
     }
 
     override fun onCheckUpdate() {
-        showPlatformPicker(
+        viewModel.showPlatformPicker(
             R.string.settings_pick_update_source,
             R.string.settings_check_update,
             META_URL_GITEE,
             META_URL_GITHUB,
-        )
+        ) { url ->
+            openUrl(url)
+        }
     }
 
     override fun onContact() {
@@ -1122,85 +1108,6 @@ open class SettingsActivity :
 
     /** 版本名称 + 内部版本号，来自 Gradle 打包时注入的 BuildConfig 常量。 */
     private fun appVersion(): String = getString(R.string.settings_version_with_code, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
-
-    /** 平台二选一弹窗：更新检查选中后拉元数据，其余直接打开对应地址。 */
-    private fun showPlatformPicker(
-        titleRes: Int,
-        confirmRes: Int,
-        gitee: String,
-        github: String,
-    ) {
-        val labels = platformLabels()
-        ui.dialog =
-            DialogState.Choose(
-                getString(titleRes),
-                labels.toList(),
-                0,
-                getString(confirmRes),
-                ::dismissDialog,
-            ) { which ->
-                dismissDialog()
-                if (titleRes == R.string.settings_pick_update_source) {
-                    checkUpdate(
-                        if (which == 1) META_URL_GITHUB else META_URL_GITEE,
-                        if (which == 1) UpdateSource.GITHUB else UpdateSource.GITEE,
-                    )
-                } else {
-                    openUrl(if (which == 1) github else gitee)
-                }
-            }
-    }
-
-    /** 「GitEE（推荐）/ GitHub」二选一弹窗共用的候选标签。 */
-    private fun platformLabels(): Array<String> = arrayOf(getString(R.string.platform_gitee), getString(R.string.platform_github))
-
-    /** 后台拉取版本元数据并解析，有新版本时弹窗提示。 */
-    private fun checkUpdate(
-        metaUrl: String,
-        source: UpdateSource,
-    ) {
-        viewModel.checkUpdate(metaUrl) { json -> onUpdateChecked(json, source) }
-    }
-
-    /** 更新元数据回主线程处理：无新版本提示已是最新，有则弹窗。 */
-    private fun onUpdateChecked(
-        json: String,
-        source: UpdateSource,
-    ) {
-        ui.status = ""
-        try {
-            val meta = parseUpdateMeta(json)
-            if (!meta.isNewer(BuildConfig.VERSION_CODE)) {
-                snacker.show(getString(R.string.settings_already_latest, BuildConfig.VERSION_NAME))
-                return
-            }
-            showUpdateDialog(meta, source)
-        } catch (error: Exception) {
-            snacker.show(getString(R.string.settings_parse_update_failed, error.message), true)
-        }
-    }
-
-    /** 弹窗展示新版本与更新说明，确认后跳转所选平台的发布页。 */
-    private fun showUpdateDialog(
-        meta: UpdateMeta,
-        source: UpdateSource,
-    ) {
-        val url = if (source == UpdateSource.GITHUB) meta.releaseUrlGithub() else meta.releaseUrlGitee()
-        val notes = if (meta.releaseNotes().isEmpty()) getString(R.string.settings_no_release_notes) else meta.releaseNotes()
-        ui.dialog =
-            DialogState.Confirm(
-                getString(R.string.settings_new_version_title, meta.versionName()),
-                notes + "\n\n" + getString(R.string.settings_current_version, BuildConfig.VERSION_NAME) +
-                    "\n" + getString(R.string.settings_latest_version, meta.versionName()),
-                getString(R.string.settings_update_now),
-                false,
-                getString(R.string.settings_update_later),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                openUrl(url)
-            }
-    }
 
     private fun openUrl(url: String) {
         try {

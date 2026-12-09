@@ -110,4 +110,37 @@ class SettingsViewModelTest {
         dialog.onConfirm.accept(listOf("", ""))
         assertNull("空输入应关闭弹窗", viewModel.ui.dialog)
     }
+
+    @Test
+    fun `showPlatformPicker 非更新源分支经 onOpenUrl 打开所选平台`() {
+        var opened: String? = null
+        viewModel.showPlatformPicker(
+            R.string.settings_pick_feedback_platform,
+            R.string.settings_open,
+            "https://gitee.com/x",
+            "https://github.com/x",
+            onOpenUrl = { opened = it },
+        )
+        val dialog = viewModel.ui.dialog as DialogState.Choose
+        assertEquals("应有两个平台候选", 2, dialog.options.size)
+        // 触发 onPick（which=1 → GitHub）
+        dialog.onPick.accept(1)
+        assertEquals("选择 GitHub 应触发 onOpenUrl", "https://github.com/x", opened)
+    }
+
+    @Test
+    fun `showPlatformPicker 更新源分支不打开链接`() {
+        var opened: String? = null
+        viewModel.showPlatformPicker(
+            R.string.settings_pick_update_source,
+            R.string.settings_check_update,
+            "meta-gitee",
+            "meta-github",
+            onOpenUrl = { opened = it },
+        )
+        val dialog = viewModel.ui.dialog as DialogState.Choose
+        // 更新源分支 → 走 checkUpdate（异步），不应触发 onOpenUrl
+        dialog.onPick.accept(1)
+        assertEquals("更新源分支不应打开链接", null, opened)
+    }
 }
