@@ -18,6 +18,7 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.system.Os
 import android.util.Base64
+import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.GenImageModels
 import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
@@ -149,16 +150,18 @@ class SettingsRepository(
     ): File {
         val external =
             context.getExternalFilesDir(null)
-                ?: throw IOException("无外部存储")
+                ?: throw IOException(context.getString(R.string.settings_restore_no_storage))
         val dir = File(external, "restore")
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("无法创建 $dir")
+        if (!dir.isDirectory && !dir.mkdirs()) {
+            throw IOException(context.getString(R.string.settings_restore_mktmp_failed, dir))
+        }
         val archive = File(dir, name)
         val partial = File(dir, name + ".part")
         val sidecar = File(archive.path + ".sha256")
         sidecar.delete() // 避免上一次选择留下的旧校验文件误伤本次归档
         val input =
             context.contentResolver.openInputStream(uri)
-                ?: throw IOException("读取失败")
+                ?: throw IOException(context.getString(R.string.settings_restore_read_failed))
         val out = FileOutputStream(partial)
         try {
             Io.transferTo(input, out)
@@ -167,7 +170,9 @@ class SettingsRepository(
             out.close()
         }
         archive.delete()
-        if (!partial.renameTo(archive)) throw IOException("写入失败: $archive")
+        if (!partial.renameTo(archive)) {
+            throw IOException(context.getString(R.string.settings_restore_write_failed, archive))
+        }
         copyChecksum(uri, archive)
         return archive
     }

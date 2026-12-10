@@ -9,7 +9,7 @@
         SshManager / ConsentSection / SafAccess，统一经 Prefs 中枢 suspend 读写
 - [ ] 补回 Java→Kotlin 迁移删除的测试（已恢复 23 个测试文件，含 ViewModel
       同步状态；剩余为旧 Activity/Compose 交互，多已由新 ui/compose 结构测试覆盖）
-- [ ] 全量测试 + lint + spotless 绿门
+- [x] 全量测试 + lint + spotless 绿门（345 用例、lint 0 issue、spotlessCheck 通过）
 
 ## brooks-health 修复（分步推进中）
 - [x] T1：ProjectGitCommitTest 补 Git 提交/日志校验聚焦单测（已完成并入）
