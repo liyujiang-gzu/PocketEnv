@@ -2,7 +2,7 @@
 
 ## 阶段二：完整 MAD 范式重构（进行中）
 - [x] util/Async 移除，Proot/SshManager 改守护线程
-- [ ] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF）
+- [x] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF；TerminalActivity 剩余为 widget 胶水，判定已达标）
 - [x] Repository 抽象数据源（mirror/tool/git/ssh/update 等）
       - 阶段二-I：ProjectRepository 收口扫描/Agent/git/构建/克隆/模板等脚本，项目动作编排下沉 ProjectViewModel
       - 阶段二-I-2：repository 改可替换字段（@JvmField var + open 方法）+ ProjectOrchestrationTest 7 例覆盖动作编排链
@@ -13,6 +13,8 @@
 - [ ] 补回 Java→Kotlin 迁移删除的测试（已恢复 23 个测试文件，含 ViewModel
       同步状态；剩余为旧 Activity/Compose 交互，多已由新 ui/compose 结构测试覆盖）
 - [x] 全量测试 + lint + spotless 绿门（345 用例、lint 0 issue、spotlessCheck 通过）
+- [x] jscpd 重复检测扫描（main 源码 8.1% 重复，其中绝大多数为 MulanPSL 版权头样板；
+      余下 24 对多为有意惯用/共享前缀异尾/结构相似，未发现需拆的高价值重复）
 
 ## brooks-health 修复（分步推进中）
 - [x] T1：ProjectGitCommitTest 补 Git 提交/日志校验聚焦单测（已完成并入）
