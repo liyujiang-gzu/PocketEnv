@@ -262,4 +262,16 @@ class ProjectsTest {
         assertTrue(script.contains("/sdcard/Download/"))
         assertTrue(script.contains("basename"))
     }
+
+    @Test
+    fun `debug构建脚本拷贝到下载目录并返回文件名`() {
+        val script = Projects.debugBuildScript("/root/work/app")
+        assertTrue(script.contains("cd '/root/work/app'"))
+        assertTrue(script.contains("source /etc/profile.d/ubox-android-sdk.sh"))
+        assertTrue(script.contains("./gradlew assembleDebug -q"))
+        assertTrue(script.contains("apk/debug"))
+        assertTrue(script.contains("\$APK"))
+        assertTrue(script.contains("/sdcard/Download/"))
+        assertTrue(script.contains("basename"))
+    }
 }

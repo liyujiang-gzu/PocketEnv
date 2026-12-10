@@ -245,9 +245,7 @@ open class ProjectActivity :
 
     /** 生成发布包：先检测 release 签名，已配置则构建，未配置则弹「配置签名」占位。 */
     fun onGenerateRelease(project: Projects.Project) {
-        viewModel.generateRelease(project) { error ->
-            snacker.show(getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
-        }
+        viewModel.generateRelease(project)
     }
 
     /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
@@ -370,7 +368,8 @@ open class ProjectActivity :
 
     /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */
     private fun cloneProject(url: String) {
-        ensureGit(Runnable { viewModel.cloneProject(url) })
+        val dir = Projects.resolveWorkspace(workspace)
+        ensureGit(Runnable { viewModel.cloneProject(dir, url) })
     }
 
     /** 输入 Vue 3 项目名，校验通过后创建骨架并 git init。 */
@@ -449,7 +448,7 @@ open class ProjectActivity :
         deleteProject(name, dir)
     }
 
-    /** 真正删除项目目录并刷新列表。 */
+    /** 真正删除项目目录并刷新列表；[name] 仅保留 open 签名兼容。 */
     open fun deleteProject(
         name: String,
         dir: String,

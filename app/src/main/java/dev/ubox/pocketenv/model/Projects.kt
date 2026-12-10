@@ -331,6 +331,17 @@ class Projects private constructor() {
             "cd " + Shell.quote(dir) + "\n" +
                 "if grep -q \"signingConfig\" app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts 2>/dev/null; then echo signed; else echo unsigned; fi"
 
+        /** 生成构建 debug APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（返回 APK 文件名）。 */
+        @JvmStatic
+        fun debugBuildScript(dir: String): String =
+            "cd " + Shell.quote(dir) + "\n" +
+                "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
+                "./gradlew assembleDebug -q &&\n" +
+                "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
+                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n" +
+                "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
+                "basename \"\$APK\""
+
         /** 生成构建 release APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（不安装）。 */
         @JvmStatic
         fun releaseBuildScript(dir: String): String =

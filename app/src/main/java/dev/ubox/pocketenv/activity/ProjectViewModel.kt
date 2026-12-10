@@ -326,15 +326,14 @@ class ProjectViewModel(
     }
 
     /** 生成发布包：先检测 release 签名；已配置则构建，未配置弹「配置签名」占位。 */
-    fun generateRelease(
-        project: Projects.Project,
-        onCheckError: (Exception) -> Unit,
-    ) {
+    fun generateRelease(project: Projects.Project) {
         runTask(
             "generate-release-check",
             { repository.checkReleaseSigning(projectDir(project)) },
             onDone = { output -> onReleaseSigningChecked(project, output) { buildReleaseApk(it) } },
-            onError = onCheckError,
+            onError = { error ->
+                emitSnack(app.getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
+            },
         )
     }
 
@@ -347,11 +346,14 @@ class ProjectViewModel(
         )
     }
 
-    /** 克隆仓库到工作区，完成后刷新列表。 */
-    fun cloneProject(url: String) {
+    /** 克隆仓库到指定工作区目录，完成后刷新列表。 */
+    fun cloneProject(
+        dir: String,
+        url: String,
+    ) {
         runWithOutputDialog(
             app.getString(R.string.project_clone_started),
-            { repository.clone(Projects.resolveWorkspace(workspace), url) },
+            { repository.clone(dir, url) },
             Runnable { refreshProjects(workspace) },
         )
     }
@@ -934,20 +936,6 @@ class ProjectViewModel(
     /** 切回主线程执行（进度回调来自下载/解压工作线程）。 */
     private fun postToMain(block: () -> Unit) {
         mainHandler.post(block)
-    }
-
-    /**
-     * 在后台执行脚本，结束回主线程回调。
-     * [name] 仅用于失败日志定位。
-     */
-    fun runScript(
-        name: String,
-        command: String,
-        timeoutMs: Int,
-        onDone: (output: String) -> Unit,
-        onError: (error: Exception) -> Unit,
-    ) {
-        runTask(name, { repository.runScript(command, timeoutMs) }, onDone, onError)
     }
 
     /**

@@ -80,17 +80,7 @@ class ProjectRepository(
     fun deleteProject(dir: String): String = runScript("rm -rf " + Shell.quote(dir), 120)
 
     /** 构建 debug APK 并拷贝到 /sdcard/Download/，返回 APK 文件名。 */
-    fun buildDebugApk(dir: String): String =
-        runScript(
-            "cd " + Shell.quote(dir) + "\n" +
-                "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "./gradlew assembleDebug -q &&\n" +
-                "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n" +
-                "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
-                "basename \"\$APK\"",
-            600,
-        )
+    fun buildDebugApk(dir: String): String = runScript(Projects.debugBuildScript(dir), 600)
 
     /** 检测 release 签名配置。 */
     fun checkReleaseSigning(dir: String): String = runScript(Projects.releaseSigningCheckScript(dir), 30)
