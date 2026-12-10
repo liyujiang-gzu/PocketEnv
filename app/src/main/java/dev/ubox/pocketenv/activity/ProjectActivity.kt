@@ -291,7 +291,7 @@ open class ProjectActivity :
                 "[ -n \"\$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n" +
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
                 "basename \"\$APK\""
-        runWithOutputDialog(
+        viewModel.runWithOutputDialog(
             getString(R.string.project_action_build_started, project.name()),
             {
                 UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(600))
@@ -319,7 +319,7 @@ open class ProjectActivity :
     /** 已配置签名：构建 release APK 并拷贝到 /sdcard/Download/（不自动安装）。 */
     private fun buildReleaseApk(project: Projects.Project) {
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        runWithOutputDialog(
+        viewModel.runWithOutputDialog(
             getString(R.string.project_action_generate_release_started, project.name()),
             { UbuntuProcess.runScript(this, Projects.releaseBuildScript(dir), UbuntuProcess.timeoutMs(600)) },
             Runnable { refreshProjects() },
@@ -449,7 +449,7 @@ open class ProjectActivity :
         val dir = Projects.resolveWorkspace(workspace)
         ensureGit(
             Runnable {
-                runWithOutputDialog(
+                viewModel.runWithOutputDialog(
                     getString(R.string.project_clone_started),
                     {
                         UbuntuProcess.runScript(
@@ -466,25 +466,7 @@ open class ProjectActivity :
 
     /** 输入 Vue 3 项目名，校验通过后创建骨架并 git init。 */
     private fun showNewVue3NameDialog() {
-        ui.dialog =
-            DialogState.Input(
-                getString(R.string.project_new_vue3_title),
-                getString(R.string.project_name_hint),
-                "",
-                getString(R.string.project_create),
-                null,
-                Runnable { closeDialog() },
-                Consumer { value ->
-                    val name = value.trim()
-                    if (!Templates.isValidName(name)) {
-                        snacker.show(getString(R.string.project_name_invalid))
-                        return@Consumer
-                    }
-                    closeDialog()
-                    createVue3Project(name)
-                },
-                getString(R.string.project_name_label),
-            )
+        viewModel.showNewVue3NameDialog { createVue3Project(it) }
     }
 
     /** 解压 assets 里的 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
@@ -493,7 +475,7 @@ open class ProjectActivity :
             Runnable {
                 val workspaceDir = Projects.resolveWorkspace(workspace)
                 val token = "t" + System.nanoTime()
-                runWithOutputDialog(
+                viewModel.runWithOutputDialog(
                     getString(R.string.project_create_started, name),
                     {
                         val staging = TemplateImport.extract(this, rootfs(), Templates.VUE3_ASSET, token, name)
@@ -550,7 +532,7 @@ open class ProjectActivity :
     ) {
         ensureGit(
             Runnable {
-                runWithOutputDialog(
+                viewModel.runWithOutputDialog(
                     getString(startedRes),
                     {
                         UbuntuProcess.runScript(this, "cd " + Shell.quote(dir) + " && " + gitCmd, UbuntuProcess.timeoutMs(120))
@@ -602,7 +584,7 @@ open class ProjectActivity :
         files: List<String>,
         message: String,
     ) {
-        runWithOutputDialog(
+        viewModel.runWithOutputDialog(
             getString(R.string.project_commit_running),
             {
                 UbuntuProcess.runScript(this, GitOps.commitScript(dir, files, message), UbuntuProcess.timeoutMs(120))
@@ -647,7 +629,7 @@ open class ProjectActivity :
         name: String,
         dir: String,
     ) {
-        runWithOutputDialog(
+        viewModel.runWithOutputDialog(
             getString(R.string.project_action_delete_started),
             {
                 UbuntuProcess.runScript(this, "rm -rf " + Shell.quote(dir), UbuntuProcess.timeoutMs(120))
@@ -684,78 +666,9 @@ open class ProjectActivity :
         settingsLauncher.launch(intent)
     }
 
-    /**
-     * 执行一个可能耗时的后台任务，弹窗等待并展示输出。
-     *
-     * 执行中显示「执行中…」且关闭按钮禁用，任务返回后一次性填入输出并允许关闭；
-     * 完成后回调 onDone（如刷新列表）。
-     */
-    fun runWithOutputDialog(
-        title: String,
-        task: () -> String,
-        onDone: Runnable?,
-    ) {
-        ui.dialog =
-            DialogState.Output(
-                title,
-                getString(R.string.project_running),
-                false,
-                true,
-                Runnable { closeDialog() },
-            )
-        viewModel.runTask(
-            "run-script",
-            task,
-            onDone = { result ->
-                val text =
-                    if (result.isEmpty()) {
-                        getString(R.string.project_done)
-                    } else {
-                        result
-                    }
-                ui.dialog =
-                    DialogState.Output(
-                        title,
-                        text,
-                        false,
-                        false,
-                        Runnable { closeDialog() },
-                    )
-                onDone?.run()
-            },
-            onError = { error ->
-                ui.dialog =
-                    DialogState.Output(
-                        title,
-                        getString(R.string.project_run_failed, error.message),
-                        false,
-                        false,
-                        Runnable { closeDialog() },
-                    )
-                // 失败也可能留下半成品（如部分克隆/删除），照样刷新列表
-                onDone?.run()
-            },
-        )
-    }
-
     /** 编辑工作区路径：弹窗输入，确认后持久化并刷新列表。 */
     private fun editWorkspace() {
-        ui.dialog =
-            DialogState.Input(
-                getString(R.string.project_workspace_label),
-                getString(R.string.project_workspace_hint),
-                workspace ?: "",
-                getString(R.string.terminal_ok),
-                null,
-                Runnable { closeDialog() },
-                Consumer { value ->
-                    val trimmed = value.trim()
-                    if (trimmed.isEmpty()) return@Consumer
-                    closeDialog()
-                    lifecycleScope.launch { viewModel.saveWorkspace(trimmed) }
-                },
-                getString(R.string.project_workspace_label),
-            )
+        viewModel.showWorkspaceDialog()
     }
 
     /** 进入终端：command 为空则开普通会话，否则在指定目录执行该命令（拉起 agent）。 */

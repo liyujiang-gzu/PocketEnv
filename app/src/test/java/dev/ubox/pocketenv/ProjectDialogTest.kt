@@ -1,0 +1,186 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv
+
+import android.os.Looper
+import dev.ubox.pocketenv.activity.ProjectViewModel
+import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.util.Prefs
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * 项目页三个弹窗下沉到 ViewModel 后的编排语义：
+ * 新建 Vue 3 项目名输入、执行输出弹窗、工作区路径输入。
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ProjectDialogTest {
+    private val app = RuntimeEnvironment.getApplication()
+
+    // DataStore 文件在本类各方法间共享，逐方法清理以保证默认工作区断言稳定。
+    @Before
+    fun clearPrefs() {
+        runBlocking { Prefs(app).clear() }
+    }
+
+    @Test
+    fun `名称不合法时提示且不回调`() {
+        val viewModel = ProjectViewModel(app)
+        var created: String? = null
+        viewModel.showNewVue3NameDialog { created = it }
+        val dialog = viewModel.ui.dialog as DialogState.Input
+
+        dialog.onConfirm.accept("bad/name")
+
+        assertEquals(app.getString(R.string.project_name_invalid), viewModel.lastSnack?.message)
+        assertNull("名称不合法不应创建项目，实际：$created", created)
+        assertTrue("名称不合法应保留弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Input)
+    }
+
+    @Test
+    fun `名称合法时关弹窗并回调修剪后的名字`() {
+        val viewModel = ProjectViewModel(app)
+        var created: String? = null
+        viewModel.showNewVue3NameDialog { created = it }
+        val dialog = viewModel.ui.dialog as DialogState.Input
+
+        dialog.onConfirm.accept("  demo-app  ")
+
+        assertEquals("demo-app", created)
+        assertNull("名称合法应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `工作区弹窗预填已保存的路径`() {
+        val viewModel = ProjectViewModel(app)
+        runBlocking {
+            Prefs(app).putString(Prefs(app).workspace, "~/custom")
+            viewModel.loadWorkspace()
+        }
+
+        viewModel.showWorkspaceDialog()
+
+        assertEquals("~/custom", (viewModel.ui.dialog as DialogState.Input).initial)
+    }
+
+    @Test
+    fun `工作区空白时保留弹窗且不保存`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.showWorkspaceDialog()
+        val dialog = viewModel.ui.dialog as DialogState.Input
+
+        dialog.onConfirm.accept("   ")
+
+        assertNull("空白工作区不应写入，实际：${viewModel.workspace}", viewModel.workspace)
+        assertTrue("空白工作区应保留弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Input)
+    }
+
+    @Test
+    fun `工作区非空时关弹窗并同步到状态`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.showWorkspaceDialog()
+        val dialog = viewModel.ui.dialog as DialogState.Input
+
+        dialog.onConfirm.accept("  ~/work  ")
+
+        await { viewModel.workspace != null }
+        // 等异步落盘完成，避免本用例的写晚于下一条用例 @Before 的清理。
+        await { runBlocking { Prefs(app).string(Prefs(app).workspace) } == "~/work" }
+        assertNull("确认后应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
+        assertEquals("~/work", viewModel.workspace)
+        assertEquals("~/work", viewModel.ui.workspace)
+    }
+
+    @Test
+    fun `执行中弹窗忙且不可关闭`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.runWithOutputDialog("执行测试", { "ok" }, null)
+
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals("执行测试", dialog.title)
+        assertEquals(app.getString(R.string.project_running), dialog.text)
+        assertTrue("任务执行中弹窗应拦截关闭", dialog.busy)
+    }
+
+    @Test
+    fun `任务完成后展示输出并回调`() {
+        val viewModel = ProjectViewModel(app)
+        val calls = AtomicInteger()
+        viewModel.runWithOutputDialog("执行测试", { "hello" }, Runnable { calls.incrementAndGet() })
+
+        await { calls.get() > 0 }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("onDone 应恰好执行一次", 1, calls.get())
+
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals("执行测试", dialog.title)
+        assertEquals("hello", dialog.text)
+        assertFalse("完成后弹窗应可关闭", dialog.busy)
+    }
+
+    @Test
+    fun `任务空输出时展示完成文案`() {
+        val viewModel = ProjectViewModel(app)
+        val calls = AtomicInteger()
+        viewModel.runWithOutputDialog("执行测试", { "" }, Runnable { calls.incrementAndGet() })
+
+        await { calls.get() > 0 }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("onDone 应恰好执行一次", 1, calls.get())
+
+        assertEquals(app.getString(R.string.project_done), (viewModel.ui.dialog as DialogState.Output).text)
+    }
+
+    @Test
+    fun `任务失败时展示错误并回调`() {
+        val viewModel = ProjectViewModel(app)
+        val calls = AtomicInteger()
+        viewModel.runWithOutputDialog("执行测试", { throw IllegalStateException("boom") }, Runnable { calls.incrementAndGet() })
+
+        await { calls.get() > 0 }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("onDone 应恰好执行一次", 1, calls.get())
+
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_run_failed, "boom"), dialog.text)
+        assertFalse("失败后弹窗应可关闭", dialog.busy)
+    }
+
+    /** 任务的完成回调在主线程，PAUSED looper 下需手动推进；超时失败而非挂起。 */
+    private fun await(
+        timeoutMs: Long = 5_000,
+        condition: () -> Boolean,
+    ) {
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            looper.idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        looper.idle()
+        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
+    }
+}

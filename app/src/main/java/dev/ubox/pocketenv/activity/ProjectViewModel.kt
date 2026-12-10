@@ -22,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.data.ProjectRepository
 import dev.ubox.pocketenv.model.Projects
+import dev.ubox.pocketenv.model.Templates
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.RootfsDownloader
@@ -209,6 +210,96 @@ class ProjectViewModel(
                 false,
                 Runnable { ui.dialog = null },
             )
+    }
+
+    /** 新建 Vue 3 项目名输入：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
+    fun showNewVue3NameDialog(onCreate: (String) -> Unit) {
+        ui.dialog =
+            DialogState.Input(
+                app.getString(R.string.project_new_vue3_title),
+                app.getString(R.string.project_name_hint),
+                "",
+                app.getString(R.string.project_create),
+                null,
+                Runnable { ui.dialog = null },
+                Consumer { value ->
+                    val name = value.trim()
+                    if (!Templates.isValidName(name)) {
+                        val snack = Snack(app.getString(R.string.project_name_invalid))
+                        lastSnack = snack
+                        snacks.tryEmit(snack)
+                        return@Consumer
+                    }
+                    ui.dialog = null
+                    onCreate(name)
+                },
+                app.getString(R.string.project_name_label),
+            )
+    }
+
+    /** 工作区路径输入：预填当前值，空白忽略，非空关弹窗后持久化并刷新列表。 */
+    fun showWorkspaceDialog() {
+        ui.dialog =
+            DialogState.Input(
+                app.getString(R.string.project_workspace_label),
+                app.getString(R.string.project_workspace_hint),
+                workspace ?: "",
+                app.getString(R.string.terminal_ok),
+                null,
+                Runnable { ui.dialog = null },
+                Consumer { value ->
+                    val trimmed = value.trim()
+                    if (trimmed.isEmpty()) return@Consumer
+                    ui.dialog = null
+                    viewModelScope.launch { saveWorkspace(trimmed) }
+                },
+                app.getString(R.string.project_workspace_label),
+            )
+    }
+
+    /**
+     * 执行可能耗时的后台任务并弹窗展示输出：执行中禁止关闭，结束后替换为结果/失败弹窗。
+     * 成功与失败都回调 [onDone]：失败也可能留下半成品（如部分克隆/删除），宿主据此刷新。
+     */
+    fun runWithOutputDialog(
+        title: String,
+        task: () -> String,
+        onDone: Runnable?,
+    ) {
+        ui.dialog =
+            DialogState.Output(
+                title,
+                app.getString(R.string.project_running),
+                false,
+                true,
+                Runnable { ui.dialog = null },
+            )
+        runTask(
+            "run-script",
+            task,
+            onDone = { result ->
+                ui.dialog =
+                    DialogState.Output(
+                        title,
+                        if (result.isEmpty()) app.getString(R.string.project_done) else result,
+                        false,
+                        false,
+                        Runnable { ui.dialog = null },
+                    )
+                onDone?.run()
+            },
+            onError = { error ->
+                ui.dialog =
+                    DialogState.Output(
+                        title,
+                        app.getString(R.string.project_run_failed, error.message),
+                        false,
+                        false,
+                        Runnable { ui.dialog = null },
+                    )
+                onDone?.run()
+            },
+        )
     }
 
     /** 删除项目：第一次确认，第二次确认后才真正删除目录。 */
