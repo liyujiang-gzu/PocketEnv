@@ -10,8 +10,10 @@
 - [x] SharedPreferences 替换为 Jetpack DataStore（Preferences 版）
       - 5 处使用点全部迁移：ProjectActivity 工作区 / SettingsActivity gen-image+MCP /
         SshManager / ConsentSection / SafAccess，统一经 Prefs 中枢 suspend 读写
-- [ ] 补回 Java→Kotlin 迁移删除的测试（已恢复 23 个测试文件，含 ViewModel
-      同步状态；剩余为旧 Activity/Compose 交互，多已由新 ui/compose 结构测试覆盖）
+- [x] 补回 Java→Kotlin 迁移删除的测试（已恢复 23 个测试文件，含 ViewModel
+      同步状态；本次补回 RootfsSourcesTest 2 例 + RootfsSetupTest 3 例；
+      其余旧 Activity/Compose 交互多已由新 ui/compose 结构测试覆盖，Async 已移除，
+      Proot 真进程/终端键盘类不适合单测）
 - [x] 全量测试 + lint + spotless 绿门（345 用例、lint 0 issue、spotlessCheck 通过）
 - [x] jscpd 重复检测扫描（main 源码 8.1% 重复，其中绝大多数为 MulanPSL 版权头样板；
       余下 24 对多为有意惯用/共享前缀异尾/结构相似，未发现需拆的高价值重复）
