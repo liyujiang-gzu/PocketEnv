@@ -17,4 +17,7 @@
 ## brooks-health 修复（分步推进中）
 - [x] T1：ProjectGitCommitTest 补 Git 提交/日志校验聚焦单测（已完成并入）
 - [x] D2：拆分 SettingsActivity/ProjectActivity 长方法（showConsent 下沉；onCreate 32 行视为达标）
-- [ ] D1：god class 业务逻辑下沉 ViewModel（后续）
+- [x] D1：god class 业务逻辑下沉 ViewModel（后续）
+      - D1-A：新建 OnboardingViewModel + OnboardingRepository，安装流程 setup 协程从 OnboardingFlow 迁入
+            （tools/opencode 流式安装、源选择/取消/重试/完成；Activity 只留 Compose 挂载、系统意图跳转与薄转发；
+             ProjectViewModel 与 OnboardingViewModel 共享 installUi；OnboardingViewModelTest 5 例）

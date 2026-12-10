@@ -12,8 +12,11 @@
  */
 package dev.ubox.pocketenv.activity
 
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +24,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.R
@@ -28,13 +32,14 @@ import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.ConsentSection
-import dev.ubox.pocketenv.ui.OnboardingFlow
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.project.InstallCallbacks
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.ProjectHubCallbacks
+import dev.ubox.pocketenv.ui.compose.project.showInstallCompose
 import dev.ubox.pocketenv.ui.compose.project.showProjectHubCompose
 import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
+import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.AppExit
 import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.Shell
@@ -88,8 +93,8 @@ open class ProjectActivity :
     /** 项目台/安装向导状态与后台脚本执行宿主。 */
     private val viewModel: ProjectViewModel by viewModels()
 
-    /** 首次安装/初始化向导：承载源选择、下载进度、权限、APT、工具、OpenCode 等流程逻辑。 */
-    val installUi get() = viewModel.installUi
+    /** 首次安装/初始化向导状态（由 OnboardingViewModel 持有，与 ProjectViewModel 共享）。 */
+    val installUi get() = onboardingViewModel.installUi
 
     /** rootfs 目录布局与安装状态；整个 Activity 复用同一份，避免重复 new。 */
     private var rootfs: Rootfs? = null
@@ -123,8 +128,10 @@ open class ProjectActivity :
             if (data != null) handleSettingsResult(data)
         }
 
-    /** 首次安装/初始化流程编排；在 onCreate（super 之后）初始化，避免构造期请求 ViewModel。 */
-    private lateinit var onboarding: OnboardingFlow
+    /**
+     * 首次安装流程 ViewModel：持有安装向导状态与 setup 编排；与 ProjectViewModel 共享 installUi。
+     */
+    private val onboardingViewModel: OnboardingViewModel by viewModels()
 
     override fun snackbar(): SnackbarMixin = snacker
 
@@ -145,17 +152,43 @@ open class ProjectActivity :
         installSplashScreen()
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)
-        onboarding = OnboardingFlow(this, installUi, Runnable { showHub() }, ::install)
-        viewModel.onInstalled = { onboarding.refreshPermissions() }
+        // 两 VM 共享同一 installUi 实例：下载（ProjectViewModel）与 setup（OnboardingViewModel）写同一状态
+        viewModel.installUi = onboardingViewModel.installUi
+        onboardingViewModel.onSetupDone = {
+            rootfs().clearSetupPending()
+            showHub()
+        }
+        onboardingViewModel.onStartRootfsInstall = { sourceIndex, customUrl, customSha256 ->
+            install(rootfs(), sourceIndex, customUrl, customSha256)
+        }
+        onboardingViewModel.onExitApp = { finish() }
+        onboardingViewModel.onCancelExit = { AppExit.exitNow(this) }
+        viewModel.onInstalled = { onboardingViewModel.refreshPermissions() }
         viewModel.onOpenGitInstall = { openSettingsForGit() }
         val r = rootfs()
         if (r.isInstalled()) {
-            if (r.isSetupPending()) onboarding.showSetup() else showHub()
+            if (r.isSetupPending()) showSetup() else showHub()
             if (ConsentSection.needsConsent()) showConsent()
             return
         }
-        onboarding.showInstall()
+        showInstall()
         if (ConsentSection.needsConsent()) showConsent()
+    }
+
+    /** 挂载 Compose 安装向导，默认停在选源阶段。 */
+    private fun showInstall() {
+        showInstallCompose(installUi, this, snackbarHost, snacker.flow())
+        installUi.phase = InstallPhase.SOURCE
+    }
+
+    /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
+    private fun showSetup() {
+        showInstallCompose(installUi, this, snackbarHost, snacker.flow())
+        installUi.phase = InstallPhase.PERMISSIONS
+        installUi.status = ""
+        installUi.progress = 0f
+        installUi.indeterminate = false
+        onboardingViewModel.refreshPermissions()
     }
 
     /** 委托 VM 编排首启同意弹窗；hub 决定挂载/关闭 ui 还是 installUi。 */
@@ -168,7 +201,7 @@ open class ProjectActivity :
     override fun onResume() {
         super.onResume()
         // 从系统权限页返回后同步真实状态
-        if (installUi.phase == InstallPhase.PERMISSIONS) onboarding.refreshPermissions()
+        if (installUi.phase == InstallPhase.PERMISSIONS) onboardingViewModel.refreshPermissions()
         if (firstResume) {
             firstResume = false
         } else if (hubReady) {
@@ -505,76 +538,100 @@ open class ProjectActivity :
 
     // ================================================================ 首次安装流程（rootfs 未就绪）
 
-    // 具体流程在 OnboardingFlow；本类只做转发，保持 Compose 与测试的调用面不变。
+    // 具体流程在 OnboardingViewModel；本类只做 Compose 挂载、系统意图跳转与薄转发。
 
     override fun onStartInstall(
         sourceIndex: Int,
         customUrl: String,
         customSha256: String,
     ) {
-        onboarding.onStartInstall(sourceIndex, customUrl, customSha256)
+        onboardingViewModel.onStartInstall(sourceIndex, customUrl, customSha256)
     }
 
     override fun onCancelInstall() {
-        onboarding.onCancelInstall()
+        onboardingViewModel.onCancelInstall()
     }
 
     override fun showCancelConfirm() {
-        onboarding.onCancelInstall()
+        onboardingViewModel.onCancelInstall()
     }
 
     override fun onRetryInstall() {
-        onboarding.onRetryInstall()
+        onboardingViewModel.onRetryInstall()
     }
 
     override fun onAptSourceSelected(mirrorId: String) {
-        onboarding.onAptSourceSelected(mirrorId)
+        onboardingViewModel.onAptSourceSelected(mirrorId)
     }
 
     override fun onInstallTools() {
-        onboarding.onInstallTools()
+        onboardingViewModel.onInstallTools()
     }
 
     override fun onSkipTools() {
-        onboarding.onSkipTools()
+        onboardingViewModel.onSkipTools()
     }
 
     override fun onChangeAptSource() {
-        onboarding.onChangeAptSource()
+        onboardingViewModel.onChangeAptSource()
     }
 
     override fun onRequestNotification() {
-        onboarding.onRequestNotification()
+        // 已发出申请则等回调刷新；否则直接刷新（低版本默认已授权）
+        if (AndroidCompat.requestNotificationPermission(this, 0xFF02)) return
+        onboardingViewModel.refreshPermissions()
     }
 
+    @SuppressLint("BatteryLife")
     override fun onRequestBattery() {
-        onboarding.onRequestBattery()
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                    .setData("package:$packageName".toUri()),
+            )
+        } catch (error: Exception) {
+            snacker.show(getString(R.string.project_permissions_open_failed))
+        }
     }
 
+    @SuppressLint("InlinedApi")
     override fun onRequestStorage() {
-        onboarding.onRequestStorage()
+        if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
+            snacker.show(getString(R.string.settings_storage_not_needed))
+            onboardingViewModel.installUi.storageGranted = false
+            return
+        }
+        try {
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                    .setData("package:$packageName".toUri()),
+            )
+        } catch (error: Exception) {
+            snacker.show(getString(R.string.project_permissions_open_failed))
+        }
     }
 
     override fun onGrantUbuntu() {
-        onboarding.onGrantUbuntu()
+        onboardingViewModel.onGrantUbuntu()
     }
 
     override fun onContinuePermissions() {
-        onboarding.onContinuePermissions()
+        onboardingViewModel.onContinuePermissions()
     }
 
     override fun onInstallOpencode() {
-        onboarding.onInstallOpencode()
+        onboardingViewModel.onInstallOpencode()
     }
 
     override fun onSkipOpencode() {
-        onboarding.onSkipOpencode()
+        onboardingViewModel.onSkipOpencode()
     }
 
-    /** 下载并解压 Ubuntu rootfs（由 ViewModel 执行）；customUrl 非空时优先使用自定义地址。 */
+    /** 下载并解压 Ubuntu rootfs（由 OnboardingViewModel 触发）；customUrl 非空时优先使用自定义地址。 */
     open fun install(
+        rootfs: Rootfs,
         sourceIndex: Int,
         customUrl: String,
         customSha256: String,
-    ) = viewModel.install(rootfs(), sourceIndex, customUrl, customSha256)
+    ) = viewModel.install(rootfs, sourceIndex, customUrl, customSha256)
 }

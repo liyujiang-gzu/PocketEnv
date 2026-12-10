@@ -1,0 +1,231 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv
+
+import android.content.Context
+import android.os.Looper
+import dev.ubox.pocketenv.activity.OnboardingViewModel
+import dev.ubox.pocketenv.data.OnboardingRepository
+import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.ui.compose.project.InstallPhase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.function.Consumer
+
+/**
+ * 首次安装流程编排链的单测：注入 fake [OnboardingRepository]，
+ * 验证 tools/opencode 流式安装、APT 源选择、重试与完成回调的编排顺序。
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class OnboardingViewModelTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val repo = FakeRepository(app)
+    private val viewModel = OnboardingViewModel(app).also { it.repository = repo }
+
+    @Before
+    fun setUp() {
+        repo.reset()
+    }
+
+    @Test
+    fun `选择APT源进入工具安装阶段`() {
+        viewModel.onAptSourceSelected("tuna")
+        assertEquals("tuna", viewModel.installUi.aptMirror)
+        assertEquals(InstallPhase.TOOLS, viewModel.installUi.phase)
+    }
+
+    @Test
+    fun `工具装完进入OpenCode阶段`() {
+        viewModel.onInstallTools()
+
+        await { viewModel.installUi.phase == InstallPhase.OPENCODE }
+        // 先切 APT 源脚本，再装工具
+        assertEquals(listOf("installTools", "installTools"), repo.calls())
+    }
+
+    @Test
+    fun `工具安装失败进入FAILED并保留可重试阶段`() {
+        repo.installToolsError = IllegalStateException("apt boom")
+
+        viewModel.onInstallTools()
+
+        await { viewModel.installUi.phase == InstallPhase.FAILED }
+        assertEquals(InstallPhase.TOOLS, viewModel.installUi.failedFrom)
+        assertTrue(viewModel.installUi.status.contains("apt boom"))
+
+        // 重试回到工具阶段
+        viewModel.onRetryInstall()
+        assertEquals(InstallPhase.TOOLS, viewModel.installUi.phase)
+    }
+
+    @Test
+    fun `OpenCode装完后进入完成回调`() {
+        var done = false
+        viewModel.onSetupDone = { done = true }
+        // 先进入 OPENCODE 阶段
+        viewModel.onAptSourceSelected("tuna")
+        viewModel.onInstallTools()
+        await { viewModel.installUi.phase == InstallPhase.OPENCODE }
+
+        repo.reset()
+        viewModel.onInstallOpencode()
+        await { done }
+        assertEquals(listOf("installOpencode"), repo.calls())
+    }
+
+    @Test
+    fun `跳过工具直接进入项目台`() {
+        var done = 0
+        viewModel.onSetupDone = { done++ }
+
+        viewModel.onInstallTools()
+        viewModel.onSkipTools()
+
+        await { done == 1 }
+        assertEquals(1, done)
+    }
+
+    @Test
+    fun `有旧数据时先走备份确认再安装`() {
+        val legacyDir = File(File(app.filesDir, "ubox"), "rootfs")
+        legacyDir.mkdirs()
+        var started = false
+        var declined = false
+        viewModel.onStartRootfsInstall = { _, _, _ -> started = true }
+        viewModel.onExitApp = { declined = true }
+
+        viewModel.onStartInstall(1, "", "")
+        val dialog = viewModel.installUi.dialog as DialogState.Confirm
+        assertEquals(InstallPhase.BACKUP, viewModel.installUi.phase)
+        assertFalse(started)
+
+        // 确认继续 → 触发安装
+        dialog.onConfirm.run()
+        assertTrue(started)
+
+        // 重新进入备份链：放弃 → 触发 onExitApp（finish）
+        viewModel.onStartInstall(1, "", "")
+        (viewModel.installUi.dialog as DialogState.Confirm).onDismiss.run()
+        assertTrue(declined)
+    }
+
+    @Test
+    fun `无旧数据直接安装`() {
+        var started = false
+        viewModel.onStartRootfsInstall = { _, _, _ -> started = true }
+
+        viewModel.onStartInstall(1, "", "")
+
+        assertTrue(started)
+        assertEquals(null, viewModel.installUi.dialog)
+    }
+
+    @Test
+    fun `取消安装确认触发彻底退出回调`() {
+        var exited = false
+        var dismissed = false
+        viewModel.onCancelExit = { exited = true }
+        viewModel.onExitApp = { dismissed = true }
+
+        viewModel.onCancelInstall()
+        val dialog = viewModel.installUi.dialog as DialogState.Confirm
+
+        dialog.onDismiss.run() // 点取消关闭
+        assertFalse(exited)
+        assertFalse(dismissed)
+
+        viewModel.onCancelInstall()
+        (viewModel.installUi.dialog as DialogState.Confirm).onConfirm.run() // 确认退出
+        assertTrue(exited)
+    }
+
+    @Test
+    fun `重试OpenCode或APT源阶段回到对应阶段`() {
+        viewModel.installUi.failedFrom = InstallPhase.OPENCODE
+        viewModel.onRetryInstall()
+        assertEquals(InstallPhase.OPENCODE, viewModel.installUi.phase)
+
+        viewModel.installUi.failedFrom = InstallPhase.APT_SOURCE
+        viewModel.onRetryInstall()
+        assertEquals(InstallPhase.APT_SOURCE, viewModel.installUi.phase)
+
+        viewModel.installUi.failedFrom = InstallPhase.BACKUP
+        viewModel.onRetryInstall()
+        assertEquals(InstallPhase.SOURCE, viewModel.installUi.phase)
+    }
+
+    @Test
+    fun `继续权限进入APT源阶段`() {
+        viewModel.onContinuePermissions()
+        assertEquals(InstallPhase.APT_SOURCE, viewModel.installUi.phase)
+    }
+
+    // ---------------- 测试替身 ----------------
+
+    /** 记录调用顺序的 fake repository；记录安装脚本与触发失败。 */
+    private class FakeRepository(
+        context: Context,
+    ) : OnboardingRepository(context) {
+        val queue = ConcurrentLinkedQueue<String>()
+        var installToolsError: Exception? = null
+
+        fun reset() = queue.clear()
+
+        fun calls(): List<String> = ArrayList(queue)
+
+        override fun installTools(
+            script: String,
+            timeoutMs: Long,
+            onLine: Consumer<String>,
+        ): String {
+            queue.add("installTools")
+            installToolsError?.let { throw it }
+            return ""
+        }
+
+        override fun installOpencode(
+            script: String,
+            timeoutMs: Long,
+            onLine: Consumer<String>,
+        ): String {
+            queue.add("installOpencode")
+            return ""
+        }
+    }
+
+    private fun await(
+        timeoutMs: Long = 10_000,
+        condition: () -> Boolean,
+    ) {
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            looper.idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        looper.idle()
+        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
+    }
+}

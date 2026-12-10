@@ -73,9 +73,9 @@ class ProjectViewModel(
     var repository: ProjectRepository = ProjectRepository(application)
     private val app = getApplication<Application>()
 
-    /** 首次安装/初始化向导状态。 */
+    /** 首次安装/初始化向导状态（与 OnboardingViewModel 共享同一实例，由 Activity 装配）。 */
     @JvmField
-    val installUi = InstallUiState()
+    var installUi = InstallUiState()
 
     /** 项目台状态。 */
     @JvmField
