@@ -21,6 +21,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.data.ProjectRepository
+import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.model.Templates
 import dev.ubox.pocketenv.model.Toolbox
@@ -303,6 +304,154 @@ class ProjectViewModel(
             )
     }
 
+    // ================================================================ 项目动作编排
+
+    /** 项目目录：工作区 + 项目名。 */
+    private fun projectDir(project: Projects.Project): String = Projects.resolveWorkspace(workspace) + "/" + project.name()
+
+    /** Android 项目：构建 debug APK 并回调宿主安装，完成后刷新列表。 */
+    fun buildAndInstallApk(
+        project: Projects.Project,
+        onBuilt: Runnable,
+    ) {
+        val dir = projectDir(project)
+        runWithOutputDialog(
+            app.getString(R.string.project_action_build_started, project.name()),
+            { repository.buildDebugApk(dir) },
+            Runnable {
+                onBuilt.run()
+                refreshProjects(workspace)
+            },
+        )
+    }
+
+    /** 生成发布包：先检测 release 签名；已配置则构建，未配置弹「配置签名」占位。 */
+    fun generateRelease(
+        project: Projects.Project,
+        onCheckError: (Exception) -> Unit,
+    ) {
+        runTask(
+            "generate-release-check",
+            { repository.checkReleaseSigning(projectDir(project)) },
+            onDone = { output -> onReleaseSigningChecked(project, output) { buildReleaseApk(it) } },
+            onError = onCheckError,
+        )
+    }
+
+    /** 已配置签名：构建 release APK 到 /sdcard/Download/，完成后刷新列表。 */
+    private fun buildReleaseApk(project: Projects.Project) {
+        runWithOutputDialog(
+            app.getString(R.string.project_action_generate_release_started, project.name()),
+            { repository.buildReleaseApk(projectDir(project)) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** 克隆仓库到工作区，完成后刷新列表。 */
+    fun cloneProject(url: String) {
+        runWithOutputDialog(
+            app.getString(R.string.project_clone_started),
+            { repository.clone(Projects.resolveWorkspace(workspace), url) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** 解压模板创建 Vue 3 项目并 git init，完成后刷新列表。 */
+    fun createVue3Project(
+        name: String,
+        rootfs: Rootfs,
+    ) {
+        runWithOutputDialog(
+            app.getString(R.string.project_create_started, name),
+            { repository.createVue3(rootfs, workspace, name) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** 在项目目录执行 git 命令（拉取/推送），弹窗展示输出，完成刷新列表。 */
+    fun runProjectGit(
+        dir: String,
+        gitCmd: String,
+        startedRes: Int,
+    ) {
+        runWithOutputDialog(
+            app.getString(startedRes),
+            { repository.git(dir, gitCmd) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
+    fun startGitCommit(
+        name: String,
+        dir: String,
+    ) {
+        runTask(
+            "git-status-$name",
+            { repository.gitStatus(dir) },
+            onDone = { output ->
+                val files = GitOps.changedFiles(output)
+                if (files.isEmpty()) {
+                    emitSnack(app.getString(R.string.project_commit_empty))
+                } else {
+                    showCommitDialog(name, dir, files) { _, d, selected, message ->
+                        commitProject(d, selected, message)
+                    }
+                }
+            },
+            onError = { error ->
+                emitSnack(app.getString(R.string.project_action_git_failed, "git status", error.message), true)
+            },
+        )
+    }
+
+    /** 只暂存勾选文件并提交，弹窗展示输出。 */
+    private fun commitProject(
+        dir: String,
+        files: List<String>,
+        message: String,
+    ) {
+        runWithOutputDialog(
+            app.getString(R.string.project_commit_running),
+            { repository.commit(dir, files, message) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
+    fun startGitLog(
+        name: String,
+        dir: String,
+    ) {
+        runTask(
+            "git-log-$name",
+            { repository.gitLog(dir) },
+            onDone = { output -> showGitLogDialog(output) },
+            onError = { error ->
+                emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), true)
+            },
+        )
+    }
+
+    /** 删除项目目录并刷新列表。 */
+    fun deleteProject(dir: String) {
+        runWithOutputDialog(
+            app.getString(R.string.project_action_delete_started),
+            { repository.deleteProject(dir) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** 投递瞬时提示（供单测检查 [lastSnack]）。 */
+    private fun emitSnack(
+        message: String,
+        long: Boolean = false,
+    ) {
+        val snack = Snack(message, long)
+        lastSnack = snack
+        snacks.tryEmit(snack)
+    }
+
     /**
      * 执行可能耗时的后台任务并弹窗展示输出：执行中禁止关闭，结束后替换为结果/失败弹窗。
      * 成功与失败都回调 [onDone]：失败也可能留下半成品（如部分克隆/删除），宿主据此刷新。
@@ -581,11 +730,9 @@ class ProjectViewModel(
 
     /** 检测 git 是否已安装，结果回调在主线程。 */
     fun checkGitInstalled(callback: (GitState) -> Unit) {
-        val git = Toolbox.find("git")!!
-        runScript(
+        runTask(
             "git-check",
-            git.statusCheck(),
-            15,
+            { repository.gitInstalledStatus() },
             onDone = { output -> callback(parseGitState(output)) },
             onError = { callback(GitState.UNKNOWN) },
         )
@@ -632,12 +779,9 @@ class ProjectViewModel(
     fun refreshAgents() {
         agentLoadState = AgentLoadState.LOADING
         ui.agentState = AgentLoadState.LOADING
-        val script = StringBuilder()
-        for (tool in Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n')
-        runScript(
+        runTask(
             "project-agents",
-            script.toString(),
-            30,
+            { repository.agentsStatus() },
             onDone = { output ->
                 installedAgents.clear()
                 val installed = Toolbox.parseInstalled(output)
@@ -662,11 +806,9 @@ class ProjectViewModel(
     fun refreshProjects(workspace: String?) {
         ui.loading = true
         ui.scanError = null
-        val resolved = Projects.resolveWorkspace(workspace)
-        runScript(
+        runTask(
             "scan-projects",
-            Projects.listingScript(resolved),
-            20,
+            { repository.scanProjects(workspace) },
             onDone = { output ->
                 projects.clear()
                 projects.addAll(Projects.parse(output))

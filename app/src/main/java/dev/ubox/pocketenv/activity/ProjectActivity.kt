@@ -24,14 +24,9 @@ import androidx.core.content.FileProvider
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.Projects
-import dev.ubox.pocketenv.model.Templates
-import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.Rootfs
-import dev.ubox.pocketenv.runtime.TemplateImport
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.runtime.UbuntuProcess
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.OnboardingFlow
 import dev.ubox.pocketenv.ui.compose.components.Snack
@@ -63,7 +58,7 @@ import java.util.function.Consumer
  *
  * <b>已安装</b>：展示项目启动台——顶部设置工作区路径（默认 `~/work/`，可改、持久化），
  * 下方列出该工作区下的子目录作为项目并自动识别类型；点某个项目弹出「使用 X 打开」菜单，
- * 列出已安装的 AI Agent（复用 [Toolbox] 状态检测），选中即在项目目录里拉起对应 agent 的终端会话。
+ * 列出已安装的 AI Agent（复用 Toolbox 状态检测），选中即在项目目录里拉起对应 agent 的终端会话。
  * 右上角菜单可直接打开终端、进 [SettingsActivity] 或复用终端页流程退出应用。
  */
 open class ProjectActivity :
@@ -245,48 +240,14 @@ open class ProjectActivity :
 
     /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */
     private fun buildAndInstallApk(project: Projects.Project) {
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        val script =
-            "cd " + Shell.quote(dir) + "\n" +
-                "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "./gradlew assembleDebug -q &&\n" +
-                "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n" +
-                "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
-                "basename \"\$APK\""
-        viewModel.runWithOutputDialog(
-            getString(R.string.project_action_build_started, project.name()),
-            {
-                UbuntuProcess.runScript(this, script, UbuntuProcess.timeoutMs(600))
-            },
-            Runnable {
-                installLatestApk()
-                refreshProjects()
-            },
-        )
+        viewModel.buildAndInstallApk(project, Runnable { installLatestApk() })
     }
 
     /** 生成发布包：先检测 release 签名，已配置则构建，未配置则弹「配置签名」占位。 */
     fun onGenerateRelease(project: Projects.Project) {
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        viewModel.runTask(
-            "generate-release-check",
-            { UbuntuProcess.runScript(this, Projects.releaseSigningCheckScript(dir), UbuntuProcess.timeoutMs(30)) },
-            onDone = { output -> viewModel.onReleaseSigningChecked(project, output) { p -> buildReleaseApk(p) } },
-            onError = { error ->
-                snacker.show(getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
-            },
-        )
-    }
-
-    /** 已配置签名：构建 release APK 并拷贝到 /sdcard/Download/（不自动安装）。 */
-    private fun buildReleaseApk(project: Projects.Project) {
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        viewModel.runWithOutputDialog(
-            getString(R.string.project_action_generate_release_started, project.name()),
-            { UbuntuProcess.runScript(this, Projects.releaseBuildScript(dir), UbuntuProcess.timeoutMs(600)) },
-            Runnable { refreshProjects() },
-        )
+        viewModel.generateRelease(project) { error ->
+            snacker.show(getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
+        }
     }
 
     /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
@@ -409,22 +370,7 @@ open class ProjectActivity :
 
     /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */
     private fun cloneProject(url: String) {
-        val dir = Projects.resolveWorkspace(workspace)
-        ensureGit(
-            Runnable {
-                viewModel.runWithOutputDialog(
-                    getString(R.string.project_clone_started),
-                    {
-                        UbuntuProcess.runScript(
-                            this,
-                            "cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url),
-                            UbuntuProcess.timeoutMs(120),
-                        )
-                    },
-                    Runnable { refreshProjects() },
-                )
-            },
-        )
+        ensureGit(Runnable { viewModel.cloneProject(url) })
     }
 
     /** 输入 Vue 3 项目名，校验通过后创建骨架并 git init。 */
@@ -434,24 +380,7 @@ open class ProjectActivity :
 
     /** 解压 assets 里的 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     open fun createVue3Project(name: String) {
-        ensureGit(
-            Runnable {
-                val workspaceDir = Projects.resolveWorkspace(workspace)
-                val token = "t" + System.nanoTime()
-                viewModel.runWithOutputDialog(
-                    getString(R.string.project_create_started, name),
-                    {
-                        val staging = TemplateImport.extract(this, rootfs(), Templates.VUE3_ASSET, token, name)
-                        UbuntuProcess.runScript(
-                            this,
-                            Templates.createScript(workspaceDir, name, staging),
-                            UbuntuProcess.timeoutMs(60),
-                        )
-                    },
-                    Runnable { refreshProjects() },
-                )
-            },
-        )
+        ensureGit(Runnable { viewModel.createVue3Project(name, rootfs()) })
     }
 
     /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
@@ -493,17 +422,7 @@ open class ProjectActivity :
         gitCmd: String,
         startedRes: Int,
     ) {
-        ensureGit(
-            Runnable {
-                viewModel.runWithOutputDialog(
-                    getString(startedRes),
-                    {
-                        UbuntuProcess.runScript(this, "cd " + Shell.quote(dir) + " && " + gitCmd, UbuntuProcess.timeoutMs(120))
-                    },
-                    Runnable { refreshProjects() },
-                )
-            },
-        )
+        ensureGit(Runnable { viewModel.runProjectGit(dir, gitCmd, startedRes) })
     }
 
     /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
@@ -511,49 +430,7 @@ open class ProjectActivity :
         name: String,
         dir: String,
     ) {
-        ensureGit(
-            Runnable {
-                viewModel.runScript(
-                    "git-status-" + name,
-                    GitOps.statusScript(dir),
-                    30,
-                    onDone = { output ->
-                        val files = GitOps.changedFiles(output)
-                        if (files.isEmpty()) {
-                            snacker.show(getString(R.string.project_commit_empty))
-                        } else {
-                            viewModel.showCommitDialog(name, dir, files, ::runCommit)
-                        }
-                    },
-                    onError = { error ->
-                        snacker.show(
-                            getString(
-                                R.string.project_action_git_failed,
-                                "git status",
-                                error.message,
-                            ),
-                            true,
-                        )
-                    },
-                )
-            },
-        )
-    }
-
-    /** 执行提交（只暂存勾选文件），弹窗展示输出。 */
-    private fun runCommit(
-        name: String,
-        dir: String,
-        files: List<String>,
-        message: String,
-    ) {
-        viewModel.runWithOutputDialog(
-            getString(R.string.project_commit_running),
-            {
-                UbuntuProcess.runScript(this, GitOps.commitScript(dir, files, message), UbuntuProcess.timeoutMs(120))
-            },
-            Runnable { refreshProjects() },
-        )
+        ensureGit(Runnable { viewModel.startGitCommit(name, dir) })
     }
 
     /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
@@ -561,22 +438,7 @@ open class ProjectActivity :
         name: String,
         dir: String,
     ) {
-        ensureGit(
-            Runnable {
-                viewModel.runScript(
-                    "git-log-" + name,
-                    GitOps.logScript(dir),
-                    30,
-                    onDone = { output -> viewModel.showGitLogDialog(output) },
-                    onError = { error ->
-                        snacker.show(
-                            getString(R.string.project_action_git_failed, "git log", error.message),
-                            true,
-                        )
-                    },
-                )
-            },
-        )
+        ensureGit(Runnable { viewModel.startGitLog(name, dir) })
     }
 
     /** 删除确认链的最终动作：真正执行删除。positive 按钮 handler 与测试共用。 */
@@ -592,13 +454,7 @@ open class ProjectActivity :
         name: String,
         dir: String,
     ) {
-        viewModel.runWithOutputDialog(
-            getString(R.string.project_action_delete_started),
-            {
-                UbuntuProcess.runScript(this, "rm -rf " + Shell.quote(dir), UbuntuProcess.timeoutMs(120))
-            },
-            Runnable { refreshProjects() },
-        )
+        viewModel.deleteProject(dir)
     }
 
     // ================================================================ Git 可用性 / 执行反馈
