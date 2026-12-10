@@ -66,7 +66,11 @@ enum class GitState {
 class ProjectViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
-    private val repository = ProjectRepository(application)
+    /**
+     * guest 数据源。可替换以便测试注入 fake（[ProjectRepository] 方法均为 open 便于覆写）。
+     */
+    @JvmField
+    var repository: ProjectRepository = ProjectRepository(application)
     private val app = getApplication<Application>()
 
     /** 首次安装/初始化向导状态。 */

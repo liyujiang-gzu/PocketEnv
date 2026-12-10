@@ -5,6 +5,7 @@
 - [ ] 三个胖 Activity 拆 ViewModel + StateFlow（薄 Activity + UDF）
 - [x] Repository 抽象数据源（mirror/tool/git/ssh/update 等）
       - 阶段二-I：ProjectRepository 收口扫描/Agent/git/构建/克隆/模板等脚本，项目动作编排下沉 ProjectViewModel
+      - 阶段二-I-2：repository 改可替换字段（@JvmField var + open 方法）+ ProjectOrchestrationTest 7 例覆盖动作编排链
       - 仅剩 OnboardingFlow 的 rootfs 流式安装脚本，随安装流程单独处理
 - [x] SharedPreferences 替换为 Jetpack DataStore（Preferences 版）
       - 5 处使用点全部迁移：ProjectActivity 工作区 / SettingsActivity gen-image+MCP /

@@ -28,68 +28,68 @@ import dev.ubox.pocketenv.util.Shell
  * <p>从 ProjectActivity 抽出的数据访问层，使 Activity/ViewModel 只依赖本接口，
  * 便于测试与后续迁协程。方法当前为同步调用，由调用方在后台线程执行。
  */
-class ProjectRepository(
+open class ProjectRepository(
     private val context: Context,
 ) {
     // ---------------- 查询 ----------------
 
     /** 扫描工作区下的项目目录。 */
-    fun scanProjects(workspace: String?): String = runScript(Projects.listingScript(Projects.resolveWorkspace(workspace)), 20)
+    open fun scanProjects(workspace: String?): String = runScript(Projects.listingScript(Projects.resolveWorkspace(workspace)), 20)
 
     /** 汇总已安装 AI Agent 的检测输出。 */
-    fun agentsStatus(): String {
+    open fun agentsStatus(): String {
         val script = StringBuilder()
         for (tool in Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n')
         return runScript(script.toString(), 30)
     }
 
     /** 检测 git 安装状态的输出。 */
-    fun gitInstalledStatus(): String {
+    open fun gitInstalledStatus(): String {
         val git = Toolbox.find("git")!!
         return runScript(git.statusCheck(), 15)
     }
 
     /** git 变更文件清单（porcelain -z）。 */
-    fun gitStatus(dir: String): String = runScript(GitOps.statusScript(dir), 30)
+    open fun gitStatus(dir: String): String = runScript(GitOps.statusScript(dir), 30)
 
     /** 最近提交流水。 */
-    fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)
+    open fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)
 
     // ---------------- 动作 ----------------
 
     /** 在项目目录执行一条 git 命令（拉取/推送等）。 */
-    fun git(
+    open fun git(
         dir: String,
         command: String,
     ): String = runScript("cd " + Shell.quote(dir) + " && " + command, 120)
 
     /** 只暂存勾选文件并提交。 */
-    fun commit(
+    open fun commit(
         dir: String,
         files: List<String>,
         message: String,
     ): String = runScript(GitOps.commitScript(dir, files, message), 120)
 
     /** 克隆仓库到工作区。 */
-    fun clone(
+    open fun clone(
         dir: String,
         url: String,
     ): String = runScript("cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url), 120)
 
     /** 删除项目目录。 */
-    fun deleteProject(dir: String): String = runScript("rm -rf " + Shell.quote(dir), 120)
+    open fun deleteProject(dir: String): String = runScript("rm -rf " + Shell.quote(dir), 120)
 
     /** 构建 debug APK 并拷贝到 /sdcard/Download/，返回 APK 文件名。 */
-    fun buildDebugApk(dir: String): String = runScript(Projects.debugBuildScript(dir), 600)
+    open fun buildDebugApk(dir: String): String = runScript(Projects.debugBuildScript(dir), 600)
 
     /** 检测 release 签名配置。 */
-    fun checkReleaseSigning(dir: String): String = runScript(Projects.releaseSigningCheckScript(dir), 30)
+    open fun checkReleaseSigning(dir: String): String = runScript(Projects.releaseSigningCheckScript(dir), 30)
 
     /** 构建 release APK 并拷贝到 /sdcard/Download/。 */
-    fun buildReleaseApk(dir: String): String = runScript(Projects.releaseBuildScript(dir), 600)
+    open fun buildReleaseApk(dir: String): String = runScript(Projects.releaseBuildScript(dir), 600)
 
     /** 解压 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
-    fun createVue3(
+    open fun createVue3(
         rootfs: Rootfs,
         workspace: String?,
         name: String,
@@ -101,7 +101,7 @@ class ProjectRepository(
     }
 
     /** 在 guest 中执行脚本并返回输出。 */
-    fun runScript(
+    open fun runScript(
         command: String,
         timeoutMs: Int,
     ): String = UbuntuProcess.runScript(context, command, UbuntuProcess.timeoutMs(timeoutMs.toLong()))
