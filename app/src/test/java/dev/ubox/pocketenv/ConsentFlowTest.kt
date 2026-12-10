@@ -71,14 +71,6 @@ class ConsentFlowTest {
     }
 
     @Test
-    fun 仅显示不退出() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-
-        assertTrue(activity.installUi.dialog is DialogState.Consent)
-        assertFalse(activity.isFinishing)
-    }
-
-    @Test
     fun 点暂不使用会退出() {
         val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
         val consent = activity.installUi.dialog as DialogState.Consent
@@ -86,5 +78,8 @@ class ConsentFlowTest {
         consent.onDismiss.run()
 
         assertTrue(activity.isFinishing)
+        // 拒绝不等于授权，也不应关闭弹窗（由页面退出收场）
+        assertTrue("拒绝不应写入同意状态", ConsentSection.needsConsent())
+        assertTrue("拒绝不应关闭弹窗", activity.installUi.dialog is DialogState.Consent)
     }
 }

@@ -26,6 +26,7 @@ import dev.ubox.pocketenv.model.Templates
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.RootfsDownloader
+import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
@@ -159,6 +160,51 @@ class ProjectViewModel(
                     }
                 },
             )
+    }
+
+    /**
+     * 首次启动同意弹窗：未同意时弹出，同意后写入并关闭对应宿主（hub 用 [ui]，首启用 [installUi]）。
+     * 「暂不使用」交回宿主（[onDecline]）处理，拒绝动作本身不退出。
+     */
+    fun showConsent(
+        hub: Boolean,
+        onDecline: Runnable,
+    ) {
+        val items =
+            listOf(
+                DialogState.ConsentItem(
+                    "privacy",
+                    app.getString(R.string.consent_item_privacy),
+                    ConsentSection.privacyBody(app),
+                ),
+                DialogState.ConsentItem(
+                    "agreement",
+                    app.getString(R.string.consent_item_agreement),
+                    ConsentSection.agreementBody(app),
+                ),
+            )
+        val consent =
+            DialogState.Consent(
+                app.getString(R.string.consent_title),
+                app.getString(R.string.consent_message),
+                items,
+                app.getString(R.string.consent_agree),
+                app.getString(R.string.consent_decline),
+                onDecline,
+                Consumer {
+                    viewModelScope.launch { ConsentSection.setConsentGranted(app, true) }
+                    if (hub) {
+                        ui.dialog = null
+                    } else {
+                        installUi.dialog = null
+                    }
+                },
+            )
+        if (hub) {
+            ui.dialog = consent
+        } else {
+            installUi.dialog = consent
+        }
     }
 
     /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确认后只暂存勾选项并提交。 */

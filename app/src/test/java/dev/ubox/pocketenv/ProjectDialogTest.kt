@@ -14,6 +14,7 @@ package dev.ubox.pocketenv
 
 import android.os.Looper
 import dev.ubox.pocketenv.activity.ProjectViewModel
+import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.util.Prefs
 import kotlinx.coroutines.runBlocking
@@ -42,7 +43,10 @@ class ProjectDialogTest {
     // DataStore 文件在本类各方法间共享，逐方法清理以保证默认工作区断言稳定。
     @Before
     fun clearPrefs() {
-        runBlocking { Prefs(app).clear() }
+        runBlocking {
+            Prefs(app).clear()
+            ConsentSection.setConsentGranted(app, false)
+        }
     }
 
     @Test
@@ -166,6 +170,48 @@ class ProjectDialogTest {
         val dialog = viewModel.ui.dialog as DialogState.Output
         assertEquals(app.getString(R.string.project_run_failed, "boom"), dialog.text)
         assertFalse("失败后弹窗应可关闭", dialog.busy)
+    }
+
+    @Test
+    fun `hub 路径同意后关闭 ui 弹窗且不污染安装弹窗`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.showConsent(hub = true, Runnable {})
+
+        assertTrue(viewModel.ui.dialog is DialogState.Consent)
+        assertNull(viewModel.installUi.dialog)
+
+        (viewModel.ui.dialog as DialogState.Consent).onConfirm.accept(listOf("privacy", "agreement"))
+
+        assertNull("同意后应关闭 hub 弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
+        assertNull("不应污染安装弹窗，实际：${viewModel.installUi.dialog}", viewModel.installUi.dialog)
+        assertFalse("同意后不应再需要弹窗", ConsentSection.needsConsent())
+    }
+
+    @Test
+    fun `首启路径同意后关闭安装弹窗`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.showConsent(hub = false, Runnable {})
+
+        assertTrue(viewModel.installUi.dialog is DialogState.Consent)
+        assertNull(viewModel.ui.dialog)
+
+        (viewModel.installUi.dialog as DialogState.Consent).onConfirm.accept(listOf("privacy", "agreement"))
+
+        assertNull("同意后应关闭安装弹窗，实际：${viewModel.installUi.dialog}", viewModel.installUi.dialog)
+        assertNull("不应污染 hub 弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `拒绝不写同意状态且保留弹窗`() {
+        val viewModel = ProjectViewModel(app)
+        var declined = false
+        viewModel.showConsent(hub = false, Runnable { declined = true })
+
+        (viewModel.installUi.dialog as DialogState.Consent).onDismiss.run()
+
+        assertTrue("拒绝回调应触发", declined)
+        assertTrue("拒绝不应授权，实际：${ConsentSection.consentGranted()}", ConsentSection.needsConsent())
+        assertTrue("拒绝不应关闭弹窗，实际：${viewModel.installUi.dialog}", viewModel.installUi.dialog is DialogState.Consent)
     }
 
     /** 任务的完成回调在主线程，PAUSED looper 下需手动推进；超时失败而非挂起。 */
