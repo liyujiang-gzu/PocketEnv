@@ -34,6 +34,9 @@ class Toolbox private constructor() {
         CURL,
         GRADLE,
         ANDROID_SDK,
+
+        /** 应用内置的脚本连接器：无 npm 包，服务脚本随 rootfs 常驻，安装仅校验运行时与脚本存在。 */
+        SCRIPT,
     }
 
     /** packages：apt/npm 包名；check：NODE/NPM 用来判断是否已安装的命令名。 */
@@ -97,6 +100,10 @@ class Toolbox private constructor() {
                 Kind.GRADLE -> "ubox-install gradle"
                 Kind.ANDROID_SDK -> "ubox-install android-sdk"
                 Kind.NODE -> "ubox-install node"
+                Kind.SCRIPT ->
+                    "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「开发工具」安装 Node.js' >&2; exit 1; }\n" +
+                        "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo '未找到 Gen Image 服务脚本，请重装应用'; exit 1; }\n" +
+                        "echo 已安装 Gen Image（应用内置服务脚本）"
                 Kind.CURL ->
                     // rust 走加固后的镜像安装：脚本取 rsproxy（与 sh.rustup.rs 字节一致），
                     // 强制 HTTPS + TLS 1.2 以上，并对瞬断连接自动重试；dist/update root 也切
@@ -201,6 +208,11 @@ class Toolbox private constructor() {
                     "rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx" +
                         " /usr/local/bin/corepack /usr/local/lib/node_modules/npm /usr/local/include/node" +
                         " && echo 已卸载 Node.js"
+                Kind.SCRIPT ->
+                    // 连接器服务脚本随 rootfs 常驻（每次会话刷新），卸载只清启动器、旧 npm 包残留与各智能体注册。
+                    "rm -f /usr/local/bin/gen-image-mcp /usr/local/bin/gen-image-mcp-run" +
+                        " ; ubox-install npm-remove gen-image-mcp" +
+                        " ; " + mcpRemoveScript("gen-image")
                 else -> throw IllegalStateException("未处理的卸载类型: " + kind)
             }
 
@@ -282,6 +294,15 @@ class Toolbox private constructor() {
                     "=1; else echo " +
                     id +
                     "=0; fi"
+            }
+            if (kind == Kind.SCRIPT) {
+                // 脚本连接器随 rootfs 常驻，可用性取决于服务脚本与 Node 运行时是否都在。
+                return "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] && command -v node >/dev/null 2>&1" +
+                    " && echo " +
+                    id +
+                    "=1 || echo " +
+                    id +
+                    "=0"
             }
             if (kind == Kind.CURL) {
                 // curl 脚本装到各自目录并把该目录写进 .bashrc 的 PATH。非交互 shell 不一定
@@ -441,9 +462,11 @@ class Toolbox private constructor() {
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
          *
-         * <p>连接器本体仍是普通 npm 包，复用安装/卸载/状态检测；安装只装包，不自动注册。
-         * 注册在用户点击「配置」并勾选智能体后执行。新增连接器需在此追加一项，并在
-         * Toolbox / SettingsActivity 中提供对应的注册流程。
+         * <p>安装只装本体，不自动注册；注册在用户点击「配置」并勾选智能体后执行。
+         * 新增连接器需在此追加一项，并在 Toolbox / SettingsActivity 中提供对应的注册流程。
+         *
+         * <p>连接器本体有 npm 包（forma-3d）与应用内置脚本（gen-image）两类：后者随
+         * rootfs 安装时写入 `/usr/local/lib/ubox/`，安装步骤只校验 Node 与脚本存在。
          */
         @JvmField
         val MCP_SECTION =
@@ -457,7 +480,7 @@ class Toolbox private constructor() {
                     null,
                     "forma-3d",
                 ),
-                npmData("gen-image", "Gen Image", "OpenAI 兼容生图 · 文生图/改图（可配置模型）", "gen-image-mcp", null, "gen-image-mcp"),
+                script("gen-image", "Gen Image", "OpenAI 兼容生图 · 文生图/改图（可配置模型）"),
             )
 
         /** 可作为 MCP 宿主的智能体 id，顺序即设置页勾选列表的顺序。 */
@@ -698,14 +721,14 @@ class Toolbox private constructor() {
         /**
          * 生成 Gen Image 连接器的完整配置脚本：先写带环境变量的启动器，再按勾选注册到智能体。
          *
-         * <p>配置值通过启动器脚本注入，而非各客户端的 `--env` 参数，避免逐个适配差异。
+         * <p>服务脚本随 rootfs 常驻，配置值通过启动器注入，而非各客户端的 `--env` 参数。
          */
         @JvmStatic
         fun genImageConfigureScript(
             config: GenImageConfig,
             selected: Set<String>?,
         ): String =
-            "command -v gen-image-mcp >/dev/null 2>&1 || { echo 未找到 gen-image-mcp，请先安装; exit 1; }\n" +
+            "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo 未找到 Gen Image 服务脚本，请先安装; exit 1; }\n" +
                 "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1\n" +
                 config.launcherScript() +
                 "__UBOX_GEN_IMAGE__\n" +
@@ -784,6 +807,13 @@ class Toolbox private constructor() {
             userData: Array<String>?,
             pkg: String,
         ): Tool = Tool(id, title, summary, Kind.NPM, arrayOf(pkg), bin, userData)
+
+        /** 应用内置生成的脚本连接器（无 npm 包，安装时仅校验运行时与脚本存在）。 */
+        private fun script(
+            id: String,
+            title: String,
+            summary: String,
+        ): Tool = Tool(id, title, summary, Kind.SCRIPT, emptyArray(), null, null)
 
         private fun go(): Tool =
             Tool(

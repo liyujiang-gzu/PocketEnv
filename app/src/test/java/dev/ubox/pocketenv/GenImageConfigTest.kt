@@ -42,13 +42,13 @@ class GenImageConfigTest {
     }
 
     @Test
-    fun `启动器导出三个变量并执行二进制`() {
+    fun `启动器导出三个变量并执行内置脚本`() {
         val script = GenImageConfig("https://x", "k", "m1,m2").launcherScript()
         assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"))
         assertTrue(script.contains("export GEN_IMAGE_API_KEY='k'"))
         assertTrue(script.contains("export GEN_IMAGE_MODEL='m1,m2'"))
         assertTrue(script.contains("export GEN_IMAGE_AUTO_FALLBACK='true'"))
-        assertTrue(script.contains("exec gen-image-mcp \"\$@\""))
+        assertTrue(script.contains("exec node /usr/local/lib/ubox/gen-image-mcp.cjs \"\$@\""))
         assertFalse(script.contains("GEMINI"))
     }
 
@@ -65,15 +65,16 @@ class GenImageConfigTest {
         val dir = Files.createTempDirectory("gen-image-launcher")
         val bin = Files.createDirectories(dir.resolve("bin"))
         val out = dir.resolve("out")
-        val fake = bin.resolve("gen-image-mcp")
+        // 用一个假 node 代替真正的运行时：忽略脚本参数，只把环境变量落到 out。
+        val fakeNode = bin.resolve("node")
         Files.write(
-            fake,
+            fakeNode,
             (
                 "#!/bin/bash\nprintf '%s\\n' \"\$GEN_IMAGE_BASE_URL\" \"\$GEN_IMAGE_API_KEY\"" +
                     " \"\$GEN_IMAGE_MODEL\" > '" + out + "'\n"
             ).toByteArray(StandardCharsets.UTF_8),
         )
-        assertTrue(fake.toFile().setExecutable(true))
+        assertTrue(fakeNode.toFile().setExecutable(true))
 
         val key = "a'b\$c`d\$(id)"
         val launcher = dir.resolve("gen-image-mcp-run")
@@ -97,5 +98,29 @@ class GenImageConfigTest {
             listOf("https://x", key, "m1,m2"),
             Files.readAllLines(out, StandardCharsets.UTF_8),
         )
+    }
+
+    /** 无 Node 时启动器应打印安装提示并以非零退出，而不是静默失败。 */
+    @Test
+    fun `缺失 Node 时提示去设置页安装`() {
+        Assume.assumeTrue(Files.isExecutable(Paths.get("/bin/bash")))
+        val dir = Files.createTempDirectory("gen-image-launcher-no-node")
+        val launcher = dir.resolve("gen-image-mcp-run")
+        Files.write(
+            launcher,
+            GenImageConfig("https://x", "k", "m1,m2")
+                .launcherScript()
+                .toByteArray(StandardCharsets.UTF_8),
+        )
+        val builder = ProcessBuilder("/bin/bash", launcher.toString())
+        builder.redirectErrorStream(true)
+        // PATH 清空且不包含 node：模拟未安装 Node.js。
+        builder.environment().clear()
+        builder.environment()["PATH"] = "/usr/bin:/bin"
+        val process = builder.start()
+        val done: Boolean = process.waitFor(30, TimeUnit.SECONDS)
+        if (!done) process.destroyForcibly()
+        assertTrue("启动器执行超时", done)
+        assertTrue("缺 Node 应非零退出", process.exitValue() != 0)
     }
 }

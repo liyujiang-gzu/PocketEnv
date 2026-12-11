@@ -103,6 +103,16 @@ class ToolboxTest {
         assertTrue(script.contains("gen-image -- /usr/local/bin/gen-image-mcp-run"))
     }
 
+    @Test
+    fun `gen-image 是内置脚本连接器且无需 npm 包`() {
+        val tool = Toolbox.find("gen-image")!!
+        assertEquals(Toolbox.Kind.SCRIPT, tool.kind())
+        assertTrue("安装应校验 rootfs 服务脚本", tool.installCommand().contains("/usr/local/lib/ubox/gen-image-mcp.cjs"))
+        assertTrue("状态应检测 rootfs 服务脚本", tool.statusCheck().contains("gen-image-mcp.cjs"))
+        assertTrue("卸载应清理旧 npm 包残留", tool.removeCommand().contains("ubox-install npm-remove gen-image-mcp"))
+        assertTrue("安装命令不得再走 npm", !tool.installCommand().contains("npm"))
+    }
+
     // ---------------------------------------------------------------- 状态脚本回归
 
     /** 状态脚本必须能被 bash 无语法错误地解析，且不含 raw 字符串误用的裸 \$ 转义。 */

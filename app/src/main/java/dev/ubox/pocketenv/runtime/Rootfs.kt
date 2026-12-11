@@ -292,6 +292,13 @@ class Rootfs(
             File(rootfs, "usr/local/lib/ubox/ubox-jsonc.cjs"),
             OWNER_RW_GROUP_OTHER_R,
         )
+        // Gen Image 连接器服务脚本：随 APK 版本化，零 npm 依赖，由启动器以 node 直接执行。
+        writeAsset(
+            context,
+            "guest/gen-image-mcp.cjs",
+            File(rootfs, "usr/local/lib/ubox/gen-image-mcp.cjs"),
+            OWNER_RW_GROUP_OTHER_R,
+        )
         val uboxLib = File(rootfs, "usr/local/lib/ubox")
         writeAsset(context, "guest/base-files.txt", File(uboxLib, "base-files.txt"), OWNER_RW_GROUP_OTHER_R)
         writeAsset(context, "guest/base-packages.txt", File(uboxLib, "base-packages.txt"), OWNER_RW_GROUP_OTHER_R)

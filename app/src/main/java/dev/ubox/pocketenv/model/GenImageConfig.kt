@@ -44,11 +44,13 @@ class GenImageConfig(
     fun launcherScript(): String =
         "#!/bin/bash\n" +
             "# PocketEnv 自动生成：Gen Image MCP 启动器，请勿手改\n" +
+            "command -v node >/dev/null 2>&1 || " +
+            "{ echo '未找到 Node.js，请先在设置页「开发工具」安装 Node.js' >&2; exit 1; }\n" +
             "export GEN_IMAGE_BASE_URL=" + shQuote(baseUrl) + "\n" +
             "export GEN_IMAGE_API_KEY=" + shQuote(apiKey) + "\n" +
             "export GEN_IMAGE_MODEL=" + shQuote(models) + "\n" +
             "export GEN_IMAGE_AUTO_FALLBACK='true'\n" +
-            "exec gen-image-mcp \"$@\"\n"
+            "exec node /usr/local/lib/ubox/gen-image-mcp.cjs \"$@\"\n"
 
     private fun normalizeBaseUrl(raw: String?): String {
         var value = raw?.trim().orEmpty()
