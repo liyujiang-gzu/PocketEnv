@@ -57,11 +57,11 @@ open class ProjectRepository(
 
     // ---------------- 动作 ----------------
 
-    /** 在项目目录执行一条 git 命令（拉取/推送等）。 */
-    open fun git(
-        dir: String,
-        command: String,
-    ): String = runScript("cd " + Shell.quote(dir) + " && " + command, 120)
+    /** 拉取远端更新到当前分支。 */
+    open fun gitPull(dir: String): String = runScript("cd " + Shell.quote(dir) + " && git pull", 120)
+
+    /** 推送本地提交到远端。 */
+    open fun gitPush(dir: String): String = runScript("cd " + Shell.quote(dir) + " && git push", 120)
 
     /** 只暂存勾选文件并提交。 */
     open fun commit(

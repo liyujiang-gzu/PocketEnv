@@ -374,15 +374,20 @@ class ProjectViewModel(
         )
     }
 
-    /** 在项目目录执行 git 命令（拉取/推送），弹窗展示输出，完成刷新列表。 */
-    fun runProjectGit(
-        dir: String,
-        gitCmd: String,
-        startedRes: Int,
-    ) {
+    /** 拉取远端更新，弹窗展示输出，完成刷新列表。 */
+    fun gitPull(dir: String) {
         runWithOutputDialog(
-            app.getString(startedRes),
-            { repository.git(dir, gitCmd) },
+            app.getString(R.string.project_action_pull_started),
+            { repository.gitPull(dir) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** 推送本地提交，弹窗展示输出，完成刷新列表。 */
+    fun gitPush(dir: String) {
+        runWithOutputDialog(
+            app.getString(R.string.project_action_push_started),
+            { repository.gitPush(dir) },
             Runnable { refreshProjects(workspace) },
         )
     }

@@ -430,8 +430,8 @@ open class ProjectActivity :
         when {
             key == "run" -> onProjectRun(project)
             key == "generate-release" -> onGenerateRelease(project)
-            key == "git-pull" -> runProjectGit(dir, "git pull", R.string.project_action_pull_started)
-            key == "git-push" -> runProjectGit(dir, "git push", R.string.project_action_push_started)
+            key == "git-pull" -> gitPull(dir)
+            key == "git-push" -> gitPush(dir)
             key == "git-commit" -> startGitCommit(project.name(), dir)
             key == "git-log" -> startGitLog(project.name(), dir)
             key == "settings" -> onOpenSettings()
@@ -448,13 +448,14 @@ open class ProjectActivity :
         }
     }
 
-    /** 在项目目录后台执行一条 git 命令（拉取/推送），弹窗展示输出，完成刷新。 */
-    fun runProjectGit(
-        dir: String,
-        gitCmd: String,
-        startedRes: Int,
-    ) {
-        ensureGit(Runnable { viewModel.runProjectGit(dir, gitCmd, startedRes) })
+    /** git 已装则拉取远端更新；未装则引导安装。 */
+    fun gitPull(dir: String) {
+        ensureGit(Runnable { viewModel.gitPull(dir) })
+    }
+
+    /** git 已装则推送本地提交；未装则引导安装。 */
+    fun gitPush(dir: String) {
+        ensureGit(Runnable { viewModel.gitPush(dir) })
     }
 
     /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
