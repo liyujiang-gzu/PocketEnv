@@ -35,10 +35,9 @@ import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.ui.compose.project.ProjectUiState
 import dev.ubox.pocketenv.util.Prefs
+import dev.ubox.pocketenv.util.SnackStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -103,17 +102,19 @@ class ProjectViewModel(
     /**
      * 项目台瞬时反馈流：各业务方法成功/失败时发射 [Snack]，宿主 Compose 收集展示。
      * 取代 Activity 直投的 snacker（并入后仍由 [SnackbarMixin] 统一收口）。
-     * replay=0 + 单槽 buffer + DROP_OLDEST：UI 未就绪时不阻塞后台线程。
      */
-    val snacks =
-        MutableSharedFlow<Snack>(
-            extraBufferCapacity = 1,
-            onBufferOverflow = BufferOverflow.DROP_OLDEST,
-        )
+    @JvmField
+    val snackStream = SnackStream()
+
+    /** 瞬时反馈流（宿主 Compose 收集展示）。 */
+    val snacks get() = snackStream.snacks
 
     /** 最近一次投递的提示，供单测断言（生产运行只读不依赖）。 */
-    @Volatile
-    var lastSnack: Snack? = null
+    var lastSnack: Snack?
+        get() = snackStream.lastSnack
+        set(value) {
+            snackStream.lastSnack = value
+        }
 
     /** 克隆弹窗；确认后把修剪后的 URL 交给宿主执行 git clone。 */
     fun showCloneDialog(onClone: (String) -> Unit) {
@@ -159,9 +160,7 @@ class ProjectViewModel(
                     if (key == "vue") {
                         onNewVue3()
                     } else {
-                        val snack = Snack(app.getString(R.string.project_coming_soon))
-                        lastSnack = snack
-                        snacks.tryEmit(snack)
+                        snackStream.emit(app.getString(R.string.project_coming_soon))
                     }
                 },
             )
@@ -233,15 +232,11 @@ class ProjectViewModel(
                 Runnable { ui.dialog = null },
                 BiConsumer { chosen: List<String>, text: String ->
                     if (chosen.isEmpty()) {
-                        val snack = Snack(app.getString(R.string.project_commit_need_file))
-                        lastSnack = snack
-                        snacks.tryEmit(snack)
+                        snackStream.emit(app.getString(R.string.project_commit_need_file))
                         return@BiConsumer
                     }
                     if (text.trim().isEmpty()) {
-                        val snack = Snack(app.getString(R.string.project_commit_need_message))
-                        lastSnack = snack
-                        snacks.tryEmit(snack)
+                        snackStream.emit(app.getString(R.string.project_commit_need_message))
                         return@BiConsumer
                     }
                     ui.dialog = null
@@ -276,9 +271,7 @@ class ProjectViewModel(
                 Consumer { value ->
                     val name = value.trim()
                     if (!Templates.isValidName(name)) {
-                        val snack = Snack(app.getString(R.string.project_name_invalid))
-                        lastSnack = snack
-                        snacks.tryEmit(snack)
+                        snackStream.emit(app.getString(R.string.project_name_invalid))
                         return@Consumer
                     }
                     ui.dialog = null
@@ -458,9 +451,7 @@ class ProjectViewModel(
         message: String,
         long: Boolean = false,
     ) {
-        val snack = Snack(message, long)
-        lastSnack = snack
-        snacks.tryEmit(snack)
+        snackStream.emit(message, long)
     }
 
     /**
@@ -560,9 +551,7 @@ class ProjectViewModel(
                 Runnable { ui.dialog = null },
             ) {
                 ui.dialog = null
-                val snack = Snack(app.getString(R.string.project_coming_soon))
-                lastSnack = snack
-                snacks.tryEmit(snack)
+                snackStream.emit(app.getString(R.string.project_coming_soon))
             }
     }
 

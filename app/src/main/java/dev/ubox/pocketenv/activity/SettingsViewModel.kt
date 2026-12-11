@@ -32,9 +32,8 @@ import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import dev.ubox.pocketenv.util.Prefs
+import dev.ubox.pocketenv.util.SnackStream
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -71,13 +70,12 @@ class SettingsViewModel(
     /**
      * Snackbar 事件流：各业务方法成功/失败时发射 [Snack]，宿主 Compose 收集展示。
      * 取代原 onMirrorMessage/onShowMessage 回调（Activity 不再注入）。
-     * replay=0 + 单槽 buffer + DROP_OLDEST：UI 未就绪时不阻塞后台线程。
      */
-    val snacks =
-        MutableSharedFlow<Snack>(
-            extraBufferCapacity = 1,
-            onBufferOverflow = BufferOverflow.DROP_OLDEST,
-        )
+    @JvmField
+    val snackStream = SnackStream()
+
+    /** 瞬时反馈流（宿主 Compose 收集展示）。 */
+    val snacks get() = snackStream.snacks
 
     /** 统一的连接器配置执行：忙态、成功/失败反馈。 */
     fun runConnectorScript(
