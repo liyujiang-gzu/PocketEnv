@@ -1,9 +1,8 @@
 # 待办
 
-- [ ] 移除仪器化测试（androidTest）
-      - 因条件有限（无真机/arm64 模拟器跑 connectedDebugAndroidTest）彻底移除：
-        删 4 个 androidTest 源文件 + build.gradle.kts 依赖/testInstrumentationRunner +
-        libs.versions.toml 孤儿引用 + .editorconfig 段 + RID 文档小节
+- [x] 移除仪器化测试（androidTest）
+      - 因条件有限（无真机/arm64 模拟器）彻底移除：删 4 个 androidTest 源文件 + build 依赖/testInstrumentationRunner +
+        libs.versions.toml 孤儿引用 + .editorconfig 段 + RID 文档小节 + 重生成 lockfile
 
 ## 阶段二：完整 MAD 范式重构（进行中）
 - [x] util/Async 移除，Proot/SshManager 改守护线程
