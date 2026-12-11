@@ -24,7 +24,7 @@
     <string name="terminal_exit_message">将结束全部会话、退出并结束应用进程。\n\n运行中的命令（如安装或编译）会被终止，未保存的输出会丢失。</string>
     <string name="terminal_exit">退出</string>
     <string name="terminal_no_commands">暂无命令，点底部「新建命令」添加</string>
-    <string name="terminal_run_named">执行：%1$s</string>
+    <string name="terminal_run">执行</string>
     <string name="terminal_edit">编辑</string>
     <string name="terminal_delete">删除</string>
     <string name="terminal_new_command">新建命令</string>
@@ -33,7 +33,7 @@
     <string name="terminal_delete_command_title">删除命令？</string>
     <string name="terminal_command_hint">如：cd ~/work/PocketEnv</string>
     <string name="terminal_ok">确定</string>
-    <string name="terminal_switch_named">切换到 %1$s</string>
+    <string name="terminal_switch">切换</string>
     <string name="terminal_more_named">%1$s 的更多操作</string>
     <string name="terminal_session_running">运行中</string>
     <string name="terminal_session_exited_state">已退出</string>

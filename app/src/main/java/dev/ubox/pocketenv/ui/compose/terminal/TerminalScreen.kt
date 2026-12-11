@@ -535,11 +535,13 @@ private fun CommandRow(
                 modifier = Modifier.testTag(TestTags.commandMenu(index)),
             ) { dismiss ->
                 DrawerMenuItem(
-                    R.string.terminal_run_named,
+                    R.string.terminal_run,
                     Icons.Default.PlayArrow,
                     color = MaterialTheme.colorScheme.primary,
-                    formatArgs = command,
-                    onClick = { callbacks.onRunCommand(index) },
+                    onClick = {
+                        dismiss()
+                        callbacks.onRunCommand(index)
+                    },
                     modifier = Modifier.testTag(TestTags.commandRun(index)),
                 )
                 DrawerMenuItem(R.string.terminal_edit, Icons.Default.Edit) {
@@ -635,11 +637,13 @@ private fun SessionRow(
             ) { dismiss ->
                 if (!session.current) {
                     DrawerMenuItem(
-                        R.string.terminal_switch_named,
+                        R.string.terminal_switch,
                         Icons.Default.PlayArrow,
                         color = MaterialTheme.colorScheme.primary,
-                        formatArgs = session.label,
-                        onClick = { callbacks.onSwitchSession(index) },
+                        onClick = {
+                            dismiss()
+                            callbacks.onSwitchSession(index)
+                        },
                         modifier = Modifier.testTag(TestTags.sessionSwitch(index)),
                     )
                 }
@@ -701,19 +705,10 @@ private fun DrawerMenuItem(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurface,
-    formatArgs: String? = null,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
-        text = {
-            val label =
-                if (formatArgs != null) {
-                    stringResource(labelRes, formatArgs)
-                } else {
-                    stringResource(labelRes)
-                }
-            Text(label, color = color)
-        },
+        text = { Text(stringResource(labelRes), color = color) },
         leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
         onClick = onClick,
         modifier = modifier,

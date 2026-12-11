@@ -327,7 +327,11 @@ class TerminalScreenTest {
         compose.onNodeWithTag(TestTags.sessionSwitch(0)).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.sessionMenu(1)).performClick()
         compose.waitForIdle()
+        val switch = RuntimeEnvironment.getApplication().getString(R.string.terminal_switch)
+        compose.onNodeWithText(switch).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.sessionSwitch(1)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.sessionSwitch(1)).assertDoesNotExist()
         assertEquals(1, callbacks.switched)
     }
 
@@ -346,7 +350,11 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag(TestTags.commandMenu(0)).performClick()
         compose.waitForIdle()
+        val run = RuntimeEnvironment.getApplication().getString(R.string.terminal_run)
+        compose.onNodeWithText(run).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.commandRun(0)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.commandRun(0)).assertDoesNotExist()
         assertEquals(0, callbacks.ran)
         assertEquals(-1, callbacks.edited)
         assertEquals(-1, callbacks.deleted)
