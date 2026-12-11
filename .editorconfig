@@ -18,9 +18,6 @@ tab_width = 4
 ktlint_code_style = ktlint_official
 
 # 测试代码:测试方法用中文命名(RID.md 单测命名约定),豁免 function-naming
-# ktlint 按 glob 段匹配,**/test/**/*.kt 与 **/androidTest/**/*.kt 命中测试目录
+# ktlint 按 glob 段匹配,**/test/**/*.kt 命中测试目录
 [**/test/**/*.kt]
-ktlint_standard_function-naming = disabled
-
-[**/androidTest/**/*.kt]
 ktlint_standard_function-naming = disabled

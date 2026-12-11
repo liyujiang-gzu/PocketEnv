@@ -34,7 +34,7 @@ spotless {
         //  - filename：多顶层定义文件（LicenseModels.kt 等）是常见 Kotlin 模式
         //  - max-line-length：stringResource 资源引用与 KDoc 长行，强制换行收益低
         // 注：@Composable 走 PascalCase（Compose 官方惯例，见 ktlint_function_naming_ignore_when_annotated_with）；
-        //     测试方法用中文命名，在 .editorconfig 按 test/androidTest 目录 glob 豁免 function-naming
+        //     测试方法用中文命名，在 .editorconfig 按 test 目录 glob 豁免 function-naming
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(
             mapOf(
                 "ktlint_code_style" to "ktlint_official",
@@ -95,8 +95,6 @@ android {
         targetSdk = 36
         versionCode = versionCodeValue
         versionName = versionNameValue
-        // 仪器化测试入口：arm64 真机/模拟器上验证启动、前台服务与 proot
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -294,14 +292,6 @@ dependencies {
     testImplementation(composeBom)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
-    // 仪器化测试：真机/模拟器上验证 Activity、前台服务与 proot 关键路径。
-    // Espresso 3.7.0 起兼容 Android 16（API 36）移除 InputManager.getInstance 的变更。
-    androidTestImplementation(libs.androidx.test.core)
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    androidTestImplementation(libs.espresso.core)
-    androidTestImplementation(composeBom)
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
 // ---------------------------------------------------------------------------
