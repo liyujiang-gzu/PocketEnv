@@ -16,12 +16,14 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -69,5 +71,23 @@ class SnackbarCollectorTest {
         compose.onNodeWithText("确认").assertIsDisplayed()
         // 不点击确认按钮：动作不应被触发（若门控被误改为无条件执行，此断言将失败）
         assertFalse(ran)
+    }
+
+    @Test
+    fun 点击右侧关闭按钮主动收起消息() {
+        val host = SnackbarHostState()
+        val messages = MutableSharedFlow<Snack>(0, 1, BufferOverflow.DROP_OLDEST)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarCollector(host = host, messages = messages)
+                PageScaffold(title = "Test", snackbarHostState = host) { }
+            }
+        }
+        messages.tryEmit(Snack("消息"))
+        compose.onNodeWithText("消息").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SNACKBAR_CLOSE).performClick()
+        // dismiss 后还有淡出动画，等 currentSnackbarData 真正清空
+        compose.waitUntil(5_000) { host.currentSnackbarData == null }
+        assertNull("点击关闭后应没有正在展示的 Snackbar", host.currentSnackbarData)
     }
 }
