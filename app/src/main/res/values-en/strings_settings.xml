@@ -31,11 +31,15 @@
     <string name="settings_mcp_agents_message">Checked agents will register the connector; unchecking removes an existing registration.</string>
     <string name="settings_mcp_agents_confirm">Apply</string>
     <string name="settings_gen_image_config_title">Gen Image configuration</string>
-    <string name="settings_gen_image_config_message">Enter the image API root URL (without /v1), the API key, and a comma-separated model list. Tap “Fetch models” to load and pick from the service; models are tried in order with automatic fallback.</string>
+    <string name="settings_gen_image_config_message">Enter the image API root URL (without /v1), the API key, and a comma-separated model list. Tap “Fetch models” to load and pick from the service; models are tried in order with automatic fallback. After saving, choose agents in “Agent configuration”.</string>
+    <string name="settings_gen_image_menu_model">Image model</string>
+    <string name="settings_gen_image_menu_agents">Agent configuration</string>
+    <string name="settings_gen_image_model_saved">Image model configuration saved; apply it in “Agent configuration”</string>
+    <string name="settings_gen_image_model_required">Complete the image model configuration first</string>
     <string name="settings_gen_image_base_url_label">Base URL GEN_IMAGE_BASE_URL</string>
     <string name="settings_gen_image_api_key_label">API key GEN_IMAGE_API_KEY</string>
     <string name="settings_gen_image_models_label">Models GEN_IMAGE_MODEL</string>
-    <string name="settings_gen_image_save">Save and register</string>
+    <string name="settings_gen_image_save">Save</string>
     <string name="settings_gen_image_incomplete">Please fill in the base URL, API key, and models</string>
     <string name="settings_gen_image_installing">Installing Gen Image…</string>
     <string name="settings_gen_image_install_failed">Failed to install Gen Image</string>

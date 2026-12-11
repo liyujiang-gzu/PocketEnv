@@ -176,6 +176,15 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `showGenImageConfig 弹出模型与智能体两个菜单`() {
+        viewModel.showGenImageConfig()
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        assertEquals(listOf("model", "agents"), dialog.items.map { it.key })
+        assertEquals(app.getString(R.string.settings_gen_image_menu_model), dialog.items[0].label)
+        assertEquals(app.getString(R.string.settings_gen_image_menu_agents), dialog.items[1].label)
+    }
+
+    @Test
     fun `showGenImageConfigForm 组装配置表单与拉取模型按钮`() {
         viewModel.showGenImageConfigForm("http://x", "key", "", null, emptyList())
         val dialog = viewModel.ui.dialog as DialogState.Form

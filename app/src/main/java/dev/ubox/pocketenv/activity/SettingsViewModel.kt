@@ -528,11 +528,44 @@ class SettingsViewModel(
         prefs.putStringSet(prefs.mcpAgents(toolId), HashSet(ids))
     }
 
-    /** Gen Image 配置入口：读取已保存配置后弹表单（无保存则为空）。 */
+    /** Gen Image 配置入口：菜单分「生图模型配置」与「智能体配置」两步。 */
     fun showGenImageConfig() {
+        ui.dialog =
+            DialogState.Menu(
+                context.getString(R.string.settings_gen_image_config_title),
+                listOf(
+                    DialogState.MenuItem("model", context.getString(R.string.settings_gen_image_menu_model)),
+                    DialogState.MenuItem("agents", context.getString(R.string.settings_gen_image_menu_agents)),
+                ),
+                Runnable { ui.dialog = null },
+                Consumer { key ->
+                    ui.dialog = null
+                    when (key) {
+                        "model" -> showGenImageModelConfig()
+                        "agents" -> showGenImageAgentConfig()
+                    }
+                },
+            )
+    }
+
+    /** 生图模型配置：读取已保存配置后弹表单（无保存则为空）。 */
+    internal fun showGenImageModelConfig() {
         viewModelScope.launch {
             val config = prefs.genImageConfig()
             showGenImageConfigForm(config.baseUrl(), config.apiKey(), config.models(), null, emptyList())
+        }
+    }
+
+    /** 智能体配置：模型配置未完成时先提示并跳到模型配置，避免注册一个不可用的连接器。 */
+    private fun showGenImageAgentConfig() {
+        viewModelScope.launch {
+            val config = prefs.genImageConfig()
+            if (!config.isComplete()) {
+                snacks.tryEmit(Snack(context.getString(R.string.settings_gen_image_model_required), true))
+                showGenImageConfigForm(config.baseUrl(), config.apiKey(), config.models(), null, emptyList())
+                return@launch
+            }
+            applyGenImageConfig(config)
         }
     }
 
@@ -596,7 +629,8 @@ class SettingsViewModel(
         ui.dialog = null
         viewModelScope.launch {
             prefs.putGenImageConfig(config)
-            applyGenImageConfig(config)
+            // 模型配置只落盘；注册智能体走「智能体配置」，避免每次改模型都强制勾选。
+            snacks.tryEmit(Snack(context.getString(R.string.settings_gen_image_model_saved), true))
         }
     }
 
@@ -663,18 +697,16 @@ class SettingsViewModel(
     }
 
     /** 写启动器脚本并按勾选注册到智能体；完成后刷新状态。 */
-    private fun applyGenImageConfig(config: GenImageConfig) {
+    private suspend fun applyGenImageConfig(config: GenImageConfig) {
         val tool = Toolbox.find("gen-image") ?: return
-        viewModelScope.launch {
-            showMcpAgentPicker(tool) { ids ->
-                runConnectorScript(
-                    "configure-gen-image",
-                    Toolbox.genImageConfigureScript(config, HashSet(ids)),
-                    if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_gen_image_configured,
-                    R.string.settings_gen_image_config_failed,
-                    true,
-                )
-            }
+        showMcpAgentPicker(tool) { ids ->
+            runConnectorScript(
+                "configure-gen-image",
+                Toolbox.genImageConfigureScript(config, HashSet(ids)),
+                if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_gen_image_configured,
+                R.string.settings_gen_image_config_failed,
+                true,
+            )
         }
     }
 
@@ -692,7 +724,7 @@ class SettingsViewModel(
             tool.installCommand(),
             onSuccess = {
                 refreshStatus()
-                showGenImageConfig()
+                showGenImageModelConfig()
             },
             onError = { detail ->
                 ui.dialog =

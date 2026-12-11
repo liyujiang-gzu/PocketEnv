@@ -31,11 +31,15 @@
     <string name="settings_mcp_agents_message">勾选的智能体将注册连接器；取消勾选会移除已有注册。</string>
     <string name="settings_mcp_agents_confirm">应用</string>
     <string name="settings_gen_image_config_title">Gen Image 配置</string>
-    <string name="settings_gen_image_config_message">填写生图服务的根地址（不带 /v1）、API Key 与模型列表（逗号分隔）。点击「获取模型列表」可从服务拉取并下拉选择；模型按顺序在失败时自动切换。</string>
+    <string name="settings_gen_image_config_message">填写生图服务的根地址（不带 /v1）、API Key 与模型列表（逗号分隔）。点击「获取模型列表」可从服务拉取并下拉选择；模型按顺序在失败时自动切换。保存后可在「智能体配置」中选择要注册的智能体。</string>
+    <string name="settings_gen_image_menu_model">生图模型配置</string>
+    <string name="settings_gen_image_menu_agents">智能体配置</string>
+    <string name="settings_gen_image_model_saved">生图模型配置已保存，请到「智能体配置」应用</string>
+    <string name="settings_gen_image_model_required">请先完成生图模型配置</string>
     <string name="settings_gen_image_base_url_label">服务根地址 GEN_IMAGE_BASE_URL</string>
     <string name="settings_gen_image_api_key_label">API Key GEN_IMAGE_API_KEY</string>
     <string name="settings_gen_image_models_label">模型列表 GEN_IMAGE_MODEL</string>
-    <string name="settings_gen_image_save">保存并注册</string>
+    <string name="settings_gen_image_save">保存</string>
     <string name="settings_gen_image_incomplete">请填写服务地址、API Key 和模型</string>
     <string name="settings_gen_image_installing">正在安装 Gen Image…</string>
     <string name="settings_gen_image_install_failed">安装 Gen Image 失败</string>
