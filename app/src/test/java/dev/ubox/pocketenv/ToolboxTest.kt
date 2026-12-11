@@ -17,7 +17,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.io.File
 
 /** 工具目录的关键形态回归：分组结构、安装/初始化命令、状态检测与连接器识别。 */
 class ToolboxTest {
@@ -132,5 +134,39 @@ class ToolboxTest {
                 )
             }
         }
+    }
+
+    /** Ubuntu Base 的 /usr/bin/awk 是指向绝对路径的软链，解压时被跳过而失效，检测不能依赖 awk。 */
+    @Test
+    fun `SSH 密码状态检测不依赖 guest 缺失的 awk`() {
+        assertFalse("SSH 状态检测不应使用 awk", Toolbox.SSH_STATUS_CHECKS.contains("awk"))
+    }
+
+    /** 用真实 bash 跑 sshpw 检测行：已设密码（yescrypt/sha512）为 1，锁定/空密码为 0。 */
+    @Test
+    fun `SSH 密码状态检测区分已设置与锁定`() {
+        assumeTrue("需要 bash 才能执行检测行", File("/bin/bash").exists())
+        val line = Toolbox.SSH_STATUS_CHECKS.lineSequence().first { it.contains("sshpw=") }
+
+        fun detect(hash: String): String {
+            val shadow = File.createTempFile("ubox-shadow", ".txt")
+            try {
+                shadow.writeText("root:$hash:19700:0:99999:7:::\n")
+                val process =
+                    ProcessBuilder("bash", "-c", line.replace("/etc/shadow", shadow.absolutePath))
+                        .redirectErrorStream(true)
+                        .start()
+                val output = process.inputStream.bufferedReader().readText()
+                process.waitFor()
+                return output.trim()
+            } finally {
+                shadow.delete()
+            }
+        }
+        assertEquals("sshpw=1", detect("\$y\$j9T\$salt\$hash"))
+        assertEquals("sshpw=1", detect("\$6\$salt\$hash"))
+        assertEquals("sshpw=0", detect("!"))
+        assertEquals("sshpw=0", detect("*"))
+        assertEquals("sshpw=0", detect(""))
     }
 }
