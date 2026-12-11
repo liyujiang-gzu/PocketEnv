@@ -13,12 +13,13 @@
 package dev.ubox.pocketenv.ui.compose.components
 
 /**
- * Snackbar 时长常量：与 Material 3 [androidx.compose.material3.SnackbarDuration]
- * 内部实现保持同步（Short = 4s，Long = 10s）。
- *
- * 若 Material 3 升级后默认时长变化，需同步更新此文件。
+ * Snackbar 停留时长：Material 3 只有 Short/Long，没有 Medium，
+ * 故默认时长（8s）由 [SnackbarCollector] 以 Indefinite + 定时关闭实现。
  */
 object SnackbarDurations {
-    const val SHORT_MS: Long = 4000L
+    /** 默认停留时长（medium）。 */
+    const val MEDIUM_MS: Long = 8000L
+
+    /** 需要用户阅读的提示（错误、安装结果等）。 */
     const val LONG_MS: Long = 10000L
 }

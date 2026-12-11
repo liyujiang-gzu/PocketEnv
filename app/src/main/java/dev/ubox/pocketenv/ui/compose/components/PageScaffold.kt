@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
@@ -48,7 +50,8 @@ import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.theme.PocketDarkColors
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import dev.ubox.pocketenv.ui.compose.theme.PocketOnSurface
-import dev.ubox.pocketenv.ui.compose.theme.PocketSurfaceContainerHigh
+import dev.ubox.pocketenv.ui.compose.theme.PocketOutlineHigh
+import dev.ubox.pocketenv.ui.compose.theme.PocketSnackbarSurface
 import dev.ubox.pocketenv.ui.compose.theme.pocketCyan
 import kotlin.OptIn
 
@@ -86,14 +89,15 @@ fun PageScaffold(
                         androidx.compose.material3.Surface(
                             modifier = Modifier.padding(16.dp),
                             shape = androidx.compose.material3.SnackbarDefaults.shape,
-                            color = PocketSurfaceContainerHigh,
+                            color = PocketSnackbarSurface,
                             contentColor = PocketOnSurface,
-                            shadowElevation = 6.dp,
+                            border = BorderStroke(1.dp, PocketOutlineHigh.copy(alpha = 0.7f)),
+                            shadowElevation = 12.dp,
                         ) {
                             Row(
                                 modifier =
                                     Modifier
-                                        .fillMaxSize()
+                                        .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {

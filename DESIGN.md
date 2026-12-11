@@ -10,6 +10,7 @@ colors:
   surface: "#1C1B1F"
   surface-container: "#211F26"
   surface-container-high: "#2B2930"
+  surface-snackbar: "#3A3740"
   on-surface: "#E6E1E5"
   on-surface-variant: "#CAC4D0"
   outline: "#49454F"
@@ -219,6 +220,8 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 本系统不使用卡片阴影，也不使用任意 drop shadow。深度完全由 Material 3 的色调表面层级表达：`background`（纯黑）→ `surface`（终端按键栏）→ `surfaceContainer`（卡片）→ `surfaceContainerHigh`（选中卡片 / 当前会话）。弹窗、菜单与抽屉沿用 Material 3 组件自身的浮层处理，这是系统行为，不是额外的阴影语言。
 
 选中态用高一层容器色（`surfaceContainerHigh`）+ `RadioButton` 实心点表达。禁止用阴影弥补层级不清；先检查是否用错了 surface 角色。
+
+Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp 阴影与细描边从页面中浮起，但**不加遮罩**，避免阻断页面操作。
 
 ### Named Rules
 **The Tonal-Only Rule.** 卡片与列表永远扁平；层级只允许通过 `surface` / `surfaceContainer` / `surfaceContainerHigh` 表达，不使用描边。

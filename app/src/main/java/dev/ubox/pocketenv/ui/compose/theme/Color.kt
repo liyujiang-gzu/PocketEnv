@@ -25,6 +25,9 @@ val PocketBackground = Color(0xFF000000)
 val PocketSurface = Color(0xFF1C1B1F)
 val PocketSurfaceContainer = Color(0xFF211F26)
 val PocketSurfaceContainerHigh = Color(0xFF2B2930)
+
+/** 临时浮层（Snackbar）专用：比卡片高一层，避免与页面/卡片背景混淆。 */
+val PocketSnackbarSurface = Color(0xFF3A3740)
 val PocketOnSurface = Color(0xFFE6E1E5)
 val PocketOnSurfaceVariant = Color(0xFFCAC4D0)
 val PocketOutline = Color(0xFF49454F)

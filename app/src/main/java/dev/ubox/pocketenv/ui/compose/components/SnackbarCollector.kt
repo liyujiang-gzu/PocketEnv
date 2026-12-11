@@ -50,42 +50,28 @@ fun SnackbarCollector(
 ) {
     LaunchedEffect(host, messages) {
         messages.collect { snack ->
-            val duration = if (snack.long) SnackbarDuration.Long else SnackbarDuration.Short
-            val durationMs =
-                when (duration) {
-                    SnackbarDuration.Short -> SnackbarDurations.SHORT_MS
-                    SnackbarDuration.Long -> SnackbarDurations.LONG_MS
-                    else -> 0L
-                }
+            val durationMs = if (snack.long) SnackbarDurations.LONG_MS else SnackbarDurations.MEDIUM_MS
+            remainingSeconds.value = (durationMs / 1000).toInt()
 
-            // 启动倒计时协程（仅在未点击 action 时递减）
-            if (durationMs > 0) {
-                remainingSeconds.value = (durationMs / 1000).toInt()
-                val countdownJob =
-                    launch {
-                        while (remainingSeconds.value > 0) {
-                            delay(1000)
-                            remainingSeconds.value -= 1
-                        }
+            // Material 3 没有 Medium 时长：用 Indefinite 显示，倒计时归零时主动关闭。
+            val countdownJob =
+                launch {
+                    while (remainingSeconds.value > 0) {
+                        delay(1000)
+                        remainingSeconds.value -= 1
                     }
-                val result =
-                    host.showSnackbar(
-                        message = snack.message,
-                        actionLabel = snack.actionLabel,
-                        duration = duration,
-                    )
-                if (result == SnackbarResult.ActionPerformed) {
-                    // 用户点击 action：取消倒计时并立即重置
-                    countdownJob.cancel()
-                    remainingSeconds.value = 0
-                    snack.onAction?.run()
+                    host.currentSnackbarData?.dismiss()
                 }
-            } else {
+            val result =
                 host.showSnackbar(
                     message = snack.message,
                     actionLabel = snack.actionLabel,
-                    duration = duration,
+                    duration = SnackbarDuration.Indefinite,
                 )
+            // 无论用户点击 action 还是自动/手动关闭，都停止倒计时，避免误关下一条消息。
+            countdownJob.cancel()
+            if (result == SnackbarResult.ActionPerformed) {
+                snack.onAction?.run()
             }
             // Snackbar 消失后重置倒计时
             remainingSeconds.value = 0
