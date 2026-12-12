@@ -16,7 +16,7 @@ import android.content.Context
 import android.os.Looper
 import dev.ubox.pocketenv.activity.OnboardingViewModel
 import dev.ubox.pocketenv.data.OnboardingRepository
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

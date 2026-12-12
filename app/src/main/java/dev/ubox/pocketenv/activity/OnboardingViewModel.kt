@@ -20,7 +20,7 @@ import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.data.OnboardingRepository
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.UbuntuProcess
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState
 import dev.ubox.pocketenv.util.AndroidCompat

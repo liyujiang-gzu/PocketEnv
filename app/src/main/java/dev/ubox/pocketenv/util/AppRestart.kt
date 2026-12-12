@@ -17,7 +17,7 @@ import android.content.Context
 import android.content.Intent
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 
 /**
  * 彻底重启应用：项目启动页与终端页的「重启环境」菜单共用。

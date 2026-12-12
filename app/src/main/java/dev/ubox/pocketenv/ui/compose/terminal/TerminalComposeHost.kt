@@ -18,7 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import com.termux.view.TerminalView
 import dev.ubox.pocketenv.activity.TerminalActivity
-import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.state.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.Flow

@@ -18,7 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 
 /**
  * 设置页可观察状态。Activity 负责检测/执行，Compose 只读取这里渲染；

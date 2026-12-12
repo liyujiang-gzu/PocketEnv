@@ -12,8 +12,6 @@
  */
 package dev.ubox.pocketenv.model
 
-import dev.ubox.pocketenv.R
-
 /**
  * 软件源的可选项集合。
  *
@@ -26,10 +24,10 @@ class Mirrors private constructor() {
         @JvmField
         val APT =
             arrayOf(
-                MirrorOption("official", R.string.mirror_official, "ports.ubuntu.com", "ports.ubuntu.com", "mirror"),
-                MirrorOption("tuna", R.string.mirror_tuna, "mirrors.tuna.tsinghua.edu.cn", "mirrors.tuna.tsinghua.edu.cn", "mirror"),
-                MirrorOption("ustc", R.string.mirror_ustc, "mirrors.ustc.edu.cn", "mirrors.ustc.edu.cn", "mirror"),
-                MirrorOption("aliyun", R.string.mirror_aliyun, "mirrors.aliyun.com", "mirrors.aliyun.com", "mirror"),
+                MirrorOption("official", "mirror_official", "ports.ubuntu.com", "ports.ubuntu.com", "mirror"),
+                MirrorOption("tuna", "mirror_tuna", "mirrors.tuna.tsinghua.edu.cn", "mirrors.tuna.tsinghua.edu.cn", "mirror"),
+                MirrorOption("ustc", "mirror_ustc", "mirrors.ustc.edu.cn", "mirrors.ustc.edu.cn", "mirror"),
+                MirrorOption("aliyun", "mirror_aliyun", "mirrors.aliyun.com", "mirrors.aliyun.com", "mirror"),
             )
     }
 }

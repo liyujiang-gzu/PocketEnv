@@ -14,6 +14,7 @@ package dev.ubox.pocketenv.model
 
 import android.content.Context
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.ui.*
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +30,7 @@ class MirrorOptionTest {
     private val tuna =
         MirrorOption(
             "tuna",
-            R.string.mirror_tuna,
+            "mirror_tuna",
             "mirrors.tuna.tsinghua.edu.cn",
             "https://mirrors.tuna.tsinghua.edu.cn",
             "mirror",
@@ -53,7 +54,7 @@ class MirrorOptionTest {
     fun `describe 按包含匹配域名型源`() {
         assertEquals(
             context.getString(R.string.mirror_tuna) + " · " + tuna.detail,
-            MirrorOption.describe(context, options, "https://mirrors.tuna.tsinghua.edu.cn/ubuntu"),
+            options.describe(context, "https://mirrors.tuna.tsinghua.edu.cn/ubuntu"),
         )
     }
 
@@ -61,7 +62,7 @@ class MirrorOptionTest {
     fun `describe 空值回退未知文案`() {
         assertEquals(
             context.getString(R.string.mirror_unknown),
-            MirrorOption.describe(context, options, ""),
+            options.describe(context, ""),
         )
     }
 
@@ -69,7 +70,7 @@ class MirrorOptionTest {
     fun `describe 未匹配返回原值`() {
         assertEquals(
             "https://example.com/x",
-            MirrorOption.describe(context, options, "https://example.com/x"),
+            options.describe(context, "https://example.com/x"),
         )
     }
 
@@ -77,12 +78,7 @@ class MirrorOptionTest {
     fun `describeByPrefix 按前缀匹配 URL 型源`() {
         assertEquals(
             context.getString(R.string.mirror_tuna) + " · " + tuna.detail,
-            MirrorOption.describeByPrefix(
-                context,
-                options,
-                "https://mirrors.tuna.tsinghua.edu.cn",
-                0,
-            ),
+            options.describeByPrefix(context, "https://mirrors.tuna.tsinghua.edu.cn", 0),
         )
     }
 
@@ -90,7 +86,7 @@ class MirrorOptionTest {
     fun `describeByPrefix 空值回退 fallback`() {
         assertEquals(
             context.getString(R.string.mirror_unknown),
-            MirrorOption.describeByPrefix(context, options, "", R.string.mirror_unknown),
+            options.describeByPrefix(context, "", R.string.mirror_unknown),
         )
     }
 
@@ -98,7 +94,7 @@ class MirrorOptionTest {
     fun `describeByPrefix 未匹配返回原值`() {
         assertEquals(
             "https://example.com",
-            MirrorOption.describeByPrefix(context, options, "https://example.com", 0),
+            options.describeByPrefix(context, "https://example.com", 0),
         )
     }
 }

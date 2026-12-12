@@ -33,7 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.AppHost
-import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.state.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
 import dev.ubox.pocketenv.ui.compose.project.MainNavHost
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme

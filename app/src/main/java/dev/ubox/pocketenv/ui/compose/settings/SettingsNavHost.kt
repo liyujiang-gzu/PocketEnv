@@ -31,7 +31,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.LicenseSection
-import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.state.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
 import dev.ubox.pocketenv.ui.compose.components.WebPageScreen
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen

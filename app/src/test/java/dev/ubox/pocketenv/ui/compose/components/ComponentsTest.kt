@@ -26,7 +26,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.ui.compose.components.EmptyState
 import dev.ubox.pocketenv.ui.compose.components.ItemCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold

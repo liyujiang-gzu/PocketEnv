@@ -101,28 +101,28 @@ class SettingsController(
             arrayOf(
                 MirrorOption(
                     "official",
-                    R.string.mirror_official,
+                    "mirror_official",
                     "https://registry.npmjs.org",
                     "https://registry.npmjs.org",
                     "npm-registry",
                 ),
                 MirrorOption(
                     "aliyun",
-                    R.string.mirror_npm_alibaba,
+                    "mirror_npm_alibaba",
                     "https://registry.npmmirror.com",
                     "https://registry.npmmirror.com",
                     "npm-registry",
                 ),
                 MirrorOption(
                     "tencent",
-                    R.string.mirror_tencent,
+                    "mirror_tencent",
                     "https://mirrors.cloud.tencent.com/npm",
                     "https://mirrors.cloud.tencent.com/npm",
                     "npm-registry",
                 ),
                 MirrorOption(
                     "huawei",
-                    R.string.mirror_npm_huawei,
+                    "mirror_npm_huawei",
                     "https://repo.huaweicloud.com/repository/npm",
                     "https://repo.huaweicloud.com/repository/npm",
                     "npm-registry",
@@ -134,28 +134,28 @@ class SettingsController(
             arrayOf(
                 MirrorOption(
                     "official",
-                    R.string.mirror_official,
+                    "mirror_official",
                     "https://pypi.org/simple",
                     "https://pypi.org/simple",
                     "pypi-mirror",
                 ),
                 MirrorOption(
                     "tuna",
-                    R.string.mirror_tuna,
+                    "mirror_tuna",
                     "https://pypi.tuna.tsinghua.edu.cn/simple",
                     "https://pypi.tuna.tsinghua.edu.cn/simple",
                     "pypi-mirror",
                 ),
                 MirrorOption(
                     "aliyun",
-                    R.string.mirror_aliyun,
+                    "mirror_aliyun",
                     "https://mirrors.aliyun.com/pypi/simple",
                     "https://mirrors.aliyun.com/pypi/simple",
                     "pypi-mirror",
                 ),
                 MirrorOption(
                     "tencent",
-                    R.string.mirror_tencent,
+                    "mirror_tencent",
                     "https://mirrors.cloud.tencent.com/pypi/simple",
                     "https://mirrors.cloud.tencent.com/pypi/simple",
                     "pypi-mirror",
@@ -167,14 +167,14 @@ class SettingsController(
             arrayOf(
                 MirrorOption(
                     "official",
-                    R.string.mirror_official,
+                    "mirror_official",
                     "https://proxy.golang.org",
                     "https://proxy.golang.org",
                     "goproxy",
                 ),
                 MirrorOption(
                     "goproxy",
-                    R.string.mirror_go_goproxy,
+                    "mirror_go_goproxy",
                     "https://goproxy.cn",
                     "https://goproxy.cn",
                     "goproxy",

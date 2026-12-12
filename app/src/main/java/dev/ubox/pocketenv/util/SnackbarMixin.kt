@@ -12,7 +12,7 @@
  */
 package dev.ubox.pocketenv.util
 
-import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.state.Snack
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow

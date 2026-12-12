@@ -18,7 +18,7 @@ import android.os.Handler
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.activity.SettingsViewModel
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import java.io.IOException
 import java.io.RandomAccessFile

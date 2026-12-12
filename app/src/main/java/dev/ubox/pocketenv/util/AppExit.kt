@@ -15,7 +15,7 @@ package dev.ubox.pocketenv.util
 import android.app.Activity
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 
 /**
  * 应用退出：项目启动页与终端页共用同一套确认弹窗与结束流程。

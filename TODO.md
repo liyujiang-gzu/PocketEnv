@@ -1,18 +1,25 @@
 # 待办
 
-## 全量单 Activity 化（feat/single-activity，阶段①②）
+## 架构修复（brooks-audit 发现，用户已确认范围）
 
-- [x] 建顶层宿主 MainActivity（ComponentActivity + Navigation 3），作为唯一 launch 入口
-- [x] 阶段①：Settings 迁为导航目的地（SettingsController，去 setResult 协议）
-- [x] 阶段②：Project 迁为根目的地（ProjectController，splash/同意/返回=退出保留在根）
-- [x] 移除 ProjectActivity/SettingsActivity（TerminalActivity 暂留，阶段③另行评估）
-- [x] 保留 CrashActivity（独立 :crash 进程）
-- [x] 改 AndroidManifest.xml：MainActivity 为唯一 launch 入口 + CrashActivity + TerminalActivity
-- [x] 修订 docs/HLD.md（单 Activity 架构）
-- [x] 更新受影响的单测（ConsentFlow/ProjectRestart/SettingsNotification/SettingsRestore/AppRestart）
-- [x] 全量验证 :app:testDebugUnitTest + assembleDebug（通过）
-- [x] 合并 main 后移除 worktree 与分支
+### 阶段 1：破除 util↔ui.compose 循环依赖（已完成，待提交）
+- [x] 新建纯状态类型包 `dev.ubox.pocketenv.state`
+- [x] 迁移 `data class Snack`（自 ui/compose/components/SnackbarCollector.kt）
+- [x] 迁移 `sealed interface DialogState`（自 ui/compose/components/DialogState.kt）
+- [x] 更新受影响文件 import（util/activity/ui.compose）
+- [x] 验证：`./gradlew :app:testDebugUnitTest assembleDebug`（通过）
 
-## 暂缓（阶段③，另行评估）
+### 阶段 2：model 层还原（已完成，待提交）
+- [x] MirrorOption/ToolSource 用 String key 方案消除 Android/R 依赖
+- [x] 新建 ui/MirrorUi.kt 承载 label/dialogLabel/describe 渲染与 key→资源映射
+- [x] Mirrors/ToolSource/SettingsController 数据声明改 string key
+- [x] 更新调用点（SettingsViewModel/InstallScreen/MirrorOptionTest）
+- [x] 确认其余 9 个 model 类已合规（纯逻辑/纯数据）不移动
+- [x] 验证：`./gradlew :app:testDebugUnitTest assembleDebug`（通过）
 
-- [ ] Terminal 迁为导航目的地（termux-view attach/detach 生命周期，需真机验证）
+### 阶段 3：宿主/服务回调接口化解耦（已评估跳过）
+- [x] 评估后确认：activity↔ui 多为渲染层→宿主的正常依赖，runtime→activity 为单 Activity 化临时态（外部阶段③），本轮不强行接口化
+
+### 阶段 4：活文档同步（已完成，待提交）
+- [x] 修订 docs/HLD.md 分层清单与代码一致
+- [x] 新增 state 包、ui/MirrorUi、labelKey 机制说明；更新 model/ui/util 清单

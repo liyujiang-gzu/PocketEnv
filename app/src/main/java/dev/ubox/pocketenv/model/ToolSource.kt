@@ -12,75 +12,71 @@
  */
 package dev.ubox.pocketenv.model
 
-import android.content.Context
-import dev.ubox.pocketenv.R
-
 /**
  * 直装工具的下载源。
  *
  * <p>[url] 可以是目录基地址，也可以是完整文件地址：guest 安装脚本会把用户选中的源
  * 插到内置回退列表最前面，下载或固定 SHA-256 校验失败时自动换下一个源。
  * 自定义地址走同一通道，因此这里不区分内置源与自定义源。
+ * 文案渲染（label）在 UI 层（`ui.MirrorUi`）经 Context 取资源。
  */
 class ToolSource(
     @JvmField val id: String,
-    @JvmField val labelRes: Int,
+    /** 标签的 string 资源 key，由 UI 层映射到资源 id。 */
+    @JvmField val labelKey: String,
     @JvmField val url: String,
 ) {
-    /** 弹窗条目第一行文案。 */
-    fun label(context: Context): String = context.getString(labelRes)
-
     companion object {
         private val NODE =
             arrayOf(
-                ToolSource("npmmirror", R.string.mirror_npm_alibaba, "https://npmmirror.com/mirrors/node"),
-                ToolSource("tencent", R.string.mirror_tencent, "https://mirrors.cloud.tencent.com/nodejs-release"),
-                ToolSource("official", R.string.source_official, "https://nodejs.org/dist"),
+                ToolSource("npmmirror", "mirror_npm_alibaba", "https://npmmirror.com/mirrors/node"),
+                ToolSource("tencent", "mirror_tencent", "https://mirrors.cloud.tencent.com/nodejs-release"),
+                ToolSource("official", "source_official", "https://nodejs.org/dist"),
             )
 
         private val GO =
             arrayOf(
-                ToolSource("go_cn", R.string.source_go_cn, "https://golang.google.cn/dl"),
-                ToolSource("aliyun", R.string.source_aliyun, "https://mirrors.aliyun.com/golang"),
-                ToolSource("official", R.string.source_official, "https://go.dev/dl"),
+                ToolSource("go_cn", "source_go_cn", "https://golang.google.cn/dl"),
+                ToolSource("aliyun", "source_aliyun", "https://mirrors.aliyun.com/golang"),
+                ToolSource("official", "source_official", "https://go.dev/dl"),
             )
 
         private val GRADLE =
             arrayOf(
-                ToolSource("tencent", R.string.mirror_tencent, "https://mirrors.cloud.tencent.com/gradle"),
-                ToolSource("huawei", R.string.source_huawei, "https://mirrors.huaweicloud.com/gradle"),
-                ToolSource("official", R.string.source_official, "https://services.gradle.org/distributions"),
+                ToolSource("tencent", "mirror_tencent", "https://mirrors.cloud.tencent.com/gradle"),
+                ToolSource("huawei", "source_huawei", "https://mirrors.huaweicloud.com/gradle"),
+                ToolSource("official", "source_official", "https://services.gradle.org/distributions"),
             )
 
         private val UV =
             arrayOf(
                 ToolSource(
                     "ghproxy",
-                    R.string.source_ghproxy,
+                    "source_ghproxy",
                     "https://gh-proxy.com/https://github.com/astral-sh/uv/releases/download",
                 ),
                 ToolSource(
                     "ghproxy_backup",
-                    R.string.source_ghproxy_backup,
+                    "source_ghproxy_backup",
                     "https://ghproxy.net/https://github.com/astral-sh/uv/releases/download",
                 ),
                 ToolSource(
                     "official",
-                    R.string.source_official,
+                    "source_official",
                     "https://github.com/astral-sh/uv/releases/download",
                 ),
             )
 
         private val RUST =
             arrayOf(
-                ToolSource("rsproxy", R.string.source_rsproxy, "https://rsproxy.cn/rustup-init.sh"),
-                ToolSource("official", R.string.source_official, "https://sh.rustup.rs"),
+                ToolSource("rsproxy", "source_rsproxy", "https://rsproxy.cn/rustup-init.sh"),
+                ToolSource("official", "source_official", "https://sh.rustup.rs"),
             )
 
         private val ANDROID_SDK =
             arrayOf(
-                ToolSource("tencent", R.string.mirror_tencent, "https://mirrors.cloud.tencent.com/AndroidSDK"),
-                ToolSource("google", R.string.source_android_google, "https://dl.google.com/android/repository"),
+                ToolSource("tencent", "mirror_tencent", "https://mirrors.cloud.tencent.com/AndroidSDK"),
+                ToolSource("google", "source_android_google", "https://dl.google.com/android/repository"),
             )
 
         /** 工具的下载源；返回空数组表示安装前不需要选源（apt/npm/内置脚本等）。 */

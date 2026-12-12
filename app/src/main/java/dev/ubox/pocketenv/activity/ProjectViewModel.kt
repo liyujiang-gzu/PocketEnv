@@ -28,8 +28,8 @@ import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.RootfsDownloader
 import dev.ubox.pocketenv.ui.ConsentSection
-import dev.ubox.pocketenv.ui.compose.components.DialogState
-import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.state.DialogState
+import dev.ubox.pocketenv.state.Snack
 import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
 import dev.ubox.pocketenv.ui.compose.project.InstallPhase
 import dev.ubox.pocketenv.ui.compose.project.InstallUiState

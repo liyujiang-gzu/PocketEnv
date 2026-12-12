@@ -50,18 +50,26 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 
 ### model（纯数据 + 纯函数，无 Android 依赖，可单测）
 - `Toolbox`：可安装工具的声明与安装/卸载/状态检测命令生成；新增工具只需声明一条配置。
-- `MirrorOption`：APT/NPM/PyPI/GO 四套软件源的「描述/选择/应用」同构逻辑收敛。
+- `MirrorOption`/`Mirrors`：软件源的可选项与匹配逻辑；`ToolSource`：直装工具下载源声明。
+- 软件源/下载源的标签用 `labelKey: String`（如 `mirror_tuna`）而非资源 id，由 UI 层 `ui.MirrorUi` 映射到 string 资源，保证 model 不依赖 Android 资源（见「关键决策 5」）。
+
+### state（纯状态类型，无 Compose 依赖，跨层共享）
+- `Snack`：一条瞬时反馈消息（message/long/actionLabel/onAction）。
+- `DialogState`：全应用统一弹窗模型（sealed interface，回调用 Java 函数式接口）。
+- 原定义于 `ui.compose.components`，因被 util/activity/ui 多层引用、反向拉高底层对 UI 的依赖，抽到独立的共享 `state` 包，破除 util↔ui 循环依赖。
 
 ### ui
 - Java Activity 保留生命周期能力：`MainActivity` 是唯一 launch 宿主（Navigation 3 顶层导航），承载 ViewModel、结果启动器、返回派发、服务绑定。业务逻辑下沉到 `ProjectController`/`SettingsController`（面向 `AppHost` 接口）；`Project`（项目台/安装向导）为根目的地、`Settings`（设置分区，含第三方许可列表 → 许可详情二级导航）为设置目的地，均由 `AppNavigator` 在当前返回栈内切换。`TerminalActivity` 因风险暂仍为独立 Activity（阶段③暂缓）。
-- Compose 按页面拆分在 `ui/compose/{project,install,settings,terminal,license}`：`*UiState` 持有可观察状态，`*Screen` 只渲染，交互经回调/导航 lambda 回到 Controller 或导航图。
+- Compose 按页面拆分在 `ui/compose/{project,settings,terminal,license,crash}`（安装向导并入 `project`）：`*UiState` 持有可观察状态，`*Screen` 只渲染，交互经回调/导航 lambda 回到 Controller 或导航图。
 - 设置页导航用 Navigation 3：`SettingsNavHost` 显式注册三个 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取，避免长文本进入 saved state。
 - `TerminalView`（termux-view）通过 `AndroidView` 承载，会话与命令逻辑仍在 `TerminalActivity`；`SshSection` 负责 SSH 操作并更新设置页状态。
-- 通用组件在 `ui/compose/components`：`PageScaffold`、`SectionCard`、`ListRow`、`DialogState`/`PocketDialog`、`TestTags`。
+- 通用组件在 `ui/compose/components`：`PageScaffold`、`SectionCard`、`ListRow`、`PocketDialog`、`TestTags`。
+- `ui/MirrorUi.kt`：软件源/下载源选项的 UI 文案渲染（label/dialogLabel/describe）与 string key→资源映射。
 - **瞬时反馈全局统一用 Snackbar，禁用 Toast**：由 `PageScaffold` 内的 `GlobalSnackbarOverlay` 用非模态 Dialog（`FLAG_NOT_TOUCH_MODAL`，点击穿透到下层页面）承载 `SnackbarHost`，层级高于任何 AlertDialog、全宽底部两侧留空隙、仅在有 snackbar 数据时挂载；消息由 `SnackbarCollector` + 各 Activity 的 `SnackbarMixin` 投递。内嵌网页浏览 `WebPageScreen`：内置资产页（`file:///android_asset/`）不显示地址栏，http(s) 页显示地址栏与右上角「用浏览器打开 / 复制 URL」菜单，复制反馈走全局 Snackbar。
 
 ### util
-- `Async`：后台任务与 UI 回调的轻量封装。
+- 底层无状态工具：`CommandExecutor`、`CommandStore`、`Prefs`、`SafAccess`、`Shell`、`Io`、`AndroidCompat`、`AppExit`、`AppRestart`、`CrashHandler` 等；`SnackStream`/`SnackbarMixin` 负责把消息投递到全局 Snackbar。
+- util 不依赖 `ui`（仅依赖 `state` 的纯类型），保证工具层可独立于 UI 复用。
 
 ---
 
@@ -80,7 +88,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
    终端会话、一次性命令、后台 sshd 三条路径共用同一套「组装容器命令行 + 注入环境」逻辑，避免各自手写导致环境不一致。
 
 5. **模型层保持无 Android 依赖**。
-   工具安装声明、软件源选项等是纯数据 + 纯函数，UI 只消费其产出的命令，便于单元测试与复用。
+   工具安装声明、软件源选项等是纯数据 + 纯函数，UI 只消费其产出的命令，便于单元测试与复用。软件源/下载源的标签不直接引用资源 id，而用 `labelKey: String`，由 UI 层 `ui.MirrorUi` 映射到 string 资源，使 model 不依赖 Android 资源类。
 
 6. **guest 脚本随版本刷新，rootfs 数据不重置**。
    随 APK 更新的辅助脚本在每次会话启动前刷新；用户环境与数据保持不动，兼顾「可升级」与「不丢数据」。
