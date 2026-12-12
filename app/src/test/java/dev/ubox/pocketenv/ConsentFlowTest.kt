@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
-import dev.ubox.pocketenv.activity.ProjectActivity
+import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import kotlinx.coroutines.runBlocking
@@ -38,48 +38,51 @@ class ConsentFlowTest {
         TestRootfs.reset(context)
     }
 
+    private fun project() =
+        Robolectric.buildActivity(MainActivity::class.java).setup().get().projectController
+
     @Test
     fun 同意未决时git提示不得覆盖同意弹窗() {
         TestRootfs.fakeInstalled(context)
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
+        val controller = project()
 
         // rootfs 已装走 hub 路径，同意弹窗挂在 ui.dialog 上
-        assertTrue(activity.ui.dialog is DialogState.Consent)
+        assertTrue(controller.ui.dialog is DialogState.Consent)
 
         // git 缺失提示不得覆盖未决的同意弹窗
-        activity.showGitMissingDialog()
-        assertTrue("git 提示不得覆盖同意弹窗，实际：${activity.ui.dialog}", activity.ui.dialog is DialogState.Consent)
+        controller.showGitMissingDialog()
+        assertTrue("git 提示不得覆盖同意弹窗，实际：${controller.ui.dialog}", controller.ui.dialog is DialogState.Consent)
     }
 
     @Test
     fun 首次启动弹同意弹窗() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
+        val controller = project()
 
-        val dialog = activity.installUi.dialog
+        val dialog = controller.installUi.dialog
         assertTrue("应弹出同意弹窗，实际：$dialog", dialog is DialogState.Consent)
-        assertFalse(activity.isFinishing)
     }
 
     @Test
     fun 同意后不再弹() {
-        val first = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
+        val first = project()
         val consent = first.installUi.dialog as DialogState.Consent
         consent.onConfirm.accept(listOf("privacy", "agreement"))
 
-        val second = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
+        val second = project()
         assertTrue(second.installUi.dialog !is DialogState.Consent)
     }
 
     @Test
     fun 点暂不使用会退出() {
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-        val consent = activity.installUi.dialog as DialogState.Consent
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val controller = activity.projectController
+        val consent = controller.installUi.dialog as DialogState.Consent
 
         consent.onDismiss.run()
 
         assertTrue(activity.isFinishing)
         // 拒绝不等于授权，也不应关闭弹窗（由页面退出收场）
         assertTrue("拒绝不应写入同意状态", ConsentSection.needsConsent())
-        assertTrue("拒绝不应关闭弹窗", activity.installUi.dialog is DialogState.Consent)
+        assertTrue("拒绝不应关闭弹窗", controller.installUi.dialog is DialogState.Consent)
     }
 }

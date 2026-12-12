@@ -16,7 +16,7 @@ package dev.ubox.pocketenv.model
  * 远端版本元数据（来自仓库根目录 update.json）。
  *
  * <p>纯数据 + 纯函数，无 Android 依赖，便于单元测试。JSON 解析（org.json）在
- * [dev.ubox.pocketenv.activity.SettingsActivity] 完成，本类只承载解析结果并判定是否有新版本。
+ * [dev.ubox.pocketenv.activity.SettingsController] 完成，本类只承载解析结果并判定是否有新版本。
  */
 class UpdateMeta(
     private val versionCode: Int,

@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv.util
 
 import android.content.Intent
-import dev.ubox.pocketenv.activity.ProjectActivity
+import dev.ubox.pocketenv.activity.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,8 +30,8 @@ class AppRestartTest {
 
     @Test
     fun 重启意图指向目标页并新建清空任务() {
-        val intent = AppRestart.restartIntent(context, ProjectActivity::class.java)
-        assertEquals(ProjectActivity::class.java.name, intent.component?.className)
+        val intent = AppRestart.restartIntent(context, MainActivity::class.java)
+        assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0)
     }

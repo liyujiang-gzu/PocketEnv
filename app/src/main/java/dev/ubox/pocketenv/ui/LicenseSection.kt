@@ -24,7 +24,7 @@ import java.util.Collections
 /**
  * 许可数据与正文组装：第三方组件清单、组件详情正文、APP 自身许可正文。
  *
- * <p>设置页的许可相关页面由 Navigation 3 在 [dev.ubox.pocketenv.activity.SettingsActivity]
+ * <p>设置页的许可相关页面由 Navigation 3 在 [dev.ubox.pocketenv.activity.SettingsController]
  * 内承载，路由 key 只带组件名，长正文在此按需组装并从 assets 读取，避免把许可全文塞进 saved state。
  *
  * <p>本类只负责数据读取与缓存；可观察状态由 [dev.ubox.pocketenv.ui.compose.license.ThirdPartyViewModel] 持有。

@@ -20,7 +20,7 @@ import dev.ubox.pocketenv.R
  *
  * <p>四套源的「描述 / 匹配当前值」行为完全同构，收敛到这里后，
  * 新增一类源只需声明一个 [MirrorOption] 数组，不再复制方法。
- * 弹窗展示由 [dev.ubox.pocketenv.activity.SettingsActivity] 用 Compose 的 DialogState.Menu 呈现。
+ * 弹窗展示由 [dev.ubox.pocketenv.activity.SettingsController] 用 Compose 的 DialogState.Menu 呈现。
  */
 class MirrorOption(
     @JvmField val id: String,

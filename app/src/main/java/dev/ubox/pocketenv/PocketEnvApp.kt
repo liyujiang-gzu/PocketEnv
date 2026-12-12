@@ -38,7 +38,7 @@ class PocketEnvApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
-        // 同意状态需在首个 Activity 的 onCreate 前同步就绪：ProjectActivity 的同意弹窗
+        // 同意状态需在首个 Activity 的 onCreate 前同步就绪：MainActivity 的同意弹窗
         // 与 git 缺失引导都同步读 ConsentSection，若异步加载，冷启动会读到「未同意」默认值，
         // 导致已同意用户每次冷启动都弹隐私政策弹窗、git 缺失引导被错误抑制。
         // 数据仅单个布尔，主线程阻塞数毫秒可接受（远低于 ANR 阈值）。

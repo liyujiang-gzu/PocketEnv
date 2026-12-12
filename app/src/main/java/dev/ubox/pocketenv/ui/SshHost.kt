@@ -17,7 +17,7 @@ import android.app.Activity
 /**
  * [SshSection] 依赖的宿主能力。
  *
- * <p>由 SettingsActivity 实现，使 UI 层不再反向依赖具体 Activity。SSH 启停/密钥/密码
+ * <p>由 SettingsController 经 AppHost 使用，使 UI 层不再反向依赖具体 Activity。SSH 启停/密钥/密码
  * 等数据逻辑后续可继续下沉到 ViewModel，这里先收敛宿主能力边界。
  */
 interface SshHost {
