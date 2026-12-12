@@ -10,7 +10,7 @@
 - [x] 改 AndroidManifest.xml：MainActivity 为唯一 launch 入口 + CrashActivity + TerminalActivity
 - [x] 修订 docs/HLD.md（单 Activity 架构）
 - [x] 更新受影响的单测（ConsentFlow/ProjectRestart/SettingsNotification/SettingsRestore/AppRestart）
-- [ ] 全量验证 :app:testDebugUnitTest + assembleDebug
+- [x] 全量验证 :app:testDebugUnitTest + assembleDebug（通过）
 - [ ] 合并 main 后移除 worktree 与分支
 
 ## 暂缓（阶段③，另行评估）
