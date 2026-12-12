@@ -13,11 +13,14 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
+import android.content.Intent
 import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -26,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /** 项目台「重启环境」菜单：服务实例缺失时也允许重启（彻底重启应用不依赖前台服务）。 */
@@ -54,5 +58,29 @@ class ProjectRestartTest {
             "服务未运行时重启应弹确认弹窗，实际：${controller.ui.dialog}",
             controller.ui.dialog is DialogState.Confirm,
         )
+    }
+
+    @Test
+    fun 项目页确认重启应拉起全新项目页并清空旧任务() {
+        TestRootfs.fakeInstalled(context)
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val controller = activity.projectController
+
+        controller.onRestartEnvironment()
+        val confirm = controller.ui.dialog as DialogState.Confirm
+        confirm.onConfirm.run()
+
+        val started = Shadows.shadowOf(activity).nextStartedActivity
+        assertEquals(
+            "项目页重启应拉起 MainActivity，实际：$started",
+            MainActivity::class.java.name,
+            started?.component?.className,
+        )
+        assertTrue(
+            "项目页重启意图应清空旧任务，避免复用 singleTask 实例",
+            started?.flags?.and(Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0,
+        )
+        // 同类型（MainActivity→MainActivity）走 CLEAR_TASK 重建，不再 finishAffinity 双杀
+        assertFalse("项目页重启不应再 finish 当前页（CLEAR_TASK 已重建）", activity.isFinishing)
     }
 }
