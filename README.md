@@ -28,7 +28,7 @@
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 superpowers、brooks-lint、jscpd、impeccable 等工程化技能包
-- 内置 gen-image-mcp、forma-3d-mcp 等服务连接器
+- 内置 gen-image、forma-3d 等 MCP 服务连接器
 - 内置 MySQL、PostgreSQL、Redis 等数据库
 
 ## 应用截图
@@ -36,10 +36,12 @@
 > 随着版本迭代更新，截图可能变化，以最新版本的实际运行效果为准。
 
 <table>
-  <tr><td><img src="screenshot/1.jpg" alt="项目管理页" /></td></tr>
-  <tr><td><img src="screenshot/2.jpg" alt="智能编程页" /></td></tr>
-  <tr><td><img src="screenshot/3.jpg" alt="系统设置页" /></td></tr>
-  <tr><td><img src="screenshot/4.jpg" alt="环境设置页" /></td></tr>
+  <tr><td><img src="screenshots/1.jpg" alt="Ubuntu rootfs 下载页" /></td></tr>
+  <tr><td><img src="screenshots/2.jpg" alt="项目管理页" /></td></tr>
+  <tr><td><img src="screenshots/3.jpg" alt="智能体编程页" /></td></tr>
+  <tr><td><img src="screenshots/4.jpg" alt="系统设置页" /></td></tr>
+  <tr><td><img src="screenshots/5.jpg" alt="开发环境配置页" /></td></tr>
+  <tr><td><img src="screenshots/6.jpg" alt="智能体管理页" /></td></tr>
 </table>
 
 ## 构建
@@ -61,7 +63,8 @@
 
 1. 安装 APK（见 GitEE 发行版及 GitHub Release）并打开应用
 2. 等待 rootfs 下载并自动解压完成（约 1-10 分钟，视设备性能而定）
-3. 自动进入终端界面
+3. 依次安装 curl、zip/unzip、git、opencode 等
+4. 进入项目管理界面，使用编程智能体打开项目
 
 ### 在文件管理器里访问 Ubuntu
 
@@ -79,14 +82,6 @@
 - 查看局域网 IP 地址
 
 开启 SSH 后会自动持有 CPU 唤醒锁和 Wi-Fi 锁，锁屏后也能继续连接。首次开启时建议在设置里开启忽略电池优化，否则 Android 的 Doze 仍可能挂起网络，导致锁屏/熄屏后 SSH 断开连接。
-
-### 额外按键
-
-应用支持以下额外按键：
-- ESC / TAB / ENTER / BKSP / DEL / HOME / END
-- 修饰键：CTRL / ALT / SHIFT
-- 组合键：CLEAR(CTRL+L) / SIGINT(CTRL+C)
-- 方向键：←、↑、→、↓
 
 ## 许可协议
 
