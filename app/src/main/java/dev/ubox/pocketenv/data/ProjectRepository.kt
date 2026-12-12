@@ -26,7 +26,7 @@ import java.util.function.Consumer
 /**
  * 项目台数据源：封装对 guest（UbuntuProcess 脚本）的访问与项目动作脚本。
  *
- * <p>从 ProjectActivity 抽出的数据访问层，使 Activity/ViewModel 只依赖本接口，
+ * <p>从 ProjectController 抽出的数据访问层，使 Controller/ViewModel 只依赖本接口，
  * 便于测试与后续迁协程。方法当前为同步调用，由调用方在后台线程执行。
  */
 open class ProjectRepository(

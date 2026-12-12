@@ -470,7 +470,7 @@ class Toolbox private constructor() {
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
          *
          * <p>安装只装本体，不自动注册；注册在用户点击「配置」并勾选智能体后执行。
-         * 新增连接器需在此追加一项，并在 Toolbox / SettingsActivity 中提供对应的注册流程。
+         * 新增连接器需在此追加一项，并在 Toolbox / SettingsController 中提供对应的注册流程。
          *
          * <p>连接器本体有 npm 包（forma-3d）与应用内置脚本（gen-image）两类：后者随
          * rootfs 安装时写入 `/usr/local/lib/ubox/`，安装步骤只校验 Node 与脚本存在。

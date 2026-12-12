@@ -64,7 +64,7 @@ interface AppHost : LifecycleOwner, ViewModelStoreOwner {
 
     // ------------------------------------------------------------ 结果启动器
 
-    /** 系统文件选择器启动器（原 SettingsActivity.backupLauncher）。 */
+    /** 系统文件选择器启动器（原 SettingsController.backupLauncher）。 */
     val backupLauncher: ActivityResultLauncher<Intent>
 
     // ------------------------------------------------------------ 服务绑定

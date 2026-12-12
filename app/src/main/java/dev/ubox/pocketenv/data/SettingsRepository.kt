@@ -40,7 +40,7 @@ import java.nio.charset.StandardCharsets
 /**
  * 设置页数据源：封装对 guest（UbuntuProcess 脚本）与本地 prefs/文件/网络的访问。
  *
- * <p>从 SettingsActivity 抽出的数据访问层，使 Activity/ViewModel 只依赖本接口，
+ * <p>从 SettingsController 抽出的数据访问层，使 Controller/ViewModel 只依赖本接口，
  * 便于测试与后续迁协程/DataStore。所有方法当前为同步调用（由调用方在后台线程执行）。
  */
 class SettingsRepository(

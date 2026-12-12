@@ -20,9 +20,9 @@ import dev.ubox.pocketenv.util.Prefs
  *
  * <p>同意状态存 DataStore（[Prefs]），键 [Prefs.consentGranted]；
  * 正文随 APK 打包在 assets/privacy/ 下，由 WebView 离线加载。供首次启动
- * （ProjectActivity）与设置页「关于」入口（SettingsActivity）共用。
+ * （MainActivity/ProjectController）与设置页「关于」入口（SettingsController）共用。
  *
- * <p>同意状态被 ProjectActivity 多处同步读取（是否弹窗、Git 检测保护），
+ * <p>同意状态被 ProjectController 多处同步读取（是否弹窗、Git 检测保护），
  * ContentProvider/ViewModel 无法 suspend，故用内存缓存 [cached]；
  * 启动时从 DataStore 加载，写入时同步更新。加载前缓存为 [DEFAULT]。
  */
