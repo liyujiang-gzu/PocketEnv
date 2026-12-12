@@ -20,18 +20,12 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.provider.Settings
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.material3.SnackbarHostState
 import androidx.core.net.toUri
-import androidx.lifecycle.lifecycleScope
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.MirrorOption
@@ -39,23 +33,16 @@ import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.runtime.TerminalService
+import dev.ubox.pocketenv.ui.AppHost
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.SshHost
 import dev.ubox.pocketenv.ui.SshSection
-import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.ui.nav.AppNavigator
 import dev.ubox.pocketenv.ui.compose.settings.SettingsCallbacks
-import dev.ubox.pocketenv.ui.compose.settings.showSettingsNav
-import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
 import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.SafAccess
 import dev.ubox.pocketenv.util.Shell
-import dev.ubox.pocketenv.util.Snackable
-import dev.ubox.pocketenv.util.SnackbarMixin
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -63,41 +50,49 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * 设置页：软件源切换、工具安装、SSH 管理。安装在新终端会话里执行，进度和错误都直接可见。
+ * 设置页业务逻辑宿主（单 Activity 下承接原 SettingsActivity）。
  *
- * 工具目录数据在 `Toolbox`，软件源模型在 `MirrorOption`；
- * 本类只负责检测与执行，页面由 Compose 渲染 `SettingsUiState`。
+ * <p>面向 [AppHost] 编排：系统文件选择器、服务绑定、权限跳转等生命周期能力经
+ * [AppHost] 委托，跨页回传改经 [AppNavigator]（不再 `setResult`）。Compose 挂载
+ * 与 Snackbar 收集上移到 MainNavHost / MainActivity。
+ *
+ * <p>[onAttach]/[onDetach] 由宿主在进入/离开设置目的地时调用，管理服务绑定与 SSH。
  */
-open class SettingsActivity :
-    AppCompatActivity(),
-    SettingsCallbacks,
-    SshHost,
-    Snackable {
+class SettingsController(
+    private val host: AppHost,
+    private val navigator: AppNavigator,
+) : SettingsCallbacks,
+    SshHost {
     companion object {
-        const val EXTRA_NAME = "name"
-        const val EXTRA_COMMAND = "command"
-        const val EXTRA_RESET = "reset"
+        /** 只接受 gzip 备份，避免把任意文件复制进恢复目录。 */
+        @JvmStatic
+        fun isBackupFile(name: String): Boolean {
+            val lower = name.lowercase(Locale.ROOT)
+            return lower.endsWith(".tar.gz") || lower.endsWith(".tgz")
+        }
 
-        /** 打开设置页时定位到的分区 tab 索引（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
-        const val EXTRA_TAB = "tab"
+        /** 去掉路径分隔符，避免 SAF 返回的文件名把文件写到目标目录之外。 */
+        @JvmStatic
+        fun safeFileName(name: String?): String {
+            if (name == null) return "restore.tar.gz"
+            val cleaned = name.replace('/', '_').replace('\\', '_').trim()
+            return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "restore.tar.gz" else cleaned
+        }
 
-        /** 当前 tab 的保存键，用于配置变更或进程重建后恢复。 */
-        private const val STATE_TAB = "state_tab"
-
-        /** 项目 GitHub 开源地址，项目源码跳转用。 */
+        /** 项目 GitHub 开源地址。 */
         private const val GITHUB_URL = "https://github.com/liyujiang-gzu/PocketEnv"
 
-        /** 项目 GitEE 开源地址，项目源码跳转用。 */
+        /** 项目 GitEE 开源地址。 */
         private const val GITEE_URL = "https://gitee.com/li_yu_jiang/PocketEnv"
 
         /** 意见反馈地址，按平台跳转对应 Issues。 */
         private const val FEEDBACK_URL_GITEE = "https://gitee.com/li_yu_jiang/PocketEnv/issues"
         private const val FEEDBACK_URL_GITHUB = "https://github.com/liyujiang-gzu/PocketEnv/issues"
 
-        /** 作者联系邮箱，联系作者跳转用。 */
+        /** 作者联系邮箱。 */
         private const val AUTHOR_EMAIL = "1032694760@qq.com"
 
-        /** 版本元数据地址（仓库根目录 update.json），按更新源选择。 */
+        /** 版本元数据地址，按更新源选择。 */
         private const val META_URL_GITEE = "https://gitee.com/li_yu_jiang/PocketEnv/raw/main/update.json"
         private const val META_URL_GITHUB = "https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/update.json"
 
@@ -185,49 +180,16 @@ open class SettingsActivity :
                     "goproxy",
                 ),
             )
-
-        /** 只接受 gzip 备份，避免把任意文件复制进恢复目录。 */
-        @JvmStatic
-        fun isBackupFile(name: String): Boolean {
-            val lower = name.lowercase(Locale.ROOT)
-            return lower.endsWith(".tar.gz") || lower.endsWith(".tgz")
-        }
-
-        /** 去掉路径分隔符，避免 SAF 返回的文件名把文件写到目标目录之外。 */
-        @JvmStatic
-        fun safeFileName(name: String?): String {
-            if (name == null) return "restore.tar.gz"
-            val cleaned = name.replace('/', '_').replace('\\', '_').trim()
-            return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "restore.tar.gz" else cleaned
-        }
     }
 
-    /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
-    @JvmField val snackbarHost = SnackbarHostState()
-
-    @JvmField val snacker = SnackbarMixin()
-
-    override fun snackbar(): SnackbarMixin = snacker
-
-    private val viewModel: SettingsViewModel by viewModels()
-
-    /** 设置页可观察状态（与 ViewModel 共享）；惰性访问，避免构造期请求 ViewModel。 */
+    private val viewModel get() = host.settingsViewModel
     val ui get() = viewModel.ui
-
-    /** 系统文件选择器返回的备份文件。 */
-    private val backupLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode != RESULT_OK) return@registerForActivityResult
-            val data = result.data ?: return@registerForActivityResult
-            val uri = data.data ?: return@registerForActivityResult
-            handleBackupPicked(uri)
-        }
+    private val snacker get() = host.snacker
 
     private var service: TerminalService? = null
     private var sshSection: SshSection? = null
-
-    /** 许可清单与正文数据源，供导航图里的许可列表/详情页使用。 */
     private var licenseSection: LicenseSection? = null
+
     private val connection =
         object : ServiceConnection {
             override fun onServiceConnected(
@@ -236,7 +198,7 @@ open class SettingsActivity :
             ) {
                 val svc = (binder as TerminalService.LocalBinder).service()
                 service = svc
-                sshSection!!.bind(svc)
+                sshSection?.bind(svc)
             }
 
             override fun onServiceDisconnected(name: ComponentName) {
@@ -244,80 +206,43 @@ open class SettingsActivity :
             }
         }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        enablePocketEdgeToEdge()
-        super.onCreate(savedInstanceState)
-
-        // 从 DataStore 加载 SAF 开关缓存（ContentProvider 同步读用）
-        lifecycleScope.launch { SafAccess.load(this@SettingsActivity) }
-
-        ui.status = getString(R.string.settings_checking_status)
-        ui.kernel = getString(R.string.settings_reading)
-        ui.distro = getString(R.string.settings_reading)
-        ui.mirror = getString(R.string.settings_reading)
+    /** 由宿主在进入设置目的地时调用：初始化状态、绑定服务。 */
+    fun onAttach() {
+        host.lifecycleScope.launch { SafAccess.load(activity) }
+        ui.status = activity.getString(R.string.settings_checking_status)
+        ui.kernel = activity.getString(R.string.settings_reading)
+        ui.distro = activity.getString(R.string.settings_reading)
+        ui.mirror = activity.getString(R.string.settings_reading)
         ui.appVersion = appVersion()
         ui.contactEmail = AUTHOR_EMAIL
-        ui.copyright = getString(R.string.settings_copyright_text, Calendar.getInstance()[Calendar.YEAR], AUTHOR_EMAIL)
-        val tab =
-            if (savedInstanceState != null && savedInstanceState.containsKey(STATE_TAB)) {
-                savedInstanceState.getInt(STATE_TAB)
-            } else {
-                intent.getIntExtra(EXTRA_TAB, 0)
-            }
-        ui.tab = maxOf(0, minOf(3, tab))
-
+        ui.copyright =
+            activity.getString(
+                R.string.settings_copyright_text,
+                Calendar.getInstance()[Calendar.YEAR],
+                AUTHOR_EMAIL,
+            )
         val ssh = SshSection(this, ui, viewModel)
         sshSection = ssh
         // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
-        val license = LicenseSection(applicationContext)
+        val license = LicenseSection(activity.applicationContext)
         licenseSection = license
         license.components() // 提前解析许可清单，避免在 Compose 组合期读取 assets
-        // Snackbar 合并 Activity 直投（备份/权限/更新）与 ViewModel 业务消息（镜像/配置）两源
-        showSettingsNav(ui, this, license, snackbarHost, mergedSnacks())
-        bindService(Intent(this, TerminalService::class.java), connection, Context.BIND_AUTO_CREATE)
+        host.bindTerminalService(connection)
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putInt(STATE_TAB, ui.tab)
+    /** 由宿主在离开设置目的地时调用：解绑服务。 */
+    fun onDetach() {
+        host.unbindTerminalService(connection)
     }
 
-    override fun onDestroy() {
-        unbindService(connection)
-        super.onDestroy()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        updatePermissionUi()
-        viewModel.refreshStatus()
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
-    }
-
-    override fun onBack() {
-        finish()
-    }
-
-    override fun onSelectTab(index: Int) {
-        ui.tab = maxOf(0, minOf(3, index))
-    }
-
-    private fun handleBackupPicked(uri: Uri) {
-        val name = displayName(uri)
-        if (name != null && !isBackupFile(name)) {
-            snacker.show(getString(R.string.settings_backup_pick_hint), true)
-            return
-        }
-        viewModel.confirmRestore(uri, safeFileName(name), ::stopSshThenRestore)
-    }
-    // ---------------------------------------------------------------- 状态
+    // ---------------------------------------------------------------- 回调
 
     override val activity: Activity
-        get() = this
+        get() = host.activity
+
+    override fun onBack() {
+        navigator.back()
+    }
 
     override fun showSnack(
         message: CharSequence,
@@ -326,19 +251,9 @@ open class SettingsActivity :
         snacker.show(message, longDuration)
     }
 
-    /**
-     * 合并两个 Snackbar 源：Activity 直投（备份/权限/更新）与 ViewModel 业务消息（镜像/配置）。
-     * 用 [channelFlow]（而非 flow）：两个生产者并发 emit，channelFlow 经 channel 串行转发，
-     * 避免 flow builder 的「并发 emit」不变量违例。作用域随宿主销毁取消。
-     */
-    private fun mergedSnacks(): Flow<Snack> =
-        channelFlow {
-            coroutineScope {
-                val primary = launch { snacker.flow().collect { send(it) } }
-                val secondary = launch { viewModel.snacks.collect { send(it) } }
-                kotlinx.coroutines.joinAll(primary, secondary)
-            }
-        }
+    override fun onSelectTab(index: Int) {
+        ui.tab = maxOf(0, minOf(3, index))
+    }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
     override fun refreshStatus() {
@@ -375,7 +290,7 @@ open class SettingsActivity :
 
     /** 直装工具先选下载源（内置镜像 / 自定义地址），无可选源的工具直接执行。 */
     private fun installWithSource(tool: Toolbox.Tool) {
-        val title = getString(R.string.settings_install_action, tool.title())
+        val title = activity.getString(R.string.settings_install_action, tool.title())
         viewModel.showToolSourcePicker(tool) { source ->
             runInTerminal(title, tool.installCommand(source))
         }
@@ -391,7 +306,6 @@ open class SettingsActivity :
             return
         }
         val tool = Toolbox.find(toolId)
-        // MCP 连接器先选智能体，再按勾选注册；其余工具走各自的配置弹窗
         if (Toolbox.isConnector(toolId)) {
             viewModel.configureMcp(tool)
             return
@@ -410,53 +324,58 @@ open class SettingsActivity :
         packId: String,
         title: String,
     ) {
-        runInTerminal(getString(R.string.settings_install_action, title), SkillPacks.installCommand(packId))
+        runInTerminal(
+            activity.getString(R.string.settings_install_action, title),
+            SkillPacks.installCommand(packId),
+        )
     }
 
     override fun onSkillUninstall(
         packId: String,
         title: String,
     ) {
-        viewModel.confirmSkillUninstall(title, SkillPacks.uninstallCommand(packId), ::runInTerminal)
+        viewModel.confirmSkillUninstall(
+            title,
+            SkillPacks.uninstallCommand(packId),
+            ::runInTerminal,
+        )
     }
 
-    /** 交给 TerminalActivity 在新会话中执行，便于看到实时输出。 */
+    /** 交给终端在新会话中执行，便于看到实时输出；单 Activity 下经导航拉起终端目的地。 */
     override fun runInTerminal(
         name: String,
         command: String,
     ) {
-        dismissDialog()
-        setResult(RESULT_OK, Intent().putExtra(EXTRA_NAME, name).putExtra(EXTRA_COMMAND, command))
-        finish()
+        ui.dialog = null
+        navigator.navigateToTerminal(name, command)
     }
 
     // ---------------------------------------------------------------- SSH
 
     override fun onSshToggle() {
-        sshSection!!.toggle()
+        sshSection?.toggle()
     }
 
     override fun onSshCopy() {
-        sshSection!!.copyCommand()
+        sshSection?.copyCommand()
     }
 
     override fun onSshAddKey() {
-        sshSection!!.addPublicKey()
+        sshSection?.addPublicKey()
     }
 
     override fun onSshSetPassword() {
-        sshSection!!.setRootPassword()
+        sshSection?.setRootPassword()
     }
 
     override fun onSshLog() {
-        sshSection!!.showLog()
+        sshSection?.showLog()
     }
 
     // ---------------------------------------------------------------- 权限与数据
 
     override fun onNotification() {
-        // 未授权 → 请求授予；已授权 → 跳系统通知设置页（系统无编程式撤销通知权限的接口，与电池/存储开关一致）
-        if (AndroidCompat.requestNotificationPermission(this, 0xFF01)) return
+        if (AndroidCompat.requestNotificationPermission(activity, 0xFF01)) return
         openAppNotificationSettings()
     }
 
@@ -482,8 +401,7 @@ open class SettingsActivity :
 
     override fun onReset() {
         viewModel.confirmReset {
-            setResult(RESULT_OK, Intent().putExtra(EXTRA_RESET, true))
-            finish()
+            navigator.navigateToProjectReset()
         }
     }
 
@@ -493,12 +411,14 @@ open class SettingsActivity :
             Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*")
-        // 默认打开备份输出目录；目录不存在时由文件选择器自行处理
         intent.putExtra(
             DocumentsContract.EXTRA_INITIAL_URI,
-            DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/backups"),
+            DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:Download/backups",
+            ),
         )
-        backupLauncher.launch(intent)
+        host.backupLauncher.launch(intent)
     }
 
     fun copyAndRestore(
@@ -510,13 +430,13 @@ open class SettingsActivity :
 
     private fun stopSshThenRestore(archive: File) {
         val command = "ubox-restore " + Shell.quote(archive.absolutePath)
-        val action = getString(R.string.settings_restore_action)
+        val action = activity.getString(R.string.settings_restore_action)
         val svc = service
         if (svc == null || !svc.isSshRunning()) {
             runInTerminal(action, command)
             return
         }
-        lifecycleScope.launch {
+        host.lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 // 停止 SSH 失败也继续恢复，不阻断流程
                 runCatching { svc.stopSsh() }
@@ -526,7 +446,7 @@ open class SettingsActivity :
     }
 
     private fun displayName(uri: Uri): String? {
-        val cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        val cursor = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
         if (cursor != null) {
             try {
                 if (cursor.moveToFirst()) return cursor.getString(0)
@@ -539,106 +459,91 @@ open class SettingsActivity :
         return null
     }
 
+    /** 备份文件选择结果处理：校验扩展名后确认恢复。由宿主 launcher 回调接入。 */
+    fun handleBackupPicked(uri: Uri) {
+        val name = displayName(uri)
+        if (name != null && !isBackupFile(name)) {
+            snacker.show(activity.getString(R.string.settings_backup_pick_hint), true)
+            return
+        }
+        viewModel.confirmRestore(uri, safeFileName(name), ::stopSshThenRestore)
+    }
+
     /** 返回设置页时刷新授权与电池优化状态（从系统页返回后同步开关真实状态）。 */
-    private fun updatePermissionUi() {
-        ui.storage = AndroidCompat.managedExternalStorageGranted(this)
+    fun onResume() {
+        ui.storage = AndroidCompat.managedExternalStorageGranted(activity)
         ui.battery = ignoringBatteryOptimizations()
-        // 通知权限：API 33+ 需动态检查，低版本默认已授权
         ui.notification = isNotificationPermissionGranted()
-        // 纯软件控制：开关真实状态就是 prefs 标志值，直接回读同步
         ui.ubuntu = SafAccess.granted()
+        viewModel.refreshStatus()
     }
 
     /** 切换「授权访问 Ubuntu」：写 prefs 标志，provider 即时生效，回读同步开关。 */
     private fun toggleUbuntuAccess() {
         val granted = !SafAccess.granted()
         ui.ubuntu = granted
-        lifecycleScope.launch { SafAccess.setGranted(this@SettingsActivity, granted) }
+        host.lifecycleScope.launch { SafAccess.setGranted(activity, granted) }
     }
 
     private fun ignoringBatteryOptimizations(): Boolean {
-        val power = getSystemService(Context.POWER_SERVICE) as PowerManager?
-        return power != null && power.isIgnoringBatteryOptimizations(packageName)
+        val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager?
+        return power != null && power.isIgnoringBatteryOptimizations(activity.packageName)
     }
 
     /** 授权/撤销「所有文件访问」：系统无编程撤销接口，统一跳系统页由用户开/关，返回后 onResume 同步。 */
     @SuppressLint("InlinedApi")
     private fun requestAllFilesAccess() {
         if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
-            snacker.show(getString(R.string.settings_storage_not_needed))
-            // 系统无此权限概念，开关复位为关
+            snacker.show(activity.getString(R.string.settings_storage_not_needed))
             ui.storage = false
             return
         }
-        // 该系统页带本应用的开关，用户可在此开启或撤销；真实状态由 onResume 回读
         try {
-            startActivity(
+            host.startActivity(
                 Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-                    .setData("package:$packageName".toUri()),
+                    .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.show(getString(R.string.project_permissions_open_failed))
+            snacker.show(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
-    /**
-     * 忽略/恢复电池优化：统一跳本应用专属授权弹窗，用户可在此开启或撤销。
-     * 终端类应用的会话必须绕过系统电池优化，否则后台长连接会被杀，属有意设计。
-     */
+    /** 忽略/恢复电池优化：统一跳本应用专属授权弹窗。终端类应用会话必须绕过电池优化，属有意设计。 */
     @SuppressLint("BatteryLife")
     private fun requestIgnoreBatteryOptimizations() {
         try {
-            startActivity(
+            host.startActivity(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                    .setData("package:$packageName".toUri()),
+                    .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            // 个别 ROM 未提供该 action，提示后交由系统设置手动授权
-            snacker.show(getString(R.string.project_permissions_open_failed))
+            snacker.show(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
-    /**
-     * 请求「通知栏通知」权限：API 33+ 需动态申请，低版本直接授权。
-     */
-    private fun requestNotificationPermission() {
-        // 已发出申请则等弹窗返回后由 onRequestPermissionsResult 刷新；否则直接同步
-        if (AndroidCompat.requestNotificationPermission(this, 0xFF01)) return
-        ui.notification = AndroidCompat.notificationPermissionGranted(this)
-    }
-
-    /**
-     * 已授予通知权限时跳系统通知设置页：系统无编程式撤销通知权限的接口（API 33+ 只能用户在系统设置里管理），
-     * 用户在系统页关闭后返回，真实状态由 onResume 回读同步，与电池/存储开关交互一致。
-     */
+    /** 已授予通知权限时跳系统通知设置页。 */
     private fun openAppNotificationSettings() {
         try {
-            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            host.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
+            )
         } catch (error: Exception) {
-            // 个别 ROM 未提供该 action，提示后交由系统设置手动授权
-            snacker.show(getString(R.string.project_permissions_open_failed))
+            snacker.show(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
     /** 检查通知权限是否已授予（API 33 以下默认已授权）。 */
-    private fun isNotificationPermissionGranted(): Boolean = AndroidCompat.notificationPermissionGranted(this)
+    private fun isNotificationPermissionGranted(): Boolean = AndroidCompat.notificationPermissionGranted(activity)
 
-    /**
-     * 动态权限弹窗返回后刷新开关真实状态（否则通知权限点了没反应，开关停在旧值）。
-     */
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        // 统一刷新：通知权限等系统弹窗返回后回读真实状态
-        updatePermissionUi()
+    /** 动态权限弹窗返回后刷新开关真实状态。 */
+    fun onRequestPermissionsResult() {
+        onResume()
     }
 
-    /** 锁屏后 Doze 会挂起网络，提示把应用加入电池优化白名单，否则仅靠唤醒锁仍可能断连。 */
+    /** 锁屏后 Doze 会挂起网络，提示把应用加入电池优化白名单。 */
     override fun maybeWarnBatteryOptimization(): Boolean =
-        viewModel.maybeShowBatteryWarning(isFinishing() || ignoringBatteryOptimizations()) {
+        viewModel.maybeShowBatteryWarning(activity.isFinishing() || ignoringBatteryOptimizations()) {
             requestIgnoreBatteryOptimizations()
         }
 
@@ -673,21 +578,18 @@ open class SettingsActivity :
     }
 
     override fun onContact() {
-        openUrl("mailto:" + AUTHOR_EMAIL)
+        openUrl("mailto:$AUTHOR_EMAIL")
     }
 
     /** 版本名称 + 内部版本号，来自 Gradle 打包时注入的 BuildConfig 常量。 */
-    private fun appVersion(): String = getString(R.string.settings_version_with_code, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+    private fun appVersion(): String =
+        activity.getString(R.string.settings_version_with_code, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
 
     private fun openUrl(url: String) {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW).setData(url.toUri()))
+            host.startActivity(Intent(Intent.ACTION_VIEW).setData(url.toUri()))
         } catch (error: Exception) {
-            snacker.show(getString(R.string.settings_open_link_failed, url), true)
+            snacker.show(activity.getString(R.string.settings_open_link_failed, url), true)
         }
-    }
-
-    private fun dismissDialog() {
-        ui.dialog = null
     }
 }
