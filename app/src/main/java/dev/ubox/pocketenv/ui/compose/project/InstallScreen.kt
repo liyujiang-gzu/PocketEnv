@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.runtime.RootfsDownloader
+import dev.ubox.pocketenv.ui.label
 import dev.ubox.pocketenv.ui.compose.components.CliLogView
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold

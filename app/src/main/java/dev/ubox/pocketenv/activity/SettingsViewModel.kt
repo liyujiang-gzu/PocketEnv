@@ -32,6 +32,7 @@ import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.state.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
+import dev.ubox.pocketenv.ui.*
 import dev.ubox.pocketenv.util.Prefs
 import dev.ubox.pocketenv.util.SnackStream
 import kotlinx.coroutines.Dispatchers
@@ -1110,7 +1111,7 @@ class SettingsViewModel(
         ui.status = ""
     }
 
-    private fun describeMirror(uri: String): String = MirrorOption.describe(context, Mirrors.APT, uri)
+    private fun describeMirror(uri: String): String = Mirrors.APT.describe(context, uri)
 
     private fun isInstalled(id: String): Boolean = ui.installed[id] == true
 
