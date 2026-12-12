@@ -1,9 +1,14 @@
 #!/bin/bash
-# 安装 Node.js 官方 linux-arm64 版本到 /usr/local。用法: ubox-node [主版本号，默认 22]
-# 国内可加速: NODE_MIRROR=https://npmmirror.com/mirrors/node ubox-node
+# 安装 Node.js 官方 linux-arm64 版本到 /usr/local。
+# 用法: ubox-node [下载源地址]
+# 下载源可以是目录基地址（自动补 v22.x/文件名）或完整 tar.xz 地址；缺省优先国内镜像。
 set -euo pipefail
-VER="${1:-22}"
-BASE="${NODE_MIRROR:-https://nodejs.org/dist}"
+. /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
+
+NODE_VER=22.24.0
+NODE_FILE="node-v${NODE_VER}-linux-arm64.tar.xz"
+NODE_SHA=2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152
+
 need=()
 for p in curl ca-certificates xz-utils; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
 if [ ${#need[@]} -gt 0 ]; then
@@ -11,12 +16,23 @@ if [ ${#need[@]} -gt 0 ]; then
   apt-get update
   apt-get install -y --no-install-recommends "${need[@]}"
 fi
-SUMS=$(curl -fsSL "$BASE/latest-v$VER.x/SHASUMS256.txt")
-FILE=$(printf '%s\n' "$SUMS" | grep -o "node-v[0-9.]*-linux-arm64.tar.xz" | head -1)
-[ -n "$FILE" ] || { echo "找不到 Node $VER 的 arm64 包"; exit 1; }
-echo "下载 $FILE ..."
-curl -fL "$BASE/latest-v$VER.x/$FILE" -o "/tmp/$FILE"
-(cd /tmp && printf '%s\n' "$SUMS" | grep " $FILE\$" | sha256sum -c -)
-tar -xJf "/tmp/$FILE" -C /usr/local --strip-components=1 --no-same-owner
-rm -f "/tmp/$FILE"
-echo "node $(node -v)  npm $(npm -v)"
+
+urls=()
+append_source urls "$(artifact_url "${1:-}" "$NODE_FILE" "v$NODE_VER")"
+append_source urls "https://npmmirror.com/mirrors/node/v$NODE_VER/$NODE_FILE"
+append_source urls "https://mirrors.cloud.tencent.com/nodejs-release/v$NODE_VER/$NODE_FILE"
+append_source urls "https://nodejs.org/dist/v$NODE_VER/$NODE_FILE"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+download_verified "$tmp/$NODE_FILE" "$NODE_SHA" "${urls[@]}"
+tar -xJf "$tmp/$NODE_FILE" -C /usr/local --strip-components=1 --no-same-owner
+rm -rf "$tmp"
+trap - EXIT
+
+version=$(node -v)
+echo "node $version  npm $(npm -v)"
+case "$version" in
+  "v$NODE_VER") ;;
+  *) echo "==> Node 版本不符：期望 v$NODE_VER，实际 $version"; exit 1 ;;
+esac

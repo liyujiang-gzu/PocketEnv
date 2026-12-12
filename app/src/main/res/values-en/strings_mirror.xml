@@ -6,7 +6,12 @@
     <string name="mirror_ustc">USTC</string>
     <string name="mirror_aliyun">Aliyun</string>
     <string name="mirror_tencent">Tencent Cloud</string>
-    <string name="mirror_npm_aliyun">Aliyun (recommended)</string>
+    <string name="mirror_npm_alibaba">npmmirror (recommended)</string>
+    <string name="source_go_cn">Go China site</string>
+    <string name="source_ghproxy">GitHub proxy</string>
+    <string name="source_ghproxy_backup">GitHub proxy (backup)</string>
+    <string name="source_rsproxy">rsproxy (recommended)</string>
+    <string name="source_android_google">Google official</string>
     <string name="mirror_npm_huawei">Huawei Cloud</string>
     <string name="mirror_go_goproxy">Qiniu (recommended)</string>
     <string name="mirror_unknown">Unknown</string>

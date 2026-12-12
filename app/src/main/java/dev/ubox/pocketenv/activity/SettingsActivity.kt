@@ -113,7 +113,7 @@ open class SettingsActivity :
                 ),
                 MirrorOption(
                     "aliyun",
-                    R.string.mirror_npm_aliyun,
+                    R.string.mirror_npm_alibaba,
                     "https://registry.npmmirror.com",
                     "https://registry.npmmirror.com",
                     "npm-registry",
@@ -366,11 +366,19 @@ open class SettingsActivity :
     // ---------------------------------------------------------------- 工具
 
     override fun onInstallTool(tool: Toolbox.Tool) {
-        runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand())
+        installWithSource(tool)
     }
 
     override fun onReinstallTool(tool: Toolbox.Tool) {
-        runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand())
+        installWithSource(tool)
+    }
+
+    /** 直装工具先选下载源（内置镜像 / 自定义地址），无可选源的工具直接执行。 */
+    private fun installWithSource(tool: Toolbox.Tool) {
+        val title = getString(R.string.settings_install_action, tool.title())
+        viewModel.showToolSourcePicker(tool) { source ->
+            runInTerminal(title, tool.installCommand(source))
+        }
     }
 
     override fun onUninstallTool(tool: Toolbox.Tool) {

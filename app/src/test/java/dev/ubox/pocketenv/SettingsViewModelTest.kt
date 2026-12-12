@@ -89,6 +89,58 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `showToolSourcePicker 列出内置源与自定义项`() {
+        viewModel.showToolSourcePicker(Toolbox.find("node")!!) { }
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        assertEquals(app.getString(R.string.settings_source_pick, "Node.js 22"), dialog.title)
+        assertEquals(listOf("npmmirror", "tencent", "official", "custom"), dialog.items.map { it.key })
+        assertTrue(
+            dialog.items
+                .first { it.key == "npmmirror" }
+                .label
+                .contains(app.getString(R.string.mirror_npm_alibaba)),
+        )
+        assertTrue(
+            dialog.items
+                .first { it.key == "custom" }
+                .label
+                .contains(app.getString(R.string.settings_source_custom)),
+        )
+    }
+
+    @Test
+    fun `showToolSourcePicker 选中内置源回传地址`() {
+        var picked: String? = null
+        viewModel.showToolSourcePicker(Toolbox.find("node")!!) { picked = it }
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        dialog.onSelect.accept("npmmirror")
+        assertEquals("https://npmmirror.com/mirrors/node", picked)
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showToolSourcePicker 自定义地址校验后再回传`() {
+        var picked: String? = null
+        viewModel.showToolSourcePicker(Toolbox.find("node")!!) { picked = it }
+        (viewModel.ui.dialog as DialogState.Menu).onSelect.accept("custom")
+        val form = viewModel.ui.dialog as DialogState.Form
+        form.onConfirm.accept(listOf("ftp://example.com/node.tar.xz"))
+        val invalid = viewModel.ui.dialog as DialogState.Form
+        assertEquals(app.getString(R.string.settings_source_custom_invalid), invalid.error)
+        invalid.onConfirm.accept(listOf("https://example.com/node.tar.xz"))
+        assertEquals("https://example.com/node.tar.xz", picked)
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showToolSourcePicker 无源工具直接回传空地址`() {
+        var picked: String? = null
+        viewModel.showToolSourcePicker(Toolbox.find("jdk17")!!) { picked = it }
+        assertNull("无源工具不应弹窗", viewModel.ui.dialog)
+        assertEquals("", picked)
+    }
+
+    @Test
     fun `showGitConfigInput 组装 Git 配置表单`() {
         // showGitConfigInput 是同步纯组装（解析 readGitConfig 的 output），设为 internal 以直接可测；
         // showGitConfigDialog 只调 readGitConfig { output -> showGitConfigInput(output) }，异步链已由 readGitConfig 覆盖。

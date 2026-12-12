@@ -1,0 +1,58 @@
+#!/bin/bash
+# 安装 Rust（rustup）。用法: ubox-rust [rustup-init.sh 下载地址]
+# 自定义地址按固定 SHA-256 校验；失败自动回退 rsproxy / 官方源。
+set -uo pipefail
+. /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
+
+# rsproxy 与 sh.rustup.rs 当前脚本字节一致；自定义地址必须匹配该快照。
+RUSTUP_SHA=d890e2fef6fa991b19cde2e608199bc1dca4e37f41f884edf8849ff693048de6
+RS_PROXY="https://rsproxy.cn/rustup-init.sh"
+OFFICIAL="https://sh.rustup.rs"
+
+# run_rustup <脚本地址> <是否校验自定义地址> <dist 源>
+run_rustup() {
+  local url="$1" verify="$2" dist="$3" tmp rc
+  tmp=$(mktemp)
+  echo "==> 下载 rustup 脚本（${url#https://}）"
+  if ! curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --retry-delay 1 --retry-all-errors "$url" -o "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  if [ "$verify" = 1 ] && ! echo "$RUSTUP_SHA  $tmp" | sha256sum -c --quiet -; then
+    echo "==> 自定义地址不是预期的 rustup 脚本，回退内置源"
+    rm -f "$tmp"
+    return 1
+  fi
+  if [ -n "$dist" ]; then
+    RUSTUP_DIST_SERVER="$dist" RUSTUP_UPDATE_ROOT="$dist/rustup" bash "$tmp"
+  else
+    RUSTUP_DIST_SERVER="https://static.rust-lang.org" RUSTUP_UPDATE_ROOT="https://static.rust-lang.org/rustup" bash "$tmp"
+  fi
+  rc=$?
+  rm -f "$tmp"
+  return $rc
+}
+
+src="${1:-}"
+case "$src" in
+  "") run_rustup "$RS_PROXY" 0 "https://rsproxy.cn" ||
+        run_rustup "$OFFICIAL" 0 "" ||
+        { echo "==> 所有下载源均失败"; exit 1; } ;;
+  "$RS_PROXY") run_rustup "$RS_PROXY" 0 "https://rsproxy.cn" ||
+        run_rustup "$OFFICIAL" 0 "" ||
+        { echo "==> 所有下载源均失败"; exit 1; } ;;
+  "$OFFICIAL") run_rustup "$OFFICIAL" 0 "" ||
+        run_rustup "$RS_PROXY" 0 "https://rsproxy.cn" ||
+        { echo "==> 所有下载源均失败"; exit 1; } ;;
+  *) run_rustup "$src" 1 "https://rsproxy.cn" ||
+        run_rustup "$RS_PROXY" 0 "https://rsproxy.cn" ||
+        run_rustup "$OFFICIAL" 0 "" ||
+        { echo "==> 所有下载源均失败"; exit 1; } ;;
+esac
+
+cargo="$HOME/.cargo/bin/cargo"
+if [ ! -x "$cargo" ]; then
+  echo "==> 未找到 cargo，rustup 安装失败"
+  exit 1
+fi
+"$cargo" --version

@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv.model
 
+import dev.ubox.pocketenv.util.Shell
 import java.util.LinkedHashSet
 
 /**
@@ -63,8 +64,16 @@ class Toolbox private constructor() {
 
         fun userData(): Array<String>? = userData
 
-        fun installCommand(): String =
-            when (kind) {
+        /** 安装前可选的下载源；空数组表示直接使用内置安装命令。 */
+        fun sources(): Array<ToolSource> = ToolSource.forTool(kind, id)
+
+        /**
+         * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
+         * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
+         */
+        fun installCommand(sourceUrl: String? = null): String {
+            val source = if (sourceUrl.isNullOrBlank()) "" else " " + Shell.quote(sourceUrl.trim())
+            return when (kind) {
                 Kind.APT -> "ubox-install apt " + packages.joinToString(" ")
                 Kind.NPM ->
                     // 兜底：个别 npm 包的 bin 可能没正确注册进 PATH（装完 command -v 找不到）。
@@ -95,31 +104,26 @@ class Toolbox private constructor() {
                             bin +
                             " 二进制; false; }; }"
                     }
-                Kind.UV -> "ubox-install uv"
-                Kind.GO -> "ubox-install go"
-                Kind.GRADLE -> "ubox-install gradle"
-                Kind.ANDROID_SDK -> "ubox-install android-sdk"
-                Kind.NODE -> "ubox-install node"
+                Kind.UV -> "ubox-install uv" + source
+                Kind.GO -> "ubox-install go" + source
+                Kind.GRADLE -> "ubox-install gradle" + source
+                Kind.ANDROID_SDK -> "ubox-install android-sdk" + source
+                Kind.NODE -> "ubox-install node" + source
                 Kind.SCRIPT ->
                     "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「开发工具」安装 Node.js' >&2; exit 1; }\n" +
                         "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo '未找到 Gen Image 服务脚本，请重装应用'; exit 1; }\n" +
                         "echo 已安装 Gen Image（应用内置服务脚本）"
                 Kind.CURL ->
-                    // rust 走加固后的镜像安装：脚本取 rsproxy（与 sh.rustup.rs 字节一致），
-                    // 强制 HTTPS + TLS 1.2 以上，并对瞬断连接自动重试；dist/update root 也切
-                    // 国内镜像，避免工具链从 static.rust-lang.org 慢速下载。
-                    // 由 rustup 写入 ~/.cargo/bin 到 shell 配置（新会话即可用 cargo）。
+                    // rust 走 ubox-rust：优先使用所选源（默认 rsproxy），下载 rustup 脚本后
+                    // 按固定 SHA-256 校验自定义地址，并切国内 dist 源加速工具链下载。
                     if (id == "rust") {
-                        "export RUSTUP_DIST_SERVER=https://rsproxy.cn" +
-                            " RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup;" +
-                            " curl --proto '=https' --tlsv1.2 -sSf --retry 3 --retry-delay 1 --retry-all-errors " +
-                            packages[0] +
-                            " | bash"
+                        "ubox-rust" + source
                     } else {
                         "curl -fsSL " + packages[0] + " | bash"
                     }
                 else -> throw IllegalStateException("未处理的安装类型: " + kind)
             }
+        }
 
         fun removeCommand(): String =
             when (kind) {
@@ -156,7 +160,10 @@ class Toolbox private constructor() {
                         npmRemove
                     }
                 Kind.UV ->
-                    "rm -f /usr/local/bin/uv \"\$HOME/.local/bin/uv\" \"\$HOME/.local/bin/uvx\"" +
+                    // uv 直装版把 uv、uvx 都装进 /usr/local/bin；旧官方脚本版装到
+                    // ~/.local/bin 并软链 uv，两个落点都要清，避免卸载后残留可执行文件。
+                    "rm -f /usr/local/bin/uv /usr/local/bin/uvx" +
+                        " \"\$HOME/.local/bin/uv\" \"\$HOME/.local/bin/uvx\"" +
                         " && echo 已卸载 uv"
                 Kind.GO ->
                     "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt" +
