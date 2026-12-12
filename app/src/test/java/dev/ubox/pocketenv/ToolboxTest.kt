@@ -113,6 +113,41 @@ class ToolboxTest {
         assertTrue("安装命令不得再走 npm", !tool.installCommand().contains("npm"))
     }
 
+    @Test
+    fun `直装工具提供下载源 apt 不需要选源`() {
+        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "androidsdk")) {
+            assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
+        }
+        assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
+        assertTrue("npm 工具不应弹下载源", tool("opencode").sources().isEmpty())
+        assertEquals(
+            listOf("npmmirror", "tencent", "official"),
+            tool("node").sources().map { it.id },
+        )
+    }
+
+    @Test
+    fun `选中下载源时安装命令把地址交给 guest`() {
+        val url = "https://example.com/node-v22.24.0-linux-arm64.tar.xz"
+        assertEquals("ubox-install node '$url'", tool("node").installCommand(url))
+        assertEquals("ubox-install go '$url'", tool("golang").installCommand(url))
+        assertEquals("ubox-install android-sdk '$url'", tool("androidsdk").installCommand(url))
+        assertEquals("ubox-rust '$url'", tool("rust").installCommand(url))
+        assertEquals("ubox-rust", tool("rust").installCommand())
+        // 无下载源的工具忽略该参数，保持原命令
+        assertEquals(
+            "ubox-install apt curl wget ca-certificates dnsutils net-tools",
+            tool("net").installCommand(url),
+        )
+    }
+
+    @Test
+    fun `uv 卸载同时清理直装目录与旧 local 目录两个落点`() {
+        val remove = tool("uv").removeCommand()
+        assertTrue("直装版 uvx 应一并删除", remove.contains("/usr/local/bin/uvx"))
+        assertTrue("旧脚本版落点应继续清理", remove.contains("\$HOME/.local/bin/uvx"))
+    }
+
     // ---------------------------------------------------------------- 状态脚本回归
 
     /** 状态脚本必须能被 bash 无语法错误地解析，且不含 raw 字符串误用的裸 \$ 转义。 */

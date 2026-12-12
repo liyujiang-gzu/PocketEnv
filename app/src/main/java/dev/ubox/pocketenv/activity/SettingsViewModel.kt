@@ -25,6 +25,7 @@ import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.model.MirrorOption
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.model.SkillPacks
+import dev.ubox.pocketenv.model.ToolSource
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.model.UpdateMeta
 import dev.ubox.pocketenv.runtime.TerminalService
@@ -315,6 +316,83 @@ class SettingsViewModel(
                 Consumer { key ->
                     ui.dialog = null
                     options.firstOrNull { it.id == key }?.let { switchMirror(it) }
+                },
+            )
+    }
+
+    /**
+     * 直装工具下载源选择：内置镜像 + 自定义地址。
+     * 选中后把源地址回传给宿主拼进安装命令；自定义地址先校验形式，内容由 guest 校验。
+     */
+    fun showToolSourcePicker(
+        tool: Toolbox.Tool,
+        onPick: (String) -> Unit,
+    ) {
+        val sources = tool.sources()
+        if (sources.isEmpty()) {
+            onPick("")
+            return
+        }
+        val items = ArrayList<DialogState.MenuItem>()
+        for (source in sources) {
+            items.add(DialogState.MenuItem(source.id, source.label(context) + "\n" + source.url))
+        }
+        items.add(
+            DialogState.MenuItem(
+                SOURCE_CUSTOM,
+                context.getString(R.string.settings_source_custom) + "\n" +
+                    context.getString(R.string.settings_source_custom_detail),
+            ),
+        )
+        ui.dialog =
+            DialogState.Menu(
+                context.getString(R.string.settings_source_pick, tool.title()),
+                items,
+                Runnable { ui.dialog = null },
+                Consumer { key ->
+                    ui.dialog = null
+                    if (key == SOURCE_CUSTOM) {
+                        showCustomSourceInput(tool, onPick)
+                    } else {
+                        sources.firstOrNull { it.id == key }?.let { onPick(it.url) }
+                    }
+                },
+            )
+    }
+
+    /** 自定义下载地址表单：保留用户输入并在形式不合法时原地报错。 */
+    private fun showCustomSourceInput(
+        tool: Toolbox.Tool,
+        onPick: (String) -> Unit,
+        initial: String = "",
+        error: String? = null,
+    ) {
+        ui.dialog =
+            DialogState.Form(
+                context.getString(R.string.settings_source_pick, tool.title()),
+                context.getString(R.string.settings_source_custom_note),
+                listOf(
+                    DialogState.Field(
+                        context.getString(R.string.settings_source_custom_label),
+                        initial,
+                    ),
+                ),
+                context.getString(R.string.dialog_ok),
+                error,
+                Runnable { ui.dialog = null },
+                Consumer { values ->
+                    val url = values.firstOrNull().orEmpty().trim()
+                    if (!ToolSource.isHttpUrl(url)) {
+                        showCustomSourceInput(
+                            tool,
+                            onPick,
+                            url,
+                            context.getString(R.string.settings_source_custom_invalid),
+                        )
+                    } else {
+                        ui.dialog = null
+                        onPick(url)
+                    }
                 },
             )
     }
@@ -1065,6 +1143,9 @@ class SettingsViewModel(
         }
 
     companion object {
+        /** 下载源菜单里自定义地址的稳定 key。 */
+        private const val SOURCE_CUSTOM = "custom"
+
         private const val RELEASES_URL = "https://github.com/liyujiang-gzu/PocketEnv/releases/"
 
         /** 解析版本元数据 JSON（org.json），字段缺失时给出兜底值。 */

@@ -7,6 +7,7 @@
 # 不含 system image、source、platform-tools。
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
+. /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
 
 SDK=/opt/android-sdk
 PLATFORM_DIR=android-36
@@ -40,18 +41,6 @@ declare -A ARM_TOOL_SHA=(
   [split-select]="fb7f0c3c87dbd4243d7e1277ba64ded2399389244058b6a4c969cc615360766c"
 )
 
-# download <目标文件> <期望 sha256> <源...>：按顺序尝试，校验通过即算成功
-download() {
-  local dest="$1" want="$2"; shift 2
-  for src in "$@"; do
-    echo "==> 下载 $(basename "$dest")（${src#https://}）"
-    curl -fL --connect-timeout 15 --retry 2 -o "$dest" "$src" || continue
-    if echo "${want}  $dest" | sha256sum -c --quiet -; then return 0; fi
-    echo "==> sha256 校验失败，换下一个源"
-  done
-  return 1
-}
-
 remove_sdk() {
   rm -rf "$SDK" "$PROFILE_SCRIPT"
   [ -f "$GRADLE_PROPS" ] && sed -i '/^android\.aapt2FromMavenOverride=/d' "$GRADLE_PROPS"
@@ -59,6 +48,18 @@ remove_sdk() {
 }
 
 if [ "${1:-}" = remove ]; then remove_sdk; exit 0; fi
+
+# 下载源：第一个参数可为目录基地址或完整 zip 地址；缺省腾讯云优先、Google 兜底
+SDK_BASES=()
+append_source SDK_BASES "$(source_base "${1:-}")"
+append_source SDK_BASES "https://mirrors.cloud.tencent.com/AndroidSDK"
+append_source SDK_BASES "https://dl.google.com/android/repository"
+PLAT_URLS=()
+BT_URLS=()
+for base in "${SDK_BASES[@]}"; do
+  PLAT_URLS+=("$base/$PLAT_ZIP")
+  BT_URLS+=("$base/$BT_ZIP")
+done
 
 # AGP 9 需要 JVM 17+；platform 是纯数据，但装完就得能编译，故先保证 Java 在
 command -v java >/dev/null 2>&1 ||
@@ -70,9 +71,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # 1) platform-36：android.jar、stub 源码、资源模板，全是数据，架构无关
 echo "==> 下载 platform-36"
-download "$tmp/$PLAT_ZIP" "$PLAT_SHA" \
-  "https://mirrors.cloud.tencent.com/AndroidSDK/$PLAT_ZIP" \
-  "https://dl.google.com/android/repository/$PLAT_ZIP" || exit 1
+download_verified "$tmp/$PLAT_ZIP" "$PLAT_SHA" "${PLAT_URLS[@]}" || exit 1
 mkdir -p "$SDK/platforms"
 rm -rf "$SDK/platforms/$PLATFORM_DIR"
 unzip -q "$tmp/$PLAT_ZIP" -d "$tmp/platform"
@@ -80,9 +79,7 @@ mv "$tmp/platform/$PLATFORM_DIR" "$SDK/platforms/$PLATFORM_DIR"
 
 # 2) build-tools 骨架：apksigner、d8 等 Java 部分（zip 内顶层目录名是 AOSP 平台号 android-16）
 echo "==> 下载 build-tools ${BT_DIR}"
-download "$tmp/$BT_ZIP" "$BT_SHA" \
-  "https://mirrors.cloud.tencent.com/AndroidSDK/$BT_ZIP" \
-  "https://dl.google.com/android/repository/$BT_ZIP" || exit 1
+download_verified "$tmp/$BT_ZIP" "$BT_SHA" "${BT_URLS[@]}" || exit 1
 mkdir -p "$SDK/build-tools"
 rm -rf "$SDK/build-tools/$BT_DIR"
 unzip -q "$tmp/$BT_ZIP" -d "$tmp/build-tools"
@@ -93,10 +90,10 @@ mv "$tmp/build-tools/android-16" "$SDK/build-tools/$BT_DIR"
 #    release 的 SHA256SUMS（按单独二进制资产核对）。
 for tool in aapt2 aidl zipalign split-select; do
   echo "==> 下载 arm64 版 $tool"
-  download "$tmp/$tool" "${ARM_TOOL_SHA[$tool]}" \
+  download_verified "$tmp/$tool" "${ARM_TOOL_SHA[$tool]}" \
     "https://api.github.com/repos/$ARM_REPO/releases/assets/${ARM_ASSET_ID[$tool]}" \
     "https://gh-proxy.com/https://github.com/$ARM_REPO/releases/download/$ARM_TAG/$tool" \
-    "https://ghfast.top/https://github.com/$ARM_REPO/releases/download/$ARM_TAG/$tool" \
+    "https://ghproxy.net/https://github.com/$ARM_REPO/releases/download/$ARM_TAG/$tool" \
     "https://github.com/$ARM_REPO/releases/download/$ARM_TAG/$tool" || exit 1
   install -m 755 "$tmp/$tool" "$SDK/build-tools/$BT_DIR/$tool"
 done

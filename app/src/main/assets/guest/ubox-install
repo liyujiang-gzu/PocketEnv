@@ -2,15 +2,17 @@
 # 设置页的安装入口。用法:
 #   ubox-install apt <包...>      ubox-install apt-remove <包...>
 #   ubox-install npm <包...>      ubox-install npm-remove <包...>
-#   ubox-install node [主版本]
-#   ubox-install uv
-#   ubox-install go
-#   ubox-install gradle
-#   ubox-install android-sdk [remove]
+#   ubox-install node [下载源]
+#   ubox-install uv [下载源]
+#   ubox-install go [下载源]
+#   ubox-install gradle [下载源]
+#   ubox-install android-sdk [下载源|remove]
+# 下载源可以是目录基地址或完整文件地址；缺省按内置国内源顺序，下载/校验失败自动回退。
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 umask 022
 kind="${1:-}"; shift || true
+. /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
 
 # 上次安装被中断（应用被杀、手机重启）时 dpkg 会停在半配置状态，先自动修复
 repair_dpkg() {
@@ -26,83 +28,122 @@ need_node() {
   ubox-node
 }
 
+install_go() {
+  local src="${1:-}"
+  GO_VER=1.27.4
+  GO_TGZ="go${GO_VER}.linux-arm64.tar.gz"
+  GO_SHA=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+  if [ -z "$src" ] && command -v go >/dev/null 2>&1; then echo "==> Go 已安装: $(go version)"; return 0; fi
+  echo "==> 下载 Go ${GO_VER} (linux-arm64)"
+  local urls=()
+  append_source urls "$(artifact_url "$src" "$GO_TGZ")"
+  append_source urls "https://golang.google.cn/dl/$GO_TGZ"
+  append_source urls "https://mirrors.aliyun.com/golang/$GO_TGZ"
+  append_source urls "https://go.dev/dl/$GO_TGZ"
+  local tmp
+  tmp=$(mktemp -d)
+  if ! download_verified "$tmp/$GO_TGZ" "$GO_SHA" "${urls[@]}"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  rm -rf /usr/local/go && tar -C /usr/local -xzf "$tmp/$GO_TGZ"
+  rm -rf "$tmp"
+  ln -sf /usr/local/go/bin/go /usr/local/bin/go
+  ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt
+  if ! go version | grep -q "go${GO_VER}"; then
+    echo "==> Go 版本不符：期望 ${GO_VER}，实际 $(go version)"
+    return 1
+  fi
+  go version
+}
+
+install_gradle() {
+  local src="${1:-}"
+  GRADLE_VER=9.9.3
+  GRADLE_ZIP="gradle-${GRADLE_VER}-bin.zip"
+  GRADLE_SHA=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
+  # 已安装判断以能否实际运行且为 9.x 为准；版本不符或跑不起来就重装，避免坏安装无法自愈
+  if [ -x /usr/local/gradle/bin/gradle ]; then
+    installed_version=$(/usr/local/gradle/bin/gradle --version 2>/dev/null | grep -m1 '^Gradle ' || true)
+    case "$installed_version" in
+      "Gradle 9."*) if [ -z "$src" ]; then echo "==> Gradle 已安装: $installed_version"; return 0; fi ;;
+    esac
+    echo "==> 重新安装 Gradle（${installed_version:-无输出}）"
+    rm -rf /usr/local/gradle /usr/local/bin/gradle
+  fi
+  # Gradle 9 需要 JVM 17–27；仅检测 java 是否存在不够，低版本会导致装完跑不起来
+  java_major=0
+  command -v java >/dev/null 2>&1 &&
+    java_major=$(java -version 2>&1 | head -n1 | sed -n 's/.*"\([0-9][0-9]*\).*/\1/p')
+  case "$java_major" in ''|*[!0-9]*) java_major=0 ;; esac
+  if [ "$java_major" -lt 17 ]; then
+    echo "==> 需要 Java 17+（当前 ${java_major}），先安装 OpenJDK 17"
+    ubox-install apt openjdk-17-jdk-headless
+  fi
+  command -v unzip >/dev/null 2>&1 || ubox-install apt unzip
+  echo "==> 下载 Gradle ${GRADLE_VER}"
+  local urls=()
+  append_source urls "$(artifact_url "$src" "$GRADLE_ZIP")"
+  append_source urls "https://mirrors.cloud.tencent.com/gradle/$GRADLE_ZIP"
+  append_source urls "https://mirrors.huaweicloud.com/gradle/$GRADLE_ZIP"
+  append_source urls "https://services.gradle.org/distributions/$GRADLE_ZIP"
+  local tmp
+  tmp=$(mktemp -d)
+  if ! download_verified "$tmp/$GRADLE_ZIP" "$GRADLE_SHA" "${urls[@]}"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  unzip -q "$tmp/$GRADLE_ZIP" -d "$tmp" || { rm -rf "$tmp"; return 1; }
+  rm -rf /usr/local/gradle && mv "$tmp/gradle-$GRADLE_VER" /usr/local/gradle
+  rm -rf "$tmp"
+  ln -sf /usr/local/gradle/bin/gradle /usr/local/bin/gradle
+  if ! gradle --version | grep -q "Gradle ${GRADLE_VER}"; then
+    echo "==> Gradle 版本不符：期望 ${GRADLE_VER}"
+    return 1
+  fi
+  gradle --version
+}
+
+install_uv() {
+  local src="${1:-}"
+  UV_VER=0.13.14
+  UV_FILE="uv-aarch64-unknown-linux-gnu.tar.gz"
+  UV_SHA=491d65a789c851fd4c05d7bcd053086bcfd0c949f4bacf80dff267da2d2b16bc
+  echo "==> 下载 uv ${UV_VER}"
+  local urls=()
+  append_source urls "$(artifact_url "$src" "$UV_FILE" "$UV_VER")"
+  append_source urls "https://gh-proxy.com/https://github.com/astral-sh/uv/releases/download/$UV_VER/$UV_FILE"
+  append_source urls "https://ghproxy.net/https://github.com/astral-sh/uv/releases/download/$UV_VER/$UV_FILE"
+  append_source urls "https://github.com/astral-sh/uv/releases/download/$UV_VER/$UV_FILE"
+  local tmp
+  tmp=$(mktemp -d)
+  if ! download_verified "$tmp/$UV_FILE" "$UV_SHA" "${urls[@]}"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  tar -xzf "$tmp/$UV_FILE" -C "$tmp" || { rm -rf "$tmp"; return 1; }
+  install -m 755 "$tmp/uv-aarch64-unknown-linux-gnu/uv" "$tmp/uv-aarch64-unknown-linux-gnu/uvx" /usr/local/bin/ ||
+    { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+  # 旧版走官方脚本装到 ~/.local/bin 并软链到 /usr/local/bin，这里一并清理
+  rm -f "$HOME/.local/bin/uv" "$HOME/.local/bin/uvx"
+  if ! uv --version | grep -q "uv ${UV_VER}"; then
+    echo "==> uv 版本不符：期望 ${UV_VER}"
+    return 1
+  fi
+  uv --version
+}
+
 case "$kind" in
   apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" ;;
   apt-remove) repair_dpkg; apt-get remove -y "$@" && apt-get autoremove -y ;;
   npm)        need_node && npm install --global --loglevel info "$@" ;;
   npm-remove) npm uninstall --global --loglevel info "$@" ;;
-  node)       ubox-node "$@" ;;
-  uv)
-    # uv 用 Astral 官方脚本装到 ~/.local/bin，而该目录不在非交互 shell 的默认
-    # PATH 里，设置页 command -v uv 检测不到。装完补一个软链到 /usr/local/bin
-    # （同 OpenCode 的处理）。uv 依赖 python3/venv，缺失时先装 Python 3 工具链。
-    command -v python3 >/dev/null 2>&1 || { echo "==> 需要 Python 3，先安装"; ubox-install apt python3 python3-venv; }
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    command -v uv >/dev/null 2>&1 || ln -sf "$HOME/.local/bin/uv" /usr/local/bin/uv
-    uv --version
-    ;;
-  go)
-    # Go 走官方 linux-arm64 tarball（apt 的 golang-go 版本旧）。解压到 /usr/local/go，
-    # 软链 go 到 /usr/local/bin。优先 Go 官方中国站，失败回退阿里云镜像。
-    GO_VER=1.27.4
-    GO_TGZ="go${GO_VER}.linux-arm64.tar.gz"
-    GO_SHA=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
-    if command -v go >/dev/null 2>&1; then echo "==> Go 已安装: $(go version)"; exit 0; fi
-    echo "==> 下载 Go ${GO_VER} (linux-arm64)"
-    tmp=$(mktemp -d)
-    for base in "https://golang.google.cn/dl" "https://mirrors.aliyun.com/golang"; do
-      echo "==> 尝试 ${base}"
-      if curl -fL "$base/$GO_TGZ" -o "$tmp/$GO_TGZ"; then break; fi
-    done
-    echo "==> 校验 sha256"
-    echo "${GO_SHA}  $tmp/$GO_TGZ" | sha256sum -c - || { rm -rf "$tmp"; exit 1; }
-    rm -rf /usr/local/go && tar -C /usr/local -xzf "$tmp/$GO_TGZ" && rm -rf "$tmp"
-    ln -sf /usr/local/go/bin/go /usr/local/bin/go
-    ln -sf /usr/local/go/bin/gofmt /usr/local/bin/gofmt
-    go version
-    ;;
-  gradle)
-    # Gradle 9 不在 apt 源里（自带版本太旧），走官方 bin 分发包。纯 Java 程序，
-    # 与 CPU 架构无关；解压到 /usr/local/gradle，软链 gradle 到 /usr/local/bin。
-    # 优先腾讯云镜像（国内快），校验失败回退官方站；sha256 校验防篡改。
-    GRADLE_VER=9.9.3
-    GRADLE_ZIP="gradle-${GRADLE_VER}-bin.zip"
-    GRADLE_SHA=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b
-    # 已安装判断以能否实际运行且为 9.x 为准；版本不符或跑不起来就重装，避免坏安装无法自愈
-    if [ -x /usr/local/gradle/bin/gradle ]; then
-      installed_version=$(/usr/local/gradle/bin/gradle --version 2>/dev/null | grep -m1 '^Gradle ' || true)
-      case "$installed_version" in
-        "Gradle 9."*) echo "==> Gradle 已安装: $installed_version"; exit 0 ;;
-      esac
-      echo "==> 现有 Gradle 不可用或版本不符（${installed_version:-无输出}），重新安装"
-      rm -rf /usr/local/gradle /usr/local/bin/gradle
-    fi
-    # Gradle 9 需要 JVM 17–27；仅检测 java 是否存在不够，低版本会导致装完跑不起来
-    java_major=0
-    command -v java >/dev/null 2>&1 &&
-      java_major=$(java -version 2>&1 | head -n1 | sed -n 's/.*"\([0-9][0-9]*\).*/\1/p')
-    case "$java_major" in ''|*[!0-9]*) java_major=0 ;; esac
-    if [ "$java_major" -lt 17 ]; then
-      echo "==> 需要 Java 17+（当前 ${java_major}），先安装 OpenJDK 17"
-      ubox-install apt openjdk-17-jdk-headless
-    fi
-    command -v unzip >/dev/null 2>&1 || ubox-install apt unzip
-    echo "==> 下载 Gradle ${GRADLE_VER}"
-    tmp=$(mktemp -d)
-    ok=0
-    for base in "https://mirrors.cloud.tencent.com/gradle" "https://services.gradle.org/distributions"; do
-      echo "==> 尝试 ${base}"
-      curl -fL "$base/$GRADLE_ZIP" -o "$tmp/$GRADLE_ZIP" || continue
-      if echo "${GRADLE_SHA}  $tmp/$GRADLE_ZIP" | sha256sum -c -; then ok=1; break; fi
-      echo "==> 校验和不匹配，换下一个源"
-    done
-    [ "$ok" = 1 ] || { echo "==> 下载/校验失败"; rm -rf "$tmp"; exit 1; }
-    unzip -q "$tmp/$GRADLE_ZIP" -d "$tmp"
-    rm -rf /usr/local/gradle && mv "$tmp/gradle-$GRADLE_VER" /usr/local/gradle && rm -rf "$tmp"
-    ln -sf /usr/local/gradle/bin/gradle /usr/local/bin/gradle
-    gradle --version
-    ;;
-  android-sdk) ubox-android-sdk "$@" ;;
+  node)       ubox-node "${1:-}" ;;
+  uv)         install_uv "${1:-}" ;;
+  go)         install_go "${1:-}" ;;
+  gradle)     install_gradle "${1:-}" ;;
+  android-sdk) ubox-android-sdk "${1:-}" ;;
   *) echo "未知类型: $kind"; exit 2 ;;
 esac
 rc=$?
