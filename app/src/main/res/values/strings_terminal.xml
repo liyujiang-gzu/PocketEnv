@@ -12,6 +12,7 @@
     <string name="terminal_menu_keyboard">键盘</string>
     <string name="terminal_menu_keep_awake">保持 CPU 唤醒</string>
     <string name="terminal_menu_restart">重启</string>
+    <string name="terminal_menu_source">源码管理</string>
     <string name="terminal_menu_exit">退出</string>
     <string name="terminal_start_failed">启动失败：%1$s</string>
     <string name="terminal_title_exited">%1$s（已退出，回车关闭）</string>

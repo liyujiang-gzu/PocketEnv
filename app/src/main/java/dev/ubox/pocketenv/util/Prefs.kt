@@ -55,7 +55,8 @@ private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(
 private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
 private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_LEGACY_MIGRATED)
 
-// 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例，并导入旧 SharedPreferences。
+// 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例（preferencesDataStore 最简写法），
+// 底层为 protobuf 文件，而非 SharedPreferences XML；并导入旧 SharedPreferences 数据。
 private val Context.prefsDataStore by preferencesDataStore(
     name = "pocketenv",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
@@ -63,13 +64,16 @@ private val Context.prefsDataStore by preferencesDataStore(
 )
 
 /**
- * 偏好持久化中枢：SharedPreferences 替换为 DataStore（Preferences 版）。
+ * 偏好持久化中枢：基于 Jetpack DataStore（Prefs 版）实现，
+ * 存储文件为 protobuf（非 SharedPreferences 的 XML），写入通过
+ * [preferencesDataStore] 委托。
  *
  * <p>统一持有各偏好键与 DataStore 实例，各消费方（[CommandStore]/
  * SafAccess/ConsentSection/SshManager/ProjectViewModel）经本类读写，
  * 不再各自打开 SharedPreferences。
  *
  * <p>DataStore 为异步：所有读写均 suspend，主线程即时读的调用方改协程。
+ * 旧版 SharedPreferences 数据由 [LegacyPrefsMigration] 一次性迁移。
  *
  * @param context 应用或组件上下文，仅用于定位偏好文件；
  *   内部改用 applicationContext，避免持有 Activity 造成泄漏。

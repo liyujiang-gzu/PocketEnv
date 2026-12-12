@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.model
 
 import dev.ubox.pocketenv.util.Shell
+import java.io.File
 
 /**
  * Git 项目操作的纯逻辑：变更列表查询与解析、暂存并提交的命令拼装、全局身份读写命令。
@@ -145,5 +146,31 @@ class GitOps private constructor() {
                 Shell.quote(dir) +
                 " && git log -n 30" +
                 " --pretty=format:'%s %ad %an' --date=short 2>/dev/null || true"
+
+        /**
+         * 判断 guest 目录是否位于某个 Git 仓库内：目录自身或其任一上级含 `.git`。
+         *
+         * <p>[rootfsBase] 为 rootfs 在 Android 文件系统的根（如 files/ubox/rootfs），
+         * [guestDir] 为 guest 内绝对路径（如 /root/work）；将 guest 路径映射到 rootfs
+         * 下逐级向上探测 `.git`。空路径或未安装（rootfs 不存在）返回 false。
+         */
+        @JvmStatic
+        fun isInsideGitRepo(
+            rootfsBase: File?,
+            guestDir: String?,
+        ): Boolean {
+            val root = rootfsBase ?: return false
+            if (!root.isDirectory) return false
+            var path = guestDir?.trim().orEmpty()
+            if (path.isEmpty()) return false
+            if (path.startsWith("~")) path = "/root" + path.substring(1)
+            while (true) {
+                if (File(root, path.trimStart('/')).resolve(".git").exists()) return true
+                // 到达根目录仍无 .git 则返回 false
+                val next = path.trim('/').substringBeforeLast('/', "")
+                if (next.isEmpty()) return false
+                path = "/" + next
+            }
+        }
     }
 }

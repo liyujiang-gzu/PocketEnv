@@ -12,6 +12,7 @@
     <string name="terminal_menu_keyboard">Keyboard</string>
     <string name="terminal_menu_keep_awake">Keep CPU awake</string>
     <string name="terminal_menu_restart">Restart</string>
+    <string name="terminal_menu_source">Source Management</string>
     <string name="terminal_menu_exit">Exit</string>
     <string name="terminal_start_failed">Failed to start: %1$s</string>
     <string name="terminal_title_exited">%1$s (exited, press Enter to close)</string>
