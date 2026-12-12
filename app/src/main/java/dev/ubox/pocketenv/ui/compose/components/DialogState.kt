@@ -36,6 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -211,7 +212,10 @@ sealed interface DialogState {
 }
 
 @Composable
-fun PocketDialog(state: DialogState) {
+fun PocketDialog(
+    state: DialogState,
+    snackbarHostState: SnackbarHostState? = null,
+) {
     when (state) {
         is DialogState.Confirm -> ConfirmDialog(state)
         is DialogState.Input -> InputDialog(state)
@@ -221,7 +225,7 @@ fun PocketDialog(state: DialogState) {
         is DialogState.Menu -> MenuDialog(state)
         is DialogState.Form -> FormDialog(state)
         is DialogState.Output -> OutputDialog(state)
-        is DialogState.Consent -> ConsentDialog(state)
+        is DialogState.Consent -> ConsentDialog(state, snackbarHostState)
     }
 }
 
@@ -639,7 +643,10 @@ private fun OutputDialog(state: DialogState.Output) {
 
 /** 首次启动同意弹窗：文档以链接行展示、默认不勾选、拒绝不强制退出；点文档标题打开全屏阅读页。 */
 @Composable
-private fun ConsentDialog(state: DialogState.Consent) {
+private fun ConsentDialog(
+    state: DialogState.Consent,
+    snackbarHostState: SnackbarHostState? = null,
+) {
     var checked by remember { mutableStateOf(emptySet<Int>()) }
     var viewing by remember { mutableStateOf<DialogState.ConsentItem?>(null) }
     val browsing = remember { mutableStateOf<String?>(null) }
@@ -651,6 +658,7 @@ private fun ConsentDialog(state: DialogState.Consent) {
             title = stringResource(R.string.web_browser_title),
             initialUrl = browserUrl,
             onBack = { browsing.value = null },
+            snackbarHostState = snackbarHostState,
         )
         return
     }
@@ -661,6 +669,7 @@ private fun ConsentDialog(state: DialogState.Consent) {
             initialUrl = current.url,
             onBack = { viewing = null },
             onOpenExternal = { browsing.value = it },
+            snackbarHostState = snackbarHostState,
         )
         return
     }
