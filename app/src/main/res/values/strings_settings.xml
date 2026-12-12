@@ -138,11 +138,11 @@
     <string name="settings_copyright_text">Copyright © %1$d 口袋环境（PocketEnv）, gzu-liyujiang (%2$s), Licensed under MulanPSL-2.0.</string>
     <string name="settings_row_privacy">隐私政策</string>
     <string name="settings_privacy_desc">查看本应用的隐私政策（收集范围、用途、存储、共享与撤回同意）</string>
-    <string name="settings_row_agreement">用户协议</string>
-    <string name="settings_agreement_desc">查看本应用的用户协议（许可、责任边界与禁止事项）</string>
-    <string name="settings_row_license">许可协议</string>
-    <string name="settings_license_desc">查看本应用自身的许可协议（木兰宽松许可证第 2 版）</string>
-    <string name="settings_app_license_load_failed">未能加载许可协议原文，请在项目仓库查看 LICENSE。\n（%1$s）</string>    <string name="settings_row_third_party">第三方开源许可</string>
+    <string name="settings_row_agreement">用户服务协议</string>
+    <string name="settings_agreement_desc">查看本应用的用户服务协议（源码许可、责任边界与禁止事项）</string>
+    <string name="settings_row_license">源码许可协议</string>
+    <string name="settings_license_desc">查看本应用自身的源码许可协议（木兰宽松许可证第 2 版）</string>
+    <string name="settings_app_license_load_failed">未能加载源码许可协议原文，请在项目仓库查看 LICENSE。\n（%1$s）</string>    <string name="settings_row_third_party">第三方开源许可</string>
     <string name="settings_third_party_desc">查看本应用使用的第三方组件及其许可证</string>
     <string name="settings_row_contact">联系作者</string>
     <string name="settings_pick_update_source">选择更新源</string>
