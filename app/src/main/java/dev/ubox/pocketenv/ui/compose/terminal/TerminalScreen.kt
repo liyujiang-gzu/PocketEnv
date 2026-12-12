@@ -44,6 +44,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Keyboard
@@ -235,6 +236,16 @@ private fun OverflowMenu(
                 },
                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
             )
+            if (state.isGitProject) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.terminal_menu_source)) },
+                    onClick = {
+                        expanded = false
+                        callbacks.onSourceManagement()
+                    },
+                    leadingIcon = { Icon(Icons.Default.Code, contentDescription = stringResource(R.string.terminal_menu_source)) },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
                 onClick = {

@@ -46,6 +46,9 @@ class TerminalUiState {
 
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
+
+    /** 当前会话目录是否为 Git 项目（当前或任意上级含 .git）；决定是否显示「源码管理」。 */
+    var isGitProject by mutableStateOf(false)
 }
 
 /** 终端页全部交互入口，由 Activity 实现。 */
@@ -57,6 +60,8 @@ interface TerminalCallbacks {
     fun onToggleDrawer()
 
     fun onOpenSettings()
+
+    fun onSourceManagement()
 
     fun onShowKeyboard()
 

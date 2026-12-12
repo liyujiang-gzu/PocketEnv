@@ -37,6 +37,7 @@ import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.DialogState
@@ -367,6 +368,7 @@ open class TerminalActivity :
         terminalView.requestFocus()
         updateTitle()
         refreshSessions()
+        refreshIsGitProject()
     }
 
     private fun updateTitle() {
@@ -427,6 +429,18 @@ open class TerminalActivity :
 
     override fun onExit() {
         ui.dialog = AppExit.confirmState(this, ::dismissDialog, service)
+    }
+
+    /** 依据当前会话目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
+    private fun refreshIsGitProject() {
+        val dir = terminalView.currentSession?.cwd
+        ui.isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(this).rootfs, dir)
+    }
+
+    /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
+    override fun onSourceManagement() {
+        val dir = terminalView.currentSession?.cwd
+        viewModel.showSourceManagement(dir, snacker)
     }
 
     /** 重启：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */

@@ -37,6 +37,7 @@ import dev.ubox.pocketenv.ui.compose.terminal.TerminalScreen
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +77,12 @@ class TerminalScreenTest {
 
         override fun onOpenSettings() {
             settings = true
+        }
+
+        var sourceManagement = false
+
+        override fun onSourceManagement() {
+            sourceManagement = true
         }
 
         override fun onShowKeyboard() {}
@@ -166,6 +173,28 @@ class TerminalScreenTest {
         render(TerminalUiState())
 
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).assertIsDisplayed()
+    }
+
+    @Test
+    fun 是Git项目时显示源码管理菜单并触发回调() {
+        val callbacks = RecordingCallbacks()
+        render(TerminalUiState().apply { isGitProject = true }, callbacks)
+        compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
+        compose.waitForIdle()
+
+        val label = RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_source)
+        compose.onNodeWithText(label).performClick()
+        assertTrue(callbacks.sourceManagement)
+    }
+
+    @Test
+    fun 非Git项目时不显示源码管理菜单() {
+        render(TerminalUiState().apply { isGitProject = false })
+        compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
+        compose.waitForIdle()
+
+        val label = RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_source)
+        compose.onNodeWithText(label).assertDoesNotExist()
     }
 
     @Test

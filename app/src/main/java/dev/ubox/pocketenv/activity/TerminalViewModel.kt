@@ -16,10 +16,16 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.data.ProjectRepository
+import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
 import dev.ubox.pocketenv.util.CommandStore
+import dev.ubox.pocketenv.util.SnackbarMixin
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.function.BiConsumer
 import java.util.function.Consumer
 
 /**
@@ -43,6 +49,9 @@ class TerminalViewModel(
 
     /** Application Context，用于取文案资源。 */
     private val app = getApplication<Application>()
+
+    /** git 命令执行源：复用项目页的 guest 脚本执行。 */
+    private val repository: ProjectRepository = ProjectRepository(app)
 
     /** 绑定数据源并异步载入已有命令。 */
     fun bind(store: CommandStore) {
@@ -126,5 +135,162 @@ class TerminalViewModel(
                 ui.dialog = null
                 deleteCommand(index)
             }
+    }
+
+    /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
+    fun showSourceManagement(
+        dir: String?,
+        snackbar: SnackbarMixin,
+    ) {
+        if (dir.isNullOrBlank()) return
+        val items =
+            listOf(
+                DialogState.MenuItem("git-pull", app.getString(R.string.project_action_pull)),
+                DialogState.MenuItem("git-commit", app.getString(R.string.project_action_commit)),
+                DialogState.MenuItem("git-push", app.getString(R.string.project_action_push)),
+                DialogState.MenuItem("git-log", app.getString(R.string.project_action_log)),
+            )
+        ui.dialog =
+            DialogState.Menu(
+                app.getString(R.string.terminal_menu_source),
+                items,
+                Runnable { ui.dialog = null },
+                Consumer { key ->
+                    ui.dialog = null
+                    when (key) {
+                        "git-pull" -> gitPull(dir, snackbar)
+                        "git-commit" -> startGitCommit(dir, snackbar)
+                        "git-push" -> gitPush(dir, snackbar)
+                        "git-log" -> startGitLog(dir, snackbar)
+                    }
+                },
+            )
+    }
+
+    /** git 已装则拉取远端更新；未装则提示。 */
+    private fun gitPull(
+        dir: String,
+        snackbar: SnackbarMixin,
+    ) {
+        launchGit(snackbar) { repository.gitPull(dir, it) }
+    }
+
+    /** git 已装则推送本地提交；未装则提示。 */
+    private fun gitPush(
+        dir: String,
+        snackbar: SnackbarMixin,
+    ) {
+        launchGit(snackbar) { repository.gitPush(dir, it) }
+    }
+
+    /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
+    private fun startGitCommit(
+        dir: String,
+        snackbar: SnackbarMixin,
+    ) {
+        viewModelScope.launch {
+            if (!gitInstalled(snackbar)) return@launch
+            val files = withContext(Dispatchers.IO) { GitOps.changedFiles(repository.gitStatus(dir)) }
+            if (files.isEmpty()) {
+                snackbar.show(app.getString(R.string.project_commit_empty), false)
+                return@launch
+            }
+            val selected = LinkedHashSet<Int>()
+            for (i in files.indices) selected.add(i)
+            ui.dialog =
+                DialogState.Checklist(
+                    app.getString(R.string.project_action_commit),
+                    files,
+                    selected,
+                    app.getString(R.string.project_commit_message_hint),
+                    "",
+                    app.getString(R.string.project_commit_confirm),
+                    null,
+                    Runnable { ui.dialog = null },
+                    BiConsumer { chosen: List<String>, text: String ->
+                        if (chosen.isEmpty()) {
+                            snackbar.show(app.getString(R.string.project_commit_need_file), false)
+                            return@BiConsumer
+                        }
+                        if (text.trim().isEmpty()) {
+                            snackbar.show(app.getString(R.string.project_commit_need_message), false)
+                            return@BiConsumer
+                        }
+                        ui.dialog = null
+                        runGitCommand(snackbar, app.getString(R.string.project_commit_running)) { onLine ->
+                            repository.commit(dir, chosen, text.trim(), onLine)
+                        }
+                    },
+                )
+        }
+    }
+
+    /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
+    private fun startGitLog(
+        dir: String,
+        snackbar: SnackbarMixin,
+    ) {
+        viewModelScope.launch {
+            if (!gitInstalled(snackbar)) return@launch
+            val output = withContext(Dispatchers.IO) { repository.gitLog(dir) }.trim()
+            ui.dialog =
+                DialogState.Output(
+                    app.getString(R.string.project_action_log),
+                    if (output.isEmpty()) app.getString(R.string.project_log_empty) else output,
+                    true,
+                    false,
+                    Runnable { ui.dialog = null },
+                )
+        }
+    }
+
+    /** git 已装则执行命令；未装则提示。返回 true 表示 git 已装。 */
+    private suspend fun gitInstalled(snackbar: SnackbarMixin): Boolean {
+        val installed = withContext(Dispatchers.IO) { repository.gitInstalledStatus() }
+        if (installed.isBlank()) {
+            snackbar.show(app.getString(R.string.project_action_git_failed, "git", "not installed"), true)
+            return false
+        }
+        return true
+    }
+
+    /** 在 git 已装前提下异步执行命令，并弹窗逐行展示输出。 */
+    private fun launchGit(
+        snackbar: SnackbarMixin,
+        task: (Consumer<String>) -> String,
+    ) {
+        viewModelScope.launch {
+            if (!gitInstalled(snackbar)) return@launch
+            runGitCommand(snackbar, app.getString(R.string.project_action_pull_started)) { onLine ->
+                task(onLine)
+            }
+        }
+    }
+
+    /** 运行 git 命令并弹窗逐行展示输出；异步执行避免阻塞主线程。 */
+    private fun runGitCommand(
+        snackbar: SnackbarMixin,
+        title: String,
+        task: (Consumer<String>) -> String,
+    ) {
+        val tail = StringBuilder()
+        ui.dialog =
+            DialogState.Output(title, app.getString(R.string.project_running), true, true, Runnable { ui.dialog = null })
+        viewModelScope.launch {
+            val result =
+                try {
+                    withContext(Dispatchers.IO) { task(Consumer { tail.append(it).append('\n') }) }
+                } catch (error: Exception) {
+                    app.getString(R.string.project_run_failed, error.message)
+                }
+            ui.dialog =
+                DialogState.Output(
+                    title,
+                    if (result.isBlank()) app.getString(R.string.project_done) else result,
+                    true,
+                    false,
+                    Runnable { ui.dialog = null },
+                )
+        }
     }
 }

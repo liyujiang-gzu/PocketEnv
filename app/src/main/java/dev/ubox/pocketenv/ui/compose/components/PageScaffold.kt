@@ -157,7 +157,7 @@ private fun GlobalSnackbarOverlay(
     val view = LocalView.current
     // 使 Dialog 不拦截触摸：窗口内可点（关闭/操作按钮），点击窗口外穿透给下方页面。
     SideEffect {
-        (view?.rootView?.layoutParams as? WindowManager.LayoutParams)?.let { lp ->
+        (view.rootView.layoutParams as? WindowManager.LayoutParams)?.let { lp ->
             lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
         }
     }
