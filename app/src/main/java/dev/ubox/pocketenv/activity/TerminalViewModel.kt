@@ -18,7 +18,7 @@ import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.data.ProjectRepository
 import dev.ubox.pocketenv.model.GitOps
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalUiState
 import dev.ubox.pocketenv.util.CommandStore
 import dev.ubox.pocketenv.util.SnackbarMixin

@@ -18,7 +18,7 @@ import android.content.Intent
 import android.net.Uri
 import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

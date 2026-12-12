@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv
 
 import dev.ubox.pocketenv.activity.TerminalViewModel
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.util.CommandStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

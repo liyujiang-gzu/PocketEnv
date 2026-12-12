@@ -1,18 +1,23 @@
 # 待办
 
-## 全量单 Activity 化（feat/single-activity，阶段①②）
+## 架构修复（brooks-audit 发现，用户已确认范围）
 
-- [x] 建顶层宿主 MainActivity（ComponentActivity + Navigation 3），作为唯一 launch 入口
-- [x] 阶段①：Settings 迁为导航目的地（SettingsController，去 setResult 协议）
-- [x] 阶段②：Project 迁为根目的地（ProjectController，splash/同意/返回=退出保留在根）
-- [x] 移除 ProjectActivity/SettingsActivity（TerminalActivity 暂留，阶段③另行评估）
-- [x] 保留 CrashActivity（独立 :crash 进程）
-- [x] 改 AndroidManifest.xml：MainActivity 为唯一 launch 入口 + CrashActivity + TerminalActivity
-- [x] 修订 docs/HLD.md（单 Activity 架构）
-- [x] 更新受影响的单测（ConsentFlow/ProjectRestart/SettingsNotification/SettingsRestore/AppRestart）
-- [x] 全量验证 :app:testDebugUnitTest + assembleDebug（通过）
-- [x] 合并 main 后移除 worktree 与分支
+### 阶段 1：破除 util↔ui.compose 循环依赖（已完成，待提交）
+- [x] 新建纯状态类型包 `dev.ubox.pocketenv.state`
+- [x] 迁移 `data class Snack`（自 ui/compose/components/SnackbarCollector.kt）
+- [x] 迁移 `sealed interface DialogState`（自 ui/compose/components/DialogState.kt）
+- [x] 更新受影响文件 import（util/activity/ui.compose）
+- [x] 验证：`./gradlew :app:testDebugUnitTest assembleDebug`（通过）
 
-## 暂缓（阶段③，另行评估）
+### 阶段 2：model 层还原（F2）
+- [ ] MirrorOption/ToolSource 消除 Android 依赖（Context 注入）
+- [ ] 含逻辑类（GitOps/Projects/Templates/Toolbox/Mirrors/SkillPacks/GenImageModels）按真实职责归类
+- [ ] 验证：`./gradlew :app:testDebugUnitTest assembleDebug`
 
-- [ ] Terminal 迁为导航目的地（termux-view attach/detach 生命周期，需真机验证）
+### 阶段 3：宿主/服务回调接口化解耦（F1b，较大重构）
+- [ ] TerminalService 不直接 import TerminalActivity（接口/回调注入）
+- [ ] ui.compose.*Host 不直接引用 activity（导航回调/接口）
+- [ ] 验证：`./gradlew :app:testDebugUnitTest assembleDebug`
+
+### 阶段 4：活文档同步（F3）
+- [ ] 修订 docs/HLD.md 分层清单与代码一致

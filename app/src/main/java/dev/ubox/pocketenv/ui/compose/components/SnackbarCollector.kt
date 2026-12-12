@@ -24,16 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-
-/** 一条待展示的瞬时消息；可选携带 [actionLabel] 与 [onAction]，点击按钮时执行 [onAction]。 */
-data class Snack
-    @JvmOverloads
-    constructor(
-        val message: String,
-        val long: Boolean = false,
-        val actionLabel: String? = null,
-        val onAction: Runnable? = null,
-    )
+import dev.ubox.pocketenv.state.Snack
 
 /**
  * 应用级瞬时反馈：各 Activity 的 Compose 宿主调用 `SnackbarCollector`，

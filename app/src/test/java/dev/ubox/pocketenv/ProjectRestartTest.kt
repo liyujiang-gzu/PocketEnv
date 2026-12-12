@@ -16,7 +16,7 @@ import android.content.Context
 import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.ConsentSection
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

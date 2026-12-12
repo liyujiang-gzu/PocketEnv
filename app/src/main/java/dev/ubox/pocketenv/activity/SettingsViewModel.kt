@@ -29,8 +29,8 @@ import dev.ubox.pocketenv.model.ToolSource
 import dev.ubox.pocketenv.model.Toolbox
 import dev.ubox.pocketenv.model.UpdateMeta
 import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.compose.components.DialogState
-import dev.ubox.pocketenv.ui.compose.components.Snack
+import dev.ubox.pocketenv.state.DialogState
+import dev.ubox.pocketenv.state.Snack
 import dev.ubox.pocketenv.ui.compose.settings.SettingsUiState
 import dev.ubox.pocketenv.util.Prefs
 import dev.ubox.pocketenv.util.SnackStream

@@ -19,7 +19,7 @@ import dev.ubox.pocketenv.activity.ProjectViewModel
 import dev.ubox.pocketenv.data.ProjectRepository
 import dev.ubox.pocketenv.model.Projects
 import dev.ubox.pocketenv.ui.ConsentSection
-import dev.ubox.pocketenv.ui.compose.components.DialogState
+import dev.ubox.pocketenv.state.DialogState
 import dev.ubox.pocketenv.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
