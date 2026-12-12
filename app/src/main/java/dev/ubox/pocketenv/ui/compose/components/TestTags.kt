@@ -47,6 +47,9 @@ object TestTags {
 
     const val BACK = "top_back"
     const val PAGE_CONTENT = "page_content"
+    const val WEB_PAGE = "web_page"
+    const val WEB_ADDRESS = "web_address"
+    const val WEB_GO = "web_go"
     const val SNACKBAR_CLOSE = "snackbar_close"
     const val DIALOG_OUTPUT_LOG = "dialog_output_log"
     const val LICENSE_EMPTY = "license_empty"
