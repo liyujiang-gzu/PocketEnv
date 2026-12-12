@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv.ui.compose.terminal
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -132,6 +133,8 @@ fun TerminalScreen(
             callbacks.onDrawerChanged(open)
         }
     }
+    // 抽屉展开时系统返回先关抽屉，不退出终端目的地。
+    BackHandler(enabled = state.drawerOpen) { callbacks.onDrawerChanged(false) }
 
     Box {
         // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：抽屉打开时 scrim 与面板

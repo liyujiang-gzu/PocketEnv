@@ -23,7 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import dev.ubox.pocketenv.activity.TerminalActivity
+import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import org.junit.Assert.assertEquals
@@ -40,7 +40,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class TerminalQuickCommandTest {
-    @get:Rule val compose = createAndroidComposeRule<TerminalActivity>()
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     init {
         val context = RuntimeEnvironment.getApplication()
@@ -55,7 +55,8 @@ class TerminalQuickCommandTest {
 
     @Test
     fun 新建快捷命令后立即显示并保存() {
-        compose.runOnUiThread { compose.activity.ui.drawerOpen = true }
+        openTerminal()
+        compose.runOnUiThread { terminal().ui.drawerOpen = true }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
@@ -69,8 +70,7 @@ class TerminalQuickCommandTest {
         compose.waitForIdle()
 
         assertTrue(
-            compose.activity.ui.commands
-                .contains("echo hi"),
+            terminal().ui.commands.contains("echo hi"),
         )
         compose.onNodeWithText("echo hi").assertIsDisplayed()
     }
@@ -80,8 +80,8 @@ class TerminalQuickCommandTest {
         settle()
         // 同一 UI 线程内落列表并立即触发编辑，避免异步 load 覆盖种子数据
         compose.runOnUiThread {
-            compose.activity.ui.commands = listOf("echo a", "echo b")
-            compose.activity.onEditCommand(1)
+            terminal().ui.commands = listOf("echo a", "echo b")
+            terminal().onEditCommand(1)
         }
         compose.waitForIdle()
 
@@ -92,27 +92,36 @@ class TerminalQuickCommandTest {
         compose.waitForIdle()
 
         // 命中 index=1 且走 update 而非 add
-        assertEquals(listOf("echo a", "ls -l"), compose.activity.ui.commands)
+        assertEquals(listOf("echo a", "ls -l"), terminal().ui.commands)
     }
 
     @Test
     fun 删除快捷命令确认后移除() {
         settle()
         compose.runOnUiThread {
-            compose.activity.ui.commands = listOf("echo a", "echo b")
-            compose.activity.onDeleteCommand(0)
+            terminal().ui.commands = listOf("echo a", "echo b")
+            terminal().onDeleteCommand(0)
         }
         compose.waitForIdle()
 
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         compose.waitForIdle()
 
-        assertEquals(listOf("echo b"), compose.activity.ui.commands)
+        assertEquals(listOf("echo b"), terminal().ui.commands)
     }
 
-    /** 让 Activity 初始化（服务绑定 → 命令初始 load）彻底结算，之后种入数据才不被异步覆盖。 */
+    /** 单 Activity 下终端是导航目的地：先导航过去再断言/操作。 */
+    private fun openTerminal() {
+        compose.runOnUiThread { compose.activity.navigator.navigateToTerminal(null, null) }
+        compose.waitForIdle()
+    }
+
+    private fun terminal() = compose.activity.terminalController
+
+    /** 让终端目的地初始化（服务绑定 → 命令初始 load）彻底结算，之后种入数据才不被异步覆盖。 */
     private fun settle() {
-        compose.runOnUiThread { compose.activity.ui.drawerOpen = true }
+        openTerminal()
+        compose.runOnUiThread { terminal().ui.drawerOpen = true }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()

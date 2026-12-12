@@ -53,15 +53,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".activity.TerminalActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:parentActivityName=".activity.MainActivity"
-            android:windowSoftInputMode="adjustResize">
-        </activity>
-
         <service
             android:name=".runtime.TerminalService"
             android:exported="false"

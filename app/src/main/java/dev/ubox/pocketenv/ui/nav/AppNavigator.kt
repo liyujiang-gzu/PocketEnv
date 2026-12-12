@@ -12,27 +12,22 @@
  */
 package dev.ubox.pocketenv.ui.nav
 
-import android.content.Context
-import android.content.Intent
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import dev.ubox.pocketenv.activity.TerminalActivity
 import dev.ubox.pocketenv.ui.compose.project.ProjectRoute
 import dev.ubox.pocketenv.ui.compose.settings.SettingsRoute
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalRoute
 
 /**
  * 单 Activity 下的全局导航。
  *
- * <p>承接原「跨 Activity Intent + setResult」协议：`Settings`/`Project` 不再 `finish()`
- * 回传，而是经本类在当前导航图内切换。`Terminal` 因阶段③暂缓仍为独立 Activity，
- * [navigateToTerminal] 用 intent 拉起，保留现有 EXTRA 协议。
+ * <p>承接原「跨 Activity Intent + setResult」协议：`Settings`/`Project`/`Terminal` 不再
+ * `finish()` 回传，而是经本类在当前导航图内切换目的地。
  *
- * <p>在 `MainActivity` 的 Compose 组合内构造，注入当前 `NavBackStack`；Compose 外的
- * 逻辑（Controller）经构造入参持有本实例，导航即经 `backStack` 生效。
+ * <p>在 `MainActivity` 中构造，由 `MainNavHost` 在组合期注入当前 `NavBackStack`；
+ * Compose 外的逻辑（Controller）经构造入参持有本实例，导航即经 `backStack` 生效。
  */
-class AppNavigator(
-    private val context: Context,
-) {
+class AppNavigator {
     /** 当前导航返回栈；由 MainNavHost 在组合期注入（进入设置/回根/返回用）。 */
     var backStack: NavBackStack<NavKey>? = null
 
@@ -41,17 +36,14 @@ class AppNavigator(
         backStack?.add(SettingsRoute(tab))
     }
 
-    /** 进终端页执行命令；name 为空时开普通会话。Terminal 独立 Activity，经 intent 拉起。 */
+    /** 进终端页执行命令；name 为空时开普通会话。终端为单例目的地，先清旧路由再入栈。 */
     fun navigateToTerminal(
         name: String?,
         command: String?,
     ) {
-        val intent = Intent(context, TerminalActivity::class.java)
-        if (command != null) {
-            intent.putExtra(TerminalActivity.EXTRA_COMMAND, command)
-            intent.putExtra(TerminalActivity.EXTRA_NAME, name)
-        }
-        context.startActivity(intent)
+        val stack = backStack ?: return
+        stack.removeAll { it is TerminalRoute }
+        stack.add(TerminalRoute(name, command))
     }
 
     /** 重置环境：回到根项目页，由根目的地触发重装。 */

@@ -12,7 +12,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 ```
 ┌───────────────────────────── UI 层 ─────────────────────────────┐
 │ Java Activity：MainActivity（单 Activity 导航宿主，Navigation 3）   │
-│（承载生命周期能力；Project / Settings 为目的地，Terminal 独立保留） │
+│（承载生命周期能力；Project / Settings / Terminal 均为目的地）      │
 │ Kotlin Compose：Screen + UiState + 回调接口（纯渲染）             │
 │ ui/SshSection（SSH 操作逻辑，状态推入 Compose）                    │
 └───────────────┬─────────────────────────────────┬───────────────┘
@@ -59,10 +59,10 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 - 原定义于 `ui.compose.components`，因被 util/activity/ui 多层引用、反向拉高底层对 UI 的依赖，抽到独立的共享 `state` 包，破除 util↔ui 循环依赖。
 
 ### ui
-- Java Activity 保留生命周期能力：`MainActivity` 是唯一 launch 宿主（Navigation 3 顶层导航），承载 ViewModel、结果启动器、返回派发、服务绑定。业务逻辑下沉到 `ProjectController`/`SettingsController`（面向 `AppHost` 接口）；`Project`（项目台/安装向导）为根目的地、`Settings`（设置分区，含第三方许可列表 → 许可详情二级导航）为设置目的地，均由 `AppNavigator` 在当前返回栈内切换。`TerminalActivity` 因风险暂仍为独立 Activity（阶段③暂缓）。
+- Java Activity 保留生命周期能力：`MainActivity` 是唯一 launch 宿主（Navigation 3 顶层导航），承载 ViewModel、结果启动器、返回派发、服务绑定。业务逻辑下沉到 `ProjectController`/`SettingsController`/`TerminalController`（面向 `AppHost` 接口）；`Project`（项目台/安装向导）为根目的地、`Settings`（设置分区，含第三方许可列表 → 许可详情二级导航）为设置目的地、`Terminal`（终端会话与 TerminalView）为终端目的地，均由 `AppNavigator` 在当前返回栈内切换。`TerminalRoute` 携带可选的 `name`/`command`（项目页「用某 agent 打开」）。
 - Compose 按页面拆分在 `ui/compose/{project,settings,terminal,license,crash}`（安装向导并入 `project`）：`*UiState` 持有可观察状态，`*Screen` 只渲染，交互经回调/导航 lambda 回到 Controller 或导航图。
 - 设置页导航用 Navigation 3：`SettingsNavHost` 显式注册三个 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取，避免长文本进入 saved state。
-- `TerminalView`（termux-view）通过 `AndroidView` 承载，会话与命令逻辑仍在 `TerminalActivity`；`SshSection` 负责 SSH 操作并更新设置页状态。
+- `TerminalView`（termux-view）通过 `AndroidView` 承载，由 `TerminalController` 持有并在进程内复用；会话与命令逻辑在 `TerminalController`（离开目的地时解绑服务并切空回调，会话在服务内继续运行）；`SshSection` 负责 SSH 操作并更新设置页状态。
 - 通用组件在 `ui/compose/components`：`PageScaffold`、`SectionCard`、`ListRow`、`PocketDialog`、`TestTags`。
 - `ui/MirrorUi.kt`：软件源/下载源选项的 UI 文案渲染（label/dialogLabel/describe）与 string key→资源映射。
 - **瞬时反馈全局统一用 Snackbar，禁用 Toast**：由 `PageScaffold` 内的 `GlobalSnackbarOverlay` 用非模态 Dialog（`FLAG_NOT_TOUCH_MODAL`，点击穿透到下层页面）承载 `SnackbarHost`，层级高于任何 AlertDialog、全宽底部两侧留空隙、仅在有 snackbar 数据时挂载；消息由 `SnackbarCollector` + 各 Activity 的 `SnackbarMixin` 投递。内嵌网页浏览 `WebPageScreen`：内置资产页（`file:///android_asset/`）不显示地址栏，http(s) 页显示地址栏与右上角「用浏览器打开 / 复制 URL」菜单，复制反馈走全局 Snackbar。

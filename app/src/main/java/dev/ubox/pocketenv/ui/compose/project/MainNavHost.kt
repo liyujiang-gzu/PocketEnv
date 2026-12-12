@@ -32,9 +32,12 @@ import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.activity.ProjectController
 import dev.ubox.pocketenv.activity.SettingsController
+import dev.ubox.pocketenv.activity.TerminalController
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.compose.settings.SettingsNavHost
 import dev.ubox.pocketenv.ui.compose.settings.SettingsRoute
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalRoute
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalScreen
 import dev.ubox.pocketenv.ui.nav.AppNavigator
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -48,16 +51,17 @@ private val SAVED_STATE_CONFIGURATION =
                 polymorphic(NavKey::class) {
                     subclass(ProjectRoute::class, ProjectRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
+                    subclass(TerminalRoute::class, TerminalRoute.serializer())
                 }
             }
     }
 
 /**
- * 顶层导航图：Project（根）→ Settings。
+ * 顶层导航图：Project（根）→ Settings / Terminal。
  *
  * <p>Project 根依据 [ProjectController.hubVisible] 在安装向导与项目台间切换；
- * Settings 目的地在内嵌 [SettingsNavHost] 内管理许可/隐私二级页。跨页导航经
- * [AppNavigator] 在当前返回栈内完成。
+ * Settings 目的地在内嵌 [SettingsNavHost] 内管理许可/隐私二级页；Terminal 目的地承载
+ * 终端会话与 TerminalView。跨页导航经 [AppNavigator] 在当前返回栈内完成。
  */
 @Composable
 fun MainNavHost(
@@ -65,6 +69,8 @@ fun MainNavHost(
     navigator: AppNavigator,
     projectController: ProjectController,
     settingsController: SettingsController,
+    terminalController: TerminalController,
+    terminalRequests: Int,
     snackbarHostState: SnackbarHostState,
     snackbarRemainingSeconds: MutableState<Int>,
 ) {
@@ -80,6 +86,14 @@ fun MainNavHost(
     LaunchedEffect(Unit) {
         val tab = activity.launchTab
         if (tab != null) backStack.add(SettingsRoute(tab))
+    }
+
+    // 点击会话通知进入终端：请求计数变化时切到终端目的地（单例，已在终端则不重复入栈）。
+    LaunchedEffect(terminalRequests) {
+        if (terminalRequests > 0 && backStack.lastOrNull() !is TerminalRoute) {
+            backStack.removeAll { it is TerminalRoute }
+            backStack.add(TerminalRoute())
+        }
     }
 
     val projectState = projectController.installUi
@@ -122,6 +136,22 @@ fun MainNavHost(
                             state = settingsController.ui,
                             callbacks = settingsController,
                             section = licenseSection,
+                            snackbarHostState = snackbarHostState,
+                            snackbarRemainingSeconds = snackbarRemainingSeconds,
+                        )
+                    }
+                    entry<TerminalRoute> { route ->
+                        // 进入终端目的地：绑定服务、消费启动命令并附加会话；离开时解绑并切空回调。
+                        LaunchedEffect(route) {
+                            terminalController.onAttach(route)
+                        }
+                        DisposableEffect(Unit) {
+                            onDispose { terminalController.onDetach() }
+                        }
+                        TerminalScreen(
+                            state = terminalController.ui,
+                            callbacks = terminalController,
+                            terminalView = terminalController.terminalView,
                             snackbarHostState = snackbarHostState,
                             snackbarRemainingSeconds = snackbarRemainingSeconds,
                         )

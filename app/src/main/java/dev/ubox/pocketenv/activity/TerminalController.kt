@@ -15,23 +15,15 @@ package dev.ubox.pocketenv.activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.graphics.Typeface
-import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.material3.SnackbarHostState
-import androidx.lifecycle.lifecycleScope
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
@@ -41,109 +33,103 @@ import dev.ubox.pocketenv.model.GitOps
 import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.state.DialogState
+import dev.ubox.pocketenv.ui.AppHost
 import dev.ubox.pocketenv.ui.compose.terminal.SessionItem
 import dev.ubox.pocketenv.ui.compose.terminal.TerminalCallbacks
-import dev.ubox.pocketenv.ui.compose.terminal.showTerminalCompose
-import dev.ubox.pocketenv.ui.enablePocketEdgeToEdge
+import dev.ubox.pocketenv.ui.compose.terminal.TerminalRoute
+import dev.ubox.pocketenv.ui.nav.AppNavigator
 import dev.ubox.pocketenv.util.AndroidCompat
 import dev.ubox.pocketenv.util.AppExit
 import dev.ubox.pocketenv.util.AppRestart
 import dev.ubox.pocketenv.util.CommandExecutor
 import dev.ubox.pocketenv.util.CommandStore
-import dev.ubox.pocketenv.util.Snackable
-import dev.ubox.pocketenv.util.SnackbarMixin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * 终端页：Compose 渲染外壳（标题栏、会话抽屉、额外按键），
- * TerminalView 由 AndroidView 承载；会话与命令操作仍在本类执行。
+ * 终端页业务逻辑宿主（单 Activity 下承接原 TerminalActivity）。
+ *
+ * <p>面向 [AppHost] 编排：TerminalView 创建、会话/服务绑定、IME/额外按键、Termux 回调
+ * 与会话管理全部下沉到本类。Compose 挂载在 [MainNavHost] 的 Terminal 目的地，
+ * 跨页导航经 [AppNavigator]（不再单独 Activity）。
+ *
+ * <p>[onAttach]/[onDetach] 由宿主在进入/离开 Terminal 目的地时调用，管理服务绑定与
+ * 会话客户端切换（离开时 `detachClient` 空实现，会话在服务内继续运行）。
  */
-open class TerminalActivity :
-    AppCompatActivity(),
-    TerminalCallbacks,
-    Snackable {
+class TerminalController(
+    private val host: AppHost,
+    private val navigator: AppNavigator,
+) : TerminalCallbacks {
     companion object {
         private const val TAG = "PocketEnv"
-
-        /** 项目页拉起 agent 的入口：intent 携带工作目录下要执行的命令 + 会话名。 */
-        const val EXTRA_COMMAND = "command"
-        const val EXTRA_NAME = "name"
-
-        /** 无标题文字显示「会话N」，有标题文字显示「N. 名称 · 标题」（名称为安装任务的自定义名）。 */
-        @JvmStatic
-        fun sessionLabel(
-            context: Context,
-            number: Int,
-            name: String?,
-            title: String?,
-        ): String {
-            val custom = name ?: ""
-            val hint = title ?: ""
-            if (custom.isEmpty()) {
-                return if (hint.isEmpty()) {
-                    context.getString(R.string.terminal_session_unnamed, number)
-                } else {
-                    context.getString(R.string.terminal_session_numbered, number, hint)
-                }
-            }
-            val label = context.getString(R.string.terminal_session_numbered, number, custom)
-            return if (hint.isEmpty()) label else label + " · " + hint
-        }
-
-        /**
-         * 额外按键标签 → Android keyCode，仅含「直接发送按键」的项。
-         *
-         * 标签必须与 `TerminalScreen` 的 ROW1/ROW2 完全一致（尤其箭头 ←↓↑→ 无空格），
-         * 否则点击会落入 default 被静默忽略。修饰键 SHIFT/CTRL/ALT 与 CLEAR/SIGINT 不在此组。
-         * 返回 -1 表示不是直接发送按键的标签。抽成纯函数便于单测锁定标签。
-         */
-        @JvmStatic
-        fun extraKeyKeyCode(label: String): Int =
-            when (label) {
-                "ESC" -> KeyEvent.KEYCODE_ESCAPE
-                "TAB" -> KeyEvent.KEYCODE_TAB
-                "ENTER" -> KeyEvent.KEYCODE_ENTER
-                "BKSP" -> KeyEvent.KEYCODE_DEL
-                "DEL" -> KeyEvent.KEYCODE_FORWARD_DEL
-                "←" -> KeyEvent.KEYCODE_DPAD_LEFT
-                "↓" -> KeyEvent.KEYCODE_DPAD_DOWN
-                "↑" -> KeyEvent.KEYCODE_DPAD_UP
-                "→" -> KeyEvent.KEYCODE_DPAD_RIGHT
-                "HOME" -> KeyEvent.KEYCODE_MOVE_HOME
-                "END" -> KeyEvent.KEYCODE_MOVE_END
-                else -> -1
-            }
     }
 
-    /** 终端页可观察状态（由 ViewModel 持有）。 */
+    private val viewModel get() = host.terminalViewModel
     val ui get() = viewModel.ui
+    private val snacker get() = host.snacker
+    private val activity get() = host.activity
 
-    private val viewModel: TerminalViewModel by viewModels()
+    /** 终端视图：进程级单例，跨导航复用（会话在服务内，不随目的地销毁）。 */
+    val terminalView: TerminalView by lazy {
+        TerminalView(activity, null).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            setTerminalViewClient(viewClient)
+            setTextSize(textSize)
+            setTypeface(Typeface.MONOSPACE)
+        }
+    }
 
-    /** 应用级瞬时反馈宿主：Compose 页面挂 SnackbarHost 收集，业务代码经 snacker 投递。 */
-    @JvmField val snackbarHost = SnackbarHostState()
-
-    @JvmField val snacker = SnackbarMixin()
-
-    override fun snackbar(): SnackbarMixin = snacker
-
-    private lateinit var terminalView: TerminalView
-
-    /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
+    /** 项目页拉起 agent 时经路由传入的命令与会话名；连接服务后消费一次。 */
     private var pendingCommand: String? = null
     private var pendingName: String? = null
+
+    /** 最近一次挂载的路由实例；用于区分「首次进入」与「从二级页返回」，后者不重放启动命令。 */
+    private var attachedRoute: TerminalRoute? = null
     private lateinit var commandExecutor: CommandExecutor
     private var service: TerminalService? = null
     private var bound: Boolean = false
-    private var textSize: Int = 0
+    private var textSize: Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, host.activity.resources.displayMetrics).toInt()
     private var ctrlDown: Boolean = false
     private var altDown: Boolean = false
     private var shiftDown: Boolean = false
 
-    /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。冷启动与温启动共用。 */
+    /** 由宿主在进入 Terminal 目的地时调用：首次进入消费路由命令，返回复用时只重绑服务。 */
+    fun onAttach(route: TerminalRoute) {
+        val fresh = route !== attachedRoute
+        attachedRoute = route
+        viewModel.bind(CommandStore(activity))
+        commandExecutor =
+            CommandExecutor(
+                { terminalView.currentSession },
+                ::createSessionAttached,
+            ) { session, cmd ->
+                val data = (cmd + "\n").toByteArray(Charsets.UTF_8)
+                session.write(data, 0, data.size)
+            }
+        AndroidCompat.requestNotificationPermission(activity, 1)
+        if (fresh) {
+            pendingCommand = route.command
+            pendingName = route.name
+        }
+        startTerminal()
+    }
+
+    /** 由宿主在离开 Terminal 目的地时调用：解绑服务并切换到空回调。 */
+    fun onDetach() {
+        val svc = service
+        if (svc != null) {
+            svc.setOnExit(null)
+            svc.detachClient(SilentSessionClient())
+        }
+        if (bound) host.unbindTerminalService(connection)
+        bound = false
+    }
+
+    /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。 */
     private fun runCommandSession(
         command: String,
         name: String?,
@@ -153,11 +139,11 @@ open class TerminalActivity :
             attach(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
-            snacker.show(getString(R.string.terminal_start_failed, error.message), true)
+            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
             newSession()
         } catch (error: RuntimeException) {
             Log.e(TAG, "agent session failed", error)
-            snacker.show(getString(R.string.terminal_start_failed, error.message), true)
+            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
             newSession()
         }
     }
@@ -170,7 +156,7 @@ open class TerminalActivity :
             ) {
                 val svc = (binder as TerminalService.LocalBinder).service()
                 service = svc
-                svc.setOnExit(this@TerminalActivity::finishAndRemoveTask)
+                svc.setOnExit { host.finishAndRemoveTask() }
                 for (session in svc.sessions()) session.updateTerminalSessionClient(sessionClient)
                 // 项目页拉起：用传入命令在指定目录开一个会话（无既有会话时），否则走默认逻辑
                 if (pendingCommand != null) {
@@ -197,139 +183,13 @@ open class TerminalActivity :
             }
         }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        enablePocketEdgeToEdge()
-        super.onCreate(savedInstanceState)
-
-        terminalView = TerminalView(this, null)
-        terminalView.isFocusable = true
-        terminalView.isFocusableInTouchMode = true
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, resources.displayMetrics).toInt()
-        terminalView.setTerminalViewClient(viewClient)
-        terminalView.setTextSize(textSize)
-        terminalView.setTypeface(Typeface.MONOSPACE)
-
-        // 命令执行协作：当前会话 / 新建会话 / 写入（追加换行 + UTF-8）
-        viewModel.bind(CommandStore(this))
-        commandExecutor =
-            CommandExecutor(
-                { terminalView.currentSession },
-                ::createSessionAttached,
-            ) { session, command ->
-                val data = (command + "\n").toByteArray(Charsets.UTF_8)
-                session.write(data, 0, data.size)
-            }
-
-        showTerminalCompose(ui, this, terminalView, snackbarHost, snacker.flow())
-
-        AndroidCompat.requestNotificationPermission(this, 1)
-
-        // 返回键：抽屉展开时先关抽屉，否则交回系统默认（走预测性返回手势）
-        onBackPressedDispatcher.addCallback(this, backCallback)
-
-        // 项目页「用某 agent 打开某项目」跳转进来时，携带了要在项目目录执行的命令
-        consumeLaunchCommand(intent)
-
-        // 启动页（MainActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
-        if (!Rootfs(this).isInstalled()) {
-            startActivity(Intent(this, MainActivity::class.java))
-            finish()
-            return
-        }
-        startTerminal()
-    }
-
-    /**
-     * 读取并暂存 intent 里的启动命令（项目页「用某 agent 打开某项目」）。
-     * 命令在 `connection` 连接服务后消费一次。冷启动（onCreate）与温启动
-     * （onNewIntent，singleTask 复用已存活实例）都走这里，避免温启动丢命令。
-     */
-    private fun consumeLaunchCommand(intent: Intent?) {
-        if (intent == null) return
-        pendingCommand = intent.getStringExtra(EXTRA_COMMAND)
-        pendingName = intent.getStringExtra(EXTRA_NAME)
-    }
-
-    /** singleTask 温启动：实例已存在时走 onNewIntent，需重新读取并消费启动命令。 */
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        consumeLaunchCommand(intent)
-        // 服务通常已连接，直接消费；若尚未连接，留待 onServiceConnected 消费
-        val command = pendingCommand
-        val sessionName = pendingName
-        val svc = service
-        if (command != null && svc != null) {
-            pendingCommand = null
-            pendingName = null
-            runCommandSession(command, sessionName)
-        }
-    }
-
-    /** 抽屉展开时拦截返回键关闭抽屉；未展开时不启用，返回键交给系统处理。 */
-    private val backCallback =
-        object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                setDrawerOpen(false)
-            }
-        }
-
-    /** 标题栏返回箭头：抽屉展开时先关抽屉，否则直接退回上一页。 */
-    override fun onSupportNavigateUp(): Boolean {
-        if (ui.drawerOpen) {
-            setDrawerOpen(false)
-        } else {
-            finish()
-        }
-        return true
-    }
-
-    override fun onBack() {
-        onSupportNavigateUp()
-    }
-
-    /** 同步抽屉状态与返回键拦截（Compose 手势滑动时也会回调到这里）。 */
-    private fun setDrawerOpen(open: Boolean) {
-        if (ui.drawerOpen != open) ui.drawerOpen = open
-        backCallback.isEnabled = open
-    }
-
-    override fun onDrawerChanged(open: Boolean) {
-        setDrawerOpen(open)
-    }
-
-    override fun onToggleDrawer() {
-        if (!ui.drawerOpen) {
-            manageSessions()
-        } else {
-            setDrawerOpen(false)
-        }
-    }
-
-    override fun onDestroy() {
-        val svc = service
-        if (svc != null) {
-            svc.setOnExit(null)
-            svc.detachClient(SilentSessionClient())
-        }
-        if (bound) unbindService(connection)
-        bound = false
-        super.onDestroy()
-    }
-
-    private fun showInstall(text: String) {
-        ui.installVisible = true
-        ui.installStatus = text
-        ui.installProgress = 0
-    }
-
     private fun startTerminal() {
         ui.installVisible = false
-        val intent = Intent(this, TerminalService::class.java)
-        startForegroundService(intent)
+        val intent = Intent(activity, TerminalService::class.java)
+        activity.startForegroundService(intent)
         val svc = service
         if (!bound) {
-            bound = bindService(intent, connection, Context.BIND_AUTO_CREATE)
+            bound = host.bindTerminalService(connection)
         } else if (svc != null && svc.sessions().isEmpty()) {
             newSession()
         }
@@ -348,11 +208,11 @@ open class TerminalActivity :
             session
         } catch (error: IOException) {
             Log.e(TAG, "session failed", error)
-            snacker.show(getString(R.string.terminal_start_failed, error.message), true)
+            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
             null
         } catch (error: RuntimeException) {
             Log.e(TAG, "session failed", error)
-            snacker.show(getString(R.string.terminal_start_failed, error.message), true)
+            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
             null
         }
 
@@ -366,10 +226,8 @@ open class TerminalActivity :
 
     private fun updateTitle() {
         val session = terminalView.currentSession ?: return
-        val name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.title)
-        val title = if (session.isRunning()) name else getString(R.string.terminal_title_exited, name)
-        ui.title = title
-        setTitle(title)
+        val name = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
+        ui.title = if (session.isRunning()) name else activity.getString(R.string.terminal_title_exited, name)
     }
 
     /** 会话在当前列表中的序号（从 1 开始）；回调时会话可能已被移除，兜底为 1。 */
@@ -400,10 +258,34 @@ open class TerminalActivity :
         return true
     }
 
-    // ---------------------------------------------------------------- 菜单动作
+    // ---------------------------------------------------------------- 回调
 
     override fun onOpenSettings() {
-        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, 0))
+        navigator.openSettings(0)
+    }
+
+    override fun onBack() {
+        if (ui.drawerOpen) {
+            setDrawerOpen(false)
+        } else {
+            navigator.back()
+        }
+    }
+
+    override fun onDrawerChanged(open: Boolean) {
+        setDrawerOpen(open)
+    }
+
+    override fun onToggleDrawer() {
+        if (!ui.drawerOpen) {
+            manageSessions()
+        } else {
+            setDrawerOpen(false)
+        }
+    }
+
+    private fun setDrawerOpen(open: Boolean) {
+        ui.drawerOpen = open
     }
 
     override fun onShowKeyboard() {
@@ -421,13 +303,13 @@ open class TerminalActivity :
     }
 
     override fun onExit() {
-        ui.dialog = AppExit.confirmState(this, ::dismissDialog, service)
+        ui.dialog = AppExit.confirmState(activity, ::dismissDialog, service)
     }
 
     /** 依据当前会话目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
         val dir = terminalView.currentSession?.cwd
-        ui.isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(this).rootfs, dir)
+        ui.isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)
     }
 
     /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
@@ -440,7 +322,7 @@ open class TerminalActivity :
     private fun confirmRestart() {
         ui.dialog =
             AppRestart.confirmState(
-                this,
+                activity,
                 ::dismissDialog,
                 service,
                 MainActivity::class.java,
@@ -473,8 +355,8 @@ open class TerminalActivity :
         if (svc != null) {
             val current = terminalView.currentSession
             for (session in svc.sessions().toList()) {
-                val name = sessionLabel(this, sessionNumber(session), session.mSessionName, session.title)
-                items.add(SessionItem(name, session.isRunning(), session == current))
+                val label = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
+                items.add(SessionItem(label, session.isRunning(), session == current))
             }
             ui.wakeLock = svc.isWakeLockHeld()
         }
@@ -489,12 +371,12 @@ open class TerminalActivity :
     }
 
     override fun onNewCommand() {
-        viewModel.promptCommand(getString(R.string.terminal_new_command), "") { viewModel.addCommand(it) }
+        viewModel.promptCommand(activity.getString(R.string.terminal_new_command), "") { viewModel.addCommand(it) }
     }
 
     override fun onEditCommand(index: Int) {
         val command = viewModel.commands().getOrNull(index) ?: return
-        viewModel.promptCommand(getString(R.string.terminal_edit_command), command) { viewModel.updateCommand(index, it) }
+        viewModel.promptCommand(activity.getString(R.string.terminal_edit_command), command) { viewModel.updateCommand(index, it) }
     }
 
     override fun onDeleteCommand(index: Int) {
@@ -528,14 +410,14 @@ open class TerminalActivity :
             doDeleteSession(session)
             return
         }
-        val sessionTitle = sessionLabel(this, sessionNumber(session), session.mSessionName, session.title)
+        val sessionTitle = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
         ui.dialog =
             DialogState.Confirm(
-                getString(R.string.terminal_stop_running_title),
-                getString(R.string.terminal_stop_running_message, sessionTitle),
-                getString(R.string.terminal_stop),
+                activity.getString(R.string.terminal_stop_running_title),
+                activity.getString(R.string.terminal_stop_running_message, sessionTitle),
+                activity.getString(R.string.terminal_stop),
                 true,
-                getString(R.string.dialog_cancel),
+                activity.getString(R.string.dialog_cancel),
                 ::dismissDialog,
             ) {
                 dismissDialog()
@@ -551,31 +433,29 @@ open class TerminalActivity :
         refreshSessions()
     }
 
-    /** 设置页确认重置后回调：删除整个环境，再回启动页重新解压安装。 */
-    private fun resetEnvironment() {
+    /** 重置环境：删除整个环境，重启任务回到启动页重新解压安装。 */
+    fun resetEnvironment() {
         val svc = service
         if (svc != null) {
             svc.setOnExit(null)
             for (s in svc.sessions().toList()) svc.removeSession(s)
         }
-        showInstall(getString(R.string.terminal_deleting_old))
-        lifecycleScope.launch {
+        ui.installVisible = true
+        ui.installStatus = activity.getString(R.string.terminal_deleting_old)
+        host.lifecycleScope.launch {
             try {
-                withContext(Dispatchers.IO) { Rootfs(this@TerminalActivity).delete() }
-                val connected = service
-                if (connected != null) connected.setOnExit(this@TerminalActivity::finishAndRemoveTask)
-                // 重装流程统一走启动页（源选择 + 下载 + 解压）
-                startActivity(Intent(this@TerminalActivity, MainActivity::class.java))
-                finish()
+                withContext(Dispatchers.IO) { Rootfs(activity).delete() }
+                // 清空任务重建宿主：根目的地重新走「未安装 → 安装向导」，避免旧项目台状态残留
+                activity.startActivity(AppRestart.restartIntent(activity, MainActivity::class.java))
             } catch (error: Exception) {
-                ui.installStatus = getString(R.string.terminal_delete_failed, error.message)
+                ui.installStatus = activity.getString(R.string.terminal_delete_failed, error.message)
             }
         }
     }
 
     private fun showKeyboard() {
         terminalView.requestFocus()
-        getSystemService(InputMethodManager::class.java).showSoftInput(terminalView, 0)
+        activity.getSystemService(InputMethodManager::class.java).showSoftInput(terminalView, 0)
     }
 
     // ---------------------------------------------------------------- 额外按键
@@ -606,7 +486,7 @@ open class TerminalActivity :
                     terminalView.inputCodePoint('C'.code, true, false)
                 }
             else -> {
-                val keyCode = extraKeyKeyCode(label)
+                val keyCode = TerminalSupport.extraKeyKeyCode(label)
                 if (keyCode != -1) {
                     sendKey(keyCode)
                 }
@@ -620,9 +500,9 @@ open class TerminalActivity :
         action: Runnable,
     ) {
         snacker.show(
-            getString(messageRes),
+            activity.getString(messageRes),
             false,
-            getString(R.string.terminal_confirm_action),
+            activity.getString(R.string.terminal_confirm_action),
             action,
         )
     }
@@ -648,7 +528,7 @@ open class TerminalActivity :
             override fun onScale(scale: Float): Float {
                 if (scale < 0.9f || scale > 1.1f) {
                     val step =
-                        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, resources.displayMetrics).toInt()
+                        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, host.activity.resources.displayMetrics).toInt()
                     val min = step * 6
                     val max = step * 32
                     textSize = maxOf(min, minOf(max, textSize + (if (scale > 1f) step else -step)))
@@ -792,13 +672,14 @@ open class TerminalActivity :
                 session: TerminalSession,
                 text: String,
             ) {
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("terminal", text))
+                activity.getSystemService(ClipboardManager::class.java)
+                    .setPrimaryClip(ClipData.newPlainText("terminal", text))
             }
 
             override fun onPasteTextFromClipboard(session: TerminalSession?) {
-                val clip = getSystemService(ClipboardManager::class.java).primaryClip ?: return
+                val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip ?: return
                 if (clip.itemCount == 0 || session == null) return
-                val text = clip.getItemAt(0).coerceToText(this@TerminalActivity)
+                val text = clip.getItemAt(0).coerceToText(activity)
                 if (text != null && session.emulator != null) {
                     session.emulator.paste(text.toString())
                 }
@@ -808,72 +689,72 @@ open class TerminalActivity :
                 if (session == terminalView.currentSession) terminalView.invalidate()
             }
         }
+}
 
-    /** Activity 不在时使用的空回调。 */
-    open class SilentSessionClient : TerminalSessionClient {
-        override fun onTextChanged(session: TerminalSession) {}
+/** 会话不在前台时使用的空回调。 */
+open class SilentSessionClient : TerminalSessionClient {
+    override fun onTextChanged(session: TerminalSession) {}
 
-        override fun onTitleChanged(session: TerminalSession) {}
+    override fun onTitleChanged(session: TerminalSession) {}
 
-        override fun onSessionFinished(session: TerminalSession) {}
+    override fun onSessionFinished(session: TerminalSession) {}
 
-        override fun onCopyTextToClipboard(
-            session: TerminalSession,
-            text: String,
-        ) {}
+    override fun onCopyTextToClipboard(
+        session: TerminalSession,
+        text: String,
+    ) {}
 
-        override fun onPasteTextFromClipboard(session: TerminalSession?) {}
+    override fun onPasteTextFromClipboard(session: TerminalSession?) {}
 
-        override fun onBell(session: TerminalSession) {}
+    override fun onBell(session: TerminalSession) {}
 
-        override fun onColorsChanged(session: TerminalSession) {}
+    override fun onColorsChanged(session: TerminalSession) {}
 
-        override fun onTerminalCursorStateChange(state: Boolean) {}
+    override fun onTerminalCursorStateChange(state: Boolean) {}
 
-        override fun getTerminalCursorStyle(): Int? = null
+    override fun getTerminalCursorStyle(): Int? = null
 
-        override fun logError(
-            tag: String,
-            message: String,
-        ) {
-            Log.e(tag, message)
-        }
+    override fun logError(
+        tag: String,
+        message: String,
+    ) {
+        Log.e(tag, message)
+    }
 
-        override fun logWarn(
-            tag: String,
-            message: String,
-        ) {
-            Log.w(tag, message)
-        }
+    override fun logWarn(
+        tag: String,
+        message: String,
+    ) {
+        Log.w(tag, message)
+    }
 
-        override fun logInfo(
-            tag: String,
-            message: String,
-        ) {}
+    override fun logInfo(
+        tag: String,
+        message: String,
+    ) {}
 
-        override fun logDebug(
-            tag: String,
-            message: String,
-        ) {}
+    override fun logDebug(
+        tag: String,
+        message: String,
+    ) {}
 
-        override fun logVerbose(
-            tag: String,
-            message: String,
-        ) {}
+    override fun logVerbose(
+        tag: String,
+        message: String,
+    ) {}
 
-        override fun logStackTraceWithMessage(
-            tag: String,
-            message: String,
-            e: Exception,
-        ) {
-            Log.e(tag, message, e)
-        }
+    override fun logStackTraceWithMessage(
+        tag: String,
+        message: String,
+        e: Exception,
+    ) {
+        Log.e(tag, message, e)
+    }
 
-        override fun logStackTrace(
-            tag: String,
-            e: Exception,
-        ) {
-            Log.e(tag, "error", e)
-        }
+    override fun logStackTrace(
+        tag: String,
+        e: Exception,
+    ) {
+        Log.e(tag, "error", e)
     }
 }

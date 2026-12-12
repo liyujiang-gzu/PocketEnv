@@ -27,7 +27,7 @@ import android.os.PowerManager
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.activity.TerminalActivity
+import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.util.AndroidCompat
 import java.io.File
 import java.io.IOException
@@ -129,7 +129,7 @@ class TerminalService : Service() {
                 5000,
                 client,
             )
-        // 默认会话不设名称，展示时由 TerminalActivity 按列表序号补「会话N / N. 标题」
+        // 默认会话不设名称，展示时由终端页按列表序号补「会话N / N. 标题」
         session.mSessionName = name
         sessions.add(session)
         updateNotification()
@@ -209,7 +209,9 @@ class TerminalService : Service() {
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(this, TerminalActivity::class.java),
+                Intent(this, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_TERMINAL, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val exit =
