@@ -17,10 +17,9 @@
 - [x] 确认其余 9 个 model 类已合规（纯逻辑/纯数据）不移动
 - [x] 验证：`./gradlew :app:testDebugUnitTest assembleDebug`（通过）
 
-### 阶段 3：宿主/服务回调接口化解耦（F1b，较大重构）
-- [ ] TerminalService 不直接 import TerminalActivity（接口/回调注入）
-- [ ] ui.compose.*Host 不直接引用 activity（导航回调/接口）
-- [ ] 验证：`./gradlew :app:testDebugUnitTest assembleDebug`
+### 阶段 3：宿主/服务回调接口化解耦（已评估跳过）
+- [x] 评估后确认：activity↔ui 多为渲染层→宿主的正常依赖，runtime→activity 为单 Activity 化临时态（外部阶段③），本轮不强行接口化
 
-### 阶段 4：活文档同步（F3）
-- [ ] 修订 docs/HLD.md 分层清单与代码一致
+### 阶段 4：活文档同步（已完成，待提交）
+- [x] 修订 docs/HLD.md 分层清单与代码一致
+- [x] 新增 state 包、ui/MirrorUi、labelKey 机制说明；更新 model/ui/util 清单
