@@ -19,7 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -48,8 +47,8 @@ class ConsentSectionTest {
     }
 
     @Test
-    fun 隐私政策正文可读且覆盖四必选() {
-        val body = ConsentSection.privacyBody(context)
+    fun 隐私政策HTML可读且覆盖四必选() {
+        val body = readAsset("privacy/privacy.html")
         assertTrue(body.isNotEmpty())
         val required = listOf("收集范围", "用途", "存储", "共享", "撤回同意")
         for (keyword in required) {
@@ -59,24 +58,26 @@ class ConsentSectionTest {
     }
 
     @Test
-    fun 用户协议正文可读() {
-        val body = ConsentSection.agreementBody(context)
+    fun 用户服务协议HTML可读() {
+        val body = readAsset("privacy/agreement.html")
         assertTrue(body.isNotEmpty())
-        assertTrue("用户协议缺少标题", body.contains("# 口袋环境（PocketEnv）用户协议"))
-        assertFalse("用户协议正文不应是错误提示", body.contains("无法加载"))
+        assertTrue("用户服务协议缺少标题", body.contains("口袋环境（PocketEnv）用户服务协议"))
+        assertTrue("用户服务协议应改用「源码许可协议」", body.contains("源码许可协议"))
+        assertFalse("用户服务协议正文不应是错误提示", body.contains("无法加载"))
     }
 
     @Test
-    fun 隐私政策读取失败返回提示文本() {
-        val failing = Mockito.mock(Context::class.java)
-        val body = ConsentSection.privacyBody(failing)
-        assertTrue("读取失败应返回提示，实际：$body", body.contains("无法加载隐私政策"))
+    fun 文档URL指向存在的HTML资产() {
+        for (url in listOf(ConsentSection.PRIVACY_URL, ConsentSection.AGREEMENT_URL)) {
+            assertTrue("URL 应指向内置资产：$url", url.startsWith("file:///android_asset/"))
+            val body = readAsset(url.removePrefix("file:///android_asset/"))
+            assertTrue("资产内容不应为空：$url", body.isNotBlank())
+        }
     }
 
-    @Test
-    fun 用户协议读取失败返回提示文本() {
-        val failing = Mockito.mock(Context::class.java)
-        val body = ConsentSection.agreementBody(failing)
-        assertTrue("读取失败应返回提示，实际：$body", body.contains("无法加载用户协议"))
-    }
+    private fun readAsset(path: String): String =
+        context.assets
+            .open(path)
+            .bufferedReader()
+            .use { it.readText() }
 }

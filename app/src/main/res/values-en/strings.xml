@@ -7,12 +7,12 @@
     <string name="menu_settings">Settings</string>
     <string name="menu_more">More</string>
 
-    <!-- Privacy policy / user agreement entries (settings navigation) -->
+    <!-- Privacy policy / user service agreement entries (settings navigation) -->
     <string name="consent_item_privacy">Privacy Policy</string>
 
     <string name="consent_item_toggle">Agree with 《%1$s》</string>
-    <string name="consent_item_agreement">User Agreement</string>
-    <string name="consent_title">Privacy &amp; User Agreement</string>
+    <string name="consent_item_agreement">User Service Agreement</string>
+    <string name="consent_title">Privacy &amp; User Service Agreement</string>
     <string name="consent_message">PocketEnv is an open-source local tool: no account system, no self-hosted server, no third-party analytics SDK. Your data is processed only on your device and is not shared externally. Please read the two documents below before deciding.</string>
     <string name="consent_agree">Agree and continue</string>
     <string name="consent_decline">Exit for now</string>
@@ -20,7 +20,19 @@
     <!-- Screen titles (AndroidManifest) -->
     <string name="title_settings">Settings</string>
     <string name="title_licenses">Third-party licenses</string>
-    <string name="title_app_license">License</string>
+    <string name="title_app_license">Source License</string>
+
+    <!-- Built-in web browser -->
+    <string name="web_browser_title">Web Browser</string>
+    <string name="web_address_hint">Enter URL</string>
+    <string name="web_go">Go</string>
+    <string name="web_reload">Reload</string>
+    <string name="web_invalid_url">Enter a valid URL</string>
+    <string name="web_load_failed">Failed to load page: %1$s</string>
+    <string name="web_menu">Page menu</string>
+    <string name="web_open_external">Open in browser</string>
+    <string name="web_copy_url">Copy URL</string>
+    <string name="web_url_copied">URL copied</string>
 
     <string name="source_qlu">Qilu University of Technology</string>
     <string name="source_nju">Nanjing University</string>

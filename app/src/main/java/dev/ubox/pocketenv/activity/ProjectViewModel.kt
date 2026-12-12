@@ -179,12 +179,12 @@ class ProjectViewModel(
                 DialogState.ConsentItem(
                     "privacy",
                     app.getString(R.string.consent_item_privacy),
-                    ConsentSection.privacyBody(app),
+                    ConsentSection.PRIVACY_URL,
                 ),
                 DialogState.ConsentItem(
                     "agreement",
                     app.getString(R.string.consent_item_agreement),
-                    ConsentSection.agreementBody(app),
+                    ConsentSection.AGREEMENT_URL,
                 ),
             )
         val consent =

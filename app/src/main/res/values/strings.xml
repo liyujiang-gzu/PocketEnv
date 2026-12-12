@@ -7,12 +7,12 @@
     <string name="menu_settings">设置</string>
     <string name="menu_more">更多</string>
 
-    <!-- 隐私政策/用户协议条目（设置页跳转） -->
+    <!-- 隐私政策/用户服务协议条目（设置页跳转） -->
     <string name="consent_item_privacy">隐私政策</string>
 
     <string name="consent_item_toggle">同意《%1$s》</string>
-    <string name="consent_item_agreement">用户协议</string>
-    <string name="consent_title">隐私与用户协议</string>
+    <string name="consent_item_agreement">用户服务协议</string>
+    <string name="consent_title">隐私与用户服务协议</string>
     <string name="consent_message">口袋环境是开源本地工具：无账号体系、无自有服务器、无第三方统计 SDK，您的数据仅在设备本地处理、不对外共享。请阅读以下两份文档后作出选择。</string>
     <string name="consent_agree">同意并继续</string>
     <string name="consent_decline">退出，暂不使用</string>
@@ -20,7 +20,19 @@
     <!-- 页面标题（AndroidManifest） -->
     <string name="title_settings">设置</string>
     <string name="title_licenses">第三方开源许可</string>
-    <string name="title_app_license">许可协议</string>
+    <string name="title_app_license">源码许可协议</string>
+
+    <!-- 内置网页浏览 -->
+    <string name="web_browser_title">网页浏览</string>
+    <string name="web_address_hint">输入网址</string>
+    <string name="web_go">前往</string>
+    <string name="web_reload">刷新</string>
+    <string name="web_invalid_url">请输入有效的网址</string>
+    <string name="web_load_failed">页面加载失败：%1$s</string>
+    <string name="web_menu">网页菜单</string>
+    <string name="web_open_external">用浏览器打开</string>
+    <string name="web_copy_url">复制 URL</string>
+    <string name="web_url_copied">URL 已复制</string>
 
     <string name="source_qlu">齐鲁工业大学</string>
     <string name="source_nju">南京大学</string>

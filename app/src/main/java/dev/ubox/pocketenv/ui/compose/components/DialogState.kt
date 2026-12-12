@@ -12,7 +12,6 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -189,11 +189,11 @@ sealed interface DialogState {
         override val onDismiss: Runnable,
     ) : DialogState
 
-    /** 同意弹窗的单份文档：id 供回调识别，label 用于勾选行，body 为全文。 */
+    /** 同意弹窗的单份文档：id 供回调识别，label 用于勾选行，url 为内置 HTML 页面地址。 */
     data class ConsentItem(
         val id: String,
         val label: String,
-        val body: String,
+        val url: String,
     )
 
     /**
@@ -212,7 +212,10 @@ sealed interface DialogState {
 }
 
 @Composable
-fun PocketDialog(state: DialogState) {
+fun PocketDialog(
+    state: DialogState,
+    snackbarHostState: SnackbarHostState? = null,
+) {
     when (state) {
         is DialogState.Confirm -> ConfirmDialog(state)
         is DialogState.Input -> InputDialog(state)
@@ -222,7 +225,7 @@ fun PocketDialog(state: DialogState) {
         is DialogState.Menu -> MenuDialog(state)
         is DialogState.Form -> FormDialog(state)
         is DialogState.Output -> OutputDialog(state)
-        is DialogState.Consent -> ConsentDialog(state)
+        is DialogState.Consent -> ConsentDialog(state, snackbarHostState)
     }
 }
 
@@ -640,18 +643,33 @@ private fun OutputDialog(state: DialogState.Output) {
 
 /** 首次启动同意弹窗：文档以链接行展示、默认不勾选、拒绝不强制退出；点文档标题打开全屏阅读页。 */
 @Composable
-private fun ConsentDialog(state: DialogState.Consent) {
+private fun ConsentDialog(
+    state: DialogState.Consent,
+    snackbarHostState: SnackbarHostState? = null,
+) {
     var checked by remember { mutableStateOf(emptySet<Int>()) }
     var viewing by remember { mutableStateOf<DialogState.ConsentItem?>(null) }
+    val browsing = remember { mutableStateOf<String?>(null) }
     val allChecked = checked.size == state.items.size
     val current = viewing
+    val browserUrl = browsing.value
+    if (current != null && browserUrl != null) {
+        WebPageScreen(
+            title = stringResource(R.string.web_browser_title),
+            initialUrl = browserUrl,
+            onBack = { browsing.value = null },
+            snackbarHostState = snackbarHostState,
+        )
+        return
+    }
     if (current != null) {
         // 全屏阅读页：系统返回与顶栏返回一致回到弹窗，勾选状态保留（同层 remember 不随切换丢失）
-        BackHandler { viewing = null }
-        MarkdownDocScreen(
+        WebPageScreen(
             title = current.label,
-            body = current.body,
+            initialUrl = current.url,
             onBack = { viewing = null },
+            onOpenExternal = { browsing.value = it },
+            snackbarHostState = snackbarHostState,
         )
         return
     }

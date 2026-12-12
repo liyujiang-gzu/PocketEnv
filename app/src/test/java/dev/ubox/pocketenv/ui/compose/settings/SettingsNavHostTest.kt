@@ -166,6 +166,7 @@ class SettingsNavHostTest {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithText(context.getString(R.string.consent_item_privacy)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.WEB_PAGE).assertExists()
 
         compose.onNodeWithTag(TestTags.BACK).performClick()
         compose.waitForIdle()
@@ -174,13 +175,14 @@ class SettingsNavHostTest {
     }
 
     @Test
-    fun 用户协议详情可返回() {
+    fun 用户服务协议详情可返回() {
         render(SettingsUiState().apply { tab = 3 })
 
         compose.onNodeWithTag(TestTags.settingsRow("agreement")).performScrollTo().performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithText(context.getString(R.string.consent_item_agreement)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.WEB_PAGE).assertExists()
 
         compose.onNodeWithTag(TestTags.BACK).performClick()
         compose.waitForIdle()

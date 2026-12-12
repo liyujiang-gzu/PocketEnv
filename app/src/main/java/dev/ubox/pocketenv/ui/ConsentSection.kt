@@ -16,10 +16,10 @@ import android.content.Context
 import dev.ubox.pocketenv.util.Prefs
 
 /**
- * 隐私政策与用户协议的同意状态与正文读取。
+ * 隐私政策与用户服务协议的同意状态与内置页面地址。
  *
  * <p>同意状态存 DataStore（[Prefs]），键 [Prefs.consentGranted]；
- * 正文随 APK 打包在 assets/privacy/ 下，离线可读。供首次启动
+ * 正文随 APK 打包在 assets/privacy/ 下，由 WebView 离线加载。供首次启动
  * （ProjectActivity）与设置页「关于」入口（SettingsActivity）共用。
  *
  * <p>同意状态被 ProjectActivity 多处同步读取（是否弹窗、Git 检测保护），
@@ -27,8 +27,11 @@ import dev.ubox.pocketenv.util.Prefs
  * 启动时从 DataStore 加载，写入时同步更新。加载前缓存为 [DEFAULT]。
  */
 object ConsentSection {
-    private const val PRIVACY_ASSET = "privacy/privacy.md"
-    private const val AGREEMENT_ASSET = "privacy/agreement.md"
+    /** 隐私政策内置页面。 */
+    const val PRIVACY_URL = "file:///android_asset/privacy/privacy.html"
+
+    /** 用户服务协议内置页面。 */
+    const val AGREEMENT_URL = "file:///android_asset/privacy/agreement.html"
 
     /** 默认未同意（首次启动须弹窗）。 */
     const val DEFAULT = false
@@ -42,7 +45,7 @@ object ConsentSection {
         cached = prefs.boolean(prefs.consentGranted)
     }
 
-    /** 是否已同意隐私政策与用户协议。加载前返回 [DEFAULT]。 */
+    /** 是否已同意隐私政策与用户服务协议。加载前返回 [DEFAULT]。 */
     @JvmStatic
     fun consentGranted(): Boolean = cached
 
@@ -59,26 +62,4 @@ object ConsentSection {
     /** 是否需要弹出首次启动同意弹窗（未同意时需要）。 */
     @JvmStatic
     fun needsConsent(): Boolean = !consentGranted()
-
-    /** 隐私政策正文；读取失败返回带错误信息的提示文本。 */
-    @JvmStatic
-    fun privacyBody(context: Context): String = readAssetOr(context, PRIVACY_ASSET, "隐私政策")
-
-    /** 用户协议正文；读取失败返回带错误信息的提示文本。 */
-    @JvmStatic
-    fun agreementBody(context: Context): String = readAssetOr(context, AGREEMENT_ASSET, "用户协议")
-
-    private fun readAssetOr(
-        context: Context,
-        path: String,
-        label: String,
-    ): String =
-        try {
-            context.assets
-                .open(path)
-                .bufferedReader()
-                .use { it.readText() }
-        } catch (error: Exception) {
-            "无法加载$label：${error.message ?: error.toString()}"
-        }
 }

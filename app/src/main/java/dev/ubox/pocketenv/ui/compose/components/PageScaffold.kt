@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
@@ -39,14 +40,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.theme.PocketDarkColors
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
@@ -79,119 +84,153 @@ fun PageScaffold(
     maxContentWidth: Dp = DefaultMaxContentWidth,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Scaffold(
-        modifier = modifier,
-        snackbarHost = {
-            snackbarHostState?.let { hostState ->
-                // Snackbar 统一暗黑风格：品牌深色背景 + 浅色文字（不随系统浅/深色切换）。
-                // 自定义 Snackbar 布局：左侧消息 + 右侧倒计时 + 操作按钮。
-                MaterialTheme(colorScheme = PocketDarkColors) {
-                    SnackbarHost(hostState) { data ->
-                        androidx.compose.material3.Surface(
-                            modifier = Modifier.padding(16.dp),
-                            shape = androidx.compose.material3.SnackbarDefaults.shape,
-                            color = PocketSnackbarSurface,
-                            contentColor = PocketOnSurface,
-                            border = BorderStroke(1.dp, PocketOutlineHigh.copy(alpha = 0.7f)),
-                            shadowElevation = 12.dp,
-                        ) {
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = data.visuals.message,
-                                    modifier = Modifier.weight(1f),
+    Box(modifier = modifier) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        // 标题只占一行：超长时先省略，再以跑马灯滚动展示全文。
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.basicMarquee(),
+                        )
+                    },
+                    navigationIcon = {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.action_back),
                                 )
-                                // 显示倒计时（如果提供）
-                                if (snackbarRemainingSeconds != null && snackbarRemainingSeconds.value > 0) {
-                                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
-                                    Text(
-                                        text = "${snackbarRemainingSeconds.value}s",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = PocketOnSurface.copy(alpha = 0.7f),
-                                    )
-                                }
-                                // 显示操作按钮（如果有）
-                                data.visuals.actionLabel?.let { actionLabel ->
-                                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
-                                    androidx.compose.material3.TextButton(
-                                        onClick = { data.performAction() },
-                                        contentPadding =
-                                            androidx.compose.foundation.layout
-                                                .PaddingValues(0.dp),
-                                    ) {
-                                        Text(
-                                            text = actionLabel,
-                                            color = pocketCyan,
-                                        )
-                                    }
-                                }
-                                // 右侧关闭按钮：不等倒计时或 action，用户可主动收起消息
-                                IconButton(
-                                    onClick = { data.dismiss() },
-                                    modifier = Modifier.testTag(TestTags.SNACKBAR_CLOSE),
+                            }
+                        }
+                    },
+                    actions = actions,
+                )
+            },
+            bottomBar = bottomBar,
+            content = { padding ->
+                Box(
+                    modifier =
+                        Modifier
+                            .padding(padding)
+                            .consumeWindowInsets(padding)
+                            .fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .widthIn(max = maxContentWidth)
+                                .fillMaxSize()
+                                .testTag(TestTags.PAGE_CONTENT),
+                    ) {
+                        content(PaddingValues())
+                    }
+                }
+            },
+        )
+        snackbarHostState?.let { hostState ->
+            // 仅在有 snackbar 数据时挂载覆盖层，避免空层存在
+            if (hostState.currentSnackbarData != null) {
+                GlobalSnackbarOverlay(
+                    hostState = hostState,
+                    remainingSeconds = snackbarRemainingSeconds,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 全局瞬时反馈：Dialog 承载 Snackbar（独立窗口，层级高于任何 AlertDialog），
+ * 设置 FLAG_NOT_TOUCH_MODAL 让点击穿透到下层页面、不锁定交互；
+ * 内容锚定底部、全宽且两侧留空隙，由倒计时/关闭按钮收场。
+ */
+@Composable
+private fun GlobalSnackbarOverlay(
+    hostState: SnackbarHostState,
+    remainingSeconds: MutableState<Int>? = null,
+) {
+    val view = LocalView.current
+    // 使 Dialog 不拦截触摸：窗口内可点（关闭/操作按钮），点击窗口外穿透给下方页面。
+    SideEffect {
+        (view?.rootView?.layoutParams as? WindowManager.LayoutParams)?.let { lp ->
+            lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+        }
+    }
+    Dialog(
+        onDismissRequest = { hostState.currentSnackbarData?.dismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            // Snackbar 统一暗黑风格：品牌深色背景 + 浅色文字（不随系统浅/深色切换）。
+            MaterialTheme(colorScheme = PocketDarkColors) {
+                SnackbarHost(hostState) { data ->
+                    androidx.compose.material3.Surface(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                        shape = androidx.compose.material3.SnackbarDefaults.shape,
+                        color = PocketSnackbarSurface,
+                        contentColor = PocketOnSurface,
+                        border = BorderStroke(1.dp, PocketOutlineHigh.copy(alpha = 0.7f)),
+                        shadowElevation = 12.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = data.visuals.message,
+                                modifier = Modifier.weight(1f),
+                            )
+                            // 显示倒计时（如果提供）
+                            if (remainingSeconds != null && remainingSeconds.value > 0) {
+                                Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                                Text(
+                                    text = "${remainingSeconds.value}s",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = PocketOnSurface.copy(alpha = 0.7f),
+                                )
+                            }
+                            // 显示操作按钮（如果有）
+                            data.visuals.actionLabel?.let { actionLabel ->
+                                Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                                androidx.compose.material3.TextButton(
+                                    onClick = { data.performAction() },
+                                    contentPadding =
+                                        androidx.compose.foundation.layout
+                                            .PaddingValues(0.dp),
                                 ) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.dialog_close),
+                                    Text(
+                                        text = actionLabel,
+                                        color = pocketCyan,
                                     )
                                 }
+                            }
+                            // 右侧关闭按钮：不等倒计时或 action，用户可主动收起消息
+                            IconButton(
+                                onClick = { data.dismiss() },
+                                modifier = Modifier.testTag(TestTags.SNACKBAR_CLOSE),
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.dialog_close),
+                                )
                             }
                         }
                     }
                 }
             }
-        },
-        topBar = {
-            TopAppBar(
-                title = {
-                    // 标题只占一行：超长时先省略，再以跑马灯滚动展示全文。
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.basicMarquee(),
-                    )
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back),
-                            )
-                        }
-                    }
-                },
-                actions = actions,
-            )
-        },
-        bottomBar = bottomBar,
-        content = { padding ->
-            Box(
-                modifier =
-                    Modifier
-                        .padding(padding)
-                        .consumeWindowInsets(padding)
-                        .fillMaxSize(),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .widthIn(max = maxContentWidth)
-                            .fillMaxSize()
-                            .testTag(TestTags.PAGE_CONTENT),
-                ) {
-                    content(PaddingValues())
-                }
-            }
-        },
-    )
+        }
+    }
 }
 
 @Preview(name = "PageScaffold with back")

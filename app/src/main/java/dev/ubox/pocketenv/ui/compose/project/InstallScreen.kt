@@ -109,7 +109,7 @@ fun InstallScreen(
                 }
             }
         }
-        state.dialog?.let { PocketDialog(it) }
+        state.dialog?.let { PocketDialog(it, snackbarHostState) }
     }
 }
 
