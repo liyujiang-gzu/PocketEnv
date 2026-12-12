@@ -12,7 +12,6 @@
  */
 package dev.ubox.pocketenv.ui.compose.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -189,11 +188,11 @@ sealed interface DialogState {
         override val onDismiss: Runnable,
     ) : DialogState
 
-    /** 同意弹窗的单份文档：id 供回调识别，label 用于勾选行，body 为全文。 */
+    /** 同意弹窗的单份文档：id 供回调识别，label 用于勾选行，url 为内置 HTML 页面地址。 */
     data class ConsentItem(
         val id: String,
         val label: String,
-        val body: String,
+        val url: String,
     )
 
     /**
@@ -643,15 +642,25 @@ private fun OutputDialog(state: DialogState.Output) {
 private fun ConsentDialog(state: DialogState.Consent) {
     var checked by remember { mutableStateOf(emptySet<Int>()) }
     var viewing by remember { mutableStateOf<DialogState.ConsentItem?>(null) }
+    val browsing = remember { mutableStateOf<String?>(null) }
     val allChecked = checked.size == state.items.size
     val current = viewing
+    val browserUrl = browsing.value
+    if (current != null && browserUrl != null) {
+        WebPageScreen(
+            title = stringResource(R.string.web_browser_title),
+            initialUrl = browserUrl,
+            onBack = { browsing.value = null },
+        )
+        return
+    }
     if (current != null) {
         // 全屏阅读页：系统返回与顶栏返回一致回到弹窗，勾选状态保留（同层 remember 不随切换丢失）
-        BackHandler { viewing = null }
-        MarkdownDocScreen(
+        WebPageScreen(
             title = current.label,
-            body = current.body,
+            initialUrl = current.url,
             onBack = { viewing = null },
+            onOpenExternal = { browsing.value = it },
         )
         return
     }

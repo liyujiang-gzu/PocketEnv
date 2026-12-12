@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 
 /**
- * 应用内「许可协议」页读取的是 {@code assets/licenses/MulanPSL-2.0.txt}，
+ * 应用内「源码许可协议」页读取的是 {@code assets/licenses/MulanPSL-2.0.txt}，
  * 该文件是从仓库根 {@code LICENSE} 拷贝来的。此测试防止两份文本漂移。
  */
 class AppLicenseAssetTest {

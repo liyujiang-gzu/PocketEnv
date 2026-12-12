@@ -17,8 +17,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,9 +32,9 @@ import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.activity.SettingsActivity
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.LicenseSection
-import dev.ubox.pocketenv.ui.compose.components.MarkdownDocScreen
 import dev.ubox.pocketenv.ui.compose.components.Snack
 import dev.ubox.pocketenv.ui.compose.components.SnackbarCollector
+import dev.ubox.pocketenv.ui.compose.components.WebPageScreen
 import dev.ubox.pocketenv.ui.compose.license.LicenseDetailScreen
 import dev.ubox.pocketenv.ui.compose.license.ThirdPartyScreen
 import dev.ubox.pocketenv.ui.compose.license.ThirdPartyViewModel
@@ -62,7 +62,7 @@ data class LicenseDetailRoute(
     val componentName: String? = null,
 ) : NavKey
 
-/** 隐私政策 / 用户协议全文阅读页；key 为 privacy 或 agreement，正文由 ConsentSection 组装。 */
+/** 隐私政策 / 用户服务协议全文阅读页；key 为 privacy 或 agreement，正文由 WebView 加载内置 HTML。 */
 @Serializable
 data class DocRoute(
     val key: String,
@@ -180,25 +180,35 @@ fun SettingsNavHost(
                     )
                 }
                 entry<DocRoute> { route ->
-                    val context = LocalContext.current
-                    val key = route.key
                     val title =
-                        if (key == "privacy") {
+                        if (route.key == "privacy") {
                             stringResource(R.string.consent_item_privacy)
                         } else {
                             stringResource(R.string.consent_item_agreement)
                         }
-                    val body =
-                        if (key == "privacy") {
-                            ConsentSection.privacyBody(context)
+                    val url =
+                        if (route.key == "privacy") {
+                            ConsentSection.PRIVACY_URL
                         } else {
-                            ConsentSection.agreementBody(context)
+                            ConsentSection.AGREEMENT_URL
                         }
-                    MarkdownDocScreen(
-                        title = title,
-                        body = body,
-                        onBack = { backStack.removeLastOrNull() },
-                    )
+                    // 文档内 http 外链切到带地址栏的内置浏览器，返回后回到文档
+                    val browsing = remember(route) { mutableStateOf<String?>(null) }
+                    val browserUrl = browsing.value
+                    if (browserUrl != null) {
+                        WebPageScreen(
+                            title = stringResource(R.string.web_browser_title),
+                            initialUrl = browserUrl,
+                            onBack = { browsing.value = null },
+                        )
+                    } else {
+                        WebPageScreen(
+                            title = title,
+                            initialUrl = url,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenExternal = { browsing.value = it },
+                        )
+                    }
                 }
             },
     )

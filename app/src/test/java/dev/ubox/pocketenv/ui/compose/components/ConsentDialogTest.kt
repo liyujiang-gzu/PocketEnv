@@ -38,8 +38,16 @@ class ConsentDialogTest {
 
     private val items =
         listOf(
-            DialogState.ConsentItem("privacy", "隐私政策", "隐私正文：收集范围、用途、存储、共享、撤回同意"),
-            DialogState.ConsentItem("agreement", "用户协议", "协议正文：许可与责任边界"),
+            DialogState.ConsentItem(
+                "privacy",
+                "隐私政策",
+                "file:///android_asset/privacy/privacy.html",
+            ),
+            DialogState.ConsentItem(
+                "agreement",
+                "用户服务协议",
+                "file:///android_asset/privacy/agreement.html",
+            ),
         )
 
     private fun state(
@@ -47,7 +55,7 @@ class ConsentDialogTest {
         onConfirm: (List<String>) -> Unit,
     ): DialogState.Consent =
         DialogState.Consent(
-            title = "隐私与用户协议",
+            title = "隐私与用户服务协议",
             message = "请阅读以下两份文档后作出选择",
             items = items,
             confirmLabel = "同意并继续",
@@ -121,7 +129,6 @@ class ConsentDialogTest {
         render(state({}, {}))
 
         // 弹窗内不展示正文全文，只保留「同意《...》」链接行（按 tag 定位，locale 无关）
-        compose.onNodeWithText("隐私正文：收集范围、用途、存储、共享、撤回同意").assertDoesNotExist()
         compose.onNodeWithTag(TestTags.docLink(0)).assertExists()
         compose.onNodeWithTag(TestTags.docLink(1)).assertExists()
     }
@@ -135,8 +142,8 @@ class ConsentDialogTest {
         // 全屏阅读页出现（返回箭头在顶栏），标题为文档名
         compose.onNodeWithTag(TestTags.BACK).assertExists()
         compose.onNodeWithText("隐私政策").assertExists()
-        // Markdown 正文渲染（正文文本可见）
-        compose.onNodeWithText("隐私正文：收集范围、用途、存储、共享、撤回同意").assertExists()
+        // 文档由 WebView 加载
+        compose.onNodeWithTag(TestTags.WEB_PAGE).assertExists()
 
         compose.onNodeWithTag(TestTags.BACK).performClick()
 
