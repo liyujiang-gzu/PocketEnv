@@ -342,6 +342,20 @@ class Projects private constructor() {
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
                 "basename \"\$APK\""
 
+        /**
+         * 查找工程内已构建的 release APK，并检查 /sdcard/Download/ 是否已有同名副本；
+         * 有则输出文件名，否则输出空串。用于「发布包已存在」时让用户选择重新生成或安装。
+         */
+        @JvmStatic
+        fun existingReleaseApkScript(dir: String): String =
+            "cd " + Shell.quote(dir) + "\n" +
+                "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' 2>/dev/null | head -1)\"\n" +
+                "DOWNLOAD=/sdcard/Download\n" +
+                "if [ -n \"\$APK\" ]; then\n" +
+                "  NAME=\"\$(basename \"\$APK\")\"\n" +
+                "  if [ -f \"\$DOWNLOAD/\$NAME\" ]; then echo \"\$NAME\"; fi\n" +
+                "fi"
+
         /** 生成构建 release APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（不安装）。 */
         @JvmStatic
         fun releaseBuildScript(dir: String): String =

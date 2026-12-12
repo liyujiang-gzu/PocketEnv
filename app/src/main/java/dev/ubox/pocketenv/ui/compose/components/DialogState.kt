@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +33,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -48,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
@@ -600,13 +601,29 @@ private fun OutputDialog(state: DialogState.Output) {
         onDismissRequest = { if (!state.busy) state.onDismiss.run() },
         title = { Text(state.title) },
         text = {
-            SelectionContainer {
-                Text(
-                    state.text,
-                    fontFamily = if (state.monospace) FontFamily.Monospace else null,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // 执行中显示进度条，配合下方实时日志告知任务未结束
+                if (state.busy) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                if (state.monospace) {
+                    CliLogView(
+                        text = state.text,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(240.dp)
+                                .testTag(TestTags.DIALOG_OUTPUT_LOG),
+                    )
+                } else {
+                    SelectionContainer {
+                        Text(
+                            state.text,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                        )
+                    }
+                }
             }
         },
         confirmButton = {

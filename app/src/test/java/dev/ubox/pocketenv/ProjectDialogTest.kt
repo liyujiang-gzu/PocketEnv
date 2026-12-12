@@ -29,6 +29,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -120,7 +122,7 @@ class ProjectDialogTest {
     @Test
     fun `执行中弹窗忙且不可关闭`() {
         val viewModel = ProjectViewModel(app)
-        viewModel.runWithOutputDialog("执行测试", { "ok" }, null)
+        viewModel.runCommandDialog("执行测试", { "ok" }, null)
 
         val dialog = viewModel.ui.dialog as DialogState.Output
         assertEquals("执行测试", dialog.title)
@@ -132,7 +134,7 @@ class ProjectDialogTest {
     fun `任务完成后展示输出并回调`() {
         val viewModel = ProjectViewModel(app)
         val calls = AtomicInteger()
-        viewModel.runWithOutputDialog("执行测试", { "hello" }, Runnable { calls.incrementAndGet() })
+        viewModel.runCommandDialog("执行测试", { "hello" }, Runnable { calls.incrementAndGet() })
 
         await { calls.get() > 0 }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -145,10 +147,39 @@ class ProjectDialogTest {
     }
 
     @Test
+    fun `命令等待弹窗实时展示流式日志且结束后保留全文`() {
+        val viewModel = ProjectViewModel(app)
+        val calls = AtomicInteger()
+        val release = CountDownLatch(1)
+        viewModel.runCommandDialog(
+            "执行测试",
+            { onLine ->
+                onLine.accept("Cloning into 'app'...")
+                // 保持任务执行中，便于断言弹窗已实时写入日志
+                release.await(5, TimeUnit.SECONDS)
+                "Cloning into 'app'...\ndone\n"
+            },
+            Runnable { calls.incrementAndGet() },
+        )
+
+        await { (viewModel.ui.dialog as? DialogState.Output)?.text?.contains("Cloning into") == true }
+        val running = viewModel.ui.dialog as DialogState.Output
+        assertTrue("执行中弹窗应拦截关闭", running.busy)
+        assertTrue("命令输出应按 CLI 日志展示", running.monospace)
+
+        release.countDown()
+        await { calls.get() > 0 }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val done = viewModel.ui.dialog as DialogState.Output
+        assertFalse("完成后弹窗应可关闭", done.busy)
+        assertEquals("Cloning into 'app'...\ndone\n", done.text)
+    }
+
+    @Test
     fun `任务空输出时展示完成文案`() {
         val viewModel = ProjectViewModel(app)
         val calls = AtomicInteger()
-        viewModel.runWithOutputDialog("执行测试", { "" }, Runnable { calls.incrementAndGet() })
+        viewModel.runCommandDialog("执行测试", { "" }, Runnable { calls.incrementAndGet() })
 
         await { calls.get() > 0 }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -161,7 +192,7 @@ class ProjectDialogTest {
     fun `任务失败时展示错误并回调`() {
         val viewModel = ProjectViewModel(app)
         val calls = AtomicInteger()
-        viewModel.runWithOutputDialog("执行测试", { throw IllegalStateException("boom") }, Runnable { calls.incrementAndGet() })
+        viewModel.runCommandDialog("执行测试", { throw IllegalStateException("boom") }, Runnable { calls.incrementAndGet() })
 
         await { calls.get() > 0 }
         Shadows.shadowOf(Looper.getMainLooper()).idle()

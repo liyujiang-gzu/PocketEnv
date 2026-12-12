@@ -1,0 +1,71 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.ui.compose.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+
+/**
+ * 通用 CLI 执行日志视图：等宽字体、可滚动，内容追加时自动滚到底部。
+ *
+ * <p>命令等待弹窗与安装向导共用，避免各写一套日志样式与滚动逻辑。
+ * 尺寸交由调用方约束（如固定高度），内部只负责渲染与跟随最新输出。
+ */
+@Composable
+fun CliLogView(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    val scrollState = rememberScrollState()
+    // 日志增长后跟随到底部，用户回看历史时下一次输出仍会拉回最新行
+    LaunchedEffect(text) {
+        if (scrollState.maxValue > 0) scrollState.scrollTo(scrollState.maxValue)
+    }
+    // ANSI 颜色仅在文本变化时重新解析，避免滚动/重组时重复处理
+    val defaultColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val styled = remember(text, defaultColor) { ansiLogString(text, defaultColor) }
+    Box(
+        modifier =
+            modifier
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        SelectionContainer {
+            Text(
+                text = styled,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(8.dp),
+            )
+        }
+    }
+}

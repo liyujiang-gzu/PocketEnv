@@ -43,16 +43,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.model.Mirrors
 import dev.ubox.pocketenv.runtime.RootfsDownloader
+import dev.ubox.pocketenv.ui.compose.components.CliLogView
 import dev.ubox.pocketenv.ui.compose.components.ContentCard
 import dev.ubox.pocketenv.ui.compose.components.PageScaffold
 import dev.ubox.pocketenv.ui.compose.components.PocketDialog
@@ -594,26 +593,14 @@ private fun RunningContent(state: InstallUiState) {
         ) {
             Text(state.status, style = MaterialTheme.typography.bodyMedium)
             if (state.logTail.isNotEmpty()) {
-                Box(
+                CliLogView(
+                    text = state.logTail,
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .height(120.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .clip(MaterialTheme.shapes.extraSmall)
                             .testTag(TestTags.INSTALL_LOG),
-                ) {
-                    Text(
-                        text = state.logTail,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier =
-                            Modifier
-                                .padding(8.dp)
-                                .verticalScroll(rememberScrollState()),
-                    )
-                }
+                )
             }
             // 下载详情只属于 rootfs 下载/解压阶段；工具与 OpenCode 安装沿用旧的
             // 字节数，不能把上一次 Ubuntu 下载的进度显示到第五步。

@@ -21,6 +21,7 @@ import dev.ubox.pocketenv.runtime.Rootfs
 import dev.ubox.pocketenv.runtime.TemplateImport
 import dev.ubox.pocketenv.runtime.UbuntuProcess
 import dev.ubox.pocketenv.util.Shell
+import java.util.function.Consumer
 
 /**
  * 项目台数据源：封装对 guest（UbuntuProcess 脚本）的访问与项目动作脚本。
@@ -58,51 +59,80 @@ open class ProjectRepository(
     // ---------------- 动作 ----------------
 
     /** 拉取远端更新到当前分支。 */
-    open fun gitPull(dir: String): String = runScript("cd " + Shell.quote(dir) + " && git pull", 120)
+    open fun gitPull(
+        dir: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript("cd " + Shell.quote(dir) + " && git pull", 120, onLine)
 
     /** 推送本地提交到远端。 */
-    open fun gitPush(dir: String): String = runScript("cd " + Shell.quote(dir) + " && git push", 120)
+    open fun gitPush(
+        dir: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript("cd " + Shell.quote(dir) + " && git push", 120, onLine)
 
     /** 只暂存勾选文件并提交。 */
     open fun commit(
         dir: String,
         files: List<String>,
         message: String,
-    ): String = runScript(GitOps.commitScript(dir, files, message), 120)
+        onLine: Consumer<String>? = null,
+    ): String = runScript(GitOps.commitScript(dir, files, message), 120, onLine)
 
     /** 克隆仓库到工作区。 */
     open fun clone(
         dir: String,
         url: String,
-    ): String = runScript("cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url), 120)
+        onLine: Consumer<String>? = null,
+    ): String = runScript("cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url), 120, onLine)
 
     /** 删除项目目录。 */
-    open fun deleteProject(dir: String): String = runScript("rm -rf " + Shell.quote(dir), 120)
+    open fun deleteProject(
+        dir: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript("rm -rf " + Shell.quote(dir), 120, onLine)
 
     /** 构建 debug APK 并拷贝到 /sdcard/Download/，返回 APK 文件名。 */
-    open fun buildDebugApk(dir: String): String = runScript(Projects.debugBuildScript(dir), 600)
+    open fun buildDebugApk(
+        dir: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript(Projects.debugBuildScript(dir), 600, onLine)
 
     /** 检测 release 签名配置。 */
     open fun checkReleaseSigning(dir: String): String = runScript(Projects.releaseSigningCheckScript(dir), 30)
 
+    /** 返回 Download 中已存在的 release APK 文件名；不存在则为空串。 */
+    open fun existingReleaseApk(dir: String): String = runScript(Projects.existingReleaseApkScript(dir), 30)
+
     /** 构建 release APK 并拷贝到 /sdcard/Download/。 */
-    open fun buildReleaseApk(dir: String): String = runScript(Projects.releaseBuildScript(dir), 600)
+    open fun buildReleaseApk(
+        dir: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript(Projects.releaseBuildScript(dir), 600, onLine)
 
     /** 解压 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     open fun createVue3(
         rootfs: Rootfs,
         workspace: String?,
         name: String,
+        onLine: Consumer<String>? = null,
     ): String {
         val workspaceDir = Projects.resolveWorkspace(workspace)
         val token = "t" + System.nanoTime()
         val staging = TemplateImport.extract(context, rootfs, Templates.VUE3_ASSET, token, name)
-        return runScript(Templates.createScript(workspaceDir, name, staging), 60)
+        return runScript(Templates.createScript(workspaceDir, name, staging), 60, onLine)
     }
 
-    /** 在 guest 中执行脚本并返回输出。 */
+    /** 在 guest 中执行脚本并返回输出；[onLine] 非空时改为流式执行并逐行回调。 */
     open fun runScript(
         command: String,
         timeoutMs: Int,
-    ): String = UbuntuProcess.runScript(context, command, UbuntuProcess.timeoutMs(timeoutMs.toLong()))
+        onLine: Consumer<String>? = null,
+    ): String {
+        val timeout = UbuntuProcess.timeoutMs(timeoutMs.toLong())
+        return if (onLine == null) {
+            UbuntuProcess.runScript(context, command, timeout)
+        } else {
+            UbuntuProcess.runScriptStreaming(context, command, timeout, onLine)
+        }
+    }
 }

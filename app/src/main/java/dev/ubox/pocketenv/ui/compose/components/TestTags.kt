@@ -48,6 +48,7 @@ object TestTags {
     const val BACK = "top_back"
     const val PAGE_CONTENT = "page_content"
     const val SNACKBAR_CLOSE = "snackbar_close"
+    const val DIALOG_OUTPUT_LOG = "dialog_output_log"
     const val LICENSE_EMPTY = "license_empty"
     const val SSH_TOGGLE = "ssh_toggle"
     const val TERMINAL_VIEW = "terminal_view"

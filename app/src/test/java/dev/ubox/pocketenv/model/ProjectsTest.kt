@@ -253,6 +253,18 @@ class ProjectsTest {
     }
 
     @Test
+    fun `已有发布包检测脚本查构建产物与下载目录同名文件`() {
+        val script = Projects.existingReleaseApkScript("/root/work/app")
+        assertTrue(script.contains("cd '/root/work/app'"))
+        assertTrue(script.contains("apk/release"))
+        assertTrue(script.contains("basename"))
+        assertTrue(script.contains("DOWNLOAD=/sdcard/Download"))
+        // 只在同名文件存在时输出，不存在时保持静默
+        assertTrue(script.contains("if [ -n \"\$APK\" ]"))
+        assertTrue(script.contains("if [ -f \"\$DOWNLOAD/\$NAME\" ]"))
+    }
+
+    @Test
     fun `release构建脚本带clean且拷贝到下载目录`() {
         val script = Projects.releaseBuildScript("/root/work/app")
         assertTrue(script.contains("cd '/root/work/app'"))

@@ -60,6 +60,10 @@
     <string name="project_generate_release_configure_signing">配置签名</string>
     <string name="project_action_generate_release_started">正在生成发布包「%1$s」…</string>
     <string name="project_generate_release_check_failed">签名检测失败：%1$s</string>
+    <string name="project_release_exists_title">发布包已存在</string>
+    <string name="project_release_exists_message">/sdcard/Download/%1$s 已存在，可重新生成覆盖或直接安装。</string>
+    <string name="project_release_regenerate">重新生成</string>
+    <string name="project_release_install">安装</string>
     <string name="project_install_apk_not_found">未找到 APK，请检查 /sdcard/Download/</string>
     <string name="project_install_apk_failed">APK 安装失败</string>
     <string name="project_action_delete_started">正在删除项目…</string>

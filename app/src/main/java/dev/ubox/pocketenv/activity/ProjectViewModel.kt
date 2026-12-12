@@ -312,9 +312,9 @@ class ProjectViewModel(
         onBuilt: Runnable,
     ) {
         val dir = projectDir(project)
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_action_build_started, project.name()),
-            { repository.buildDebugApk(dir) },
+            { onLine -> repository.buildDebugApk(dir, onLine) },
             Runnable {
                 onBuilt.run()
                 refreshProjects(workspace)
@@ -322,23 +322,69 @@ class ProjectViewModel(
         )
     }
 
-    /** 生成发布包：先检测 release 签名；已配置则构建，未配置弹「配置签名」占位。 */
-    fun generateRelease(project: Projects.Project) {
+    /**
+     * 生成发布包：先检测 release 签名；已配置则检查 Download 是否已有同名包，
+     * 有则让用户选择「重新生成」或「安装」，没有则直接构建。未配置签名弹占位提示。
+     */
+    fun generateRelease(
+        project: Projects.Project,
+        onInstall: (String) -> Unit,
+    ) {
         runTask(
             "generate-release-check",
             { repository.checkReleaseSigning(projectDir(project)) },
-            onDone = { output -> onReleaseSigningChecked(project, output) { buildReleaseApk(it) } },
+            onDone = { output ->
+                onReleaseSigningChecked(project, output) { checkExistingRelease(project, onInstall) }
+            },
             onError = { error ->
                 emitSnack(app.getString(R.string.project_generate_release_check_failed, error.message ?: ""), true)
             },
         )
     }
 
+    /** 已有同名发布包时弹「重新生成 / 安装」；检测失败不阻挡生成，直接走构建。 */
+    private fun checkExistingRelease(
+        project: Projects.Project,
+        onInstall: (String) -> Unit,
+    ) {
+        runTask(
+            "release-artifact-check",
+            { repository.existingReleaseApk(projectDir(project)) },
+            onDone = { name ->
+                val apk = name.trim()
+                if (apk.isEmpty()) buildReleaseApk(project) else showReleaseExistsDialog(project, apk, onInstall)
+            },
+            onError = { buildReleaseApk(project) },
+        )
+    }
+
+    /** 发布包已存在：重新生成会覆盖，或直接安装 Download 中的现有包。 */
+    private fun showReleaseExistsDialog(
+        project: Projects.Project,
+        apk: String,
+        onInstall: (String) -> Unit,
+    ) {
+        ui.dialog =
+            DialogState.Menu(
+                app.getString(R.string.project_release_exists_title),
+                listOf(
+                    DialogState.MenuItem("regenerate", app.getString(R.string.project_release_regenerate)),
+                    DialogState.MenuItem("install", app.getString(R.string.project_release_install)),
+                ),
+                Runnable { ui.dialog = null },
+                Consumer { key ->
+                    ui.dialog = null
+                    if (key == "install") onInstall(apk) else buildReleaseApk(project)
+                },
+                app.getString(R.string.project_release_exists_message, apk),
+            )
+    }
+
     /** 已配置签名：构建 release APK 到 /sdcard/Download/，完成后刷新列表。 */
     private fun buildReleaseApk(project: Projects.Project) {
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_action_generate_release_started, project.name()),
-            { repository.buildReleaseApk(projectDir(project)) },
+            { onLine -> repository.buildReleaseApk(projectDir(project), onLine) },
             Runnable { refreshProjects(workspace) },
         )
     }
@@ -348,9 +394,9 @@ class ProjectViewModel(
         dir: String,
         url: String,
     ) {
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_clone_started),
-            { repository.clone(dir, url) },
+            { onLine -> repository.clone(dir, url, onLine) },
             Runnable { refreshProjects(workspace) },
         )
     }
@@ -360,27 +406,27 @@ class ProjectViewModel(
         name: String,
         rootfs: Rootfs,
     ) {
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_create_started, name),
-            { repository.createVue3(rootfs, workspace, name) },
+            { onLine -> repository.createVue3(rootfs, workspace, name, onLine) },
             Runnable { refreshProjects(workspace) },
         )
     }
 
     /** 拉取远端更新，弹窗展示输出，完成刷新列表。 */
     fun gitPull(dir: String) {
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_action_pull_started),
-            { repository.gitPull(dir) },
+            { onLine -> repository.gitPull(dir, onLine) },
             Runnable { refreshProjects(workspace) },
         )
     }
 
     /** 推送本地提交，弹窗展示输出，完成刷新列表。 */
     fun gitPush(dir: String) {
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_action_push_started),
-            { repository.gitPush(dir) },
+            { onLine -> repository.gitPush(dir, onLine) },
             Runnable { refreshProjects(workspace) },
         )
     }
@@ -415,9 +461,9 @@ class ProjectViewModel(
         files: List<String>,
         message: String,
     ) {
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_commit_running),
-            { repository.commit(dir, files, message) },
+            { onLine -> repository.commit(dir, files, message, onLine) },
             Runnable { refreshProjects(workspace) },
         )
     }
@@ -439,9 +485,9 @@ class ProjectViewModel(
 
     /** 删除项目目录并刷新列表。 */
     fun deleteProject(dir: String) {
-        runWithOutputDialog(
+        runCommandDialog(
             app.getString(R.string.project_action_delete_started),
-            { repository.deleteProject(dir) },
+            { onLine -> repository.deleteProject(dir, onLine) },
             Runnable { refreshProjects(workspace) },
         )
     }
@@ -455,44 +501,65 @@ class ProjectViewModel(
     }
 
     /**
-     * 执行可能耗时的后台任务并弹窗展示输出：执行中禁止关闭，结束后替换为结果/失败弹窗。
-     * 成功与失败都回调 [onDone]：失败也可能留下半成品（如部分克隆/删除），宿主据此刷新。
+     * 通用命令等待弹窗：任务通过 [Consumer] 逐行回传 CLI 输出，弹窗内实时滚动展示，
+     * 执行中禁止关闭；结束后替换为完整输出或带日志尾巴的失败信息，并回调 [onDone]。
      */
-    fun runWithOutputDialog(
+    fun runCommandDialog(
         title: String,
-        task: () -> String,
+        task: (Consumer<String>) -> String,
         onDone: Runnable?,
     ) {
-        ui.dialog =
-            DialogState.Output(
-                title,
-                app.getString(R.string.project_running),
-                false,
-                true,
-                Runnable { ui.dialog = null },
-            )
+        val tail = StringBuilder()
+        val lastUpdate = longArrayOf(0L)
+        val dismiss = Runnable { ui.dialog = null }
+        // 回调来自 IO 线程：只累积日志，按 100ms 节流后切主线程刷新弹窗，避免每行都触发重组
+        val onLine =
+            Consumer<String> { line ->
+                val snapshot: String?
+                var post = false
+                synchronized(tail) {
+                    tail.append(line).append('\n')
+                    while (tail.length > 4000) tail.delete(0, 2000)
+                    val now = System.currentTimeMillis()
+                    post = now - lastUpdate[0] >= 100
+                    if (post) lastUpdate[0] = now
+                    snapshot = if (post) tail.toString() else null
+                }
+                if (post) {
+                    viewModelScope.launch {
+                        val current = ui.dialog
+                        // 任务已结束（busy=false）或弹窗被替换时，丢弃迟到的刷新
+                        if (current is DialogState.Output && current.busy) {
+                            ui.dialog = current.copy(text = snapshot!!)
+                        }
+                    }
+                }
+            }
+        ui.dialog = DialogState.Output(title, app.getString(R.string.project_running), true, true, dismiss)
         runTask(
             "run-script",
-            task,
+            { task(onLine) },
             onDone = { result ->
                 ui.dialog =
                     DialogState.Output(
                         title,
                         if (result.isEmpty()) app.getString(R.string.project_done) else result,
+                        true,
                         false,
-                        false,
-                        Runnable { ui.dialog = null },
+                        dismiss,
                     )
                 onDone?.run()
             },
             onError = { error ->
+                val message = app.getString(R.string.project_run_failed, error.message)
+                val log = synchronized(tail) { tail.toString().trimEnd() }
                 ui.dialog =
                     DialogState.Output(
                         title,
-                        app.getString(R.string.project_run_failed, error.message),
+                        if (log.isEmpty()) message else message + "\n\n" + log,
+                        true,
                         false,
-                        false,
-                        Runnable { ui.dialog = null },
+                        dismiss,
                     )
                 onDone?.run()
             },

@@ -32,6 +32,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.function.Consumer
 
 /**
  * 项目动作编排链的单测：注入 fake [ProjectRepository]，验证
@@ -73,20 +74,59 @@ class ProjectOrchestrationTest {
     }
 
     @Test
-    fun `generateRelease 已签名则构建 release 并刷新`() {
+    fun `generateRelease 已签名且无同名包则构建 release 并刷新`() {
         repo.checkReleaseSigningResult = "signed"
 
-        viewModel.generateRelease(androidProject())
+        viewModel.generateRelease(androidProject()) {}
 
         await { repo.calls().contains("scanProjects") }
-        assertEquals(listOf("checkReleaseSigning", "buildReleaseApk", "scanProjects"), repo.calls())
+        assertEquals(
+            listOf("checkReleaseSigning", "existingReleaseApk", "buildReleaseApk", "scanProjects"),
+            repo.calls(),
+        )
+    }
+
+    @Test
+    fun `generateRelease 已有发布包时弹重新生成与安装菜单`() {
+        repo.checkReleaseSigningResult = "signed"
+        repo.existingReleaseApkResult = "app-release.apk"
+        var installed: String? = null
+
+        viewModel.generateRelease(androidProject()) { installed = it }
+
+        await { viewModel.ui.dialog is DialogState.Menu }
+        val menu = viewModel.ui.dialog as DialogState.Menu
+        assertEquals(listOf("regenerate", "install"), menu.items.map { it.key })
+        assertTrue(menu.message?.contains("app-release.apk") == true)
+        // 仅检测，未自动重新构建
+        assertEquals(listOf("checkReleaseSigning", "existingReleaseApk"), repo.calls())
+
+        menu.onSelect.accept("install")
+        assertEquals("app-release.apk", installed)
+        assertTrue(viewModel.ui.dialog == null)
+    }
+
+    @Test
+    fun `generateRelease 已有发布包时选择重新生成走构建`() {
+        repo.checkReleaseSigningResult = "signed"
+        repo.existingReleaseApkResult = "app-release.apk"
+
+        viewModel.generateRelease(androidProject()) {}
+        await { viewModel.ui.dialog is DialogState.Menu }
+        (viewModel.ui.dialog as DialogState.Menu).onSelect.accept("regenerate")
+
+        await { repo.calls().contains("scanProjects") }
+        assertEquals(
+            listOf("checkReleaseSigning", "existingReleaseApk", "buildReleaseApk", "scanProjects"),
+            repo.calls(),
+        )
     }
 
     @Test
     fun `generateRelease 检测失败时提示错误`() {
         repo.checkReleaseSigningError = IllegalStateException("boom")
 
-        viewModel.generateRelease(androidProject())
+        viewModel.generateRelease(androidProject()) {}
 
         await { repo.calls().contains("checkReleaseSigning") }
         await { viewModel.lastSnack != null }
@@ -153,6 +193,7 @@ class ProjectOrchestrationTest {
         var buildDebugApkResult: String = ""
         var checkReleaseSigningResult: String = "unsigned"
         var checkReleaseSigningError: Exception? = null
+        var existingReleaseApkResult: String = ""
         var gitStatusResult: String = ""
         var gitInstalledStatusResult: String = ""
 
@@ -174,7 +215,10 @@ class ProjectOrchestrationTest {
             return result
         }
 
-        override fun buildDebugApk(dir: String): String = record("buildDebugApk", buildDebugApkResult)
+        override fun buildDebugApk(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = record("buildDebugApk", buildDebugApkResult)
 
         override fun checkReleaseSigning(dir: String): String {
             queue.add("checkReleaseSigning")
@@ -182,7 +226,12 @@ class ProjectOrchestrationTest {
             return checkReleaseSigningResult
         }
 
-        override fun buildReleaseApk(dir: String): String = record("buildReleaseApk", "app-release.apk")
+        override fun buildReleaseApk(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = record("buildReleaseApk", "app-release.apk")
+
+        override fun existingReleaseApk(dir: String): String = record("existingReleaseApk", existingReleaseApkResult)
 
         override fun gitStatus(dir: String): String = record("gitStatus", gitStatusResult)
 
@@ -190,9 +239,13 @@ class ProjectOrchestrationTest {
             dir: String,
             files: List<String>,
             message: String,
+            onLine: Consumer<String>?,
         ): String = record("commit", "")
 
-        override fun deleteProject(dir: String): String = record("deleteProject", "")
+        override fun deleteProject(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = record("deleteProject", "")
 
         override fun scanProjects(workspace: String?): String = record("scanProjects", "")
 

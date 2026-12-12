@@ -75,6 +75,13 @@ open class ProjectActivity :
     companion object {
         private const val TAG = "PocketEnv"
 
+        /**
+         * 构建产物统一落到下载目录，安装与「包已存在」检测都以它为基准。
+         * guest 与系统安装器都按 /sdcard 访问共享存储，宿主侧同路径为符号链接，故按要求统一用 /sdcard。
+         */
+        @SuppressLint("SdCardPath")
+        private const val DOWNLOAD_DIR = "/sdcard/Download"
+
         /** Vite 依赖安装段：有 lock 文件用 npm ci 冻结依赖，否则回退 npm install。抽成纯函数便于单测。 */
         @JvmStatic
         fun viteDepsScript(): String =
@@ -277,16 +284,15 @@ open class ProjectActivity :
         viewModel.buildAndInstallApk(project, Runnable { installLatestApk() })
     }
 
-    /** 生成发布包：先检测 release 签名，已配置则构建，未配置则弹「配置签名」占位。 */
+    /** 生成发布包：先检测 release 签名；已有同名包时让用户选择重新生成或直接安装。 */
     fun onGenerateRelease(project: Projects.Project) {
-        viewModel.generateRelease(project)
+        viewModel.generateRelease(project) { name -> installApk(File(DOWNLOAD_DIR, name)) }
     }
 
     /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
     private fun installLatestApk() {
         try {
-            val downloadDir = File("/storage/emulated/0/Download")
-            val apks = downloadDir.listFiles { _, name -> name.endsWith(".apk") }
+            val apks = File(DOWNLOAD_DIR).listFiles { _, name -> name.endsWith(".apk") }
             if (apks == null || apks.isEmpty()) {
                 snacker.show(getString(R.string.project_install_apk_not_found))
                 return
