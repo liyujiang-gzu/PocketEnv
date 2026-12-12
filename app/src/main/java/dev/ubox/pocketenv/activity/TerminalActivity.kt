@@ -129,13 +129,6 @@ open class TerminalActivity :
 
     override fun snackbar(): SnackbarMixin = snacker
 
-    /** 设置页回传安装/卸载命令或重置请求。 */
-    private val settingsLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode != RESULT_OK) return@registerForActivityResult
-            result.data?.let { handleSettingsResult(it) }
-        }
-
     private lateinit var terminalView: TerminalView
 
     /** 项目页拉起 agent 时通过 intent 传入：在指定目录执行的命令与会话名，连接服务后消费一次。 */
@@ -236,9 +229,9 @@ open class TerminalActivity :
         // 项目页「用某 agent 打开某项目」跳转进来时，携带了要在项目目录执行的命令
         consumeLaunchCommand(intent)
 
-        // 启动页（ProjectActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
+        // 启动页（MainActivity）已确保 rootfs 安装；此处兜底：万一缺失则回启动页重装
         if (!Rootfs(this).isInstalled()) {
-            startActivity(Intent(this, ProjectActivity::class.java))
+            startActivity(Intent(this, MainActivity::class.java))
             finish()
             return
         }
@@ -408,7 +401,7 @@ open class TerminalActivity :
     // ---------------------------------------------------------------- 菜单动作
 
     override fun onOpenSettings() {
-        settingsLauncher.launch(Intent(this, SettingsActivity::class.java))
+        startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, 0))
     }
 
     override fun onShowKeyboard() {
@@ -436,28 +429,8 @@ open class TerminalActivity :
                 this,
                 ::dismissDialog,
                 service,
-                ProjectActivity::class.java,
+                MainActivity::class.java,
             )
-    }
-
-    private fun handleSettingsResult(data: Intent) {
-        if (data.getBooleanExtra(SettingsActivity.EXTRA_RESET, false)) {
-            resetEnvironment()
-            return
-        }
-        val name = data.getStringExtra(SettingsActivity.EXTRA_NAME)
-        val command = data.getStringExtra(SettingsActivity.EXTRA_COMMAND)
-        val svc = service
-        if (svc == null || command == null) return
-        try {
-            attach(svc.createSession(sessionClient, name, command))
-        } catch (error: IOException) {
-            Log.e(TAG, "install session failed", error)
-            snacker.show(getString(R.string.terminal_start_failed, error.message), true)
-        } catch (error: RuntimeException) {
-            Log.e(TAG, "install session failed", error)
-            snacker.show(getString(R.string.terminal_start_failed, error.message), true)
-        }
     }
 
     /** 会话管理侧边栏抽屉：每行一个会话，可切换或结束。 */
@@ -578,7 +551,7 @@ open class TerminalActivity :
                 val connected = service
                 if (connected != null) connected.setOnExit(this@TerminalActivity::finishAndRemoveTask)
                 // 重装流程统一走启动页（源选择 + 下载 + 解压）
-                startActivity(Intent(this@TerminalActivity, ProjectActivity::class.java))
+                startActivity(Intent(this@TerminalActivity, MainActivity::class.java))
                 finish()
             } catch (error: Exception) {
                 ui.installStatus = getString(R.string.terminal_delete_failed, error.message)

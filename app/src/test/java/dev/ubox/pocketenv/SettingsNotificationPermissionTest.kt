@@ -20,7 +20,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import dev.ubox.pocketenv.activity.SettingsActivity
+import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.TestTags
 import org.junit.Assert.assertEquals
@@ -38,7 +38,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class SettingsNotificationPermissionTest {
-    @get:Rule val compose = createAndroidComposeRule<SettingsActivity>()
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     init {
         val context = RuntimeEnvironment.getApplication()
@@ -50,7 +50,10 @@ class SettingsNotificationPermissionTest {
         )
     }
 
+    /** 导航到设置目的地后点击通知权限行。 */
     private fun clickNotificationRow() {
+        compose.activity.navigator.openSettings(0)
+        compose.waitForIdle()
         compose
             .onNodeWithTag(TestTags.settingsRow("notification"))
             .performScrollTo()

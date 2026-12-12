@@ -29,7 +29,6 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.activity.SettingsActivity
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.LicenseSection
 import dev.ubox.pocketenv.ui.compose.components.Snack
@@ -45,9 +44,11 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
-/** 设置页（Navigation 3 根路由）。 */
+/** 设置页（Navigation 3 路由）；tab 为打开时定位到的分区（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
 @Serializable
-data object SettingsRoute : NavKey
+data class SettingsRoute(
+    val tab: Int = 0,
+) : NavKey
 
 /** 第三方开源许可列表。 */
 @Serializable
@@ -86,42 +87,7 @@ private val SAVED_STATE_CONFIGURATION =
             }
     }
 
-/** 设置页的 Compose 入口：单 Activity 内承载设置与许可相关二级页。 */
-fun SettingsActivity.showSettingsNav(
-    state: SettingsUiState,
-    callbacks: SettingsCallbacks,
-    section: LicenseSection,
-    snackbarHostState: SnackbarHostState,
-    snackMessages: Flow<Snack>,
-) {
-    setContent {
-        // AppCompat 1.7 的 setContentView 不会写入 NavigationEventDispatcherOwner 的 View 树标记，
-        // Compose 1.11 的 HostDefault 解析取不到，NavDisplay 组合期会抛 IllegalStateException。
-        // Activity 本身实现了该 owner，显式向下提供即可。
-        CompositionLocalProvider(
-            LocalNavigationEventDispatcherOwner provides this@showSettingsNav,
-        ) {
-            PocketEnvTheme {
-                val snackbarRemainingSeconds = remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                SnackbarCollector(
-                    host = snackbarHostState,
-                    messages = snackMessages,
-                    remainingSeconds = snackbarRemainingSeconds,
-                )
-                SettingsNavHost(
-                    state = state,
-                    callbacks = callbacks,
-                    section = section,
-                    snackbarHostState = snackbarHostState,
-                    snackbarRemainingSeconds = snackbarRemainingSeconds,
-                )
-            }
-        }
-    }
-}
-
-/**
- * 设置页导航图：设置（根）→ 第三方许可列表 → 许可详情。
+/** 设置页导航图：设置（根）→ 第三方许可列表 → 许可详情。
  *
  * 根页系统返回由 Activity 默认处理（finish），二级页由 [NavDisplay] 内部返回处理弹栈。
  */
@@ -133,7 +99,7 @@ fun SettingsNavHost(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
-    val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute)
+    val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute())
     NavDisplay(
         backStack = backStack,
         entryProvider =

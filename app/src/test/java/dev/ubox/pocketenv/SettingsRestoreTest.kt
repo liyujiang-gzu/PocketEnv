@@ -16,7 +16,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
-import dev.ubox.pocketenv.activity.SettingsActivity
+import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.compose.components.DialogState
 import org.junit.Assert.assertEquals
@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 class SettingsRestoreTest {
     @get:Rule val compose =
         androidx.compose.ui.test.junit4
-            .createAndroidComposeRule<SettingsActivity>()
+            .createAndroidComposeRule<MainActivity>()
 
     init {
         val context = RuntimeEnvironment.getApplication()
@@ -49,12 +49,12 @@ class SettingsRestoreTest {
 
     @Test
     fun 复制归档时立即进入忙态弹窗() {
-        val activity = compose.activity
+        val controller = compose.activity.settingsController
         // 触发恢复：先展示「准备恢复」忙态弹窗（复制与停止 SSH 在后台异步完成，不在本用例等待）
-        activity.copyAndRestore(Uri.parse("content://dev.ubox.pocketenv/nonexistent"), "a.tar.gz")
+        controller.copyAndRestore(Uri.parse("content://dev.ubox.pocketenv/nonexistent"), "a.tar.gz")
 
-        val dialog = activity.ui.dialog as DialogState.Output
-        assertEquals("应进入准备恢复弹窗", activity.getString(R.string.settings_restore_preparing), dialog.title)
+        val dialog = controller.ui.dialog as DialogState.Output
+        assertEquals("应进入准备恢复弹窗", compose.activity.getString(R.string.settings_restore_preparing), dialog.title)
         assertTrue("准备恢复期间应保持忙态", dialog.busy)
     }
 }

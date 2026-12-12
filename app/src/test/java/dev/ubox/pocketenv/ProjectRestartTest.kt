@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
-import dev.ubox.pocketenv.activity.ProjectActivity
+import dev.ubox.pocketenv.activity.MainActivity
 import dev.ubox.pocketenv.runtime.TerminalService
 import dev.ubox.pocketenv.ui.ConsentSection
 import dev.ubox.pocketenv.ui.compose.components.DialogState
@@ -46,12 +46,13 @@ class ProjectRestartTest {
         // 前置：项目页未绑定前台服务时的常态（无活动终端会话）
         assertNull(TerminalService.instance())
 
-        val activity = Robolectric.buildActivity(ProjectActivity::class.java).setup().get()
-        activity.onRestartEnvironment()
+        val controller =
+            Robolectric.buildActivity(MainActivity::class.java).setup().get().projectController
+        controller.onRestartEnvironment()
 
         assertTrue(
-            "服务未运行时重启应弹确认弹窗，实际：${activity.ui.dialog}",
-            activity.ui.dialog is DialogState.Confirm,
+            "服务未运行时重启应弹确认弹窗，实际：${controller.ui.dialog}",
+            controller.ui.dialog is DialogState.Confirm,
         )
     }
 }
