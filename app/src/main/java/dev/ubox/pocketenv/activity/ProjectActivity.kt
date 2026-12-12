@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.activity
 
 import android.annotation.SuppressLint
+import android.content.ClipData
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -301,10 +302,17 @@ open class ProjectActivity :
     /** 通过 FileProvider 触发系统 APK 安装。 */
     private fun installApk(apk: File) {
         try {
-            val intent = Intent(Intent.ACTION_VIEW)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val uri = FileProvider.getUriForFile(this, packageName + ".fileprovider", apk)
-            intent.setDataAndType(uri, "application/vnd.android.package-archive")
+            val intent =
+                Intent(Intent.ACTION_VIEW).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    // 安装器是另一个进程：必须显式授予读权限，否则会报
+                    // "provider ... is not exported" 的 Permission Denial。
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    // 部分 OEM 安装器只从 ClipData 透传授权，补一份可提高兼容性。
+                    clipData = ClipData.newRawUri("apk", uri)
+                }
             startActivity(intent)
         } catch (error: Exception) {
             snacker.show(getString(R.string.project_install_apk_failed))
