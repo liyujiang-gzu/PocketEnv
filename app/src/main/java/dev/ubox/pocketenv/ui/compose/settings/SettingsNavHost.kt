@@ -200,6 +200,7 @@ fun SettingsNavHost(
                             title = stringResource(R.string.web_browser_title),
                             initialUrl = browserUrl,
                             onBack = { browsing.value = null },
+                            snackbarHostState = snackbarHostState,
                         )
                     } else {
                         WebPageScreen(
@@ -207,6 +208,7 @@ fun SettingsNavHost(
                             initialUrl = url,
                             onBack = { backStack.removeLastOrNull() },
                             onOpenExternal = { browsing.value = it },
+                            snackbarHostState = snackbarHostState,
                         )
                     }
                 }

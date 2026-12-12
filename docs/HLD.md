@@ -58,6 +58,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 - 设置页导航用 Navigation 3：`SettingsNavHost` 显式注册三个 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取，避免长文本进入 saved state。
 - `TerminalView`（termux-view）通过 `AndroidView` 承载，会话与命令逻辑仍在 `TerminalActivity`；`SshSection` 负责 SSH 操作并更新设置页状态。
 - 通用组件在 `ui/compose/components`：`PageScaffold`、`SectionCard`、`ListRow`、`DialogState`/`PocketDialog`、`TestTags`。
+- **瞬时反馈全局统一用 Snackbar，禁用 Toast**：由 `PageScaffold` 内的 `GlobalSnackbarOverlay` 以非模态 Dialog 承载 `SnackbarHost`，层级高于任何 AlertDialog、全宽且两侧留空隙；消息由 `SnackbarCollector` + 各 Activity 的 `SnackbarMixin` 投递。内嵌网页浏览 `WebPageScreen`：内置资产页（`file:///android_asset/`）不显示地址栏，http(s) 页显示地址栏与右上角「用浏览器打开 / 复制 URL」菜单，复制反馈走全局 Snackbar。
 
 ### util
 - `Async`：后台任务与 UI 回调的轻量封装。

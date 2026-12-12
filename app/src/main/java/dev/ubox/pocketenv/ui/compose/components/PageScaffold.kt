@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.ui.compose.theme.PocketDarkColors
 import dev.ubox.pocketenv.ui.compose.theme.PocketEnvTheme
@@ -81,71 +83,6 @@ fun PageScaffold(
 ) {
     Scaffold(
         modifier = modifier,
-        snackbarHost = {
-            snackbarHostState?.let { hostState ->
-                // Snackbar 统一暗黑风格：品牌深色背景 + 浅色文字（不随系统浅/深色切换）。
-                // 自定义 Snackbar 布局：左侧消息 + 右侧倒计时 + 操作按钮。
-                MaterialTheme(colorScheme = PocketDarkColors) {
-                    SnackbarHost(hostState) { data ->
-                        androidx.compose.material3.Surface(
-                            modifier = Modifier.padding(16.dp),
-                            shape = androidx.compose.material3.SnackbarDefaults.shape,
-                            color = PocketSnackbarSurface,
-                            contentColor = PocketOnSurface,
-                            border = BorderStroke(1.dp, PocketOutlineHigh.copy(alpha = 0.7f)),
-                            shadowElevation = 12.dp,
-                        ) {
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = data.visuals.message,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                // 显示倒计时（如果提供）
-                                if (snackbarRemainingSeconds != null && snackbarRemainingSeconds.value > 0) {
-                                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
-                                    Text(
-                                        text = "${snackbarRemainingSeconds.value}s",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = PocketOnSurface.copy(alpha = 0.7f),
-                                    )
-                                }
-                                // 显示操作按钮（如果有）
-                                data.visuals.actionLabel?.let { actionLabel ->
-                                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
-                                    androidx.compose.material3.TextButton(
-                                        onClick = { data.performAction() },
-                                        contentPadding =
-                                            androidx.compose.foundation.layout
-                                                .PaddingValues(0.dp),
-                                    ) {
-                                        Text(
-                                            text = actionLabel,
-                                            color = pocketCyan,
-                                        )
-                                    }
-                                }
-                                // 右侧关闭按钮：不等倒计时或 action，用户可主动收起消息
-                                IconButton(
-                                    onClick = { data.dismiss() },
-                                    modifier = Modifier.testTag(TestTags.SNACKBAR_CLOSE),
-                                ) {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.dialog_close),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         topBar = {
             TopAppBar(
                 title = {
@@ -192,6 +129,88 @@ fun PageScaffold(
             }
         },
     )
+    snackbarHostState?.let { hostState ->
+        GlobalSnackbarOverlay(
+            hostState = hostState,
+            remainingSeconds = snackbarRemainingSeconds,
+        )
+    }
+}
+
+/**
+ * 全局瞬时反馈：非模态 Dialog 承载 Snackbar，层级高于任何 AlertDialog，
+ * 全宽且两侧留空隙，点击弹层外不关闭（不影响下方交互，由倒计时/关闭按钮收场）。
+ */
+@Composable
+private fun GlobalSnackbarOverlay(
+    hostState: SnackbarHostState,
+    remainingSeconds: MutableState<Int>? = null,
+) {
+    Dialog(
+        onDismissRequest = { hostState.currentSnackbarData?.dismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        // Snackbar 统一暗黑风格：品牌深色背景 + 浅色文字（不随系统浅/深色切换）。
+        MaterialTheme(colorScheme = PocketDarkColors) {
+            SnackbarHost(hostState) { data ->
+                androidx.compose.material3.Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                    shape = androidx.compose.material3.SnackbarDefaults.shape,
+                    color = PocketSnackbarSurface,
+                    contentColor = PocketOnSurface,
+                    border = BorderStroke(1.dp, PocketOutlineHigh.copy(alpha = 0.7f)),
+                    shadowElevation = 12.dp,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = data.visuals.message,
+                            modifier = Modifier.weight(1f),
+                        )
+                        // 显示倒计时（如果提供）
+                        if (remainingSeconds != null && remainingSeconds.value > 0) {
+                            Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                            Text(
+                                text = "${remainingSeconds.value}s",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PocketOnSurface.copy(alpha = 0.7f),
+                            )
+                        }
+                        // 显示操作按钮（如果有）
+                        data.visuals.actionLabel?.let { actionLabel ->
+                            Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                            androidx.compose.material3.TextButton(
+                                onClick = { data.performAction() },
+                                contentPadding =
+                                    androidx.compose.foundation.layout
+                                        .PaddingValues(0.dp),
+                            ) {
+                                Text(
+                                    text = actionLabel,
+                                    color = pocketCyan,
+                                )
+                            }
+                        }
+                        // 右侧关闭按钮：不等倒计时或 action，用户可主动收起消息
+                        IconButton(
+                            onClick = { data.dismiss() },
+                            modifier = Modifier.testTag(TestTags.SNACKBAR_CLOSE),
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.dialog_close),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Preview(name = "PageScaffold with back")

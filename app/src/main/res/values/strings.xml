@@ -29,6 +29,10 @@
     <string name="web_reload">刷新</string>
     <string name="web_invalid_url">请输入有效的网址</string>
     <string name="web_load_failed">页面加载失败：%1$s</string>
+    <string name="web_menu">网页菜单</string>
+    <string name="web_open_external">用浏览器打开</string>
+    <string name="web_copy_url">复制 URL</string>
+    <string name="web_url_copied">URL 已复制</string>
 
     <string name="source_qlu">齐鲁工业大学</string>
     <string name="source_nju">南京大学</string>

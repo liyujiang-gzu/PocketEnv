@@ -14,6 +14,8 @@ package dev.ubox.pocketenv.ui.compose.components
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -23,6 +25,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,12 +35,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -45,6 +53,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import dev.ubox.pocketenv.R
+import kotlinx.coroutines.launch
 
 private val SCHEME_PREFIX = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
 
@@ -83,7 +93,7 @@ fun normalizeHttpUrl(input: String): String? {
 
 /**
  * WebView 页面：内置资产（`file:///android_asset/`）作为文档阅读页，不显示地址栏；
- * http/https 页面作为内置浏览器，显示地址栏。
+ * http/https 页面作为内置浏览器，显示地址栏，右上角提供「用浏览器打开 / 复制 URL」菜单。
  *
  * @param onOpenExternal 文档页点击 http(s) 链接时回调，由宿主切到内置浏览器；
  *   http 页面自身导航不回调。
@@ -95,6 +105,7 @@ fun WebPageScreen(
     initialUrl: String,
     onBack: () -> Unit,
     onOpenExternal: ((String) -> Unit)? = null,
+    snackbarHostState: SnackbarHostState? = null,
 ) {
     val context = LocalContext.current
     val openExternal by rememberUpdatedState(onOpenExternal)
@@ -103,8 +114,14 @@ fun WebPageScreen(
     val loading = remember(initialUrl) { mutableStateOf(true) }
     val error = remember(initialUrl) { mutableStateOf<String?>(null) }
     val webView = remember(initialUrl) { mutableStateOf<WebView?>(null) }
+    val menuExpanded = remember(initialUrl) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val loadFailedMsg = stringResource(R.string.web_load_failed, "%s")
     val invalidUrlMsg = stringResource(R.string.web_invalid_url)
+    val urlCopiedMsg = stringResource(R.string.web_url_copied)
+    val menuLabel = stringResource(R.string.web_menu)
+    val openExternalLabel = stringResource(R.string.web_open_external)
+    val copyUrlLabel = stringResource(R.string.web_copy_url)
 
     val client =
         remember(initialUrl) {
@@ -182,7 +199,38 @@ fun WebPageScreen(
     }
     BackHandler { handleBack() }
 
-    PageScaffold(title = title, onBack = handleBack) { padding ->
+    PageScaffold(
+        title = title,
+        onBack = handleBack,
+        snackbarHostState = snackbarHostState,
+        actions = {
+            if (showAddressBar) {
+                WebPageMenu(
+                    expanded = menuExpanded.value,
+                    onExpandedChange = { menuExpanded.value = it },
+                    currentUrl = address.value,
+                    menuLabel = menuLabel,
+                    openExternalLabel = openExternalLabel,
+                    copyUrlLabel = copyUrlLabel,
+                    onOpenExternal = {
+                        menuExpanded.value = false
+                        openWithSystem(context, address.value)
+                    },
+                    onCopyUrl = {
+                        menuExpanded.value = false
+                        if (copyUrl(context, address.value)) {
+                            // 轻量反馈统一走全局 Snackbar（非模态 Dialog 承载，层级高于弹窗）
+                            snackbarHostState?.let { host ->
+                                scope.launch {
+                                    host.showSnackbar(urlCopiedMsg, duration = SnackbarDuration.Short)
+                                }
+                            }
+                        }
+                    },
+                )
+            }
+        },
+    ) { padding ->
         Column(
             modifier =
                 Modifier
@@ -267,6 +315,48 @@ private fun AddressBar(
             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.web_reload))
         }
     }
+}
+
+/** 内置浏览器右上角菜单：用浏览器打开 / 复制 URL。 */
+@Composable
+private fun WebPageMenu(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    currentUrl: String,
+    menuLabel: String,
+    openExternalLabel: String,
+    copyUrlLabel: String,
+    onOpenExternal: () -> Unit,
+    onCopyUrl: () -> Unit,
+) {
+    Box {
+        IconButton(onClick = { onExpandedChange(true) }, modifier = Modifier.testTag(TestTags.WEB_MENU)) {
+            Icon(Icons.Default.MoreVert, contentDescription = menuLabel)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
+            DropdownMenuItem(
+                text = { Text(openExternalLabel) },
+                enabled = currentUrl.isNotBlank(),
+                onClick = onOpenExternal,
+            )
+            DropdownMenuItem(
+                text = { Text(copyUrlLabel) },
+                enabled = currentUrl.isNotBlank(),
+                onClick = onCopyUrl,
+            )
+        }
+    }
+}
+
+/** 复制 URL 到剪贴板；成功返回 true，供宿主给出轻量反馈。 */
+private fun copyUrl(
+    context: Context,
+    url: String,
+): Boolean {
+    if (url.isBlank()) return false
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+    clipboard.setPrimaryClip(ClipData.newPlainText("web_url", url))
+    return true
 }
 
 /** 创建 WebView：脚本与文件访问仅按页面类型开放，减少本地文档被外部内容利用的面。 */

@@ -29,6 +29,10 @@
     <string name="web_reload">Reload</string>
     <string name="web_invalid_url">Enter a valid URL</string>
     <string name="web_load_failed">Failed to load page: %1$s</string>
+    <string name="web_menu">Page menu</string>
+    <string name="web_open_external">Open in browser</string>
+    <string name="web_copy_url">Copy URL</string>
+    <string name="web_url_copied">URL copied</string>
 
     <string name="source_qlu">Qilu University of Technology</string>
     <string name="source_nju">Nanjing University</string>
