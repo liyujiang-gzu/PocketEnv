@@ -278,6 +278,25 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 智能页gen_image仅展示配置按钮() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                installed = emptyMap()
+            },
+            callbacks,
+        )
+
+        // 内置脚本连接器无需安装/重装/卸载，未安装状态下也直接配置
+        compose.onNodeWithTag(TestTags.toolInstall("gen-image")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.toolReinstall("gen-image")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.toolUninstall("gen-image")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.toolConfig("gen-image")).performScrollTo().performClick()
+        assertEquals("gen-image", callbacks.configuredTool)
+    }
+
+    @Test
     fun SSH开关触发回调() {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { sshInstalled = true }, callbacks)

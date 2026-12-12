@@ -41,8 +41,9 @@
     <string name="settings_gen_image_models_label">模型列表 GEN_IMAGE_MODEL</string>
     <string name="settings_gen_image_save">保存</string>
     <string name="settings_gen_image_incomplete">请填写服务地址、API Key 和模型</string>
-    <string name="settings_gen_image_installing">正在安装 Gen Image…</string>
-    <string name="settings_gen_image_install_failed">安装 Gen Image 失败</string>
+    <string name="settings_gen_image_node_required_title">需要先安装 Node.js</string>
+    <string name="settings_gen_image_node_required_message">Gen Image 连接器依赖 Node.js 运行。点击「去下载」将在终端安装 Node.js，安装完成后请返回此页继续配置。</string>
+    <string name="settings_gen_image_node_install">去下载 Node.js</string>
     <string name="settings_gen_image_configured">Gen Image 连接器已配置</string>
     <string name="settings_gen_image_config_failed">配置 Gen Image 连接器失败：%1$s</string>
     <string name="settings_gen_image_fetch_models">获取模型列表</string>

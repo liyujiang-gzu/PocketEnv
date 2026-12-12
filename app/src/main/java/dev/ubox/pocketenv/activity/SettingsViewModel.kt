@@ -178,22 +178,6 @@ class SettingsViewModel(
         }
     }
 
-    /** 安装工具（可能是耗时安装，如 Gen Image）；成功/失败回调。 */
-    fun installTool(
-        command: String,
-        onSuccess: () -> Unit,
-        onError: (detail: String) -> Unit,
-    ) {
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) { repository.installTool(command) }
-                onSuccess()
-            } catch (error: Exception) {
-                onError(error.message ?: error.toString())
-            }
-        }
-    }
-
     /** 读取 git 全局配置；失败回退空输出，由 UI 展示空表单。 */
     fun readGitConfig(onRead: (String) -> Unit) {
         viewModelScope.launch {
@@ -528,6 +512,30 @@ class SettingsViewModel(
         prefs.putStringSet(prefs.mcpAgents(toolId), HashSet(ids))
     }
 
+    /**
+     * Gen Image 配置入口：先确认运行依赖 Node.js 已安装，再打开配置菜单。
+     * 未安装时弹窗引导，用户确认后交由宿主终端执行 Node.js 安装命令。
+     */
+    fun configureGenImage(onRunInTerminal: (String, String) -> Unit) {
+        if (isInstalled("node")) {
+            showGenImageConfig()
+            return
+        }
+        val node = Toolbox.find("node") ?: return
+        ui.dialog =
+            DialogState.Confirm(
+                context.getString(R.string.settings_gen_image_node_required_title),
+                context.getString(R.string.settings_gen_image_node_required_message),
+                context.getString(R.string.settings_gen_image_node_install),
+                false,
+                context.getString(R.string.dialog_cancel),
+                Runnable { ui.dialog = null },
+            ) {
+                ui.dialog = null
+                onRunInTerminal(context.getString(R.string.settings_install_action, node.title()), node.installCommand())
+            }
+    }
+
     /** Gen Image 配置入口：菜单分「生图模型配置」与「智能体配置」两步。 */
     fun showGenImageConfig() {
         ui.dialog =
@@ -708,35 +716,6 @@ class SettingsViewModel(
                 true,
             )
         }
-    }
-
-    /** Gen Image 需要先安装；安装成功后弹配置表单，失败展示错误详情。 */
-    fun installGenImage(tool: Toolbox.Tool) {
-        ui.dialog =
-            DialogState.Output(
-                context.getString(R.string.settings_gen_image_installing),
-                context.getString(R.string.project_running),
-                false,
-                true,
-                Runnable { ui.dialog = null },
-            )
-        installTool(
-            tool.installCommand(),
-            onSuccess = {
-                refreshStatus()
-                showGenImageModelConfig()
-            },
-            onError = { detail ->
-                ui.dialog =
-                    DialogState.Output(
-                        context.getString(R.string.settings_gen_image_install_failed),
-                        detail,
-                        false,
-                        false,
-                        Runnable { ui.dialog = null },
-                    )
-            },
-        )
     }
 
     /** 技能卸载确认；确认后把卸载命令交给宿主终端执行。 */

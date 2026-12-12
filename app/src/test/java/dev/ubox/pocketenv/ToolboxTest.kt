@@ -68,6 +68,7 @@ class ToolboxTest {
     fun `MCP 分区独立且连接器可识别`() {
         assertEquals("MCP Server", Toolbox.MCP_SECTION.title())
         assertEquals(2, Toolbox.MCP_SECTION.tools().size)
+        assertEquals("Gen Image 应排在 Forma 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
         for (section in Toolbox.SECTIONS) {
             assertFalse("MCP 分区不应混入环境标签", section.title() == "MCP Server")
         }

@@ -472,6 +472,7 @@ class Toolbox private constructor() {
         val MCP_SECTION =
             Section(
                 "MCP Server",
+                script("gen-image", "Gen Image", "OpenAI 兼容生图 · 文生图/改图（可配置模型）"),
                 npmData(
                     "forma-3d",
                     "Forma 3D",
@@ -480,7 +481,6 @@ class Toolbox private constructor() {
                     null,
                     "forma-3d",
                 ),
-                script("gen-image", "Gen Image", "OpenAI 兼容生图 · 文生图/改图（可配置模型）"),
             )
 
         /** 可作为 MCP 宿主的智能体 id，顺序即设置页勾选列表的顺序。 */

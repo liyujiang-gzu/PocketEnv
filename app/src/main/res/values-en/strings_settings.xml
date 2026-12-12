@@ -41,8 +41,9 @@
     <string name="settings_gen_image_models_label">Models GEN_IMAGE_MODEL</string>
     <string name="settings_gen_image_save">Save</string>
     <string name="settings_gen_image_incomplete">Please fill in the base URL, API key, and models</string>
-    <string name="settings_gen_image_installing">Installing Gen Image…</string>
-    <string name="settings_gen_image_install_failed">Failed to install Gen Image</string>
+    <string name="settings_gen_image_node_required_title">Node.js is required</string>
+    <string name="settings_gen_image_node_required_message">The Gen Image connector runs on Node.js. Tap “Download” to install it in the terminal, then return here to continue configuration.</string>
+    <string name="settings_gen_image_node_install">Download Node.js</string>
     <string name="settings_gen_image_configured">Gen Image connector configured</string>
     <string name="settings_gen_image_config_failed">Failed to configure the Gen Image connector: %1$s</string>
     <string name="settings_gen_image_fetch_models">Fetch models</string>

@@ -185,6 +185,34 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `configureGenImage 已安装 node 时直接弹配置菜单`() {
+        viewModel.applyStatus(mapOf("node" to true), "", "", "", "", 0)
+        viewModel.configureGenImage { _, _ -> }
+        assertTrue("Node.js 已安装应直接进入配置菜单", viewModel.ui.dialog is DialogState.Menu)
+    }
+
+    @Test
+    fun `configureGenImage 未安装 node 时引导终端下载`() {
+        viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+        var captured: Pair<String, String>? = null
+        viewModel.configureGenImage { name, command -> captured = name to command }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(
+            app.getString(R.string.settings_gen_image_node_required_title),
+            dialog.title,
+        )
+        assertEquals(app.getString(R.string.settings_gen_image_node_install), dialog.confirmLabel)
+
+        dialog.onConfirm.run()
+        val node = Toolbox.find("node")!!
+        assertEquals(
+            app.getString(R.string.settings_install_action, node.title()),
+            captured?.first,
+        )
+        assertEquals("确认后应交给终端执行 Node.js 安装命令", node.installCommand(), captured?.second)
+    }
+
+    @Test
     fun `showGenImageConfigForm 组装配置表单与拉取模型按钮`() {
         viewModel.showGenImageConfigForm("http://x", "key", "", null, emptyList())
         val dialog = viewModel.ui.dialog as DialogState.Form

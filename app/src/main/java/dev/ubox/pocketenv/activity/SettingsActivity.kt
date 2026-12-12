@@ -345,8 +345,6 @@ open class SettingsActivity :
         viewModel.refreshStatus()
     }
 
-    private fun isInstalled(id: String): Boolean = ui.installed[id] == true
-
     // ---------------------------------------------------------------- 软件源
 
     override fun onChooseMirror() {
@@ -368,10 +366,6 @@ open class SettingsActivity :
     // ---------------------------------------------------------------- 工具
 
     override fun onInstallTool(tool: Toolbox.Tool) {
-        if (tool.id() == "gen-image" && !isInstalled(tool.id())) {
-            viewModel.installGenImage(tool)
-            return
-        }
         runInTerminal(getString(R.string.settings_install_action, tool.title()), tool.installCommand())
     }
 
@@ -385,7 +379,7 @@ open class SettingsActivity :
 
     override fun onConfigureTool(toolId: String) {
         if (toolId == "gen-image") {
-            viewModel.showGenImageConfig()
+            viewModel.configureGenImage(::runInTerminal)
             return
         }
         val tool = Toolbox.find(toolId)

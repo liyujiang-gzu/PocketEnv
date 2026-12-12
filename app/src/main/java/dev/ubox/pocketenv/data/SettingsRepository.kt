@@ -64,9 +64,6 @@ class SettingsRepository(
 
     // ---------------- 工具安装/配置 ----------------
 
-    /** 安装工具（可能是耗时安装），返回脚本输出。 */
-    fun installTool(command: String): String = UbuntuProcess.runScript(context, command, UbuntuProcess.timeoutMs(600))
-
     /** 运行连接器配置脚本（MCP 注册等），返回脚本输出。 */
     fun runConnectorScript(script: String): String = UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(120))
 

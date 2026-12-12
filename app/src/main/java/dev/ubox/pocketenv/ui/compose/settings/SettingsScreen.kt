@@ -133,6 +133,9 @@ private val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "po
 /** 已安装且可配置：弹窗式工具或 MCP 连接器。 */
 private fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || Toolbox.isConnector(tool.id())
 
+/** 仅保留「配置」入口的连接器：本体随 rootfs 常驻，无需安装/重装/卸载。 */
+private fun isConfigOnly(tool: Toolbox.Tool) = tool.id() == "gen-image"
+
 @Composable
 private fun SystemTab(
     state: SettingsUiState,
@@ -442,7 +445,11 @@ private fun ToolCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (installed) {
+                if (isConfigOnly(tool)) {
+                    ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
+                        callbacks.onConfigureTool(tool.id())
+                    }
+                } else if (installed) {
                     ToolAction(R.string.settings_reinstall, TestTags.toolReinstall(tool.id())) {
                         callbacks.onReinstallTool(tool)
                     }
