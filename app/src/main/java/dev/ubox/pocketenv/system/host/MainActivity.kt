@@ -188,6 +188,17 @@ class MainActivity : ComponentActivity(), AppHost {
         terminalRequests.intValue++
     }
 
+    /**
+     * 从系统页返回时刷新权限开关与状态（替代旧版各 Activity 的 onResume）：
+     * 忽略电池优化/通知权限/文件访问等开关在用户跳系统设置页返回后同步真实状态。
+     * 各 controller 的 onResume 幂等，非当前可见目的地重复刷新亦无害。
+     */
+    override fun onResume() {
+        super.onResume()
+        projectController.onResume()
+        settingsController.onResume()
+    }
+
     /** 合并各业务源（Project/Settings）与宿主直投的 Snackbar 消息。 */
     private fun mergedSnacks(): Flow<Snack> =
         channelFlow {
