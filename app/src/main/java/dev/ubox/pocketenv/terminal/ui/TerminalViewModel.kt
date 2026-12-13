@@ -143,20 +143,50 @@ class TerminalViewModel(
         snackbar: SnackbarMixin,
         onReady: () -> Unit,
     ) {
-        if (dir.isNullOrBlank()) return
+        if (dir.isNullOrBlank()) {
+            // 无活跃会话则无 cwd 可定位，提示而非静默无响应。
+            snackbar.show(app.getString(R.string.terminal_no_sessions), true)
+            return
+        }
         viewModelScope.launch {
             if (!gitInstalled(snackbar)) return@launch
-            val root = withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
+            // 非仓库目录时 git rev-parse 退出码非 0，Proot.ensureSuccess 抛异常而非返回空串，
+            // 故必须捕获，否则异常从协程逃逸导致未处理崩溃。
+            val root =
+                try {
+                    withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
+                } catch (error: Exception) {
+                    snackbar.show(gitFailureMessage(error), true)
+                    return@launch
+                }
             if (root.isEmpty()) {
                 snackbar.show(app.getString(R.string.terminal_git_not_repo), true)
                 return@launch
             }
             ui.repoRoot = root
             ui.repoLoading = true
-            val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
-            ui.repoFiles = GitOps.buildTree(files)
+            try {
+                val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
+                ui.repoFiles = GitOps.buildTree(files)
+            } catch (error: Exception) {
+                ui.repoRoot = null
+                ui.repoLoading = false
+                snackbar.show(gitFailureMessage(error), true)
+                return@launch
+            }
             ui.repoLoading = false
             onReady()
+        }
+    }
+
+    /** git 命令失败提示：非仓库目录给出友好文案，其余透出原因（空则回退通用失败文案）。 */
+    private fun gitFailureMessage(error: Exception): String {
+        val detail = error.message.orEmpty().trim()
+        return when {
+            detail.isEmpty() -> app.getString(R.string.project_run_failed, error.javaClass.simpleName)
+            detail.contains("not a git repository", ignoreCase = true) ->
+                app.getString(R.string.terminal_git_not_repo)
+            else -> app.getString(R.string.project_run_failed, detail)
         }
     }
 
