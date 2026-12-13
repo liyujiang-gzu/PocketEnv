@@ -190,7 +190,7 @@ interface TerminalLauncher {
 
 1. **阶段 0**：建 api 接口契约（SshController/GitService/GuestScriptRunner/TerminalSessionControl/TerminalLauncher）
 2. **阶段 1**：shared 层（model/state/util/ui 迁移 + 全量 import 更新）→ 编译验证
-3. **阶段 2**：project/terminal/settings/onboarding 各 feature（ui/viewmodel/repository/model 迁移 + 依赖改走 api）→ 编译验证
+3. **阶段 2**：project/terminal/settings/onboarding 各 feature（ui（含 ViewModel）/repository 迁移 + 依赖改走 api）→ 编译验证
 4. **阶段 3**：runtime（container/provider）与 system 层归位 → 编译验证
 5. **阶段 4**：全量单测 + assembleDebug；更新 HLD.md
 
@@ -198,7 +198,7 @@ interface TerminalLauncher {
 
 **已确认决策：**
 - TerminalService/SshManager 放 `runtime/service`。
-- 迁移策略：**先做纯目录迁移**（feature/ui/viewmodel/repository + shared + system，保证编译通过），**后逐步引入 api 接口与注入**。
+- 迁移策略：**先做纯目录迁移**（feature 的 ui（含 ViewModel）+repository、shared、system，保证编译通过），**后逐步引入 api 接口与注入**。
 - strings.xml 暂不拆，多模块化时再拆。
 
 **其余风险：**
