@@ -19,7 +19,7 @@
 
 | 层面 | 选型 | 版本 |
 |---|---|---|
-| 语言 | Java | 17（`source/targetCompatibility`） |
+| 语言 | Kotlin | 2.4.21（AGP 9 内置 Kotlin，语言级别 2.2；JVM 字节码目标 Java 17，源码为纯 Kotlin、无 Java 源文件） |
 | 构建 | Gradle | 9.9.3（wrapper） |
 | Android 构建 | AGP | 9.5.3 |
 | 编译/目标 SDK | compileSdk / targetSdk | 36（Android 16） |
@@ -31,10 +31,10 @@
 | 页面导航 | Navigation 3 | navigation3 1.2.2（设置页内二级页面） |
 | 状态管理 | ViewModel + StateFlow | lifecycle 2.10.0（试点：第三方许可列表） |
 | 数据持久化 | Jetpack DataStore（Preferences） | datastore-preferences 1.1.7，`preferencesDataStore` 委托，底层 protobuf 文件（非 SharedPreferences XML） |
-| 路由序列化 | kotlinx.serialization | 插件随 Kotlin 2.3.20 |
+| 路由序列化 | kotlinx.serialization | 插件随 Kotlin 2.4.21 |
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
-| 测试覆盖率 | JaCoCo（`jacoco` 插件） | AGP 内置 |
+| 测试覆盖率 | JaCoCo（`jacoco` 插件） | Gradle 内置 `jacoco` 插件（非 AGP 自带） |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
 > 仓库镜像：`settings.gradle.kts` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。
@@ -155,7 +155,8 @@ app/build/reports/lint-results-debug.txt
 
 - 覆盖 `app/src/**/*.kt`（排除 assets 与 jniLibs）：ktlint 1.5.0 官方风格 + MulanPSL-2.0 版权头（模板 `gradle/license-header.kt`）。
 - 风格配置在 `.editorconfig`（4 空格、行宽 120）；`filename`、`max-line-length` 规则按需关闭，测试目录豁免 `function-naming`。
-- Java 源码暂未纳入，改动 Java 仍按既有风格手写。
+- 源码全部为 Kotlin，无 Java 源文件；Spotless 目标 `src/**/*.kt` 已覆盖全部。
+- **CI 现状**：`.github/workflows/build.yml` 执行 `:app:lintDebug`、`:app:testDebugUnitTest`、`:app:assembleDebug`（并因依赖锁定自动拦截漂移）；`spotlessCheck` 与 `verifyLicenseReport` 挂在 `check` 任务上，当前 CI 未单独执行，依赖本地 `./gradlew check` 触发。若需 CI 强制风格/许可护栏，应在流水线补 `./gradlew :app:check`。
 
 ---
 
@@ -220,7 +221,7 @@ apksigner verify --verbose "$APK"
 
 ## 附录：Gradle / AGP / 内置 KGP（Kotlin）官方支持矩阵
 
-> 数据来源：Kotlin 官方「Configure a Gradle project」兼容性矩阵、Gradle 官方「Compatibility Notes」（`https://docs.gradle.org/current/userguide/compatibility.html`）、Google「Android Gradle plugin」发行说明。**今天为 2026-12-06**，Kotlin 最新稳定版 2.5.0，Gradle 最新版 9.9.3。
+> 数据来源：Kotlin 官方「Configure a Gradle project」兼容性矩阵、Gradle 官方「Compatibility Notes」（`https://docs.gradle.org/current/userguide/compatibility.html`）、Google「Android Gradle plugin」发行说明。数据快照 **2026-12-06**，2026-12-13 复核：KGP 已对齐内置 Kotlin 2.4.21，Gradle 9.9.3 / AGP 9.5.3。
 
 ### 本项目当前工具链
 
