@@ -234,7 +234,7 @@ class TerminalService :
                 (if (isWakeLockHeld()) getString(R.string.terminal_notification_wakelock) else "")
         return Notification
             .Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setContentIntent(open)
