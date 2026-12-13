@@ -26,7 +26,6 @@ dev.ubox.pocketenv
 │   ├── GuestScriptRunner        #   guest 脚本执行（runScript/runScriptStreaming）
 │   ├── TerminalSessionControl   #   会话/SSH 控制（isSshRunning/exit/setOnExit）
 │   ├── TerminalLauncher         #   打开终端页（含 EXTRA 常量）
-│   └── NotificationOpenTarget   #   通知点击打开目标 Intent
 ├── project/                     # 项目台/模板/Git
 │   ├── ui/（含 ViewModel/Controller + Compose 屏幕）repository/（数据源）
 ├── terminal/                    # 终端/SSH
@@ -102,10 +101,6 @@ interface TerminalLauncher {
     fun open(name: String?, command: String?)
 }
 
-// api/NotificationOpenTarget.kt —— 由 terminal feature 提供；TerminalService 依赖，消除 Service→Activity 反向
-interface NotificationOpenTarget {
-    fun openIntent(): Intent
-}
 ```
 
 ## 三、依赖注入机制（composition root）
@@ -125,7 +120,7 @@ interface NotificationOpenTarget {
   ```
 - `MainActivity` 在 `onCreate` 装配各实现并注入；Controller/ViewModel 通过 `AppHost` 获取接口，不 import 具体实现类。
 - ViewModel 无法直接拿 Activity 依赖时，改由 Controller 经 `AppHost` 取接口后传入，或 ViewModel 构造注入接口实例。
-- `TerminalService` 依赖 `NotificationOpenTarget`：由 terminal feature 在绑定服务时注入（`service.notificationTarget = { Intent(this, TerminalActivity::class.java) }`），消除 Service→Activity 反向 import。
+- `TerminalService` 对 `TerminalActivity` 的通知 Intent 属强 Android 耦合，本轮**保留**并标记待多模块化时处理（收益低、易引入运行时 NPE）。
 - **迁移期妥协**：强 Android 且接口化收益低的耦合（如 Activity 直接启服务）保留，以 `// TODO(arch)` 标注，后续多模块化时再拆。
 
 ## 四、跨 feature 依赖 → 接口映射
@@ -141,7 +136,6 @@ interface NotificationOpenTarget {
 | project | SSH 状态/重置 | `TerminalService.instance()` | `TerminalSessionControl` |
 | project | 打开终端 | `AppNavigator.navigateToTerminal` | `TerminalLauncher` |
 | onboarding | 软件源 | `Mirrors/MirrorOption/MirrorUi` | `shared` 直接复用 |
-| runtime(Service) | 通知点开 | `Intent(TerminalActivity)` | `NotificationOpenTarget` |
 
 ## 五、shared 层内容（跨 ≥2 feature 复用）
 
@@ -194,7 +188,7 @@ interface NotificationOpenTarget {
 
 ## 八、实施顺序（worktree 分阶段）
 
-1. **阶段 0**：建 api 接口契约（SshController/GitService/GuestScriptRunner/TerminalSessionControl/TerminalLauncher/NotificationOpenTarget）
+1. **阶段 0**：建 api 接口契约（SshController/GitService/GuestScriptRunner/TerminalSessionControl/TerminalLauncher）
 2. **阶段 1**：shared 层（model/state/util/ui 迁移 + 全量 import 更新）→ 编译验证
 3. **阶段 2**：project/terminal/settings/onboarding 各 feature（ui/viewmodel/repository/model 迁移 + 依赖改走 api）→ 编译验证
 4. **阶段 3**：runtime（container/provider）与 system 层归位 → 编译验证
@@ -210,4 +204,4 @@ interface NotificationOpenTarget {
 **其余风险：**
 - **注入机制**：api 接口实现方需 composition root 注入。以 `AppHost` 为注入点，`MainActivity` 装配。迁移期强 Android 耦合保留并以 `// TODO(arch)` 标注。
 - **scope 资源归属**：软件源/tools 的 labelKey 资源仍在 R，shared 层 UI 渲染经 Context 取资源，可行。
-- **强 Android 接口**：Service/Activity 的耦合（TerminalService 依赖 TerminalActivity 通知）用 NotificationOpenTarget 收敛为单点。
+- **强 Android 接口**：Service/Activity 的耦合（TerminalService 依赖 TerminalActivity 通知）属强 Android，本轮保留、待多模块化时处理。

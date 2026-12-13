@@ -27,6 +27,8 @@ import android.os.PowerManager
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.api.SshController
+import dev.ubox.pocketenv.api.TerminalSessionControl
 import dev.ubox.pocketenv.terminal.ui.TerminalActivity
 import dev.ubox.pocketenv.shared.util.AndroidCompat
 import java.io.File
@@ -36,7 +38,10 @@ import dev.ubox.pocketenv.runtime.container.Proot
 import dev.ubox.pocketenv.runtime.container.Rootfs
 
 /** 持有所有终端会话；前台服务保证切到后台后 Agent 仍在运行。SSH 进程管理委托给 SshManager。 */
-class TerminalService : Service() {
+class TerminalService :
+    Service(),
+    SshController,
+    TerminalSessionControl {
     inner class LocalBinder : Binder() {
         fun service(): TerminalService = this@TerminalService
     }
@@ -151,27 +156,27 @@ class TerminalService : Service() {
 
     // ---------------------------------------------------------------- SSH（委托 SshManager）
 
-    fun sshLog(): File = sshManager!!.logFile()
+    override fun sshLog(): File = sshManager!!.logFile()
 
-    fun isSshRunning(): Boolean = sshManager != null && sshManager!!.isRunning()
+    override fun isSshRunning(): Boolean = sshManager != null && sshManager!!.isRunning()
 
     /** 在后台（不占终端会话）运行 sshd，输出写到 sshd.log。 */
     @Synchronized
     @Throws(IOException::class)
-    fun startSsh() {
+    override fun startSsh() {
         sshManager!!.start()
     }
 
     /** 停止 sshd；返回 8022 是否已释放，false 表示端口仍被其他程序占用。 */
     @Synchronized
-    fun stopSsh(): Boolean = sshManager!!.stop()
+    override fun stopSsh(): Boolean = sshManager!!.stop()
 
-    fun setOnExit(onExit: Runnable?) {
+    override fun setOnExit(onExit: Runnable?) {
         this.onExit = onExit
     }
 
     /** 同进程内的服务实例；未绑定服务的页面据此复用同一套退出流程。 */
-    fun exit() {
+    override fun exit() {
         sshManager?.stopQuietly()
         for (session in ArrayList(sessions)) session.finishIfRunning()
         sessions.clear()

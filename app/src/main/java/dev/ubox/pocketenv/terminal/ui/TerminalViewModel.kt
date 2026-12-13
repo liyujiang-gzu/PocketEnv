@@ -17,6 +17,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.project.repository.ProjectRepository
+import dev.ubox.pocketenv.api.GitService
 import dev.ubox.pocketenv.shared.model.GitOps
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.terminal.repository.CommandStore
@@ -49,8 +50,8 @@ class TerminalViewModel(
     /** Application Context，用于取文案资源。 */
     private val app = getApplication<Application>()
 
-    /** git 命令执行源：复用项目页的 guest 脚本执行。 */
-    private val repository: ProjectRepository = ProjectRepository(app)
+    /** git 命令执行源：经 [GitService] 接口复用项目页的 guest 脚本执行。 */
+    private val repository: GitService = ProjectRepository(app)
 
     /** 绑定数据源并异步载入已有命令。 */
     fun bind(store: CommandStore) {

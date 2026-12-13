@@ -28,7 +28,7 @@ import dev.ubox.pocketenv.shared.model.SkillPacks
 import dev.ubox.pocketenv.shared.model.ToolSource
 import dev.ubox.pocketenv.shared.model.Toolbox
 import dev.ubox.pocketenv.shared.model.UpdateMeta
-import dev.ubox.pocketenv.runtime.service.TerminalService
+import dev.ubox.pocketenv.api.SshController
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.state.Snack
 import dev.ubox.pocketenv.shared.ui.*
@@ -226,7 +226,7 @@ class SettingsViewModel(
 
     /** 停止 SSH；回调是否已释放端口。 */
     fun stopSsh(
-        service: TerminalService,
+        service: SshController,
         onDone: (freed: Boolean) -> Unit,
         onError: (detail: String) -> Unit,
     ) {
@@ -242,7 +242,7 @@ class SettingsViewModel(
 
     /** 启动 SSH；启动请求完成后回调（sshd 真正就绪由调用方延时确认）。 */
     fun startSsh(
-        service: TerminalService,
+        service: SshController,
         onDone: () -> Unit,
         onError: (detail: String) -> Unit,
     ) {

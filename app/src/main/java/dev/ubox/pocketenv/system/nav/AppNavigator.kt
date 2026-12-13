@@ -18,6 +18,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import dev.ubox.pocketenv.terminal.ui.TerminalActivity
 import dev.ubox.pocketenv.settings.ui.SettingsRoute
+import dev.ubox.pocketenv.api.TerminalLauncher
 
 /**
  * 单 Activity 下的全局导航。
@@ -31,7 +32,7 @@ import dev.ubox.pocketenv.settings.ui.SettingsRoute
  */
 class AppNavigator(
     private val context: Context,
-) {
+) : TerminalLauncher {
     /** 当前导航返回栈；由 MainNavHost 在组合期注入（进入设置/回根/返回用）。 */
     var backStack: NavBackStack<NavKey>? = null
 
@@ -52,6 +53,12 @@ class AppNavigator(
         }
         context.startActivity(intent)
     }
+
+    /** [TerminalLauncher] 实现：与 [navigateToTerminal] 等价。 */
+    override fun open(
+        name: String?,
+        command: String?,
+    ) = navigateToTerminal(name, command)
 
     /** 重置环境：回到根项目页，由根目的地触发重装。 */
     fun navigateToProjectReset() {

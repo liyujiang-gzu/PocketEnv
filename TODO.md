@@ -17,10 +17,11 @@ TerminalService/SshManager 放 runtime/service；strings.xml 暂不拆。
 - [x] 同步迁移测试目录（model/util/ui.compose.* → 新包）
 - [x] 错误：全量单测 + assembleDebug 通过
 
-### 阶段 2：引入 api 接口与注入（待办）
-- [ ] 定义 api 包 6 个接口
-- [ ] 实现类实现接口，AppHost 暴露接口实例，各 feature 依赖接口
-- [ ] 验证：单测 + assembleDebug
+### 阶段 2：引入 api 接口与注入（已完成，待提交）
+- [x] 定义 api 包 5 个接口（SshController/GitService/GuestScriptRunner/TerminalSessionControl/TerminalLauncher）
+- [x] 实现类实现接口：ProjectRepository→GitService、UbuntuProcess(companion)→GuestScriptRunner、TerminalService→SshController+TerminalSessionControl、AppNavigator→TerminalLauncher
+- [x] 消费方改依赖接口：TerminalViewModel 用 GitService、SshSection/SettingsViewModel/SettingsScreen 用 SshController
+- [x] 验证：单测 + assembleDebug 通过（修正 NotificationOpenTarget 收益低已略，强耦合保留）
 
 ### 阶段 3：收尾（待办）
 - [ ] 更新 HLD 文档

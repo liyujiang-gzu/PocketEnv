@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.project.repository
 
 import android.content.Context
+import dev.ubox.pocketenv.api.GitService
 import dev.ubox.pocketenv.shared.model.GitOps
 import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.model.Templates
@@ -31,7 +32,7 @@ import java.util.function.Consumer
  */
 open class ProjectRepository(
     private val context: Context,
-) {
+) : GitService {
     // ---------------- 查询 ----------------
 
     /** 扫描工作区下的项目目录。 */
@@ -45,44 +46,44 @@ open class ProjectRepository(
     }
 
     /** 检测 git 安装状态的输出。 */
-    open fun gitInstalledStatus(): String {
+    override fun gitInstalledStatus(): String {
         val git = Toolbox.find("git")!!
         return runScript(git.statusCheck(), 15)
     }
 
     /** git 变更文件清单（porcelain -z）。 */
-    open fun gitStatus(dir: String): String = runScript(GitOps.statusScript(dir), 30)
+    override fun gitStatus(dir: String): String = runScript(GitOps.statusScript(dir), 30)
 
     /** 最近提交流水。 */
-    open fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)
+    override fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)
 
     // ---------------- 动作 ----------------
 
     /** 拉取远端更新到当前分支。 */
-    open fun gitPull(
+    override fun gitPull(
         dir: String,
-        onLine: Consumer<String>? = null,
+        onLine: Consumer<String>?,
     ): String = runScript("cd " + Shell.quote(dir) + " && git pull", 120, onLine)
 
     /** 推送本地提交到远端。 */
-    open fun gitPush(
+    override fun gitPush(
         dir: String,
-        onLine: Consumer<String>? = null,
+        onLine: Consumer<String>?,
     ): String = runScript("cd " + Shell.quote(dir) + " && git push", 120, onLine)
 
     /** 只暂存勾选文件并提交。 */
-    open fun commit(
+    override fun commit(
         dir: String,
         files: List<String>,
         message: String,
-        onLine: Consumer<String>? = null,
+        onLine: Consumer<String>?,
     ): String = runScript(GitOps.commitScript(dir, files, message), 120, onLine)
 
     /** 克隆仓库到工作区。 */
-    open fun clone(
+    override fun clone(
         dir: String,
         url: String,
-        onLine: Consumer<String>? = null,
+        onLine: Consumer<String>?,
     ): String = runScript("cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url), 120, onLine)
 
     /** 删除项目目录。 */

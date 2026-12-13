@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.shared.model.SkillPacks
 import dev.ubox.pocketenv.shared.model.Toolbox
-import dev.ubox.pocketenv.runtime.service.TerminalService
+import dev.ubox.pocketenv.api.SshController
 import dev.ubox.pocketenv.shared.ui.components.ContentCard
 import dev.ubox.pocketenv.shared.ui.components.ItemCard
 import dev.ubox.pocketenv.shared.ui.components.PageScaffold
@@ -224,7 +224,7 @@ private fun SshRows(
             else -> stringResource(R.string.ssh_start)
         }
     ItemCard(
-        title = stringResource(R.string.ssh_service_row, TerminalService.SSH_PORT),
+        title = stringResource(R.string.ssh_service_row, SshController.sshPort),
         subtitle = stateText,
         leading = {
             Icon(
