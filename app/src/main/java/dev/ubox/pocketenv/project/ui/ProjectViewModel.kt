@@ -629,10 +629,6 @@ class ProjectViewModel(
         if (Projects.isReleaseSigned(output)) onBuildRelease(project) else showNoSigningDialog()
     }
 
-    /** 最近一次用户通过菜单打开的 Agent id，用于「继续上次会话」。 */
-    @JvmField
-    var lastUsedAgentId: String? = null
-
     /**
      * 长按项目弹出「操作」菜单：Android/Vite 首列「运行」，Git 仓库再列拉取/推送，
      * 然后 Agent 打开，末尾删除。状态分支（检测中/检测失败/无 agent）在此判定，
@@ -722,10 +718,6 @@ class ProjectViewModel(
                 Runnable { ui.dialog = null },
                 Consumer { key: String ->
                     ui.dialog = null
-                    if (key.startsWith("agent:")) {
-                        val agent = installedAgents[key.removePrefix("agent:")]
-                        if (agent != null) lastUsedAgentId = agent.id()
-                    }
                     onAction(key, project, dir)
                 },
                 project.name(),
