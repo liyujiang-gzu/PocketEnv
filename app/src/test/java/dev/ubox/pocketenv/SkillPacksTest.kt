@@ -12,7 +12,7 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.model.SkillPacks
+import dev.ubox.pocketenv.shared.model.SkillPacks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

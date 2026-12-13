@@ -13,11 +13,11 @@
 package dev.ubox.pocketenv
 
 import android.net.Uri
-import dev.ubox.pocketenv.activity.SettingsViewModel
-import dev.ubox.pocketenv.model.Mirrors
-import dev.ubox.pocketenv.model.Toolbox
-import dev.ubox.pocketenv.state.DialogState
-import dev.ubox.pocketenv.state.Snack
+import dev.ubox.pocketenv.settings.ui.SettingsViewModel
+import dev.ubox.pocketenv.shared.model.Mirrors
+import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.shared.state.Snack
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

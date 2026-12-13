@@ -1,0 +1,240 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.shared.util
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.util.Log
+import androidx.core.content.edit
+import androidx.datastore.core.DataMigration
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import dev.ubox.pocketenv.shared.model.GenImageConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+private const val TAG = "Prefs"
+
+private const val KEY_COMMANDS = "commands"
+private const val KEY_CONSENT = "consent_granted"
+private const val KEY_SAF = "saf_granted"
+private const val KEY_SSH_ENABLED = "ssh_enabled"
+private const val KEY_WORKSPACE = "workspace"
+private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
+private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
+private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
+private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
+private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
+
+private val K_COMMANDS: Preferences.Key<String> = stringPreferencesKey(KEY_COMMANDS)
+private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
+private val K_SAF: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SAF)
+private val K_SSH_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SSH_ENABLED)
+private val K_WORKSPACE: Preferences.Key<String> = stringPreferencesKey(KEY_WORKSPACE)
+private val K_GEN_IMAGE_BASE: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_BASE)
+private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_API_KEY)
+private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
+private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_LEGACY_MIGRATED)
+
+// 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例（preferencesDataStore 最简写法），
+// 底层为 protobuf 文件，而非 SharedPreferences XML；并导入旧 SharedPreferences 数据。
+private val Context.prefsDataStore by preferencesDataStore(
+    name = "pocketenv",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+    produceMigrations = { context -> listOf(LegacyPrefsMigration(context)) },
+)
+
+/**
+ * 偏好持久化中枢：基于 Jetpack DataStore（Prefs 版）实现，
+ * 存储文件为 protobuf（非 SharedPreferences 的 XML），写入通过
+ * [preferencesDataStore] 委托。
+ *
+ * <p>统一持有各偏好键与 DataStore 实例，各消费方（[CommandStore]/
+ * SafAccess/ConsentSection/SshManager/ProjectViewModel）经本类读写，
+ * 不再各自打开 SharedPreferences。
+ *
+ * <p>DataStore 为异步：所有读写均 suspend，主线程即时读的调用方改协程。
+ * 旧版 SharedPreferences 数据由 [LegacyPrefsMigration] 一次性迁移。
+ *
+ * @param context 应用或组件上下文，仅用于定位偏好文件；
+ *   内部改用 applicationContext，避免持有 Activity 造成泄漏。
+ */
+class Prefs(
+    context: Context,
+) {
+    // 只取自 applicationContext，且不保留对入参的引用，规避长生命周期泄漏。
+    private val dataStore = context.applicationContext.prefsDataStore
+
+    /** 快捷命令 JSON（[CommandStore] 编码格式）。 */
+    val commandJson: Preferences.Key<String> = K_COMMANDS
+
+    /** 隐私与数据收集同意状态。 */
+    val consentGranted: Preferences.Key<Boolean> = K_CONSENT
+
+    /** SAF 授权（ubuntu rootfs 下载）。 */
+    val safGranted: Preferences.Key<Boolean> = K_SAF
+
+    /** SSH 服务启停标记（崩溃恢复用）。 */
+    val sshEnabled: Preferences.Key<Boolean> = K_SSH_ENABLED
+
+    /** 项目工作区路径。 */
+    val workspace: Preferences.Key<String> = K_WORKSPACE
+
+    /** Gen Image 服务地址。 */
+    val genImageBase: Preferences.Key<String> = K_GEN_IMAGE_BASE
+
+    /** Gen Image 访问密钥。 */
+    val genImageApiKey: Preferences.Key<String> = K_GEN_IMAGE_API_KEY
+
+    /** Gen Image 默认模型。 */
+    val genImageModels: Preferences.Key<String> = K_GEN_IMAGE_MODELS
+
+    /** 某连接器上次勾选的智能体 id 集合。 */
+    fun mcpAgents(toolId: String): Preferences.Key<Set<String>> = stringSetPreferencesKey(KEY_MCP_AGENTS_PREFIX + toolId)
+
+    /** 读取 Gen Image 配置；未保存的项为空串，便于表单原样预填。 */
+    suspend fun genImageConfig(): GenImageConfig {
+        val prefs = snapshot()
+        return GenImageConfig(
+            prefs?.get(K_GEN_IMAGE_BASE),
+            prefs?.get(K_GEN_IMAGE_API_KEY),
+            prefs?.get(K_GEN_IMAGE_MODELS),
+        )
+    }
+
+    /** 三项配置单事务写入，避免进程中断后留下混合旧值。 */
+    suspend fun putGenImageConfig(config: GenImageConfig) =
+        edit {
+            it[K_GEN_IMAGE_BASE] = config.baseUrl()
+            it[K_GEN_IMAGE_API_KEY] = config.apiKey()
+            it[K_GEN_IMAGE_MODELS] = config.models()
+        }
+
+    /** 三项配置单事务清除。 */
+    suspend fun clearGenImageConfig() =
+        edit {
+            it.remove(K_GEN_IMAGE_BASE)
+            it.remove(K_GEN_IMAGE_API_KEY)
+            it.remove(K_GEN_IMAGE_MODELS)
+        }
+
+    suspend fun string(key: Preferences.Key<String>): String? = snapshot()?.get(key)
+
+    suspend fun boolean(key: Preferences.Key<Boolean>): Boolean = snapshot()?.get(key) ?: false
+
+    suspend fun stringSet(key: Preferences.Key<Set<String>>): Set<String>? = snapshot()?.get(key)
+
+    suspend fun putString(
+        key: Preferences.Key<String>,
+        value: String,
+    ) = edit { it[key] = value }
+
+    suspend fun putBoolean(
+        key: Preferences.Key<Boolean>,
+        value: Boolean,
+    ) = edit { it[key] = value }
+
+    suspend fun putStringSet(
+        key: Preferences.Key<Set<String>>,
+        value: Set<String>,
+    ) = edit { it[key] = value }
+
+    /** 清空全部偏好（测试隔离用）。 */
+    suspend fun clear() = edit { it.clear() }
+
+    // 读失败按“无数据”处理，避免偏好损坏直接击穿调用方；写失败记录后继续。
+    private suspend fun snapshot(): Preferences? =
+        withContext(Dispatchers.IO) {
+            try {
+                dataStore.data.firstOrNull()
+            } catch (e: IOException) {
+                Log.w(TAG, "读取偏好失败", e)
+                null
+            }
+        }
+
+    // 写入固定在 IO 调度器执行：避免把调用方（如 Main）上下文带入 DataStore
+    // 单写 actor，主线程被阻塞时该续体不恢复会占住写槽导致后续写永久挂起。
+    private suspend fun edit(block: suspend (MutablePreferences) -> Unit) {
+        withContext(Dispatchers.IO) {
+            try {
+                dataStore.edit(block)
+            } catch (e: IOException) {
+                Log.w(TAG, "写入偏好失败", e)
+            }
+        }
+    }
+}
+
+/**
+ * 一次性迁移旧 SharedPreferences 文件到 DataStore。
+ *
+ * <p>旧版本把偏好分散在 project/command_store/ubox/privacy 四个文件，
+ * 部分键名与新键不同（saf_access→saf_granted、privacy_consent_v1→consent_granted），
+ * 故逐键显式映射；用标记键保证只导入一次。
+ */
+internal class LegacyPrefsMigration(
+    private val context: Context,
+) : DataMigration<Preferences> {
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData[K_LEGACY_MIGRATED] != true && LEGACY_FILES.any { legacy(it).all.isNotEmpty() }
+
+    override suspend fun migrate(currentData: Preferences): Preferences {
+        val target = currentData.toMutablePreferences()
+        legacy("project").getString("workspace", null)?.let { target.putIfMissing(K_WORKSPACE, it) }
+        legacy("command_store").getString("commands", null)?.let { target.putIfMissing(K_COMMANDS, it) }
+
+        val ubox = legacy("ubox")
+        ubox.getString("gen_image_base_url", null)?.let { target.putIfMissing(K_GEN_IMAGE_BASE, it) }
+        ubox.getString("gen_image_api_key", null)?.let { target.putIfMissing(K_GEN_IMAGE_API_KEY, it) }
+        ubox.getString("gen_image_models", null)?.let { target.putIfMissing(K_GEN_IMAGE_MODELS, it) }
+        if (ubox.getBoolean("ssh_enabled", false)) target.putIfMissing(K_SSH_ENABLED, true)
+        if (ubox.getBoolean("saf_access", false)) target.putIfMissing(K_SAF, true)
+        for ((name, value) in ubox.all) {
+            @Suppress("UNCHECKED_CAST")
+            val ids = value as? Set<String> ?: continue
+            if (name.startsWith(KEY_MCP_AGENTS_PREFIX)) {
+                target.putIfMissing(stringSetPreferencesKey(name), ids)
+            }
+        }
+        if (legacy("privacy").getBoolean("privacy_consent_v1", false)) target.putIfMissing(K_CONSENT, true)
+
+        target[K_LEGACY_MIGRATED] = true
+        return target
+    }
+
+    override suspend fun cleanUp() {
+        LEGACY_FILES.forEach { legacy(it).edit { clear() } }
+    }
+
+    private fun legacy(name: String): SharedPreferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+
+    private companion object {
+        val LEGACY_FILES = listOf("project", "command_store", "ubox", "privacy")
+    }
+}
+
+private fun <T> MutablePreferences.putIfMissing(
+    key: Preferences.Key<T>,
+    value: T,
+) {
+    if (this[key] == null) this[key] = value
+}

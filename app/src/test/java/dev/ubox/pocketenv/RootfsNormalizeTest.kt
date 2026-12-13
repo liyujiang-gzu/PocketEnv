@@ -12,7 +12,7 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.runtime.Rootfs
+import dev.ubox.pocketenv.runtime.container.Rootfs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

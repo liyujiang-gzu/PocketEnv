@@ -12,7 +12,7 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.model.GenImageModels
+import dev.ubox.pocketenv.shared.model.GenImageModels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

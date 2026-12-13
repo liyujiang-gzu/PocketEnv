@@ -20,9 +20,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import dev.ubox.pocketenv.activity.MainActivity
-import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.system.host.MainActivity
+import dev.ubox.pocketenv.runtime.service.TerminalService
+import dev.ubox.pocketenv.shared.ui.components.TestTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

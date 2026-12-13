@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
-import dev.ubox.pocketenv.ui.LicenseSection
+import dev.ubox.pocketenv.settings.ui.LicenseSection
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

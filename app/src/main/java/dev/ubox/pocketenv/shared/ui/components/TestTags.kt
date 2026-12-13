@@ -1,0 +1,119 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.shared.ui.components
+
+/** UI 与 Robolectric 测试共享的稳定标识，避免依赖可见文案。 */
+object TestTags {
+    const val HUB_MENU = "hub_menu"
+    const val HUB_WORKSPACE = "hub_workspace"
+    const val HUB_CLONE = "hub_clone"
+    const val HUB_NEW = "hub_new"
+    const val HUB_EMPTY = "hub_empty"
+    const val HUB_RETRY_AGENTS = "hub_retry_agents"
+
+    const val INSTALL_NEXT = "install_next"
+    const val INSTALL_CANCEL = "install_cancel"
+    const val INSTALL_CUSTOM_URL = "install_custom_url"
+    const val INSTALL_CUSTOM_ERROR = "install_custom_error"
+    const val INSTALL_CUSTOM_SHA = "install_custom_sha"
+    const val INSTALL_CUSTOM_SHA_ERROR = "install_custom_sha_error"
+    const val INSTALL_CUSTOM_SHA_WARNING = "install_custom_sha_warning"
+    const val INSTALL_RETRY = "install_retry"
+    const val INSTALL_BACK_TO_SOURCE = "install_back_to_source"
+    const val INSTALL_PROGRESS = "install_progress"
+    const val INSTALL_LOG = "install_log"
+    const val INSTALL_DOWNLOAD_INFO = "install_download_info"
+    const val INSTALL_APT_NEXT = "install_apt_next"
+    const val INSTALL_TOOLS_START = "install_tools_start"
+    const val INSTALL_TOOLS_SKIP = "install_tools_skip"
+    const val INSTALL_TOOLS_CHANGE_APT = "install_tools_change_apt"
+    const val INSTALL_OPENCODE_START = "install_opencode_start"
+    const val INSTALL_OPENCODE_SKIP = "install_opencode_skip"
+    const val INSTALL_PERM_BATTERY = "install_perm_battery"
+    const val INSTALL_PERM_NOTIFICATION = "install_perm_notification"
+    const val INSTALL_PERM_STORAGE = "install_perm_storage"
+    const val INSTALL_PERM_UBUNTU = "install_perm_ubuntu"
+    const val INSTALL_PERM_CONTINUE = "install_perm_continue"
+
+    const val BACK = "top_back"
+    const val PAGE_CONTENT = "page_content"
+    const val WEB_PAGE = "web_page"
+    const val WEB_ADDRESS = "web_address"
+    const val WEB_GO = "web_go"
+    const val WEB_MENU = "web_menu"
+    const val SNACKBAR_CLOSE = "snackbar_close"
+    const val DIALOG_OUTPUT_LOG = "dialog_output_log"
+    const val LICENSE_EMPTY = "license_empty"
+    const val SSH_TOGGLE = "ssh_toggle"
+    const val TERMINAL_VIEW = "terminal_view"
+    const val TERMINAL_MENU = "terminal_menu"
+    const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
+    const val TERMINAL_DRAWER_CLOSE = "terminal_drawer_close"
+
+    const val DIALOG_CONFIRM = "dialog_confirm"
+    const val DIALOG_CANCEL = "dialog_cancel"
+    const val DIALOG_INPUT = "dialog_input"
+
+    fun source(index: Int) = "install_source_$index"
+
+    fun aptSource(index: Int) = "install_apt_source_$index"
+
+    fun project(name: String) = "project_$name"
+
+    fun license(index: Int) = "license_$index"
+
+    fun tool(id: String) = "tool_$id"
+
+    fun toolInstall(id: String) = "tool_install_$id"
+
+    fun toolReinstall(id: String) = "tool_reinstall_$id"
+
+    fun toolUninstall(id: String) = "tool_uninstall_$id"
+
+    fun toolConfig(id: String) = "tool_config_$id"
+
+    fun skill(id: String) = "skill_$id"
+
+    fun skillUninstall(id: String) = "skill_uninstall_$id"
+
+    fun skillCard(id: String) = "skill_card_$id"
+
+    fun settingsRow(name: String) = "settings_row_$name"
+
+    fun extraKey(key: String) = "extra_key_${key.trim()}"
+
+    fun commandRun(index: Int) = "command_run_$index"
+
+    fun commandMenu(index: Int) = "command_menu_$index"
+
+    fun sessionSwitch(index: Int) = "session_switch_$index"
+
+    fun sessionMenu(index: Int) = "session_menu_$index"
+
+    fun dialogItem(index: Int) = "dialog_item_$index"
+
+    /** 同意弹窗中打开文档详情的链接（按下标定位）。 */
+    fun docLink(index: Int) = "dialog_doc_$index"
+
+    /** 菜单（Menu）按稳定 key 定位条目，区别于其他弹窗的下标 tag。 */
+    fun dialogItem(key: String) = "dialog_item_${'$'}$key"
+
+    fun dialogField(index: Int) = "dialog_field_$index"
+
+    fun dialogFieldAction(index: Int) = "dialog_field_action_$index"
+
+    fun dialogFieldOption(
+        index: Int,
+        optionIndex: Int,
+    ) = "dialog_field_option_${index}_$optionIndex"
+}

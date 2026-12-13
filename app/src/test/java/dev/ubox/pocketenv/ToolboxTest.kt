@@ -12,7 +12,7 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.model.Toolbox
+import dev.ubox.pocketenv.shared.model.Toolbox
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -94,7 +94,7 @@ class ToolboxTest {
     @Test
     fun `gen-image 配置脚本含启动器写入与注册`() {
         val config =
-            dev.ubox.pocketenv.model
+            dev.ubox.pocketenv.shared.model
                 .GenImageConfig("https://x", "k", "m")
         val script = Toolbox.genImageConfigureScript(config, setOf("claude"))
         assertTrue(script.contains("cat > /usr/local/bin/gen-image-mcp-run"))

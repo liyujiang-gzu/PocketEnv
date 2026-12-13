@@ -12,8 +12,8 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.util.AndroidCompat
-import dev.ubox.pocketenv.util.Io
+import dev.ubox.pocketenv.shared.util.AndroidCompat
+import dev.ubox.pocketenv.shared.util.Io
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

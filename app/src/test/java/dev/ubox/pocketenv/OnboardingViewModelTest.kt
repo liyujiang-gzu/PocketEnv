@@ -14,10 +14,10 @@ package dev.ubox.pocketenv
 
 import android.content.Context
 import android.os.Looper
-import dev.ubox.pocketenv.activity.OnboardingViewModel
-import dev.ubox.pocketenv.data.OnboardingRepository
-import dev.ubox.pocketenv.state.DialogState
-import dev.ubox.pocketenv.ui.compose.project.InstallPhase
+import dev.ubox.pocketenv.onboarding.ui.OnboardingViewModel
+import dev.ubox.pocketenv.onboarding.repository.OnboardingRepository
+import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.onboarding.ui.InstallPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

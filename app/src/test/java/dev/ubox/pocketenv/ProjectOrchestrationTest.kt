@@ -14,13 +14,13 @@ package dev.ubox.pocketenv
 
 import android.content.Context
 import android.os.Looper
-import dev.ubox.pocketenv.activity.GitState
-import dev.ubox.pocketenv.activity.ProjectViewModel
-import dev.ubox.pocketenv.data.ProjectRepository
-import dev.ubox.pocketenv.model.Projects
-import dev.ubox.pocketenv.ui.ConsentSection
-import dev.ubox.pocketenv.state.DialogState
-import dev.ubox.pocketenv.util.Prefs
+import dev.ubox.pocketenv.project.ui.GitState
+import dev.ubox.pocketenv.project.ui.ProjectViewModel
+import dev.ubox.pocketenv.project.repository.ProjectRepository
+import dev.ubox.pocketenv.shared.model.Projects
+import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -12,9 +12,9 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.activity.TerminalViewModel
-import dev.ubox.pocketenv.state.DialogState
-import dev.ubox.pocketenv.util.CommandStore
+import dev.ubox.pocketenv.terminal.ui.TerminalViewModel
+import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.terminal.repository.CommandStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before

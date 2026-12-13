@@ -1,0 +1,64 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.project.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.ubox.pocketenv.shared.model.Projects
+import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.state.DialogState
+
+/** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
+enum class AgentLoadState { LOADING, DONE, FAILED }
+
+/**
+ * 项目台的可观察状态。Activity 负责业务与异步，Compose 只读取这里的状态渲染；
+ * 两边都在主线程更新，无需额外同步。
+ */
+class ProjectUiState {
+    var workspace by mutableStateOf("")
+    var projects by mutableStateOf<List<Projects.Project>>(emptyList())
+    var loading by mutableStateOf(true)
+    var scanError by mutableStateOf<String?>(null)
+    var agentState by mutableStateOf(AgentLoadState.LOADING)
+    var installedAgents by mutableStateOf<List<Toolbox.Tool>>(emptyList())
+    var agentError by mutableStateOf<String?>(null)
+
+    /** SSH 服务运行状态，由 Activity 从 TerminalService 获取。 */
+    var sshRunning by mutableStateOf(false)
+
+    /** 当前弹窗；null 表示无弹窗。 */
+    var dialog by mutableStateOf<DialogState?>(null)
+}
+
+/** 项目台顶栏与列表的交互入口，由 Activity 实现。 */
+interface ProjectHubCallbacks {
+    fun onEditWorkspace()
+
+    fun onCloneProject()
+
+    fun onNewProject()
+
+    fun onProjectClick(project: Projects.Project)
+
+    fun onProjectLongClick(project: Projects.Project)
+
+    fun onOpenTerminal()
+
+    fun onOpenSettings()
+
+    fun onRestartEnvironment()
+
+    fun onExit()
+}

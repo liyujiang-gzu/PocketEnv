@@ -13,9 +13,9 @@
 package dev.ubox.pocketenv
 
 import android.app.Application
-import dev.ubox.pocketenv.ui.ConsentSection
-import dev.ubox.pocketenv.util.CrashHandler
-import dev.ubox.pocketenv.util.SafAccess
+import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.system.host.CrashHandler
+import dev.ubox.pocketenv.runtime.provider.SafAccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

@@ -32,7 +32,7 @@
 
         <!-- 崩溃页：独立 :crash 进程，主进程被结束时仍可展示日志 -->
         <activity
-            android:name=".activity.CrashActivity"
+            android:name=".system.host.CrashActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:label="@string/crash_title"
@@ -41,7 +41,7 @@
             android:theme="@style/AppTheme" />
 
         <activity
-            android:name=".activity.MainActivity"
+            android:name=".system.host.MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="true"
             android:launchMode="singleTask"
@@ -54,16 +54,16 @@
         </activity>
 
         <activity
-            android:name=".activity.TerminalActivity"
+            android:name=".terminal.ui.TerminalActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
             android:exported="false"
             android:launchMode="singleTask"
-            android:parentActivityName=".activity.MainActivity"
+            android:parentActivityName=".system.host.MainActivity"
             android:windowSoftInputMode="adjustResize">
         </activity>
 
         <service
-            android:name=".runtime.TerminalService"
+            android:name=".runtime.service.TerminalService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -75,7 +75,7 @@
              authority 用占位符跟随 applicationId：debug 包加 .debug 后缀后 authority 随之区分，
              避免与 release 包声明相同 authority 导致 INSTALL_FAILED_CONFLICTING_PROVIDER 装不上。 -->
         <provider
-            android:name=".provider.RootfsProvider"
+            android:name=".runtime.provider.RootfsProvider"
             android:authorities="${applicationId}.rootfs"
             android:exported="true"
             android:grantUriPermissions="true"

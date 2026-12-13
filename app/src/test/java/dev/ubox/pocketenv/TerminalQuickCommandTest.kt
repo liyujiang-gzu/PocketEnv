@@ -23,9 +23,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import dev.ubox.pocketenv.activity.TerminalActivity
-import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.compose.components.TestTags
+import dev.ubox.pocketenv.terminal.ui.TerminalActivity
+import dev.ubox.pocketenv.runtime.service.TerminalService
+import dev.ubox.pocketenv.shared.ui.components.TestTags
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

@@ -14,10 +14,10 @@ package dev.ubox.pocketenv
 
 import android.content.Context
 import android.content.Intent
-import dev.ubox.pocketenv.activity.MainActivity
-import dev.ubox.pocketenv.runtime.TerminalService
-import dev.ubox.pocketenv.ui.ConsentSection
-import dev.ubox.pocketenv.state.DialogState
+import dev.ubox.pocketenv.system.host.MainActivity
+import dev.ubox.pocketenv.runtime.service.TerminalService
+import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -15,9 +15,9 @@ package dev.ubox.pocketenv
 import android.content.Context
 import androidx.core.content.edit
 import androidx.datastore.preferences.core.emptyPreferences
-import dev.ubox.pocketenv.model.GenImageConfig
-import dev.ubox.pocketenv.util.LegacyPrefsMigration
-import dev.ubox.pocketenv.util.Prefs
+import dev.ubox.pocketenv.shared.model.GenImageConfig
+import dev.ubox.pocketenv.shared.util.LegacyPrefsMigration
+import dev.ubox.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

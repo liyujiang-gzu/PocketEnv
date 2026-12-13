@@ -12,11 +12,11 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.activity.ProjectViewModel
-import dev.ubox.pocketenv.model.Projects
-import dev.ubox.pocketenv.state.DialogState
-import dev.ubox.pocketenv.ui.compose.project.AgentLoadState
-import dev.ubox.pocketenv.util.Prefs
+import dev.ubox.pocketenv.project.ui.ProjectViewModel
+import dev.ubox.pocketenv.shared.model.Projects
+import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.project.ui.AgentLoadState
+import dev.ubox.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

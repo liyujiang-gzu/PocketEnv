@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
-import dev.ubox.pocketenv.runtime.Rootfs
+import dev.ubox.pocketenv.runtime.container.Rootfs
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before

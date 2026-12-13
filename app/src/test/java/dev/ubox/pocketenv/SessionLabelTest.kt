@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
-import dev.ubox.pocketenv.activity.TerminalActivity
+import dev.ubox.pocketenv.terminal.ui.TerminalActivity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

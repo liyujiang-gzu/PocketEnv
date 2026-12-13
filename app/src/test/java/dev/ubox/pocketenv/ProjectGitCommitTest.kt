@@ -12,8 +12,8 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.activity.ProjectViewModel
-import dev.ubox.pocketenv.state.DialogState
+import dev.ubox.pocketenv.project.ui.ProjectViewModel
+import dev.ubox.pocketenv.shared.state.DialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
