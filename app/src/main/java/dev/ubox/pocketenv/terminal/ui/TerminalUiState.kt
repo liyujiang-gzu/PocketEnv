@@ -47,7 +47,8 @@ class TerminalUiState {
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
 
-    /** 当前会话目录是否为 Git 项目（当前或任意上级含 .git）；决定是否显示「源码管理」。 */
+    /** 当前会话目录是否为 Git 项目（当前或任意上级含 .git）。
+     *  预留：后续「源码管理」内的 Git 子项据此门控；「源码管理」菜单项本身始终显示。 */
     var isGitProject by mutableStateOf(false)
 }
 

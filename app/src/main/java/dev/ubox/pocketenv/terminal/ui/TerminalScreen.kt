@@ -239,16 +239,14 @@ private fun OverflowMenu(
                 },
                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
             )
-            if (state.isGitProject) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.terminal_menu_source)) },
-                    onClick = {
-                        expanded = false
-                        callbacks.onSourceManagement()
-                    },
-                    leadingIcon = { Icon(Icons.Default.Code, contentDescription = stringResource(R.string.terminal_menu_source)) },
-                )
-            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.terminal_menu_source)) },
+                onClick = {
+                    expanded = false
+                    callbacks.onSourceManagement()
+                },
+                leadingIcon = { Icon(Icons.Default.Code, contentDescription = stringResource(R.string.terminal_menu_source)) },
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
                 onClick = {

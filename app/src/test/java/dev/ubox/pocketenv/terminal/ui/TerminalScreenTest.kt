@@ -172,9 +172,9 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 是Git项目时显示源码管理菜单并触发回调() {
+    fun 源码管理菜单始终显示并触发回调() {
         val callbacks = RecordingCallbacks()
-        render(TerminalUiState().apply { isGitProject = true }, callbacks)
+        render(TerminalUiState(), callbacks)
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
@@ -184,13 +184,13 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 非Git项目时不显示源码管理菜单() {
+    fun 非Git项目时源码管理菜单仍显示() {
         render(TerminalUiState().apply { isGitProject = false })
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
         val label = RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_source)
-        compose.onNodeWithText(label).assertDoesNotExist()
+        compose.onNodeWithText(label).assertExists()
     }
 
     @Test
