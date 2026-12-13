@@ -32,7 +32,7 @@
 
         <!-- 崩溃页：独立 :crash 进程，主进程被结束时仍可展示日志 -->
         <activity
-            android:name=".system.host.CrashActivity"
+            android:name=".crash.ui.CrashActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:label="@string/crash_title"

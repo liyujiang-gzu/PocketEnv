@@ -12,7 +12,7 @@
  */
 package dev.ubox.pocketenv
 
-import dev.ubox.pocketenv.system.host.CrashHandler
+import dev.ubox.pocketenv.crash.handler.CrashHandler
 import org.junit.Assert.assertTrue
 import org.junit.Test
 

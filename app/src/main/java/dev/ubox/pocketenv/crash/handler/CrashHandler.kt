@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package dev.ubox.pocketenv.system.host
+package dev.ubox.pocketenv.crash.handler
 
 import android.annotation.SuppressLint
 import android.app.Application
@@ -21,6 +21,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import android.util.Log
+import dev.ubox.pocketenv.crash.ui.CrashActivity
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream

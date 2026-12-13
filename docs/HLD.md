@@ -52,14 +52,15 @@ dev.ubox.pocketenv
 ├── terminal/ ui/ repository/      # 终端/SSH（ui 含 TerminalActivity + ViewModel；repository 为快捷命令）
 ├── settings/ ui/ repository/      # 设置/软件源/许可/关于（ui 含 Controller/ViewModel/SshSection/license）
 ├── onboarding/ ui/ repository/    # 首次安装/同意
+├── crash/ ui/ handler/            # 崩溃捕获与展示（ui 含 CrashActivity 等；handler 为 CrashHandler，独立 :crash 进程）
 ├── runtime/                       # 容器与进程
 │   ├── container/         #   Rootfs/Proot/UbuntuProcess(实现 api.GuestScriptApi)/RootfsDownloader/TemplateImport
 │   ├── provider/          #   RootfsProvider（SAF 暴露）/SafAccess
 │   └── service/           #   TerminalService(实现 api.SshApi+TerminalSessionApi)/SshManager
-└── system/                        # 应用宿主/导航/主题/崩溃
-    ├── host/              #   MainActivity/CrashActivity/AppHost/CrashHandler/EdgeToEdge/AppExit/AppRestart/ConsentSection
+└── system/                        # 应用宿主/导航/主题
+    ├── host/              #   MainActivity/AppHost/EdgeToEdge/AppExit/AppRestart/ConsentSection
     ├── nav/               #   AppNavigator(实现 api.TerminalLauncherApi)/MainNavHost/ProjectRoute
-    └── ui/{crash,theme}/  #   崩溃页与 Material3 主题
+    └── ui/theme/          #   Material3 主题
 ```
 
 - **层间隔离**：settings 经 `SshApi`、terminal 经 `GitApi` 访问能力，不直接依赖对方的 repository/service 具体类；`UbuntuProcess` 以 `GuestScriptApi` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦。

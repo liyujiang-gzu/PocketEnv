@@ -10,10 +10,10 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package dev.ubox.pocketenv.system.ui.crash
+package dev.ubox.pocketenv.crash.ui
 
 import androidx.activity.compose.setContent
-import dev.ubox.pocketenv.system.host.CrashActivity
+import dev.ubox.pocketenv.crash.ui.CrashActivity
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 
 /** Java Activity 的 Compose 入口：崩溃页。 */
