@@ -16,6 +16,7 @@ import android.net.Uri
 import dev.ubox.pocketenv.settings.ui.SettingsViewModel
 import dev.ubox.pocketenv.shared.model.Mirrors
 import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.state.Snack
 import kotlinx.coroutines.flow.SharedFlow
@@ -112,8 +113,7 @@ class SettingsViewModelTest {
     fun `showToolSourcePicker 选中内置源回传地址`() {
         var picked: String? = null
         viewModel.showToolSourcePicker(Toolbox.find("node")!!) { picked = it }
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        dialog.onSelect.accept("npmmirror")
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("npmmirror"))
         assertEquals("https://npmmirror.com/mirrors/node", picked)
         assertNull(viewModel.ui.dialog)
     }
@@ -122,12 +122,12 @@ class SettingsViewModelTest {
     fun `showToolSourcePicker 自定义地址校验后再回传`() {
         var picked: String? = null
         viewModel.showToolSourcePicker(Toolbox.find("node")!!) { picked = it }
-        (viewModel.ui.dialog as DialogState.Menu).onSelect.accept("custom")
-        val form = viewModel.ui.dialog as DialogState.Form
-        form.onConfirm.accept(listOf("ftp://example.com/node.tar.xz"))
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("custom"))
+        assertTrue("应进入自定义地址表单", viewModel.ui.dialog is DialogState.Form)
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("ftp://example.com/node.tar.xz")))
         val invalid = viewModel.ui.dialog as DialogState.Form
         assertEquals(app.getString(R.string.settings_source_custom_invalid), invalid.error)
-        invalid.onConfirm.accept(listOf("https://example.com/node.tar.xz"))
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("https://example.com/node.tar.xz")))
         assertEquals("https://example.com/node.tar.xz", picked)
         assertNull(viewModel.ui.dialog)
     }
@@ -160,9 +160,8 @@ class SettingsViewModelTest {
     @Test
     fun `showDbUserDialog 空输入时提示并关闭弹窗`() {
         viewModel.showDbUserDialog("mysql")
-        val dialog = viewModel.ui.dialog as DialogState.Form
-        // 触发 onConfirm 空用户名/密码：应提示校验失败且关闭弹窗（复刻原 Activity 行为）
-        dialog.onConfirm.accept(listOf("", ""))
+        // 提交空用户名/密码：应提示校验失败且关闭弹窗
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("", "")))
         assertNull("空输入应关闭弹窗", viewModel.ui.dialog)
     }
 
@@ -178,8 +177,8 @@ class SettingsViewModelTest {
         )
         val dialog = viewModel.ui.dialog as DialogState.Choose
         assertEquals("应有两个平台候选", 2, dialog.options.size)
-        // 触发 onPick（which=1 → GitHub）
-        dialog.onPick.accept(1)
+        // 选择 GitHub（下标 1）
+        viewModel.onDialogEvent(DialogEvent.Picked(1))
         assertEquals("选择 GitHub 应触发 onOpenUrl", "https://github.com/x", opened)
     }
 
@@ -193,9 +192,8 @@ class SettingsViewModelTest {
             "meta-github",
             onOpenUrl = { opened = it },
         )
-        val dialog = viewModel.ui.dialog as DialogState.Choose
         // 更新源分支 → 走 checkUpdate（异步），不应触发 onOpenUrl
-        dialog.onPick.accept(1)
+        viewModel.onDialogEvent(DialogEvent.Picked(1))
         assertEquals("更新源分支不应打开链接", null, opened)
     }
 
@@ -255,7 +253,7 @@ class SettingsViewModelTest {
         )
         assertEquals(app.getString(R.string.settings_gen_image_node_install), dialog.confirmLabel)
 
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         val node = Toolbox.find("node")!!
         assertEquals(
             app.getString(R.string.settings_install_action, node.title()),
@@ -276,8 +274,7 @@ class SettingsViewModelTest {
     @Test
     fun `保存不完整配置时带错误重弹表单`() {
         viewModel.showGenImageConfigForm("", "", "", null, emptyList())
-        val dialog = viewModel.ui.dialog as DialogState.Form
-        dialog.onConfirm.accept(listOf("", "", ""))
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("", "", "")))
         val again = viewModel.ui.dialog as DialogState.Form
         assertEquals(
             "缺项应带错误重弹",
@@ -289,11 +286,7 @@ class SettingsViewModelTest {
     @Test
     fun `拉取模型缺少凭据时带错误重弹表单`() {
         viewModel.showGenImageConfigForm("", "key", "", null, emptyList())
-        val dialog = viewModel.ui.dialog as DialogState.Form
-        dialog.actions
-            .single()
-            .onClick
-            .accept(listOf("", "key", ""))
+        viewModel.onDialogEvent(DialogEvent.FormActionPressed(1, listOf("", "key", "")))
         val again = viewModel.ui.dialog as DialogState.Form
         assertEquals(
             "缺凭据应带错误重弹",
@@ -306,8 +299,7 @@ class SettingsViewModelTest {
     fun `confirmSkillUninstall 确认后经回调交给终端执行`() {
         var captured: Pair<String, String>? = null
         viewModel.confirmSkillUninstall("Demo", "rm -rf x") { name, command -> captured = name to command }
-        val dialog = viewModel.ui.dialog as DialogState.Confirm
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(
             "标题应为「卸载 + 技能名」",
             app.getString(R.string.settings_uninstall) + " Demo",
@@ -329,8 +321,7 @@ class SettingsViewModelTest {
     fun `confirmRemove 无用户数据时直接确认卸载`() {
         var captured: Pair<String, String>? = null
         viewModel.confirmRemove(Toolbox.find("node")!!) { name, command -> captured = name to command }
-        val dialog = viewModel.ui.dialog as DialogState.Confirm
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(
             "直接卸载应使用「卸载 + 工具标题」",
             app.getString(R.string.settings_uninstall_title, Toolbox.find("node")!!.title()),
@@ -344,8 +335,7 @@ class SettingsViewModelTest {
     fun `showBackupConfirm 确认后经回调交给终端执行`() {
         var captured: Pair<String, String>? = null
         viewModel.showBackupConfirm { name, command -> captured = name to command }
-        val dialog = viewModel.ui.dialog as DialogState.Confirm
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(app.getString(R.string.settings_backup_action), captured?.first)
         assertEquals("ubox-backup", captured?.second)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
@@ -358,7 +348,7 @@ class SettingsViewModelTest {
             restoredName = it.name
         }
         val dialog = viewModel.ui.dialog as DialogState.Confirm
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         val output = viewModel.ui.dialog as DialogState.Output
         assertTrue("确认后应进入复制忙态", output.busy)
         assertEquals(app.getString(R.string.settings_restore_preparing), output.title)
@@ -369,11 +359,10 @@ class SettingsViewModelTest {
     fun `confirmReset 两次确认后才执行重置`() {
         var reset = false
         viewModel.confirmReset { reset = true }
-        val first = viewModel.ui.dialog as DialogState.Confirm
-        first.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertFalse("第一次确认不应执行重置", reset)
-        val second = viewModel.ui.dialog as DialogState.Confirm
-        second.onConfirm.run()
+        assertTrue("重弹风险确认", viewModel.ui.dialog is DialogState.Confirm)
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue("第二次确认后才执行重置", reset)
         assertNull("重置后弹窗应关闭", viewModel.ui.dialog)
     }
@@ -388,8 +377,7 @@ class SettingsViewModelTest {
     fun `maybeShowBatteryWarning 需要提示时弹窗并返回 true`() {
         var requested = false
         assertTrue(viewModel.maybeShowBatteryWarning(true) { requested = true })
-        val dialog = viewModel.ui.dialog as DialogState.Confirm
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue("确认后应请求电池优化设置", requested)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
     }

@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.ubox.pocketenv.shared.model.SkillPacks
 import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 
 /**
@@ -124,4 +125,7 @@ interface SettingsCallbacks {
     fun onCheckUpdate()
 
     fun onContact()
+
+    /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
+    fun onDialogEvent(event: DialogEvent)
 }

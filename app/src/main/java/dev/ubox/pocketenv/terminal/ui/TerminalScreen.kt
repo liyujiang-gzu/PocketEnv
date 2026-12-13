@@ -216,7 +216,13 @@ fun TerminalScreen(
                 )
             }
         }
-        state.dialog?.let { PocketDialog(it) }
+        state.dialog?.let { dialog ->
+            PocketDialog(
+                state = dialog,
+                snackbarHostState = snackbarHostState,
+                onEvent = { event -> callbacks.onDialogEvent(event) },
+            )
+        }
     }
 }
 

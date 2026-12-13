@@ -12,6 +12,9 @@
  */
 package dev.ubox.pocketenv.terminal.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -30,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.termux.view.TerminalView
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.ui.components.TestTags
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -118,6 +122,12 @@ class TerminalScreenTest {
         override fun onStopSession(index: Int) {
             stopped = index
         }
+
+        var dialogEvent: DialogEvent? = null
+
+        override fun onDialogEvent(event: DialogEvent) {
+            dialogEvent = event
+        }
     }
 
     private fun render(
@@ -134,7 +144,7 @@ class TerminalScreenTest {
 
     @Test
     fun 标题与终端视图展示() {
-        val state = TerminalUiState().apply { title = "1. bash · ~" }
+        val state = TerminalUiState(title = "1. bash · ~")
         render(state)
 
         compose.onNodeWithText("1. bash · ~").assertIsDisplayed()
@@ -185,7 +195,7 @@ class TerminalScreenTest {
 
     @Test
     fun 非Git项目时源码管理菜单仍显示() {
-        render(TerminalUiState().apply { isGitProject = false })
+        render(TerminalUiState())
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
@@ -195,7 +205,7 @@ class TerminalScreenTest {
 
     @Test
     fun 唤醒锁开启时菜单项标记为选中() {
-        render(TerminalUiState().apply { wakeLock = true })
+        render(TerminalUiState(wakeLock = true))
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
@@ -208,14 +218,19 @@ class TerminalScreenTest {
 
     @Test
     fun 抽屉命令状态更新后展示新命令() {
-        val state = TerminalUiState().apply { drawerOpen = true }
-        render(state)
+        var state by mutableStateOf<TerminalUiState>(TerminalUiState(drawerOpen = true))
+        val terminalView = TerminalView(RuntimeEnvironment.getApplication(), null)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                TerminalScreen(state = state, callbacks = RecordingCallbacks(), terminalView = terminalView)
+            }
+        }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
         compose.onNodeWithText("echo hi").assertDoesNotExist()
-        compose.runOnUiThread { state.commands = listOf("echo hi") }
+        compose.runOnUiThread { state = state.copy(commands = listOf("echo hi")) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
@@ -276,7 +291,7 @@ class TerminalScreenTest {
                     toggles++
                 }
             }
-        val state = TerminalUiState().apply { drawerOpen = true }
+        val state = TerminalUiState(drawerOpen = true)
         render(state, callbacks)
         compose.waitForIdle()
 
@@ -299,7 +314,7 @@ class TerminalScreenTest {
                     toggles++
                 }
             }
-        val state = TerminalUiState().apply { drawerOpen = true }
+        val state = TerminalUiState(drawerOpen = true)
         render(state, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
@@ -314,15 +329,15 @@ class TerminalScreenTest {
     fun 抽屉展开展示命令与会话并标记当前会话() {
         val callbacks = RecordingCallbacks()
         val state =
-            TerminalUiState().apply {
-                drawerOpen = true
-                commands = listOf("ls -la")
+            TerminalUiState(
+                drawerOpen = true,
+                commands = listOf("ls -la"),
                 sessions =
                     listOf(
                         SessionItem("1. bash", running = true, current = true),
                         SessionItem("2. node", running = true, current = false),
-                    )
-            }
+                    ),
+            )
         render(state, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
@@ -364,10 +379,10 @@ class TerminalScreenTest {
     fun 点击命令执行按钮只触发执行() {
         val callbacks = RecordingCallbacks()
         val state =
-            TerminalUiState().apply {
-                drawerOpen = true
-                commands = listOf("echo hi")
-            }
+            TerminalUiState(
+                drawerOpen = true,
+                commands = listOf("echo hi"),
+            )
         render(state, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
@@ -389,10 +404,10 @@ class TerminalScreenTest {
     fun 命令更多菜单可编辑和删除() {
         val callbacks = RecordingCallbacks()
         val state =
-            TerminalUiState().apply {
-                drawerOpen = true
-                commands = listOf("echo hi")
-            }
+            TerminalUiState(
+                drawerOpen = true,
+                commands = listOf("echo hi"),
+            )
         render(state, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
@@ -421,10 +436,10 @@ class TerminalScreenTest {
     fun 会话更多菜单可结束会话() {
         val callbacks = RecordingCallbacks()
         val state =
-            TerminalUiState().apply {
-                drawerOpen = true
-                sessions = listOf(SessionItem("1. bash", running = true, current = false))
-            }
+            TerminalUiState(
+                drawerOpen = true,
+                sessions = listOf(SessionItem("1. bash", running = true, current = false)),
+            )
         render(state, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
@@ -443,7 +458,7 @@ class TerminalScreenTest {
     @Test
     fun 抽屉关闭按钮触发收起() {
         val callbacks = RecordingCallbacks()
-        render(TerminalUiState().apply { drawerOpen = true }, callbacks)
+        render(TerminalUiState(drawerOpen = true), callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
@@ -454,7 +469,7 @@ class TerminalScreenTest {
 
     @Test
     fun 无会话时抽屉展示空态() {
-        render(TerminalUiState().apply { drawerOpen = true })
+        render(TerminalUiState(drawerOpen = true))
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
@@ -469,10 +484,10 @@ class TerminalScreenTest {
     @Test
     fun 已退出会话标记退出状态语义() {
         val state =
-            TerminalUiState().apply {
-                drawerOpen = true
-                sessions = listOf(SessionItem("1. bash", running = false, current = false))
-            }
+            TerminalUiState(
+                drawerOpen = true,
+                sessions = listOf(SessionItem("1. bash", running = false, current = false)),
+            )
         render(state)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)

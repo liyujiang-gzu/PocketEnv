@@ -82,6 +82,8 @@ class ProjectHubScreenTest {
         override fun onExit() {
             exit = true
         }
+
+        override fun onDialogEvent(event: dev.ubox.pocketenv.shared.state.DialogEvent) {}
     }
 
     private fun render(

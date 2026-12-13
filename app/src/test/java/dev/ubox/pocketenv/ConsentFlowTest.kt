@@ -13,11 +13,11 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
-import dev.ubox.pocketenv.system.host.MainActivity
-import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.system.host.MainActivity
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -39,7 +39,11 @@ class ConsentFlowTest {
     }
 
     private fun project() =
-        Robolectric.buildActivity(MainActivity::class.java).setup().get().projectController
+        Robolectric
+            .buildActivity(MainActivity::class.java)
+            .setup()
+            .get()
+            .projectController
 
     @Test
     fun 同意未决时git提示不得覆盖同意弹窗() {
@@ -65,8 +69,11 @@ class ConsentFlowTest {
     @Test
     fun 同意后不再弹() {
         val first = project()
-        val consent = first.installUi.dialog as DialogState.Consent
-        consent.onConfirm.accept(listOf("privacy", "agreement"))
+        first.onDialogEvent(DialogEvent.ConsentConfirmed(listOf("privacy", "agreement")))
+        // 同意写入走 viewModelScope，主线程 looper 需空闲后才会落盘
+        org.robolectric.Shadows
+            .shadowOf(android.os.Looper.getMainLooper())
+            .idle()
 
         val second = project()
         assertTrue(second.installUi.dialog !is DialogState.Consent)
@@ -76,9 +83,8 @@ class ConsentFlowTest {
     fun 点暂不使用会退出() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val controller = activity.projectController
-        val consent = controller.installUi.dialog as DialogState.Consent
 
-        consent.onDismiss.run()
+        controller.onDialogEvent(DialogEvent.Dismiss)
 
         assertTrue(activity.isFinishing)
         // 拒绝不等于授权，也不应关闭弹窗（由页面退出收场）

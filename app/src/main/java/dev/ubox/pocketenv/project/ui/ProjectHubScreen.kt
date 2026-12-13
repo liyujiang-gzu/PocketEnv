@@ -50,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.shared.model.Projects
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.ui.components.ContentCard
 import dev.ubox.pocketenv.shared.ui.components.EmptyState
 import dev.ubox.pocketenv.shared.ui.components.ItemCard
@@ -171,7 +172,9 @@ fun ProjectHubScreen(
             }
         }
 
-        state.dialog?.let { PocketDialog(it, snackbarHostState) }
+        state.dialog?.let {
+            PocketDialog(it, snackbarHostState, onEvent = callbacks::onDialogEvent)
+        }
     }
 }
 
@@ -317,6 +320,8 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onRestartEnvironment() {}
 
     override fun onExit() {}
+
+    override fun onDialogEvent(event: DialogEvent) {}
 }
 
 @Preview(name = "ProjectHub with projects")

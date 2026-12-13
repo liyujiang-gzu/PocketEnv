@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 
 /** 首次安装与初始化流程阶段。 */
@@ -48,6 +49,7 @@ enum class InstallPhase {
 
 /**
  * 首次安装的可观察状态。Activity 负责下载/解压与结果，Compose 只按阶段渲染。
+ * 与 ProjectViewModel 共享同一实例，使用 Compose snapshot 状态以便 UI 自动重组。
  */
 class InstallUiState {
     var phase by mutableStateOf(InstallPhase.SOURCE)
@@ -97,7 +99,7 @@ class InstallUiState {
     var logTail by mutableStateOf("")
 }
 
-/** 安装流程交互入口，由 Activity 实现。 */
+/** 安装流程交互入口，由宿主 Controller 实现。 */
 interface InstallCallbacks {
     /** @param sourceIndex 内置源下标；选择自定义时为 SOURCES.size。
      *  @param customSha256 自定义源的可选 SHA-256；未填写时为空串。 */
@@ -146,4 +148,7 @@ interface InstallCallbacks {
 
     /** 权限步骤：继续到 APT 源（未授权也可继续，稍后到设置页补）。 */
     fun onContinuePermissions()
+
+    /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
+    fun onDialogEvent(event: DialogEvent)
 }

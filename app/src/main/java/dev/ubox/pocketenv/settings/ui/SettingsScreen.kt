@@ -50,9 +50,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.api.SshApi
 import dev.ubox.pocketenv.shared.model.SkillPacks
 import dev.ubox.pocketenv.shared.model.Toolbox
-import dev.ubox.pocketenv.api.SshApi
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.ui.components.ContentCard
 import dev.ubox.pocketenv.shared.ui.components.ItemCard
 import dev.ubox.pocketenv.shared.ui.components.PageScaffold
@@ -115,7 +116,13 @@ fun SettingsScreen(
                 }
             }
         }
-        state.dialog?.let { PocketDialog(it) }
+        state.dialog?.let { dialog ->
+            PocketDialog(
+                state = dialog,
+                snackbarHostState = snackbarHostState,
+                onEvent = { event -> callbacks.onDialogEvent(event) },
+            )
+        }
     }
 }
 
@@ -661,6 +668,8 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
     override fun onCheckUpdate() {}
 
     override fun onContact() {}
+
+    override fun onDialogEvent(event: DialogEvent) {}
 }
 
 /** 预览共用的已填充状态；[tab] 指定当前分区。 */

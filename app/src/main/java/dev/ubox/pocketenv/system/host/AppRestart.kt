@@ -33,32 +33,19 @@ import dev.ubox.pocketenv.shared.state.DialogState
  */
 object AppRestart {
     /**
-     * 构造「重启环境」确认弹窗状态，调用方负责 `ui.setDialog(…)`。
-     * 收敛文案与「确认后收尾」的编排，避免项目页与终端页各写一份。
+     * 纯数据「重启环境确认」弹窗；确认后真正重启（[restart]）的副作用由调用方在收到
+     * [dev.ubox.pocketenv.shared.state.DialogEvent.ConfirmPressed] 后自行执行。
      *
-     * @param activity    当前 Activity，用于取文案
-     * @param closeDialog 关闭弹窗的回调（Activity 各自的 ui.setDialog(null)）
-     * @param service     终端页已绑定的服务；项目页未绑定传 null
-     * @param target      重启后落回的目标 Activity（调用方传入，避免 util 反向依赖 activity 包）
+     * @param context 任意 Context（Activity/Application 皆可），用于取文案
      */
     @JvmStatic
-    fun confirmState(
-        activity: Activity,
-        closeDialog: Runnable,
-        service: TerminalService?,
-        target: Class<out Activity>,
-    ): DialogState.Confirm =
+    fun confirmDialog(context: Context): DialogState.Confirm =
         DialogState.Confirm(
-            activity.getString(R.string.terminal_restart_title),
-            activity.getString(R.string.terminal_restart_message),
-            activity.getString(R.string.terminal_restart),
+            context.getString(R.string.terminal_restart_title),
+            context.getString(R.string.terminal_restart_message),
+            context.getString(R.string.terminal_restart),
             true,
-            activity.getString(R.string.dialog_cancel),
-            closeDialog,
-            Runnable {
-                closeDialog.run()
-                restart(activity, service, target)
-            },
+            context.getString(R.string.dialog_cancel),
         )
 
     /**

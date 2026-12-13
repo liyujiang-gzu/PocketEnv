@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv.system.host
 
 import android.app.Activity
+import android.content.Context
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.service.TerminalService
 import dev.ubox.pocketenv.shared.state.DialogState
@@ -29,30 +30,19 @@ object AppExit {
     }
 
     /**
-     * 构造退出确认弹窗状态，调用方负责 `ui.setDialog(…)`。
-     * 收敛文案与「确认后收尾」的编排，避免两个 Activity 各写一份。
+     * 纯数据「退出确认」弹窗；确认后真正结束进程（[exit]）的副作用由调用方在收到
+     * [dev.ubox.pocketenv.shared.state.DialogEvent.ConfirmPressed] 后自行执行。
      *
-     * @param activity    当前 Activity，用于取文案
-     * @param closeDialog 关闭弹窗的回调（Activity 各自的 ui.setDialog(null)）
-     * @param service     终端页已绑定的服务；项目页未绑定传 null
+     * @param context 任意 Context（Activity/Application 皆可），用于取文案
      */
     @JvmStatic
-    fun confirmState(
-        activity: Activity,
-        closeDialog: Runnable,
-        service: TerminalService?,
-    ): DialogState.Confirm =
+    fun confirmDialog(context: Context): DialogState.Confirm =
         DialogState.Confirm(
-            activity.getString(R.string.terminal_exit_title),
-            activity.getString(R.string.terminal_exit_message),
-            activity.getString(R.string.terminal_exit),
+            context.getString(R.string.terminal_exit_title),
+            context.getString(R.string.terminal_exit_message),
+            context.getString(R.string.terminal_exit),
             true,
-            activity.getString(R.string.dialog_cancel),
-            closeDialog,
-            Runnable {
-                closeDialog.run()
-                exit(activity, service)
-            },
+            context.getString(R.string.dialog_cancel),
         )
 
     /** 结束服务并杀进程；由调用方先用 Compose 弹窗确认。 */

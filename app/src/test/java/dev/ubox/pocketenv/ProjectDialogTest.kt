@@ -14,9 +14,10 @@ package dev.ubox.pocketenv
 
 import android.os.Looper
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
-import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.util.Prefs
+import dev.ubox.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,7 +59,7 @@ class ProjectDialogTest {
         viewModel.showNewVue3NameDialog { created = it }
         val dialog = viewModel.ui.dialog as DialogState.Input
 
-        dialog.onConfirm.accept("bad/name")
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("bad/name"))
 
         assertEquals(app.getString(R.string.project_name_invalid), viewModel.lastSnack?.message)
         assertNull("名称不合法不应创建项目，实际：$created", created)
@@ -72,7 +73,7 @@ class ProjectDialogTest {
         viewModel.showNewVue3NameDialog { created = it }
         val dialog = viewModel.ui.dialog as DialogState.Input
 
-        dialog.onConfirm.accept("  demo-app  ")
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("  demo-app  "))
 
         assertEquals("demo-app", created)
         assertNull("名称合法应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
@@ -97,7 +98,7 @@ class ProjectDialogTest {
         viewModel.showWorkspaceDialog()
         val dialog = viewModel.ui.dialog as DialogState.Input
 
-        dialog.onConfirm.accept("   ")
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("   "))
 
         assertNull("空白工作区不应写入，实际：${viewModel.workspace}", viewModel.workspace)
         assertTrue("空白工作区应保留弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Input)
@@ -109,7 +110,7 @@ class ProjectDialogTest {
         viewModel.showWorkspaceDialog()
         val dialog = viewModel.ui.dialog as DialogState.Input
 
-        dialog.onConfirm.accept("  ~/work  ")
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("  ~/work  "))
 
         await { viewModel.workspace != null }
         // 等异步落盘完成，避免本用例的写晚于下一条用例 @Before 的清理。
@@ -211,7 +212,7 @@ class ProjectDialogTest {
         assertTrue(viewModel.ui.dialog is DialogState.Consent)
         assertNull(viewModel.installUi.dialog)
 
-        (viewModel.ui.dialog as DialogState.Consent).onConfirm.accept(listOf("privacy", "agreement"))
+        viewModel.onDialogEvent(DialogEvent.ConsentConfirmed(listOf("privacy", "agreement")))
 
         assertNull("同意后应关闭 hub 弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
         assertNull("不应污染安装弹窗，实际：${viewModel.installUi.dialog}", viewModel.installUi.dialog)
@@ -226,7 +227,7 @@ class ProjectDialogTest {
         assertTrue(viewModel.installUi.dialog is DialogState.Consent)
         assertNull(viewModel.ui.dialog)
 
-        (viewModel.installUi.dialog as DialogState.Consent).onConfirm.accept(listOf("privacy", "agreement"))
+        viewModel.onDialogEvent(DialogEvent.ConsentConfirmed(listOf("privacy", "agreement")))
 
         assertNull("同意后应关闭安装弹窗，实际：${viewModel.installUi.dialog}", viewModel.installUi.dialog)
         assertNull("不应污染 hub 弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
@@ -238,7 +239,7 @@ class ProjectDialogTest {
         var declined = false
         viewModel.showConsent(hub = false, Runnable { declined = true })
 
-        (viewModel.installUi.dialog as DialogState.Consent).onDismiss.run()
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
 
         assertTrue("拒绝回调应触发", declined)
         assertTrue("拒绝不应授权，实际：${ConsentSection.consentGranted()}", ConsentSection.needsConsent())

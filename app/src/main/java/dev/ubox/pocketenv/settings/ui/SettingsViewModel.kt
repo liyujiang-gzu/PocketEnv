@@ -29,6 +29,7 @@ import dev.ubox.pocketenv.shared.model.ToolSource
 import dev.ubox.pocketenv.shared.model.Toolbox
 import dev.ubox.pocketenv.shared.model.UpdateMeta
 import dev.ubox.pocketenv.api.SshApi
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.state.Snack
 import dev.ubox.pocketenv.shared.ui.*
@@ -42,8 +43,6 @@ import java.io.File
 import java.util.HashMap
 import java.util.HashSet
 import java.util.LinkedHashSet
-import java.util.function.Consumer
-import java.util.function.IntConsumer
 
 /**
  * 设置页 ViewModel：承载设置页业务逻辑，Activity 只做 Compose 装配与生命周期。
@@ -77,6 +76,36 @@ class SettingsViewModel(
 
     /** 瞬时反馈流（宿主 Compose 收集展示）。 */
     val snacks get() = snackStream.snacks
+
+    /** 当前弹窗的事件处理器：副作用只在这里，不进入 UiState；弹窗关闭时清空。 */
+    private var dialogHandler: ((DialogEvent) -> Unit)? = null
+
+    /** 打开弹窗并登记事件处理；同刻只有一个弹窗，旧处理器随之丢弃。 */
+    internal fun showDialog(
+        state: DialogState,
+        handler: (DialogEvent) -> Unit = {},
+    ) {
+        ui.dialog = state
+        dialogHandler = handler
+    }
+
+    /** 关闭弹窗并丢弃事件处理器。 */
+    internal fun clearDialog() {
+        dialogHandler = null
+        ui.dialog = null
+    }
+
+    /**
+     * 弹窗事件入口：Dismiss 统一关闭；其余事件交给当前弹窗登记的处理器路由副作用。
+     */
+    fun onDialogEvent(event: DialogEvent) {
+        if (event is DialogEvent.Dismiss) {
+            clearDialog()
+            return
+        }
+        val handler = dialogHandler
+        if (handler == null) clearDialog() else handler(event)
+    }
 
     /** 统一的连接器配置执行：忙态、成功/失败反馈。 */
     fun runConnectorScript(
@@ -292,16 +321,19 @@ class SettingsViewModel(
             val mark = if (option.isCurrent(current)) "  ✓" else ""
             items.add(DialogState.MenuItem(option.id, option.label(context) + mark + "\n" + option.detail))
         }
-        ui.dialog =
+        showDialog(
             DialogState.Menu(
                 context.getString(titleRes),
                 items,
-                Runnable { ui.dialog = null },
-                Consumer { key ->
-                    ui.dialog = null
-                    options.firstOrNull { it.id == key }?.let { switchMirror(it) }
-                },
-            )
+                "",
+                null,
+            ),
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                options.firstOrNull { it.id == event.key }?.let { switchMirror(it) }
+            }
+        }
     }
 
     /**
@@ -328,20 +360,23 @@ class SettingsViewModel(
                     context.getString(R.string.settings_source_custom_detail),
             ),
         )
-        ui.dialog =
+        showDialog(
             DialogState.Menu(
                 context.getString(R.string.settings_source_pick, tool.title()),
                 items,
-                Runnable { ui.dialog = null },
-                Consumer { key ->
-                    ui.dialog = null
-                    if (key == SOURCE_CUSTOM) {
-                        showCustomSourceInput(tool, onPick)
-                    } else {
-                        sources.firstOrNull { it.id == key }?.let { onPick(it.url) }
-                    }
-                },
-            )
+                "",
+                null,
+            ),
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                if (event.key == SOURCE_CUSTOM) {
+                    showCustomSourceInput(tool, onPick)
+                } else {
+                    sources.firstOrNull { it.id == event.key }?.let { onPick(it.url) }
+                }
+            }
+        }
     }
 
     /** 自定义下载地址表单：保留用户输入并在形式不合法时原地报错。 */
@@ -351,7 +386,7 @@ class SettingsViewModel(
         initial: String = "",
         error: String? = null,
     ) {
-        ui.dialog =
+        showDialog(
             DialogState.Form(
                 context.getString(R.string.settings_source_pick, tool.title()),
                 context.getString(R.string.settings_source_custom_note),
@@ -363,22 +398,24 @@ class SettingsViewModel(
                 ),
                 context.getString(R.string.dialog_ok),
                 error,
-                Runnable { ui.dialog = null },
-                Consumer { values ->
-                    val url = values.firstOrNull().orEmpty().trim()
-                    if (!ToolSource.isHttpUrl(url)) {
-                        showCustomSourceInput(
-                            tool,
-                            onPick,
-                            url,
-                            context.getString(R.string.settings_source_custom_invalid),
-                        )
-                    } else {
-                        ui.dialog = null
-                        onPick(url)
-                    }
-                },
-            )
+                emptyList(),
+            ),
+        ) { event ->
+            if (event is DialogEvent.FormConfirmed) {
+                clearDialog()
+                val url = event.values.firstOrNull().orEmpty().trim()
+                if (!ToolSource.isHttpUrl(url)) {
+                    showCustomSourceInput(
+                        tool,
+                        onPick,
+                        url,
+                        context.getString(R.string.settings_source_custom_invalid),
+                    )
+                } else {
+                    onPick(url)
+                }
+            }
+        }
     }
 
     /** Git 配置：读取现有用户名/邮箱/分支后弹窗修改（经 [readGitConfig] 异步回调组装）。 */
@@ -394,7 +431,7 @@ class SettingsViewModel(
         val name = GitOps.configValue(output, "name")
         val email = GitOps.configValue(output, "email")
         val branch = GitOps.configValue(output, "branch")
-        ui.dialog =
+        showDialog(
             DialogState.Form(
                 context.getString(R.string.settings_git_config_title),
                 context.getString(R.string.settings_git_config_message),
@@ -407,18 +444,18 @@ class SettingsViewModel(
                     ),
                 ),
                 context.getString(R.string.settings_git_config_save),
-                null,
-                Runnable { ui.dialog = null },
-                Consumer { values ->
-                    ui.dialog = null
-                    saveGitConfig(values[0].trim(), values[1].trim(), values[2].trim())
-                },
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.FormConfirmed) {
+                clearDialog()
+                saveGitConfig(event.values[0].trim(), event.values[1].trim(), event.values[2].trim())
+            }
+        }
     }
 
     /** 数据库账号配置表单（用户名/密码），保存走 [saveDbUser]；空输入提示（复刻原行为：先关弹窗）。 */
     fun showDbUserDialog(toolId: String) {
-        ui.dialog =
+        showDialog(
             DialogState.Form(
                 context.getString(R.string.settings_db_config_title, dbLabel(toolId)),
                 context.getString(R.string.settings_db_config_message),
@@ -427,19 +464,19 @@ class SettingsViewModel(
                     DialogState.Field(context.getString(R.string.settings_db_config_password_label), "", true),
                 ),
                 context.getString(R.string.settings_db_config_save),
-                null,
-                Runnable { ui.dialog = null },
-                Consumer { values ->
-                    ui.dialog = null
-                    val user = values[0].trim()
-                    val password = values[1]
-                    if (user.isEmpty() || password.isEmpty()) {
-                        snacks.tryEmit(Snack(context.getString(R.string.settings_db_config_required)))
-                    } else {
-                        saveDbUser(toolId, user, password, dbLabel(toolId))
-                    }
-                },
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.FormConfirmed) {
+                clearDialog()
+                val user = event.values[0].trim()
+                val password = event.values[1]
+                if (user.isEmpty() || password.isEmpty()) {
+                    snacks.tryEmit(Snack(context.getString(R.string.settings_db_config_required)))
+                } else {
+                    saveDbUser(toolId, user, password, dbLabel(toolId))
+                }
+            }
+        }
     }
 
     /** 数据库名称标签：MySQL / PostgreSQL。 */
@@ -456,28 +493,30 @@ class SettingsViewModel(
         github: String,
         onOpenUrl: (String) -> Unit,
     ) {
-        ui.dialog =
+        showDialog(
             DialogState.Choose(
                 context.getString(titleRes),
                 platformLabels().toList(),
                 0,
                 context.getString(confirmRes),
-                Runnable { ui.dialog = null },
-                IntConsumer { which ->
-                    ui.dialog = null
-                    if (titleRes == R.string.settings_pick_update_source) {
-                        checkUpdate(if (which == 1) github else gitee) { json ->
-                            handleUpdateChecked(
-                                json,
-                                if (which == 1) UpdateSource.GITHUB else UpdateSource.GITEE,
-                                onOpenUrl,
-                            )
-                        }
-                    } else {
-                        onOpenUrl(if (which == 1) github else gitee)
+            ),
+        ) { event ->
+            if (event is DialogEvent.Picked) {
+                clearDialog()
+                val which = event.index
+                if (titleRes == R.string.settings_pick_update_source) {
+                    checkUpdate(if (which == 1) github else gitee) { json ->
+                        handleUpdateChecked(
+                            json,
+                            if (which == 1) UpdateSource.GITHUB else UpdateSource.GITEE,
+                            onOpenUrl,
+                        )
                     }
-                },
-            )
+                } else {
+                    onOpenUrl(if (which == 1) github else gitee)
+                }
+            }
+        }
     }
 
     /** 「GitEE（推荐）/ GitHub」二选一弹窗共用的候选标签。 */
@@ -510,7 +549,7 @@ class SettingsViewModel(
     ) {
         val url = if (source == UpdateSource.GITHUB) meta.releaseUrlGithub() else meta.releaseUrlGitee()
         val notes = if (meta.releaseNotes().isEmpty()) context.getString(R.string.settings_no_release_notes) else meta.releaseNotes()
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_new_version_title, meta.versionName()),
                 notes + "\n\n" + context.getString(R.string.settings_current_version, BuildConfig.VERSION_NAME) +
@@ -518,11 +557,13 @@ class SettingsViewModel(
                 context.getString(R.string.settings_update_now),
                 false,
                 context.getString(R.string.settings_update_later),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 onOpenUrl(url)
             }
+        }
     }
 
     /** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除。 */
@@ -566,20 +607,20 @@ class SettingsViewModel(
             // 从未保存过时默认全选；保存过空集合表示用户主动全部取消
             if (saved == null || saved.contains(agent.id())) selected.add(i)
         }
-        ui.dialog =
+        showDialog(
             DialogState.MultiSelect(
                 context.getString(R.string.settings_mcp_agents_title, tool.title()),
                 context.getString(R.string.settings_mcp_agents_message),
                 choices,
                 selected,
                 context.getString(R.string.settings_mcp_agents_confirm),
-                Runnable { ui.dialog = null },
-                Consumer { ids ->
-                    ui.dialog = null
-                    onConfirm(ids)
-                    viewModelScope.launch { saveMcpAgents(tool.id(), ids) }
-                },
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.MultiSelectConfirmed) {
+                clearDialog()
+                onConfirm(event.selectedIds)
+            }
+        }
     }
 
     /** 保存连接器勾选的智能体，供下次配置沿用。 */
@@ -600,38 +641,43 @@ class SettingsViewModel(
             return
         }
         val node = Toolbox.find("node") ?: return
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_gen_image_node_required_title),
                 context.getString(R.string.settings_gen_image_node_required_message),
                 context.getString(R.string.settings_gen_image_node_install),
                 false,
                 context.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 onRunInTerminal(context.getString(R.string.settings_install_action, node.title()), node.installCommand())
             }
+        }
     }
 
     /** Gen Image 配置入口：菜单分「生图模型配置」与「智能体配置」两步。 */
     fun showGenImageConfig() {
-        ui.dialog =
+        showDialog(
             DialogState.Menu(
                 context.getString(R.string.settings_gen_image_config_title),
                 listOf(
                     DialogState.MenuItem("model", context.getString(R.string.settings_gen_image_menu_model)),
                     DialogState.MenuItem("agents", context.getString(R.string.settings_gen_image_menu_agents)),
                 ),
-                Runnable { ui.dialog = null },
-                Consumer { key ->
-                    ui.dialog = null
-                    when (key) {
-                        "model" -> showGenImageModelConfig()
-                        "agents" -> showGenImageAgentConfig()
-                    }
-                },
-            )
+                "",
+                null,
+            ),
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                when (event.key) {
+                    "model" -> showGenImageModelConfig()
+                    "agents" -> showGenImageAgentConfig()
+                }
+            }
+        }
     }
 
     /** 生图模型配置：读取已保存配置后弹表单（无保存则为空）。 */
@@ -671,9 +717,9 @@ class SettingsViewModel(
                 DialogState.FormAction(
                     1,
                     context.getString(R.string.settings_gen_image_fetch_models),
-                ) { values -> fetchGenImageModelsForForm(values, options) },
+                ),
             )
-        ui.dialog =
+        showDialog(
             DialogState.Form(
                 context.getString(R.string.settings_gen_image_config_title),
                 context.getString(R.string.settings_gen_image_config_message),
@@ -690,10 +736,19 @@ class SettingsViewModel(
                 ),
                 context.getString(R.string.settings_gen_image_save),
                 error,
-                Runnable { ui.dialog = null },
-                Consumer { values -> onGenImageConfigSaved(values, options) },
                 actions,
-            )
+            ),
+        ) { event ->
+            when (event) {
+                is DialogEvent.FormActionPressed ->
+                    fetchGenImageModelsForForm(event.values, options)
+
+                is DialogEvent.FormConfirmed ->
+                    onGenImageConfigSaved(event.values, options)
+
+                else -> Unit
+            }
+        }
     }
 
     /** 校验并保存表单；缺项时带错误重弹，不落盘。 */
@@ -712,7 +767,7 @@ class SettingsViewModel(
             )
             return
         }
-        ui.dialog = null
+        clearDialog()
         viewModelScope.launch {
             prefs.putGenImageConfig(config)
             // 模型配置只落盘；注册智能体走「智能体配置」，避免每次改模型都强制勾选。
@@ -738,14 +793,14 @@ class SettingsViewModel(
             )
             return
         }
-        ui.dialog =
+        showDialog(
             DialogState.Output(
                 context.getString(R.string.settings_gen_image_fetching_models),
                 context.getString(R.string.project_running),
                 false,
                 true,
-                Runnable { ui.dialog = null },
-            )
+            ),
+        )
         fetchGenImageModels(base, apiKey) { fetched, error ->
             if (error != null) {
                 showGenImageConfigForm(
@@ -802,18 +857,20 @@ class SettingsViewModel(
         command: String,
         onRunInTerminal: (String, String) -> Unit,
     ) {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_uninstall_title, title),
                 context.getString(R.string.settings_skill_uninstall_message),
                 context.getString(R.string.settings_uninstall),
                 true,
                 context.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 onRunInTerminal(context.getString(R.string.settings_uninstall) + " " + title, command)
             }
+        }
     }
 
     /** 工具卸载确认：有用户数据时先选保留/清理，再执行卸载（gen-image 先清应用内配置）。 */
@@ -831,44 +888,48 @@ class SettingsViewModel(
                 } else {
                     context.getString(R.string.settings_uninstall_local_message)
                 }
-            ui.dialog =
+            showDialog(
                 DialogState.Confirm(
                     title,
                     message,
                     context.getString(R.string.settings_uninstall),
                     true,
                     context.getString(R.string.dialog_cancel),
-                    Runnable { ui.dialog = null },
-                ) {
-                    ui.dialog = null
+                ),
+            ) { event ->
+                if (event is DialogEvent.ConfirmPressed) {
+                    clearDialog()
                     uninstall(tool, title, tool.removeCommand(), onRunInTerminal)
                 }
+            }
             return
         }
         // 有用户数据（编译/项目缓存等）的开发环境：先问是否一并清理
-        ui.dialog =
+        showDialog(
             DialogState.Menu(
                 title,
                 listOf(
                     DialogState.MenuItem("keep", context.getString(R.string.settings_keep_data)),
                     DialogState.MenuItem("discard", context.getString(R.string.settings_discard_data)),
                 ),
-                Runnable { ui.dialog = null },
-                Consumer { key ->
-                    ui.dialog = null
-                    if (key == "keep") {
-                        uninstall(tool, title, tool.removeCommand(), onRunInTerminal)
-                    } else {
-                        uninstall(
-                            tool,
-                            context.getString(R.string.settings_uninstall_with_data, tool.title()),
-                            tool.removeCommand() + " && " + purge,
-                            onRunInTerminal,
-                        )
-                    }
-                },
                 context.getString(R.string.settings_uninstall_data_message),
-            )
+                null,
+            ),
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                if (event.key == "keep") {
+                    uninstall(tool, title, tool.removeCommand(), onRunInTerminal)
+                } else {
+                    uninstall(
+                        tool,
+                        context.getString(R.string.settings_uninstall_with_data, tool.title()),
+                        tool.removeCommand() + " && " + purge,
+                        onRunInTerminal,
+                    )
+                }
+            }
+        }
     }
 
     /** 卸载 Gen Image 时先同步清除应用内配置，再交给终端执行（避免密钥残留）。 */
@@ -890,18 +951,20 @@ class SettingsViewModel(
 
     /** 备份确认；确认后把备份命令交给宿主终端执行。 */
     fun showBackupConfirm(onRunInTerminal: (String, String) -> Unit) {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_backup_title),
                 context.getString(R.string.settings_backup_confirm_message),
                 context.getString(R.string.settings_backup_confirm_label),
                 false,
                 context.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 onRunInTerminal(context.getString(R.string.settings_backup_action), "ubox-backup")
             }
+        }
     }
 
     /** 恢复确认；确认后复制归档，成功后回调宿主停止 SSH 并进入恢复终端。 */
@@ -910,18 +973,20 @@ class SettingsViewModel(
         name: String,
         onRestore: (File) -> Unit,
     ) {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_restore_title),
                 context.getString(R.string.settings_restore_message, name),
                 context.getString(R.string.settings_restore_confirm),
                 false,
                 context.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 copyAndRestore(uri, name, onRestore)
             }
+        }
     }
 
     /** 把归档复制到 guest 可见目录：忙态 → 复制 → 成功回调 / 失败提示。 */
@@ -935,21 +1000,21 @@ class SettingsViewModel(
             snacks.tryEmit(Snack(context.getString(R.string.settings_restore_no_storage), true))
             return
         }
-        ui.dialog =
+        showDialog(
             DialogState.Output(
                 context.getString(R.string.settings_restore_preparing),
                 context.getString(R.string.settings_restore_copying) + "\n\n" + context.getString(R.string.settings_restore_copy_hint),
                 false,
                 true,
-                Runnable {},
-            )
+            ),
+        )
         viewModelScope.launch {
             try {
                 val archive = withContext(Dispatchers.IO) { copyRestoreArchive(uri, name) }
-                ui.dialog = null
+                clearDialog()
                 onRestore(archive)
             } catch (error: Exception) {
-                ui.dialog = null
+                clearDialog()
                 snacks.tryEmit(Snack(context.getString(R.string.settings_restore_copy_failed, error.message), true))
             }
         }
@@ -957,33 +1022,37 @@ class SettingsViewModel(
 
     /** 重置不可恢复：先普通确认，再风险确认，第二次确认后才回调宿主结束页面。 */
     fun confirmReset(onReset: () -> Unit) {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_row_reset),
                 context.getString(R.string.settings_reset_message),
                 context.getString(R.string.settings_reset_positive),
                 true,
                 context.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 confirmResetAgain(onReset)
             }
+        }
     }
 
     private fun confirmResetAgain(onReset: () -> Unit) {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_reset_risk_title),
                 context.getString(R.string.settings_reset_risk_message),
                 context.getString(R.string.settings_reset_confirm),
                 true,
                 context.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 onReset()
             }
+        }
     }
 
     /** 锁屏/Doze 会挂起网络：未忽略电池优化时提示，返回是否已弹窗。 */
@@ -992,18 +1061,20 @@ class SettingsViewModel(
         onRequestBattery: () -> Unit,
     ): Boolean {
         if (!shouldShow) return false
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 context.getString(R.string.settings_battery_warn_title),
                 context.getString(R.string.settings_battery_warn_message),
                 context.getString(R.string.settings_battery_warn_go),
                 false,
                 context.getString(R.string.settings_battery_warn_later),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 onRequestBattery()
             }
+        }
         return true
     }
 

@@ -14,10 +14,11 @@ package dev.ubox.pocketenv
 
 import android.content.Context
 import android.content.Intent
-import dev.ubox.pocketenv.system.host.MainActivity
 import dev.ubox.pocketenv.runtime.service.TerminalService
-import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.system.host.MainActivity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,7 +52,11 @@ class ProjectRestartTest {
         assertNull(TerminalService.instance())
 
         val controller =
-            Robolectric.buildActivity(MainActivity::class.java).setup().get().projectController
+            Robolectric
+                .buildActivity(MainActivity::class.java)
+                .setup()
+                .get()
+                .projectController
         controller.onRestartEnvironment()
 
         assertTrue(
@@ -67,8 +72,7 @@ class ProjectRestartTest {
         val controller = activity.projectController
 
         controller.onRestartEnvironment()
-        val confirm = controller.ui.dialog as DialogState.Confirm
-        confirm.onConfirm.run()
+        controller.onDialogEvent(DialogEvent.ConfirmPressed)
 
         val started = Shadows.shadowOf(activity).nextStartedActivity
         assertEquals(

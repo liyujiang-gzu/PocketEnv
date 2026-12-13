@@ -13,6 +13,7 @@
 package dev.ubox.pocketenv
 
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -34,7 +35,7 @@ class ProjectGitCommitTest {
         val viewModel = ProjectViewModel(app)
         viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
         val dialog = viewModel.ui.dialog as DialogState.Checklist
-        dialog.onConfirm.accept(emptyList(), "feat: x")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
 
         val expected = app.getString(R.string.project_commit_need_file)
         assertEquals("空选择应提示 need_file，实际：${viewModel.lastSnack?.message}", expected, viewModel.lastSnack?.message)
@@ -47,7 +48,7 @@ class ProjectGitCommitTest {
         val viewModel = ProjectViewModel(app)
         viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
         val dialog = viewModel.ui.dialog as DialogState.Checklist
-        dialog.onConfirm.accept(listOf("a.txt"), "   ")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
 
         val expected = app.getString(R.string.project_commit_need_message)
         assertEquals("空提交信息应提示 need_message，实际：${viewModel.lastSnack?.message}", expected, viewModel.lastSnack?.message)

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 
 /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
@@ -61,4 +62,7 @@ interface ProjectHubCallbacks {
     fun onRestartEnvironment()
 
     fun onExit()
+
+    /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
+    fun onDialogEvent(event: DialogEvent)
 }

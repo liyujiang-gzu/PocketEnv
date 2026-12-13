@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -77,9 +78,8 @@ class ComponentsTest {
                         message = "不可撤销",
                         confirmLabel = "删除",
                         danger = true,
-                        onDismiss = { },
-                        onConfirm = { confirmed = true },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.ConfirmPressed) confirmed = true },
                 )
             }
         }
@@ -100,9 +100,8 @@ class ComponentsTest {
                         confirmLabel = "克隆",
                         error = null,
                         label = "克隆项目",
-                        onDismiss = {},
-                        onConfirm = { value = it },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.InputSubmitted) value = event.value },
                 )
             }
         }
@@ -123,9 +122,8 @@ class ComponentsTest {
                         title = "选择源",
                         options = listOf("清华", "官方"),
                         selected = 0,
-                        onDismiss = {},
-                        onPick = { picked = it },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.Picked) picked = event.index },
                 )
             }
         }
@@ -148,12 +146,13 @@ class ComponentsTest {
                         textHint = "提交说明",
                         initialText = "",
                         confirmLabel = "提交",
-                        onDismiss = {},
-                        onConfirm = { selected, text ->
-                            files = selected
-                            message = text
-                        },
                     ),
+                    onEvent = { event ->
+                        if (event is DialogEvent.ChecklistConfirmed) {
+                            files = event.selected
+                            message = event.text
+                        }
+                    },
                 )
             }
         }
@@ -180,9 +179,8 @@ class ComponentsTest {
                             ),
                         initialSelected = setOf(0, 1),
                         confirmLabel = "应用",
-                        onDismiss = {},
-                        onConfirm = { selected = it },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.MultiSelectConfirmed) selected = event.selectedIds },
                 )
             }
         }
@@ -202,9 +200,8 @@ class ComponentsTest {
                         title = "选择源",
                         options = listOf("清华", "官方"),
                         selected = 0,
-                        onDismiss = {},
-                        onPick = { picked = it },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.Picked) picked = event.index },
                 )
             }
         }
@@ -225,9 +222,8 @@ class ComponentsTest {
                         title = "Git 署名",
                         fields = listOf(DialogState.Field("名称"), DialogState.Field("邮箱")),
                         confirmLabel = "保存",
-                        onDismiss = {},
-                        onConfirm = { values = it },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.FormConfirmed) values = event.values },
                 )
             }
         }
@@ -253,13 +249,9 @@ class ComponentsTest {
                                 DialogState.Field("模型"),
                             ),
                         confirmLabel = "保存",
-                        onDismiss = {},
-                        onConfirm = {},
-                        actions =
-                            listOf(
-                                DialogState.FormAction(1, "获取模型列表") { values = it },
-                            ),
+                        actions = listOf(DialogState.FormAction(1, "获取模型列表")),
                     ),
+                    onEvent = { event -> if (event is DialogEvent.FormActionPressed) values = event.values },
                 )
             }
         }
@@ -282,9 +274,8 @@ class ComponentsTest {
                                 DialogState.Field("模型", options = listOf("gpt-image-2", "gpt-image-1.5")),
                             ),
                         confirmLabel = "保存",
-                        onDismiss = {},
-                        onConfirm = { values = it },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.FormConfirmed) values = event.values },
                 )
             }
         }
@@ -309,12 +300,13 @@ class ComponentsTest {
                         textHint = "提交说明",
                         initialText = "",
                         confirmLabel = "提交",
-                        onDismiss = {},
-                        onConfirm = { selected, text ->
-                            files = selected
-                            message = text
-                        },
                     ),
+                    onEvent = { event ->
+                        if (event is DialogEvent.ChecklistConfirmed) {
+                            files = event.selected
+                            message = event.text
+                        }
+                    },
                 )
             }
         }
@@ -339,9 +331,10 @@ class ComponentsTest {
                                 DialogState.MenuItem("pull", "拉取"),
                                 DialogState.MenuItem("push", "推送"),
                             ),
-                        onDismiss = {},
-                        onSelect = { selected = it },
+                        message = "",
+                        dangerKey = null,
                     ),
+                    onEvent = { event -> if (event is DialogEvent.MenuSelected) selected = event.key },
                 )
             }
         }
@@ -359,8 +352,8 @@ class ComponentsTest {
                         title = "日志",
                         text = "line-1\nline-2",
                         monospace = true,
-                        onDismiss = { dismissed = true },
                     ),
+                    onEvent = { event -> if (event is DialogEvent.Dismiss) dismissed = true },
                 )
             }
         }

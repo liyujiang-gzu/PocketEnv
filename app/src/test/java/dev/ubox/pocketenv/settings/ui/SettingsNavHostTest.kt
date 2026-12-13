@@ -94,6 +94,8 @@ class SettingsNavHostTest {
             override fun onCheckUpdate() {}
 
             override fun onContact() {}
+
+            override fun onDialogEvent(event: dev.ubox.pocketenv.shared.state.DialogEvent) {}
         }
 
     private fun render(state: SettingsUiState) {

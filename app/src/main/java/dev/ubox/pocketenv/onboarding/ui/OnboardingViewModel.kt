@@ -18,25 +18,26 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.onboarding.repository.OnboardingRepository
-import dev.ubox.pocketenv.shared.model.Toolbox
 import dev.ubox.pocketenv.runtime.container.UbuntuProcess
+import dev.ubox.pocketenv.runtime.provider.SafAccess
+import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.util.AndroidCompat
-import dev.ubox.pocketenv.runtime.provider.SafAccess
+import dev.ubox.pocketenv.shared.util.SnackStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.function.Consumer
 
 /**
  * 首次安装与初始化流程的 ViewModel。
  *
- * <p>从 [OnboardingFlow] 迁入：持有安装向导状态 [installUi]，承载源选择、权限、
- * APT 源、常用工具、OpenCode 等流程的状态与协程编排。rootfs 下载/解压仍在
- * [ProjectViewModel.install]（两 VM 共享同一 [installUi] 实例）。Activity 只做 Compose
- * 挂载、系统意图跳转与薄转发，状态与后台脚本全部收口在这里，旋转后经 viewModelScope 保留。
+ * <p>从 [OnboardingFlow] 迁入：持有安装向导状态 [installUi]（与 ProjectViewModel 共享同一可变实例），
+ * 承载源选择、权限、APT 源、常用工具、OpenCode 等流程的状态与协程编排。
+ * rootfs 下载/解压仍在 [ProjectViewModel.install]。Activity 只做 Compose 挂载、系统意图跳转与薄转发，
+ * 状态与后台脚本全部收口在这里，旋转后经 viewModelScope 保留。
  */
 class OnboardingViewModel(
     application: Application,
@@ -46,13 +47,28 @@ class OnboardingViewModel(
     var repository: OnboardingRepository = OnboardingRepository(getApplication())
     private val app = getApplication<Application>()
 
-    /** 首次安装/初始化向导状态。 */
+    /** 首次安装/初始化向导状态：与 ProjectViewModel 共享同一可变实例。 */
     @JvmField
     val installUi = InstallUiState()
 
     /** 初始化完成或跳过后进入项目台回调，由 Activity 注入。 */
     @JvmField
     var onSetupDone: (() -> Unit)? = null
+
+    /** 瞬时反馈流（失败提示等），宿主收集后经 Snackbar 展示。 */
+    val snackStream = SnackStream()
+
+    val snacks get() = snackStream.snacks
+
+    /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
+    private var intent: DialogIntent? = null
+
+    // --------------------------------------------------------------- 状态写入
+
+    /** 状态变更入口：直接修改共享的可变 installUi 实例。 */
+    fun mutate(transform: (InstallUiState) -> Unit) {
+        transform(installUi)
+    }
 
     // ---------------------------------------------------------------- 源选择与备份
 
@@ -72,20 +88,18 @@ class OnboardingViewModel(
     ) {
         val legacy = File(File(app.filesDir, "ubox"), "rootfs")
         if (legacy.isDirectory) {
-            installUi.phase = InstallPhase.BACKUP
-            installUi.dialog =
-                DialogState.Confirm(
-                    app.getString(R.string.project_backup_first_title),
-                    app.getString(R.string.project_backup_first_message),
-                    app.getString(R.string.project_backup_done_continue),
-                    false,
-                    app.getString(R.string.dialog_cancel),
-                    Runnable { onExitApp?.invoke() },
-                    Runnable {
-                        installUi.dialog = null
-                        onStartRootfsInstall?.invoke(sourceIndex, customUrl, customSha256)
-                    },
-                )
+            mutate { it.phase = InstallPhase.BACKUP }
+            intent = DialogIntent.BackupConfirm(sourceIndex, customUrl, customSha256)
+            mutate {
+                it.dialog =
+                    DialogState.Confirm(
+                        app.getString(R.string.project_backup_first_title),
+                        app.getString(R.string.project_backup_first_message),
+                        app.getString(R.string.project_backup_done_continue),
+                        false,
+                        app.getString(R.string.dialog_cancel),
+                    )
+            }
         } else {
             onStartRootfsInstall?.invoke(sourceIndex, customUrl, customSha256)
         }
@@ -99,24 +113,17 @@ class OnboardingViewModel(
     var onStartRootfsInstall: ((Int, String, String) -> Unit)? = null
 
     fun onCancelInstall() {
-        // 显示取消确认对话框
-        installUi.dialog =
-            DialogState.Confirm(
-                app.getString(R.string.project_install_cancel_title),
-                app.getString(R.string.project_install_cancel_message),
-                app.getString(R.string.project_install_cancel_confirm),
-                true,
-                app.getString(R.string.dialog_cancel),
-                Runnable { closeDialog() },
-                Runnable {
-                    closeDialog()
-                    onCancelExit?.invoke()
-                },
-            )
-    }
-
-    private fun closeDialog() {
-        installUi.dialog = null
+        intent = DialogIntent.CancelConfirm
+        mutate {
+            it.dialog =
+                DialogState.Confirm(
+                    app.getString(R.string.project_install_cancel_title),
+                    app.getString(R.string.project_install_cancel_message),
+                    app.getString(R.string.project_install_cancel_confirm),
+                    true,
+                    app.getString(R.string.dialog_cancel),
+                )
+        }
     }
 
     /** 备份提示的放弃：用户仅退出当前页（finish），由 Activity 注入。 */
@@ -128,46 +135,54 @@ class OnboardingViewModel(
     var onCancelExit: (() -> Unit)? = null
 
     fun onRetryInstall() {
-        installUi.dialog = null
-        when (installUi.failedFrom) {
-            InstallPhase.TOOLS -> installUi.phase = InstallPhase.TOOLS
-            InstallPhase.OPENCODE -> installUi.phase = InstallPhase.OPENCODE
-            InstallPhase.APT_SOURCE -> installUi.phase = InstallPhase.APT_SOURCE
-            else -> installUi.phase = InstallPhase.SOURCE
+        mutate { it.dialog = null }
+        mutate {
+            it.phase =
+                when (it.failedFrom) {
+                    InstallPhase.TOOLS -> InstallPhase.TOOLS
+                    InstallPhase.OPENCODE -> InstallPhase.OPENCODE
+                    InstallPhase.APT_SOURCE -> InstallPhase.APT_SOURCE
+                    else -> InstallPhase.SOURCE
+                }
+            it.indeterminate = false
+            it.progress = 0f
+            it.status = ""
         }
-        installUi.indeterminate = false
-        installUi.progress = 0f
-        installUi.status = ""
     }
 
     // ---------------------------------------------------------------- 权限设置步骤
 
-    // 终端类应用的会话必须绕过系统电池优化，否则后台长连接会被杀，属有意设计。
     fun onGrantUbuntu() {
         viewModelScope.launch { SafAccess.setGranted(app, true) }
         refreshPermissions()
     }
 
     fun onContinuePermissions() {
-        installUi.phase = InstallPhase.APT_SOURCE
-        installUi.status = ""
+        mutate {
+            it.phase = InstallPhase.APT_SOURCE
+            it.status = ""
+        }
     }
 
     /** 从系统权限页返回后同步授权状态。 */
     fun refreshPermissions() {
         val power = app.getSystemService(PowerManager::class.java)
-        installUi.batteryGranted = power != null && power.isIgnoringBatteryOptimizations(app.packageName)
-        installUi.notificationGranted = AndroidCompat.notificationPermissionGranted(app)
-        installUi.storageGranted = AndroidCompat.managedExternalStorageGranted(app)
-        installUi.ubuntuGranted = SafAccess.granted()
+        mutate {
+            it.batteryGranted = power != null && power.isIgnoringBatteryOptimizations(app.packageName)
+            it.notificationGranted = AndroidCompat.notificationPermissionGranted(app)
+            it.storageGranted = AndroidCompat.managedExternalStorageGranted(app)
+            it.ubuntuGranted = SafAccess.granted()
+        }
     }
 
     // ---------------------------------------------------------------- APT 源与常用工具
 
     fun onAptSourceSelected(mirrorId: String) {
-        installUi.aptMirror = mirrorId
-        installUi.phase = InstallPhase.TOOLS
-        installUi.status = ""
+        mutate {
+            it.aptMirror = mirrorId
+            it.phase = InstallPhase.TOOLS
+            it.status = ""
+        }
     }
 
     fun onInstallTools() {
@@ -179,18 +194,20 @@ class OnboardingViewModel(
     }
 
     fun onChangeAptSource() {
-        installUi.phase = InstallPhase.APT_SOURCE
+        mutate { it.phase = InstallPhase.APT_SOURCE }
     }
 
     /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条 + 实时日志。 */
     private fun startToolsInstall() {
         val mirrorId = installUi.aptMirror
-        installUi.runningFrom = InstallPhase.TOOLS
-        installUi.phase = InstallPhase.RUNNING
-        installUi.indeterminate = true
-        installUi.progress = 0f
-        installUi.logTail = ""
-        installUi.status = app.getString(R.string.project_setup_switching_apt)
+        mutate {
+            it.runningFrom = InstallPhase.TOOLS
+            it.phase = InstallPhase.RUNNING
+            it.indeterminate = true
+            it.progress = 0f
+            it.logTail = ""
+            it.status = app.getString(R.string.project_setup_switching_apt)
+        }
         val onLine = logSink()
         viewModelScope.launch {
             try {
@@ -198,22 +215,26 @@ class OnboardingViewModel(
                     repository.installTools("ubox-mirror $mirrorId", UbuntuProcess.timeoutMs(30), onLine)
                 }
                 if (!viewModelScope.isActive) return@launch
-                installUi.status = app.getString(R.string.project_setup_installing_tools)
+                mutate { it.status = app.getString(R.string.project_setup_installing_tools) }
                 withContext(Dispatchers.IO) {
                     repository.installTools(Toolbox.onboardingInstallCommand(), UbuntuProcess.timeoutMs(1800), onLine)
                 }
                 if (!viewModelScope.isActive) return@launch
-                installUi.indeterminate = false
-                installUi.progress = 0f
-                installUi.status = ""
-                installUi.logTail = ""
-                installUi.phase = InstallPhase.OPENCODE
+                mutate {
+                    it.indeterminate = false
+                    it.progress = 0f
+                    it.status = ""
+                    it.logTail = ""
+                    it.phase = InstallPhase.OPENCODE
+                }
             } catch (error: Exception) {
                 if (!viewModelScope.isActive) return@launch
-                installUi.failedFrom = InstallPhase.TOOLS
-                installUi.phase = InstallPhase.FAILED
-                installUi.indeterminate = false
-                installUi.status = app.getString(R.string.project_setup_failed, error.message)
+                mutate {
+                    it.failedFrom = InstallPhase.TOOLS
+                    it.phase = InstallPhase.FAILED
+                    it.indeterminate = false
+                    it.status = app.getString(R.string.project_setup_failed, error.message)
+                }
             }
         }
     }
@@ -232,17 +253,21 @@ class OnboardingViewModel(
     private fun startOpencodeInstall() {
         val opencode = Toolbox.find("opencode")
         if (opencode == null) {
-            installUi.failedFrom = InstallPhase.OPENCODE
-            installUi.phase = InstallPhase.FAILED
-            installUi.status = app.getString(R.string.project_setup_opencode_missing)
+            mutate {
+                it.failedFrom = InstallPhase.OPENCODE
+                it.phase = InstallPhase.FAILED
+                it.status = app.getString(R.string.project_setup_opencode_missing)
+            }
             return
         }
-        installUi.runningFrom = InstallPhase.OPENCODE
-        installUi.phase = InstallPhase.RUNNING
-        installUi.indeterminate = true
-        installUi.progress = 0f
-        installUi.logTail = ""
-        installUi.status = app.getString(R.string.project_setup_installing_opencode)
+        mutate {
+            it.runningFrom = InstallPhase.OPENCODE
+            it.phase = InstallPhase.RUNNING
+            it.indeterminate = true
+            it.progress = 0f
+            it.logTail = ""
+            it.status = app.getString(R.string.project_setup_installing_opencode)
+        }
         val onLine = logSink()
         viewModelScope.launch {
             try {
@@ -250,25 +275,69 @@ class OnboardingViewModel(
                     repository.installOpencode(opencode.installCommand(), UbuntuProcess.timeoutMs(1800), onLine)
                 }
                 if (!viewModelScope.isActive) return@launch
-                installUi.logTail = ""
+                mutate { it.logTail = "" }
                 completeSetup()
             } catch (error: Exception) {
                 if (!viewModelScope.isActive) return@launch
-                installUi.failedFrom = InstallPhase.OPENCODE
-                installUi.phase = InstallPhase.FAILED
-                installUi.indeterminate = false
-                installUi.logTail = ""
-                installUi.status = app.getString(R.string.project_setup_opencode_failed, error.message)
+                mutate {
+                    it.failedFrom = InstallPhase.OPENCODE
+                    it.phase = InstallPhase.FAILED
+                    it.indeterminate = false
+                    it.logTail = ""
+                    it.status = app.getString(R.string.project_setup_opencode_failed, error.message)
+                }
             }
         }
     }
 
-    /** 初始化完成或跳过后：清理进度态并进入项目台（clearSetupPending 由宿主 onSetupDone 处理）。 */
+    /** 初始化完成或跳过后：清理进度态并进入项目台。 */
     private fun completeSetup() {
-        installUi.dialog = null
-        installUi.indeterminate = false
-        installUi.progress = 0f
+        mutate {
+            it.dialog = null
+            it.indeterminate = false
+            it.progress = 0f
+        }
         onSetupDone?.invoke()
+    }
+
+    /** 弹窗事件入口：按「当前弹窗变体 + 事件」路由副作用并关闭弹窗。 */
+    fun onDialogEvent(event: DialogEvent) {
+        // 本 VM 只在 intent 已登记时才有自己的弹窗；共享 installUi.dialog 可能属于其他宿主（如同意弹窗）
+        if (intent == null) return
+        when (event) {
+            DialogEvent.Dismiss -> {
+                val pending = intent
+                clearDialog()
+                // 备份提示的「放弃」只退出当前页（finish），不继续安装
+                if (pending is DialogIntent.BackupConfirm) onExitApp?.invoke()
+            }
+
+            is DialogEvent.ConfirmPressed ->
+                when (val pending = intent) {
+                    is DialogIntent.BackupConfirm -> {
+                        clearDialog()
+                        val idx = pending.sourceIndex
+                        val url = pending.customUrl
+                        val sha = pending.customSha256
+                        onStartRootfsInstall?.invoke(idx, url, sha)
+                    }
+
+                    DialogIntent.CancelConfirm -> {
+                        clearDialog()
+                        onCancelExit?.invoke()
+                    }
+
+                    else -> clearDialog()
+                }
+
+            else -> clearDialog()
+        }
+    }
+
+    /** 关闭当前弹窗并清空动作上下文。 */
+    private fun clearDialog() {
+        intent = null
+        mutate { it.dialog = null }
     }
 
     // ---------------------------------------------------------------- 工具
@@ -279,10 +348,10 @@ class OnboardingViewModel(
      * <p>apt 可能每秒吐出数十行，逐行写入会引发大量重组。这里只在距上次刷新 ≥100ms 时提交一次
      * （仍每行追加到缓冲区），并附带 [Runnable] 供结束时 flush 最后一段。回调来自后台线程。
      */
-    private fun logSink(): Consumer<String> {
+    private fun logSink(): java.util.function.Consumer<String> {
         val buf = StringBuilder()
         val lastPost = longArrayOf(0L)
-        return Consumer { line ->
+        return java.util.function.Consumer { line ->
             val snapshot: String?
             var post: Boolean
             synchronized(buf) {
@@ -294,7 +363,7 @@ class OnboardingViewModel(
                 snapshot = if (post) buf.toString() else null
             }
             if (post) {
-                viewModelScope.launch { installUi.logTail = snapshot!! }
+                viewModelScope.launch { mutate { it.logTail = snapshot!! } }
             }
         }
     }
@@ -302,4 +371,17 @@ class OnboardingViewModel(
     companion object {
         private const val TAG = "Onboarding"
     }
+}
+
+/** 当前弹窗对应的动作上下文；与 [InstallUiState.dialog] 变体一一对应。 */
+private sealed interface DialogIntent {
+    /** 备份确认：源下标 + 自定义 URL/SHA。 */
+    data class BackupConfirm(
+        val sourceIndex: Int,
+        val customUrl: String,
+        val customSha256: String,
+    ) : DialogIntent
+
+    /** 取消安装确认。 */
+    data object CancelConfirm : DialogIntent
 }

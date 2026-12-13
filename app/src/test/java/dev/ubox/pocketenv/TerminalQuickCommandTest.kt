@@ -23,9 +23,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import dev.ubox.pocketenv.system.host.MainActivity
 import dev.ubox.pocketenv.runtime.service.TerminalService
 import dev.ubox.pocketenv.shared.ui.components.TestTags
+import dev.ubox.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -56,7 +56,7 @@ class TerminalQuickCommandTest {
     @Test
     fun 新建快捷命令后立即显示并保存() {
         openTerminal()
-        compose.runOnUiThread { terminal().ui.drawerOpen = true }
+        compose.runOnUiThread { compose.activity.terminalViewModel.mutate { it.copy(drawerOpen = true) } }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
@@ -80,7 +80,7 @@ class TerminalQuickCommandTest {
         settle()
         // 同一 UI 线程内落列表并立即触发编辑，避免异步 load 覆盖种子数据
         compose.runOnUiThread {
-            terminal().ui.commands = listOf("echo a", "echo b")
+            compose.activity.terminalViewModel.mutate { it.copy(commands = listOf("echo a", "echo b")) }
             terminal().onEditCommand(1)
         }
         compose.waitForIdle()
@@ -99,7 +99,7 @@ class TerminalQuickCommandTest {
     fun 删除快捷命令确认后移除() {
         settle()
         compose.runOnUiThread {
-            terminal().ui.commands = listOf("echo a", "echo b")
+            compose.activity.terminalViewModel.mutate { it.copy(commands = listOf("echo a", "echo b")) }
             terminal().onDeleteCommand(0)
         }
         compose.waitForIdle()
@@ -121,7 +121,7 @@ class TerminalQuickCommandTest {
     /** 让终端目的地初始化（服务绑定 → 命令初始 load）彻底结算，之后种入数据才不被异步覆盖。 */
     private fun settle() {
         openTerminal()
-        compose.runOnUiThread { terminal().ui.drawerOpen = true }
+        compose.runOnUiThread { compose.activity.terminalViewModel.mutate { it.copy(drawerOpen = true) } }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()

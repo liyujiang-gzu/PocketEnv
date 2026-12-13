@@ -12,37 +12,35 @@
  */
 package dev.ubox.pocketenv.system.nav
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.res.stringResource
-import androidx.compose.material3.SnackbarHostState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
-import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.system.host.MainActivity
+import dev.ubox.pocketenv.onboarding.ui.InstallScreen
 import dev.ubox.pocketenv.project.ui.ProjectController
-import dev.ubox.pocketenv.settings.ui.SettingsController
+import dev.ubox.pocketenv.project.ui.ProjectHubScreen
 import dev.ubox.pocketenv.settings.ui.LicenseSection
+import dev.ubox.pocketenv.settings.ui.SettingsController
 import dev.ubox.pocketenv.settings.ui.SettingsNavHost
 import dev.ubox.pocketenv.settings.ui.SettingsRoute
+import dev.ubox.pocketenv.system.host.MainActivity
 import dev.ubox.pocketenv.terminal.ui.TerminalController
 import dev.ubox.pocketenv.terminal.ui.TerminalRoute
 import dev.ubox.pocketenv.terminal.ui.TerminalScreen
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
-import dev.ubox.pocketenv.onboarding.ui.InstallScreen
-import dev.ubox.pocketenv.project.ui.ProjectHubScreen
 
 /** 顶层导航图的路由显式注册，供 Navigation 3 序列化回退栈用。 */
 private val SAVED_STATE_CONFIGURATION =
@@ -150,8 +148,9 @@ fun MainNavHost(
                         DisposableEffect(Unit) {
                             onDispose { terminalController.onDetach() }
                         }
+                        val terminalState by terminalController.uiState.collectAsStateWithLifecycle()
                         TerminalScreen(
-                            state = terminalController.ui,
+                            state = terminalState,
                             callbacks = terminalController,
                             terminalView = terminalController.terminalView,
                             snackbarHostState = snackbarHostState,

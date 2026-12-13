@@ -29,22 +29,23 @@ import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.shared.model.GitOps
 import dev.ubox.pocketenv.runtime.container.Rootfs
 import dev.ubox.pocketenv.runtime.service.TerminalService
-import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.shared.model.GitOps
+import dev.ubox.pocketenv.shared.state.DialogEvent
+import dev.ubox.pocketenv.shared.util.AndroidCompat
+import dev.ubox.pocketenv.system.host.AppExit
 import dev.ubox.pocketenv.system.host.AppHost
+import dev.ubox.pocketenv.system.host.AppRestart
+import dev.ubox.pocketenv.system.host.MainActivity
+import dev.ubox.pocketenv.system.nav.AppNavigator
+import dev.ubox.pocketenv.terminal.repository.CommandExecutor
+import dev.ubox.pocketenv.terminal.repository.CommandStore
 import dev.ubox.pocketenv.terminal.ui.SessionItem
 import dev.ubox.pocketenv.terminal.ui.TerminalCallbacks
 import dev.ubox.pocketenv.terminal.ui.TerminalRoute
-import dev.ubox.pocketenv.system.nav.AppNavigator
-import dev.ubox.pocketenv.system.host.MainActivity
-import dev.ubox.pocketenv.shared.util.AndroidCompat
-import dev.ubox.pocketenv.system.host.AppExit
-import dev.ubox.pocketenv.system.host.AppRestart
-import dev.ubox.pocketenv.terminal.repository.CommandExecutor
-import dev.ubox.pocketenv.terminal.repository.CommandStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -68,9 +69,15 @@ class TerminalController(
     }
 
     private val viewModel get() = host.terminalViewModel
-    val ui get() = viewModel.ui
+    val ui: TerminalUiState get() = viewModel.ui.value
+
+    /** 终端状态流：Compose 侧经 collectAsState 收集，[ui] 仅供同步读取。 */
+    val uiState: kotlinx.coroutines.flow.StateFlow<TerminalUiState> get() = viewModel.ui
     private val snacker get() = host.snacker
     private val activity get() = host.activity
+
+    /** 宿主事件与瞬时反馈的收集协程：进入终端目的地时启动，离开时取消。 */
+    private var collectorJob: Job? = null
 
     /** 终端视图：进程级单例，跨导航复用（会话在服务内，不随目的地销毁）。 */
     val terminalView: TerminalView by lazy {
@@ -103,6 +110,7 @@ class TerminalController(
         val fresh = route !== attachedRoute
         attachedRoute = route
         viewModel.bind(CommandStore(activity))
+        startHostCollectors()
         commandExecutor =
             CommandExecutor(
                 { terminalView.currentSession },
@@ -121,6 +129,8 @@ class TerminalController(
 
     /** 由宿主在离开 Terminal 目的地时调用：解绑服务并切换到空回调。 */
     fun onDetach() {
+        collectorJob?.cancel()
+        collectorJob = null
         val svc = service
         if (svc != null) {
             svc.setOnExit(null)
@@ -128,6 +138,31 @@ class TerminalController(
         }
         if (bound) host.unbindTerminalService(connection)
         bound = false
+    }
+
+    /**
+     * 收集 ViewModel 的宿主侧事件（退出/重启/结束会话）与瞬时反馈（Snackbar），
+     * 由宿主执行真正动作；离开目的地时取消收集（弹窗属于终端目的地作用域）。
+     */
+    private fun startHostCollectors() {
+        collectorJob?.cancel()
+        collectorJob =
+            host.lifecycleScope.launch {
+                launch {
+                    viewModel.hostEvents.collect { event ->
+                        when (event) {
+                            TerminalHostEvent.ExitRequested -> AppExit.exit(activity, service)
+                            TerminalHostEvent.RestartRequested ->
+                                AppRestart.restart(activity, service, MainActivity::class.java)
+
+                            is TerminalHostEvent.StopSession -> stopSessionByIndex(event.index)
+                        }
+                    }
+                }
+                launch {
+                    viewModel.snacks.collect { snack -> snacker.show(snack.message, snack.long) }
+                }
+            }
     }
 
     /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。 */
@@ -185,7 +220,7 @@ class TerminalController(
         }
 
     private fun startTerminal() {
-        ui.installVisible = false
+        viewModel.mutate { it.copy(installVisible = false) }
         val intent = Intent(activity, TerminalService::class.java)
         activity.startForegroundService(intent)
         val svc = service
@@ -228,7 +263,7 @@ class TerminalController(
     private fun updateTitle() {
         val session = terminalView.currentSession ?: return
         val name = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
-        ui.title = if (session.isRunning()) name else activity.getString(R.string.terminal_title_exited, name)
+        viewModel.mutate { it.copy(title = if (session.isRunning()) name else activity.getString(R.string.terminal_title_exited, name)) }
     }
 
     /** 会话在当前列表中的序号（从 1 开始）；回调时会话可能已被移除，兜底为 1。 */
@@ -286,7 +321,7 @@ class TerminalController(
     }
 
     private fun setDrawerOpen(open: Boolean) {
-        ui.drawerOpen = open
+        viewModel.mutate { it.copy(drawerOpen = open) }
     }
 
     override fun onShowKeyboard() {
@@ -296,38 +331,31 @@ class TerminalController(
     override fun onToggleWakeLock() {
         val svc = service ?: return
         svc.setWakeLock(!svc.isWakeLockHeld())
-        ui.wakeLock = svc.isWakeLockHeld()
+        viewModel.mutate { it.copy(wakeLock = svc.isWakeLockHeld()) }
     }
 
     override fun onRestartEnvironment() {
-        if (service != null) confirmRestart()
+        if (service != null) viewModel.showRestartConfirm()
     }
 
     override fun onExit() {
-        ui.dialog = AppExit.confirmState(activity, ::dismissDialog, service)
+        viewModel.showExitConfirm()
     }
 
     /** 依据当前会话目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
         val dir = terminalView.currentSession?.cwd
-        ui.isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)
+        viewModel.mutate { it.copy(isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)) }
     }
 
     /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
     override fun onSourceManagement() {
-        val dir = terminalView.currentSession?.cwd
-        viewModel.showSourceManagement(dir, snacker)
+        viewModel.showSourceManagement(terminalView.currentSession?.cwd)
     }
 
-    /** 重启：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */
-    private fun confirmRestart() {
-        ui.dialog =
-            AppRestart.confirmState(
-                activity,
-                ::dismissDialog,
-                service,
-                MainActivity::class.java,
-            )
+    /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
+    override fun onDialogEvent(event: DialogEvent) {
+        viewModel.onDialogEvent(event)
     }
 
     /** 会话管理侧边栏抽屉：每行一个会话，可切换或结束。 */
@@ -359,9 +387,10 @@ class TerminalController(
                 val label = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
                 items.add(SessionItem(label, session.isRunning(), session == current))
             }
-            ui.wakeLock = svc.isWakeLockHeld()
+            viewModel.mutate { it.copy(wakeLock = svc.isWakeLockHeld(), sessions = items) }
+        } else {
+            viewModel.mutate { it.copy(sessions = items) }
         }
-        ui.sessions = items
     }
 
     override fun onRunCommand(index: Int) {
@@ -372,12 +401,11 @@ class TerminalController(
     }
 
     override fun onNewCommand() {
-        viewModel.promptCommand(activity.getString(R.string.terminal_new_command), "") { viewModel.addCommand(it) }
+        viewModel.promptNewCommand()
     }
 
     override fun onEditCommand(index: Int) {
-        val command = viewModel.commands().getOrNull(index) ?: return
-        viewModel.promptCommand(activity.getString(R.string.terminal_edit_command), command) { viewModel.updateCommand(index, it) }
+        viewModel.promptEditCommand(index)
     }
 
     override fun onDeleteCommand(index: Int) {
@@ -404,26 +432,24 @@ class TerminalController(
         deleteSession(sessions[index])
     }
 
-    /** 结束会话；运行中的会话先确认，避免误点终止正在执行的安装或编译。 */
+    /** 结束会话；运行中的会话先经 ViewModel 确认弹窗，避免误点终止正在执行的安装或编译。 */
     private fun deleteSession(session: TerminalSession) {
-        if (service == null) return
+        val svc = service ?: return
         if (!session.isRunning()) {
             doDeleteSession(session)
             return
         }
+        val index = svc.sessions().indexOf(session)
+        if (index < 0) return
         val sessionTitle = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
-        ui.dialog =
-            DialogState.Confirm(
-                activity.getString(R.string.terminal_stop_running_title),
-                activity.getString(R.string.terminal_stop_running_message, sessionTitle),
-                activity.getString(R.string.terminal_stop),
-                true,
-                activity.getString(R.string.dialog_cancel),
-                ::dismissDialog,
-            ) {
-                dismissDialog()
-                doDeleteSession(session)
-            }
+        viewModel.confirmStopSession(index, sessionTitle)
+    }
+
+    /** 宿主事件：按服务会话列表下标结束会话（确认弹窗由 ViewModel 承载）。 */
+    private fun stopSessionByIndex(index: Int) {
+        val sessions = service?.sessions() ?: return
+        if (index !in sessions.indices) return
+        doDeleteSession(sessions[index])
     }
 
     private fun doDeleteSession(session: TerminalSession) {
@@ -441,15 +467,14 @@ class TerminalController(
             svc.setOnExit(null)
             for (s in svc.sessions().toList()) svc.removeSession(s)
         }
-        ui.installVisible = true
-        ui.installStatus = activity.getString(R.string.terminal_deleting_old)
+        viewModel.mutate { it.copy(installVisible = true, installStatus = activity.getString(R.string.terminal_deleting_old)) }
         host.lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) { Rootfs(activity).delete() }
                 // 清空任务重建宿主：根目的地重新走「未安装 → 安装向导」，避免旧项目台状态残留
                 activity.startActivity(AppRestart.restartIntent(activity, MainActivity::class.java))
             } catch (error: Exception) {
-                ui.installStatus = activity.getString(R.string.terminal_delete_failed, error.message)
+                viewModel.mutate { it.copy(installStatus = activity.getString(R.string.terminal_delete_failed, error.message)) }
             }
         }
     }
@@ -513,13 +538,7 @@ class TerminalController(
     }
 
     private fun refreshModifiers() {
-        ui.ctrlDown = ctrlDown
-        ui.altDown = altDown
-        ui.shiftDown = shiftDown
-    }
-
-    private fun dismissDialog() {
-        ui.dialog = null
+        viewModel.mutate { it.copy(ctrlDown = ctrlDown, altDown = altDown, shiftDown = shiftDown) }
     }
 
     // ---------------------------------------------------------------- Termux 回调
@@ -673,7 +692,8 @@ class TerminalController(
                 session: TerminalSession,
                 text: String,
             ) {
-                activity.getSystemService(ClipboardManager::class.java)
+                activity
+                    .getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("terminal", text))
             }
 

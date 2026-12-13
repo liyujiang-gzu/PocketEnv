@@ -12,10 +12,11 @@
  */
 package dev.ubox.pocketenv
 
+import dev.ubox.pocketenv.project.ui.AgentLoadState
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
 import dev.ubox.pocketenv.shared.model.Projects
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
-import dev.ubox.pocketenv.project.ui.AgentLoadState
 import dev.ubox.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -122,7 +123,7 @@ class ProjectViewModelTest {
         var cloned: String? = null
         viewModel.showCloneDialog { url -> cloned = url }
         val dialog = viewModel.ui.dialog as DialogState.Input
-        dialog.onConfirm.accept("  https://gitee.com/x.git  ")
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("  https://gitee.com/x.git  "))
         assertEquals("应把修剪后的 URL 交给宿主", "https://gitee.com/x.git", cloned)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
     }
@@ -132,7 +133,7 @@ class ProjectViewModelTest {
         var vue3 = false
         viewModel.showNewProjectMenu(onNewVue3 = { vue3 = true })
         val dialog = viewModel.ui.dialog as DialogState.Menu
-        dialog.onSelect.accept("vue")
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("vue"))
         assertTrue("点 vue 应触发 Vue3 新建", vue3)
         assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
     }
@@ -141,7 +142,7 @@ class ProjectViewModelTest {
     fun `showCommitDialog 空选择提示 need_file 且不关闭弹窗`() {
         viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
         val dialog = viewModel.ui.dialog as DialogState.Checklist
-        dialog.onConfirm.accept(emptyList(), "feat: x")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
         assertEquals("空选择应提示 need_file", app.getString(R.string.project_commit_need_file), viewModel.lastSnack?.message)
         assertTrue("空选择不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
     }
@@ -150,7 +151,7 @@ class ProjectViewModelTest {
     fun `showCommitDialog 空白信息提示 need_message 且不关闭弹窗`() {
         viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
         val dialog = viewModel.ui.dialog as DialogState.Checklist
-        dialog.onConfirm.accept(listOf("a.txt"), "   ")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
         assertEquals("空白信息应提示 need_message", app.getString(R.string.project_commit_need_message), viewModel.lastSnack?.message)
         assertTrue("空白信息不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
     }
@@ -164,7 +165,7 @@ class ProjectViewModelTest {
             message = msg
         }
         val dialog = viewModel.ui.dialog as DialogState.Checklist
-        dialog.onConfirm.accept(listOf("b.txt"), "  feat: x  ")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("b.txt"), "  feat: x  "))
         assertEquals("应传勾选文件", listOf("b.txt"), captured)
         assertEquals("应传修剪后的提交信息", "feat: x", message)
         assertNull("有效提交后弹窗应关闭", viewModel.ui.dialog)
@@ -181,11 +182,10 @@ class ProjectViewModelTest {
     fun `confirmDeleteProject 两次确认后才执行删除`() {
         var deleted: Pair<String, String>? = null
         viewModel.confirmDeleteProject("demo", "/tmp/demo") { name, dir -> deleted = name to dir }
-        val first = viewModel.ui.dialog as DialogState.Confirm
-        first.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertNull("第一次确认不应删除", deleted)
-        val second = viewModel.ui.dialog as DialogState.Confirm
-        second.onConfirm.run()
+        assertTrue("应弹第二次确认", viewModel.ui.dialog is DialogState.Confirm)
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals("第二次确认后才删除", "demo" to "/tmp/demo", deleted)
         assertNull("删除后弹窗应关闭", viewModel.ui.dialog)
     }
@@ -195,7 +195,7 @@ class ProjectViewModelTest {
         viewModel.showNoSigningDialog()
         val dialog = viewModel.ui.dialog as DialogState.Confirm
         assertEquals(app.getString(R.string.project_generate_release_no_signing), dialog.message)
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals("确认后应提示开发中", app.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
     }
@@ -230,8 +230,7 @@ class ProjectViewModelTest {
         viewModel.lastAgentError = "boom"
         val dialog = viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> }
         assertTrue("检测失败应弹 Confirm 弹窗", dialog is DialogState.Confirm)
-        val confirm = dialog as DialogState.Confirm
-        confirm.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals("确认后应重试 agent 检测", AgentLoadState.LOADING, viewModel.agentLoadState)
     }
 
@@ -245,8 +244,7 @@ class ProjectViewModelTest {
                 if (key == "settings") openedSettings = true
             }
         assertTrue("无 agent 应弹 Confirm", dialog is DialogState.Confirm)
-        val confirm = dialog as DialogState.Confirm
-        confirm.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue("确认后应触发打开设置", openedSettings)
     }
 
@@ -266,7 +264,7 @@ class ProjectViewModelTest {
         assertTrue(keys.contains("git-pull"))
         assertTrue(keys.contains("git-commit"))
         assertEquals(keys.last(), "delete")
-        menu.onSelect.accept("git-pull")
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("git-pull"))
         assertEquals("git-pull", actions.single())
         assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
     }

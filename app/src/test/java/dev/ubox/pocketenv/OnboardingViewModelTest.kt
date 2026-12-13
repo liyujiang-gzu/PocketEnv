@@ -14,10 +14,11 @@ package dev.ubox.pocketenv
 
 import android.content.Context
 import android.os.Looper
-import dev.ubox.pocketenv.onboarding.ui.OnboardingViewModel
 import dev.ubox.pocketenv.onboarding.repository.OnboardingRepository
-import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.onboarding.ui.InstallPhase
+import dev.ubox.pocketenv.onboarding.ui.OnboardingViewModel
+import dev.ubox.pocketenv.shared.state.DialogEvent
+import dev.ubox.pocketenv.shared.state.DialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -116,17 +117,17 @@ class OnboardingViewModelTest {
         viewModel.onExitApp = { declined = true }
 
         viewModel.onStartInstall(1, "", "")
-        val dialog = viewModel.installUi.dialog as DialogState.Confirm
+        assertTrue(viewModel.installUi.dialog is DialogState.Confirm)
         assertEquals(InstallPhase.BACKUP, viewModel.installUi.phase)
         assertFalse(started)
 
         // 确认继续 → 触发安装
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue(started)
 
         // 重新进入备份链：放弃 → 触发 onExitApp（finish）
         viewModel.onStartInstall(1, "", "")
-        (viewModel.installUi.dialog as DialogState.Confirm).onDismiss.run()
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
         assertTrue(declined)
     }
 
@@ -149,14 +150,14 @@ class OnboardingViewModelTest {
         viewModel.onExitApp = { dismissed = true }
 
         viewModel.onCancelInstall()
-        val dialog = viewModel.installUi.dialog as DialogState.Confirm
+        assertTrue(viewModel.installUi.dialog is DialogState.Confirm)
 
-        dialog.onDismiss.run() // 点取消关闭
+        viewModel.onDialogEvent(DialogEvent.Dismiss) // 点取消关闭
         assertFalse(exited)
         assertFalse(dismissed)
 
         viewModel.onCancelInstall()
-        (viewModel.installUi.dialog as DialogState.Confirm).onConfirm.run() // 确认退出
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed) // 确认退出
         assertTrue(exited)
     }
 

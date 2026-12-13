@@ -55,34 +55,39 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 
 @Composable
 fun PocketDialog(
     state: DialogState,
     snackbarHostState: SnackbarHostState? = null,
+    onEvent: (DialogEvent) -> Unit,
 ) {
     when (state) {
-        is DialogState.Confirm -> ConfirmDialog(state)
-        is DialogState.Input -> InputDialog(state)
-        is DialogState.Choose -> ChooseDialog(state)
-        is DialogState.Checklist -> ChecklistDialog(state)
-        is DialogState.MultiSelect -> MultiSelectDialog(state)
-        is DialogState.Menu -> MenuDialog(state)
-        is DialogState.Form -> FormDialog(state)
-        is DialogState.Output -> OutputDialog(state)
-        is DialogState.Consent -> ConsentDialog(state, snackbarHostState)
+        is DialogState.Confirm -> ConfirmDialog(state, onEvent)
+        is DialogState.Input -> InputDialog(state, onEvent)
+        is DialogState.Choose -> ChooseDialog(state, onEvent)
+        is DialogState.Checklist -> ChecklistDialog(state, onEvent)
+        is DialogState.MultiSelect -> MultiSelectDialog(state, onEvent)
+        is DialogState.Menu -> MenuDialog(state, onEvent)
+        is DialogState.Form -> FormDialog(state, onEvent)
+        is DialogState.Output -> OutputDialog(state, onEvent)
+        is DialogState.Consent -> ConsentDialog(state, snackbarHostState, onEvent)
     }
 }
 
 @Composable
-private fun ConfirmDialog(state: DialogState.Confirm) {
+private fun ConfirmDialog(
+    state: DialogState.Confirm,
+    onEvent: (DialogEvent) -> Unit,
+) {
     AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = { Text(state.message) },
         confirmButton = {
-            TextButton(onClick = { state.onConfirm.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM)) {
+            TextButton(onClick = { onEvent(DialogEvent.ConfirmPressed) }, modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM)) {
                 Text(
                     state.confirmLabel,
                     color =
@@ -96,17 +101,20 @@ private fun ConfirmDialog(state: DialogState.Confirm) {
         },
         dismissButton = {
             state.dismissLabel?.let { label ->
-                DialogDismissButton(onDismiss = { state.onDismiss.run() }, label = label)
+                DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }, label = label)
             }
         },
     )
 }
 
 @Composable
-private fun InputDialog(state: DialogState.Input) {
+private fun InputDialog(
+    state: DialogState.Input,
+    onEvent: (DialogEvent) -> Unit,
+) {
     var value by rememberSaveable(state.initial) { mutableStateOf(state.initial) }
     AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
             Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -130,19 +138,22 @@ private fun InputDialog(state: DialogState.Input) {
         },
         confirmButton = {
             TextButton(
-                onClick = { state.onConfirm.accept(value) },
+                onClick = { onEvent(DialogEvent.InputSubmitted(value)) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) { Text(state.confirmLabel) }
         },
-        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
     )
 }
 
 @Composable
-private fun ChooseDialog(state: DialogState.Choose) {
+private fun ChooseDialog(
+    state: DialogState.Choose,
+    onEvent: (DialogEvent) -> Unit,
+) {
     var selected by rememberSaveable(state.selected) { mutableIntStateOf(state.selected) }
     AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -163,7 +174,7 @@ private fun ChooseDialog(state: DialogState.Choose) {
         },
         confirmButton = {
             TextButton(
-                onClick = { state.onPick.accept(selected) },
+                onClick = { onEvent(DialogEvent.Picked(selected)) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) {
                 Text(
@@ -172,14 +183,17 @@ private fun ChooseDialog(state: DialogState.Choose) {
                 )
             }
         },
-        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
     )
 }
 
 @Composable
-private fun MenuDialog(state: DialogState.Menu) {
+private fun MenuDialog(
+    state: DialogState.Menu,
+    onEvent: (DialogEvent) -> Unit,
+) {
     AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -195,7 +209,7 @@ private fun MenuDialog(state: DialogState.Menu) {
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     }
                     TextButton(
-                        onClick = { state.onSelect.accept(item.key) },
+                        onClick = { onEvent(DialogEvent.MenuSelected(item.key)) },
                         modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(item.key)),
                     ) {
                         Text(
@@ -213,7 +227,7 @@ private fun MenuDialog(state: DialogState.Menu) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { state.onDismiss.run() }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
+            TextButton(onClick = { onEvent(DialogEvent.Dismiss) }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
                 Text(stringResource(R.string.dialog_cancel))
             }
         },
@@ -238,11 +252,14 @@ private fun CheckboxChoiceRow(
 }
 
 @Composable
-private fun ChecklistDialog(state: DialogState.Checklist) {
+private fun ChecklistDialog(
+    state: DialogState.Checklist,
+    onEvent: (DialogEvent) -> Unit,
+) {
     var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
     var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
     AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
             Column(Modifier.imePadding().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -276,20 +293,30 @@ private fun ChecklistDialog(state: DialogState.Checklist) {
         },
         confirmButton = {
             Button(
-                onClick = { state.onConfirm.accept(selected.map { state.options[it] }, text) },
+                onClick = {
+                    onEvent(
+                        DialogEvent.ChecklistConfirmed(
+                            selected.map { state.options[it] },
+                            text,
+                        ),
+                    )
+                },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) { Text(state.confirmLabel) }
         },
-        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MultiSelectDialog(state: DialogState.MultiSelect) {
+private fun MultiSelectDialog(
+    state: DialogState.MultiSelect,
+    onEvent: (DialogEvent) -> Unit,
+) {
     var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
     AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -319,20 +346,23 @@ private fun MultiSelectDialog(state: DialogState.MultiSelect) {
         },
         confirmButton = {
             TextButton(
-                onClick = { state.onConfirm.accept(selected.sorted().map { state.options[it].id }) },
+                onClick = { onEvent(DialogEvent.MultiSelectConfirmed(selected.sorted().map { state.options[it].id })) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) { Text(state.confirmLabel) }
         },
-        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FormDialog(state: DialogState.Form) {
+private fun FormDialog(
+    state: DialogState.Form,
+    onEvent: (DialogEvent) -> Unit,
+) {
     var values by rememberSaveable(state.fields) { mutableStateOf(state.fields.map { it.initial }) }
     AlertDialog(
-        onDismissRequest = { state.onDismiss.run() },
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
             Column(
@@ -353,7 +383,7 @@ private fun FormDialog(state: DialogState.Form) {
                     )
                     state.actions.filter { it.fieldIndex == index }.forEach { action ->
                         TextButton(
-                            onClick = { action.onClick.accept(values) },
+                            onClick = { onEvent(DialogEvent.FormActionPressed(action.fieldIndex, values)) },
                             modifier =
                                 Modifier
                                     .align(Alignment.End)
@@ -372,11 +402,11 @@ private fun FormDialog(state: DialogState.Form) {
         },
         confirmButton = {
             TextButton(
-                onClick = { state.onConfirm.accept(values) },
+                onClick = { onEvent(DialogEvent.FormConfirmed(values)) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) { Text(state.confirmLabel) }
         },
-        dismissButton = { DialogDismissButton(onDismiss = { state.onDismiss.run() }) },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
     )
 }
 
@@ -445,9 +475,12 @@ private fun FormField(
 }
 
 @Composable
-private fun OutputDialog(state: DialogState.Output) {
+private fun OutputDialog(
+    state: DialogState.Output,
+    onEvent: (DialogEvent) -> Unit,
+) {
     AlertDialog(
-        onDismissRequest = { if (!state.busy) state.onDismiss.run() },
+        onDismissRequest = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -477,7 +510,7 @@ private fun OutputDialog(state: DialogState.Output) {
         },
         confirmButton = {
             TextButton(
-                onClick = { state.onDismiss.run() },
+                onClick = { onEvent(DialogEvent.Dismiss) },
                 enabled = !state.busy,
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) {
@@ -492,6 +525,7 @@ private fun OutputDialog(state: DialogState.Output) {
 private fun ConsentDialog(
     state: DialogState.Consent,
     snackbarHostState: SnackbarHostState? = null,
+    onEvent: (DialogEvent) -> Unit,
 ) {
     var checked by remember { mutableStateOf(emptySet<Int>()) }
     var viewing by remember { mutableStateOf<DialogState.ConsentItem?>(null) }
@@ -567,10 +601,12 @@ private fun ConsentDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    state.onConfirm.accept(
-                        state.items.mapIndexedNotNull { i, item ->
-                            if (checked.contains(i)) item.id else null
-                        },
+                    onEvent(
+                        DialogEvent.ConsentConfirmed(
+                            state.items.mapIndexedNotNull { i, item ->
+                                if (checked.contains(i)) item.id else null
+                            },
+                        ),
                     )
                 },
                 enabled = allChecked,
@@ -579,7 +615,7 @@ private fun ConsentDialog(
         },
         dismissButton = {
             TextButton(
-                onClick = { state.onDismiss.run() },
+                onClick = { onEvent(DialogEvent.Dismiss) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CANCEL),
             ) { Text(state.dismissLabel) }
         },

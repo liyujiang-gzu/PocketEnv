@@ -14,13 +14,14 @@ package dev.ubox.pocketenv
 
 import android.content.Context
 import android.os.Looper
+import dev.ubox.pocketenv.project.repository.ProjectRepository
 import dev.ubox.pocketenv.project.ui.GitState
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
-import dev.ubox.pocketenv.project.repository.ProjectRepository
 import dev.ubox.pocketenv.shared.model.Projects
-import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.util.Prefs
+import dev.ubox.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -101,7 +102,7 @@ class ProjectOrchestrationTest {
         // 仅检测，未自动重新构建
         assertEquals(listOf("checkReleaseSigning", "existingReleaseApk"), repo.calls())
 
-        menu.onSelect.accept("install")
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("install"))
         assertEquals("app-release.apk", installed)
         assertTrue(viewModel.ui.dialog == null)
     }
@@ -113,7 +114,7 @@ class ProjectOrchestrationTest {
 
         viewModel.generateRelease(androidProject()) {}
         await { viewModel.ui.dialog is DialogState.Menu }
-        (viewModel.ui.dialog as DialogState.Menu).onSelect.accept("regenerate")
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("regenerate"))
 
         await { repo.calls().contains("scanProjects") }
         assertEquals(
@@ -156,7 +157,7 @@ class ProjectOrchestrationTest {
         assertEquals(listOf("gitStatus"), repo.calls())
 
         // 确认提交，验证走 commit 并刷新
-        (viewModel.ui.dialog as DialogState.Checklist).onConfirm.accept(listOf("app/src/File.kt"), "msg")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("app/src/File.kt"), "msg"))
         await { repo.calls().contains("scanProjects") }
         assertEquals(listOf("gitStatus", "commit", "scanProjects"), repo.calls())
     }

@@ -1,0 +1,71 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package dev.ubox.pocketenv.shared.state
+
+/**
+ * 用户对当前打开弹窗的动作（单向数据流的“事件”侧）。
+ *
+ * <p>渲染器 [dev.ubox.pocketenv.shared.ui.components.PocketDialog] 把用户点击映射为
+ * [DialogEvent] 交给 ViewModel；ViewModel 依据“当前 `dialog` 变体 + 事件”路由副作用。
+ * 事件本身不携带“该执行什么业务”，只描述“发生了什么”，业务语义由 ViewModel 按
+ * 当前弹窗上下文决定（一个时刻只有一个弹窗打开，事件可自识别）。
+ */
+sealed interface DialogEvent {
+    /** 请求关闭弹窗（点击遮罩 / 取消 / 关闭按钮）。由 ViewModel 负责把 `dialog` 置空。 */
+    data object Dismiss : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Confirm] 的确认按钮。 */
+    data object ConfirmPressed : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Input] 提交输入值。 */
+    data class InputSubmitted(
+        val value: String,
+    ) : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Choose] 选中的选项下标。 */
+    data class Picked(
+        val index: Int,
+    ) : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Menu] 选中的条目 key。 */
+    data class MenuSelected(
+        val key: String,
+    ) : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Checklist] 确认：勾选项（原选项文本）+ 输入文本。 */
+    data class ChecklistConfirmed(
+        val selected: List<String>,
+        val text: String,
+    ) : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.MultiSelect] 确认：勾选项的 id。 */
+    data class MultiSelectConfirmed(
+        val selectedIds: List<String>,
+    ) : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Form] 确认：全部字段值（按 fields 顺序）。 */
+    data class FormConfirmed(
+        val values: List<String>,
+    ) : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Consent] 同意并继续：勾选的文档 id。 */
+    data class ConsentConfirmed(
+        val acceptedIds: List<String>,
+    ) : DialogEvent
+
+    /** [dev.ubox.pocketenv.shared.state.DialogState.Form] 字段内操作按钮：所属字段下标 + 当前全部字段值。 */
+    data class FormActionPressed(
+        val fieldIndex: Int,
+        val values: List<String>,
+    ) : DialogEvent
+}

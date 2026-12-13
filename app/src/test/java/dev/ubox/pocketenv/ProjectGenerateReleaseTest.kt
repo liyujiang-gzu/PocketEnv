@@ -13,11 +13,12 @@
 package dev.ubox.pocketenv
 
 import android.content.Context
+import dev.ubox.pocketenv.project.ui.AgentLoadState
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
 import dev.ubox.pocketenv.shared.model.Projects
-import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
-import dev.ubox.pocketenv.project.ui.AgentLoadState
+import dev.ubox.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,7 +51,7 @@ class ProjectGenerateReleaseTest {
         val dialog = viewModel.ui.dialog as DialogState.Confirm
         assertEquals(context.getString(R.string.project_generate_release_no_signing), dialog.message)
         assertEquals(context.getString(R.string.project_generate_release_configure_signing), dialog.confirmLabel)
-        dialog.onConfirm.run()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(context.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
     }
 

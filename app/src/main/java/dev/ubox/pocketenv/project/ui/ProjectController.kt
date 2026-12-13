@@ -15,31 +15,31 @@ package dev.ubox.pocketenv.project.ui
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
-import kotlinx.coroutines.launch
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.shared.model.Projects
-import dev.ubox.pocketenv.runtime.container.Rootfs
-import dev.ubox.pocketenv.runtime.service.TerminalService
-import dev.ubox.pocketenv.system.host.AppHost
-import dev.ubox.pocketenv.system.host.ConsentSection
 import dev.ubox.pocketenv.onboarding.ui.InstallCallbacks
 import dev.ubox.pocketenv.onboarding.ui.InstallPhase
-import dev.ubox.pocketenv.system.nav.AppNavigator
+import dev.ubox.pocketenv.runtime.container.Rootfs
+import dev.ubox.pocketenv.runtime.service.TerminalService
+import dev.ubox.pocketenv.shared.model.Projects
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.util.AndroidCompat
-import dev.ubox.pocketenv.system.host.AppExit
-import dev.ubox.pocketenv.system.host.AppRestart
 import dev.ubox.pocketenv.shared.util.Shell
+import dev.ubox.pocketenv.system.host.AppExit
+import dev.ubox.pocketenv.system.host.AppHost
+import dev.ubox.pocketenv.system.host.AppRestart
+import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.system.host.MainActivity
+import dev.ubox.pocketenv.system.nav.AppNavigator
+import kotlinx.coroutines.launch
 import java.io.File
 import java.util.function.Consumer
-import dev.ubox.pocketenv.system.host.MainActivity
 
 /**
  * 项目台 + 首次安装/初始化流程的业务逻辑宿主（单 Activity 下承接原 ProjectActivity）。
@@ -148,7 +148,7 @@ class ProjectController(
         (host.activity as androidx.activity.ComponentActivity).onBackPressedDispatcher.addCallback(
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    ui.dialog = AppExit.confirmState(activity, ::closeDialog, null)
+                    viewModel.showExitConfirm { AppExit.exit(activity, null) }
                 }
             },
         )
@@ -291,21 +291,11 @@ class ProjectController(
     }
 
     override fun onRestartEnvironment() {
-        ui.dialog =
-            AppRestart.confirmState(
-                activity,
-                Runnable { closeDialog() },
-                null,
-                MainActivity::class.java,
-            )
+        viewModel.showRestartConfirm { AppRestart.restart(activity, null, MainActivity::class.java) }
     }
 
     override fun onExit() {
-        ui.dialog = AppExit.confirmState(activity, Runnable { closeDialog() }, null)
-    }
-
-    private fun closeDialog() {
-        ui.dialog = null
+        viewModel.showExitConfirm { AppExit.exit(activity, null) }
     }
 
     /** 重置环境：停掉服务与会话，删除 rootfs 后重建页面，走「未安装」首次流程。 */
@@ -437,8 +427,7 @@ class ProjectController(
     fun ensureGit(onReady: Runnable) = viewModel.ensureGit(ConsentSection.needsConsent(), onReady)
 
     /** 检测 git 是否已安装，结果回调到 UI 线程。 */
-    fun checkGitInstalled(callback: Consumer<GitState>) =
-        viewModel.checkGitInstalled { state -> callback.accept(state) }
+    fun checkGitInstalled(callback: Consumer<GitState>) = viewModel.checkGitInstalled { state -> callback.accept(state) }
 
     /** 弹出「git 未安装」引导弹窗；首次同意未决时不覆盖同意弹窗。 */
     fun showGitMissingDialog() = viewModel.showGitMissingDialog(ConsentSection.needsConsent())
@@ -548,6 +537,11 @@ class ProjectController(
 
     override fun onSkipOpencode() {
         onboardingViewModel.onSkipOpencode()
+    }
+
+    override fun onDialogEvent(event: DialogEvent) {
+        viewModel.onDialogEvent(event)
+        onboardingViewModel.onDialogEvent(event)
     }
 
     /** 下载并解压 Ubuntu rootfs（由 OnboardingViewModel 触发）。 */

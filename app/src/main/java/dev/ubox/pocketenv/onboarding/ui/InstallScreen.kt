@@ -49,15 +49,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.shared.model.Mirrors
 import dev.ubox.pocketenv.runtime.container.RootfsDownloader
-import dev.ubox.pocketenv.shared.ui.label
+import dev.ubox.pocketenv.shared.model.Mirrors
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.ui.components.CliLogView
 import dev.ubox.pocketenv.shared.ui.components.ContentCard
 import dev.ubox.pocketenv.shared.ui.components.PageScaffold
 import dev.ubox.pocketenv.shared.ui.components.PocketDialog
 import dev.ubox.pocketenv.shared.ui.components.SectionHeader
 import dev.ubox.pocketenv.shared.ui.components.TestTags
+import dev.ubox.pocketenv.shared.ui.label
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 import java.util.Locale
 
@@ -110,7 +111,13 @@ fun InstallScreen(
                 }
             }
         }
-        state.dialog?.let { PocketDialog(it, snackbarHostState) }
+        state.dialog?.let { dialog ->
+            PocketDialog(
+                state = dialog,
+                snackbarHostState = snackbarHostState,
+                onEvent = { event -> callbacks.onDialogEvent(event) },
+            )
+        }
     }
 }
 
@@ -749,6 +756,8 @@ private object NoOpInstallCallbacks : InstallCallbacks {
     override fun onGrantUbuntu() {}
 
     override fun onContinuePermissions() {}
+
+    override fun onDialogEvent(event: DialogEvent) {}
 }
 
 @Preview(name = "Install source picker")
@@ -763,13 +772,14 @@ private fun InstallSourcePreview() {
 @Composable
 private fun InstallRunningPreview() {
     PocketEnvTheme(useDynamicColor = false) {
+        val state =
+            InstallUiState().apply {
+                phase = InstallPhase.RUNNING
+                status = "Downloading rootfs…"
+                progress = 0.42f
+            }
         InstallScreen(
-            state =
-                InstallUiState().apply {
-                    phase = InstallPhase.RUNNING
-                    status = "Downloading rootfs…"
-                    progress = 0.42f
-                },
+            state = state,
             callbacks = NoOpInstallCallbacks,
         )
     }

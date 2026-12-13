@@ -20,8 +20,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import dev.ubox.pocketenv.shared.model.Mirrors
 import dev.ubox.pocketenv.runtime.container.RootfsDownloader
+import dev.ubox.pocketenv.shared.model.Mirrors
 import dev.ubox.pocketenv.shared.ui.components.TestTags
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -119,6 +119,8 @@ class InstallScreenTest {
         override fun onContinuePermissions() {
             permissionsContinued = true
         }
+
+        override fun onDialogEvent(event: dev.ubox.pocketenv.shared.state.DialogEvent) {}
     }
 
     private fun render(

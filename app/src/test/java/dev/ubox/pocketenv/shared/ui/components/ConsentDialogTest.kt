@@ -21,6 +21,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -51,31 +52,29 @@ class ConsentDialogTest {
             ),
         )
 
-    private fun state(
-        onDismiss: () -> Unit,
-        onConfirm: (List<String>) -> Unit,
-    ): DialogState.Consent =
+    private fun state(): DialogState.Consent =
         DialogState.Consent(
             title = "隐私与用户服务协议",
             message = "请阅读以下两份文档后作出选择",
             items = items,
             confirmLabel = "同意并继续",
             dismissLabel = "暂不使用",
-            onDismiss = onDismiss,
-            onConfirm = onConfirm,
         )
 
-    private fun render(consent: DialogState.Consent) {
+    private fun render(
+        consent: DialogState.Consent,
+        onEvent: (DialogEvent) -> Unit = {},
+    ) {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
-                PocketDialog(consent)
+                PocketDialog(consent, onEvent = onEvent)
             }
         }
     }
 
     @Test
     fun 默认不勾选_确认禁用() {
-        render(state({}, {}))
+        render(state())
 
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).assertIsNotEnabled()
     }
@@ -83,7 +82,9 @@ class ConsentDialogTest {
     @Test
     fun 两个都勾选后确认可点() {
         var confirmed: List<String>? = null
-        render(state({}, { confirmed = it }))
+        render(state()) { event ->
+            if (event is DialogEvent.ConsentConfirmed) confirmed = event.acceptedIds
+        }
 
         compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
         compose.onNodeWithTag(TestTags.dialogItem(1)).performClick()
@@ -95,7 +96,7 @@ class ConsentDialogTest {
 
     @Test
     fun 只勾一个不能确认() {
-        render(state({}, {}))
+        render(state())
 
         compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).assertIsNotEnabled()
@@ -105,7 +106,13 @@ class ConsentDialogTest {
     fun 确认按钮不触发退出回调() {
         var dismissed = false
         var confirmed = false
-        render(state({ dismissed = true }, { confirmed = true }))
+        render(state()) { event ->
+            when (event) {
+                is DialogEvent.ConsentConfirmed -> confirmed = true
+                DialogEvent.Dismiss -> dismissed = true
+                else -> Unit
+            }
+        }
 
         compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
         compose.onNodeWithTag(TestTags.dialogItem(1)).performClick()
@@ -118,7 +125,9 @@ class ConsentDialogTest {
     @Test
     fun 暂不使用按钮触发退出回调() {
         var dismissed = false
-        render(state({ dismissed = true }, {}))
+        render(state()) { event ->
+            if (event is DialogEvent.Dismiss) dismissed = true
+        }
 
         compose.onNodeWithTag(TestTags.DIALOG_CANCEL).performClick()
 
@@ -127,7 +136,7 @@ class ConsentDialogTest {
 
     @Test
     fun 正文不再内嵌而是链接行() {
-        render(state({}, {}))
+        render(state())
 
         // 弹窗内不展示正文全文，只保留「同意《...》」链接行（按 tag 定位，locale 无关）
         compose.onNodeWithTag(TestTags.docLink(0)).assertExists()
@@ -136,7 +145,7 @@ class ConsentDialogTest {
 
     @Test
     fun 点击文档链接打开全屏详情_返回后回到弹窗() {
-        render(state({}, {}))
+        render(state())
 
         compose.onNodeWithTag(TestTags.docLink(0)).performClick()
 
@@ -154,7 +163,7 @@ class ConsentDialogTest {
 
     @Test
     fun 返回详情后勾选状态保留() {
-        render(state({}, {}))
+        render(state())
 
         compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
         compose.onNodeWithTag(TestTags.docLink(0)).performClick()
@@ -168,7 +177,7 @@ class ConsentDialogTest {
 
     @Test
     fun 系统返回键关闭详情并保留勾选状态() {
-        render(state({}, {}))
+        render(state())
 
         compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
         compose.onNodeWithTag(TestTags.docLink(0)).performClick()

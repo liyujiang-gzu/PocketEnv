@@ -17,6 +17,7 @@ import android.content.ClipboardManager
 import android.os.Handler
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.api.SshApi
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -25,7 +26,6 @@ import java.net.NetworkInterface
 import java.net.SocketException
 import java.nio.charset.StandardCharsets
 import java.util.Collections
-import java.util.function.Consumer
 
 /**
  * 设置页「局域网访问」（SSH）逻辑：启停、公钥/密码管理、日志。
@@ -158,16 +158,19 @@ class SshSection(
                 initial = copied.toString().trim()
             }
         }
-        state.dialog =
+        viewModel.showDialog(
             DialogState.Form(
                 host.activity.getString(R.string.ssh_add_key_row),
                 host.activity.getString(R.string.ssh_add_key_message),
                 listOf(DialogState.Field(host.activity.getString(R.string.ssh_public_key_label), initial, false, true)),
                 host.activity.getString(R.string.ssh_add),
-                null,
-                Runnable { dismissDialog() },
-                Consumer { values -> savePublicKeys(values[0]) },
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.FormConfirmed) {
+                viewModel.clearDialog()
+                savePublicKeys(event.values[0])
+            }
+        }
     }
 
     private fun savePublicKeys(text: String) {
@@ -199,16 +202,19 @@ class SshSection(
     }
 
     fun setRootPassword() {
-        state.dialog =
+        viewModel.showDialog(
             DialogState.Form(
                 host.activity.getString(R.string.ssh_password_title),
                 host.activity.getString(R.string.ssh_password_message),
                 listOf(DialogState.Field(host.activity.getString(R.string.ssh_password_label), "", true, false)),
                 host.activity.getString(R.string.ssh_save),
-                null,
-                Runnable { dismissDialog() },
-                Consumer { values -> savePassword(values[0]) },
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.FormConfirmed) {
+                viewModel.clearDialog()
+                savePassword(event.values[0])
+            }
+        }
     }
 
     private fun savePassword(password: String) {
@@ -254,17 +260,17 @@ class SshSection(
                 log = ""
             }
         }
-        state.dialog =
+        viewModel.showDialog(
             DialogState.Output(
                 host.activity.getString(R.string.ssh_log_title),
                 if (log.isEmpty()) host.activity.getString(R.string.ssh_no_log) else log,
                 true,
                 false,
-                Runnable { dismissDialog() },
-            )
+            ),
+        )
     }
 
     private fun dismissDialog() {
-        state.dialog = null
+        viewModel.clearDialog()
     }
 }

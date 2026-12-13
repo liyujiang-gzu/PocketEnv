@@ -28,16 +28,17 @@ import android.provider.Settings
 import androidx.core.net.toUri
 import dev.ubox.pocketenv.BuildConfig
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.runtime.provider.SafAccess
+import dev.ubox.pocketenv.runtime.service.TerminalService
 import dev.ubox.pocketenv.shared.model.MirrorOption
 import dev.ubox.pocketenv.shared.model.Mirrors
 import dev.ubox.pocketenv.shared.model.SkillPacks
 import dev.ubox.pocketenv.shared.model.Toolbox
-import dev.ubox.pocketenv.runtime.service.TerminalService
+import dev.ubox.pocketenv.shared.state.DialogEvent
+import dev.ubox.pocketenv.shared.util.AndroidCompat
+import dev.ubox.pocketenv.shared.util.Shell
 import dev.ubox.pocketenv.system.host.AppHost
 import dev.ubox.pocketenv.system.nav.AppNavigator
-import dev.ubox.pocketenv.shared.util.AndroidCompat
-import dev.ubox.pocketenv.runtime.provider.SafAccess
-import dev.ubox.pocketenv.shared.util.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -342,7 +343,7 @@ class SettingsController(
         name: String,
         command: String,
     ) {
-        ui.dialog = null
+        viewModel.clearDialog()
         navigator.navigateToTerminal(name, command)
     }
 
@@ -577,9 +578,12 @@ class SettingsController(
         openUrl("mailto:$AUTHOR_EMAIL")
     }
 
+    override fun onDialogEvent(event: DialogEvent) {
+        viewModel.onDialogEvent(event)
+    }
+
     /** 版本名称 + 内部版本号，来自 Gradle 打包时注入的 BuildConfig 常量。 */
-    private fun appVersion(): String =
-        activity.getString(R.string.settings_version_with_code, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+    private fun appVersion(): String = activity.getString(R.string.settings_version_with_code, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
 
     private fun openUrl(url: String) {
         try {

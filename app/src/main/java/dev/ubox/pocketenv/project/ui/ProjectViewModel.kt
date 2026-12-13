@@ -20,20 +20,23 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.onboarding.ui.InstallPhase
+import dev.ubox.pocketenv.onboarding.ui.InstallUiState
 import dev.ubox.pocketenv.project.repository.ProjectRepository
+import dev.ubox.pocketenv.runtime.container.Rootfs
+import dev.ubox.pocketenv.runtime.container.RootfsDownloader
 import dev.ubox.pocketenv.shared.model.GitOps
 import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.model.Templates
 import dev.ubox.pocketenv.shared.model.Toolbox
-import dev.ubox.pocketenv.runtime.container.Rootfs
-import dev.ubox.pocketenv.runtime.container.RootfsDownloader
-import dev.ubox.pocketenv.system.host.ConsentSection
+import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.state.Snack
-import dev.ubox.pocketenv.onboarding.ui.InstallPhase
-import dev.ubox.pocketenv.onboarding.ui.InstallUiState
 import dev.ubox.pocketenv.shared.util.Prefs
 import dev.ubox.pocketenv.shared.util.SnackStream
+import dev.ubox.pocketenv.system.host.AppExit
+import dev.ubox.pocketenv.system.host.AppRestart
+import dev.ubox.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -43,7 +46,6 @@ import java.io.IOException
 import java.util.ArrayList
 import java.util.HashMap
 import java.util.LinkedHashSet
-import java.util.function.BiConsumer
 import java.util.function.Consumer
 
 /** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
@@ -116,23 +118,85 @@ class ProjectViewModel(
 
     /** 克隆弹窗；确认后把修剪后的 URL 交给宿主执行 git clone。 */
     fun showCloneDialog(onClone: (String) -> Unit) {
-        ui.dialog =
+        showDialog(
             DialogState.Input(
                 app.getString(R.string.project_clone),
                 app.getString(R.string.project_clone_hint),
                 "",
                 app.getString(R.string.project_clone_confirm),
                 null,
-                Runnable { ui.dialog = null },
-                Consumer { url ->
-                    val trimmed = url.trim()
-                    if (trimmed.isNotEmpty()) {
-                        ui.dialog = null
-                        onClone(trimmed)
-                    }
-                },
                 app.getString(R.string.project_clone_label),
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.InputSubmitted) {
+                val trimmed = event.value.trim()
+                if (trimmed.isNotEmpty()) {
+                    clearDialog()
+                    onClone(trimmed)
+                }
+            }
+        }
+    }
+
+    /**
+     * 退出确认弹窗；确认后由宿主执行真正退出（结束服务/杀进程）。
+     *
+     * @param onConfirmed 确认后宿主副作用，默认空实现（便于测试只验证状态）
+     */
+    fun showExitConfirm(onConfirmed: () -> Unit = {}) {
+        showDialog(AppExit.confirmDialog(app)) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                onConfirmed()
+            }
+        }
+    }
+
+    /**
+     * 重启确认弹窗；确认后由宿主执行真正重启（重建任务栈）。
+     *
+     * @param onConfirmed 确认后宿主副作用，默认空实现（便于测试只验证状态）
+     */
+    fun showRestartConfirm(onConfirmed: () -> Unit = {}) {
+        showDialog(AppRestart.confirmDialog(app)) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                onConfirmed()
+            }
+        }
+    }
+
+    /** 当前弹窗的事件处理器：副作用只在这里，不进入 UiState；弹窗关闭时清空。 */
+    private var dialogHandler: ((DialogEvent) -> Unit)? = null
+
+    /** 打开弹窗并登记事件处理；同刻只有一个弹窗，旧处理器随之丢弃。 */
+    private fun showDialog(
+        state: DialogState,
+        handler: (DialogEvent) -> Unit = {},
+    ) {
+        ui.dialog = state
+        dialogHandler = handler
+    }
+
+    /** 清除当前弹窗并丢弃事件处理器。 */
+    fun clearDialog() {
+        dialogHandler = null
+        ui.dialog = null
+    }
+
+    /** 弹窗事件入口：Dismiss 先关闭，再交给当前弹窗处理器（如需感知取消）；其余事件直接路由。 */
+    fun onDialogEvent(event: DialogEvent) {
+        val handler = dialogHandler
+        if (handler == null) {
+            clearDialog()
+            return
+        }
+        if (event is DialogEvent.Dismiss) {
+            clearDialog()
+            handler(event)
+        } else {
+            handler(event)
+        }
     }
 
     /** 新建项目菜单：vue 已实现，其余「敬请期待」。 */
@@ -148,20 +212,23 @@ class ProjectViewModel(
                 DialogState.MenuItem("android", app.getString(R.string.project_template_android)),
                 DialogState.MenuItem("goio", app.getString(R.string.project_template_goio)),
             )
-        ui.dialog =
+        showDialog(
             DialogState.Menu(
                 app.getString(R.string.project_new),
                 templates,
-                Runnable { ui.dialog = null },
-                Consumer { key ->
-                    ui.dialog = null
-                    if (key == "vue") {
-                        onNewVue3()
-                    } else {
-                        snackStream.emit(app.getString(R.string.project_coming_soon))
-                    }
-                },
-            )
+                "",
+                null,
+            ),
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                if (event.key == "vue") {
+                    onNewVue3()
+                } else {
+                    snackStream.emit(app.getString(R.string.project_coming_soon))
+                }
+            }
+        }
     }
 
     /**
@@ -185,6 +252,14 @@ class ProjectViewModel(
                     ConsentSection.AGREEMENT_URL,
                 ),
             )
+        val close = {
+            if (hub) {
+                clearDialog()
+            } else {
+                dialogHandler = null
+                installUi.dialog = null
+            }
+        }
         val consent =
             DialogState.Consent(
                 app.getString(R.string.consent_title),
@@ -192,21 +267,23 @@ class ProjectViewModel(
                 items,
                 app.getString(R.string.consent_agree),
                 app.getString(R.string.consent_decline),
-                onDecline,
-                Consumer {
-                    viewModelScope.launch { ConsentSection.setConsentGranted(app, true) }
-                    if (hub) {
-                        ui.dialog = null
-                    } else {
-                        installUi.dialog = null
-                    }
-                },
             )
-        if (hub) {
-            ui.dialog = consent
-        } else {
-            installUi.dialog = consent
+        dialogHandler = { event ->
+            when (event) {
+                is DialogEvent.ConsentConfirmed -> {
+                    viewModelScope.launch { ConsentSection.setConsentGranted(app, true) }
+                    close()
+                }
+
+                DialogEvent.Dismiss -> {
+                    // 拒绝不关闭弹窗，交由页面退出收场
+                    onDecline.run()
+                }
+
+                else -> Unit
+            }
         }
+        if (hub) ui.dialog = consent else installUi.dialog = consent
     }
 
     /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确认后只暂存勾选项并提交。 */
@@ -218,7 +295,7 @@ class ProjectViewModel(
     ) {
         val selected = LinkedHashSet<Int>()
         for (i in files.indices) selected.add(i)
-        ui.dialog =
+        showDialog(
             DialogState.Checklist(
                 app.getString(R.string.project_action_commit),
                 files,
@@ -226,77 +303,80 @@ class ProjectViewModel(
                 app.getString(R.string.project_commit_message_hint),
                 "",
                 app.getString(R.string.project_commit_confirm),
-                null,
-                Runnable { ui.dialog = null },
-                BiConsumer { chosen: List<String>, text: String ->
-                    if (chosen.isEmpty()) {
-                        snackStream.emit(app.getString(R.string.project_commit_need_file))
-                        return@BiConsumer
-                    }
-                    if (text.trim().isEmpty()) {
-                        snackStream.emit(app.getString(R.string.project_commit_need_message))
-                        return@BiConsumer
-                    }
-                    ui.dialog = null
-                    onCommit(name, dir, chosen, text.trim())
-                },
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.ChecklistConfirmed) {
+                val chosen = event.selected
+                if (chosen.isEmpty()) {
+                    snackStream.emit(app.getString(R.string.project_commit_need_file))
+                    return@showDialog
+                }
+                if (event.text.trim().isEmpty()) {
+                    snackStream.emit(app.getString(R.string.project_commit_need_message))
+                    return@showDialog
+                }
+                clearDialog()
+                onCommit(name, dir, chosen, event.text.trim())
+            }
+        }
     }
 
     /** 弹窗展示提交历史；空仓库给「暂无提交」提示。 */
     fun showGitLogDialog(output: String?) {
         val text = output?.trim().orEmpty()
-        ui.dialog =
+        showDialog(
             DialogState.Output(
                 app.getString(R.string.project_action_log),
                 if (text.isEmpty()) app.getString(R.string.project_log_empty) else text,
                 true,
                 false,
-                Runnable { ui.dialog = null },
-            )
+            ),
+        )
     }
 
     /** 新建 Vue 3 项目名输入：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
     fun showNewVue3NameDialog(onCreate: (String) -> Unit) {
-        ui.dialog =
+        showDialog(
             DialogState.Input(
                 app.getString(R.string.project_new_vue3_title),
                 app.getString(R.string.project_name_hint),
                 "",
                 app.getString(R.string.project_create),
                 null,
-                Runnable { ui.dialog = null },
-                Consumer { value ->
-                    val name = value.trim()
-                    if (!Templates.isValidName(name)) {
-                        snackStream.emit(app.getString(R.string.project_name_invalid))
-                        return@Consumer
-                    }
-                    ui.dialog = null
-                    onCreate(name)
-                },
                 app.getString(R.string.project_name_label),
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.InputSubmitted) {
+                val name = event.value.trim()
+                if (!Templates.isValidName(name)) {
+                    snackStream.emit(app.getString(R.string.project_name_invalid))
+                    return@showDialog
+                }
+                clearDialog()
+                onCreate(name)
+            }
+        }
     }
 
     /** 工作区路径输入：预填当前值，空白忽略，非空关弹窗后持久化并刷新列表。 */
     fun showWorkspaceDialog() {
-        ui.dialog =
+        showDialog(
             DialogState.Input(
                 app.getString(R.string.project_workspace_label),
                 app.getString(R.string.project_workspace_hint),
                 workspace ?: "",
                 app.getString(R.string.terminal_ok),
                 null,
-                Runnable { ui.dialog = null },
-                Consumer { value ->
-                    val trimmed = value.trim()
-                    if (trimmed.isEmpty()) return@Consumer
-                    ui.dialog = null
-                    viewModelScope.launch { saveWorkspace(trimmed) }
-                },
                 app.getString(R.string.project_workspace_label),
-            )
+            ),
+        ) { event ->
+            if (event is DialogEvent.InputSubmitted) {
+                val trimmed = event.value.trim()
+                if (trimmed.isEmpty()) return@showDialog
+                clearDialog()
+                viewModelScope.launch { saveWorkspace(trimmed) }
+            }
+        }
     }
 
     // ================================================================ 项目动作编排
@@ -362,20 +442,22 @@ class ProjectViewModel(
         apk: String,
         onInstall: (String) -> Unit,
     ) {
-        ui.dialog =
+        showDialog(
             DialogState.Menu(
                 app.getString(R.string.project_release_exists_title),
                 listOf(
                     DialogState.MenuItem("regenerate", app.getString(R.string.project_release_regenerate)),
                     DialogState.MenuItem("install", app.getString(R.string.project_release_install)),
                 ),
-                Runnable { ui.dialog = null },
-                Consumer { key ->
-                    ui.dialog = null
-                    if (key == "install") onInstall(apk) else buildReleaseApk(project)
-                },
                 app.getString(R.string.project_release_exists_message, apk),
-            )
+                null,
+            ),
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                if (event.key == "install") onInstall(apk) else buildReleaseApk(project)
+            }
+        }
     }
 
     /** 已配置签名：构建 release APK 到 /sdcard/Download/，完成后刷新列表。 */
@@ -509,7 +591,6 @@ class ProjectViewModel(
     ) {
         val tail = StringBuilder()
         val lastUpdate = longArrayOf(0L)
-        val dismiss = Runnable { ui.dialog = null }
         // 回调来自 IO 线程：只累积日志，按 100ms 节流后切主线程刷新弹窗，避免每行都触发重组
         val onLine =
             Consumer<String> { line ->
@@ -533,32 +614,32 @@ class ProjectViewModel(
                     }
                 }
             }
-        ui.dialog = DialogState.Output(title, app.getString(R.string.project_running), true, true, dismiss)
+        showDialog(DialogState.Output(title, app.getString(R.string.project_running), true, true))
         runTask(
             "run-script",
             { task(onLine) },
             onDone = { result ->
-                ui.dialog =
+                showDialog(
                     DialogState.Output(
                         title,
                         if (result.isEmpty()) app.getString(R.string.project_done) else result,
                         true,
                         false,
-                        dismiss,
-                    )
+                    ),
+                )
                 onDone?.run()
             },
             onError = { error ->
                 val message = app.getString(R.string.project_run_failed, error.message)
                 val log = synchronized(tail) { tail.toString().trimEnd() }
-                ui.dialog =
+                showDialog(
                     DialogState.Output(
                         title,
                         if (log.isEmpty()) message else message + "\n\n" + log,
                         true,
                         false,
-                        dismiss,
-                    )
+                    ),
+                )
                 onDone?.run()
             },
         )
@@ -570,18 +651,20 @@ class ProjectViewModel(
         dir: String,
         onDelete: (String, String) -> Unit,
     ) {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 app.getString(R.string.project_action_delete),
                 app.getString(R.string.project_action_delete_confirm, name),
                 app.getString(R.string.project_action_delete_button),
                 true,
                 app.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 showSecondDeleteConfirm(name, dir, onDelete)
             }
+        }
     }
 
     /** 第二次删除确认：复用同一套按钮/文案，确认后执行删除。 */
@@ -590,34 +673,38 @@ class ProjectViewModel(
         dir: String,
         onDelete: (String, String) -> Unit,
     ) {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 app.getString(R.string.project_action_delete),
                 app.getString(R.string.project_action_delete_confirm2, name),
                 app.getString(R.string.project_action_delete_button),
                 true,
                 app.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 onDelete(name, dir)
             }
+        }
     }
 
     /** 未检测到 release 签名：弹「配置签名」占位确认框。 */
     fun showNoSigningDialog() {
-        ui.dialog =
+        showDialog(
             DialogState.Confirm(
                 app.getString(R.string.project_action_generate_release),
                 app.getString(R.string.project_generate_release_no_signing),
                 app.getString(R.string.project_generate_release_configure_signing),
                 false,
                 app.getString(R.string.dialog_cancel),
-                Runnable { ui.dialog = null },
-            ) {
-                ui.dialog = null
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
                 snackStream.emit(app.getString(R.string.project_coming_soon))
             }
+        }
     }
 
     /** 检测结果决策：已配置签名则触发构建（回调宿主），未配置则弹「配置签名」占位。 */
@@ -650,7 +737,6 @@ class ProjectViewModel(
                     app.getString(R.string.project_checking_agents),
                     false,
                     false,
-                    Runnable { ui.dialog = null },
                 ),
             )
         }
@@ -662,13 +748,13 @@ class ProjectViewModel(
                     app.getString(R.string.project_retry),
                     false,
                     app.getString(R.string.dialog_cancel),
-                    Runnable { ui.dialog = null },
-                    Runnable {
-                        ui.dialog = null
-                        refreshAgents()
-                    },
                 ),
-            )
+            ) { event ->
+                if (event is DialogEvent.ConfirmPressed) {
+                    clearDialog()
+                    refreshAgents()
+                }
+            }
         }
         val isGit = Projects.isGitType(project.type())
         val isAndroid = Projects.isAndroidType(project.type())
@@ -682,13 +768,13 @@ class ProjectViewModel(
                     app.getString(R.string.menu_settings),
                     false,
                     app.getString(R.string.dialog_cancel),
-                    Runnable { ui.dialog = null },
-                    Runnable {
-                        ui.dialog = null
-                        onAction("settings", project, "")
-                    },
                 ),
-            )
+            ) { event ->
+                if (event is DialogEvent.ConfirmPressed) {
+                    clearDialog()
+                    onAction("settings", project, "")
+                }
+            }
         }
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         val items = ArrayList<DialogState.MenuItem>()
@@ -719,24 +805,28 @@ class ProjectViewModel(
             DialogState.Menu(
                 app.getString(R.string.project_actions),
                 items,
-                Runnable { ui.dialog = null },
-                Consumer { key: String ->
-                    ui.dialog = null
-                    if (key.startsWith("agent:")) {
-                        val agent = installedAgents[key.removePrefix("agent:")]
-                        if (agent != null) lastUsedAgentId = agent.id()
-                    }
-                    onAction(key, project, dir)
-                },
                 project.name(),
                 "delete",
             ),
-        )
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                val key = event.key
+                if (key.startsWith("agent:")) {
+                    val agent = installedAgents[key.removePrefix("agent:")]
+                    if (agent != null) lastUsedAgentId = agent.id()
+                }
+                onAction(key, project, dir)
+            }
+        }
     }
 
     /** 组装并写入项目台弹窗，返回弹窗供测试断言。 */
-    private fun <T : DialogState> showProjectDialog(dialog: T): T {
-        ui.dialog = dialog
+    private fun <T : DialogState> showProjectDialog(
+        dialog: T,
+        handler: (DialogEvent) -> Unit = {},
+    ): T {
+        showDialog(dialog, handler)
         return dialog
     }
 
@@ -816,17 +906,19 @@ class ProjectViewModel(
                 app.getString(R.string.git_missing_install),
                 false,
                 app.getString(R.string.dialog_cancel),
-                Runnable { dismissGitMissingDialog() },
-                Runnable { onOpenGitInstall?.invoke() },
             )
         gitMissingDialog = dialog
-        ui.dialog = dialog
+        showDialog(dialog) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                onOpenGitInstall?.invoke()
+            }
+        }
     }
 
     /** 关闭引导安装弹窗（仅在仍显示该弹窗时清空）。 */
     fun dismissGitMissingDialog() {
         val current = gitMissingDialog
-        if (current != null && ui.dialog == current) ui.dialog = null
+        if (current != null && ui.dialog == current) clearDialog()
         gitMissingDialog = null
     }
 
