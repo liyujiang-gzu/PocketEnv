@@ -24,7 +24,7 @@ TerminalService/SshManager 放 runtime/service；strings.xml 暂不拆。
 - [x] 验证：单测 + assembleDebug 通过（修正 NotificationOpenTarget 收益低已略，强耦合保留）
 
 ### 阶段 3：收尾（待办）
-- [ ] 更新 HLD 文档
+- [x] 更新 HLD 文档（分层改为 feature 结构）
 - [ ] 合并 main，清理 worktree
 
 ---
