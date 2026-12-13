@@ -89,6 +89,9 @@ class ProjectController(
     var hubVisible by androidx.compose.runtime.mutableStateOf(false)
         private set
 
+    /** 项目台返回键拦截回调：showHub 时按 hubVisible 门控注册，退出时移除并交还 Navigation 返回。 */
+    private var backCallback: androidx.activity.OnBackPressedCallback? = null
+
     /** 首次 onResume 由 showHub 完成首扫，跳过以免重复扫描；后续返回时刷新列表。 */
     private var firstResume = true
 
