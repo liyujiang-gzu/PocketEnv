@@ -154,7 +154,10 @@ fun ProjectHubScreen(
                                 title = project.name(),
                                 subtitle = project.type(),
                                 trailing = {
-                                    IconButton(onClick = { callbacks.onProjectLongClick(project) }) {
+                                    IconButton(
+                                        onClick = { callbacks.onProjectLongClick(project) },
+                                        modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
+                                    ) {
                                         Icon(
                                             Icons.Default.MoreVert,
                                             contentDescription = stringResource(R.string.menu_more),
@@ -163,7 +166,6 @@ fun ProjectHubScreen(
                                     }
                                 },
                                 modifier = Modifier.testTag(TestTags.project(project.name())),
-                                onClick = { callbacks.onProjectClick(project) },
                                 onLongClick = { callbacks.onProjectLongClick(project) },
                             )
                         }
@@ -305,8 +307,6 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onCloneProject() {}
 
     override fun onNewProject() {}
-
-    override fun onProjectClick(project: Projects.Project) {}
 
     override fun onProjectLongClick(project: Projects.Project) {}
 

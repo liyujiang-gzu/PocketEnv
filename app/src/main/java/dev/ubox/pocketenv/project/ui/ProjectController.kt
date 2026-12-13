@@ -205,29 +205,6 @@ class ProjectController(
         viewModel.showNewProjectMenu { showNewVue3NameDialog() }
     }
 
-    override fun onProjectClick(project: Projects.Project) {
-        val lastId = viewModel.lastUsedAgentId
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        val agents = viewModel.installedAgents
-        if (lastId != null && agents.containsKey(lastId)) {
-            val agent = agents[lastId]!!
-            enterTerminal(
-                project.name() + " · " + agent.title(),
-                "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
-            )
-            return
-        }
-        if (agents.isNotEmpty()) {
-            val agent = agents.values.iterator().next()
-            enterTerminal(
-                project.name() + " · " + agent.title(),
-                "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
-            )
-            return
-        }
-        enterTerminal(project.name(), "cd " + Shell.quote(dir))
-    }
-
     override fun onProjectLongClick(project: Projects.Project) {
         viewModel.showOpenWith(project, ::handleOpenWithAction)
     }
