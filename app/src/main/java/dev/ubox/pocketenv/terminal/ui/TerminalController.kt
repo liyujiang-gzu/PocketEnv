@@ -309,14 +309,19 @@ class TerminalController(
 
     /** 依据当前会话目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
-        val dir = terminalView.currentSession?.cwd
+        val dir = currentSessionGuestDir()
         ui.isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)
     }
 
     /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
     override fun onSourceManagement() {
-        val dir = terminalView.currentSession?.cwd
-        viewModel.showSourceManagement(dir, snacker)
+        viewModel.showSourceManagement(currentSessionGuestDir(), snacker)
+    }
+
+    /** 当前会话目录换算为 guest 内路径（git 在 guest 内执行）；无会话或不在 rootfs 内返回 null。 */
+    private fun currentSessionGuestDir(): String? {
+        val host = terminalView.currentSession?.cwd ?: return null
+        return Rootfs(activity).toGuestPath(host)
     }
 
     /** 重启：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */

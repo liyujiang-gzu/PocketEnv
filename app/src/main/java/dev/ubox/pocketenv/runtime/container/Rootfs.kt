@@ -57,6 +57,9 @@ class Rootfs(
     /** rootfs 已解压但初始化未完成：用于应用被杀/重启后回到初始化步骤。 */
     fun isSetupPending(): Boolean = isInstalled() && File(rootfs, SETUP_MARKER).isFile
 
+    /** 把宿主绝对路径（如终端会话 `/proc/pid/cwd`）换算为 guest 内路径；不在 rootfs 内返回 null。 */
+    fun toGuestPath(host: String): String? = toGuestPath(rootfs.absolutePath, host)
+
     /** rootfs 解压完成后调用，标记初始化待完成。 */
     @Throws(IOException::class)
     fun markSetupPending() {
@@ -380,6 +383,17 @@ class Rootfs(
             if (normalized.isEmpty() || normalized == ".") return null
             for (part in normalized.split("/")) if (part == "..") return null
             return normalized
+        }
+
+        /** 宿主绝对路径换算为 guest 内路径（rootfs 即 guest `/`）；不在 rootfs 内返回 null。 */
+        @JvmStatic
+        fun toGuestPath(
+            base: String,
+            host: String,
+        ): String? {
+            if (host == base) return "/"
+            if (!host.startsWith(base + "/")) return null
+            return "/" + host.removePrefix(base + "/")
         }
 
         /** 解析 /etc/group 文本，返回已存在的 gid（第三字段）集合，供补写 Android 补充组时去重。
