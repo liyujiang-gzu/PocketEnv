@@ -267,27 +267,35 @@ class TerminalController(
     }
 
     override fun onBack() {
-        if (ui.drawerOpen) {
-            setDrawerOpen(false)
+        if (ui.drawerOpen || ui.gitDrawerOpen) {
+            closeDrawers()
         } else {
             navigator.back()
         }
     }
 
     override fun onDrawerChanged(open: Boolean) {
-        setDrawerOpen(open)
+        // 抽屉物理关闭（点 scrim / 系统返回）时两个抽屉面板一并收；打开方向由各入口显式设定。
+        if (!open) closeDrawers()
     }
 
     override fun onToggleDrawer() {
-        if (!ui.drawerOpen) {
-            manageSessions()
+        if (ui.drawerOpen || ui.gitDrawerOpen) {
+            closeDrawers()
         } else {
-            setDrawerOpen(false)
+            ui.gitDrawerOpen = false
+            manageSessions()
         }
     }
 
     private fun setDrawerOpen(open: Boolean) {
         ui.drawerOpen = open
+    }
+
+    /** 两个抽屉面板共用一个 ModalNavigationDrawer，关闭时一并收起。 */
+    private fun closeDrawers() {
+        ui.drawerOpen = false
+        ui.gitDrawerOpen = false
     }
 
     override fun onShowKeyboard() {
@@ -314,9 +322,22 @@ class TerminalController(
         ui.isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)
     }
 
-    /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
-    override fun onSourceManagement() {
-        viewModel.showSourceManagement(currentSessionGuestDir(), snacker)
+    /** 打开 Git 管理抽屉：以会话 cwd 定位仓库根，加载全仓库文件树后展开抽屉。 */
+    override fun onGitManagement() {
+        val dir = currentSessionGuestDir() ?: return
+        ui.drawerOpen = false
+        viewModel.openGitManagement(dir, snacker) { ui.gitDrawerOpen = true }
+    }
+
+    /** Git 管理抽屉工具栏：拉取/提交/推送/历史，动作在仓库根执行。 */
+    override fun onGitAction(key: String) {
+        val root = ui.repoRoot ?: return
+        when (key) {
+            "pull" -> viewModel.gitPull(root, snacker)
+            "commit" -> viewModel.startGitCommit(root, snacker)
+            "push" -> viewModel.gitPush(root, snacker)
+            "log" -> viewModel.startGitLog(root, snacker)
+        }
     }
 
     /** 当前会话目录换算为 guest 内路径（git 在 guest 内执行）；无会话或不在 rootfs 内返回 null。

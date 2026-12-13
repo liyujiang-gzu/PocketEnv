@@ -137,38 +137,31 @@ class TerminalViewModel(
             }
     }
 
-    /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
-    fun showSourceManagement(
+    /** Git 管理抽屉：定位仓库根并加载全仓库文件树，完成后回调 [onReady] 打开抽屉。 */
+    fun openGitManagement(
         dir: String?,
         snackbar: SnackbarMixin,
+        onReady: () -> Unit,
     ) {
         if (dir.isNullOrBlank()) return
-        val items =
-            listOf(
-                DialogState.MenuItem("git-pull", app.getString(R.string.project_action_pull)),
-                DialogState.MenuItem("git-commit", app.getString(R.string.project_action_commit)),
-                DialogState.MenuItem("git-push", app.getString(R.string.project_action_push)),
-                DialogState.MenuItem("git-log", app.getString(R.string.project_action_log)),
-            )
-        ui.dialog =
-            DialogState.Menu(
-                app.getString(R.string.terminal_menu_source),
-                items,
-                Runnable { ui.dialog = null },
-                Consumer { key ->
-                    ui.dialog = null
-                    when (key) {
-                        "git-pull" -> gitPull(dir, snackbar)
-                        "git-commit" -> startGitCommit(dir, snackbar)
-                        "git-push" -> gitPush(dir, snackbar)
-                        "git-log" -> startGitLog(dir, snackbar)
-                    }
-                },
-            )
+        viewModelScope.launch {
+            if (!gitInstalled(snackbar)) return@launch
+            val root = withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
+            if (root.isEmpty()) {
+                snackbar.show(app.getString(R.string.terminal_git_not_repo), true)
+                return@launch
+            }
+            ui.repoRoot = root
+            ui.repoLoading = true
+            val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
+            ui.repoFiles = GitOps.buildTree(files)
+            ui.repoLoading = false
+            onReady()
+        }
     }
 
     /** git 已装则拉取远端更新；未装则提示。 */
-    private fun gitPull(
+    internal fun gitPull(
         dir: String,
         snackbar: SnackbarMixin,
     ) {
@@ -176,7 +169,7 @@ class TerminalViewModel(
     }
 
     /** git 已装则推送本地提交；未装则提示。 */
-    private fun gitPush(
+    internal fun gitPush(
         dir: String,
         snackbar: SnackbarMixin,
     ) {
@@ -184,7 +177,7 @@ class TerminalViewModel(
     }
 
     /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
-    private fun startGitCommit(
+    internal fun startGitCommit(
         dir: String,
         snackbar: SnackbarMixin,
     ) {
@@ -226,7 +219,7 @@ class TerminalViewModel(
     }
 
     /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
-    private fun startGitLog(
+    internal fun startGitLog(
         dir: String,
         snackbar: SnackbarMixin,
     ) {

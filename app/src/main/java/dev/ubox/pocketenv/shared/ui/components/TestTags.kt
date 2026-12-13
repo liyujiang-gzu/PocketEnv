@@ -59,6 +59,7 @@ object TestTags {
     const val TERMINAL_MENU = "terminal_menu"
     const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
     const val TERMINAL_DRAWER_CLOSE = "terminal_drawer_close"
+    const val TERMINAL_GIT_DRAWER_CLOSE = "terminal_git_drawer_close"
 
     const val DIALOG_CONFIRM = "dialog_confirm"
     const val DIALOG_CANCEL = "dialog_cancel"

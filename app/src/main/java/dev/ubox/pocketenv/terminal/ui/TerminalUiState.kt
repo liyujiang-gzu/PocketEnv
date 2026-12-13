@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.ubox.pocketenv.shared.state.DialogState
+import dev.ubox.pocketenv.shared.model.GitFileNode
 
 /** 抽屉里的一条会话快照；索引对应点击时的服务会话列表。 */
 data class SessionItem(
@@ -39,6 +40,18 @@ class TerminalUiState {
     var sessions by mutableStateOf<List<SessionItem>>(emptyList())
     var commands by mutableStateOf<List<String>>(emptyList())
 
+    /** Git 管理抽屉是否展开（与 [drawerOpen] 互斥，共用同一抽屉面板）。 */
+    var gitDrawerOpen by mutableStateOf(false)
+
+    /** Git 管理：仓库根（guest 绝对路径）。 */
+    var repoRoot by mutableStateOf<String?>(null)
+
+    /** Git 管理：全仓库文件树（受版本管理的文件）。 */
+    var repoFiles by mutableStateOf<List<GitFileNode>>(emptyList())
+
+    /** Git 管理：正在加载文件清单。 */
+    var repoLoading by mutableStateOf(false)
+
     var ctrlDown by mutableStateOf(false)
     var altDown by mutableStateOf(false)
     var shiftDown by mutableStateOf(false)
@@ -48,7 +61,7 @@ class TerminalUiState {
     var dialog by mutableStateOf<DialogState?>(null)
 
     /** 当前会话目录是否为 Git 项目（当前或任意上级含 .git）。
-     *  预留：后续「源码管理」内的 Git 子项据此门控；「源码管理」菜单项本身始终显示。 */
+     *  预留：后续「Git 管理」内的 Git 子项据此门控；「Git 管理」菜单项本身始终显示。 */
     var isGitProject by mutableStateOf(false)
 }
 
@@ -62,7 +75,11 @@ interface TerminalCallbacks {
 
     fun onOpenSettings()
 
-    fun onSourceManagement()
+    /** 打开 Git 管理抽屉（定位仓库根并加载文件树）。 */
+    fun onGitManagement()
+
+    /** Git 管理抽屉工具栏动作：pull/commit/push/log。 */
+    fun onGitAction(key: String)
 
     fun onShowKeyboard()
 

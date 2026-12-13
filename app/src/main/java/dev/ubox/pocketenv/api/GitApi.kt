@@ -30,6 +30,12 @@ interface GitApi {
     /** 最近提交流水。 */
     fun gitLog(dir: String): String
 
+    /** 仓库根目录（guest 绝对路径，末行 trim）。 */
+    fun gitTopLevel(dir: String): String
+
+    /** 受版本管理文件清单（`git ls-files -z` 原样输出，相对仓库根）。 */
+    fun gitListFiles(dir: String): String
+
     fun gitPull(
         dir: String,
         onLine: Consumer<String>?,
