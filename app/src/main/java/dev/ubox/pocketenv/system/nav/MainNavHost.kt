@@ -128,6 +128,7 @@ fun MainNavHost(
                         // 进入设置目的地：绑定服务并定位分区 tab；离开时解绑。
                         LaunchedEffect(route) {
                             settingsController.onAttach()
+                            settingsController.onResume()
                             settingsController.onSelectTab(route.tab)
                         }
                         DisposableEffect(Unit) {
