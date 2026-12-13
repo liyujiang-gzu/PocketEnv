@@ -57,8 +57,14 @@ class Rootfs(
     /** rootfs 已解压但初始化未完成：用于应用被杀/重启后回到初始化步骤。 */
     fun isSetupPending(): Boolean = isInstalled() && File(rootfs, SETUP_MARKER).isFile
 
-    /** 把宿主绝对路径（如终端会话 `/proc/pid/cwd`）换算为 guest 内路径；不在 rootfs 内返回 null。 */
-    fun toGuestPath(host: String): String? = toGuestPath(rootfs.absolutePath, host)
+    /** 把宿主绝对路径（如终端会话 `/proc/pid/cwd`）换算为 guest 内路径；不在 rootfs 内返回 null。
+     * 宿主与 rootfs 均按规范路径比较，避免 `/data` 与 `/data/user/0` 符号链接别名不一致。 */
+    fun toGuestPath(host: String): String? =
+        try {
+            toGuestPath(rootfs.canonicalPath, File(host).canonicalPath)
+        } catch (error: IOException) {
+            null
+        }
 
     /** rootfs 解压完成后调用，标记初始化待完成。 */
     @Throws(IOException::class)

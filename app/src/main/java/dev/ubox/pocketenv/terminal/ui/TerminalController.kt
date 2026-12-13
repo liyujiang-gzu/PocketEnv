@@ -47,6 +47,7 @@ import dev.ubox.pocketenv.terminal.repository.CommandStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 
 /**
@@ -318,11 +319,32 @@ class TerminalController(
         viewModel.showSourceManagement(currentSessionGuestDir(), snacker)
     }
 
-    /** 当前会话目录换算为 guest 内路径（git 在 guest 内执行）；无会话或不在 rootfs 内返回 null。 */
+    /** 当前会话目录换算为 guest 内路径（git 在 guest 内执行）；无会话或不在 rootfs 内返回 null。
+     * proot 进程自身 cwd 恒为启动目录、不随会话 cd 变化，故需定位它追踪的 shell 子进程读其 cwd。 */
     private fun currentSessionGuestDir(): String? {
-        val host = terminalView.currentSession?.cwd ?: return null
-        return Rootfs(activity).toGuestPath(host)
+        val session = terminalView.currentSession ?: return null
+        val prootPid = session.getPid()
+        if (prootPid < 1) return null
+        val rootfs = Rootfs(activity)
+        // 子进程 pid 恒大于父进程：跳过更小的 pid，命中第一个 cwd 落在 rootfs 内的进程即 shell。
+        for (name in File("/proc").list() ?: return null) {
+            val pid = name.toIntOrNull() ?: continue
+            if (pid <= prootPid || parentPid(pid) != prootPid) continue
+            val guest = rootfs.toGuestPath("/proc/$pid/cwd")
+            if (guest != null) return guest
+        }
+        return null
     }
+
+    /** 进程父进程 pid；读取失败返回 -1。 */
+    private fun parentPid(pid: Int): Int =
+        try {
+            File("/proc/$pid/status").readLines()
+                .firstOrNull { it.startsWith("PPid:") }
+                ?.substringAfter(":")?.trim()?.toIntOrNull() ?: -1
+        } catch (error: IOException) {
+            -1
+        }
 
     /** 重启：彻底重启应用（结束服务后拉起项目页并杀掉当前进程）。 */
     private fun confirmRestart() {
