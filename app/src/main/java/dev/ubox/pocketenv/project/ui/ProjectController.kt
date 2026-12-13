@@ -85,6 +85,9 @@ class ProjectController(
     /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
     private var hubReady = false
 
+    /** 项目台返回键回调；仅在项目台可见时 enabled，离开即禁用（交还 Navigation 返回）。 */
+    private var backCallback: androidx.activity.OnBackPressedCallback? = null
+
     /** 是否展示项目台（而非安装向导）；由 [MainNavHost] 观察，决定渲染哪页。 */
     var hubVisible by androidx.compose.runtime.mutableStateOf(false)
         private set
@@ -147,14 +150,15 @@ class ProjectController(
         hubReady = true
         hubVisible = true
         host.lifecycleScope.launch { viewModel.loadWorkspace() }
-        // 返回键等同右上角「退出」：只在项目台拦截，安装流程保持默认返回
-        (host.activity as androidx.activity.ComponentActivity).onBackPressedDispatcher.addCallback(
-            object : androidx.activity.OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    ui.dialog = AppExit.confirmState(activity, ::closeDialog, null)
-                }
-            },
-        )
+        // 返回键等同右上角「退出」：仅在项目台可见时 enabled；离开项目台（设置/终端/安装）即禁用，交还 Navigation 返回。
+        val act = host.activity as androidx.activity.ComponentActivity
+        val cb = object : androidx.activity.OnBackPressedCallback(hubVisible) {
+            override fun handleOnBackPressed() {
+                ui.dialog = AppExit.confirmState(act, ::closeDialog, null)
+            }
+        }
+        act.onBackPressedDispatcher.addCallback(act, cb)
+        backCallback = cb
         refreshAgents()
         refreshProjects()
         refreshGit(true)
@@ -164,12 +168,14 @@ class ProjectController(
     /** 安装向导：默认停在选源阶段。 */
     private fun showInstall() {
         hubVisible = false
+        backCallback?.isEnabled = false
         installUi.phase = InstallPhase.SOURCE
     }
 
     /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
     private fun showSetup() {
         hubVisible = false
+        backCallback?.isEnabled = false
         installUi.phase = InstallPhase.PERMISSIONS
         installUi.status = ""
         installUi.progress = 0f
