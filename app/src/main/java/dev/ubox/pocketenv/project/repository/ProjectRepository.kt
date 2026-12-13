@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv.project.repository
 
 import android.content.Context
-import dev.ubox.pocketenv.api.GitService
+import dev.ubox.pocketenv.api.GitApi
 import dev.ubox.pocketenv.shared.model.GitOps
 import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.model.Templates
@@ -32,7 +32,7 @@ import java.util.function.Consumer
  */
 open class ProjectRepository(
     private val context: Context,
-) : GitService {
+) : GitApi {
     // ---------------- 查询 ----------------
 
     /** 扫描工作区下的项目目录。 */

@@ -21,11 +21,11 @@ dev.ubox.pocketenv
 │   ├── util/                    #   Shell, Prefs, Io, AndroidCompat, SnackbarMixin, SnackStream, Snackable
 │   └── ui/                      #   MirrorUi(label), components/(PageScaffold, PocketDialog, CliLogView, ...), theme
 ├── api/                         # 跨 feature 接口契约（供各 feature 依赖，实现方注入）
-│   ├── SshController            #   SSH 启停/状态/端口
-│   ├── GitService               #   Git 操作（status/pull/push/commit/log/insideRepo）
-│   ├── GuestScriptRunner        #   guest 脚本执行（runScript/runScriptStreaming）
-│   ├── TerminalSessionControl   #   会话/SSH 控制（isSshRunning/exit/setOnExit）
-│   ├── TerminalLauncher         #   打开终端页（含 EXTRA 常量）
+│   ├── SshApi            #   SSH 启停/状态/端口
+│   ├── GitApi               #   Git 操作（status/pull/push/commit/log/insideRepo）
+│   ├── GuestScriptApi        #   guest 脚本执行（runScript/runScriptStreaming）
+│   ├── TerminalSessionApi   #   会话/SSH 控制（isSshRunning/exit/setOnExit）
+│   ├── TerminalLauncherApi         #   打开终端页（含 EXTRA 常量）
 ├── project/                     # 项目台/模板/Git
 │   ├── ui/（含 ViewModel/Controller + Compose 屏幕）repository/（数据源）
 ├── terminal/                    # 终端/SSH
@@ -44,8 +44,8 @@ dev.ubox.pocketenv
 层间不直接依赖，通过以下接口隔离（实现方由 composition root 注入）。签名依据当前实现类（ProjectRepository/UbuntuProcess/TerminalService/AppNavigator）实际方法整理：
 
 ```kotlin
-// api/SshController.kt —— 由 TerminalService 实现；settings、project 依赖
-interface SshController {
+// api/SshApi.kt —— 由 TerminalService 实现；settings、project 依赖
+interface SshApi {
     /** SSH 端口（当前 8022）。 */
     val sshPort: Int
     fun isSshRunning(): Boolean
@@ -58,8 +58,8 @@ interface SshController {
     fun sshLogFile(): File
 }
 
-// api/GitService.kt —— 由 ProjectRepository 实现；terminal、project 共用
-interface GitService {
+// api/GitApi.kt —— 由 ProjectRepository 实现；terminal、project 共用
+interface GitApi {
     /** 检测 git 是否安装。 */
     fun isInstalled(): Boolean
     /** git 变更文件清单（porcelain -z 原样输出）。 */
@@ -78,8 +78,8 @@ interface GitService {
     fun writeConfigScript(name: String, email: String, branch: String): String
 }
 
-// api/GuestScriptRunner.kt —— 由 UbuntuProcess 实现；各 Repository 依赖
-interface GuestScriptRunner {
+// api/GuestScriptApi.kt —— 由 UbuntuProcess 实现；各 Repository 依赖
+interface GuestScriptApi {
     @Throws(IOException::class, InterruptedException::class)
     fun runScript(context: Context, script: String, timeoutMs: Long): String
     /** 流式执行：每行输出回调 onLine。 */
@@ -87,16 +87,16 @@ interface GuestScriptRunner {
     fun runScriptStreaming(context: Context, script: String, timeoutMs: Long, onLine: Consumer<String>): String
 }
 
-// api/TerminalSessionControl.kt —— 由 TerminalService 实现；project(重置环境)依赖
-interface TerminalSessionControl {
+// api/TerminalSessionApi.kt —— 由 TerminalService 实现；project(重置环境)依赖
+interface TerminalSessionApi {
     fun isSshRunning(): Boolean
     /** 结束全部会话/SSH，停止前台服务。 */
     fun exit()
     fun setOnExit(onExit: Runnable?)
 }
 
-// api/TerminalLauncher.kt —— 由 AppNavigator/MainActivity 实现；project、onboarding 依赖
-interface TerminalLauncher {
+// api/TerminalLauncherApi.kt —— 由 AppNavigator/MainActivity 实现；project、onboarding 依赖
+interface TerminalLauncherApi {
     /** 打开终端页（可选执行命令/命名会话）。 */
     fun open(name: String?, command: String?)
 }
@@ -111,11 +111,11 @@ interface TerminalLauncher {
   ```kotlin
   interface AppHost : LifecycleOwner, ViewModelStoreOwner {
       // ... 既有 activity/context/snacker/ViewModels/服务绑定
-      val sshController: SshController            // 由 TerminalService（绑定后）提供
-      val gitService: GitService                  // 由 ProjectRepository 提供
-      val scriptRunner: GuestScriptRunner         // 由 UbuntuProcess 提供（对象即为单例）
-      val terminalLauncher: TerminalLauncher      // 由 AppNavigator 实现
-      val terminalSessionControl: TerminalSessionControl  // 由 TerminalService 提供
+      val sshController: SshApi            // 由 TerminalService（绑定后）提供
+      val gitService: GitApi                  // 由 ProjectRepository 提供
+      val scriptRunner: GuestScriptApi         // 由 UbuntuProcess 提供（对象即为单例）
+      val terminalLauncher: TerminalLauncherApi      // 由 AppNavigator 实现
+      val terminalSessionControl: TerminalSessionApi  // 由 TerminalService 提供
   }
   ```
 - `MainActivity` 在 `onCreate` 装配各实现并注入；Controller/ViewModel 通过 `AppHost` 获取接口，不 import 具体实现类。
@@ -127,14 +127,14 @@ interface TerminalLauncher {
 
 | 调用方 feature | 能力提供方 | 原直连 | 改为依赖 |
 |---|---|---|---|
-| settings | SSH | `TerminalService.isSshRunning/startSsh/...` | `SshController` |
-| settings | Git 全局配置 | `GitOps.configRead/Write` + `UbuntuProcess` | `GitOps`(shared) + `GuestScriptRunner` |
+| settings | SSH | `TerminalService.isSshRunning/startSsh/...` | `SshApi` |
+| settings | Git 全局配置 | `GitOps.configRead/Write` + `UbuntuProcess` | `GitOps`(shared) + `GuestScriptApi` |
 | settings | 软件源 | `Mirrors/MirrorOption/MirrorUi` | `shared` 直接复用 |
 | settings | 工具/技能 | `Toolbox/SkillPacks` | `shared` 直接复用 |
-| terminal | Git 操作 | `ProjectRepository.gitPull/Push/...` | `GitService` |
-| terminal | Git 判定 | `GitOps.isInsideGitRepo` + `Rootfs` | `GitOps`(shared) + `GitService` |
-| project | SSH 状态/重置 | `TerminalService.instance()` | `TerminalSessionControl` |
-| project | 打开终端 | `AppNavigator.navigateToTerminal` | `TerminalLauncher` |
+| terminal | Git 操作 | `ProjectRepository.gitPull/Push/...` | `GitApi` |
+| terminal | Git 判定 | `GitOps.isInsideGitRepo` + `Rootfs` | `GitOps`(shared) + `GitApi` |
+| project | SSH 状态/重置 | `TerminalService.instance()` | `TerminalSessionApi` |
+| project | 打开终端 | `AppNavigator.navigateToTerminal` | `TerminalLauncherApi` |
 | onboarding | 软件源 | `Mirrors/MirrorOption/MirrorUi` | `shared` 直接复用 |
 
 ## 五、shared 层内容（跨 ≥2 feature 复用）
@@ -154,7 +154,7 @@ interface TerminalLauncher {
 
 ### project/
 - ui/         ProjectHubScreen, ProjectUiState, ProjectController, ProjectViewModel
-- repository/ ProjectRepository（同时实现 api.GitService）
+- repository/ ProjectRepository（同时实现 api.GitApi）
 
 ### terminal/
 - ui/         TerminalScreen, TerminalUiState, TerminalComposeHost, TerminalActivity(宿主), TerminalViewModel
@@ -169,9 +169,9 @@ interface TerminalLauncher {
 - repository/ OnboardingRepository
 
 ### runtime/（容器 feature）
-- container/ Rootfs, Proot, UbuntuProcess(实现 api.GuestScriptRunner), RootfsDownloader, TemplateImport
+- container/ Rootfs, Proot, UbuntuProcess(实现 api.GuestScriptApi), RootfsDownloader, TemplateImport
 - provider/  RootfsProvider, SafAccess
-- service/   TerminalService(实现 api.SshController + TerminalSessionControl), SshManager
+- service/   TerminalService(实现 api.SshApi + TerminalSessionApi), SshManager
   > 说明：TerminalService/SshManager 偏「终端运行时」，但被 settings(SSH)/project(重置) 经 api 接口引用。按职责可放 runtime/service；若更贴近 terminal，也可放 terminal/service。**建议放 runtime/service**：它们是进程/前台服务，与容器同属 runtime 基础设施，terminal UI 经接口使用。
 
 ### system/（应用宿主层）
@@ -188,7 +188,7 @@ interface TerminalLauncher {
 
 ## 八、实施顺序（worktree 分阶段）
 
-1. **阶段 0**：建 api 接口契约（SshController/GitService/GuestScriptRunner/TerminalSessionControl/TerminalLauncher）
+1. **阶段 0**：建 api 接口契约（SshApi/GitApi/GuestScriptApi/TerminalSessionApi/TerminalLauncherApi）
 2. **阶段 1**：shared 层（model/state/util/ui 迁移 + 全量 import 更新）→ 编译验证
 3. **阶段 2**：project/terminal/settings/onboarding 各 feature（ui（含 ViewModel）/repository 迁移 + 依赖改走 api）→ 编译验证
 4. **阶段 3**：runtime（container/provider）与 system 层归位 → 编译验证

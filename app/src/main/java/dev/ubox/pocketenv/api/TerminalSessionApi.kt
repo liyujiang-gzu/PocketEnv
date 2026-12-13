@@ -17,7 +17,7 @@ package dev.ubox.pocketenv.api
  *
  * <p>由 `runtime.service.TerminalService` 实现；project 重置环境、读取 SSH 运行态时依赖本接口。
  */
-interface TerminalSessionControl {
+interface TerminalSessionApi {
     fun isSshRunning(): Boolean
 
     /** 结束全部会话/SSH，停止前台服务。 */

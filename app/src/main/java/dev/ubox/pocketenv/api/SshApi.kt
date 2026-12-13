@@ -21,7 +21,7 @@ import java.io.IOException
  * <p>由 host 侧实现（当前为 `runtime.service.TerminalService`）；settings 的 SSH 分区、
  * project 的 SSH 状态读取都依赖本接口，而非直接依赖服务实现类。
  */
-interface SshController {
+interface SshApi {
     fun isSshRunning(): Boolean
 
     /** 在后台（不占终端会话）运行 sshd。 */

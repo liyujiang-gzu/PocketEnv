@@ -13,7 +13,7 @@
 package dev.ubox.pocketenv.runtime.container
 
 import android.content.Context
-import dev.ubox.pocketenv.api.GuestScriptRunner
+import dev.ubox.pocketenv.api.GuestScriptApi
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -25,10 +25,10 @@ import java.util.function.Consumer
  * <p>封装 proot 进程构建与环境变量注入，替代 Proot.run 与 TerminalService.startSsh
  * 中各自手写的 ProcessBuilder 逻辑。
  *
- * <p>companion 实现 [GuestScriptRunner]，供各 Repository 依赖接口执行脚本。
+ * <p>companion 实现 [GuestScriptApi]，供各 Repository 依赖接口执行脚本。
  */
 class UbuntuProcess private constructor() {
-    companion object : GuestScriptRunner {
+    companion object : GuestScriptApi {
         /** 非交互地在 guest 里执行一段 bash 脚本，stdout/stderr 合并返回。 */
         @JvmStatic
         @Throws(IOException::class, InterruptedException::class)

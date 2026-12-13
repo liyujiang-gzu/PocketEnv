@@ -16,7 +16,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Handler
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.api.SshController
+import dev.ubox.pocketenv.api.SshApi
 import dev.ubox.pocketenv.shared.state.DialogState
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -39,10 +39,10 @@ class SshSection(
     private val state: SettingsUiState,
     private val viewModel: SettingsViewModel,
 ) {
-    private var service: SshController? = null
+    private var service: SshApi? = null
 
     /** 注入 TerminalService 绑定（连接/断开时调用），刷新 running 与命令列表。 */
-    fun bind(service: SshController) {
+    fun bind(service: SshApi) {
         this.service = service
         updateUi()
     }
@@ -53,7 +53,7 @@ class SshSection(
         state.sshCommands = lanAddresses()
     }
 
-    private fun commandFor(address: String): String = "ssh root@$address -p ${SshController.sshPort}"
+    private fun commandFor(address: String): String = "ssh root@$address -p ${SshApi.sshPort}"
 
     /** Wi-Fi / 以太网 / 热点上的 IPv4 地址，不含蜂窝和 VPN 隧道。 */
     fun lanAddresses(): List<String> {
@@ -99,7 +99,7 @@ class SshSection(
                     state.sshBusy = false
                     updateUi()
                     if (!freed) {
-                        host.showSnack(host.activity.getString(R.string.ssh_port_busy, SshController.sshPort), true)
+                        host.showSnack(host.activity.getString(R.string.ssh_port_busy, SshApi.sshPort), true)
                     }
                 },
                 onError = {

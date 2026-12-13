@@ -41,28 +41,28 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 ```
 dev.ubox.pocketenv
 ├── PocketEnvApp.kt        # Application 入口（根包保留）
-├── api/                   # 跨 feature 接口契约：SshController/GitService/GuestScriptRunner/
-│                          #   TerminalSessionControl/TerminalLauncher
+├── api/                   # 跨 feature 接口契约：SshApi/GitApi/GuestScriptApi/
+│                          #   TerminalSessionApi/TerminalLauncherApi
 ├── shared/                # 跨 feature 复用的纯逻辑与外设（对应官方 core）
 │   ├── model/             #   GitOps/Toolbox/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
 │   ├── state/             #   Snack/DialogState（纯状态类型）
 │   ├── util/              #   Shell/Prefs/Io/AndroidCompat/SnackbarMixin/SnackStream/Snackable
 │   └── ui/                #   MirrorUi + components/（PageScaffold/PocketDialog/CliLogView 等通用组件）
-├── project/  ui/ repository/      # 项目台/模板/Git（repository 实现 api.GitService）
+├── project/  ui/ repository/      # 项目台/模板/Git（repository 实现 api.GitApi）
 ├── terminal/ ui/ repository/      # 终端/SSH（ui 含 TerminalActivity + ViewModel；repository 为快捷命令）
 ├── settings/ ui/ repository/      # 设置/软件源/许可/关于（ui 含 Controller/ViewModel/SshSection/license）
 ├── onboarding/ ui/ repository/    # 首次安装/同意
 ├── runtime/                       # 容器与进程
-│   ├── container/         #   Rootfs/Proot/UbuntuProcess(实现 api.GuestScriptRunner)/RootfsDownloader/TemplateImport
+│   ├── container/         #   Rootfs/Proot/UbuntuProcess(实现 api.GuestScriptApi)/RootfsDownloader/TemplateImport
 │   ├── provider/          #   RootfsProvider（SAF 暴露）/SafAccess
-│   └── service/           #   TerminalService(实现 api.SshController+TerminalSessionControl)/SshManager
+│   └── service/           #   TerminalService(实现 api.SshApi+TerminalSessionApi)/SshManager
 └── system/                        # 应用宿主/导航/主题/崩溃
     ├── host/              #   MainActivity/CrashActivity/AppHost/CrashHandler/EdgeToEdge/AppExit/AppRestart/ConsentSection
-    ├── nav/               #   AppNavigator(实现 api.TerminalLauncher)/MainNavHost/ProjectRoute
+    ├── nav/               #   AppNavigator(实现 api.TerminalLauncherApi)/MainNavHost/ProjectRoute
     └── ui/{crash,theme}/  #   崩溃页与 Material3 主题
 ```
 
-- **层间隔离**：settings 经 `SshController`、terminal 经 `GitService` 访问能力，不直接依赖对方的 repository/service 具体类；`UbuntuProcess` 以 `GuestScriptRunner` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦。
+- **层间隔离**：settings 经 `SshApi`、terminal 经 `GitApi` 访问能力，不直接依赖对方的 repository/service 具体类；`UbuntuProcess` 以 `GuestScriptApi` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦。
 - **model 集中** `shared/model`：纯数据 + 纯函数、无 Android 依赖，被多 feature 复用；软件源/下载源标签用 `labelKey: String`，由 `shared/ui/MirrorUi` 映射到资源。
 - **state 集中** `shared/state`：`Snack`/`DialogState` 纯状态类型，供各 feature 共享，避免底层反向依赖 UI。
 - **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用。

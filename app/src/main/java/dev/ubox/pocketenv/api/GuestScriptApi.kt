@@ -22,7 +22,7 @@ import java.util.function.Consumer
  * <p>由 `runtime.container.UbuntuProcess` 实现；各 feature 的 Repository 依赖本接口执行
  * 容器内脚本，而非直接依赖进程层实现。
  */
-interface GuestScriptRunner {
+interface GuestScriptApi {
     @Throws(IOException::class, InterruptedException::class)
     fun runScript(
         context: Context,

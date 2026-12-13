@@ -14,7 +14,7 @@ package dev.ubox.pocketenv.system.nav
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import dev.ubox.pocketenv.api.TerminalLauncher
+import dev.ubox.pocketenv.api.TerminalLauncherApi
 import dev.ubox.pocketenv.settings.ui.SettingsRoute
 import dev.ubox.pocketenv.terminal.ui.TerminalRoute
 
@@ -27,7 +27,7 @@ import dev.ubox.pocketenv.terminal.ui.TerminalRoute
  * <p>在 `MainActivity` 中构造，由 `MainNavHost` 在组合期注入当前 `NavBackStack`；
  * Compose 外的逻辑（Controller）经构造入参持有本实例，导航即经 `backStack` 生效。
  */
-class AppNavigator : TerminalLauncher {
+class AppNavigator : TerminalLauncherApi {
     /** 当前导航返回栈；由 MainNavHost 在组合期注入（进入设置/回根/返回用）。 */
     var backStack: NavBackStack<NavKey>? = null
 
@@ -46,7 +46,7 @@ class AppNavigator : TerminalLauncher {
         stack.add(TerminalRoute(name, command))
     }
 
-    /** [TerminalLauncher] 实现：与 [navigateToTerminal] 等价。 */
+    /** [TerminalLauncherApi] 实现：与 [navigateToTerminal] 等价。 */
     override fun open(
         name: String?,
         command: String?,

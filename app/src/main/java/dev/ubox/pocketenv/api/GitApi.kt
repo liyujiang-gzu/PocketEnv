@@ -20,7 +20,7 @@ import java.util.function.Consumer
  * <p>由 `project.repository.ProjectRepository` 实现；项目的 Git 面板与终端内的 Git 操作
  * 都依赖本接口，避免 terminal 反向依赖 project 的具体数据源。
  */
-interface GitService {
+interface GitApi {
     /** git 安装状态检测的原始输出。 */
     fun gitInstalledStatus(): String
 

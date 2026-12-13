@@ -27,8 +27,8 @@ import android.os.PowerManager
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.api.SshController
-import dev.ubox.pocketenv.api.TerminalSessionControl
+import dev.ubox.pocketenv.api.SshApi
+import dev.ubox.pocketenv.api.TerminalSessionApi
 import dev.ubox.pocketenv.system.host.MainActivity
 import dev.ubox.pocketenv.shared.util.AndroidCompat
 import java.io.File
@@ -40,8 +40,8 @@ import dev.ubox.pocketenv.runtime.container.Rootfs
 /** 持有所有终端会话；前台服务保证切到后台后 Agent 仍在运行。SSH 进程管理委托给 SshManager。 */
 class TerminalService :
     Service(),
-    SshController,
-    TerminalSessionControl {
+    SshApi,
+    TerminalSessionApi {
     inner class LocalBinder : Binder() {
         fun service(): TerminalService = this@TerminalService
     }

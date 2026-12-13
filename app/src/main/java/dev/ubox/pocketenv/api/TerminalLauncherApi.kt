@@ -18,7 +18,7 @@ package dev.ubox.pocketenv.api
  * <p>由导航层（`system.nav.AppNavigator` / 宿主）实现；project、onboarding 需要进入终端
  * 执行命令时依赖本接口，而非直接依赖 terminal 的 Activity。
  */
-interface TerminalLauncher {
+interface TerminalLauncherApi {
     /** 打开终端页；[name] 会话名，[command] 进入后自动执行的命令，均可为空。 */
     fun open(
         name: String?,
