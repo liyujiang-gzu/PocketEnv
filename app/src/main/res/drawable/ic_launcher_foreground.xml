@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自适应图标前景：品牌图形（六边形 + 代码符 + 应用名），满幅与 LOGO.svg 基准一致；
-     桌面/启动画面由启动器蒙版裁切，安全区缩放不再施加。 -->
+<!-- 自适应图标前景：品牌图形（六边形 + 代码符 + 应用名）。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools" android:width="108dp"
         android:height="108dp"
         android:viewportWidth="512"
         android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.64"
+        android:scaleY="0.64">
             <!-- 六边形外框 -->
             <path
                     android:fillColor="#00000000"
@@ -45,4 +49,5 @@
                         tools:ignore="VectorPath"/>
 
             </group>
+    </group>
 </vector>

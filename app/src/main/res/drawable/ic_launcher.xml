@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   口袋环境传统图标：启动页（windowSplashScreenAnimatedIcon）与 SAF 文档图标复用。
-  直接复用自适应图标的「底 + 前景」（以 LOGO.svg 为基准：深底 #121212 + 满幅白六边形/代码 + 青字标），
+  直接复用自适应图标的「底 + 前景」（以 LOGO.svg 图形为基准：深底 #121212 + 0.64 居中白六边形/代码 + 青字标），
   避免再维护一份独立图形。启动器图标见 res/mipmap-anydpi/ic_launcher.xml（自适应图标）。
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">

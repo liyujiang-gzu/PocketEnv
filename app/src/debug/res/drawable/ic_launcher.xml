@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   口袋环境 debug 构建专属 SAF 文档/根图标：复用 debug 自适应图标的「底 + 前景」
-  （深底 #333 + 满幅品牌图形 + 青色字母 D 角标），与 debug 桌面图标同源，与 release 一眼区分。
+  （深底 #333 + 0.64 居中品牌图形 + 青色字母 D 角标），与 debug 桌面图标同源，与 release 一眼区分。
   仅存在于 src/debug。
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
