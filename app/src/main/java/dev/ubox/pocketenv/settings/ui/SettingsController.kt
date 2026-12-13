@@ -224,6 +224,8 @@ class SettingsController(
         licenseSection = license
         license.components() // 提前解析许可清单，避免在 Compose 组合期读取 assets
         host.bindTerminalService(connection)
+        // 进入设置目的地即触发状态检测（等价旧版 SettingsActivity.onResume），刷新安装状态等占位文案
+        viewModel.refreshStatus()
     }
 
     /** 由宿主在离开设置目的地时调用：解绑服务。 */
