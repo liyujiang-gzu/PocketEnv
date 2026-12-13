@@ -18,7 +18,7 @@ import com.termux.terminal.TerminalSession
  * 命令执行协作：选择目标会话（当前运行中的会话，否则新建一个）并写入命令。
  *
  * <p>依赖通过构造注入的抽象提供，便于 JVM 单测（Mockito 可 mock final 的
- * [TerminalSession]）；TerminalActivity 只需接线真实实现。
+ * [TerminalSession]）；终端页控制器只需接线真实实现。
  */
 class CommandExecutor(
     private val source: SessionSource,

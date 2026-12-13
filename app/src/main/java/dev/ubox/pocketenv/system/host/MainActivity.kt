@@ -49,6 +49,8 @@ import dev.ubox.pocketenv.project.ui.ProjectController
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
 import dev.ubox.pocketenv.settings.ui.SettingsController
 import dev.ubox.pocketenv.settings.ui.SettingsViewModel
+import dev.ubox.pocketenv.terminal.ui.TerminalController
+import dev.ubox.pocketenv.terminal.ui.TerminalViewModel
 
 /**
  * 单 Activity 宿主（唯一 launch 入口）。
@@ -59,11 +61,17 @@ import dev.ubox.pocketenv.settings.ui.SettingsViewModel
  */
 class MainActivity : ComponentActivity(), AppHost {
     companion object {
-        /** 打开设置页时定位到的分区 tab（TerminalActivity 经此拉起 MainActivity 进设置）。 */
+        /** 打开设置页时定位到的分区 tab（通知/跨页经此拉起 MainActivity 进设置）。 */
         const val EXTRA_TAB = "extra_tab"
+
+        /** 会话通知点击进入终端页的标记。 */
+        const val EXTRA_TERMINAL = "extra_terminal"
     }
 
     @JvmField val snackbarHost = SnackbarHostState()
+
+    /** 通知跳转终端的请求计数；递增即触发导航图切到终端目的地。 */
+    private val terminalRequests = mutableIntStateOf(0)
 
     override val snacker: SnackbarMixin = SnackbarMixin()
 
@@ -74,6 +82,7 @@ class MainActivity : ComponentActivity(), AppHost {
     private val projectVm: ProjectViewModel by viewModels()
     private val onboardingVm: OnboardingViewModel by viewModels()
     private val settingsVm: SettingsViewModel by viewModels()
+    private val terminalVm: TerminalViewModel by viewModels()
 
     override val activity: Activity
         get() = this
@@ -89,6 +98,9 @@ class MainActivity : ComponentActivity(), AppHost {
 
     override val settingsViewModel: SettingsViewModel
         get() = settingsVm
+
+    override val terminalViewModel: TerminalViewModel
+        get() = terminalVm
 
     /** 系统文件选择器启动器（设置页备份恢复用）。 */
     private val backupResultLauncher: ActivityResultLauncher<Intent> =
@@ -128,7 +140,7 @@ class MainActivity : ComponentActivity(), AppHost {
     }
 
     /** 全局导航（跨页/拉起 Terminal 用）。 */
-    val navigator: AppNavigator by lazy { AppNavigator(this) }
+    val navigator: AppNavigator by lazy { AppNavigator() }
 
     /** 项目台/安装向导控制器（根目的地业务）。 */
     val projectController: ProjectController by lazy { ProjectController(this, navigator) }
@@ -136,10 +148,16 @@ class MainActivity : ComponentActivity(), AppHost {
     /** 设置页控制器（设置目的地业务）。 */
     val settingsController: SettingsController by lazy { SettingsController(this, navigator) }
 
+    /** 终端页控制器（终端目的地业务）。 */
+    val terminalController: TerminalController by lazy { TerminalController(this, navigator) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        consumeTerminalIntent(intent)
+        addOnNewIntentListener { consumeTerminalIntent(it) }
 
         setContent {
             PocketEnvTheme {
@@ -154,11 +172,20 @@ class MainActivity : ComponentActivity(), AppHost {
                     navigator = navigator,
                     projectController = projectController,
                     settingsController = settingsController,
+                    terminalController = terminalController,
+                    terminalRequests = terminalRequests.intValue,
                     snackbarHostState = snackbarHost,
                     snackbarRemainingSeconds = remainingSeconds,
                 )
             }
         }
+    }
+
+    /** 会话通知点击（冷/温启动）携带终端标记时，递增请求计数触发导航。 */
+    private fun consumeTerminalIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_TERMINAL, false) != true) return
+        intent.removeExtra(EXTRA_TERMINAL)
+        terminalRequests.intValue++
     }
 
     /** 合并各业务源（Project/Settings）与宿主直投的 Snackbar 消息。 */

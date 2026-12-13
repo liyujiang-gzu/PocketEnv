@@ -30,7 +30,7 @@ interface SshHost {
         longDuration: Boolean = false,
     )
 
-    /** 交给 TerminalActivity 在新会话中执行命令。 */
+    /** 交给终端页在新会话中执行命令。 */
     fun runInTerminal(
         name: String,
         command: String,

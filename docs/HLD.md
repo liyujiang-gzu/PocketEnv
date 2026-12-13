@@ -12,7 +12,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 ```
 ┌───────────────────────────── UI 层 ─────────────────────────────┐
 │ Java Activity：MainActivity（单 Activity 导航宿主，Navigation 3）   │
-│（承载生命周期能力；Project / Settings 为目的地，Terminal 独立保留） │
+│（承载生命周期能力；Project / Settings / Terminal 均为目的地）      │
 │ Kotlin Compose：Screen + UiState + 回调接口（纯渲染）             │
 │ ui/SshSection（SSH 操作逻辑，状态推入 Compose）                    │
 └───────────────┬─────────────────────────────────┬───────────────┘
@@ -65,7 +65,7 @@ dev.ubox.pocketenv
 - **层间隔离**：settings 经 `SshController`、terminal 经 `GitService` 访问能力，不直接依赖对方的 repository/service 具体类；`UbuntuProcess` 以 `GuestScriptRunner` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦。
 - **model 集中** `shared/model`：纯数据 + 纯函数、无 Android 依赖，被多 feature 复用；软件源/下载源标签用 `labelKey: String`，由 `shared/ui/MirrorUi` 映射到资源。
 - **state 集中** `shared/state`：`Snack`/`DialogState` 纯状态类型，供各 feature 共享，避免底层反向依赖 UI。
-- **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。
+- **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用。
 - **瞬时反馈全局统一用 Snackbar，禁用 Toast**：由 `PageScaffold` 内的 `GlobalSnackbarOverlay` 用非模态 Dialog（`FLAG_NOT_TOUCH_MODAL`，点击穿透到下层页面）承载 `SnackbarHost`；消息由 `SnackbarCollector` + 各 Activity 的 `SnackbarMixin` 投递。内嵌网页浏览 `WebPageScreen`：内置资产页不显示地址栏，http(s) 页显示地址栏与右上角菜单，复制反馈走全局 Snackbar。
 - **设置页导航**用 Navigation 3：`SettingsNavHost` 显式注册 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取。
 

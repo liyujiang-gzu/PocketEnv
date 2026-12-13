@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import dev.ubox.pocketenv.onboarding.ui.OnboardingViewModel
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
 import dev.ubox.pocketenv.settings.ui.SettingsViewModel
+import dev.ubox.pocketenv.terminal.ui.TerminalViewModel
 import dev.ubox.pocketenv.shared.util.SnackbarMixin
 
 /**
@@ -61,6 +62,9 @@ interface AppHost : LifecycleOwner, ViewModelStoreOwner {
 
     /** 设置页 ViewModel。 */
     val settingsViewModel: SettingsViewModel
+
+    /** 终端页 ViewModel。 */
+    val terminalViewModel: TerminalViewModel
 
     // ------------------------------------------------------------ 结果启动器
 
