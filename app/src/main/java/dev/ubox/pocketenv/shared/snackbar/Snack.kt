@@ -10,12 +10,17 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package dev.ubox.pocketenv.shared.util
+package dev.ubox.pocketenv.shared.snackbar
 
 /**
- * 具备瞬时反馈能力的 Activity：暴露 [SnackbarMixin] 供工具类（如 [Async] 的默认错误回调）
- * 在拿不到具体 Activity 类型时也能把消息投递到 Snackbar 而非 Toast。
+ * 一条待展示的瞬时消息；可选携带 [actionLabel] 与 [onAction]，点击按钮时执行 [onAction]。
+ * 纯状态类型，供 util/activity/ui 各层共享，避免底层工具层反向依赖 Compose。
  */
-interface Snackable {
-    fun snackbar(): SnackbarMixin
-}
+data class Snack
+    @JvmOverloads
+    constructor(
+        val message: String,
+        val long: Boolean = false,
+        val actionLabel: String? = null,
+        val onAction: Runnable? = null,
+    )

@@ -16,20 +16,16 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.res.Resources
-import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.result.ActivityResultLauncher
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import dev.ubox.pocketenv.onboarding.ui.OnboardingViewModel
 import dev.ubox.pocketenv.project.ui.ProjectViewModel
 import dev.ubox.pocketenv.settings.ui.SettingsViewModel
+import dev.ubox.pocketenv.shared.snackbar.SnackStream
 import dev.ubox.pocketenv.terminal.ui.TerminalViewModel
-import dev.ubox.pocketenv.shared.util.SnackbarMixin
 
 /**
  * 单 Activity 宿主能力边界。
@@ -42,7 +38,9 @@ import dev.ubox.pocketenv.shared.util.SnackbarMixin
  * <p>`registerForActivityResult` 等必须由 Activity 持有，故本接口仅暴露其结果
  * （已注册好的 [ActivityResultLauncher]）与必要的能力委托，Controller 经此编排。
  */
-interface AppHost : LifecycleOwner, ViewModelStoreOwner {
+interface AppHost :
+    LifecycleOwner,
+    ViewModelStoreOwner {
     /** 宿主 Activity：提供资源、系统服务、主线程上下文。 */
     val activity: Activity
 
@@ -50,7 +48,7 @@ interface AppHost : LifecycleOwner, ViewModelStoreOwner {
     val context: Context
 
     /** 瞬时反馈宿主（Controller 投递 Snackbar）。 */
-    val snacker: SnackbarMixin
+    val snacker: SnackStream
 
     // ------------------------------------------------------------ ViewModel
 

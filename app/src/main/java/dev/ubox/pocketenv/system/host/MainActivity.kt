@@ -16,10 +16,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.res.Resources
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,29 +26,26 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.LifecycleCoroutineScope
-import androidx.lifecycle.lifecycleScope
-import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.onboarding.ui.OnboardingViewModel
+import dev.ubox.pocketenv.project.ui.ProjectController
+import dev.ubox.pocketenv.project.ui.ProjectViewModel
 import dev.ubox.pocketenv.runtime.service.TerminalService
-import dev.ubox.pocketenv.shared.state.Snack
-import dev.ubox.pocketenv.shared.ui.components.SnackbarCollector
+import dev.ubox.pocketenv.settings.ui.SettingsController
+import dev.ubox.pocketenv.settings.ui.SettingsViewModel
+import dev.ubox.pocketenv.shared.snackbar.Snack
+import dev.ubox.pocketenv.shared.snackbar.SnackStream
+import dev.ubox.pocketenv.shared.snackbar.SnackbarCollector
+import dev.ubox.pocketenv.system.nav.AppNavigator
 import dev.ubox.pocketenv.system.nav.MainNavHost
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
-import dev.ubox.pocketenv.system.nav.AppNavigator
-import dev.ubox.pocketenv.shared.util.SnackbarMixin
+import dev.ubox.pocketenv.terminal.ui.TerminalController
+import dev.ubox.pocketenv.terminal.ui.TerminalViewModel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import dev.ubox.pocketenv.onboarding.ui.OnboardingViewModel
-import dev.ubox.pocketenv.project.ui.ProjectController
-import dev.ubox.pocketenv.project.ui.ProjectViewModel
-import dev.ubox.pocketenv.settings.ui.SettingsController
-import dev.ubox.pocketenv.settings.ui.SettingsViewModel
-import dev.ubox.pocketenv.terminal.ui.TerminalController
-import dev.ubox.pocketenv.terminal.ui.TerminalViewModel
 
 /**
  * 单 Activity 宿主（唯一 launch 入口）。
@@ -59,7 +54,9 @@ import dev.ubox.pocketenv.terminal.ui.TerminalViewModel
  * 返回派发、服务绑定）并实现 [AppHost]；业务逻辑全部下沉到 `ProjectController`/
  * `SettingsController`。splash 只在首载安装一次，同意弹窗/安装向导由根目的地控制器编排。
  */
-class MainActivity : ComponentActivity(), AppHost {
+class MainActivity :
+    ComponentActivity(),
+    AppHost {
     companion object {
         /** 打开设置页时定位到的分区 tab（通知/跨页经此拉起 MainActivity 进设置）。 */
         const val EXTRA_TAB = "extra_tab"
@@ -73,7 +70,7 @@ class MainActivity : ComponentActivity(), AppHost {
     /** 通知跳转终端的请求计数；递增即触发导航图切到终端目的地。 */
     private val terminalRequests = mutableIntStateOf(0)
 
-    override val snacker: SnackbarMixin = SnackbarMixin()
+    override val snacker: SnackStream = SnackStream()
 
     /** 启动 intent 携带的设置页分区 tab；无则 null。 */
     val launchTab: Int?
@@ -205,7 +202,7 @@ class MainActivity : ComponentActivity(), AppHost {
             coroutineScope {
                 val jobs =
                     listOf(
-                        launch { snacker.flow().collect { send(it) } },
+                        launch { snacker.snacks.collect { send(it) } },
                         launch { projectVm.snacks.collect { send(it) } },
                         launch { settingsVm.snacks.collect { send(it) } },
                     )

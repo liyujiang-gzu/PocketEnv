@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package dev.ubox.pocketenv.shared.ui.components
+package dev.ubox.pocketenv.shared.snackbar
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -24,7 +24,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import dev.ubox.pocketenv.shared.state.Snack
 
 /**
  * 应用级瞬时反馈：各 Activity 的 Compose 宿主调用 `SnackbarCollector`，

@@ -29,11 +29,11 @@ import dev.ubox.pocketenv.shared.model.GitOps
 import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.model.Templates
 import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.snackbar.Snack
+import dev.ubox.pocketenv.shared.snackbar.SnackStream
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
-import dev.ubox.pocketenv.shared.state.Snack
 import dev.ubox.pocketenv.shared.util.Prefs
-import dev.ubox.pocketenv.shared.util.SnackStream
 import dev.ubox.pocketenv.system.host.AppExit
 import dev.ubox.pocketenv.system.host.AppRestart
 import dev.ubox.pocketenv.system.host.ConsentSection
@@ -101,7 +101,7 @@ class ProjectViewModel(
 
     /**
      * 项目台瞬时反馈流：各业务方法成功/失败时发射 [Snack]，宿主 Compose 收集展示。
-     * 取代 Activity 直投的 snacker（并入后仍由 [SnackbarMixin] 统一收口）。
+     * 取代 Activity 直投的 snacker（与宿主 snacker 同一套 [SnackStream]）。
      */
     @JvmField
     val snackStream = SnackStream()

@@ -31,10 +31,10 @@ import dev.ubox.pocketenv.shared.model.UpdateMeta
 import dev.ubox.pocketenv.api.SshApi
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
-import dev.ubox.pocketenv.shared.state.Snack
+import dev.ubox.pocketenv.shared.snackbar.Snack
 import dev.ubox.pocketenv.shared.ui.*
 import dev.ubox.pocketenv.shared.util.Prefs
-import dev.ubox.pocketenv.shared.util.SnackStream
+import dev.ubox.pocketenv.shared.snackbar.SnackStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,14 +122,14 @@ class SettingsViewModel(
                 ui.status = ""
                 // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
                 val noAgents = output != null && output.contains("mcp_no_agents=1")
-                snacks.tryEmit(
+                snackStream.emit(
                     Snack(context.getString(if (noAgents) R.string.settings_mcp_no_agents else configuredRes), true),
                 )
                 if (refresh) refreshStatus()
             } catch (error: Exception) {
                 ui.status = ""
                 val detail = error.message ?: error.toString()
-                snacks.tryEmit(Snack(context.getString(failedRes, detail), true))
+                snackStream.emit(Snack(context.getString(failedRes, detail), true))
             }
         }
     }
@@ -144,9 +144,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repository.saveDbUser(toolId, user, password) }
-                snacks.tryEmit(Snack(context.getString(R.string.settings_db_config_saved, label), true))
+                snackStream.emit(Snack(context.getString(R.string.settings_db_config_saved, label), true))
             } catch (error: Exception) {
-                snacks.tryEmit(
+                snackStream.emit(
                     Snack(context.getString(R.string.settings_db_config_failed, label, error.message), true),
                 )
             }
@@ -163,9 +163,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repository.gitConfigWrite(name, email, branch) }
-                snacks.tryEmit(Snack(context.getString(R.string.settings_git_config_saved)))
+                snackStream.emit(Snack(context.getString(R.string.settings_git_config_saved)))
             } catch (error: Exception) {
-                snacks.tryEmit(
+                snackStream.emit(
                     Snack(context.getString(R.string.settings_git_config_failed, error.message), true),
                 )
             }
@@ -203,7 +203,7 @@ class SettingsViewModel(
                 onFetched(json)
             } catch (error: Exception) {
                 ui.status = ""
-                snacks.tryEmit(Snack(context.getString(R.string.settings_check_update_failed, error.message), true))
+                snackStream.emit(Snack(context.getString(R.string.settings_check_update_failed, error.message), true))
             }
         }
     }
@@ -291,12 +291,12 @@ class SettingsViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { repository.switchMirror(option) }
-                snacks.tryEmit(
+                snackStream.emit(
                     Snack(context.getString(R.string.settings_mirror_switched, option.label(context)), true),
                 )
             } catch (error: Exception) {
                 Log.e("Settings", "mirror switch failed", error)
-                snacks.tryEmit(
+                snackStream.emit(
                     Snack(context.getString(R.string.settings_mirror_switch_failed, error.message), true),
                 )
             }
@@ -471,7 +471,7 @@ class SettingsViewModel(
                 val user = event.values[0].trim()
                 val password = event.values[1]
                 if (user.isEmpty() || password.isEmpty()) {
-                    snacks.tryEmit(Snack(context.getString(R.string.settings_db_config_required)))
+                    snackStream.emit(Snack(context.getString(R.string.settings_db_config_required)))
                 } else {
                     saveDbUser(toolId, user, password, dbLabel(toolId))
                 }
@@ -532,12 +532,12 @@ class SettingsViewModel(
         try {
             val meta = parseUpdateMeta(json)
             if (!meta.isNewer(BuildConfig.VERSION_CODE)) {
-                snacks.tryEmit(Snack(context.getString(R.string.settings_already_latest, BuildConfig.VERSION_NAME)))
+                snackStream.emit(Snack(context.getString(R.string.settings_already_latest, BuildConfig.VERSION_NAME)))
                 return
             }
             showUpdateDialog(meta, source, onOpenUrl)
         } catch (error: Exception) {
-            snacks.tryEmit(Snack(context.getString(R.string.settings_parse_update_failed, error.message), true))
+            snackStream.emit(Snack(context.getString(R.string.settings_parse_update_failed, error.message), true))
         }
     }
 
@@ -595,7 +595,7 @@ class SettingsViewModel(
         val agents = ArrayList<Toolbox.Tool>()
         for (agent in Toolbox.aiAgents()) if (isInstalled(agent.id())) agents.add(agent)
         if (agents.isEmpty()) {
-            snacks.tryEmit(Snack(context.getString(R.string.settings_mcp_no_agents), true))
+            snackStream.emit(Snack(context.getString(R.string.settings_mcp_no_agents), true))
             return
         }
         val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))
@@ -693,7 +693,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             val config = prefs.genImageConfig()
             if (!config.isComplete()) {
-                snacks.tryEmit(Snack(context.getString(R.string.settings_gen_image_model_required), true))
+                snackStream.emit(Snack(context.getString(R.string.settings_gen_image_model_required), true))
                 showGenImageConfigForm(config.baseUrl(), config.apiKey(), config.models(), null, emptyList())
                 return@launch
             }
@@ -771,7 +771,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             prefs.putGenImageConfig(config)
             // 模型配置只落盘；注册智能体走「智能体配置」，避免每次改模型都强制勾选。
-            snacks.tryEmit(Snack(context.getString(R.string.settings_gen_image_model_saved), true))
+            snackStream.emit(Snack(context.getString(R.string.settings_gen_image_model_saved), true))
         }
     }
 
@@ -824,7 +824,7 @@ class SettingsViewModel(
             }
             val selected = if (models.isBlank()) fetched[0] else models
             showGenImageConfigForm(base, apiKey, selected, null, fetched)
-            snacks.tryEmit(
+            snackStream.emit(
                 Snack(
                     context.resources.getQuantityString(
                         R.plurals.settings_gen_image_models_fetched,
@@ -997,7 +997,7 @@ class SettingsViewModel(
     ) {
         val external = context.getExternalFilesDir(null)
         if (external == null) {
-            snacks.tryEmit(Snack(context.getString(R.string.settings_restore_no_storage), true))
+            snackStream.emit(Snack(context.getString(R.string.settings_restore_no_storage), true))
             return
         }
         showDialog(
@@ -1015,7 +1015,7 @@ class SettingsViewModel(
                 onRestore(archive)
             } catch (error: Exception) {
                 clearDialog()
-                snacks.tryEmit(Snack(context.getString(R.string.settings_restore_copy_failed, error.message), true))
+                snackStream.emit(Snack(context.getString(R.string.settings_restore_copy_failed, error.message), true))
             }
         }
     }

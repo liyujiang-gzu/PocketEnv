@@ -245,7 +245,7 @@ class SettingsController(
         message: CharSequence,
         longDuration: Boolean,
     ) {
-        snacker.show(message, longDuration)
+        snacker.emit(message, longDuration)
     }
 
     override fun onSelectTab(index: Int) {
@@ -460,7 +460,7 @@ class SettingsController(
     fun handleBackupPicked(uri: Uri) {
         val name = displayName(uri)
         if (name != null && !isBackupFile(name)) {
-            snacker.show(activity.getString(R.string.settings_backup_pick_hint), true)
+            snacker.emit(activity.getString(R.string.settings_backup_pick_hint), true)
             return
         }
         viewModel.confirmRestore(uri, safeFileName(name), ::stopSshThenRestore)
@@ -491,7 +491,7 @@ class SettingsController(
     @SuppressLint("InlinedApi")
     private fun requestAllFilesAccess() {
         if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
-            snacker.show(activity.getString(R.string.settings_storage_not_needed))
+            snacker.emit(activity.getString(R.string.settings_storage_not_needed))
             ui.storage = false
             return
         }
@@ -501,7 +501,7 @@ class SettingsController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.project_permissions_open_failed))
+            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
@@ -514,7 +514,7 @@ class SettingsController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.project_permissions_open_failed))
+            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
@@ -526,7 +526,7 @@ class SettingsController(
                     .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
             )
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.project_permissions_open_failed))
+            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
@@ -589,7 +589,7 @@ class SettingsController(
         try {
             host.startActivity(Intent(Intent.ACTION_VIEW).setData(url.toUri()))
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.settings_open_link_failed, url), true)
+            snacker.emit(activity.getString(R.string.settings_open_link_failed, url), true)
         }
     }
 }

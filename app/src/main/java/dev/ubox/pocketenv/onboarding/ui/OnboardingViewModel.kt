@@ -21,10 +21,10 @@ import dev.ubox.pocketenv.onboarding.repository.OnboardingRepository
 import dev.ubox.pocketenv.runtime.container.UbuntuProcess
 import dev.ubox.pocketenv.runtime.provider.SafAccess
 import dev.ubox.pocketenv.shared.model.Toolbox
+import dev.ubox.pocketenv.shared.snackbar.SnackStream
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.util.AndroidCompat
-import dev.ubox.pocketenv.shared.util.SnackStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch

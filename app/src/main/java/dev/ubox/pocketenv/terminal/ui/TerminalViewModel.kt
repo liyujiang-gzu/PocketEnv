@@ -19,9 +19,9 @@ import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.api.GitApi
 import dev.ubox.pocketenv.project.repository.ProjectRepository
 import dev.ubox.pocketenv.shared.model.GitOps
+import dev.ubox.pocketenv.shared.snackbar.SnackStream
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
-import dev.ubox.pocketenv.shared.util.SnackStream
 import dev.ubox.pocketenv.system.host.AppExit
 import dev.ubox.pocketenv.system.host.AppRestart
 import dev.ubox.pocketenv.terminal.repository.CommandStore

@@ -10,21 +10,21 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package dev.ubox.pocketenv.shared.util
+package dev.ubox.pocketenv.shared.snackbar
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** SnackbarMixin 投递：普通与带确认按钮两种形态。 */
-class SnackbarMixinTest {
+/** SnackStream 投递：普通与带确认按钮两种形态。 */
+class SnackStreamTest {
     @Test
     fun `普通投递不携带确认按钮`() {
-        val mixin = SnackbarMixin()
-        mixin.show("提示", false)
+        val mixin = SnackStream()
+        mixin.emit("提示", false)
 
-        val snack = mixin.lastSnack()!!
+        val snack = mixin.lastSnack!!
         assertEquals("提示", snack.message)
         assertNull(snack.actionLabel)
         assertNull(snack.onAction)
@@ -32,11 +32,11 @@ class SnackbarMixinTest {
 
     @Test
     fun `带确认按钮投递保留标签且确认后执行动作`() {
-        val mixin = SnackbarMixin()
+        val mixin = SnackStream()
         var ran = false
-        mixin.show("确认清屏 Ctrl+L？", false, "确认") { ran = true }
+        mixin.emit("确认清屏 Ctrl+L？", false, "确认") { ran = true }
 
-        val snack = mixin.lastSnack()!!
+        val snack = mixin.lastSnack!!
         assertEquals("确认清屏 Ctrl+L？", snack.message)
         assertEquals("确认", snack.actionLabel)
 

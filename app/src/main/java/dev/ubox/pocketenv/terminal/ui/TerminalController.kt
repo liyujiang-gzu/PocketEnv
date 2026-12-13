@@ -160,7 +160,7 @@ class TerminalController(
                     }
                 }
                 launch {
-                    viewModel.snacks.collect { snack -> snacker.show(snack.message, snack.long) }
+                    viewModel.snacks.collect { snack -> snacker.emit(snack.message, snack.long) }
                 }
             }
     }
@@ -175,11 +175,11 @@ class TerminalController(
             attach(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
-            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
+            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
             newSession()
         } catch (error: RuntimeException) {
             Log.e(TAG, "agent session failed", error)
-            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
+            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
             newSession()
         }
     }
@@ -244,11 +244,11 @@ class TerminalController(
             session
         } catch (error: IOException) {
             Log.e(TAG, "session failed", error)
-            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
+            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
             null
         } catch (error: RuntimeException) {
             Log.e(TAG, "session failed", error)
-            snacker.show(activity.getString(R.string.terminal_start_failed, error.message), true)
+            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
             null
         }
 
@@ -525,7 +525,7 @@ class TerminalController(
         messageRes: Int,
         action: Runnable,
     ) {
-        snacker.show(
+        snacker.emit(
             activity.getString(messageRes),
             false,
             activity.getString(R.string.terminal_confirm_action),

@@ -12,10 +12,8 @@
  */
 package dev.ubox.pocketenv.settings.ui
 
-import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,18 +24,13 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.ubox.pocketenv.R
-import dev.ubox.pocketenv.system.host.ConsentSection
-import dev.ubox.pocketenv.shared.state.Snack
-import dev.ubox.pocketenv.shared.ui.components.SnackbarCollector
-import dev.ubox.pocketenv.shared.ui.components.WebPageScreen
 import dev.ubox.pocketenv.settings.ui.license.LicenseDetailScreen
 import dev.ubox.pocketenv.settings.ui.license.ThirdPartyScreen
 import dev.ubox.pocketenv.settings.ui.license.ThirdPartyViewModel
-import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
-import kotlinx.coroutines.flow.Flow
+import dev.ubox.pocketenv.shared.ui.components.WebPageScreen
+import dev.ubox.pocketenv.system.host.ConsentSection
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic

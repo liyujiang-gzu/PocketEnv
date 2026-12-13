@@ -254,14 +254,14 @@ class ProjectController(
         try {
             val apks = File(DOWNLOAD_DIR).listFiles { _, name -> name.endsWith(".apk") }
             if (apks == null || apks.isEmpty()) {
-                snacker.show(activity.getString(R.string.project_install_apk_not_found))
+                snacker.emit(activity.getString(R.string.project_install_apk_not_found))
                 return
             }
             var latest = apks[0]
             for (f in apks) if (f.lastModified() > latest.lastModified()) latest = f
             installApk(latest)
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.project_install_apk_failed) + "\n" + error.message, true)
+            snacker.emit(activity.getString(R.string.project_install_apk_failed) + "\n" + error.message, true)
         }
     }
 
@@ -278,7 +278,7 @@ class ProjectController(
                 }
             host.startActivity(intent)
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.project_install_apk_failed))
+            snacker.emit(activity.getString(R.string.project_install_apk_failed))
         }
     }
 
@@ -313,7 +313,7 @@ class ProjectController(
             },
             onDone = { host.recreate() },
             onError = { error ->
-                snacker.show(
+                snacker.emit(
                     activity.getString(R.string.terminal_delete_failed, error.message),
                     true,
                 )
@@ -502,14 +502,14 @@ class ProjectController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.project_permissions_open_failed))
+            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
     @SuppressLint("InlinedApi")
     override fun onRequestStorage() {
         if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
-            snacker.show(activity.getString(R.string.settings_storage_not_needed))
+            snacker.emit(activity.getString(R.string.settings_storage_not_needed))
             onboardingViewModel.installUi.storageGranted = false
             return
         }
@@ -519,7 +519,7 @@ class ProjectController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.show(activity.getString(R.string.project_permissions_open_failed))
+            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
