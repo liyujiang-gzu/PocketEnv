@@ -147,32 +147,37 @@ class ProjectController(
         hubReady = true
         hubVisible = true
         host.lifecycleScope.launch { viewModel.loadWorkspace() }
-        // 返回键等同右上角「退出」：仅在项目台可见时 enabled；离开项目台（设置/终端/安装）即禁用，交还 Navigation 返回。
-        val act = host.activity as androidx.activity.ComponentActivity
-        val cb = object : androidx.activity.OnBackPressedCallback(hubVisible) {
-            override fun handleOnBackPressed() {
-                ui.dialog = AppExit.confirmState(act, ::closeDialog, null)
+        // 返回键等同右上角「退出」：拦截与否由 setBackInterceptEnabled 随当前目的地（栈顶是否项目台）门控。
+        if (backCallback == null) {
+            val act = host.activity as androidx.activity.ComponentActivity
+            val cb = object : androidx.activity.OnBackPressedCallback(false) {
+                override fun handleOnBackPressed() {
+                    ui.dialog = AppExit.confirmState(act, ::closeDialog, null)
+                }
             }
+            act.onBackPressedDispatcher.addCallback(act, cb)
+            backCallback = cb
         }
-        act.onBackPressedDispatcher.addCallback(act, cb)
-        backCallback = cb
         refreshAgents()
         refreshProjects()
         refreshGit(true)
         refreshSshState()
     }
 
+    /** 按当前目的地门控项目台返回拦截：仅在栈顶为项目台（含安装向导）时启用。 */
+    fun setBackInterceptEnabled(enabled: Boolean) {
+        backCallback?.isEnabled = enabled
+    }
+
     /** 安装向导：默认停在选源阶段。 */
     private fun showInstall() {
         hubVisible = false
-        backCallback?.isEnabled = false
         installUi.phase = InstallPhase.SOURCE
     }
 
     /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
     private fun showSetup() {
         hubVisible = false
-        backCallback?.isEnabled = false
         installUi.phase = InstallPhase.PERMISSIONS
         installUi.status = ""
         installUi.progress = 0f

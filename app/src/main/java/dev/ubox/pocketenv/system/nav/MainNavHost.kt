@@ -80,6 +80,13 @@ fun MainNavHost(
 
     navigator.backStack = backStack
 
+    // 返回键拦截门控：仅当栈顶是项目台（而非设置/终端页、且非安装向导）时拦截物理返回键弹退出。
+    LaunchedEffect(backStack.lastOrNull(), projectController.hubVisible) {
+        val intercept =
+            backStack.lastOrNull() is ProjectRoute && projectController.hubVisible
+        projectController.setBackInterceptEnabled(intercept)
+    }
+
     // 根目的地初始化：判断 rootfs 状态，走安装向导或项目台。
     LaunchedEffect(Unit) { projectController.onCreate() }
 
