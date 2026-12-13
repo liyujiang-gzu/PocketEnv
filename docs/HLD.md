@@ -36,7 +36,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 
 ## 二、分层与模块职责
 
-包组织遵循 Google 官方 app 架构：**外层按功能分 feature、层内按 MVVM 技术分包、层间通过 `api` 接口隔离**（为多模块化准备）。设计细节见 `docs/ARCH_REWORK.md`。
+包组织遵循 Google 官方 app 架构：**外层按功能分 feature、层内按 MVVM 技术分包、层间通过 `api` 接口隔离**（为多模块化准备）。
 
 ```
 dev.ubox.pocketenv
