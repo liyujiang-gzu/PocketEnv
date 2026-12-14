@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.system.host.ConsentSection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,12 +44,12 @@ class ConsentDialogTest {
             DialogState.ConsentItem(
                 "privacy",
                 "隐私政策",
-                "file:///android_asset/privacy/privacy.html",
+                ConsentSection.PRIVACY_URL,
             ),
             DialogState.ConsentItem(
                 "agreement",
                 "用户服务协议",
-                "file:///android_asset/privacy/agreement.html",
+                ConsentSection.AGREEMENT_URL,
             ),
         )
 

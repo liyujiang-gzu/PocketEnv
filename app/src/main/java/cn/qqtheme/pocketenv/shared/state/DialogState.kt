@@ -141,7 +141,7 @@ sealed interface DialogState {
             val busy: Boolean = false,
         ) : DialogState
 
-    /** 同意弹窗的单份文档：id 供事件识别，label 用于勾选行，url 为内置 HTML 页面地址。 */
+    /** 同意弹窗的单份文档：id 供事件识别，label 用于勾选行，url 为官网文档页面地址。 */
     data class ConsentItem(
         val id: String,
         val label: String,
