@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Code editor: loading, saving, discard confirmation and errors -->
+    <string name="editor_loading">Opening…</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_saved">Saved</string>
+    <string name="editor_save_failed">Save failed: %1$s</string>
+    <string name="editor_unsaved">Unsaved</string>
+    <string name="editor_discard_title">Discard unsaved changes?</string>
+    <string name="editor_discard_message">Going back will lose your changes.</string>
+    <string name="editor_discard_confirm">Discard</string>
+    <string name="editor_error_outside">File is outside the environment</string>
+    <string name="editor_error_not_found">File does not exist or was deleted</string>
+    <string name="editor_error_not_regular">Not a regular file</string>
+    <string name="editor_error_too_large">File too large (max 1 MB)</string>
+    <string name="editor_error_not_utf8">Only UTF-8 text files are supported</string>
+    <string name="editor_error_unknown">Unknown error</string>
+</resources>

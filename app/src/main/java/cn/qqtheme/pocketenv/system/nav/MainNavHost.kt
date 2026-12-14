@@ -27,6 +27,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
+import cn.qqtheme.pocketenv.editor.ui.EditorRoute
+import cn.qqtheme.pocketenv.editor.ui.EditorScreen
 import cn.qqtheme.pocketenv.onboarding.ui.InstallScreen
 import cn.qqtheme.pocketenv.project.ui.ProjectController
 import cn.qqtheme.pocketenv.project.ui.ProjectHubScreen
@@ -51,6 +53,7 @@ private val SAVED_STATE_CONFIGURATION =
                     subclass(ProjectRoute::class, ProjectRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(TerminalRoute::class, TerminalRoute.serializer())
+                    subclass(EditorRoute::class, EditorRoute.serializer())
                 }
             }
     }
@@ -162,6 +165,15 @@ fun MainNavHost(
                             terminalView = terminalController.terminalView,
                             snackbarHostState = snackbarHostState,
                             snackbarRemainingSeconds = snackbarRemainingSeconds,
+                        )
+                    }
+                    entry<EditorRoute> { route ->
+                        EditorScreen(
+                            route = route,
+                            context = activity.applicationContext,
+                            snackbarHostState = snackbarHostState,
+                            snackbarRemainingSeconds = snackbarRemainingSeconds,
+                            onBack = navigator::back,
                         )
                     }
                 },

@@ -24,10 +24,6 @@ import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
-import com.termux.terminal.TerminalSession
-import com.termux.terminal.TerminalSessionClient
-import com.termux.view.TerminalView
-import com.termux.view.TerminalViewClient
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
@@ -45,6 +41,10 @@ import cn.qqtheme.pocketenv.terminal.repository.CommandStore
 import cn.qqtheme.pocketenv.terminal.ui.SessionItem
 import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
+import com.termux.terminal.TerminalSession
+import com.termux.terminal.TerminalSessionClient
+import com.termux.view.TerminalView
+import com.termux.view.TerminalViewClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -378,6 +378,13 @@ class TerminalController(
             "push" -> viewModel.gitPush(root)
             "log" -> viewModel.startGitLog(root)
         }
+    }
+
+    /** 点击文件树文件：仓库根 + 相对路径拼成 guest 绝对路径，交给编辑器页打开。 */
+    override fun onOpenGitFile(path: String) {
+        val root = ui.repoRoot ?: return
+        val guestPath = root.trimEnd('/') + "/" + path.trimStart('/')
+        navigator.openEditor(guestPath, path)
     }
 
     /** Git 管理定位目录：优先路由携带的项目目录（从项目页拉起），否则回退到默认工作区。

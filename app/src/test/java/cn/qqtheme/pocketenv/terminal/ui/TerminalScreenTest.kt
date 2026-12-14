@@ -31,12 +31,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import com.termux.view.TerminalView
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
+import com.termux.view.TerminalView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -90,6 +90,12 @@ class TerminalScreenTest {
 
         override fun onGitAction(key: String) {
             gitAction = key
+        }
+
+        var openedFile: String? = null
+
+        override fun onOpenGitFile(path: String) {
+            openedFile = path
         }
 
         override fun onShowKeyboard() {}
@@ -227,6 +233,39 @@ class TerminalScreenTest {
         }
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
         compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
+    }
+
+    @Test
+    fun 点击Git文件树文件触发打开() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_README.md").performClick()
+        assertEquals("README.md", callbacks.openedFile)
+    }
+
+    @Test
+    fun 点击Git文件树目录只展开不打开() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_src").performClick()
+        assertEquals(null, callbacks.openedFile)
+        compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()
     }
 
     @Test

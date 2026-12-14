@@ -110,7 +110,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.termux.view.TerminalView
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
@@ -118,6 +117,7 @@ import cn.qqtheme.pocketenv.shared.model.GitTreeRow
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
+import com.termux.view.TerminalView
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
@@ -508,7 +508,7 @@ private fun GitDrawerContent(
         } else if (state.repoFiles.isEmpty()) {
             DrawerHint(R.string.terminal_git_no_files)
         } else {
-            GitFileTree(state.repoFiles)
+            GitFileTree(state.repoFiles, callbacks)
         }
     }
 }
@@ -542,14 +542,17 @@ private fun RowScope.GitToolbarButton(
     }
 }
 
-/** 文件树：按展开集展平为行，目录点击折叠/展开。 */
+/** 文件树：按展开集展平为行，目录点击折叠/展开，文件点击交给宿主打开编辑器。 */
 @Composable
-private fun ColumnScope.GitFileTree(nodes: List<GitFileNode>) {
+private fun ColumnScope.GitFileTree(
+    nodes: List<GitFileNode>,
+    callbacks: TerminalCallbacks,
+) {
     val expanded = remember { mutableStateOf(setOf<String>()) }
     val rows = GitOps.visibleRows(nodes, expanded.value)
     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
         items(rows) { row ->
-            GitFileTreeRow(row, expanded)
+            GitFileTreeRow(row, expanded, callbacks)
         }
     }
 }
@@ -558,6 +561,7 @@ private fun ColumnScope.GitFileTree(nodes: List<GitFileNode>) {
 private fun GitFileTreeRow(
     row: GitTreeRow,
     expanded: MutableState<Set<String>>,
+    callbacks: TerminalCallbacks,
 ) {
     val node = row.node
     val open = node.isDir && expanded.value.contains(node.path)
@@ -568,6 +572,8 @@ private fun GitFileTreeRow(
                 .clickable {
                     if (node.isDir) {
                         expanded.value = if (open) expanded.value - node.path else expanded.value + node.path
+                    } else {
+                        callbacks.onOpenGitFile(node.path)
                     }
                 }.padding(start = (12 + row.depth * 16).dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
                 .testTag("git_file_${node.path}"),

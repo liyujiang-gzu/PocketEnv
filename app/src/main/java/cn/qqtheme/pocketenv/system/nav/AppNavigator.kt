@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.system.nav
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import cn.qqtheme.pocketenv.api.TerminalLauncherApi
+import cn.qqtheme.pocketenv.editor.ui.EditorRoute
 import cn.qqtheme.pocketenv.settings.ui.SettingsRoute
 import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 
@@ -53,6 +54,14 @@ class AppNavigator : TerminalLauncherApi {
         name: String?,
         command: String?,
     ) = navigateToTerminal(name, command)
+
+    /** 打开代码编辑器：`guestPath` 为 rootfs 内绝对路径，`title` 为展示用相对路径。 */
+    fun openEditor(
+        guestPath: String,
+        title: String,
+    ) {
+        backStack?.add(EditorRoute(guestPath, title))
+    }
 
     /** 重置环境：回到根项目页，由根目的地触发重装。 */
     fun navigateToProjectReset() {
