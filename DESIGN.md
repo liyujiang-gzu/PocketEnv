@@ -178,6 +178,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - **Soft Steel** (#CAC4D0): 次要文字、说明、元信息与未选中标签。
 - **Dark Outline** (#49454F): 分隔线与低对比边界。
 - **Error** (#EF5350) / **On-Error** (#FFFFFF): 危险橙红，用于删除等破坏性操作；仅文字与图标使用 error 色，不整块铺红。
+- **Warning** (#FFB74D): 警告琥珀，用于跳过、关闭、暂停/停止等会中断当前流程但不破坏数据的操作；Material3 无 warning 槽位，经 `LocalPocketWarning` 下发，组件不得直接引用常量。
 
 ### Named Rules
 **The One Cyan Rule.** 品牌青蓝只用于「可操作」或「已选中」的信号：主按钮、选中卡片高亮、进度条与激活的修饰键。分区标题使用中性色（`onSurfaceVariant` 或 `secondary` 淡靛蓝）保持结构感而不暗示可点击。不要将青蓝用作大面积背景或纯装饰。
@@ -238,7 +239,7 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 - **Shape:** 胶囊形（Material 3 默认全圆角，约 9999dp），高度 40dp，触控目标扩展到 48dp。
 - **Primary:** 实心 `primary` 背景 + `onPrimary` 文字，水平 24dp / 垂直 8dp；用于屏幕级提交（安装、继续、重试）。
 - **Hover / Focus:** 使用 Material 3 默认 ripple 与焦点指示；不自定义发光或位移。
-- **Secondary / Ghost:** `TextButton` 承担行内动作、取消、跳过与配置；默认 `primary` 文字，危险动作用 `error`。卡片尾部的文字按钮使用 8dp 水平内边距，但依赖 Material 最小触控尺寸保证 48dp。
+- **Secondary / Ghost:** `TextButton` 承担行内动作、取消、跳过与配置；默认 `primary` 文字，危险动作（退出/取消/拒绝/删除/放弃）用 `error`，跳过/关闭/暂停等用 `LocalPocketWarning`。卡片尾部的文字按钮使用 8dp 水平内边距，但依赖 Material 最小触控尺寸保证 48dp。
 
 ### Cards / Containers
 - **Corner Style:** 16dp。
@@ -256,7 +257,7 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 ### Navigation
 - **Top app bar:** 一级页面标题 + 可选返回箭头 + 右侧图标动作（更多、会话）。系统 Back 始终可用。
 - **Tabs:** 设置页四项 `PrimaryTabRow`，选中项主色文字与指示条；不把 Tab 做成卡片或底部导航。
-- **Drawer:** 终端会话抽屉，280dp，当前会话用 `primaryContainer` 整行反白；命令/会话行尾固定「▶ 执行/切换 + ⋮ 更多」，更多菜单承载编辑/删除/结束；会话运行状态用 8dp 圆点（运行中 `tertiary`、已退出 `onSurfaceVariant`）表示；头部提供关闭按钮。
+- **Drawer:** 终端会话抽屉，280dp，当前会话用 `primaryContainer` 整行反白；命令/会话行尾固定「▶ 执行/切换 + ⋮ 更多」，更多菜单承载编辑/删除/结束（删除用 error，结束用 warning）；会话运行状态用 8dp 圆点（运行中 `tertiary`、已退出 `onSurfaceVariant`）表示；头部提供关闭按钮。
 - **Menus:** 顶栏更多菜单使用 `DropdownMenu`；项目操作使用 `AlertDialog` 式菜单，删除项以 error 色 + 分隔线与普通项分开。
 
 ### Terminal Extra Keys
@@ -269,6 +270,7 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 - **Installed:** 16dp Check 图标 + `labelMedium` 文案，使用 `tertiary`；整卡仍承担安装/更新入口。
 - **Selected:** `surfaceContainerHigh` + 实心 `RadioButton`，不加描边。
 - **Danger:** 仅文字与图标使用 `error`，需要分组时加 `HorizontalDivider`；不要整块铺红。
+- **Warning:** 跳过/关闭/暂停/停止类操作使用 `LocalPocketWarning`，同样只染文字与图标；确认弹窗用 `DialogState.Confirm.warning`，菜单项用 `DialogState.Menu.warningKey`。
 
 ## Do's and Don'ts
 

@@ -117,6 +117,7 @@ import cn.qqtheme.pocketenv.shared.model.GitTreeRow
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
@@ -299,12 +300,18 @@ private fun OverflowMenu(
                 leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.terminal_menu_restart)) },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_exit)) },
+                text = { Text(stringResource(R.string.terminal_menu_exit), color = MaterialTheme.colorScheme.error) },
                 onClick = {
                     expanded = false
                     callbacks.onExit()
                 },
-                leadingIcon = { Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.terminal_menu_exit)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Logout,
+                        contentDescription = stringResource(R.string.terminal_menu_exit),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
             )
         }
     }
@@ -818,7 +825,7 @@ private fun SessionRow(
                 DrawerMenuItem(
                     R.string.terminal_stop,
                     Icons.Default.Stop,
-                    color = MaterialTheme.colorScheme.error,
+                    color = LocalPocketWarning.current,
                 ) {
                     dismiss()
                     callbacks.onStopSession(index)

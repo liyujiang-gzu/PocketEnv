@@ -27,6 +27,8 @@ sealed interface DialogState {
         val confirmLabel: String,
         val danger: Boolean = false,
         val dismissLabel: String? = null,
+        /** 暂停/停止等会中断当前任务但可恢复的操作，确认按钮用警告色。 */
+        val warning: Boolean = false,
     ) : DialogState
 
     data class Input
@@ -95,6 +97,8 @@ sealed interface DialogState {
             val message: String = "",
             /** 破坏性操作条目 key；该条目用错误色并加分隔线，null 表示没有。 */
             val dangerKey: String? = null,
+            /** 警告操作条目 key（跳过/关闭/暂停等）；该条目用警告色并加分隔线，null 表示没有。 */
+            val warningKey: String? = null,
         ) : DialogState
 
     /** 表单字段：label + 初始值；password 掩码，multiline 多行，options 非空时可下拉选择。 */

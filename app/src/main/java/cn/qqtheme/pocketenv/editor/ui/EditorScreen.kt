@@ -245,12 +245,12 @@ private fun EditorContent(
                         onBack()
                     },
                 ) {
-                    Text(stringResource(R.string.editor_discard_confirm))
+                    Text(stringResource(R.string.editor_discard_confirm), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { discard = false }) {
-                    Text(stringResource(R.string.dialog_cancel))
+                    Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error)
                 }
             },
         )

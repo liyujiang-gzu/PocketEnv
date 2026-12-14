@@ -59,6 +59,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.label
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import java.util.Locale
 
@@ -82,7 +83,7 @@ fun InstallScreen(
                 // 只有在 SOURCE 和 RUNNING 阶段显示取消按钮
                 if (state.phase == InstallPhase.SOURCE || state.phase == InstallPhase.RUNNING) {
                     TextButton(onClick = callbacks::onCancelInstall) {
-                        Text(stringResource(R.string.dialog_cancel))
+                        Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error)
                     }
                 }
             },
@@ -306,7 +307,7 @@ private fun SourcePicker(
                     callbacks.showCancelConfirm()
                 },
                 modifier = Modifier.testTag(TestTags.INSTALL_CANCEL),
-            ) { Text(stringResource(R.string.dialog_cancel)) }
+            ) { Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error) }
         }
         Button(
             onClick = {
@@ -403,7 +404,7 @@ private fun ToolsSetup(
         TextButton(
             onClick = callbacks::onSkipTools,
             modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_SKIP),
-        ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+        ) { Text(stringResource(R.string.project_setup_tools_skip), color = LocalPocketWarning.current) }
         Button(
             onClick = callbacks::onInstallTools,
             modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_START),
@@ -535,7 +536,7 @@ private fun OpenCodeSetup(
         TextButton(
             onClick = callbacks::onSkipOpencode,
             modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_SKIP),
-        ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+        ) { Text(stringResource(R.string.project_setup_tools_skip), color = LocalPocketWarning.current) }
         Button(
             onClick = callbacks::onInstallOpencode,
             modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_START),
@@ -710,12 +711,12 @@ private fun FailedContent(
                 TextButton(
                     onClick = callbacks::onSkipTools,
                     modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_SKIP),
-                ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+                ) { Text(stringResource(R.string.project_setup_tools_skip), color = LocalPocketWarning.current) }
             } else if (state.failedFrom == InstallPhase.OPENCODE) {
                 TextButton(
                     onClick = callbacks::onSkipOpencode,
                     modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_SKIP),
-                ) { Text(stringResource(R.string.project_setup_tools_skip)) }
+                ) { Text(stringResource(R.string.project_setup_tools_skip), color = LocalPocketWarning.current) }
             }
         }
     }

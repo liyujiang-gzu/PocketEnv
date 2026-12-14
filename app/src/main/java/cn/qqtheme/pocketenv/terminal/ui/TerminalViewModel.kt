@@ -237,8 +237,9 @@ class TerminalViewModel(
                         app.getString(R.string.terminal_stop_running_title),
                         app.getString(R.string.terminal_stop_running_message, sessionLabel),
                         app.getString(R.string.terminal_stop),
-                        true,
-                        app.getString(R.string.dialog_cancel),
+                        danger = false,
+                        dismissLabel = app.getString(R.string.dialog_cancel),
+                        warning = true,
                     ),
             )
     }

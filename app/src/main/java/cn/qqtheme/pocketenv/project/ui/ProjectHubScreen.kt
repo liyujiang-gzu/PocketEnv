@@ -208,12 +208,18 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
                 leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.terminal_menu_restart)) },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_exit)) },
+                text = { Text(stringResource(R.string.terminal_menu_exit), color = MaterialTheme.colorScheme.error) },
                 onClick = {
                     expanded = false
                     callbacks.onExit()
                 },
-                leadingIcon = { Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.terminal_menu_exit)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Logout,
+                        contentDescription = stringResource(R.string.terminal_menu_exit),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
             )
         }
     }

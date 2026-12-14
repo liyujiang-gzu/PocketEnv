@@ -244,7 +244,7 @@ fun SettingsViewModel.confirmRemove(
                 DialogState.MenuItem("discard", context.getString(R.string.settings_discard_data)),
             ),
             context.getString(R.string.settings_uninstall_data_message),
-            null,
+            "discard",
         ),
     ) { event ->
         if (event is DialogEvent.MenuSelected) {

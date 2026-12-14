@@ -36,6 +36,9 @@ val PocketOutlineVariant = Color(0xFF49454F)
 /** 成功态绿色，用于 Toast/Snackbar 等成功反馈。 */
 val PocketOk = Color(0xFF66BB6A)
 
+/** 警告琥珀色，用于跳过/关闭/暂停等会中断当前流程但不破坏数据的操作。 */
+val PocketWarning = Color(0xFFFFB74D)
+
 /** 危险橙红色，用于删除等破坏性操作。 */
 val PocketError = Color(0xFFEF5350)
 val PocketOnError = Color(0xFFFFFFFF)

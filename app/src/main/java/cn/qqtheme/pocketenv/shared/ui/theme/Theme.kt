@@ -17,8 +17,16 @@ import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+
+/**
+ * 警告色：跳过/关闭/暂停等会中断当前流程但不破坏数据的操作。
+ * Material3 没有 warning 槽位，故单独经 CompositionLocal 下发，避免组件直接引用品牌色常量。
+ */
+val LocalPocketWarning = staticCompositionLocalOf { PocketWarning }
 
 /**
  * 应用主题：深色-only；Android 12+ 默认关闭动态色以保证品牌色一致性，可在设置中开启。
@@ -42,5 +50,7 @@ fun PocketEnvTheme(
         } else {
             PocketDarkColors
         }
-    MaterialTheme(colorScheme = scheme, typography = PocketTypography, content = content)
+    CompositionLocalProvider(LocalPocketWarning provides PocketWarning) {
+        MaterialTheme(colorScheme = scheme, typography = PocketTypography, content = content)
+    }
 }

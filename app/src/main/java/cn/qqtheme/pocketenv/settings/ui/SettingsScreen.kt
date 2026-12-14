@@ -60,6 +60,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 
 /** 设置页：系统 / 环境 / 智能 / 关于四个 Tab，SSH 分区并入系统页。 */
@@ -246,7 +247,7 @@ private fun SshRows(
                 onClick = callbacks::onSshToggle,
                 enabled = !state.sshBusy,
                 modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
-            ) { Text(action) }
+            ) { Text(action, color = if (state.sshRunning) LocalPocketWarning.current else MaterialTheme.colorScheme.primary) }
         },
         modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
         onClick = { sshExpanded = !sshExpanded },

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 
 @Composable
 fun PocketDialog(
@@ -91,10 +92,10 @@ private fun ConfirmDialog(
                 Text(
                     state.confirmLabel,
                     color =
-                        if (state.danger) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.primary
+                        when {
+                            state.danger -> MaterialTheme.colorScheme.error
+                            state.warning -> LocalPocketWarning.current
+                            else -> MaterialTheme.colorScheme.primary
                         },
                 )
             }
@@ -205,7 +206,8 @@ private fun MenuDialog(
                     )
                 }
                 state.items.forEachIndexed { index, item ->
-                    if (item.key == state.dangerKey && index > 0) {
+                    val risky = item.key == state.dangerKey || item.key == state.warningKey
+                    if (risky && index > 0) {
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     }
                     TextButton(
@@ -216,10 +218,10 @@ private fun MenuDialog(
                             text = item.label,
                             modifier = Modifier.fillMaxWidth(),
                             color =
-                                if (item.key == state.dangerKey) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.primary
+                                when (item.key) {
+                                    state.dangerKey -> MaterialTheme.colorScheme.error
+                                    state.warningKey -> LocalPocketWarning.current
+                                    else -> MaterialTheme.colorScheme.primary
                                 },
                         )
                     }
@@ -228,7 +230,7 @@ private fun MenuDialog(
         },
         confirmButton = {
             TextButton(onClick = { onEvent(DialogEvent.Dismiss) }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-                Text(stringResource(R.string.dialog_cancel))
+                Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error)
             }
         },
     )
@@ -514,7 +516,7 @@ private fun OutputDialog(
                 enabled = !state.busy,
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) {
-                Text(stringResource(R.string.dialog_close))
+                Text(stringResource(R.string.dialog_close), color = LocalPocketWarning.current)
             }
         },
     )
@@ -617,7 +619,7 @@ private fun ConsentDialog(
             TextButton(
                 onClick = { onEvent(DialogEvent.Dismiss) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CANCEL),
-            ) { Text(state.dismissLabel) }
+            ) { Text(state.dismissLabel, color = MaterialTheme.colorScheme.error) }
         },
     )
 }
@@ -629,6 +631,6 @@ private fun DialogDismissButton(
     label: String = stringResource(R.string.dialog_cancel),
 ) {
     TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-        Text(label)
+        Text(label, color = MaterialTheme.colorScheme.error)
     }
 }
