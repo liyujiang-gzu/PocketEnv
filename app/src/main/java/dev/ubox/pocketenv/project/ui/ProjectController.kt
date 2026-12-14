@@ -225,7 +225,7 @@ class ProjectController(
             "cd " + Shell.quote(dir) + "\n" +
                 viteDepsScript() + "\n" +
                 "npm run dev"
-        enterTerminal(project.name(), script)
+        enterTerminal(project.name(), script, dir)
     }
 
     /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */
@@ -272,7 +272,8 @@ class ProjectController(
     }
 
     override fun onOpenTerminal() {
-        enterTerminal(null, null)
+        // 独立打开终端：不注入 cd 命令（bash -lc 执行完会退出），仅把工作区作为 Git 管理目录。
+        enterTerminal(null, null, Projects.resolveWorkspace(workspace))
     }
 
     override fun onOpenSettings() {
@@ -352,6 +353,7 @@ class ProjectController(
                     enterTerminal(
                         project.name() + " · " + agent.title(),
                         "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
+                        dir,
                     )
                 }
             }
@@ -436,8 +438,9 @@ class ProjectController(
     fun enterTerminal(
         name: String?,
         command: String?,
+        dir: String? = null,
     ) {
-        navigator.navigateToTerminal(name, command)
+        navigator.navigateToTerminal(name, command, dir)
     }
 
     // ================================================================ 首次安装流程

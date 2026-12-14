@@ -32,6 +32,7 @@ import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.runtime.container.Rootfs
 import dev.ubox.pocketenv.runtime.service.TerminalService
 import dev.ubox.pocketenv.shared.model.GitOps
+import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.util.AndroidCompat
 import dev.ubox.pocketenv.system.host.AppExit
@@ -48,7 +49,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.IOException
 
 /**
@@ -347,22 +347,17 @@ class TerminalController(
         viewModel.showExitConfirm()
     }
 
-    /** 依据当前会话目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
+    /** 依据 Git 工作目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
-        val dir = currentSessionGuestDir()
-        viewModel.mutate { it.copy(isGitProject = dir.path != null && GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir.path)) }
+        val dir = gitWorkingDir()
+        viewModel.mutate { it.copy(isGitProject = GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)) }
     }
 
-    /** 打开 Git 管理抽屉：以会话 cwd 定位仓库根，加载全仓库文件树后展开抽屉。 */
+    /** 打开 Git 管理抽屉：以路由携带的项目目录定位仓库根，加载全仓库文件树后展开抽屉。 */
     override fun onGitManagement() {
-        val dir = currentSessionGuestDir()
-        if (dir.path.isNullOrBlank()) {
-            // 不再静默早退：定位失败也要明确提示原因，便于用户排查。
-            snacker.emit(activity.getString(dir.reasonRes ?: R.string.terminal_git_no_cwd), true)
-            return
-        }
+        val dir = gitWorkingDir()
         viewModel.mutate { it.copy(drawerOpen = false) }
-        viewModel.openGitManagement(dir.path) { viewModel.mutate { it.copy(gitDrawerOpen = true) } }
+        viewModel.openGitManagement(dir) { viewModel.mutate { it.copy(gitDrawerOpen = true) } }
     }
 
     /** Git 管理抽屉工具栏：拉取/提交/推送/历史，动作在仓库根执行。 */
@@ -376,38 +371,9 @@ class TerminalController(
         }
     }
 
-    /** 当前会话目录换算为 guest 内路径（git 在 guest 内执行）；失败返回 [SessionDir.path] 为 null 并给出可展示原因。
-     * proot 进程自身 cwd 恒为启动目录、不随会话 cd 变化，故需定位它追踪的 shell 子进程读其 cwd。 */
-    private fun currentSessionGuestDir(): SessionDir {
-        val session = terminalView.currentSession
-            ?: return SessionDir(null, R.string.terminal_no_sessions)
-        val prootPid = session.getPid()
-        if (prootPid < 1) return SessionDir(null, R.string.terminal_no_sessions)
-        val rootfs = Rootfs(activity)
-        // 子进程 pid 恒大于父进程：跳过更小的 pid，命中第一个 cwd 落在 rootfs 内的进程即 shell。
-        for (name in File("/proc").list() ?: return SessionDir(null, R.string.terminal_git_no_cwd)) {
-            val pid = name.toIntOrNull() ?: continue
-            if (pid <= prootPid || parentPid(pid) != prootPid) continue
-            val guest = rootfs.toGuestPath("/proc/$pid/cwd")
-            if (guest != null) return SessionDir(guest, null)
-        }
-        // 找不到会话 shell 子进程的 cwd：记录日志便于排查，并给用户明确提示。
-        Log.e(TAG, "cannot resolve session cwd: prootPid=$prootPid rootfs=${rootfs.rootfs}")
-        return SessionDir(null, R.string.terminal_git_no_cwd)
-    }
-
-    /** 进程父进程 pid；读取失败返回 -1。 */
-    private fun parentPid(pid: Int): Int =
-        try {
-            File("/proc/$pid/status")
-                .readLines()
-                .firstOrNull { it.startsWith("PPid:") }
-                ?.substringAfter(":")
-                ?.trim()
-                ?.toIntOrNull() ?: -1
-        } catch (error: IOException) {
-            -1
-        }
+    /** Git 管理定位目录：优先路由携带的项目目录（从项目页拉起），否则回退到默认工作区。
+     * 不再从 /proc 解析会话实时 cwd（proot 子进程扫描在真机不可靠）。 */
+    private fun gitWorkingDir(): String = attachedRoute?.dir ?: Projects.resolveWorkspace(null)
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     override fun onDialogEvent(event: DialogEvent) {
@@ -835,9 +801,3 @@ open class SilentSessionClient : TerminalSessionClient {
         Log.e(tag, "error", e)
     }
 }
-
-/** 会话 cwd 解析结果：[path] 为 guest 内路径；解析失败时 [path] 为 null、[reasonRes] 为提示文案资源 id。 */
-private data class SessionDir(
-    val path: String?,
-    val reasonRes: Int?,
-)
