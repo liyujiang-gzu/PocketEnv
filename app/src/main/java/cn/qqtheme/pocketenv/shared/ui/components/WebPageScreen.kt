@@ -24,26 +24,21 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -55,45 +50,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
 import kotlinx.coroutines.launch
 
-private val SCHEME_PREFIX = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
-
 /**
- * 地址栏输入规范化为可加载的 http(s) URL。
- *
- * 无协议时补 `https://`；显式写了其他协议（`javascript:`、`file:`、`mailto:` 等）一律拒绝，
- * 避免把不安全协议交给 WebView。仅放行「主机:端口」这种不带协议的本机地址。
- */
-fun normalizeHttpUrl(input: String): String? {
-    val text = input.trim()
-    if (text.isEmpty() || text.any { it.isWhitespace() }) return null
-    if (isHttpUrl(text)) {
-        val host = text.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' }
-        return text.takeIf { host.isNotBlank() }
-    }
-    val scheme = SCHEME_PREFIX.find(text)
-    if (scheme != null) {
-        val port = text.substring(scheme.range.last + 1).takeWhile { it != '/' }
-        return if (port.isNotEmpty() && port.all { it.isDigit() }) "https://$text" else null
-    }
-    return "https://$text"
-}
-
-/**
- * WebView 页面：内置资产（`file:///android_asset/`）作为文档阅读页，不显示地址栏；
- * http/https 页面作为内置浏览器，显示地址栏，右上角提供「用浏览器打开 / 复制 URL」菜单。
+ * WebView 页面：
+ *  - 内置资产（`file:///android_asset/`）作为文档阅读页，不显示浏览器导航；
+ *  - 官网隐私/协议等带 `app=1` 查询参数的 http(s) 文档页，按纯净阅读处理，也不显示浏览器导航；
+ *  - 其余 http(s) 页面作为内置浏览器，标题栏提供 `<` 后退 / `>` 前进，右上角菜单提供
+ *    「刷新 / 用浏览器打开 / 复制 URL」。
  *
  * @param onOpenExternal 文档页点击 http(s) 链接时回调，由宿主切到内置浏览器；
  *   http 页面自身导航不回调。
@@ -109,19 +81,26 @@ fun WebPageScreen(
 ) {
     val context = LocalContext.current
     val openExternal by rememberUpdatedState(onOpenExternal)
-    val showAddressBar = isHttpUrl(initialUrl)
+    // 文档阅读页（官网隐私/协议带 app=1 查询参数）按纯净阅读处理，不显示浏览器导航；
+    // 其余 http(s) 页面作为内置浏览器。
+    val isWeb = isHttpUrl(initialUrl)
+    val browserMode = isWeb && !isAppDocUrl(initialUrl)
     val address = remember(initialUrl) { mutableStateOf(initialUrl) }
     val loading = remember(initialUrl) { mutableStateOf(true) }
     val error = remember(initialUrl) { mutableStateOf<String?>(null) }
     val webView = remember(initialUrl) { mutableStateOf<WebView?>(null) }
     val menuExpanded = remember(initialUrl) { mutableStateOf(false) }
+    val canGoBack = remember(initialUrl) { mutableStateOf(false) }
+    val canGoForward = remember(initialUrl) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val loadFailedMsg = stringResource(R.string.web_load_failed, "%s")
-    val invalidUrlMsg = stringResource(R.string.web_invalid_url)
     val urlCopiedMsg = stringResource(R.string.web_url_copied)
     val menuLabel = stringResource(R.string.web_menu)
     val openExternalLabel = stringResource(R.string.web_open_external)
     val copyUrlLabel = stringResource(R.string.web_copy_url)
+    val reloadLabel = stringResource(R.string.web_reload)
+    val goBackLabel = stringResource(R.string.web_go_back)
+    val goForwardLabel = stringResource(R.string.web_go_forward)
 
     val client =
         remember(initialUrl) {
@@ -133,7 +112,8 @@ fun WebPageScreen(
                 ) {
                     loading.value = true
                     error.value = null
-                    if (showAddressBar && url != null) address.value = url
+                    if (browserMode && url != null) address.value = url
+                    refreshHistoryState(view, canGoBack, canGoForward)
                 }
 
                 override fun onPageFinished(
@@ -141,7 +121,8 @@ fun WebPageScreen(
                     url: String?,
                 ) {
                     loading.value = false
-                    if (showAddressBar && url != null) address.value = url
+                    if (browserMode && url != null) address.value = url
+                    refreshHistoryState(view, canGoBack, canGoForward)
                 }
 
                 override fun shouldOverrideUrlLoading(
@@ -151,14 +132,14 @@ fun WebPageScreen(
                     val url = request.url.toString()
                     return when {
                         isHttpUrl(url) ->
-                            if (showAddressBar) {
+                            if (browserMode) {
                                 false
                             } else {
                                 openExternal?.invoke(url)
                                 true
                             }
                         // 文档页允许加载同目录内置资产；其余 file:// 一律拦截
-                        url.startsWith("file:///android_asset/") && !showAddressBar -> false
+                        url.startsWith("file:///android_asset/") && !browserMode -> false
                         url.startsWith("file://") -> true
                         else -> {
                             openWithSystem(context, url)
@@ -191,7 +172,7 @@ fun WebPageScreen(
 
     val handleBack = {
         val view = webView.value
-        if (showAddressBar && view?.canGoBack() == true) {
+        if (browserMode && view?.canGoBack() == true) {
             view.goBack()
         } else {
             onBack()
@@ -202,16 +183,36 @@ fun WebPageScreen(
     PageScaffold(
         title = title,
         onBack = handleBack,
+        navActions = {
+            if (browserMode) {
+                IconButton(
+                    onClick = { webView.value?.goBack() },
+                    enabled = canGoBack.value,
+                    modifier = Modifier.testTag(TestTags.WEB_BACK),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = goBackLabel)
+                }
+                IconButton(
+                    onClick = { webView.value?.goForward() },
+                    enabled = canGoForward.value,
+                    modifier = Modifier.testTag(TestTags.WEB_FORWARD),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = goForwardLabel)
+                }
+            }
+        },
         snackbarHostState = snackbarHostState,
         actions = {
-            if (showAddressBar) {
+            if (browserMode) {
                 WebPageMenu(
                     expanded = menuExpanded.value,
                     onExpandedChange = { menuExpanded.value = it },
                     currentUrl = address.value,
                     menuLabel = menuLabel,
+                    reloadLabel = reloadLabel,
                     openExternalLabel = openExternalLabel,
                     copyUrlLabel = copyUrlLabel,
+                    onReload = { webView.value?.reload() },
                     onOpenExternal = {
                         menuExpanded.value = false
                         openWithSystem(context, address.value)
@@ -237,21 +238,6 @@ fun WebPageScreen(
                     .padding(padding)
                     .fillMaxSize(),
         ) {
-            if (showAddressBar) {
-                AddressBar(
-                    address = address,
-                    onGo = { input ->
-                        val url = normalizeHttpUrl(input)
-                        if (url == null) {
-                            error.value = invalidUrlMsg
-                        } else {
-                            address.value = url
-                            webView.value?.loadUrl(url)
-                        }
-                    },
-                    onReload = { webView.value?.reload() },
-                )
-            }
             if (loading.value) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
@@ -269,7 +255,7 @@ fun WebPageScreen(
                         context = viewContext,
                         client = client,
                         initialUrl = initialUrl,
-                        javaScriptEnabled = showAddressBar,
+                        javaScriptEnabled = isWeb,
                     ).also { webView.value = it }
                 },
                 modifier =
@@ -282,50 +268,27 @@ fun WebPageScreen(
     }
 }
 
-@Composable
-private fun AddressBar(
-    address: MutableState<String>,
-    onGo: (String) -> Unit,
-    onReload: () -> Unit,
+/** 同步浏览器前进/后退可用状态。 */
+private fun refreshHistoryState(
+    webView: WebView,
+    canGoBack: MutableState<Boolean>,
+    canGoForward: MutableState<Boolean>,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
-            value = address.value,
-            onValueChange = { address.value = it },
-            singleLine = true,
-            placeholder = { Text(stringResource(R.string.web_address_hint)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { onGo(address.value) }),
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .testTag(TestTags.WEB_ADDRESS),
-        )
-        IconButton(onClick = { onGo(address.value) }, modifier = Modifier.testTag(TestTags.WEB_GO)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.web_go))
-        }
-        IconButton(onClick = onReload) {
-            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.web_reload))
-        }
-    }
+    canGoBack.value = webView.canGoBack()
+    canGoForward.value = webView.canGoForward()
 }
 
-/** 内置浏览器右上角菜单：用浏览器打开 / 复制 URL。 */
+/** 内置浏览器右上角菜单：刷新 / 用浏览器打开 / 复制 URL。 */
 @Composable
 private fun WebPageMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     currentUrl: String,
     menuLabel: String,
+    reloadLabel: String,
     openExternalLabel: String,
     copyUrlLabel: String,
+    onReload: () -> Unit,
     onOpenExternal: () -> Unit,
     onCopyUrl: () -> Unit,
 ) {
@@ -334,6 +297,10 @@ private fun WebPageMenu(
             Icon(Icons.Default.MoreVert, contentDescription = menuLabel)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
+            DropdownMenuItem(
+                text = { Text(reloadLabel) },
+                onClick = onReload,
+            )
             DropdownMenuItem(
                 text = { Text(openExternalLabel) },
                 enabled = currentUrl.isNotBlank(),
@@ -383,6 +350,14 @@ private fun createWebView(
     }
 
 private fun isHttpUrl(url: String): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
+
+/**
+ * 是否为官网文档阅读页：URL 查询参数带 `app=1`。
+ *
+ * 与站点 `privacy.html` / `agreement.html` 内「隐藏顶部导航」脚本的约定保持一致
+ * （站点按 `?app=1` 查询参数判定，而非整串子串），避免把外部地址误判为文档页。
+ */
+internal fun isAppDocUrl(url: String): Boolean = runCatching { url.toUri().getQueryParameter("app") == "1" }.getOrDefault(false)
 
 /** mailto:/tel: 等非网页链接交给系统；没有匹配应用时保持当前页。 */
 private fun openWithSystem(

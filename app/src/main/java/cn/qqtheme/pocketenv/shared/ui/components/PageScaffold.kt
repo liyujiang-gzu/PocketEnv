@@ -77,6 +77,7 @@ fun PageScaffold(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    navActions: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
@@ -105,6 +106,7 @@ fun PageScaffold(
                                     contentDescription = stringResource(R.string.action_back),
                                 )
                             }
+                            navActions()
                         }
                     },
                     actions = actions,
