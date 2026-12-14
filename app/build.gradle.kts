@@ -87,12 +87,15 @@ val versionNameValue: String = extra["versionNameValue"] as String
 
 android {
     namespace = "cn.qqtheme.pocketenv"
-    compileSdk = 36
+    compileSdk = 37
+    // 与 compileSdk 同步：37.0.0 起 Google 只发 x86_64 原生工具，arm64 上用
+    // Commit451/android-arm-build-tools 的同版本二进制替换（见 docs/pitfalls/arm64-android-sdk.md）
+    buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "cn.qqtheme.pocketenv"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = versionCodeValue
         versionName = versionNameValue
         ndk {
@@ -192,9 +195,6 @@ android {
         error += listOf("NewApi", "InlinedApi", "ObsoleteSdkInt")
         // GestureBackNavigation：已迁移到 OnBackPressedDispatcher（预测性返回），保持 error 护栏
         error += "GestureBackNavigation"
-        // OldTargetApi：targetSdk 已是本机 SDK 平台版本，AGP 9.3 的 lint 在 SDK 36 平台上
-        // 仍会提示未跟踪到未来平台，本环境无 SDK 37 预览/稳定版，属已知环境限制而非代码问题。
-        disable += "OldTargetApi"
         // 这些项按需处理，先不阻断构建
         disable += listOf("MissingTranslation", "ContentDescription", "InvalidPackage")
         // AndroidGradlePluginVersion：提示「AGP 有更新版本可用」，属版本升级建议而非代码缺陷，
