@@ -47,6 +47,9 @@ interface AppHost :
     /** 应用级 Context。 */
     val context: Context
 
+    /** 重启应用后落回的目标 Activity（[AppRestart] 用，业务层不直接依赖具体宿主类）。 */
+    val restartTarget: Class<out Activity>
+
     /** 瞬时反馈宿主（Controller 投递 Snackbar）。 */
     val snacker: SnackStream
 

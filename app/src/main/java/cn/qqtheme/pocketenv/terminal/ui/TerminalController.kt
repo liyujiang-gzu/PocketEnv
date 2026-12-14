@@ -35,7 +35,6 @@ import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.host.AppRestart
-import cn.qqtheme.pocketenv.system.host.MainActivity
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.terminal.repository.CommandExecutor
 import cn.qqtheme.pocketenv.terminal.repository.CommandStore
@@ -156,7 +155,7 @@ class TerminalController(
                     when (event) {
                         TerminalHostEvent.ExitRequested -> AppExit.exit(activity, service)
                         TerminalHostEvent.RestartRequested ->
-                            AppRestart.restart(activity, service, MainActivity::class.java)
+                            AppRestart.restart(activity, service, host.restartTarget)
 
                         is TerminalHostEvent.StopSession -> stopSessionByIndex(event.index)
                     }
@@ -511,7 +510,7 @@ class TerminalController(
             try {
                 withContext(Dispatchers.IO) { Rootfs(activity).delete() }
                 // 清空任务重建宿主：根目的地重新走「未安装 → 安装向导」，避免旧项目台状态残留
-                activity.startActivity(AppRestart.restartIntent(activity, MainActivity::class.java))
+                activity.startActivity(AppRestart.restartIntent(activity, host.restartTarget))
             } catch (error: Exception) {
                 viewModel.mutate { it.copy(installStatus = activity.getString(R.string.terminal_delete_failed, error.message)) }
             }

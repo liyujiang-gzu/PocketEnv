@@ -87,6 +87,9 @@ class MainActivity :
     override val context: Context
         get() = this
 
+    override val restartTarget: Class<out Activity>
+        get() = MainActivity::class.java
+
     override val projectViewModel: ProjectViewModel
         get() = projectVm
 
@@ -165,7 +168,9 @@ class MainActivity :
                     remainingSeconds = remainingSeconds,
                 )
                 MainNavHost(
-                    activity = this@MainActivity,
+                    context = this@MainActivity,
+                    initialTab = launchTab,
+                    navigationEventOwner = this@MainActivity,
                     navigator = navigator,
                     projectController = projectController,
                     settingsController = settingsController,

@@ -37,7 +37,6 @@ import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.system.host.ConsentSection
-import cn.qqtheme.pocketenv.system.host.MainActivity
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import kotlinx.coroutines.launch
 import java.io.File
@@ -306,7 +305,7 @@ class ProjectController(
     }
 
     override fun onRestartEnvironment() {
-        viewModel.showRestartConfirm { AppRestart.restart(activity, null, MainActivity::class.java) }
+        viewModel.showRestartConfirm { AppRestart.restart(activity, null, host.restartTarget) }
     }
 
     override fun onExit() {

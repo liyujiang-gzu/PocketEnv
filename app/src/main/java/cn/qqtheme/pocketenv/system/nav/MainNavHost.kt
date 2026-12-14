@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.system.nav
 
+import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +26,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
 import cn.qqtheme.pocketenv.editor.ui.EditorRoute
@@ -36,7 +38,6 @@ import cn.qqtheme.pocketenv.settings.ui.LicenseSection
 import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsNavHost
 import cn.qqtheme.pocketenv.settings.ui.SettingsRoute
-import cn.qqtheme.pocketenv.system.host.MainActivity
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
 import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import cn.qqtheme.pocketenv.terminal.ui.TerminalScreen
@@ -67,7 +68,9 @@ private val SAVED_STATE_CONFIGURATION =
  */
 @Composable
 fun MainNavHost(
-    activity: MainActivity,
+    context: Context,
+    initialTab: Int?,
+    navigationEventOwner: NavigationEventDispatcherOwner,
     navigator: AppNavigator,
     projectController: ProjectController,
     settingsController: SettingsController,
@@ -77,7 +80,7 @@ fun MainNavHost(
     snackbarRemainingSeconds: MutableState<Int>,
 ) {
     val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, ProjectRoute)
-    val licenseSection = remember { LicenseSection(activity.applicationContext) }
+    val licenseSection = remember { LicenseSection(context) }
 
     navigator.backStack = backStack
 
@@ -93,8 +96,7 @@ fun MainNavHost(
 
     // 从 Terminal 拉起进设置页：launch intent 携带 tab 时导航到设置目的地。
     LaunchedEffect(Unit) {
-        val tab = activity.launchTab
-        if (tab != null) backStack.add(SettingsRoute(tab))
+        if (initialTab != null) backStack.add(SettingsRoute(initialTab))
     }
 
     // 点击会话通知进入终端：请求计数变化时切到终端目的地（单例，已在终端则不重复入栈）。
@@ -109,7 +111,7 @@ fun MainNavHost(
     val projectCallbacks = projectController
 
     CompositionLocalProvider(
-        LocalNavigationEventDispatcherOwner provides activity,
+        LocalNavigationEventDispatcherOwner provides navigationEventOwner,
     ) {
         NavDisplay(
             backStack = backStack,
@@ -170,7 +172,7 @@ fun MainNavHost(
                     entry<EditorRoute> { route ->
                         EditorScreen(
                             route = route,
-                            context = activity.applicationContext,
+                            context = context,
                             snackbarHostState = snackbarHostState,
                             snackbarRemainingSeconds = snackbarRemainingSeconds,
                             onBack = navigator::back,
