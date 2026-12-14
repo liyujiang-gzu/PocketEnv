@@ -2,7 +2,7 @@
 
 > Development Environment in Your Pocket
 
-口袋里的智能体编程环境：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免 VM，内置开箱即用的TypeScript/Python/Go/Java/PHP/Rust/C等语言运行时、MySQL/PostgreSQL/Redis等数据库和OpenCode/ClaudeCode/Codex/Copilot/CodeBuddy/QwenCode等编程智能体。
+口袋里的智能体编程环境：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免 VM、免 Remote，内置开箱即用的 JavaScript/TypeScript、Python、Go、Java/Kotlin、PHP、Rust、C/C++ 等语言运行时、MySQL、PostgreSQL、Redis 等数据库和 OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode 等编程智能体。
 
 本项目从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 36 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
 
@@ -10,13 +10,13 @@
 
 - 技术栈高度现代化：OpenJDK 17、Gradle 9.9.3、AGP 9.5.3、Kotlin 2.4.21、Compose BOM 2026.04.01、SplashScreen API
 - 工程实践超高标准：依赖锁定/依赖地狱防护、签名 v2/v3、R8 minify、Robolectric、Jacoco、Spotless/ktlint
-- 架构符合官方规范：Activity(薄)、Composable(MutableState)、ViewModel(StateFlow)、viewModelScope、Repository、DataStore
+- 架构遵循官方规范：Activity(薄)、Composable(MutableState)、ViewModel(StateFlow)、viewModelScope、Repository、DataStore
 
 ## 功能特性
 
 - 完整的 Ubuntu 24.04 环境运行在 Android 上
 - 适配 Android 8（API 26） - Android 16 (36)
-- 无需 root 权限，无需安装 Termux，无需 Virtual Machine
+- 无需 root 权限，无需安装 Termux，无需 Virtual Machine、无需 Remote Server
 - Ubuntu rootfs 外置按需下载，可自定义下载源
 - 支持 Ubuntu 系统访问安卓文件系统
 - 支持安卓文件管理器直接访问 Ubuntu 文件系统
@@ -25,6 +25,7 @@
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
 - 支持快捷命令与多会话切换
 - 支持对已有项目进行 Git 操作（clone/pull/commit/push/log）及按模板新建项目
+- 内置代码编辑器，支持语法高亮、编辑等常用功能
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 superpowers、brooks-lint、jscpd、impeccable 等工程化技能包
