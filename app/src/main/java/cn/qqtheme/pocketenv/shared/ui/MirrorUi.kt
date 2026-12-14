@@ -18,11 +18,11 @@ import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 
 /**
- * 软件源选项的 UI 文案渲染（原 model 层方法，因需 Context 取资源 label 拆到 UI 层）。
+ * 按资源名 key 映射到 string 资源 id；未知 key 回退 mirror_unknown。
+ *
+ * <p>软件源选项的 UI 文案渲染（原 model 层方法，因需 Context 取资源 label 拆到 UI 层）。
  * model 层保持纯数据 + 纯逻辑、无 Android 依赖；label 用 string key 映射到资源 id。
  */
-
-/** 按资源名 key 映射到 string 资源 id；未知 key 回退 mirror_unknown。 */
 private fun Context.stringRes(key: String): String =
     getString(
         when (key) {

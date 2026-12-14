@@ -14,7 +14,10 @@ package cn.qqtheme.pocketenv.shared.model
 
 import android.content.Context
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.shared.ui.*
+import cn.qqtheme.pocketenv.shared.ui.describe
+import cn.qqtheme.pocketenv.shared.ui.describeByPrefix
+import cn.qqtheme.pocketenv.shared.ui.dialogLabel
+import cn.qqtheme.pocketenv.shared.ui.label
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

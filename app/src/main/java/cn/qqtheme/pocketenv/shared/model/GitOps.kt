@@ -175,18 +175,15 @@ class GitOps private constructor() {
 
         /** 仓库根目录（guest 绝对路径）脚本。 */
         @JvmStatic
-        fun topLevelScript(dir: String): String =
-            "cd " + Shell.quote(dir) + " && git rev-parse --show-toplevel"
+        fun topLevelScript(dir: String): String = "cd " + Shell.quote(dir) + " && git rev-parse --show-toplevel"
 
         /** 列出受版本管理的文件（`-z` NUL 分隔，相对仓库根路径）脚本。 */
         @JvmStatic
-        fun listFilesScript(dir: String): String =
-            "cd " + Shell.quote(dir) + " && git ls-files -z"
+        fun listFilesScript(dir: String): String = "cd " + Shell.quote(dir) + " && git ls-files -z"
 
         /** 解析 `git ls-files -z` 输出为相对仓库根的文件路径列表。 */
         @JvmStatic
-        fun listFiles(output: String?): List<String> =
-            if (output.isNullOrEmpty()) emptyList() else output.split("\u0000").filter { it.isNotEmpty() }
+        fun listFiles(output: String?): List<String> = if (output.isNullOrEmpty()) emptyList() else output.split("\u0000").filter { it.isNotEmpty() }
 
         /** 由相对仓库根的路径列表构建目录树（目录在前、同层按名称排序）。 */
         @JvmStatic
@@ -228,7 +225,11 @@ class GitOps private constructor() {
             expanded: Set<String>,
         ): List<GitTreeRow> {
             val rows = ArrayList<GitTreeRow>()
-            fun walk(items: List<GitFileNode>, depth: Int) {
+
+            fun walk(
+                items: List<GitFileNode>,
+                depth: Int,
+            ) {
                 for (item in items) {
                     rows.add(GitTreeRow(item, depth))
                     if (item.isDir && expanded.contains(item.path)) walk(item.children, depth + 1)
@@ -255,8 +256,7 @@ private class MutableNode(
     val isDir: Boolean,
     val children: MutableList<MutableNode> = ArrayList(),
 ) {
-    fun freeze(): GitFileNode =
-        GitFileNode(name, path, isDir, children.map { it.freeze() })
+    fun freeze(): GitFileNode = GitFileNode(name, path, isDir, children.map { it.freeze() })
 }
 
 /** 文件树展平后的一行：[depth] 为缩进层级（0 为根）。 */

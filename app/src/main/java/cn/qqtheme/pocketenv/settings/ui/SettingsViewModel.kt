@@ -19,6 +19,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.BuildConfig
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.GitOps
@@ -28,13 +29,13 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.UpdateMeta
-import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.shared.snackbar.Snack
+import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
-import cn.qqtheme.pocketenv.shared.ui.*
+import cn.qqtheme.pocketenv.shared.ui.describe
+import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.util.Prefs
-import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -409,7 +410,11 @@ class SettingsViewModel(
         ) { event ->
             if (event is DialogEvent.FormConfirmed) {
                 clearDialog()
-                val url = event.values.firstOrNull().orEmpty().trim()
+                val url =
+                    event.values
+                        .firstOrNull()
+                        .orEmpty()
+                        .trim()
                 if (!ToolSource.isHttpUrl(url)) {
                     showCustomSourceInput(
                         tool,
