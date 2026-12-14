@@ -256,6 +256,8 @@ tasks.named("check") {
 dependencies {
     implementation(libs.termux.terminal.view)
     implementation(libs.commons.compress)
+    // 内置代码编辑器：Git 管理文件树点击文件后打开，支持语法高亮与编辑保存
+    implementation(libs.nemo.editor)
     // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
     implementation(libs.androidx.appcompat)
     // activity 1.12+ 实现 NavigationEventDispatcherOwner，Navigation 3 的系统返回依赖它

@@ -81,7 +81,7 @@ fun PageScaffold(
     bottomBar: @Composable () -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
     snackbarRemainingSeconds: MutableState<Int>? = null,
-    maxContentWidth: Dp = DefaultMaxContentWidth,
+    maxContentWidth: Dp? = DefaultMaxContentWidth,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Box(modifier = modifier) {
@@ -123,8 +123,13 @@ fun PageScaffold(
                     Box(
                         modifier =
                             Modifier
-                                .widthIn(max = maxContentWidth)
-                                .fillMaxSize()
+                                .then(
+                                    if (maxContentWidth != null) {
+                                        Modifier.widthIn(max = maxContentWidth)
+                                    } else {
+                                        Modifier
+                                    },
+                                ).fillMaxSize()
                                 .testTag(TestTags.PAGE_CONTENT),
                     ) {
                         content(PaddingValues())

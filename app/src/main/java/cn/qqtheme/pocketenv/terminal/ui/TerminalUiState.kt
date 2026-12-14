@@ -70,6 +70,9 @@ interface TerminalCallbacks {
     /** Git 管理抽屉工具栏动作：pull/commit/push/log。 */
     fun onGitAction(key: String)
 
+    /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
+    fun onOpenGitFile(path: String)
+
     fun onShowKeyboard()
 
     fun onToggleWakeLock()

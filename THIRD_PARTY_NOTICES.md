@@ -1,6 +1,6 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **116** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **123** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
@@ -8,9 +8,10 @@
 | activity | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-compose | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-ktx | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| adaptive-android | 1.2.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | animation-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | animation-core-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| annotation-experimental | 1.4.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| annotation-experimental | 1.5.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotation-jvm | 1.9.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotations | 23.0.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | Apache Commons Compress | 1.28.0 | Apache-2.0 | gradle | https://commons.apache.org/proper/commons-compress/ |
@@ -22,6 +23,8 @@
 | commons-codec | 1.19.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
 | commons-io | 2.20.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
 | commons-lang3 | 3.18.0 | Apache-2.0 | gradle | https://commons.apache.org/ |
+| components-resources-android | 1.9.1 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| components-ui-tooling-preview-android | 1.9.1 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | concurrent-futures | 1.1.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | core | 1.16.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | core-common | 2.2.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -57,7 +60,9 @@
 | kotlin-stdlib-jdk8 | 1.8.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-coroutines-core-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
-| kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlinx-datetime-jvm | 0.7.1 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlinx-serialization-core-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlinx-serialization-json-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | legacy-support-core-utils | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-common-java8 | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-common-jvm | 2.10.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -84,6 +89,7 @@
 | navigation3-ui-android | 1.2.2 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | navigationevent-android | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | navigationevent-compose-android | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| Nemo Code Editor | 1.0.2 | MIT | gradle | https://github.com/Ma7moud3ly/nemo-editor |
 | okio-jvm | 3.4.0 | Apache-2.0 | gradle | https://github.com/square/okio |
 | print | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | profileinstaller | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -101,6 +107,7 @@
 | tracing | 1.2.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | transition | 1.6.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | ui-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| ui-backhandler-android-debug | 1.9.1 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | ui-geometry-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | ui-graphics-android | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | ui-test-manifest | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |

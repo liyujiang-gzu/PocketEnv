@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 代码编辑器：加载、保存、未保存确认与错误提示 -->
+    <string name="editor_loading">正在打开…</string>
+    <string name="editor_save">保存</string>
+    <string name="editor_saved">已保存</string>
+    <string name="editor_save_failed">保存失败：%1$s</string>
+    <string name="editor_unsaved">未保存</string>
+    <string name="editor_discard_title">放弃未保存的修改？</string>
+    <string name="editor_discard_message">返回将丢失当前修改。</string>
+    <string name="editor_discard_confirm">放弃</string>
+    <string name="editor_error_outside">文件不在环境目录内</string>
+    <string name="editor_error_not_found">文件不存在或已被删除</string>
+    <string name="editor_error_not_regular">不是普通文件</string>
+    <string name="editor_error_too_large">文件过大（上限 1 MB）</string>
+    <string name="editor_error_not_utf8">仅支持 UTF-8 文本文件</string>
+    <string name="editor_error_unknown">未知错误</string>
+</resources>

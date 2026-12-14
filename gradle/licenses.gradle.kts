@@ -65,6 +65,11 @@ afterEvaluate {
             "homepage" to "https://commons.apache.org/",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
+        "io.github.ma7moud3ly" to mapOf(
+            "name" to "Nemo Code Editor", "license" to "MIT",
+            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
+            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        ),
         "commons-" to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://commons.apache.org/",
