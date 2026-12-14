@@ -292,12 +292,18 @@ private fun OverflowMenu(
                 modifier = Modifier.semantics { selected = state.wakeLock },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_restart)) },
+                text = { Text(stringResource(R.string.terminal_menu_restart), color = LocalPocketWarning.current) },
                 onClick = {
                     expanded = false
                     callbacks.onRestartEnvironment()
                 },
-                leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.terminal_menu_restart)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.RestartAlt,
+                        contentDescription = stringResource(R.string.terminal_menu_restart),
+                        tint = LocalPocketWarning.current,
+                    )
+                },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.terminal_menu_exit), color = MaterialTheme.colorScheme.error) },

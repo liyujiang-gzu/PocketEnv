@@ -57,6 +57,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 
 /** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
@@ -200,12 +201,18 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_restart)) },
+                text = { Text(stringResource(R.string.terminal_menu_restart), color = LocalPocketWarning.current) },
                 onClick = {
                     expanded = false
                     callbacks.onRestartEnvironment()
                 },
-                leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = stringResource(R.string.terminal_menu_restart)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.RestartAlt,
+                        contentDescription = stringResource(R.string.terminal_menu_restart),
+                        tint = LocalPocketWarning.current,
+                    )
+                },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.terminal_menu_exit), color = MaterialTheme.colorScheme.error) },

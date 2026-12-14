@@ -44,8 +44,9 @@ object AppRestart {
             context.getString(R.string.terminal_restart_title),
             context.getString(R.string.terminal_restart_message),
             context.getString(R.string.terminal_restart),
-            true,
-            context.getString(R.string.dialog_cancel),
+            danger = false,
+            dismissLabel = context.getString(R.string.dialog_cancel),
+            warning = true,
         )
 
     /**

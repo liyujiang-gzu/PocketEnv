@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.terminal.repository.CommandStore
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -139,7 +140,8 @@ class TerminalViewModelTest {
             assertEquals("重启弹窗标题", app.getString(R.string.terminal_restart_title), dialog.title)
             assertEquals("重启弹窗消息", app.getString(R.string.terminal_restart_message), dialog.message)
             assertEquals("重启弹窗确认文案", app.getString(R.string.terminal_restart), dialog.confirmLabel)
-            assertTrue("重启弹窗应为危险样式", dialog.danger)
+            assertFalse("重启弹窗不应为危险样式", dialog.danger)
+            assertTrue("重启弹窗应为警告样式", dialog.warning)
             assertEquals("重启弹窗取消文案", app.getString(R.string.dialog_cancel), dialog.dismissLabel)
 
             viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
