@@ -19,7 +19,8 @@ import cn.qqtheme.pocketenv.shared.util.Prefs
  * 隐私政策与用户服务协议的同意状态与内置页面地址。
  *
  * <p>同意状态存 DataStore（[Prefs]），键 [Prefs.consentGranted]；
- * 正文随 APK 打包在 assets/privacy/ 下，由 WebView 离线加载。供首次启动
+ * 正文为官网页面（[PRIVACY_URL] / [AGREEMENT_URL]），由 WebPageScreen 在 App 内加载，
+ * APK 不再内置 `assets/privacy/`。供首次启动
  * （MainActivity/ProjectController）与设置页「关于」入口（SettingsController）共用。
  *
  * <p>同意状态被 ProjectController 多处同步读取（是否弹窗、Git 检测保护），

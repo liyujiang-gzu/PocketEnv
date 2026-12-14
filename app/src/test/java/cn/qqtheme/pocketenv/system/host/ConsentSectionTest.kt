@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -48,9 +49,8 @@ class ConsentSectionTest {
     }
 
     @Test
-    fun 隐私政策HTML可读且覆盖四必选() {
-        val body = readAsset("privacy/privacy.html")
-        assertTrue(body.isNotEmpty())
+    fun 官网隐私政策覆盖四必选() {
+        val body = siteHtml("privacy.html")
         val required = listOf("收集范围", "用途", "存储", "共享", "撤回同意")
         for (keyword in required) {
             assertTrue("隐私政策缺少关键词：$keyword", body.contains(keyword))
@@ -59,9 +59,8 @@ class ConsentSectionTest {
     }
 
     @Test
-    fun 用户服务协议HTML可读() {
-        val body = readAsset("privacy/agreement.html")
-        assertTrue(body.isNotEmpty())
+    fun 官网用户服务协议可读() {
+        val body = siteHtml("agreement.html")
         assertTrue("用户服务协议缺少标题", body.contains("口袋环境（PocketEnv）用户服务协议"))
         assertTrue("用户服务协议应改用「源码许可协议」", body.contains("源码许可协议"))
         assertFalse("用户服务协议正文不应是错误提示", body.contains("无法加载"))
@@ -73,9 +72,20 @@ class ConsentSectionTest {
         assertEquals("https://pocketenv.qqtheme.cn/agreement.html?app=1", ConsentSection.AGREEMENT_URL)
     }
 
-    private fun readAsset(path: String): String =
-        context.assets
-            .open(path)
-            .bufferedReader()
-            .use { it.readText() }
+    /**
+     * 读取官网正文源文件：隐私政策与用户服务协议已改为 App 内加载官网页面
+     * （[ConsentSection.PRIVACY_URL] / [ConsentSection.AGREEMENT_URL]），本地
+     * `assets/privacy/` 已移除，内容以仓库内 `site/` 的部署源为准。
+     *
+     * 单测工作目录是模块目录（`app/`），逐级向上找 `site/<name>`，避免写死相对层级。
+     */
+    private fun siteHtml(name: String): String {
+        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        while (dir != null) {
+            val file = File(dir, "site/$name")
+            if (file.isFile) return file.readText()
+            dir = dir.parentFile
+        }
+        throw AssertionError("找不到 site/$name，单测工作目录应位于仓库内")
+    }
 }
