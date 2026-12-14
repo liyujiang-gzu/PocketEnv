@@ -15,6 +15,17 @@ package cn.qqtheme.pocketenv.shared.model
 import cn.qqtheme.pocketenv.shared.util.Shell
 
 /**
+ * Android SDK 工具 id → guest 安装脚本的版本号。
+ *
+ * <p>36 / 37 是两个独立的安装项（可并存），guest 脚本 `ubox-android-sdk <版本>` 按它
+ * 决定装哪套 platform + build-tools；非 SDK 工具不关心版本。
+ */
+private fun Toolbox.Tool.androidSdkVersion(): String = if (id() == "androidsdk37") "37" else "36"
+
+/** Android SDK 平台目录名：36 为 `android-36`，37 起 API 号带小版本 `android-37.0`。 */
+private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion() == "37") "android-37.0" else "android-36"
+
+/**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
  * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
  */
@@ -54,7 +65,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.UV -> "ubox-install uv" + source
         Toolbox.Kind.GO -> "ubox-install go" + source
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
-        Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk" + source
+        Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
         Toolbox.Kind.NODE -> "ubox-install node" + source
         Toolbox.Kind.SCRIPT ->
             "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「开发工具」安装 Node.js' >&2; exit 1; }\n" +
@@ -116,7 +127,7 @@ fun Toolbox.Tool.removeCommand(): String =
             "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt" +
                 " && echo 已卸载 Go"
         Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
-        Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk remove"
+        Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + " remove"
         Toolbox.Kind.CURL ->
             when (id()) {
                 "qwen" ->
@@ -242,8 +253,9 @@ fun Toolbox.Tool.statusCheck(): String {
     if (kind() == Toolbox.Kind.ANDROID_SDK) {
         // SDK 装在 /opt/android-sdk，aapt2 等原生工具在 build-tools 目录里。
         // 直接查固定路径：非交互 shell 不一定加载 /etc/profile.d 的 PATH。
-        return "if [ -x /opt/android-sdk/build-tools/36.0.0/aapt2 ]" +
-            " && [ -d /opt/android-sdk/platforms/android-36 ]; " +
+        val bt = androidSdkVersion() + ".0.0"
+        return "if [ -x /opt/android-sdk/build-tools/$bt/aapt2 ]" +
+            " && [ -d /opt/android-sdk/platforms/${androidSdkPlatformDir()} ]; " +
             "then echo " +
             id() +
             "=1; else echo " +

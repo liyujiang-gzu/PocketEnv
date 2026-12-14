@@ -31,6 +31,28 @@ afterEvaluate {
             "homepage" to "https://commons.apache.org/proper/commons-compress/",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to "bundled",
         ),
+        // nemo 2.x 拆成 editor / core 两个模块，各有 KMP 与 android 两种 artifact。
+        // 两者同源同许可，但名字不同，显式列出避免许可页出现两条同名条目
+        "io.github.ma7moud3ly:nemo-editor" to mapOf(
+            "name" to "Nemo Code Editor", "license" to "MIT",
+            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
+            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        ),
+        "io.github.ma7moud3ly:nemo-editor-android" to mapOf(
+            "name" to "Nemo Code Editor", "license" to "MIT",
+            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
+            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        ),
+        "io.github.ma7moud3ly:nemo-core" to mapOf(
+            "name" to "Nemo Editor Core", "license" to "MIT",
+            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
+            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        ),
+        "io.github.ma7moud3ly:nemo-core-android" to mapOf(
+            "name" to "Nemo Editor Core", "license" to "MIT",
+            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
+            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        ),
     )
     // group 前缀兜底（覆盖 appcompat/activity 及其传递依赖；这些库统一 Apache-2.0）
     val licenseByGroupPrefix: Map<String, Map<String, String?>> = linkedMapOf(
@@ -47,6 +69,13 @@ afterEvaluate {
         "org.jetbrains.kotlinx" to mapOf(
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/Kotlin",
+            "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
+        ),
+        // Compose Multiplatform（nemo-editor 2.x 的传递依赖），Apache-2.0；
+        // 必须排在 org.jetbrains 之前，否则会被 java-annotations 的条目兜底
+        "org.jetbrains.compose" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/JetBrains/compose-multiplatform",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
         // 注意不带尾点：annotations 的 group 恰好是 org.jetbrains

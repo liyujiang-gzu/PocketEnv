@@ -6,7 +6,7 @@
 #   ubox-install uv [下载源]
 #   ubox-install go [下载源]
 #   ubox-install gradle [下载源]
-#   ubox-install android-sdk [下载源|remove]
+#   ubox-install android-sdk [36|37] [下载源|remove]
 # 下载源可以是目录基地址或完整文件地址；缺省按内置国内源顺序，下载/校验失败自动回退。
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -143,7 +143,7 @@ case "$kind" in
   uv)         install_uv "${1:-}" ;;
   go)         install_go "${1:-}" ;;
   gradle)     install_gradle "${1:-}" ;;
-  android-sdk) ubox-android-sdk "${1:-}" ;;
+  android-sdk) ubox-android-sdk "${1:-36}" "${2:-}" ;;
   *) echo "未知类型: $kind"; exit 2 ;;
 esac
 rc=$?

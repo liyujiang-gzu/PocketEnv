@@ -63,7 +63,13 @@ fun ThirdPartyScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                itemsIndexed(state.components, key = { _, it -> it.name }) { index, component ->
+                // key 必须唯一：androidx.compose.* 与 org.jetbrains.compose.* 有同名 artifact
+                // （如 animation-android 的 1.12.1 与 1.12.2），只用 name 会触发
+                // "Key was already used" 崩溃
+                itemsIndexed(
+                    state.components,
+                    key = { _, it -> "${it.name}|${it.version}|${it.homepage}" },
+                ) { index, component ->
                     ItemCard(
                         title = component.name,
                         subtitle = component.version?.let { "${component.license} · $it" } ?: component.license,

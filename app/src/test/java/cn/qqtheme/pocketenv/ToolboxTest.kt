@@ -119,7 +119,7 @@ class ToolboxTest {
 
     @Test
     fun `直装工具提供下载源 apt 不需要选源`() {
-        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "androidsdk")) {
+        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "androidsdk", "androidsdk37")) {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
         assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
@@ -135,7 +135,8 @@ class ToolboxTest {
         val url = "https://example.com/node-v22.24.0-linux-arm64.tar.xz"
         assertEquals("ubox-install node '$url'", tool("node").installCommand(url))
         assertEquals("ubox-install go '$url'", tool("golang").installCommand(url))
-        assertEquals("ubox-install android-sdk '$url'", tool("androidsdk").installCommand(url))
+        assertEquals("ubox-install android-sdk 36 '$url'", tool("androidsdk").installCommand(url))
+        assertEquals("ubox-install android-sdk 37 '$url'", tool("androidsdk37").installCommand(url))
         assertEquals("ubox-rust '$url'", tool("rust").installCommand(url))
         assertEquals("ubox-rust", tool("rust").installCommand())
         // 无下载源的工具忽略该参数，保持原命令
@@ -150,6 +151,26 @@ class ToolboxTest {
         val remove = tool("uv").removeCommand()
         assertTrue("直装版 uvx 应一并删除", remove.contains("/usr/local/bin/uvx"))
         assertTrue("旧脚本版落点应继续清理", remove.contains("\$HOME/.local/bin/uvx"))
+    }
+
+    /** 36 / 37 两个 SDK 条目并存：id 唯一、装卸命令带各自版本、状态检测查各自目录。 */
+    @Test
+    fun `Android SDK 36 与 37 独立安装`() {
+        assertEquals("Android SDK 36", tool("androidsdk").title())
+        assertEquals("Android SDK 37", tool("androidsdk37").title())
+        assertEquals("ubox-install android-sdk 36", tool("androidsdk").installCommand())
+        assertEquals("ubox-install android-sdk 37", tool("androidsdk37").installCommand())
+        assertEquals("ubox-install android-sdk 36 remove", tool("androidsdk").removeCommand())
+        assertEquals("ubox-install android-sdk 37 remove", tool("androidsdk37").removeCommand())
+        // 37 起 API 号带小版本，platform 目录是 android-37.0 而非 android-37
+        assertTrue(tool("androidsdk").statusCheck().contains("/opt/android-sdk/build-tools/36.0.0/aapt2"))
+        assertTrue(tool("androidsdk").statusCheck().contains("/opt/android-sdk/platforms/android-36"))
+        assertTrue(tool("androidsdk37").statusCheck().contains("/opt/android-sdk/build-tools/37.0.0/aapt2"))
+        assertTrue(tool("androidsdk37").statusCheck().contains("/opt/android-sdk/platforms/android-37.0"))
+        // 两个条目都出现在「环境」分区，且顺序为 36 在 37 之前
+        val ids = Toolbox.SECTIONS.flatMap { section -> section.tools().map { it.id() } }
+        assertEquals("条目不应重名", ids.size, ids.distinct().size)
+        assertTrue("36 应排在 37 之前", ids.indexOf("androidsdk") < ids.indexOf("androidsdk37"))
     }
 
     // ---------------------------------------------------------------- 状态脚本回归

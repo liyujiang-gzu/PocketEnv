@@ -22,19 +22,20 @@
 | 语言 | Kotlin | 2.4.21（AGP 9 内置 Kotlin，语言级别 2.2；JVM 字节码目标 Java 17，源码为纯 Kotlin、无 Java 源文件） |
 | 构建 | Gradle | 9.9.3（wrapper） |
 | Android 构建 | AGP | 9.5.3 |
-| 编译/目标 SDK | compileSdk / targetSdk | 36（Android 16） |
+| 编译/目标 SDK | compileSdk / targetSdk | 37（Android 17）；build-tools 37.0.0 |
 | 最低支持 | minSdk | 26（Android 8.0） |
 | ABI | abiFilters | 仅 `arm64-v8a` |
 | 运行时容器 | proot（Termux 分支） | GPL-2.0，随 `jniLibs` 分发 |
 | 终端视图 | termux-app `terminal-view` | 0.118.0 |
-| 应用 UI | Jetpack Compose（Material 3） | Compose BOM 2026.04.01 / activity-compose 1.12.4 |
+| 应用 UI | Jetpack Compose（Material 3） | Compose BOM 2026.09.00（Compose 1.12.1 / Material3 1.4.0）/ activity-compose 1.12.4 |
 | 页面导航 | Navigation 3 | navigation3 1.2.2（设置页内二级页面） |
-| 状态管理 | ViewModel + StateFlow | lifecycle 2.10.0（试点：第三方许可列表） |
+| 状态管理 | ViewModel + StateFlow | lifecycle 2.11.0（试点：第三方许可列表） |
 | 数据持久化 | Jetpack DataStore（Preferences） | datastore-preferences 1.1.7，`preferencesDataStore` 委托，底层 protobuf 文件（非 SharedPreferences XML） |
 | 路由序列化 | kotlinx.serialization | 插件随 Kotlin 2.4.21 |
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | Gradle 内置 `jacoco` 插件（非 AGP 自带） |
+| 代码编辑器 | nemo-editor（Compose Multiplatform） | 2.0.1（1.0.2 的反引号崩溃见 `docs/pitfalls/nemo-editor-tokenizer-crash.md`） |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
 > 仓库镜像：`settings.gradle.kts` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。
@@ -45,7 +46,7 @@
 
 - **JDK 17**
 - **Gradle 9**（用 wrapper `./gradlew`，勿用系统 gradle）
-- **Android SDK 36**，`local.properties` 的 `sdk.dir` 指向之（已 gitignore）
+- **Android SDK 37**（platforms;android-37.0 + build-tools 37.0.0），`local.properties` 的 `sdk.dir` 指向之（已 gitignore）；guest 侧安装项仍保留 36 与 37 两份
 - **NDK**：不需要。仓库不保留 native 源码，`libtermux.so` 为已提交的预编译产物
 - **rootfs 资产**：无需本地预置。rootfs 在运行时按需下载（见下方「常用命令」说明）
 
@@ -124,7 +125,7 @@ app/build/reports/tests/testDebugUnitTest/index.html
   - 被测类 `cn.qqtheme.pocketenv.ui.compose.components.ItemCard` → 测试文件 `app/src/test/java/cn/qqtheme/pocketenv/ui/compose/components/ItemCardTest.kt`，package 声明为 `cn.qqtheme.pocketenv.ui.compose.components`。
   - 多顶层定义文件（如 `LicenseModels.kt`、`InstallUiState.kt`）的测试文件包名与文件主定义的类名一致。
   - 此规范确保测试文件与被测文件物理位置对齐，便于维护与导航。
-- **Robolectric 版本限制**：构建环境 JVM 为 Java 17（arm64），而 Robolectric 测 SDK 36 需 Java 21，故 Robolectric 测试统一 `@Config(sdk = 35)`。仅当被测行为确实依赖特定 SDK 时才需提高版本（并同步升级构建 JVM）。
+- **Robolectric 版本限制**：构建环境 JVM 为 Java 17（arm64），而 Robolectric 测 SDK 36/37 需 Java 21，故 Robolectric 测试统一 `@Config(sdk = 35)`。仅当被测行为确实依赖特定 SDK 时才需提高版本（并同步升级构建 JVM）。
 - **已知限制**：JaCoCo 不统计 Robolectric 加载的类——Robolectric 用独立 classloader 加载被测类，agent 不插桩；此类代码的功能正确性以测试通过为准，覆盖率报告会略低。
 - **覆盖率范围**：`jacocoTestReport` 统计 debug 单测，生产代码排除 `R`/`BuildConfig`/`Manifest`/测试类等生成代码；报告输出见上。
 
@@ -210,6 +211,7 @@ apksigner verify --verbose "$APK"
 ## 九、关键约定
 
 - **arm64-only**：abiFilters 仅 `arm64-v8a`，packaging 已 exclude x86/x86_64/armeabi-v7a。
+- **targetSdk 跟随 compileSdk（37）**：targetSdk 提升会启用 Android 17 的运行时行为变更（16KB 页对齐、edge-to-edge 等），故与 compileSdk 一起升级，避免两者长期分叉；JNI 产物已按 16KB 页对齐构建。
 - **rootfs 不打进 APK**：rootfs 外置，由 `RootfsDownloader` 运行时下载并解压到 `files/ubox/rootfs`；仅 Ubuntu 24.04.5 arm64（gzip）。
 - **aarch64 aapt2 适配**：Linux aarch64 首次构建前运行 `./scripts/setup-aapt2.sh`，脚本按 CPU 架构选取本机 `build-tools/<ver>/aapt2`，写入用户级 `~/.gradle/gradle.properties`；其他平台自动跳过（详见 `docs/pitfalls/arm64-android-sdk.md`）。
 - **release 资源优化**：`gradle.properties` 设 `android.r8.optimizedResourceShrinking=true`（资源路径短化开启）。历史上 ARM64 aapt2 在该路径有 bug，当前工具链已复测未复现（详见 `docs/pitfalls/release-apk-missing-resources.md`）。
