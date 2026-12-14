@@ -122,13 +122,24 @@
       <h2 data-zh="不只演示，是它自己构出了自己" data-en="Not a demo — it builds itself">不只演示，是它自己构出了自己</h2>
       <p data-zh="PocketEnv 从 1.0.0 起完成自举：在自带的 Ubuntu 环境里跑通自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装」。手机上，一步不落。" data-en="Since 1.0.0 PocketEnv bootstraps itself: edit → test → build → package its own app, all inside its own Ubuntu environment. On the phone, every step.">PocketEnv 从 1.0.0 起完成自举：在自带的 Ubuntu 环境里跑通自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装」。手机上，一步不落。</p>
     </div>
-    <div class="gallery">
-      <figure class="shot reveal"><img src="assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/screens/5.jpg" alt="开发环境配置页"><figcaption data-zh="多语言运行时开箱即用" data-en="Multi-language runtimes ready">多语言运行时开箱即用</figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/screens/6.jpg" alt="智能体管理页"><figcaption data-zh="智能体按需安装管理" data-en="Agents on demand">智能体按需安装管理</figcaption></figure>
+    <div class="carousel">
+      <div class="carousel-track" id="carousel-track">
+        <figure class="shot"><img src="assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
+        <figure class="shot"><img src="assets/img/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
+        <figure class="shot"><img src="assets/img/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
+        <figure class="shot"><img src="assets/img/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
+        <figure class="shot"><img src="assets/img/screens/5.jpg" alt="开发环境配置页"><figcaption data-zh="多语言运行时开箱即用" data-en="Multi-language runtimes ready">多语言运行时开箱即用</figcaption></figure>
+        <figure class="shot"><img src="assets/img/screens/6.jpg" alt="智能体管理页"><figcaption data-zh="智能体按需安装管理" data-en="Agents on demand">智能体按需安装管理</figcaption></figure>
+      </div>
+      <div class="carousel-nav">
+        <button class="carousel-arrow" id="carousel-prev" aria-label="上一张">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="carousel-dots" id="carousel-dots"></div>
+        <button class="carousel-arrow" id="carousel-next" aria-label="下一张">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
     </div>
   </div>
 </section>

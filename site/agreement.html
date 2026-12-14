@@ -73,5 +73,12 @@
 
     <p>—— 口袋环境（PocketEnv）</p>
 </main>
+<script>
+  // 通过 PocketEnv 应用内 WebView 加载时（URL 带 app=1），隐藏顶部导航
+  if (/[?&]app=1/.test(location.search)) {
+    var nav = document.querySelector('.doc-nav');
+    if (nav) nav.style.display = 'none';
+  }
+</script>
 </body>
 </html>

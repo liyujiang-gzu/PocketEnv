@@ -172,10 +172,82 @@ function initReveal() {
   for (var j = 0; j < els.length; j++) io.observe(els[j]);
 }
 
+/* ---------- 截图轮播图 ---------- */
+function initCarousel() {
+  var track = document.getElementById('carousel-track');
+  if (!track) return;
+  var cards = track.querySelectorAll('.shot');
+  if (!cards.length) return;
+  var dotsBox = document.getElementById('carousel-dots');
+  var prevBtn = document.getElementById('carousel-prev');
+  var nextBtn = document.getElementById('carousel-next');
+  var current = 0;
+
+  // 生成圆点导航
+  for (var d = 0; d < cards.length; d++) {
+    var dot = document.createElement('button');
+    dot.className = 'carousel-dot';
+    dot.setAttribute('aria-label', (currentLang === 'en' ? 'Slide ' : '第 ') + (d + 1));
+    (function (idx) {
+      dot.addEventListener('click', function () { goTo(idx); });
+    })(d);
+    dotsBox.appendChild(dot);
+  }
+  var dots = dotsBox.querySelectorAll('.carousel-dot');
+
+  function refreshCurrent() {
+    var w = track.clientWidth;
+    var pos = track.scrollLeft;
+    var best = 0;
+    var bestDist = Infinity;
+    for (var i = 0; i < cards.length; i++) {
+      var center = cards[i].offsetLeft + cards[i].offsetWidth / 2 - w / 2;
+      var dist = Math.abs(center - pos);
+      if (dist < bestDist) { bestDist = dist; best = i; }
+    }
+    current = best;
+    for (var k = 0; k < dots.length; k++) {
+      dots[k].setAttribute('aria-current', k === current ? 'true' : 'false');
+    }
+    // 是否可再翻
+    var maxScroll = track.scrollWidth - track.clientWidth;
+    prevBtn.disabled = pos <= 1;
+    nextBtn.disabled = pos >= maxScroll - 1;
+  }
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function goTo(idx) {
+    idx = Math.max(0, Math.min(cards.length - 1, idx));
+    var card = cards[idx];
+    track.scrollTo({ left: card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  prevBtn.addEventListener('click', function () { goTo(current - 1); });
+  nextBtn.addEventListener('click', function () { goTo(current + 1); });
+  track.addEventListener('scroll', refreshCurrent, { passive: true });
+  window.addEventListener('resize', refreshCurrent);
+
+  // 自动播放：尊重减动效，暂停于 hover / 触摸
+  var timer = null;
+  if (!reduced) {
+    timer = setInterval(function () { goTo(current + 1); }, 4500);
+    track.addEventListener('mouseenter', function () { clearInterval(timer); });
+    track.addEventListener('mouseleave', function () {
+      clearInterval(timer);
+      timer = setInterval(function () { goTo(current + 1); }, 4500);
+    });
+    track.addEventListener('touchstart', function () { clearInterval(timer); }, { passive: true });
+  }
+
+  refreshCurrent();
+}
+
 /* ---------- 初始化 ---------- */
 document.addEventListener('DOMContentLoaded', function () {
   applyLang(currentLang);
   initReveal();
+  initCarousel();
   var termSection = document.getElementById('term-body');
   if (termSection) {
     // 尊重系统「减少动态效果」偏好：跳过自动打字机，改为直接展示完成态。
