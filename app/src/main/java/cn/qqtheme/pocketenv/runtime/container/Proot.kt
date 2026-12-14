@@ -40,6 +40,9 @@ class Proot(
         @JvmField
         val GUEST_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
+        /** 超时错误文案：集中定义（调用方若需本地化，应由此取统一入口而非再硬编码）。 */
+        const val TIMEOUT_MESSAGE = "命令超时"
+
         /** 校验命令退出码：非 0 视为失败，抛 [IOException] 并携带命令输出（供界面展示真实错误）。 */
         @JvmStatic
         @Throws(IOException::class)
@@ -206,7 +209,7 @@ class Proot(
             }
         if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
-            throw IOException("命令超时")
+            throw IOException(TIMEOUT_MESSAGE)
         }
         try {
             reader.join(2000)
@@ -257,7 +260,7 @@ class Proot(
             }
         if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
             process.destroyForcibly()
-            throw IOException("命令超时")
+            throw IOException(TIMEOUT_MESSAGE)
         }
         try {
             reader.join(2000)

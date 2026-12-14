@@ -48,6 +48,13 @@ class Projects private constructor() {
         @JvmField
         val DEFAULT_WORKSPACE = "~/work/"
 
+        /**
+         * 识别标签集中定义：既被 [isGitType] 等按字面量判断，也是 UI 直接展示的 type 文案，
+         * 故统一在此单点维护（须先于 FRAMEWORKS/LANGUAGES 声明，供规则列表引用）。
+         */
+        val GIT_LABEL = "Git 仓库"
+        private const val MINI_PROGRAM_LABEL = "小程序/小游戏"
+
         private fun file(
             label: String,
             vararg paths: String,
@@ -115,7 +122,7 @@ class Projects private constructor() {
                 dir("KMP", "shared/src/commonMain"),
                 file("LangChain", "langchain.json"),
                 file("DSH Plugin", "cordis.patch.yml"),
-                file("小程序/小游戏", "project.config.json", "app.wxss"),
+                file(MINI_PROGRAM_LABEL, "project.config.json", "app.wxss"),
             )
 
         /** 语言 / 构建工具（低优先级，作框架上下文补充），按序收集命中项。 */
@@ -177,13 +184,8 @@ class Projects private constructor() {
                 file("Docker", "Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"),
                 file("Helm", "Chart.yaml"),
                 file("Web", "index.html", "index.htm", "public/index.html", "public/index.htm"),
-                dir("Git 仓库", ".git"),
-                dir("SVN 仓库", ".svn"),
+                dir(GIT_LABEL, ".git"),
             )
-
-        /** Git 仓库类型标签；detectType 把 Git 目录排在其组合标签的末尾（如「Node.js · Git 仓库」）。 */
-        @JvmField
-        val GIT_LABEL = "Git 仓库"
 
         /** 项目类型是否为 Android 项目。type 是组合标签且 Git 排末尾，故用包含判断。 */
         @JvmStatic
