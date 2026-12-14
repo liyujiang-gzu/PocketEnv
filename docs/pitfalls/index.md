@@ -1,6 +1,6 @@
 # 口袋环境开发踩坑记录
 
-> 在 aarch64（ARM64）离线工具链上构建、运行本项目时踩到的坑，逐条记录现象、根因与解法，供后续排查参考。
+> 在 aarch64（ARM64）离线工具链上构建、运行本项目，以及制作官网/宣传素材时踩到的坑，逐条记录现象、根因与解法，供后续排查参考。
 > 环境：aarch64 proot Ubuntu + PocketEnv 离线工具链（OpenCode 2 + OpenJDK 17 + Gradle 9.9.3 + Android SDK 36 + AGP 9.3.3）。
 > 只收「现象与根因严重错位、不点破难以定位」的坑，安装操作要点见附录。
 >
@@ -12,6 +12,7 @@
 | ARM64 上搭建 Android SDK | [arm64-android-sdk.md](arm64-android-sdk.md) | 官方 build-tools 只发 x86_64，原生工具需换 arm64 版 |
 | 增量备份 tar 符号链接循环 ★ 运行时最坑 | [backup-tar-l2s-loop.md](backup-tar-l2s-loop.md) | proot `/.l2s` 私有目录是符号链接环重灾区 |
 | Robolectric 测 DocumentsProvider ★ 测试最坑 | [robolectric-documents-provider.md](robolectric-documents-provider.md) | SAF 组件的 framework 隐式契约 |
+| 生图中文文字幻觉 ★ 素材最坑 | [image-gen-cjk-text.md](image-gen-cjk-text.md) | 模型画字必出错字：文案用真实字体叠加、屏幕换真实截图、白底换强调色 |
 
 附录（操作要点，非坑）：
 
