@@ -36,12 +36,12 @@
 > 随着版本迭代更新，截图可能变化，以最新版本的实际运行效果为准。
 
 <table>
-  <tr><td><img src="screenshots/1.jpg" alt="Ubuntu rootfs 下载页" /></td></tr>
-  <tr><td><img src="screenshots/2.jpg" alt="项目管理页" /></td></tr>
-  <tr><td><img src="screenshots/3.jpg" alt="智能体编程页" /></td></tr>
-  <tr><td><img src="screenshots/4.jpg" alt="系统设置页" /></td></tr>
-  <tr><td><img src="screenshots/5.jpg" alt="开发环境配置页" /></td></tr>
-  <tr><td><img src="screenshots/6.jpg" alt="智能体管理页" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/2.jpg" alt="项目管理页" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/3.jpg" alt="智能体编程页" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/4.jpg" alt="系统设置页" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/5.jpg" alt="开发环境配置页" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/6.jpg" alt="智能体管理页" /></td></tr>
 </table>
 
 ## 构建
@@ -68,7 +68,7 @@
 
 ### 在文件管理器里访问 Ubuntu
 
-可以在任意支持 SAF 的文件管理器（系统「文件」、MT 管理器等）的存储列表里找到「PocketEnv」或「口袋环境」，浏览和复制文件。
+在设置页面开启授权访问 Ubuntu 文件，可以在任意支持 SAF 的文件管理器（系统「文件」、MT 管理器等）的存储列表里找到「PocketEnv」或「口袋环境」，浏览和复制文件。
 
 - 除 `/root/` 外都是只读的
 - `/root/` 可直接新建、修改、删除和改名，适合把文件拷进拷出
