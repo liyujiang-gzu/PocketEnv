@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
@@ -64,8 +63,8 @@ import kotlinx.coroutines.launch
  * WebView 页面：
  *  - 内置资产（`file:///android_asset/`）作为文档阅读页，不显示浏览器导航；
  *  - 官网隐私/协议等带 `app=1` 查询参数的 http(s) 文档页，按纯净阅读处理，也不显示浏览器导航；
- *  - 其余 http(s) 页面作为内置浏览器，标题栏提供 `<` 后退 / `>` 前进，右上角菜单提供
- *    「刷新 / 用浏览器打开 / 复制 URL」。
+ *  - 其余 http(s) 页面作为内置浏览器，标题栏为「← 标题… → ⋮」：左侧返回键兼作浏览器后退，
+ *    右侧前进键，右上角菜单提供「刷新 / 用浏览器打开 / 复制 URL」；标题优先取网页标题。
  *
  * @param onOpenExternal 文档页点击 http(s) 链接时回调，由宿主切到内置浏览器；
  *   http 页面自身导航不回调。
@@ -89,8 +88,8 @@ fun WebPageScreen(
     val loading = remember(initialUrl) { mutableStateOf(true) }
     val error = remember(initialUrl) { mutableStateOf<String?>(null) }
     val webView = remember(initialUrl) { mutableStateOf<WebView?>(null) }
+    val pageTitle = remember(initialUrl) { mutableStateOf<String?>(null) }
     val menuExpanded = remember(initialUrl) { mutableStateOf(false) }
-    val canGoBack = remember(initialUrl) { mutableStateOf(false) }
     val canGoForward = remember(initialUrl) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val loadFailedMsg = stringResource(R.string.web_load_failed, "%s")
@@ -99,7 +98,6 @@ fun WebPageScreen(
     val openExternalLabel = stringResource(R.string.web_open_external)
     val copyUrlLabel = stringResource(R.string.web_copy_url)
     val reloadLabel = stringResource(R.string.web_reload)
-    val goBackLabel = stringResource(R.string.web_go_back)
     val goForwardLabel = stringResource(R.string.web_go_forward)
 
     val client =
@@ -113,7 +111,7 @@ fun WebPageScreen(
                     loading.value = true
                     error.value = null
                     if (browserMode && url != null) address.value = url
-                    refreshHistoryState(view, canGoBack, canGoForward)
+                    refreshHistoryState(view, canGoForward)
                 }
 
                 override fun onPageFinished(
@@ -122,7 +120,9 @@ fun WebPageScreen(
                 ) {
                     loading.value = false
                     if (browserMode && url != null) address.value = url
-                    refreshHistoryState(view, canGoBack, canGoForward)
+                    refreshHistoryState(view, canGoForward)
+                    // 浏览器模式优先展示网页标题；文档页仍用调用方传入的标题
+                    if (browserMode) pageTitle.value = view.title?.trim()?.takeIf { it.isNotEmpty() }
                 }
 
                 override fun shouldOverrideUrlLoading(
@@ -181,17 +181,12 @@ fun WebPageScreen(
     BackHandler { handleBack() }
 
     PageScaffold(
-        title = title,
+        title = if (browserMode) pageTitle.value ?: title else title,
         onBack = handleBack,
-        navActions = {
+        snackbarHostState = snackbarHostState,
+        actions = {
             if (browserMode) {
-                IconButton(
-                    onClick = { webView.value?.goBack() },
-                    enabled = canGoBack.value,
-                    modifier = Modifier.testTag(TestTags.WEB_BACK),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = goBackLabel)
-                }
+                // 布局：← 返回（兼后退） 标题… → 前进 ⋮ 菜单
                 IconButton(
                     onClick = { webView.value?.goForward() },
                     enabled = canGoForward.value,
@@ -199,11 +194,6 @@ fun WebPageScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = goForwardLabel)
                 }
-            }
-        },
-        snackbarHostState = snackbarHostState,
-        actions = {
-            if (browserMode) {
                 WebPageMenu(
                     expanded = menuExpanded.value,
                     onExpandedChange = { menuExpanded.value = it },
@@ -212,7 +202,10 @@ fun WebPageScreen(
                     reloadLabel = reloadLabel,
                     openExternalLabel = openExternalLabel,
                     copyUrlLabel = copyUrlLabel,
-                    onReload = { webView.value?.reload() },
+                    onReload = {
+                        menuExpanded.value = false
+                        webView.value?.reload()
+                    },
                     onOpenExternal = {
                         menuExpanded.value = false
                         openWithSystem(context, address.value)
@@ -268,13 +261,11 @@ fun WebPageScreen(
     }
 }
 
-/** 同步浏览器前进/后退可用状态。 */
+/** 同步浏览器前进可用状态。 */
 private fun refreshHistoryState(
     webView: WebView,
-    canGoBack: MutableState<Boolean>,
     canGoForward: MutableState<Boolean>,
 ) {
-    canGoBack.value = webView.canGoBack()
     canGoForward.value = webView.canGoForward()
 }
 

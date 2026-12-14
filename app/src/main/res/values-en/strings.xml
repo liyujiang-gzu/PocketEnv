@@ -27,7 +27,6 @@
     <string name="web_reload">Reload</string>
     <string name="web_load_failed">Failed to load page: %1$s</string>
     <string name="web_menu">Page menu</string>
-    <string name="web_go_back">Back</string>
     <string name="web_go_forward">Forward</string>
     <string name="web_open_external">Open in browser</string>
     <string name="web_copy_url">Copy URL</string>
