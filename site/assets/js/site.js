@@ -15,7 +15,8 @@ function applyLang(lang) {
     var el = nodes[i];
     if (el.hasAttribute('data-en')) {
       var s = (lang === 'en') ? el.getAttribute('data-en') : el.getAttribute('data-zh');
-      // data-zh / data-en 里含 HTML（如 <em>）的元素用 innerHTML 渲染
+      // 注意：data-html 仅用于静态作者内容里含 HTML（如 <em>）的元素；
+      // 该路径走 innerHTML，严禁放置任何用户可控文本，否则会成为 XSS 注入点。
       if (el.getAttribute('data-html') === '1') {
         el.innerHTML = s;
       } else {
@@ -39,8 +40,8 @@ function setLang(lang) {
 }
 
 /* ---------- 终端打字机回放 ---------- */
-var TERM_SCRIPT = [
-  { txt: '手机 · PocketEnv 终端 · Ubuntu 24.04', cls: 't-dim', wait: 600 },
+var TERM_SCRIPT_ZH = [
+  { txt: 'PocketEnv · Ubuntu 24.04', cls: 't-dim', wait: 600 },
   { txt: 'pwd', cmd: true, wait: 320 },
   { txt: '/data/data/cn.qqtheme.pocketenv/ubox/rootfs/projects/demo-app', cls: 't-out', wait: 500 },
   { txt: 'opencode', cmd: true, wait: 1000 },
@@ -54,19 +55,31 @@ var TERM_SCRIPT = [
   { txt: '> 编辑 → 测试 → 构建，全部在手机完成。', cls: 't-accent', wait: 300 }
 ];
 
+var TERM_SCRIPT_EN = [
+  { txt: 'PocketEnv · Ubuntu 24.04', cls: 't-dim', wait: 600 },
+  { txt: 'pwd', cmd: true, wait: 320 },
+  { txt: '/data/data/cn.qqtheme.pocketenv/ubox/rootfs/projects/demo-app', cls: 't-out', wait: 500 },
+  { txt: 'opencode', cmd: true, wait: 1000 },
+  { txt: '> Open the project, self-host build, run unit tests', cls: 't-accent', wait: 800 },
+  { txt: '· agent is reading the project structure…', cls: 't-dim', wait: 800 },
+  { txt: '· editing .../repository/ToGuestPath.kt', cls: 't-dim', wait: 700 },
+  { txt: '· adding unit test ToGuestPathTest.kt', cls: 't-dim', wait: 700 },
+  { txt: './gradlew :app:testDebugUnitTest', cmd: true, wait: 600 },
+  { txt: '> Task :app:testDebugUnitTest', cls: 't-out', wait: 500 },
+  { txt: 'BUILD SUCCESSFUL in 12s', cls: 't-accent', wait: 700 },
+  { txt: '> Edit → test → build, all done on the phone.', cls: 't-accent', wait: 300 }
+];
+
+function termScript() {
+  return currentLang === 'en' ? TERM_SCRIPT_EN : TERM_SCRIPT_ZH;
+}
+
 var termTimer = null;
 var termPlaying = false;
 var termBody = null;
 var termStatusEl = null;
 
-function playLine(idx) {
-  if (idx >= TERM_SCRIPT.length) {
-    termPlaying = false;
-    termStatusEl.textContent = '回放完成';
-    appendCaret();
-    return;
-  }
-  var step = TERM_SCRIPT[idx];
+function buildLine(step) {
   var lineEl = document.createElement('div');
   if (step.cmd) {
     lineEl.innerHTML = '<span class="t-prompt">$ </span>';
@@ -76,6 +89,18 @@ function playLine(idx) {
   lineEl.appendChild(span);
   termBody.appendChild(lineEl);
   termBody.scrollTop = termBody.scrollHeight;
+  return span;
+}
+
+function playLine(idx) {
+  if (idx >= termScript().length) {
+    termPlaying = false;
+    termStatusEl.textContent = currentLang === 'en' ? 'Replay complete' : '回放完成';
+    appendCaret();
+    return;
+  }
+  var step = termScript()[idx];
+  var span = buildLine(step);
   typeChars(span, step.txt, idx);
 }
 
@@ -92,7 +117,7 @@ function typeChars(span, text, idx) {
     } else {
       termTimer = setTimeout(function () {
         playLine(idx + 1);
-      }, TERM_SCRIPT[idx].wait || 400);
+      }, termScript()[idx].wait || 400);
     }
   })();
 }
@@ -120,7 +145,7 @@ function togglePlayback() {
   if (termPlaying) {
     termPlaying = false;
     if (termTimer) clearTimeout(termTimer);
-    termStatusEl.textContent = '已暂停';
+    termStatusEl.textContent = currentLang === 'en' ? 'Paused' : '已暂停';
   } else {
     termBody.innerHTML = '';
     termPlaying = true;
@@ -153,7 +178,11 @@ document.addEventListener('DOMContentLoaded', function () {
   initReveal();
   var termSection = document.getElementById('term-body');
   if (termSection) {
-    if ('IntersectionObserver' in window) {
+    // 尊重系统「减少动态效果」偏好：跳过自动打字机，改为直接展示完成态。
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      renderStaticTerminal();
+    } else if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         if (entries[0].isIntersecting) {
           startPlayback();
@@ -166,3 +195,22 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 });
+
+/* 减少动态效果下：不播打字机，直接渲染最后一行内容并显示完成态 */
+function renderStaticTerminal() {
+  if (!termBody) {
+    termBody = document.getElementById('term-body');
+    termStatusEl = document.getElementById('term-status');
+  }
+  if (!termBody) return;
+  termPlaying = false;
+  if (termTimer) clearTimeout(termTimer);
+  termBody.innerHTML = '';
+  var script = termScript();
+  for (var i = 0; i < script.length; i++) {
+    var span = buildLine(script[i]);
+    span.textContent = script[i].txt;
+  }
+  termBody.scrollTop = termBody.scrollHeight;
+  termStatusEl.textContent = currentLang === 'en' ? 'Replay complete' : '回放完成';
+}

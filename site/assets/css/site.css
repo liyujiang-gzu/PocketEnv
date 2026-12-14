@@ -283,6 +283,14 @@ section { padding: 96px 0; }
 }
 .term-controls button:hover { border-color: var(--accent); color: var(--accent); }
 .term-status { margin-left: auto; color: var(--faint); font-size: 0.78rem; }
+.term-note {
+    margin: 0;
+    padding: 6px 16px 12px;
+    color: var(--faint);
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
 
 /* ---------- 为什么是手机 ---------- */
 .scene {

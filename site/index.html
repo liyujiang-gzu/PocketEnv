@@ -45,11 +45,11 @@
       <div class="hero-copy">
         <p class="eyebrow" data-zh="在手机上真干活" data-en="It actually works on your phone">在手机上真干活</p>
         <h1 data-html="1" data-zh="把编程智能体，装进你的<em>口袋</em>" data-en="Put a coding agent in your <em>pocket</em>">把编程智能体，装进你的<em>口袋</em></h1>
-        <p class="hero-lede" data-zh="在 arm64 Android 手机上直接跑完整 Ubuntu 24.04——语言运行时、数据库、Git 与 AI 编程智能体，一套给足。免 root，不折腾，装好就能干活。" data-en="Run a full Ubuntu 24.04 on your arm64 Android phone — language runtimes, databases, Git and AI coding agents, all included. No root, no fuss, ready to work.">在 arm64 Android 手机上直接跑完整 Ubuntu 24.04——语言运行时、数据库、Git 与 AI 编程智能体，一套给足。免 root，不折腾，装好就能干活。</p>
-        <p class="hero-sub" data-zh="通勤、旅行、没有电脑时，也绝不中断开发。" data-en="Commute, travel, or no computer around — your dev flow never stops.">通勤、旅行、没有电脑时，也绝不中断开发。</p>
+        <p class="hero-lede" data-zh="在安卓手机上直接跑完整 Ubuntu 24.04——语言运行时、数据库、Git 与 AI 编程智能体，一套给足。免 root，免 Termux，免 VM，开箱即用，装好就能干活。" data-en="Run a full Ubuntu 24.04 on your Android phone — language runtimes, databases, Git and AI coding agents, all included. No root, no Termux, no VM, out of the box, ready to work.">在安卓手机上直接跑完整 Ubuntu 24.04——语言运行时、数据库、Git 与 AI 编程智能体，一套给足。免 root，免 Termux，免 VM，开箱即用，装好就能干活。</p>
+        <p class="hero-sub" data-zh="蹲坑、通勤、旅行、没有电脑时，也绝不中断开发。" data-en="Squat toilet, commute, travel, or no computer around — your dev flow never stops.">蹲坑、通勤、旅行、没有电脑时，也绝不中断开发。</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
-            <span data-zh="免费下载" data-en="Download free">免费下载</span>
+            <span data-zh="GitEE 下载" data-en="GitEE release">GitEE 下载</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener">
             <span data-zh="GitHub 下载" data-en="GitHub release">GitHub 下载</span>
@@ -57,7 +57,7 @@
           <a class="btn btn-ghost" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
             <span data-zh="查看全部版本" data-en="All releases">查看全部版本</span>
           </a>
-          <p class="dl-note" data-zh="需要 arm64 Android 8.0（API 26）及以上。" data-en="Requires arm64 Android 8.0 (API 26) or newer.">需要 arm64 Android 8.0（API 26）及以上。</p>
+          <p class="dl-note" data-zh="需要 arm64 Android 8.0（API 26）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。" data-en="Requires arm64 Android 8.0 (API 26) or newer. Verified on real device: Redmi K70 Pro (HyperOS 3, Android 16)">需要 arm64 Android 8.0（API 26）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。</p>
         </div>
       </div>
       <div class="hero-stage">
@@ -66,13 +66,14 @@
             <span class="term-dot r"></span>
             <span class="term-dot y"></span>
             <span class="term-dot g"></span>
-            <span class="term-title"><span class="span-accent" data-zh="智能体" data-en="agent">智能体</span> · 正在手机里干活</span>
+            <span class="term-title"><span class="span-accent" data-zh="AI 编程智能体" data-en="AI coding agent">AI 编程智能体</span> · 正在手机里干活</span>
           </div>
           <div class="term-body" id="term-body" aria-live="polite"></div>
           <div class="term-controls">
             <button onclick="togglePlayback()" data-zh="重播 / 暂停" data-en="Replay / Pause">重播 / 暂停</button>
             <span class="term-status" id="term-status"></span>
           </div>
+          <p class="term-note" data-zh="示意演示：还原手机上的真实操作（截图与仓库 CI 可验证）。" data-en="Illustrative re-enactment of a real on-device session (see screenshots and CI).">示意演示：还原手机上的真实操作（截图与仓库 CI 可验证）。</p>
         </div>
       </div>
     </div>
@@ -122,12 +123,12 @@
       <p data-zh="PocketEnv 从 1.0.0 起完成自举：在自带的 Ubuntu 环境里跑通自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装」。手机上，一步不落。" data-en="Since 1.0.0 PocketEnv bootstraps itself: edit → test → build → package its own app, all inside its own Ubuntu environment. On the phone, every step.">PocketEnv 从 1.0.0 起完成自举：在自带的 Ubuntu 环境里跑通自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装」。手机上，一步不落。</p>
     </div>
     <div class="gallery">
-      <figure class="shot reveal"><img src="assets/img/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
       <figure class="shot reveal"><img src="assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
+      <figure class="shot reveal"><img src="assets/img/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
+      <figure class="shot reveal"><img src="assets/img/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
+      <figure class="shot reveal"><img src="assets/img/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
       <figure class="shot reveal"><img src="assets/img/screens/5.jpg" alt="开发环境配置页"><figcaption data-zh="多语言运行时开箱即用" data-en="Multi-language runtimes ready">多语言运行时开箱即用</figcaption></figure>
       <figure class="shot reveal"><img src="assets/img/screens/6.jpg" alt="智能体管理页"><figcaption data-zh="智能体按需安装管理" data-en="Agents on demand">智能体按需安装管理</figcaption></figure>
-      <figure class="shot reveal"><img src="assets/img/screens/4.jpg" alt="系统设置页"><figcaption data-zh="系统、环境、智能体、关于一屏可控" data-en="System, env, agents &amp; about">系统、环境、智能体、关于一屏可控</figcaption></figure>
     </div>
   </div>
 </section>
@@ -137,19 +138,12 @@
   <div class="wrap">
     <div class="sec-head reveal">
       <p class="eyebrow" data-zh="开箱即用" data-en="Ready to go">开箱即用</p>
-      <h2 data-zh="装好即用，不折腾" data-en="Install once, code immediately">装好即用，不折腾</h2>
+      <h2 data-zh="内置常见开发环境，一键安装即用" data-en="Built-in common dev environments, one-click install and ready to use.">内置常见开发环境，一键安装即用</h2>
     </div>
     <div class="cap-grid">
-      <div class="cap-phone reveal">
-        <img src="assets/img/screens/1.jpg" alt="PocketEnv">
-        <div class="float-card">
-          <div class="fc-label" data-zh="已自举验证" data-en="Self-hosted verified">已自举验证</div>
-          <div class="fc-val">✓ 自举构建</div>
-        </div>
-      </div>
       <div class="cap-list">
-        <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="AI 编程智能体" data-en="AI coding agents">AI 编程智能体</h4><p data-zh="OpenCode、Claude Code、Codex、Copilot、CodeBuddy、QwenCode，任你挑选。" data-en="OpenCode, Claude Code, Codex, Copilot, CodeBuddy, QwenCode — your pick.">OpenCode、Claude Code、Codex、Copilot、CodeBuddy、QwenCode，任你挑选。</p></div></div>
-        <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="多语言运行时" data-en="Multi-language runtimes">多语言运行时</h4><p data-zh="TypeScript、Python、Go、Java、PHP、Rust、C/C++ 开箱即用。" data-en="TypeScript, Python, Go, Java, PHP, Rust, C/C++ out of the box.">TypeScript、Python、Go、Java、PHP、Rust、C/C++ 开箱即用。</p></div></div>
+        <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="AI 编程智能体" data-en="AI coding agents">AI 编程智能体</h4><p data-zh="OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode，任你挑选。" data-en="OpenCode, Claude Code, Codex, Copilot, Kilo Code, CodeBuddy, QwenCode — your pick.">OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode，任你挑选。</p></div></div>
+        <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="多语言运行时" data-en="Multi-language runtimes">多语言运行时</h4><p data-zh="JavaScript/TypeScript, Python, Go, Java/Kotlin, PHP, Rust, C/C++ 应有尽有。" data-en="JavaScript/TypeScript, Python, Go, Java/Kotlin, PHP, Rust, C/C++ Everything you need.">JavaScript/TypeScript, Python, Go, Java/Kotlin, PHP, Rust, C/C++ 应有尽有。</p></div></div>
         <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="数据库" data-en="Databases">数据库</h4><p data-zh="MySQL、PostgreSQL、Redis，随手起服务。" data-en="MySQL, PostgreSQL, Redis at your fingertips.">MySQL、PostgreSQL、Redis，随手起服务。</p></div></div>
         <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="SSH 与文件互通" data-en="SSH &amp; file access">SSH 与文件互通</h4><p data-zh="局域网 SSH 远程访问、Ubuntu 与安卓文件系统互相读写。" data-en="LAN SSH remote access, files shared between Ubuntu and Android.">局域网 SSH 远程访问、Ubuntu 与安卓文件系统互相读写。</p></div></div>
       </div>
