@@ -96,15 +96,21 @@ class SettingsViewModel(
     }
 
     /**
-     * 弹窗事件入口：Dismiss 统一关闭；其余事件交给当前弹窗登记的处理器路由副作用。
+     * 弹窗事件入口：Dismiss 先关闭弹窗，再把事件交给当前登记的处理器（处理器可感知取消并重开新弹窗）；
+     * 其余事件直接路由副作用。无处理器时仅关闭弹窗。
      */
     fun onDialogEvent(event: DialogEvent) {
-        if (event is DialogEvent.Dismiss) {
+        val handler = dialogHandler
+        if (handler == null) {
             clearDialog()
             return
         }
-        val handler = dialogHandler
-        if (handler == null) clearDialog() else handler(event)
+        if (event is DialogEvent.Dismiss) {
+            clearDialog()
+            handler(event)
+        } else {
+            handler(event)
+        }
     }
 
     /** 统一的连接器配置执行：忙态、成功/失败反馈。 */

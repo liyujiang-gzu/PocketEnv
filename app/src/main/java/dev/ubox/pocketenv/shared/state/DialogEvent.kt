@@ -19,6 +19,10 @@ package dev.ubox.pocketenv.shared.state
  * [DialogEvent] 交给 ViewModel；ViewModel 依据“当前 `dialog` 变体 + 事件”路由副作用。
  * 事件本身不携带“该执行什么业务”，只描述“发生了什么”，业务语义由 ViewModel 按
  * 当前弹窗上下文决定（一个时刻只有一个弹窗打开，事件可自识别）。
+ *
+ * <p>路由契约：ViewModel 收到 [Dismiss] 时先关闭弹窗（把 `dialog` 置空），再通知已登记的
+ * 事件处理器，使处理器能感知取消并重新打开新弹窗；其余事件直接交给处理器。无处理器时
+ * 仅关闭弹窗。
  */
 sealed interface DialogEvent {
     /** 请求关闭弹窗（点击遮罩 / 取消 / 关闭按钮）。由 ViewModel 负责把 `dialog` 置空。 */

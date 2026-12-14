@@ -197,9 +197,9 @@ private fun MenuDialog(
         title = { Text(state.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                state.message?.let {
+                if (state.message.isNotEmpty()) {
                     Text(
-                        it,
+                        state.message,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )

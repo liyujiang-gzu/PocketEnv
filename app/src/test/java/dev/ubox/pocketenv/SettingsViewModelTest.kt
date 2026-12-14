@@ -77,6 +77,17 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `Dismiss 先关闭弹窗再通知处理器`() {
+        var seen: DialogEvent? = null
+        viewModel.showDialog(DialogState.Confirm("标题", "消息", "确定"), handler = { seen = it })
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+
+        assertNull("Dismiss 应先关闭弹窗", viewModel.ui.dialog)
+        assertEquals("处理器应能感知取消", DialogEvent.Dismiss, seen)
+    }
+
+    @Test
     fun `showMirrorMenu 组装镜像菜单并标记当前项`() {
         // current 传当前生效的域名（isCurrent 按 value 匹配），official 的 value 为 ports.ubuntu.com
         viewModel.showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, "ports.ubuntu.com")
