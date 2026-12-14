@@ -36,6 +36,6 @@ interface SshApi {
 
     companion object {
         /** SSH 端口，默认 8022。 */
-        const val sshPort: Int = 8022
+        const val SSH_PORT: Int = 8022
     }
 }

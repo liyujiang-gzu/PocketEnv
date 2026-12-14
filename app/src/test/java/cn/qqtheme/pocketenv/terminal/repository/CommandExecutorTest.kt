@@ -12,8 +12,8 @@
  */
 package cn.qqtheme.pocketenv.terminal.repository
 
-import com.termux.terminal.TerminalSession
 import cn.qqtheme.pocketenv.terminal.repository.CommandExecutor.CommandSink
+import com.termux.terminal.TerminalSession
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

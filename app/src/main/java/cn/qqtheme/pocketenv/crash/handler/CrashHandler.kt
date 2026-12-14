@@ -22,6 +22,7 @@ import android.os.Build
 import android.os.Process
 import android.util.Log
 import cn.qqtheme.pocketenv.crash.ui.CrashActivity
+import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -32,7 +33,6 @@ import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 
 /**
  * 未捕获异常处理器：把崩溃现场写入应用私有目录，再拉起独立进程的崩溃页展示。

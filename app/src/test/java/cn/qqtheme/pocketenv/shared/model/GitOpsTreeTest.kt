@@ -46,7 +46,14 @@ class GitOpsTreeTest {
         val a = tree.single()
         assertEquals("a", a.name)
         assertEquals("a/b", a.children.single().path)
-        assertEquals("a/b/c.txt", a.children.single().children.single().path)
+        assertEquals(
+            "a/b/c.txt",
+            a.children
+                .single()
+                .children
+                .single()
+                .path,
+        )
     }
 
     @Test

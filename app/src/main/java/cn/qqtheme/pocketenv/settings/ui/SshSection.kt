@@ -53,7 +53,7 @@ class SshSection(
         state.sshCommands = lanAddresses()
     }
 
-    private fun commandFor(address: String): String = "ssh root@$address -p ${SshApi.sshPort}"
+    private fun commandFor(address: String): String = "ssh root@$address -p ${SshApi.SSH_PORT}"
 
     /** Wi-Fi / 以太网 / 热点上的 IPv4 地址，不含蜂窝和 VPN 隧道。 */
     fun lanAddresses(): List<String> {
@@ -99,7 +99,7 @@ class SshSection(
                     state.sshBusy = false
                     updateUi()
                     if (!freed) {
-                        host.showSnack(host.activity.getString(R.string.ssh_port_busy, SshApi.sshPort), true)
+                        host.showSnack(host.activity.getString(R.string.ssh_port_busy, SshApi.SSH_PORT), true)
                     }
                 },
                 onError = {

@@ -22,6 +22,8 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.util.Log
+import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.CoroutineScope
@@ -37,8 +39,6 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
-import cn.qqtheme.pocketenv.runtime.container.Rootfs
-import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 
 /**
  * sshd 进程管理：启动/停止/守候/兜底清理，与终端会话无关。

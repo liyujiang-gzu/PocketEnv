@@ -13,9 +13,9 @@
 package cn.qqtheme.pocketenv
 
 import android.app.Application
-import cn.qqtheme.pocketenv.system.host.ConsentSection
 import cn.qqtheme.pocketenv.crash.handler.CrashHandler
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

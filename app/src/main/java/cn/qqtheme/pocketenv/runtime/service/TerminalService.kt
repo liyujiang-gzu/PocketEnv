@@ -24,18 +24,18 @@ import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import com.termux.terminal.TerminalSession
-import com.termux.terminal.TerminalSessionClient
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
-import cn.qqtheme.pocketenv.system.host.MainActivity
+import cn.qqtheme.pocketenv.runtime.container.Proot
+import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import cn.qqtheme.pocketenv.system.host.MainActivity
+import com.termux.terminal.TerminalSession
+import com.termux.terminal.TerminalSessionClient
 import java.io.File
 import java.io.IOException
 import java.util.ArrayList
-import cn.qqtheme.pocketenv.runtime.container.Proot
-import cn.qqtheme.pocketenv.runtime.container.Rootfs
 
 /** 持有所有终端会话；前台服务保证切到后台后 Agent 仍在运行。SSH 进程管理委托给 SshManager。 */
 class TerminalService :

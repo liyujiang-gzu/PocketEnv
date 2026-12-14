@@ -231,7 +231,7 @@ private fun SshRows(
             else -> stringResource(R.string.ssh_start)
         }
     ItemCard(
-        title = stringResource(R.string.ssh_service_row, SshApi.sshPort),
+        title = stringResource(R.string.ssh_service_row, SshApi.SSH_PORT),
         subtitle = stateText,
         leading = {
             Icon(
