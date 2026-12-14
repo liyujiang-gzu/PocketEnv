@@ -176,6 +176,14 @@ class EditorFilesTest {
                 EditorFiles.write(rootfs, "/root/project/someDir", "x\n", false, false)
             }
         assertEquals(EditorFileError.NOT_REGULAR, dir.error)
+
+        // 写 IO 异常映射探针：write 的 catch(IOException) 调用 failWrite()，
+        // 直接断言其抛出 IO_ERROR——防止误改回 NOT_FOUND
+        val io =
+            assertThrows(EditorFileException::class.java) {
+                EditorFiles.failWrite()
+            }
+        assertEquals(EditorFileError.IO_ERROR, io.error)
     }
 
     private fun writeText(
