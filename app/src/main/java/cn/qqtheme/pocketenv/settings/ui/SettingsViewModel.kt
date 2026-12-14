@@ -61,7 +61,7 @@ class SettingsViewModel(
     val snacks get() = snackStream.snacks
 
     /** 当前弹窗的事件处理器：副作用只在这里，不进入 UiState；弹窗关闭时清空。 */
-    internal var dialogHandler: ((DialogEvent) -> Unit)? = null
+    private var dialogHandler: ((DialogEvent) -> Unit)? = null
 
     /** 打开弹窗并登记事件处理；同刻只有一个弹窗，旧处理器随之丢弃。 */
     internal fun showDialog(

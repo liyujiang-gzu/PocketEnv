@@ -168,7 +168,8 @@ class MainActivity :
                     remainingSeconds = remainingSeconds,
                 )
                 MainNavHost(
-                    context = this@MainActivity,
+                    // 导航层里的 LicenseSection/EditorRepository 无生命周期，只给应用级 Context
+                    context = applicationContext,
                     initialTab = launchTab,
                     navigationEventOwner = this@MainActivity,
                     navigator = navigator,
