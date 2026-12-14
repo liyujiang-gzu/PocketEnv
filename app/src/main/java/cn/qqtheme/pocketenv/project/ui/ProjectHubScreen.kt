@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -25,20 +26,26 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,6 +59,8 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
@@ -59,6 +68,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import kotlinx.coroutines.flow.collectLatest
 
 /** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
@@ -68,115 +78,142 @@ fun ProjectHubScreen(
     snackbarHostState: SnackbarHostState? = null,
     snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
-    Box {
-        PageScaffold(
-            title = stringResource(R.string.project_title),
-            actions = { HubOverflowMenu(callbacks) },
-            snackbarHostState = snackbarHostState,
-            snackbarRemainingSeconds = snackbarRemainingSeconds,
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier.padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH 运行状态
-                item {
-                    EnvironmentStatusBar(
-                        agentState = state.agentState,
-                        installedAgents = state.installedAgents.size,
-                        sshRunning = state.sshRunning,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    )
-                }
+    // Git 管理抽屉：drawerState 为唯一真源，状态驱动 open/close 动画（对齐 M3 官方抽屉）
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    LaunchedEffect(state.gitDrawerOpen) {
+        if (state.gitDrawerOpen) drawerState.open() else drawerState.close()
+    }
+    LaunchedEffect(drawerState) {
+        snapshotFlow { drawerState.isOpen }.collectLatest { open ->
+            callbacks.onGitDrawerChanged(open)
+        }
+    }
 
-                item { SectionHeader(stringResource(R.string.project_workspace_label)) }
-                item {
-                    ItemCard(
-                        title = state.workspace,
-                        subtitle = stringResource(R.string.project_workspace_hint),
-                        modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
-                        onClick = callbacks::onEditWorkspace,
-                    )
-                }
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        // 仅在已打开时允许手势：关闭态禁止侧滑，避免误滑出空抽屉；打开态支持点击遮罩/侧滑关闭
+        gesturesEnabled = state.gitDrawerOpen,
+        drawerContent = {
+            ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(GitDrawerWidth)) {
+                GitDrawerContent(
+                    state = state.gitDrawer,
+                    onClose = { callbacks.onGitDrawerChanged(false) },
+                    onGitAction = callbacks::onGitAction,
+                    onOpenGitFile = callbacks::onOpenGitFile,
+                )
+            }
+        },
+    ) {
+        Box {
+            PageScaffold(
+                title = stringResource(R.string.project_title),
+                actions = { HubOverflowMenu(callbacks) },
+                snackbarHostState = snackbarHostState,
+                snackbarRemainingSeconds = snackbarRemainingSeconds,
+            ) { padding ->
+                LazyColumn(
+                    modifier = Modifier.padding(padding),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH 运行状态
+                    item {
+                        EnvironmentStatusBar(
+                            agentState = state.agentState,
+                            installedAgents = state.installedAgents.size,
+                            sshRunning = state.sshRunning,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                        )
+                    }
 
-                item {
-                    SectionHeader(
-                        title = stringResource(R.string.project_section_projects),
-                        action = {
-                            Row {
-                                TextButton(
-                                    onClick = callbacks::onCloneProject,
-                                    modifier = Modifier.testTag(TestTags.HUB_CLONE),
-                                ) { Text(stringResource(R.string.project_clone)) }
-                                TextButton(
-                                    onClick = callbacks::onNewProject,
-                                    modifier = Modifier.testTag(TestTags.HUB_NEW),
-                                ) { Text(stringResource(R.string.project_new)) }
+                    item { SectionHeader(stringResource(R.string.project_workspace_label)) }
+                    item {
+                        ItemCard(
+                            title = state.workspace,
+                            subtitle = stringResource(R.string.project_workspace_hint),
+                            modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
+                            onClick = callbacks::onEditWorkspace,
+                        )
+                    }
+
+                    item {
+                        SectionHeader(
+                            title = stringResource(R.string.project_section_projects),
+                            action = {
+                                Row {
+                                    TextButton(
+                                        onClick = callbacks::onCloneProject,
+                                        modifier = Modifier.testTag(TestTags.HUB_CLONE),
+                                    ) { Text(stringResource(R.string.project_clone)) }
+                                    TextButton(
+                                        onClick = callbacks::onNewProject,
+                                        modifier = Modifier.testTag(TestTags.HUB_NEW),
+                                    ) { Text(stringResource(R.string.project_new)) }
+                                }
+                            },
+                        )
+                    }
+                    when {
+                        state.loading ->
+                            item {
+                                ContentCard {
+                                    Text(
+                                        text = stringResource(R.string.project_loading),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
-                        },
-                    )
-                }
-                when {
-                    state.loading ->
-                        item {
-                            ContentCard {
-                                Text(
-                                    text = stringResource(R.string.project_loading),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        state.scanError != null ->
+                            item {
+                                ContentCard {
+                                    Text(
+                                        text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                        state.projects.isEmpty() ->
+                            item {
+                                ContentCard(contentPadding = PaddingValues()) {
+                                    EmptyState(
+                                        text = stringResource(R.string.project_empty),
+                                        actionLabel = stringResource(R.string.project_open_terminal),
+                                        onAction = callbacks::onOpenTerminal,
+                                        modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
+                                    )
+                                }
+                            }
+                        else ->
+                            items(state.projects, key = { it.name() }) { project ->
+                                ItemCard(
+                                    title = project.name(),
+                                    subtitle = project.type(),
+                                    trailing = {
+                                        IconButton(
+                                            onClick = { callbacks.onProjectLongClick(project) },
+                                            modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
+                                        ) {
+                                            Icon(
+                                                Icons.Default.MoreVert,
+                                                contentDescription = stringResource(R.string.menu_more),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.testTag(TestTags.project(project.name())),
+                                    onClick = { callbacks.onProjectClick(project) },
+                                    onLongClick = { callbacks.onProjectLongClick(project) },
                                 )
                             }
-                        }
-                    state.scanError != null ->
-                        item {
-                            ContentCard {
-                                Text(
-                                    text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    state.projects.isEmpty() ->
-                        item {
-                            ContentCard(contentPadding = PaddingValues()) {
-                                EmptyState(
-                                    text = stringResource(R.string.project_empty),
-                                    actionLabel = stringResource(R.string.project_open_terminal),
-                                    onAction = callbacks::onOpenTerminal,
-                                    modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
-                                )
-                            }
-                        }
-                    else ->
-                        items(state.projects, key = { it.name() }) { project ->
-                            ItemCard(
-                                title = project.name(),
-                                subtitle = project.type(),
-                                trailing = {
-                                    IconButton(
-                                        onClick = { callbacks.onProjectLongClick(project) },
-                                        modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
-                                    ) {
-                                        Icon(
-                                            Icons.Default.MoreVert,
-                                            contentDescription = stringResource(R.string.menu_more),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.testTag(TestTags.project(project.name())),
-                                onClick = { callbacks.onProjectClick(project) },
-                                onLongClick = { callbacks.onProjectLongClick(project) },
-                            )
-                        }
+                    }
                 }
             }
-        }
 
-        state.dialog?.let {
-            PocketDialog(it, snackbarHostState, onEvent = callbacks::onDialogEvent)
+            state.dialog?.let {
+                PocketDialog(it, snackbarHostState, onEvent = callbacks::onDialogEvent)
+            }
         }
     }
 }
@@ -327,6 +364,12 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onRestartEnvironment() {}
 
     override fun onExit() {}
+
+    override fun onGitDrawerChanged(open: Boolean) {}
+
+    override fun onGitAction(key: String) {}
+
+    override fun onOpenGitFile(path: String) {}
 
     override fun onDialogEvent(event: DialogEvent) {}
 }

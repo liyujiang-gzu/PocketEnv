@@ -182,6 +182,30 @@ class ProjectOrchestrationTest {
         assertEquals(listOf("gitInstalledStatus"), repo.calls())
     }
 
+    @Test
+    fun `openGitManagement 定位仓库根并加载文件树`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
+        repo.gitListFilesResult = "README.md\u0000src/main.kt\u0000"
+
+        viewModel.openGitManagement("/home/ubuntu/work/web")
+
+        await {
+            viewModel.ui.gitDrawer.files
+                .isNotEmpty()
+        }
+        assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
+        assertTrue("抽屉应打开", viewModel.ui.gitDrawerOpen)
+        assertEquals(listOf("gitTopLevel", "gitListFiles"), repo.calls())
+    }
+
+    @Test
+    fun `gitInit 执行后刷新项目列表`() {
+        viewModel.gitInit("/home/ubuntu/work/web")
+
+        await { repo.calls().contains("scanProjects") }
+        assertTrue("应执行 git init", repo.calls().contains("gitInit"))
+    }
+
     // ---------------- 测试替身 ----------------
 
     private fun androidProject(): Projects.Project = Projects.Project("app", "Android")
@@ -197,6 +221,8 @@ class ProjectOrchestrationTest {
         var existingReleaseApkResult: String = ""
         var gitStatusResult: String = ""
         var gitInstalledStatusResult: String = ""
+        var gitTopLevelResult: String = ""
+        var gitListFilesResult: String = ""
 
         fun reset() = queue.clear()
 
@@ -235,6 +261,15 @@ class ProjectOrchestrationTest {
         override fun existingReleaseApk(dir: String): String = record("existingReleaseApk", existingReleaseApkResult)
 
         override fun gitStatus(dir: String): String = record("gitStatus", gitStatusResult)
+
+        override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelResult)
+
+        override fun gitListFiles(dir: String): String = record("gitListFiles", gitListFilesResult)
+
+        override fun gitInit(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = record("gitInit", "")
 
         override fun commit(
             dir: String,

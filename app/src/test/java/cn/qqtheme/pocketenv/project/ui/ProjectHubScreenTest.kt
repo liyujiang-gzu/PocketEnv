@@ -12,15 +12,20 @@
  */
 package cn.qqtheme.pocketenv.project.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -48,6 +53,9 @@ class ProjectHubScreenTest {
         var exit = false
         var longClicked: Projects.Project? = null
         var clicked: Projects.Project? = null
+        var gitDrawerOpen: Boolean? = null
+        var gitAction: String? = null
+        var gitFile: String? = null
 
         override fun onEditWorkspace() {
             edited = true
@@ -83,6 +91,18 @@ class ProjectHubScreenTest {
 
         override fun onExit() {
             exit = true
+        }
+
+        override fun onGitDrawerChanged(open: Boolean) {
+            gitDrawerOpen = open
+        }
+
+        override fun onGitAction(key: String) {
+            gitAction = key
+        }
+
+        override fun onOpenGitFile(path: String) {
+            gitFile = path
         }
 
         override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
@@ -207,5 +227,38 @@ class ProjectHubScreenTest {
         render(state, callbacks)
 
         compose.onNodeWithText(context.getString(R.string.project_action_run)).assertDoesNotExist()
+    }
+
+    @Test
+    fun Git管理抽屉展示工具栏与文件树并可关闭() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                gitDrawerOpen = true
+                gitDrawer =
+                    GitDrawerState(
+                        repoRoot = "/home/ubuntu/work/web",
+                        files = GitOps.buildTree(listOf("README.md", "src/main.kt")),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithText(context.getString(R.string.terminal_menu_git)).assertIsDisplayed()
+        compose.onNodeWithTag("git_action_pull").assertIsDisplayed()
+        compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
+
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).performClick()
+        assertEquals(false, callbacks.gitDrawerOpen)
+    }
+
+    @Test
+    fun Git管理抽屉外侧点击关闭() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { gitDrawerOpen = true }, callbacks)
+
+        // 点击抽屉面板外的遮罩（scrim）即关闭
+        compose.onRoot().performTouchInput { click(Offset(width * 0.9f, height * 0.5f)) }
+        compose.waitForIdle()
+        assertEquals(false, callbacks.gitDrawerOpen)
     }
 }

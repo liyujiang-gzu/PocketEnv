@@ -33,6 +33,8 @@ import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
+import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
@@ -563,6 +565,85 @@ class ProjectViewModel(
         )
     }
 
+    /** 「Git 初始化」确认弹窗；确认后由调用方执行 git init。 */
+    fun showGitInitConfirm(
+        name: String,
+        onConfirmed: () -> Unit,
+    ) {
+        showDialog(
+            DialogState.Confirm(
+                app.getString(R.string.project_git_init_title),
+                app.getString(R.string.project_git_init_message, name),
+                app.getString(R.string.project_git_init),
+                danger = false,
+                dismissLabel = app.getString(R.string.dialog_cancel),
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                onConfirmed()
+            }
+        }
+    }
+
+    /** 在项目目录初始化 Git 仓库，完成后刷新列表（类型变为 Git 仓库）。 */
+    fun gitInit(dir: String) {
+        runCommandDialog(
+            app.getString(R.string.project_git_init_started),
+            { onLine -> repository.gitInit(dir, onLine) },
+            Runnable { refreshProjects(workspace) },
+        )
+    }
+
+    /** 打开 Git 管理抽屉：定位仓库根并加载全仓库文件树；失败时收起抽屉并提示。 */
+    fun openGitManagement(dir: String) {
+        ui.gitDrawer = GitDrawerState(loading = true)
+        ui.gitDrawerOpen = true
+        runTask(
+            "git-root-$dir",
+            { repository.gitTopLevel(dir).trim() },
+            onDone = { root ->
+                if (root.isEmpty()) {
+                    closeGitDrawer()
+                    emitSnack(app.getString(R.string.terminal_git_not_repo), true)
+                    return@runTask
+                }
+                ui.gitDrawer = GitDrawerState(repoRoot = root, loading = true)
+                loadGitFiles(root)
+            },
+            onError = { error ->
+                closeGitDrawer()
+                emitSnack(GitFailure.message(app, error), true)
+            },
+        )
+    }
+
+    /** 加载仓库根下的受版本管理文件树。 */
+    private fun loadGitFiles(root: String) {
+        runTask(
+            "git-files-$root",
+            { repository.gitListFiles(root) },
+            onDone = { output ->
+                ui.gitDrawer =
+                    GitDrawerState(
+                        repoRoot = root,
+                        files = GitOps.buildTree(GitOps.listFiles(output)),
+                        loading = false,
+                    )
+            },
+            onError = { error ->
+                closeGitDrawer()
+                emitSnack(GitFailure.message(app, error), true)
+            },
+        )
+    }
+
+    /** 收起 Git 管理抽屉并清空内容，避免下次打开闪现旧仓库。 */
+    private fun closeGitDrawer() {
+        ui.gitDrawerOpen = false
+        ui.gitDrawer = GitDrawerState()
+    }
+
     /** 删除项目目录并刷新列表。 */
     fun deleteProject(dir: String) {
         runCommandDialog(
@@ -774,7 +855,7 @@ class ProjectViewModel(
         }
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         val items = ArrayList<DialogState.MenuItem>()
-        // 「运行」放首位（仅 Android/Vite），其后 Git 操作，再 Agent 打开，末尾删除；一律用稳定 key 区分
+        // 「运行」放首位（仅 Android/Vite），其后 Git 管理/初始化，再 Agent 打开，末尾删除；一律用稳定 key 区分
         if (isAndroid || isVite) {
             items.add(DialogState.MenuItem("run", app.getString(R.string.project_action_run)))
         }
@@ -782,10 +863,9 @@ class ProjectViewModel(
             items.add(DialogState.MenuItem("generate-release", app.getString(R.string.project_action_generate_release)))
         }
         if (isGit) {
-            items.add(DialogState.MenuItem("git-pull", app.getString(R.string.project_action_pull)))
-            items.add(DialogState.MenuItem("git-push", app.getString(R.string.project_action_push)))
-            items.add(DialogState.MenuItem("git-commit", app.getString(R.string.project_action_commit)))
-            items.add(DialogState.MenuItem("git-log", app.getString(R.string.project_action_log)))
+            items.add(DialogState.MenuItem("git-manage", app.getString(R.string.terminal_menu_git)))
+        } else {
+            items.add(DialogState.MenuItem("git-init", app.getString(R.string.project_action_git_init)))
         }
         for (agent in installedAgents.values) {
             items.add(

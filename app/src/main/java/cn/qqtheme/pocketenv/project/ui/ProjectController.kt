@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
 import cn.qqtheme.pocketenv.onboarding.ui.InstallCallbacks
 import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
@@ -366,10 +367,9 @@ class ProjectController(
         when {
             key == "run" -> onProjectRun(project)
             key == "generate-release" -> onGenerateRelease(project)
-            key == "git-pull" -> gitPull(dir)
-            key == "git-push" -> gitPush(dir)
-            key == "git-commit" -> startGitCommit(project.name(), dir)
-            key == "git-log" -> startGitLog(project.name(), dir)
+            key == "git-manage" -> ensureGit(Runnable { viewModel.openGitManagement(dir) })
+            key == "git-init" ->
+                ensureGit(Runnable { viewModel.showGitInitConfirm(project.name()) { viewModel.gitInit(dir) } })
             key == "settings" -> onOpenSettings()
             key.startsWith("agent:") -> {
                 val agent = viewModel.installedAgents[key.removePrefix("agent:")]
@@ -547,6 +547,27 @@ class ProjectController(
 
     override fun onSkipOpencode() {
         onboardingViewModel.onSkipOpencode()
+    }
+
+    override fun onGitDrawerChanged(open: Boolean) {
+        ui.gitDrawerOpen = open
+    }
+
+    override fun onGitAction(key: String) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        // 任务名/日志用仓库目录名，便于区分同页多个项目
+        val name = root.trimEnd('/').substringAfterLast('/')
+        when (key) {
+            "pull" -> gitPull(root)
+            "commit" -> startGitCommit(name, root)
+            "push" -> gitPush(root)
+            "log" -> startGitLog(name, root)
+        }
+    }
+
+    override fun onOpenGitFile(path: String) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        navigator.openEditor(ToGuestPath.join(root, path), path)
     }
 
     override fun onDialogEvent(event: DialogEvent) {

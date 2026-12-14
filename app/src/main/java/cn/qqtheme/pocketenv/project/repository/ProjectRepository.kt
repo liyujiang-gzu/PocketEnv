@@ -86,6 +86,12 @@ open class ProjectRepository(
         onLine: Consumer<String>?,
     ): String = runScript(GitOps.commitScript(dir, files, message), 120, onLine)
 
+    /** 在项目目录初始化 Git 仓库。 */
+    override fun gitInit(
+        dir: String,
+        onLine: Consumer<String>?,
+    ): String = runScript("cd " + Shell.quote(dir) + " && git init", 30, onLine)
+
     /** 克隆仓库到工作区。 */
     override fun clone(
         dir: String,

@@ -20,6 +20,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -259,13 +260,41 @@ class ProjectViewModelTest {
                 actions.add(key)
             }
         val keys = (menu as DialogState.Menu).items.map { it.key }
-        // Vite+Git：run 在前，git 四项，delete 末尾
+        // Vite+Git：run 在前，Git 管理一项，delete 末尾
         assertEquals(keys.first(), "run")
-        assertTrue(keys.contains("git-pull"))
-        assertTrue(keys.contains("git-commit"))
+        assertTrue(keys.contains("git-manage"))
+        assertFalse("Git 管理已合并，不应再出现独立 Git 动作", keys.any { it.startsWith("git-") && it != "git-manage" })
         assertEquals(keys.last(), "delete")
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("git-pull"))
-        assertEquals("git-pull", actions.single())
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("git-manage"))
+        assertEquals("git-manage", actions.single())
         assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showOpenWith 非 Git 项目提供 Git 初始化`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.workspace = "~/work"
+        val actions = mutableListOf<String>()
+        val menu =
+            viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js")) { key, _, _ ->
+                actions.add(key)
+            }
+        val keys = (menu as DialogState.Menu).items.map { it.key }
+        assertTrue(keys.contains("git-init"))
+        assertFalse(keys.contains("git-manage"))
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("git-init"))
+        assertEquals(listOf("git-init"), actions)
+    }
+
+    @Test
+    fun `showGitInitConfirm 确认后回调`() {
+        var confirmed = false
+        viewModel.showGitInitConfirm("web") { confirmed = true }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.project_git_init_title), dialog.title)
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        assertTrue(confirmed)
+        assertNull(viewModel.ui.dialog)
     }
 }

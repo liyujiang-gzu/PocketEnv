@@ -22,6 +22,7 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.terminal.repository.CommandStore
@@ -193,7 +194,7 @@ class TerminalViewModel(
                 try {
                     withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
                 } catch (error: Exception) {
-                    snackStream.emit(gitFailureMessage(error), true)
+                    snackStream.emit(GitFailure.message(app, error), true)
                     return@launch
                 }
             if (root.isEmpty()) {
@@ -206,21 +207,10 @@ class TerminalViewModel(
                 mutate { it.copy(repoFiles = GitOps.buildTree(files), repoLoading = false) }
             } catch (error: Exception) {
                 mutate { it.copy(repoRoot = null, repoLoading = false) }
-                snackStream.emit(gitFailureMessage(error), true)
+                snackStream.emit(GitFailure.message(app, error), true)
                 return@launch
             }
             onReady()
-        }
-    }
-
-    /** git 命令失败提示：非仓库目录给出友好文案，其余透出原因（空则回退通用失败文案）。 */
-    private fun gitFailureMessage(error: Exception): String {
-        val detail = error.message.orEmpty().trim()
-        return when {
-            detail.isEmpty() -> app.getString(R.string.project_run_failed, error.javaClass.simpleName)
-            detail.contains("not a git repository", ignoreCase = true) ->
-                app.getString(R.string.terminal_git_not_repo)
-            else -> app.getString(R.string.project_run_failed, detail)
         }
     }
 

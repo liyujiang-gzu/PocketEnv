@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 
 /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
 enum class AgentLoadState { LOADING, DONE, FAILED }
@@ -41,6 +42,12 @@ class ProjectUiState {
 
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
+
+    /** Git 管理抽屉是否展开。 */
+    var gitDrawerOpen by mutableStateOf(false)
+
+    /** Git 管理抽屉内容：仓库根与受版本管理的文件树。 */
+    var gitDrawer by mutableStateOf(GitDrawerState())
 }
 
 /** 项目台顶栏与列表的交互入口，由 Activity 实现。 */
@@ -63,6 +70,15 @@ interface ProjectHubCallbacks {
     fun onRestartEnvironment()
 
     fun onExit()
+
+    /** 打开/关闭 Git 管理抽屉；false 由外侧点击、返回键或关闭按钮触发。 */
+    fun onGitDrawerChanged(open: Boolean)
+
+    /** Git 管理抽屉工具栏动作：pull / commit / push / log。 */
+    fun onGitAction(key: String)
+
+    /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
+    fun onOpenGitFile(path: String)
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)

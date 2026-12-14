@@ -54,6 +54,12 @@ interface GitApi {
         onLine: Consumer<String>?,
     ): String
 
+    /** 在项目目录初始化 Git 仓库（git init）。 */
+    fun gitInit(
+        dir: String,
+        onLine: Consumer<String>?,
+    ): String
+
     /** 克隆仓库到工作区。 */
     fun clone(
         dir: String,

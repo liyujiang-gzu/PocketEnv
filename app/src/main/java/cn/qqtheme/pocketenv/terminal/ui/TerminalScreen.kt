@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -23,10 +22,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -39,8 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,11 +46,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
@@ -80,7 +71,6 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,9 +101,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.shared.model.GitFileNode
-import cn.qqtheme.pocketenv.shared.model.GitOps
-import cn.qqtheme.pocketenv.shared.model.GitTreeRow
+import cn.qqtheme.pocketenv.shared.ui.components.DrawerHint
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
@@ -123,7 +114,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 
 /** 抽屉面板宽度；外侧点击关闭层与面板保持一致。 */
-private val DRAWER_WIDTH = 280.dp
+private val DRAWER_WIDTH = GitDrawerWidth
 
 /** 终端外壳：TopAppBar + 会话抽屉 + TerminalView（AndroidView）+ 额外按键。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,20 +128,24 @@ fun TerminalScreen(
 ) {
     // 命令/会话抽屉与 Git 管理抽屉共用一个面板：按当前打开者切换内容。
     val anyDrawerOpen = state.drawerOpen || state.gitDrawerOpen
-    val drawerState =
-        rememberDrawerState(
-            initialValue = if (anyDrawerOpen) DrawerValue.Open else DrawerValue.Closed,
-        )
+    // drawerState 为唯一真源：状态驱动 open/close 动画，返回键由官方抽屉重载处理
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
     LaunchedEffect(anyDrawerOpen) {
-        drawerState.snapTo(if (anyDrawerOpen) DrawerValue.Open else DrawerValue.Closed)
+        if (anyDrawerOpen) drawerState.open() else drawerState.close()
     }
     LaunchedEffect(drawerState) {
         snapshotFlow { drawerState.isOpen }.collectLatest { open ->
             callbacks.onDrawerChanged(open)
         }
     }
-    // 抽屉展开时系统返回先关抽屉，不退出终端目的地。
-    BackHandler(enabled = anyDrawerOpen) { callbacks.onDrawerChanged(false) }
+    // 关闭动画期间保持最后展示的面板，避免抽屉滑出时内容闪回会话列表
+    var showGitPanel by remember { mutableStateOf(state.gitDrawerOpen) }
+    LaunchedEffect(state.gitDrawerOpen) {
+        if (state.gitDrawerOpen) showGitPanel = true
+    }
+    LaunchedEffect(drawerState.isOpen) {
+        if (!drawerState.isOpen) showGitPanel = false
+    }
 
     Box {
         // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：抽屉打开时 scrim 与面板
@@ -165,8 +160,17 @@ fun TerminalScreen(
                 drawerState = drawerState,
                 gesturesEnabled = false,
                 drawerContent = {
-                    ModalDrawerSheet(modifier = Modifier.width(DRAWER_WIDTH)) {
-                        if (state.gitDrawerOpen) GitDrawerContent(state, callbacks) else DrawerContent(state, callbacks)
+                    ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(DRAWER_WIDTH)) {
+                        if (showGitPanel) {
+                            GitDrawerContent(
+                                state = GitDrawerState(state.repoRoot, state.repoFiles, state.repoLoading),
+                                onClose = callbacks::onToggleDrawer,
+                                onGitAction = callbacks::onGitAction,
+                                onOpenGitFile = callbacks::onOpenGitFile,
+                            )
+                        } else {
+                            DrawerContent(state, callbacks)
+                        }
                     }
                 },
             ) {
@@ -485,141 +489,6 @@ private fun DrawerContent(
     }
 }
 
-/** Git 管理抽屉：顶部工具栏（拉取/提交/推送/历史）+ 全仓库受版本管理文件树。 */
-@Composable
-private fun GitDrawerContent(
-    state: TerminalUiState,
-    callbacks: TerminalCallbacks,
-) {
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.terminal_menu_git),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = callbacks::onToggleDrawer,
-                modifier = Modifier.testTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE),
-            ) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.terminal_drawer_close))
-            }
-        }
-        if (!state.repoRoot.isNullOrBlank()) {
-            GitToolbar(callbacks)
-        }
-        if (state.repoLoading) {
-            DrawerHint(R.string.terminal_git_loading)
-        } else if (state.repoFiles.isEmpty()) {
-            DrawerHint(R.string.terminal_git_no_files)
-        } else {
-            GitFileTree(state.repoFiles, callbacks)
-        }
-    }
-}
-
-/** Git 管理抽屉工具栏：拉取/提交/推送/历史，动作经 [TerminalCallbacks.onGitAction] 在仓库根执行。 */
-@Composable
-private fun GitToolbar(callbacks: TerminalCallbacks) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        GitToolbarButton(R.string.terminal_git_pull, "pull", callbacks)
-        GitToolbarButton(R.string.terminal_git_commit, "commit", callbacks)
-        GitToolbarButton(R.string.terminal_git_push, "push", callbacks)
-        GitToolbarButton(R.string.terminal_git_log, "log", callbacks)
-    }
-}
-
-@Composable
-private fun RowScope.GitToolbarButton(
-    labelRes: Int,
-    key: String,
-    callbacks: TerminalCallbacks,
-) {
-    TextButton(
-        onClick = { callbacks.onGitAction(key) },
-        modifier = Modifier.weight(1f).testTag("git_action_$key"),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 6.dp),
-    ) {
-        Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-    }
-}
-
-/** 文件树：按展开集展平为行，目录点击折叠/展开，文件点击交给宿主打开编辑器。 */
-@Composable
-private fun ColumnScope.GitFileTree(
-    nodes: List<GitFileNode>,
-    callbacks: TerminalCallbacks,
-) {
-    val expanded = remember { mutableStateOf(setOf<String>()) }
-    val rows = GitOps.visibleRows(nodes, expanded.value)
-    LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-        items(rows) { row ->
-            GitFileTreeRow(row, expanded, callbacks)
-        }
-    }
-}
-
-@Composable
-private fun GitFileTreeRow(
-    row: GitTreeRow,
-    expanded: MutableState<Set<String>>,
-    callbacks: TerminalCallbacks,
-) {
-    val node = row.node
-    val open = node.isDir && expanded.value.contains(node.path)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable {
-                    if (node.isDir) {
-                        expanded.value = if (open) expanded.value - node.path else expanded.value + node.path
-                    } else {
-                        callbacks.onOpenGitFile(node.path)
-                    }
-                }.padding(start = (12 + row.depth * 16).dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
-                .testTag("git_file_${node.path}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (node.isDir) {
-            Icon(
-                imageVector = if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Icon(
-                Icons.Default.Folder,
-                contentDescription = null,
-                modifier = Modifier.padding(start = 4.dp).size(18.dp),
-            )
-        } else {
-            Spacer(Modifier.size(18.dp))
-            Icon(
-                Icons.Default.Description,
-                contentDescription = null,
-                modifier = Modifier.padding(start = 4.dp).size(18.dp),
-            )
-        }
-        Text(
-            text = node.name,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
 @Composable
 private fun DrawerHeader(callbacks: TerminalCallbacks) {
     Row(
@@ -672,16 +541,6 @@ private fun SectionLabel(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-@Composable
-private fun DrawerHint(textRes: Int) {
-    Text(
-        text = stringResource(textRes),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
 }
 
 @Composable
