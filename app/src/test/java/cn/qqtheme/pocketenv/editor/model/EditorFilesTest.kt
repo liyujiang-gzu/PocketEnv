@@ -21,7 +21,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.doThrow
+import org.mockito.Mockito.mockConstruction
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.charset.StandardCharsets
 
 /** 编辑器文件逻辑：语言识别、读取规范化、路径安全与保存往返。 */
@@ -177,13 +182,23 @@ class EditorFilesTest {
             }
         assertEquals(EditorFileError.NOT_REGULAR, dir.error)
 
-        // 写 IO 异常映射探针：write 的 catch(IOException) 调用 failWrite()，
-        // 直接断言其抛出 IO_ERROR——防止误改回 NOT_FOUND
-        val io =
-            assertThrows(EditorFileException::class.java) {
-                EditorFiles.failWrite()
+        // 真实写 IO 失败：mockito 拦截 FileOutputStream 构造器，stub write 抛 IOException，
+        // 验证 write 的 catch(IOException) 映射为 IO_ERROR（而非误报 NOT_FOUND）。
+        val realFile = File(rootfs, "root/project/real.kt")
+        realFile.writeText("x\n")
+        val construction =
+            mockConstruction(FileOutputStream::class.java) { mock, _ ->
+                doThrow(IOException("模拟写盘失败")).`when`(mock).write(any(ByteArray::class.java))
             }
-        assertEquals(EditorFileError.IO_ERROR, io.error)
+        try {
+            val io =
+                assertThrows(EditorFileException::class.java) {
+                    EditorFiles.write(rootfs, "/root/project/real.kt", "x\n", false, false)
+                }
+            assertEquals(EditorFileError.IO_ERROR, io.error)
+        } finally {
+            construction.close()
+        }
     }
 
     private fun writeText(

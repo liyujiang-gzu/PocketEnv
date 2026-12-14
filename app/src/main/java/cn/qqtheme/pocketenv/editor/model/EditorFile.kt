@@ -147,12 +147,9 @@ object EditorFiles {
                 stream.fd.sync()
             }
         } catch (error: IOException) {
-            failWrite()
+            throw EditorFileException(EditorFileError.IO_ERROR)
         }
     }
-
-    /** 写 IO 失败映射；提取为可调用探针以便直接单测（勿改回 [EditorFileError.NOT_FOUND]）。 */
-    fun failWrite(): Nothing = throw EditorFileException(EditorFileError.IO_ERROR)
 
     /** 把 guest 绝对路径映射为 rootfs 内的规范文件；越界或非法路径抛异常。 */
     fun resolve(
