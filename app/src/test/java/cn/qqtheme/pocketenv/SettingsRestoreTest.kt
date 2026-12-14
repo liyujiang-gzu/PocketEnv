@@ -17,6 +17,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.settings.ui.copyAndRestore
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals

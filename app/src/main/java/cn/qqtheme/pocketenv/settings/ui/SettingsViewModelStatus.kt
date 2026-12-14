@@ -1,0 +1,127 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.settings.ui
+
+import android.util.Log
+import androidx.lifecycle.viewModelScope
+import cn.qqtheme.pocketenv.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.HashMap
+
+// 设置页状态检测与刷新：guest 状态脚本输出解析，写回 SettingsUiState。按域拆自 SettingsViewModel（扩展函数），状态与弹窗基础设施仍在该类。
+
+/** 状态刷新：后台执行状态检测脚本，解析后更新 UI 状态。 */
+fun SettingsViewModel.refreshStatus() {
+    ui.status = context.getString(R.string.settings_checking_status)
+    viewModelScope.launch {
+        val output =
+            try {
+                withContext(Dispatchers.IO) { repository.statusScriptOutput() }
+            } catch (error: Exception) {
+                Log.e("Settings", "status check failed", error)
+                ui.status = context.getString(R.string.settings_status_check_failed, error.message)
+                return@launch
+            }
+        applyStatus(output)
+    }
+}
+
+/** 解析状态脚本输出并刷新 UI。 */
+private fun SettingsViewModel.applyStatus(output: String) {
+    val result = HashMap<String, Boolean>()
+    val skills = HashMap<String, Boolean>()
+    var mirror = ""
+    var npmRegistry = ""
+    var pypiMirror = ""
+    var goProxy = ""
+    var kernel = ""
+    var distro = ""
+    var keys = 0
+    for (line in output.split("\n")) {
+        // npm 源行是空格分隔（URL 含 =），单独处理
+        if (line.startsWith("npmreg ")) {
+            npmRegistry = line.substring("npmreg ".length).trim()
+            continue
+        }
+        // PyPI 源行同样空格分隔
+        if (line.startsWith("pypi ")) {
+            pypiMirror = line.substring("pypi ".length).trim()
+            continue
+        }
+        // GO 源行同样空格分隔
+        if (line.startsWith("goproxy ")) {
+            goProxy = line.substring("goproxy ".length).trim()
+            continue
+        }
+        // 内核/发行版信息行同样空格分隔（值含空格，如 "Linux 6.8.0"、"Ubuntu 24.04.5 LTS"）
+        if (line.startsWith("kernel ")) {
+            kernel = line.substring("kernel ".length).trim()
+            continue
+        }
+        if (line.startsWith("distro ")) {
+            distro = line.substring("distro ".length).trim()
+            continue
+        }
+        val split = line.indexOf('=')
+        if (split <= 0) continue
+        val key = line.substring(0, split)
+        val value = line.substring(split + 1).trim()
+        when {
+            key == "mirror" -> mirror = value
+            key == "sshkeys" -> keys = parseInt(value)
+            key.startsWith("skill_") -> skills[key.substring("skill_".length)] = value == "1"
+            else -> result[key] = value == "1"
+        }
+    }
+    ui.kernel = if (kernel.isEmpty()) context.getString(R.string.settings_reading) else kernel
+    ui.distro = if (distro.isEmpty()) context.getString(R.string.settings_reading) else distro
+    ui.skillInstalled = skills
+    applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
+}
+
+/** 按解析结果刷新各分区。 */
+fun SettingsViewModel.applyStatus(
+    result: Map<String, Boolean>,
+    mirror: String,
+    npmRegistry: String,
+    pypiMirror: String,
+    goProxy: String,
+    keys: Int,
+) {
+    val installed = HashMap<String, Boolean>()
+    result.forEach { (id, yes) ->
+        if (yes == true) installed[id] = true
+    }
+    ui.installed = installed
+    currentMirror = mirror
+    currentNpm = npmRegistry
+    currentPypi = pypiMirror
+    currentGo = goProxy
+    ui.mirror = describeMirror(mirror)
+    // SSH 三个不依赖 service 的字段直接写 State；sshRunning/sshCommands 由 SshSection.bind 在 service 绑定时刷新
+    ui.sshInstalled = result["sshd"] == true
+    ui.sshKeyCount = keys
+    ui.sshHasPassword = result["sshpw"] == true
+    ui.status = ""
+}
+
+internal fun SettingsViewModel.isInstalled(id: String): Boolean = ui.installed[id] == true
+
+private fun SettingsViewModel.parseInt(value: String): Int =
+    try {
+        value.split("\\s+".toRegex())[0].toInt()
+    } catch (error: NumberFormatException) {
+        0
+    }
