@@ -3,6 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 termux = "0.118.0"
 commonsCompress = "1.28.0"
+nemoEditor = "1.0.2"
 appcompat = "1.7.0"
 activity = "1.12.4"
 composeBom = "2026.04.01"
@@ -21,6 +22,7 @@ ktlint = "1.5.0"
 [libraries]
 termux-terminal-view = { module = "com.termux.termux-app:terminal-view", version.ref = "termux" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
+nemo-editor = { module = "io.github.ma7moud3ly:nemo-editor", version.ref = "nemoEditor" }
 
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
