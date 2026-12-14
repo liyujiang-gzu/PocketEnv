@@ -28,6 +28,7 @@ import dev.ubox.pocketenv.onboarding.ui.InstallPhase
 import dev.ubox.pocketenv.runtime.container.Rootfs
 import dev.ubox.pocketenv.runtime.service.TerminalService
 import dev.ubox.pocketenv.shared.model.Projects
+import dev.ubox.pocketenv.shared.model.Toolbox
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.util.AndroidCompat
 import dev.ubox.pocketenv.shared.util.Shell
@@ -206,8 +207,31 @@ class ProjectController(
         viewModel.showNewProjectMenu { showNewVue3NameDialog() }
     }
 
+    override fun onProjectClick(project: Projects.Project) {
+        // 仅一个 Agent 时单击直开；多个（或尚未检测完）时仍弹操作菜单让用户选。
+        val agents = viewModel.installedAgents.values.toList()
+        if (agents.size == 1) {
+            launchAgent(project, agents.single())
+        } else {
+            onProjectLongClick(project)
+        }
+    }
+
     override fun onProjectLongClick(project: Projects.Project) {
         viewModel.showOpenWith(project, ::handleOpenWithAction)
+    }
+
+    /** 以指定 Agent 在项目目录打开终端；同名会话已存在时由终端页复用。 */
+    private fun launchAgent(
+        project: Projects.Project,
+        agent: Toolbox.Tool,
+    ) {
+        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
+        enterTerminal(
+            project.name() + " · " + agent.title(),
+            "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
+            dir,
+        )
     }
 
     fun onProjectRun(project: Projects.Project) {
@@ -349,13 +373,7 @@ class ProjectController(
             key == "settings" -> onOpenSettings()
             key.startsWith("agent:") -> {
                 val agent = viewModel.installedAgents[key.removePrefix("agent:")]
-                if (agent != null) {
-                    enterTerminal(
-                        project.name() + " · " + agent.title(),
-                        "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
-                        dir,
-                    )
-                }
+                if (agent != null) launchAgent(project, agent)
             }
             key == "delete" -> viewModel.confirmDeleteProject(project.name(), dir) { name, d -> doDelete(name, d) }
         }

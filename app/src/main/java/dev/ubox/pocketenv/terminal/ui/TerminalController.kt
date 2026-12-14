@@ -192,13 +192,22 @@ class TerminalController(
                 service = svc
                 svc.setOnExit { host.finishAndRemoveTask() }
                 for (session in svc.sessions()) session.updateTerminalSessionClient(sessionClient)
-                // 项目页拉起：用传入命令在指定目录开一个会话（无既有会话时），否则走默认逻辑
+                // 项目页拉起：同名会话仍在运行则直接复用，否则按传入命令新建。
                 if (pendingCommand != null) {
                     val command = pendingCommand!!
                     val sessionName = pendingName
                     pendingCommand = null
                     pendingName = null
-                    runCommandSession(command, sessionName)
+                    val existing =
+                        sessionName?.let { name ->
+                            svc.sessions().firstOrNull { it.mSessionName == name && it.isRunning() }
+                        }
+                    if (existing != null) {
+                        attach(existing)
+                    } else {
+                        runCommandSession(command, sessionName)
+                    }
+                    refreshCommands()
                     return
                 }
                 val sessions = svc.sessions()

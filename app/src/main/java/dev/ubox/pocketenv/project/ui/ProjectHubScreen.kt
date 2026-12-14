@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -167,6 +166,7 @@ fun ProjectHubScreen(
                                     }
                                 },
                                 modifier = Modifier.testTag(TestTags.project(project.name())),
+                                onClick = { callbacks.onProjectClick(project) },
                                 onLongClick = { callbacks.onProjectLongClick(project) },
                             )
                         }
@@ -191,14 +191,6 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.project_open_terminal)) },
-                onClick = {
-                    expanded = false
-                    callbacks.onOpenTerminal()
-                },
-                leadingIcon = { Icon(Icons.Default.Terminal, contentDescription = stringResource(R.string.project_open_terminal)) },
-            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.menu_settings)) },
                 onClick = {
@@ -310,6 +302,8 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onCloneProject() {}
 
     override fun onNewProject() {}
+
+    override fun onProjectClick(project: Projects.Project) {}
 
     override fun onProjectLongClick(project: Projects.Project) {}
 

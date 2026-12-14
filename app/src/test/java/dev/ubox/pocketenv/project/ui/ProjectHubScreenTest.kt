@@ -24,7 +24,6 @@ import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.ui.components.TestTags
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +47,7 @@ class ProjectHubScreenTest {
         var restart = false
         var exit = false
         var longClicked: Projects.Project? = null
+        var clicked: Projects.Project? = null
 
         override fun onEditWorkspace() {
             edited = true
@@ -59,6 +59,10 @@ class ProjectHubScreenTest {
 
         override fun onNewProject() {
             created = true
+        }
+
+        override fun onProjectClick(project: Projects.Project) {
+            clicked = project
         }
 
         override fun onProjectLongClick(project: Projects.Project) {
@@ -96,16 +100,12 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 顶栏菜单依次为设置终端重启退出() {
+    fun 顶栏菜单依次为设置重启退出() {
         val callbacks = RecordingCallbacks()
         render(ProjectUiState(), callbacks)
         compose.onNodeWithTag(TestTags.HUB_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.menu_settings)).performClick()
         assertTrue(callbacks.settings)
-
-        compose.onNodeWithTag(TestTags.HUB_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.project_open_terminal)).performClick()
-        assertTrue(callbacks.terminal)
 
         compose.onNodeWithTag(TestTags.HUB_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.terminal_menu_restart)).performClick()
@@ -131,7 +131,7 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 项目列表展示名称与类型仅长按或菜单触发打开() {
+    fun 项目列表单击直接打开长按与菜单弹出操作() {
         val callbacks = RecordingCallbacks()
         val project = Projects.Project("web", "Git 仓库 · Node.js")
         val state =
@@ -145,15 +145,15 @@ class ProjectHubScreenTest {
         compose.onNodeWithText("web").assertIsDisplayed()
         compose.onNodeWithText("Git 仓库 · Node.js").assertIsDisplayed()
 
-        // 单击不再进入终端：不触发打开回调
+        // 单击直接打开 Agent
         compose.onNodeWithTag(TestTags.project("web")).performClick()
-        assertNull(callbacks.longClicked)
+        assertEquals(project, callbacks.clicked)
 
-        // 长按仍可打开「打开方式」
+        // 长按打开「打开方式」菜单
         compose.onNodeWithTag(TestTags.project("web")).performTouchInput { longClick() }
         assertEquals(project, callbacks.longClicked)
 
-        // MoreVert 按钮同样打开「打开方式」
+        // MoreVert 按钮同样打开「打开方式」菜单
         callbacks.longClicked = null
         compose.onNodeWithTag(TestTags.projectMenu("web")).performClick()
         assertEquals(project, callbacks.longClicked)

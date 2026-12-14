@@ -51,6 +51,9 @@ interface ProjectHubCallbacks {
 
     fun onNewProject()
 
+    /** 单击项目：直接以 Agent 打开，多 Agent 时退化为操作菜单。 */
+    fun onProjectClick(project: Projects.Project)
+
     fun onProjectLongClick(project: Projects.Project)
 
     fun onOpenTerminal()
