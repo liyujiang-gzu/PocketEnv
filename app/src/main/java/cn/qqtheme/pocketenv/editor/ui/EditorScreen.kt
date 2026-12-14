@@ -48,6 +48,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFileError
 import cn.qqtheme.pocketenv.editor.model.EditorFileException
+import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.repository.EditorRepository
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
@@ -55,6 +56,7 @@ import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
 import io.ma7moud3ly.nemo.model.EditorThemes
+import io.ma7moud3ly.nemo.model.Language
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -157,7 +159,7 @@ private fun EditorContent(
 ) {
     val codeState =
         remember(document) {
-            CodeState(initialCode = document.text, language = document.language)
+            CodeState(initialCode = document.text, language = document.language.toNemoLanguage())
         }
     val settings =
         remember {
@@ -266,5 +268,38 @@ private fun editorFailureText(
         EditorFileError.NOT_REGULAR -> context.getString(R.string.editor_error_not_regular)
         EditorFileError.TOO_LARGE -> context.getString(R.string.editor_error_too_large)
         EditorFileError.NOT_UTF8 -> context.getString(R.string.editor_error_not_utf8)
+        EditorFileError.IO_ERROR -> context.getString(R.string.editor_error_io)
         null -> failure.detail.orEmpty().ifBlank { context.getString(R.string.editor_error_unknown) }
+    }
+
+/** 本地 [EditorLanguage] 到 Nemo [Language] 的唯一映射出口；升级/替换编辑器时只改这里。 */
+private fun EditorLanguage.toNemoLanguage(): Language =
+    when (this) {
+        EditorLanguage.KOTLIN -> Language.KOTLIN
+        EditorLanguage.JAVA -> Language.JAVA
+        EditorLanguage.PYTHON -> Language.PYTHON
+        EditorLanguage.JAVASCRIPT -> Language.JAVASCRIPT
+        EditorLanguage.REACT_JSX -> Language.REACT_JSX
+        EditorLanguage.TYPESCRIPT -> Language.TYPESCRIPT
+        EditorLanguage.REACT_TSX -> Language.REACT_TSX
+        EditorLanguage.HTML -> Language.HTML
+        EditorLanguage.CSS -> Language.CSS
+        EditorLanguage.JSON -> Language.JSON
+        EditorLanguage.XML -> Language.XML
+        EditorLanguage.MARKDOWN -> Language.MARKDOWN
+        EditorLanguage.C -> Language.C
+        EditorLanguage.C_HEADER -> Language.C_HEADER
+        EditorLanguage.CPP -> Language.CPP
+        EditorLanguage.RUST -> Language.RUST
+        EditorLanguage.GO -> Language.GO
+        EditorLanguage.SWIFT -> Language.SWIFT
+        EditorLanguage.DART -> Language.DART
+        EditorLanguage.PHP -> Language.PHP
+        EditorLanguage.RUBY -> Language.RUBY
+        EditorLanguage.SHELL -> Language.SHELL
+        EditorLanguage.SQL -> Language.SQL
+        EditorLanguage.YAML -> Language.YAML
+        EditorLanguage.TOML -> Language.TOML
+        EditorLanguage.GRADLE -> Language.GRADLE
+        EditorLanguage.TEXT -> Language.TEXT
     }

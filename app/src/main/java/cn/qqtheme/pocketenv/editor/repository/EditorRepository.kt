@@ -17,6 +17,18 @@ import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFiles
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 
+/**
+ * guest 路径拼接的唯一出口。guest 路径约定：以 `/` 开头、单斜杠、无 `.`/`..` 片段
+ * （见 [EditorFiles.resolve]）。后续第二个入口（如最近文件）接入时必须走此助手，
+ * 保持拼接约定单点维护。
+ */
+object ToGuestPath {
+    fun join(
+        repoRoot: String,
+        relativePath: String,
+    ): String = repoRoot.trimEnd('/') + "/" + relativePath.trimStart('/')
+}
+
 /** 编辑器文件访问：把 guest 绝对路径读写到 rootfs 内，不启动 proot。 */
 class EditorRepository(
     context: Context,

@@ -14,5 +14,6 @@
     <string name="editor_error_not_regular">Not a regular file</string>
     <string name="editor_error_too_large">File too large (max 1 MB)</string>
     <string name="editor_error_not_utf8">Only UTF-8 text files are supported</string>
+    <string name="editor_error_io">File read/write failed; check permissions or disk</string>
     <string name="editor_error_unknown">Unknown error</string>
 </resources>

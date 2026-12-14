@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.editor.model
 
-import io.ma7moud3ly.nemo.model.Language
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,16 +38,16 @@ class EditorFilesTest {
 
     @Test
     fun 按扩展名识别语言() {
-        assertEquals(Language.KOTLIN, EditorFiles.languageOf("Main.kt"))
-        assertEquals(Language.JAVA, EditorFiles.languageOf("Main.java"))
-        assertEquals(Language.PYTHON, EditorFiles.languageOf("main.py"))
-        assertEquals(Language.TYPESCRIPT, EditorFiles.languageOf("index.ts"))
-        assertEquals(Language.REACT_TSX, EditorFiles.languageOf("App.tsx"))
-        assertEquals(Language.GO, EditorFiles.languageOf("main.go"))
-        assertEquals(Language.RUST, EditorFiles.languageOf("lib.rs"))
-        assertEquals(Language.YAML, EditorFiles.languageOf("config.yml"))
-        assertEquals(Language.GRADLE, EditorFiles.languageOf("build.gradle"))
-        assertEquals(Language.TEXT, EditorFiles.languageOf("LICENSE"))
+        assertEquals(EditorLanguage.KOTLIN, EditorFiles.languageOf("Main.kt"))
+        assertEquals(EditorLanguage.JAVA, EditorFiles.languageOf("Main.java"))
+        assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("main.py"))
+        assertEquals(EditorLanguage.TYPESCRIPT, EditorFiles.languageOf("index.ts"))
+        assertEquals(EditorLanguage.REACT_TSX, EditorFiles.languageOf("App.tsx"))
+        assertEquals(EditorLanguage.GO, EditorFiles.languageOf("main.go"))
+        assertEquals(EditorLanguage.RUST, EditorFiles.languageOf("lib.rs"))
+        assertEquals(EditorLanguage.YAML, EditorFiles.languageOf("config.yml"))
+        assertEquals(EditorLanguage.GRADLE, EditorFiles.languageOf("build.gradle"))
+        assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("LICENSE"))
     }
 
     @Test
@@ -60,7 +59,7 @@ class EditorFilesTest {
         assertEquals("fun main()\nprintln(1)\n", document.text)
         assertTrue(document.crlf)
         assertTrue(document.bom)
-        assertEquals(Language.KOTLIN, document.language)
+        assertEquals(EditorLanguage.KOTLIN, document.language)
     }
 
     @Test
@@ -121,6 +120,20 @@ class EditorFilesTest {
     }
 
     @Test
+    fun 深层NUL也判定为二进制() {
+        // NUL 出现在前 8 KiB 之后：旧实现只扫描前 8 KiB，会漏判；现全量扫描
+        val bytes = ByteArray(EDITOR_MAX_BYTES / 2) { 'a'.code.toByte() }
+        bytes[16_384] = 0.toByte()
+        writeBytes("root/project/deep.dat", bytes)
+
+        val error =
+            assertThrows(EditorFileException::class.java) {
+                EditorFiles.read(rootfs, "/root/project/deep.dat")
+            }
+        assertEquals(EditorFileError.NOT_UTF8, error.error)
+    }
+
+    @Test
     fun 拒绝超大文件() {
         writeBytes("root/project/big.txt", ByteArray(EDITOR_MAX_BYTES + 1))
 
@@ -145,6 +158,24 @@ class EditorFilesTest {
                 EditorFiles.read(rootfs, "/root/project/dir.kt")
             }
         assertEquals(EditorFileError.NOT_REGULAR, directory.error)
+    }
+
+    @Test
+    fun 读写IO错误映射为IO_ERROR而非NOT_FOUND() {
+        // 保存到一个「父目录」路径：文件不存在 → NOT_FOUND
+        val missing =
+            assertThrows(EditorFileException::class.java) {
+                EditorFiles.write(rootfs, "/root/project/none.kt", "x\n", false, false)
+            }
+        assertEquals(EditorFileError.NOT_FOUND, missing.error)
+
+        // 保存到一个「目录」路径：是普通文件检查失败 → NOT_REGULAR
+        File(rootfs, "root/project/someDir").mkdirs()
+        val dir =
+            assertThrows(EditorFileException::class.java) {
+                EditorFiles.write(rootfs, "/root/project/someDir", "x\n", false, false)
+            }
+        assertEquals(EditorFileError.NOT_REGULAR, dir.error)
     }
 
     private fun writeText(
