@@ -142,26 +142,23 @@ class TerminalController(
     }
 
     /**
-     * 收集 ViewModel 的宿主侧事件（退出/重启/结束会话）与瞬时反馈（Snackbar），
-     * 由宿主执行真正动作；离开目的地时取消收集（弹窗属于终端目的地作用域）。
+     * 收集 ViewModel 的宿主侧事件（退出/重启/结束会话），由宿主执行真正动作；
+     * 离开目的地时取消收集（弹窗与事件属于终端目的地作用域）。瞬时反馈经
+     * [dev.ubox.pocketenv.shared.snackbar.SnackStream] 由 MainActivity 统一合并收集，
+     * 故离开终端页后仍能展示。
      */
     private fun startHostCollectors() {
         collectorJob?.cancel()
         collectorJob =
             host.lifecycleScope.launch {
-                launch {
-                    viewModel.hostEvents.collect { event ->
-                        when (event) {
-                            TerminalHostEvent.ExitRequested -> AppExit.exit(activity, service)
-                            TerminalHostEvent.RestartRequested ->
-                                AppRestart.restart(activity, service, MainActivity::class.java)
+                viewModel.hostEvents.collect { event ->
+                    when (event) {
+                        TerminalHostEvent.ExitRequested -> AppExit.exit(activity, service)
+                        TerminalHostEvent.RestartRequested ->
+                            AppRestart.restart(activity, service, MainActivity::class.java)
 
-                            is TerminalHostEvent.StopSession -> stopSessionByIndex(event.index)
-                        }
+                        is TerminalHostEvent.StopSession -> stopSessionByIndex(event.index)
                     }
-                }
-                launch {
-                    viewModel.snacks.collect { snack -> snacker.emit(snack.message, snack.long) }
                 }
             }
     }

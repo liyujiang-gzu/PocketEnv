@@ -196,7 +196,7 @@ class MainActivity :
         settingsController.onResume()
     }
 
-    /** 合并各业务源（Project/Settings）与宿主直投的 Snackbar 消息。 */
+    /** 合并各业务源（Project/Settings/Terminal）与宿主直投的 Snackbar 消息。 */
     private fun mergedSnacks(): Flow<Snack> =
         channelFlow {
             coroutineScope {
@@ -205,6 +205,7 @@ class MainActivity :
                         launch { snacker.snacks.collect { send(it) } },
                         launch { projectVm.snacks.collect { send(it) } },
                         launch { settingsVm.snacks.collect { send(it) } },
+                        launch { terminalVm.snacks.collect { send(it) } },
                     )
                 joinAll(*jobs.toTypedArray())
             }

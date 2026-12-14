@@ -14,7 +14,7 @@ package dev.ubox.pocketenv.shared.snackbar
 
 /**
  * 一条待展示的瞬时消息；可选携带 [actionLabel] 与 [onAction]，点击按钮时执行 [onAction]。
- * 纯状态类型，供 util/activity/ui 各层共享，避免底层工具层反向依赖 Compose。
+ * 纯状态类型，供 snackbar、ViewModel 与 UI 各层共享，避免底层工具层反向依赖 Compose。
  */
 data class Snack
     @JvmOverloads

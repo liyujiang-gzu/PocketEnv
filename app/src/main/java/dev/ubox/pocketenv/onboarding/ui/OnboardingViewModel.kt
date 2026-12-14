@@ -21,7 +21,6 @@ import dev.ubox.pocketenv.onboarding.repository.OnboardingRepository
 import dev.ubox.pocketenv.runtime.container.UbuntuProcess
 import dev.ubox.pocketenv.runtime.provider.SafAccess
 import dev.ubox.pocketenv.shared.model.Toolbox
-import dev.ubox.pocketenv.shared.snackbar.SnackStream
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 import dev.ubox.pocketenv.shared.util.AndroidCompat
@@ -54,11 +53,6 @@ class OnboardingViewModel(
     /** 初始化完成或跳过后进入项目台回调，由 Activity 注入。 */
     @JvmField
     var onSetupDone: (() -> Unit)? = null
-
-    /** 瞬时反馈流（失败提示等），宿主收集后经 Snackbar 展示。 */
-    val snackStream = SnackStream()
-
-    val snacks get() = snackStream.snacks
 
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
     private var intent: DialogIntent? = null
