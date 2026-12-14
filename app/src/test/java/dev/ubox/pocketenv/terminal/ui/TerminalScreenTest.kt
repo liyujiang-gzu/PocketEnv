@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import com.termux.view.TerminalView
 import dev.ubox.pocketenv.R
+import dev.ubox.pocketenv.shared.model.GitOps
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.ui.components.TestTags
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
@@ -79,10 +80,16 @@ class TerminalScreenTest {
             settings = true
         }
 
-        var sourceManagement = false
+        var gitManagement = false
 
-        override fun onSourceManagement() {
-            sourceManagement = true
+        override fun onGitManagement() {
+            gitManagement = true
+        }
+
+        var gitAction: String? = null
+
+        override fun onGitAction(key: String) {
+            gitAction = key
         }
 
         override fun onShowKeyboard() {}
@@ -182,25 +189,44 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 源码管理菜单始终显示并触发回调() {
+    fun Git管理菜单始终显示并触发回调() {
         val callbacks = RecordingCallbacks()
         render(TerminalUiState(), callbacks)
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
-        val label = RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_source)
+        val label = RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_git)
         compose.onNodeWithText(label).performClick()
-        assertTrue(callbacks.sourceManagement)
+        assertTrue(callbacks.gitManagement)
     }
 
     @Test
-    fun 非Git项目时源码管理菜单仍显示() {
-        render(TerminalUiState())
+    fun 非Git项目时Git管理菜单仍显示() {
+        render(TerminalUiState(isGitProject = false))
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
-        val label = RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_source)
+        val label = RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_git)
         compose.onNodeWithText(label).assertExists()
+    }
+
+    @Test
+    fun Git抽屉展开时显示工具栏与文件树() {
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).assertIsDisplayed()
+        for (key in listOf("pull", "commit", "push", "log")) {
+            compose.onNodeWithTag("git_action_$key").assertExists()
+        }
+        compose.onNodeWithTag("git_file_src").assertIsDisplayed()
+        compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
     }
 
     @Test

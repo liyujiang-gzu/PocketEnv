@@ -59,6 +59,7 @@ object TestTags {
     const val TERMINAL_MENU = "terminal_menu"
     const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
     const val TERMINAL_DRAWER_CLOSE = "terminal_drawer_close"
+    const val TERMINAL_GIT_DRAWER_CLOSE = "terminal_git_drawer_close"
 
     const val DIALOG_CONFIRM = "dialog_confirm"
     const val DIALOG_CANCEL = "dialog_cancel"
@@ -69,6 +70,9 @@ object TestTags {
     fun aptSource(index: Int) = "install_apt_source_$index"
 
     fun project(name: String) = "project_$name"
+
+    /** 项目条目的「打开方式」菜单按钮（MoreVert），区别于顶栏 HUB_MENU。 */
+    fun projectMenu(name: String) = "project_menu_$name"
 
     fun license(index: Int) = "license_$index"
 

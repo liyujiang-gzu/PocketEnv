@@ -36,7 +36,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 
 ## 二、分层与模块职责
 
-包组织遵循 Google 官方 app 架构：**外层按功能分 feature、层内按 MVVM 技术分包、层间通过 `api` 接口隔离**（为多模块化准备）。
+包组织对齐 Google 推荐应用架构（package-by-feature + 层内技术分包）：**外层按功能分 feature、层内按 MVVM/单向数据流技术分包、层间通过 `api` 接口隔离**（为多模块化准备；与官方范式/行业惯例的偏差见第七节）。
 
 ```
 dev.ubox.pocketenv
@@ -142,3 +142,21 @@ rootfs 外置，APK 不内置任何 rootfs：由 `RootfsDownloader` 从清华镜
 - **单模块**：当前所有代码在 `:app`，规模尚小。若 runtime 层继续膨胀，可考虑拆分 `:runtime` 为独立 module，但现阶段 YAGNI。
 - **proot 性能**：ptrace 带来开销，I/O 密集任务（如 `find /`、大 tar 打包）明显；已在 `ubox-backup` 等脚本中通过精确排除目录缓解。
 - **Android 版本适配**：前台服务类型 `specialUse`、MANAGE_EXTERNAL_STORAGE 等受版本与厂商策略影响，需真机持续验证。
+
+## 七、与 Google 官方范式 / 行业惯例的对照（2026-12-13 审计备忘）
+
+> 本节如实记录「符合项」与「刻意偏差 / 已知差距」，供后续对齐与维护参考；命令与技术栈详见 `docs/RID.md`。
+
+**达标或领先**
+- 单 Activity + Compose 渲染 + 业务下沉（Controller/ViewModel），UI 层只做渲染、逻辑下沉，符合 Google 分层推荐。
+- 现代 Gradle：Kotlin DSL + Version Catalog + 依赖锁定（STRICT）+ 配置缓存 + 并行/构建缓存。
+- 质量护栏：lint `warningsAsErrors`、`NewApi/InlinedApi` 提为 error；Spotless/ktlint 官方风格；JaCoCo 覆盖率；16KB 页对齐、签名 v2/v3。
+- 测试体量：JUnit4 + Robolectric + Mockito，包名与被测对齐（Google Android 测试惯例）。
+- 生命周期：预测性返回、SplashScreen、edge-to-edge、Material 3。
+
+**偏差与差距（按严重度）**
+- 🟡 **国际化未落实**：用户可见中文多处硬编码（`SettingsScreen`、`Projects`/`Toolbox` 标签、`RootfsProvider` 等），字符串资源仅 40 条；`supportsRtl=false`，lint 关闭 `ContentDescription`/`MissingTranslation`。与 `PRODUCT.md`「英文文案需完整对应」冲突，是最大缺口。
+- 🟡 **状态管理为迁移中期**：`ProjectViewModel` 仍以 `mutableStateOf` 可变字段 + `Handler(Looper)` 回调为主，StateFlow/UDF 仅在许可列表试点（见 RID「状态管理」行）。
+- 🟡 **无 DI 框架**：未用 Hilt/Koin，靠 `AppHost`/`MainActivity` 手动装配；`AppHost` 暴露 `Activity/Context`，测试注入偏手工。单模块规模下可接受，规模化前建议引入。
+- 🟡 **工具链略超官方矩阵**：AGP 9.5.3 超出 KGP 2.4.21 官方上限 9.3.1；`r8.optimizedResourceShrinking` 已废弃（RID 已标注为「可用但略超」）。
+- 🟢 无 instrumented 测试与 Baseline Profiles（Google 启动/性能建议）；顶层导航与部分布尔状态切换（`hubVisible`）并存；`java.util.function.Consumer/Runnable` 等 Java 味 API 残留；`runBlocking` 于 `Application.onCreate`（已注释为毫秒级可接受）；OSS 缺 `CONTRIBUTING/SECURITY/CHANGELOG` 与依赖更新自动化。

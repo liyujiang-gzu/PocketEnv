@@ -147,28 +147,6 @@ class TerminalViewModelTest {
         }
 
     @Test
-    fun `showSourceManagement 目录为空时不弹窗`() =
-        runBlocking {
-            viewModel.showSourceManagement(null)
-            assertNull("空目录不应弹窗", viewModel.ui.value.dialog)
-            viewModel.showSourceManagement("")
-            assertNull("空字符串目录不应弹窗", viewModel.ui.value.dialog)
-        }
-
-    @Test
-    fun `showSourceManagement 产生菜单弹窗`() =
-        runBlocking {
-            viewModel.showSourceManagement("/sdcard/project")
-            val dialog = viewModel.ui.value.dialog as DialogState.Menu
-            assertEquals("菜单标题", app.getString(R.string.terminal_menu_source), dialog.title)
-            assertEquals("菜单四项", 4, dialog.items.size)
-            assertEquals("首项 key=git-pull", "git-pull", dialog.items[0].key)
-            assertEquals("二项 key=git-commit", "git-commit", dialog.items[1].key)
-            assertEquals("三项 key=git-push", "git-push", dialog.items[2].key)
-            assertEquals("四项 key=git-log", "git-log", dialog.items[3].key)
-        }
-
-    @Test
     fun `confirmStopSession 产生确认弹窗`() =
         runBlocking {
             viewModel.confirmStopSession(2, "1. bash · ~")

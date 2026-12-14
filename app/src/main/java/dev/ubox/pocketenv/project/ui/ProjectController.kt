@@ -85,6 +85,9 @@ class ProjectController(
     /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
     private var hubReady = false
 
+    /** 项目台返回键回调；仅在项目台可见时 enabled，离开即禁用（交还 Navigation 返回）。 */
+    private var backCallback: androidx.activity.OnBackPressedCallback? = null
+
     /** 是否展示项目台（而非安装向导）；由 [MainNavHost] 观察，决定渲染哪页。 */
     var hubVisible by androidx.compose.runtime.mutableStateOf(false)
         private set
@@ -144,18 +147,27 @@ class ProjectController(
         hubReady = true
         hubVisible = true
         host.lifecycleScope.launch { viewModel.loadWorkspace() }
-        // 返回键等同右上角「退出」：只在项目台拦截，安装流程保持默认返回
-        (host.activity as androidx.activity.ComponentActivity).onBackPressedDispatcher.addCallback(
-            object : androidx.activity.OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    viewModel.showExitConfirm { AppExit.exit(activity, null) }
+        // 返回键等同右上角「退出」：拦截与否由 setBackInterceptEnabled 随当前目的地（栈顶是否项目台）门控。
+        if (backCallback == null) {
+            val act = host.activity as androidx.activity.ComponentActivity
+            val cb =
+                object : androidx.activity.OnBackPressedCallback(false) {
+                    override fun handleOnBackPressed() {
+                        viewModel.showExitConfirm { AppExit.exit(activity, null) }
+                    }
                 }
-            },
-        )
+            act.onBackPressedDispatcher.addCallback(act, cb)
+            backCallback = cb
+        }
         refreshAgents()
         refreshProjects()
         refreshGit(true)
         refreshSshState()
+    }
+
+    /** 按当前目的地门控项目台返回拦截：仅在栈顶为项目台（含安装向导）时启用。 */
+    fun setBackInterceptEnabled(enabled: Boolean) {
+        backCallback?.isEnabled = enabled
     }
 
     /** 安装向导：默认停在选源阶段。 */
@@ -192,29 +204,6 @@ class ProjectController(
 
     override fun onNewProject() {
         viewModel.showNewProjectMenu { showNewVue3NameDialog() }
-    }
-
-    override fun onProjectClick(project: Projects.Project) {
-        val lastId = viewModel.lastUsedAgentId
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        val agents = viewModel.installedAgents
-        if (lastId != null && agents.containsKey(lastId)) {
-            val agent = agents[lastId]!!
-            enterTerminal(
-                project.name() + " · " + agent.title(),
-                "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
-            )
-            return
-        }
-        if (agents.isNotEmpty()) {
-            val agent = agents.values.iterator().next()
-            enterTerminal(
-                project.name() + " · " + agent.title(),
-                "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
-            )
-            return
-        }
-        enterTerminal(project.name(), "cd " + Shell.quote(dir))
     }
 
     override fun onProjectLongClick(project: Projects.Project) {

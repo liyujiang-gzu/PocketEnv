@@ -12,6 +12,7 @@
  */
 package dev.ubox.pocketenv.terminal.ui
 
+import dev.ubox.pocketenv.shared.model.GitFileNode
 import dev.ubox.pocketenv.shared.state.DialogEvent
 import dev.ubox.pocketenv.shared.state.DialogState
 
@@ -32,6 +33,14 @@ data class TerminalUiState(
     val installStatus: String = "",
     val installProgress: Int = 0,
     val drawerOpen: Boolean = false,
+    /** Git 管理抽屉是否展开（与 [drawerOpen] 互斥，共用同一抽屉面板）。 */
+    val gitDrawerOpen: Boolean = false,
+    /** Git 管理：仓库根（guest 绝对路径）。 */
+    val repoRoot: String? = null,
+    /** Git 管理：全仓库文件树（受版本管理的文件）。 */
+    val repoFiles: List<GitFileNode> = emptyList(),
+    /** Git 管理：正在加载文件清单。 */
+    val repoLoading: Boolean = false,
     val sessions: List<SessionItem> = emptyList(),
     val commands: List<String> = emptyList(),
     val ctrlDown: Boolean = false,
@@ -41,7 +50,7 @@ data class TerminalUiState(
     /** 当前弹窗；null 表示无弹窗。 */
     val dialog: DialogState? = null,
     /** 当前会话目录是否为 Git 项目（当前或任意上级含 .git）。
-     *  预留：后续「源码管理」内的 Git 子项据此门控；「源码管理」菜单项本身始终显示。 */
+     *  预留：后续「Git 管理」内的 Git 子项据此门控；「Git 管理」菜单项本身始终显示。 */
     val isGitProject: Boolean = false,
 )
 
@@ -55,7 +64,11 @@ interface TerminalCallbacks {
 
     fun onOpenSettings()
 
-    fun onSourceManagement()
+    /** 打开 Git 管理抽屉（定位仓库根并加载文件树）。 */
+    fun onGitManagement()
+
+    /** Git 管理抽屉工具栏动作：pull/commit/push/log。 */
+    fun onGitAction(key: String)
 
     fun onShowKeyboard()
 

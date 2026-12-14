@@ -57,6 +57,12 @@ open class ProjectRepository(
     /** 最近提交流水。 */
     override fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)
 
+    /** 仓库根目录（guest 绝对路径）。 */
+    override fun gitTopLevel(dir: String): String = runScript(GitOps.topLevelScript(dir), 15)
+
+    /** 受版本管理文件清单（`git ls-files -z` 原样输出）。 */
+    override fun gitListFiles(dir: String): String = runScript(GitOps.listFilesScript(dir), 30)
+
     // ---------------- 动作 ----------------
 
     /** 拉取远端更新到当前分支。 */

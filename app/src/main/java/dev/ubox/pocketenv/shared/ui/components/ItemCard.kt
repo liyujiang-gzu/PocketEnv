@@ -113,7 +113,8 @@ fun ItemCard(
             }
         }
     }
-    if (onClick != null && onLongClick != null) {
+    if (onLongClick != null) {
+        // 长按动作独立于点击：无 onClick 时单击不响应（去掉「点卡进终端」的隐式进入），长按与内嵌按钮仍可用。
         Card(
             modifier =
                 cardModifier
@@ -128,7 +129,7 @@ fun ItemCard(
                             )
                     }.pointerInput(Unit) {
                         detectTapGestures(
-                            onTap = { onClick() },
+                            onTap = { onClick?.invoke() },
                             onLongPress = { onLongClick() },
                         )
                     },

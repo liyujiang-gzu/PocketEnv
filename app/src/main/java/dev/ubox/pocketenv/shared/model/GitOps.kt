@@ -172,5 +172,95 @@ class GitOps private constructor() {
                 path = "/" + next
             }
         }
+
+        /** 仓库根目录（guest 绝对路径）脚本。 */
+        @JvmStatic
+        fun topLevelScript(dir: String): String =
+            "cd " + Shell.quote(dir) + " && git rev-parse --show-toplevel"
+
+        /** 列出受版本管理的文件（`-z` NUL 分隔，相对仓库根路径）脚本。 */
+        @JvmStatic
+        fun listFilesScript(dir: String): String =
+            "cd " + Shell.quote(dir) + " && git ls-files -z"
+
+        /** 解析 `git ls-files -z` 输出为相对仓库根的文件路径列表。 */
+        @JvmStatic
+        fun listFiles(output: String?): List<String> =
+            if (output.isNullOrEmpty()) emptyList() else output.split("\u0000").filter { it.isNotEmpty() }
+
+        /** 由相对仓库根的路径列表构建目录树（目录在前、同层按名称排序）。 */
+        @JvmStatic
+        fun buildTree(paths: List<String>): List<GitFileNode> {
+            val roots = ArrayList<MutableNode>()
+            for (path in paths) {
+                if (path.isBlank()) continue
+                insert(roots, path.split("/"), 0)
+            }
+            return sortNodes(roots.map { it.freeze() })
+        }
+
+        private fun insert(
+            siblings: MutableList<MutableNode>,
+            parts: List<String>,
+            index: Int,
+        ) {
+            val part = parts[index]
+            val last = index == parts.lastIndex
+            var node = siblings.firstOrNull { it.name == part }
+            if (node == null) {
+                node = MutableNode(part, parts.subList(0, index + 1).joinToString("/"), !last)
+                siblings.add(node)
+            }
+            if (!last) insert(node.children, parts, index + 1)
+        }
+
+        private fun sortNodes(nodes: List<GitFileNode>): List<GitFileNode> =
+            nodes
+                .sortedWith(compareByDescending<GitFileNode> { it.isDir }.thenBy { it.name })
+                .map { node ->
+                    GitFileNode(node.name, node.path, node.isDir, sortNodes(node.children))
+                }
+
+        /** 展平可见树节点（含深度）；目录在 [expanded]（其 path 集合）中时展开子级。 */
+        @JvmStatic
+        fun visibleRows(
+            nodes: List<GitFileNode>,
+            expanded: Set<String>,
+        ): List<GitTreeRow> {
+            val rows = ArrayList<GitTreeRow>()
+            fun walk(items: List<GitFileNode>, depth: Int) {
+                for (item in items) {
+                    rows.add(GitTreeRow(item, depth))
+                    if (item.isDir && expanded.contains(item.path)) walk(item.children, depth + 1)
+                }
+            }
+            walk(nodes, 0)
+            return rows
+        }
     }
 }
+
+/** Git 文件树节点；[path] 为相对仓库根的完整路径。 */
+data class GitFileNode(
+    val name: String,
+    val path: String,
+    val isDir: Boolean,
+    val children: List<GitFileNode> = emptyList(),
+)
+
+/** 建树过程中的可变节点；[freeze] 后转为不可变 [GitFileNode]。 */
+private class MutableNode(
+    val name: String,
+    val path: String,
+    val isDir: Boolean,
+    val children: MutableList<MutableNode> = ArrayList(),
+) {
+    fun freeze(): GitFileNode =
+        GitFileNode(name, path, isDir, children.map { it.freeze() })
+}
+
+/** 文件树展平后的一行：[depth] 为缩进层级（0 为根）。 */
+data class GitTreeRow(
+    val node: GitFileNode,
+    val depth: Int,
+)

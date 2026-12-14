@@ -14,14 +14,17 @@ package dev.ubox.pocketenv.project.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import dev.ubox.pocketenv.R
 import dev.ubox.pocketenv.shared.model.Projects
 import dev.ubox.pocketenv.shared.ui.components.TestTags
 import dev.ubox.pocketenv.system.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +47,6 @@ class ProjectHubScreenTest {
         var settings = false
         var restart = false
         var exit = false
-        var opened: Projects.Project? = null
         var longClicked: Projects.Project? = null
 
         override fun onEditWorkspace() {
@@ -57,10 +59,6 @@ class ProjectHubScreenTest {
 
         override fun onNewProject() {
             created = true
-        }
-
-        override fun onProjectClick(project: Projects.Project) {
-            opened = project
         }
 
         override fun onProjectLongClick(project: Projects.Project) {
@@ -133,7 +131,7 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 项目列表展示名称与类型并点击回调() {
+    fun 项目列表展示名称与类型仅长按或菜单触发打开() {
         val callbacks = RecordingCallbacks()
         val project = Projects.Project("web", "Git 仓库 · Node.js")
         val state =
@@ -146,8 +144,19 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithText("web").assertIsDisplayed()
         compose.onNodeWithText("Git 仓库 · Node.js").assertIsDisplayed()
+
+        // 单击不再进入终端：不触发打开回调
         compose.onNodeWithTag(TestTags.project("web")).performClick()
-        assertEquals(project, callbacks.opened)
+        assertNull(callbacks.longClicked)
+
+        // 长按仍可打开「打开方式」
+        compose.onNodeWithTag(TestTags.project("web")).performTouchInput { longClick() }
+        assertEquals(project, callbacks.longClicked)
+
+        // MoreVert 按钮同样打开「打开方式」
+        callbacks.longClicked = null
+        compose.onNodeWithTag(TestTags.projectMenu("web")).performClick()
+        assertEquals(project, callbacks.longClicked)
     }
 
     @Test

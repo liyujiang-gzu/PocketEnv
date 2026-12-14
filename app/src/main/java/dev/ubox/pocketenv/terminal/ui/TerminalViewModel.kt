@@ -175,25 +175,53 @@ class TerminalViewModel(
             )
     }
 
-    /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
-    fun showSourceManagement(dir: String?) {
-        if (dir.isNullOrBlank()) return
-        intent = DialogIntent.SourceMenu(dir)
-        _ui.value =
-            _ui.value.copy(
-                dialog =
-                    DialogState.Menu(
-                        app.getString(R.string.terminal_menu_source),
-                        listOf(
-                            DialogState.MenuItem("git-pull", app.getString(R.string.project_action_pull)),
-                            DialogState.MenuItem("git-commit", app.getString(R.string.project_action_commit)),
-                            DialogState.MenuItem("git-push", app.getString(R.string.project_action_push)),
-                            DialogState.MenuItem("git-log", app.getString(R.string.project_action_log)),
-                        ),
-                        "",
-                        null,
-                    ),
-            )
+    /** Git 管理抽屉：定位仓库根并加载全仓库文件树，完成后回调 [onReady] 打开抽屉。 */
+    fun openGitManagement(
+        dir: String?,
+        onReady: () -> Unit,
+    ) {
+        if (dir.isNullOrBlank()) {
+            // 无活跃会话则无 cwd 可定位，提示而非静默无响应。
+            snackStream.emit(app.getString(R.string.terminal_no_sessions), true)
+            return
+        }
+        viewModelScope.launch {
+            if (!gitInstalled()) return@launch
+            // 非仓库目录时 git rev-parse 退出码非 0，Proot.ensureSuccess 抛异常而非返回空串，
+            // 故必须捕获，否则异常从协程逃逸导致未处理崩溃。
+            val root =
+                try {
+                    withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
+                } catch (error: Exception) {
+                    snackStream.emit(gitFailureMessage(error), true)
+                    return@launch
+                }
+            if (root.isEmpty()) {
+                snackStream.emit(app.getString(R.string.terminal_git_not_repo), true)
+                return@launch
+            }
+            mutate { it.copy(repoRoot = root, repoLoading = true) }
+            try {
+                val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
+                mutate { it.copy(repoFiles = GitOps.buildTree(files), repoLoading = false) }
+            } catch (error: Exception) {
+                mutate { it.copy(repoRoot = null, repoLoading = false) }
+                snackStream.emit(gitFailureMessage(error), true)
+                return@launch
+            }
+            onReady()
+        }
+    }
+
+    /** git 命令失败提示：非仓库目录给出友好文案，其余透出原因（空则回退通用失败文案）。 */
+    private fun gitFailureMessage(error: Exception): String {
+        val detail = error.message.orEmpty().trim()
+        return when {
+            detail.isEmpty() -> app.getString(R.string.project_run_failed, error.javaClass.simpleName)
+            detail.contains("not a git repository", ignoreCase = true) ->
+                app.getString(R.string.terminal_git_not_repo)
+            else -> app.getString(R.string.project_run_failed, detail)
+        }
     }
 
     /** 结束运行中会话的确认弹窗；确认后经宿主事件让宿主真正移除会话。 */
@@ -270,17 +298,6 @@ class TerminalViewModel(
                 }
             }
 
-            is DialogEvent.MenuSelected -> {
-                val menu = intent as? DialogIntent.SourceMenu ?: return
-                clearDialog()
-                when (event.key) {
-                    "git-pull" -> gitPull(menu.dir)
-                    "git-commit" -> startGitCommit(menu.dir)
-                    "git-push" -> gitPush(menu.dir)
-                    "git-log" -> startGitLog(menu.dir)
-                }
-            }
-
             is DialogEvent.ChecklistConfirmed -> {
                 val commit = intent as? DialogIntent.ChecklistCommit ?: return
                 // 校验失败保留弹窗（与原生一致），只投递提示
@@ -310,17 +327,17 @@ class TerminalViewModel(
     // --------------------------------------------------------------- git 操作
 
     /** git 已装则拉取远端更新；未装则提示。 */
-    private fun gitPull(dir: String) {
+    internal fun gitPull(dir: String) {
         launchGit { repository.gitPull(dir, it) }
     }
 
     /** git 已装则推送本地提交；未装则提示。 */
-    private fun gitPush(dir: String) {
+    internal fun gitPush(dir: String) {
         launchGit { repository.gitPush(dir, it) }
     }
 
     /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
-    private fun startGitCommit(dir: String) {
+    internal fun startGitCommit(dir: String) {
         viewModelScope.launch {
             if (!gitInstalled()) return@launch
             val files = withContext(Dispatchers.IO) { GitOps.changedFiles(repository.gitStatus(dir)) }
@@ -358,7 +375,7 @@ class TerminalViewModel(
     }
 
     /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
-    private fun startGitLog(dir: String) {
+    internal fun startGitLog(dir: String) {
         viewModelScope.launch {
             if (!gitInstalled()) return@launch
             val output = withContext(Dispatchers.IO) { repository.gitLog(dir) }.trim()
@@ -437,11 +454,6 @@ private sealed interface DialogIntent {
     /** 快捷命令删除确认。 */
     data class CommandDelete(
         val index: Int,
-    ) : DialogIntent
-
-    /** 源码管理菜单：git 操作目标目录。 */
-    data class SourceMenu(
-        val dir: String,
     ) : DialogIntent
 
     /** 源码管理下的提交弹窗：勾选文件 + 提交说明。 */

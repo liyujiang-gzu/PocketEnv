@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 
 /**
@@ -301,27 +302,34 @@ class TerminalController(
     }
 
     override fun onBack() {
-        if (ui.drawerOpen) {
-            setDrawerOpen(false)
+        if (ui.drawerOpen || ui.gitDrawerOpen) {
+            closeDrawers()
         } else {
             navigator.back()
         }
     }
 
     override fun onDrawerChanged(open: Boolean) {
-        setDrawerOpen(open)
+        // 抽屉物理关闭（点 scrim / 系统返回）时两个抽屉面板一并收；打开方向由各入口显式设定。
+        if (!open) closeDrawers()
     }
 
     override fun onToggleDrawer() {
-        if (!ui.drawerOpen) {
-            manageSessions()
+        if (ui.drawerOpen || ui.gitDrawerOpen) {
+            closeDrawers()
         } else {
-            setDrawerOpen(false)
+            viewModel.mutate { it.copy(gitDrawerOpen = false) }
+            manageSessions()
         }
     }
 
     private fun setDrawerOpen(open: Boolean) {
         viewModel.mutate { it.copy(drawerOpen = open) }
+    }
+
+    /** 两个抽屉面板共用一个 ModalNavigationDrawer，关闭时一并收起。 */
+    private fun closeDrawers() {
+        viewModel.mutate { it.copy(drawerOpen = false, gitDrawerOpen = false) }
     }
 
     override fun onShowKeyboard() {
@@ -344,14 +352,57 @@ class TerminalController(
 
     /** 依据当前会话目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
-        val dir = terminalView.currentSession?.cwd
+        val dir = currentSessionGuestDir()
         viewModel.mutate { it.copy(isGitProject = dir != null && GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)) }
     }
 
-    /** 源码管理子菜单：拉取/提交/推送/历史记录，动作在会话当前目录执行。 */
-    override fun onSourceManagement() {
-        viewModel.showSourceManagement(terminalView.currentSession?.cwd)
+    /** 打开 Git 管理抽屉：以会话 cwd 定位仓库根，加载全仓库文件树后展开抽屉。 */
+    override fun onGitManagement() {
+        val dir = currentSessionGuestDir() ?: return
+        viewModel.mutate { it.copy(drawerOpen = false) }
+        viewModel.openGitManagement(dir) { viewModel.mutate { it.copy(gitDrawerOpen = true) } }
     }
+
+    /** Git 管理抽屉工具栏：拉取/提交/推送/历史，动作在仓库根执行。 */
+    override fun onGitAction(key: String) {
+        val root = ui.repoRoot ?: return
+        when (key) {
+            "pull" -> viewModel.gitPull(root)
+            "commit" -> viewModel.startGitCommit(root)
+            "push" -> viewModel.gitPush(root)
+            "log" -> viewModel.startGitLog(root)
+        }
+    }
+
+    /** 当前会话目录换算为 guest 内路径（git 在 guest 内执行）；无会话或不在 rootfs 内返回 null。
+     * proot 进程自身 cwd 恒为启动目录、不随会话 cd 变化，故需定位它追踪的 shell 子进程读其 cwd。 */
+    private fun currentSessionGuestDir(): String? {
+        val session = terminalView.currentSession ?: return null
+        val prootPid = session.getPid()
+        if (prootPid < 1) return null
+        val rootfs = Rootfs(activity)
+        // 子进程 pid 恒大于父进程：跳过更小的 pid，命中第一个 cwd 落在 rootfs 内的进程即 shell。
+        for (name in File("/proc").list() ?: return null) {
+            val pid = name.toIntOrNull() ?: continue
+            if (pid <= prootPid || parentPid(pid) != prootPid) continue
+            val guest = rootfs.toGuestPath("/proc/$pid/cwd")
+            if (guest != null) return guest
+        }
+        return null
+    }
+
+    /** 进程父进程 pid；读取失败返回 -1。 */
+    private fun parentPid(pid: Int): Int =
+        try {
+            File("/proc/$pid/status")
+                .readLines()
+                .firstOrNull { it.startsWith("PPid:") }
+                ?.substringAfter(":")
+                ?.trim()
+                ?.toIntOrNull() ?: -1
+        } catch (error: IOException) {
+            -1
+        }
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     override fun onDialogEvent(event: DialogEvent) {
