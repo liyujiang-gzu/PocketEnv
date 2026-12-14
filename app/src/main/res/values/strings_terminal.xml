@@ -20,6 +20,7 @@
     <string name="terminal_git_loading">正在加载文件…</string>
     <string name="terminal_git_no_files">无受版本管理的文件</string>
     <string name="terminal_git_not_repo">当前目录不是 Git 仓库</string>
+    <string name="terminal_git_no_cwd">无法定位会话当前目录，无法打开 Git 管理</string>
     <string name="terminal_menu_exit">退出</string>
     <string name="terminal_start_failed">启动失败：%1$s</string>
     <string name="terminal_title_exited">%1$s（已退出，回车关闭）</string>

@@ -20,6 +20,7 @@
     <string name="terminal_git_loading">Loading files…</string>
     <string name="terminal_git_no_files">No tracked files</string>
     <string name="terminal_git_not_repo">Not a Git repository</string>
+    <string name="terminal_git_no_cwd">Cannot locate the session working directory to open Git management</string>
     <string name="terminal_menu_exit">Exit</string>
     <string name="terminal_start_failed">Failed to start: %1$s</string>
     <string name="terminal_title_exited">%1$s (exited, press Enter to close)</string>
