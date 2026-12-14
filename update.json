@@ -1,7 +1,7 @@
 {
-  "versionCode": 2026120,
-  "versionName": "1.2.0",
-  "releaseNotes": "增加大量易用特性，修复一些已知缺陷。",
+  "versionCode": 26010577,
+  "versionName": "2026.1.577",
+  "releaseNotes": "基于现代Android技术全新重构，开箱即用的智能体编程环境。",
   "releaseUrlGitee": "https://gitee.com/li_yu_jiang/PocketEnv/releases",
   "releaseUrlGithub": "https://github.com/liyujiang-gzu/PocketEnv/releases"
 }
