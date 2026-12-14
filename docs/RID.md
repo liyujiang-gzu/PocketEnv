@@ -121,7 +121,7 @@ app/build/reports/tests/testDebugUnitTest/index.html
 - **框架**：纯逻辑测试用 JUnit 4；依赖 Android framework（如 `SharedPreferences`）的用 Robolectric（`@RunWith(RobolectricTestRunner.class)`）；需要 mock 协作对象（如 `TerminalSession` 是 final 类）的用 Mockito。
 - **命名**：测试方法名用中文描述「场景 + 期望」，如 `编码空列表为空数组`、`坏持久化数据回退为空`；断言失败时无需额外消息字符串即可定位。
 - **包名对齐**：测试文件必须放在与被测源码**相同包名**的目录下，包名与类名保持一致。例如：
-  - 被测类 `dev.ubox.pocketenv.ui.compose.components.ItemCard` → 测试文件 `app/src/test/java/dev/ubox/pocketenv/ui/compose/components/ItemCardTest.kt`，package 声明为 `dev.ubox.pocketenv.ui.compose.components`。
+  - 被测类 `cn.qqtheme.pocketenv.ui.compose.components.ItemCard` → 测试文件 `app/src/test/java/cn/qqtheme/pocketenv/ui/compose/components/ItemCardTest.kt`，package 声明为 `cn.qqtheme.pocketenv.ui.compose.components`。
   - 多顶层定义文件（如 `LicenseModels.kt`、`InstallUiState.kt`）的测试文件包名与文件主定义的类名一致。
   - 此规范确保测试文件与被测文件物理位置对齐，便于维护与导航。
 - **Robolectric 版本限制**：构建环境 JVM 为 Java 17（arm64），而 Robolectric 测 SDK 36 需 Java 21，故 Robolectric 测试统一 `@Config(sdk = 35)`。仅当被测行为确实依赖特定 SDK 时才需提高版本（并同步升级构建 JVM）。

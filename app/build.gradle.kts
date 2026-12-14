@@ -86,11 +86,11 @@ val versionCodeValue: Int = extra["versionCodeValue"] as Int
 val versionNameValue: String = extra["versionNameValue"] as String
 
 android {
-    namespace = "dev.ubox.pocketenv"
+    namespace = "cn.qqtheme.pocketenv"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.ubox.pocketenv"
+        applicationId = "cn.qqtheme.pocketenv"
         minSdk = 26
         targetSdk = 36
         versionCode = versionCodeValue
@@ -127,7 +127,7 @@ android {
 
     buildTypes {
         debug {
-            // debug 包 applicationId 加 .debug 后缀，与 release 包（dev.ubox.pocketenv）共存；
+            // debug 包 applicationId 加 .debug 后缀，与 release 包（cn.qqtheme.pocketenv）共存；
             // provider authority 走 manifest 占位符 ${applicationId}.rootfs 随之区分，避免撞车装不上。
             applicationIdSuffix = ".debug"
         }

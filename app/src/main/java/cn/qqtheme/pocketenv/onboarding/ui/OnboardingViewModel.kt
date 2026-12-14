@@ -1,0 +1,381 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.onboarding.ui
+
+import android.app.Application
+import android.os.PowerManager
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
+import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
+import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * 首次安装与初始化流程的 ViewModel。
+ *
+ * <p>从 [OnboardingFlow] 迁入：持有安装向导状态 [installUi]（与 ProjectViewModel 共享同一可变实例），
+ * 承载源选择、权限、APT 源、常用工具、OpenCode 等流程的状态与协程编排。
+ * rootfs 下载/解压仍在 [ProjectViewModel.install]。Activity 只做 Compose 挂载、系统意图跳转与薄转发，
+ * 状态与后台脚本全部收口在这里，旋转后经 viewModelScope 保留。
+ */
+class OnboardingViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
+    /** guest 数据源（apt/工具流式安装）。可替换以便测试注入 fake。 */
+    @JvmField
+    var repository: OnboardingRepository = OnboardingRepository(getApplication())
+    private val app = getApplication<Application>()
+
+    /** 首次安装/初始化向导状态：与 ProjectViewModel 共享同一可变实例。 */
+    @JvmField
+    val installUi = InstallUiState()
+
+    /** 初始化完成或跳过后进入项目台回调，由 Activity 注入。 */
+    @JvmField
+    var onSetupDone: (() -> Unit)? = null
+
+    /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
+    private var intent: DialogIntent? = null
+
+    // --------------------------------------------------------------- 状态写入
+
+    /** 状态变更入口：直接修改共享的可变 installUi 实例。 */
+    fun mutate(transform: (InstallUiState) -> Unit) {
+        transform(installUi)
+    }
+
+    // ---------------------------------------------------------------- 源选择与备份
+
+    fun onStartInstall(
+        sourceIndex: Int,
+        customUrl: String,
+        customSha256: String,
+    ) {
+        onSourceSelected(sourceIndex, customUrl, customSha256)
+    }
+
+    /** 选好下载源后：若存在旧版本数据，先提示备份再安装（旧目录不迁移、将被覆盖）。 */
+    private fun onSourceSelected(
+        sourceIndex: Int,
+        customUrl: String,
+        customSha256: String,
+    ) {
+        val legacy = File(File(app.filesDir, "ubox"), "rootfs")
+        if (legacy.isDirectory) {
+            mutate { it.phase = InstallPhase.BACKUP }
+            intent = DialogIntent.BackupConfirm(sourceIndex, customUrl, customSha256)
+            mutate {
+                it.dialog =
+                    DialogState.Confirm(
+                        app.getString(R.string.project_backup_first_title),
+                        app.getString(R.string.project_backup_first_message),
+                        app.getString(R.string.project_backup_done_continue),
+                        false,
+                        app.getString(R.string.dialog_cancel),
+                    )
+            }
+        } else {
+            onStartRootfsInstall?.invoke(sourceIndex, customUrl, customSha256)
+        }
+    }
+
+    /**
+     * 真正执行 rootfs 下载安装的入口，由 Activity 注入（组装 rootfs 后调用 ProjectViewModel.install）。
+     * 测试可覆写以拦截联网。
+     */
+    @JvmField
+    var onStartRootfsInstall: ((Int, String, String) -> Unit)? = null
+
+    fun onCancelInstall() {
+        intent = DialogIntent.CancelConfirm
+        mutate {
+            it.dialog =
+                DialogState.Confirm(
+                    app.getString(R.string.project_install_cancel_title),
+                    app.getString(R.string.project_install_cancel_message),
+                    app.getString(R.string.project_install_cancel_confirm),
+                    true,
+                    app.getString(R.string.dialog_cancel),
+                )
+        }
+    }
+
+    /** 备份提示的放弃：用户仅退出当前页（finish），由 Activity 注入。 */
+    @JvmField
+    var onExitApp: (() -> Unit)? = null
+
+    /** 取消安装确认：彻底退出应用（含移除最近任务/杀进程），由 Activity 注入。 */
+    @JvmField
+    var onCancelExit: (() -> Unit)? = null
+
+    fun onRetryInstall() {
+        mutate { it.dialog = null }
+        mutate {
+            it.phase =
+                when (it.failedFrom) {
+                    InstallPhase.TOOLS -> InstallPhase.TOOLS
+                    InstallPhase.OPENCODE -> InstallPhase.OPENCODE
+                    InstallPhase.APT_SOURCE -> InstallPhase.APT_SOURCE
+                    else -> InstallPhase.SOURCE
+                }
+            it.indeterminate = false
+            it.progress = 0f
+            it.status = ""
+        }
+    }
+
+    // ---------------------------------------------------------------- 权限设置步骤
+
+    fun onGrantUbuntu() {
+        viewModelScope.launch { SafAccess.setGranted(app, true) }
+        refreshPermissions()
+    }
+
+    fun onContinuePermissions() {
+        mutate {
+            it.phase = InstallPhase.APT_SOURCE
+            it.status = ""
+        }
+    }
+
+    /** 从系统权限页返回后同步授权状态。 */
+    fun refreshPermissions() {
+        val power = app.getSystemService(PowerManager::class.java)
+        mutate {
+            it.batteryGranted = power != null && power.isIgnoringBatteryOptimizations(app.packageName)
+            it.notificationGranted = AndroidCompat.notificationPermissionGranted(app)
+            it.storageGranted = AndroidCompat.managedExternalStorageGranted(app)
+            it.ubuntuGranted = SafAccess.granted()
+        }
+    }
+
+    // ---------------------------------------------------------------- APT 源与常用工具
+
+    fun onAptSourceSelected(mirrorId: String) {
+        mutate {
+            it.aptMirror = mirrorId
+            it.phase = InstallPhase.TOOLS
+            it.status = ""
+        }
+    }
+
+    fun onInstallTools() {
+        startToolsInstall()
+    }
+
+    fun onSkipTools() {
+        completeSetup()
+    }
+
+    fun onChangeAptSource() {
+        mutate { it.phase = InstallPhase.APT_SOURCE }
+    }
+
+    /** 切换 APT 源并安装常用工具；apt 安装耗时不定，使用不确定进度条 + 实时日志。 */
+    private fun startToolsInstall() {
+        val mirrorId = installUi.aptMirror
+        mutate {
+            it.runningFrom = InstallPhase.TOOLS
+            it.phase = InstallPhase.RUNNING
+            it.indeterminate = true
+            it.progress = 0f
+            it.logTail = ""
+            it.status = app.getString(R.string.project_setup_switching_apt)
+        }
+        val onLine = logSink()
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.installTools("ubox-mirror $mirrorId", UbuntuProcess.timeoutMs(30), onLine)
+                }
+                if (!viewModelScope.isActive) return@launch
+                mutate { it.status = app.getString(R.string.project_setup_installing_tools) }
+                withContext(Dispatchers.IO) {
+                    repository.installTools(Toolbox.onboardingInstallCommand(), UbuntuProcess.timeoutMs(1800), onLine)
+                }
+                if (!viewModelScope.isActive) return@launch
+                mutate {
+                    it.indeterminate = false
+                    it.progress = 0f
+                    it.status = ""
+                    it.logTail = ""
+                    it.phase = InstallPhase.OPENCODE
+                }
+            } catch (error: Exception) {
+                if (!viewModelScope.isActive) return@launch
+                mutate {
+                    it.failedFrom = InstallPhase.TOOLS
+                    it.phase = InstallPhase.FAILED
+                    it.indeterminate = false
+                    it.status = app.getString(R.string.project_setup_failed, error.message)
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- OpenCode 引导
+
+    fun onInstallOpencode() {
+        startOpencodeInstall()
+    }
+
+    fun onSkipOpencode() {
+        completeSetup()
+    }
+
+    /** 常用工具装完后，引导安装推荐的 AI 编程助手 OpenCode。 */
+    private fun startOpencodeInstall() {
+        val opencode = Toolbox.find("opencode")
+        if (opencode == null) {
+            mutate {
+                it.failedFrom = InstallPhase.OPENCODE
+                it.phase = InstallPhase.FAILED
+                it.status = app.getString(R.string.project_setup_opencode_missing)
+            }
+            return
+        }
+        mutate {
+            it.runningFrom = InstallPhase.OPENCODE
+            it.phase = InstallPhase.RUNNING
+            it.indeterminate = true
+            it.progress = 0f
+            it.logTail = ""
+            it.status = app.getString(R.string.project_setup_installing_opencode)
+        }
+        val onLine = logSink()
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    repository.installOpencode(opencode.installCommand(), UbuntuProcess.timeoutMs(1800), onLine)
+                }
+                if (!viewModelScope.isActive) return@launch
+                mutate { it.logTail = "" }
+                completeSetup()
+            } catch (error: Exception) {
+                if (!viewModelScope.isActive) return@launch
+                mutate {
+                    it.failedFrom = InstallPhase.OPENCODE
+                    it.phase = InstallPhase.FAILED
+                    it.indeterminate = false
+                    it.logTail = ""
+                    it.status = app.getString(R.string.project_setup_opencode_failed, error.message)
+                }
+            }
+        }
+    }
+
+    /** 初始化完成或跳过后：清理进度态并进入项目台。 */
+    private fun completeSetup() {
+        mutate {
+            it.dialog = null
+            it.indeterminate = false
+            it.progress = 0f
+        }
+        onSetupDone?.invoke()
+    }
+
+    /** 弹窗事件入口：按「当前弹窗变体 + 事件」路由副作用并关闭弹窗。 */
+    fun onDialogEvent(event: DialogEvent) {
+        // 本 VM 只在 intent 已登记时才有自己的弹窗；共享 installUi.dialog 可能属于其他宿主（如同意弹窗）
+        if (intent == null) return
+        when (event) {
+            DialogEvent.Dismiss -> {
+                val pending = intent
+                clearDialog()
+                // 备份提示的「放弃」只退出当前页（finish），不继续安装
+                if (pending is DialogIntent.BackupConfirm) onExitApp?.invoke()
+            }
+
+            is DialogEvent.ConfirmPressed ->
+                when (val pending = intent) {
+                    is DialogIntent.BackupConfirm -> {
+                        clearDialog()
+                        val idx = pending.sourceIndex
+                        val url = pending.customUrl
+                        val sha = pending.customSha256
+                        onStartRootfsInstall?.invoke(idx, url, sha)
+                    }
+
+                    DialogIntent.CancelConfirm -> {
+                        clearDialog()
+                        onCancelExit?.invoke()
+                    }
+
+                    else -> clearDialog()
+                }
+
+            else -> clearDialog()
+        }
+    }
+
+    /** 关闭当前弹窗并清空动作上下文。 */
+    private fun clearDialog() {
+        intent = null
+        mutate { it.dialog = null }
+    }
+
+    // ---------------------------------------------------------------- 工具
+
+    /**
+     * 把 apt/安装的流式输出节流后写入 `installUi.logTail`。
+     *
+     * <p>apt 可能每秒吐出数十行，逐行写入会引发大量重组。这里只在距上次刷新 ≥100ms 时提交一次
+     * （仍每行追加到缓冲区），并附带 [Runnable] 供结束时 flush 最后一段。回调来自后台线程。
+     */
+    private fun logSink(): java.util.function.Consumer<String> {
+        val buf = StringBuilder()
+        val lastPost = longArrayOf(0L)
+        return java.util.function.Consumer { line ->
+            val snapshot: String?
+            var post: Boolean
+            synchronized(buf) {
+                buf.append(line).append('\n')
+                while (buf.length > 2000) buf.delete(0, 1000)
+                val now = System.currentTimeMillis()
+                post = now - lastPost[0] >= 100
+                if (post) lastPost[0] = now
+                snapshot = if (post) buf.toString() else null
+            }
+            if (post) {
+                viewModelScope.launch { mutate { it.logTail = snapshot!! } }
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "Onboarding"
+    }
+}
+
+/** 当前弹窗对应的动作上下文；与 [InstallUiState.dialog] 变体一一对应。 */
+private sealed interface DialogIntent {
+    /** 备份确认：源下标 + 自定义 URL/SHA。 */
+    data class BackupConfirm(
+        val sourceIndex: Int,
+        val customUrl: String,
+        val customSha256: String,
+    ) : DialogIntent
+
+    /** 取消安装确认。 */
+    data object CancelConfirm : DialogIntent
+}

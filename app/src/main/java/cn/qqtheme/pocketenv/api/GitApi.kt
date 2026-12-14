@@ -1,0 +1,63 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.api
+
+import java.util.function.Consumer
+
+/**
+ * Git 操作接口（跨 feature 隔离）。
+ *
+ * <p>由 `project.repository.ProjectRepository` 实现；项目的 Git 面板与终端内的 Git 操作
+ * 都依赖本接口，避免 terminal 反向依赖 project 的具体数据源。
+ */
+interface GitApi {
+    /** git 安装状态检测的原始输出。 */
+    fun gitInstalledStatus(): String
+
+    /** git 变更文件清单（porcelain -z 原样输出）。 */
+    fun gitStatus(dir: String): String
+
+    /** 最近提交流水。 */
+    fun gitLog(dir: String): String
+
+    /** 仓库根目录（guest 绝对路径，末行 trim）。 */
+    fun gitTopLevel(dir: String): String
+
+    /** 受版本管理文件清单（`git ls-files -z` 原样输出，相对仓库根）。 */
+    fun gitListFiles(dir: String): String
+
+    fun gitPull(
+        dir: String,
+        onLine: Consumer<String>?,
+    ): String
+
+    fun gitPush(
+        dir: String,
+        onLine: Consumer<String>?,
+    ): String
+
+    /** 只暂存勾选文件并提交。 */
+    fun commit(
+        dir: String,
+        files: List<String>,
+        message: String,
+        onLine: Consumer<String>?,
+    ): String
+
+    /** 克隆仓库到工作区。 */
+    fun clone(
+        dir: String,
+        url: String,
+        onLine: Consumer<String>?,
+    ): String
+}

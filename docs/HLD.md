@@ -39,7 +39,7 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 包组织对齐 Google 推荐应用架构（package-by-feature + 层内技术分包）：**外层按功能分 feature、层内按 MVVM/单向数据流技术分包、层间通过 `api` 接口隔离**（为多模块化准备；与官方范式/行业惯例的偏差见第七节）。
 
 ```
-dev.ubox.pocketenv
+cn.qqtheme.pocketenv
 ├── PocketEnvApp.kt        # Application 入口（根包保留）
 ├── api/                   # 跨 feature 接口契约：SshApi/GitApi/GuestScriptApi/
 │                          #   TerminalSessionApi/TerminalLauncherApi

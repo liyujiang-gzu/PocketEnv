@@ -2,7 +2,7 @@
 
 > 返回 [index.md](index.md)
 >
-> 背景：给 `RootfsProvider`（authority `dev.ubox.pocketenv.rootfs`，一个 `DocumentsProvider`）写单测，验证「授权访问 Ubuntu」开关对 SAF 暴露的控制（关闭时隐藏 root、读不到内容）。Robolectric 下直接 `new Provider()` + `attachInfo()` 就崩，或查询结果「看着成功」却读不到列。逐条记录其隐式契约。
+> 背景：给 `RootfsProvider`（authority `cn.qqtheme.pocketenv.rootfs`，一个 `DocumentsProvider`）写单测，验证「授权访问 Ubuntu」开关对 SAF 暴露的控制（关闭时隐藏 root、读不到内容）。Robolectric 下直接 `new Provider()` + `attachInfo()` 就崩，或查询结果「看着成功」却读不到列。逐条记录其隐式契约。
 
 **坑 1：`attachInfo` 前必须补全 `ProviderInfo`，否则抛 `SecurityException`。**
 

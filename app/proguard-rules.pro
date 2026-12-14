@@ -19,7 +19,7 @@
 # serialize/deserialize 由框架通过接口调用，R8 在 release 下可能误判为未使用并裁掉，
 # 导致设置页创建/保存回退栈时抛 NoSuchMethodError 或 AbstractMethodError。
 -keep class * implements kotlinx.serialization.KSerializer { *; }
--keep @kotlinx.serialization.Serializable class dev.ubox.pocketenv.** { *; }
+-keep @kotlinx.serialization.Serializable class cn.qqtheme.pocketenv.** { *; }
 
 # 本项目当前没有反射、动态代理、ServiceLoader 等按名称查找的入口。
 # 若后续引入，请在此补充对应 keep 规则，并同步 docs/pitfalls/。

@@ -1,0 +1,218 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv
+
+import cn.qqtheme.pocketenv.shared.model.Toolbox
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+
+/** 工具目录的关键形态回归：分组结构、安装/初始化命令、状态检测与连接器识别。 */
+class ToolboxTest {
+    private fun tool(id: String): Toolbox.Tool = Toolbox.find(id) ?: throw IllegalArgumentException("无此工具: $id")
+
+    @Test
+    fun `apt 安装命令包含全部包名`() {
+        assertEquals(
+            "ubox-install apt curl wget ca-certificates dnsutils net-tools",
+            tool("net").installCommand(),
+        )
+    }
+
+    @Test
+    fun `初始化命令合并三组并去重`() {
+        // 网络工具 + 常用命令 + Git 合成一次 apt 安装；ca-certificates 重复出现只保留一次
+        assertEquals(
+            "ubox-install apt curl wget ca-certificates dnsutils net-tools" +
+                " less htop tree zip unzip xz-utils jq ripgrep file procps tmux git",
+            Toolbox.onboardingInstallCommand(),
+        )
+    }
+
+    @Test
+    fun `git 状态检测输出键值对`() {
+        assertTrue(tool("git").statusCheck().endsWith("echo git=1 || echo git=0"))
+    }
+
+    @Test
+    fun `AI 分区独立且 find 跨全部分区`() {
+        assertEquals("AI Agent", Toolbox.AI_AGENT_SECTION.title())
+        assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())
+        for (section in Toolbox.SECTIONS) {
+            assertFalse("AI 分区不应混入环境标签", section.title() == "AI Agent")
+        }
+        assertNotNull(Toolbox.find("claude"))
+        assertNotNull(Toolbox.find("git"))
+    }
+
+    @Test
+    fun `aiAgents 取自独立分区`() {
+        assertEquals(Toolbox.AI_AGENT_SECTION.tools().toList(), Toolbox.aiAgents())
+    }
+
+    @Test
+    fun `MCP 分区独立且连接器可识别`() {
+        assertEquals("MCP Server", Toolbox.MCP_SECTION.title())
+        assertEquals(2, Toolbox.MCP_SECTION.tools().size)
+        assertEquals("Gen Image 应排在 Forma 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
+        for (section in Toolbox.SECTIONS) {
+            assertFalse("MCP 分区不应混入环境标签", section.title() == "MCP Server")
+        }
+        assertTrue(Toolbox.isConnector("forma-3d"))
+        assertTrue(Toolbox.isConnector("gen-image"))
+        assertFalse(Toolbox.isConnector("git"))
+        assertNotNull(Toolbox.find("forma-3d"))
+        assertNotNull(Toolbox.find("gen-image"))
+    }
+
+    @Test
+    fun `连接器配置脚本按勾选智能体注册`() {
+        val script = Toolbox.connectorConfigScript("forma-3d", setOf("claude"))
+        assertNotNull(script)
+        assertTrue(script!!.contains("claude mcp add"))
+    }
+
+    @Test
+    fun `gen-image 需先写启动器再配置`() {
+        assertEquals(null, Toolbox.connectorConfigScript("gen-image", setOf("claude")))
+    }
+
+    @Test
+    fun `gen-image 配置脚本含启动器写入与注册`() {
+        val config =
+            cn.qqtheme.pocketenv.shared.model
+                .GenImageConfig("https://x", "k", "m")
+        val script = Toolbox.genImageConfigureScript(config, setOf("claude"))
+        assertTrue(script.contains("cat > /usr/local/bin/gen-image-mcp-run"))
+        assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run"))
+        assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"))
+        assertTrue(script.contains("claude mcp add"))
+        assertTrue(script.contains("gen-image -- /usr/local/bin/gen-image-mcp-run"))
+    }
+
+    @Test
+    fun `gen-image 是内置脚本连接器且无需 npm 包`() {
+        val tool = Toolbox.find("gen-image")!!
+        assertEquals(Toolbox.Kind.SCRIPT, tool.kind())
+        assertTrue("安装应校验 rootfs 服务脚本", tool.installCommand().contains("/usr/local/lib/ubox/gen-image-mcp.cjs"))
+        assertTrue("状态应检测 rootfs 服务脚本", tool.statusCheck().contains("gen-image-mcp.cjs"))
+        assertTrue("卸载应清理旧 npm 包残留", tool.removeCommand().contains("ubox-install npm-remove gen-image-mcp"))
+        assertTrue("安装命令不得再走 npm", !tool.installCommand().contains("npm"))
+    }
+
+    @Test
+    fun `直装工具提供下载源 apt 不需要选源`() {
+        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "androidsdk")) {
+            assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
+        }
+        assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
+        assertTrue("npm 工具不应弹下载源", tool("opencode").sources().isEmpty())
+        assertEquals(
+            listOf("npmmirror", "tencent", "official"),
+            tool("node").sources().map { it.id },
+        )
+    }
+
+    @Test
+    fun `选中下载源时安装命令把地址交给 guest`() {
+        val url = "https://example.com/node-v22.24.0-linux-arm64.tar.xz"
+        assertEquals("ubox-install node '$url'", tool("node").installCommand(url))
+        assertEquals("ubox-install go '$url'", tool("golang").installCommand(url))
+        assertEquals("ubox-install android-sdk '$url'", tool("androidsdk").installCommand(url))
+        assertEquals("ubox-rust '$url'", tool("rust").installCommand(url))
+        assertEquals("ubox-rust", tool("rust").installCommand())
+        // 无下载源的工具忽略该参数，保持原命令
+        assertEquals(
+            "ubox-install apt curl wget ca-certificates dnsutils net-tools",
+            tool("net").installCommand(url),
+        )
+    }
+
+    @Test
+    fun `uv 卸载同时清理直装目录与旧 local 目录两个落点`() {
+        val remove = tool("uv").removeCommand()
+        assertTrue("直装版 uvx 应一并删除", remove.contains("/usr/local/bin/uvx"))
+        assertTrue("旧脚本版落点应继续清理", remove.contains("\$HOME/.local/bin/uvx"))
+    }
+
+    // ---------------------------------------------------------------- 状态脚本回归
+
+    /** 状态脚本必须能被 bash 无语法错误地解析，且不含 raw 字符串误用的裸 \$ 转义。 */
+    @Test
+    fun `状态脚本无裸反斜杠美元`() {
+        // SSH_STATUS_CHECKS 是 raw 字符串，里面 \$ 不会被 Kotlin 消费，会原样产出 \$
+        // 给 bash，导致 `\$(...)` 语法错误。最终脚本里不允许出现反斜杠+美元。
+        val script = Toolbox.statusScript()
+        assertFalse(
+            "statusScript 含裸反斜杠美元，会被 bash 当作字面 $ 而报语法错误",
+            script.contains("\\" + "$"),
+        )
+    }
+
+    /** 所有状态检测的 test 表达式必须闭合：`[ -x "路径" ]` 中引号与 ] 之间要有空格。 */
+    @Test
+    fun `状态检测的 test 表达式均已闭合`() {
+        val script = Toolbox.statusScript()
+        assertFalse(
+            "statusScript 含 `\" ]` 相邻（缺失空格），会导致 [: missing ']']",
+            script.contains("\"" + "]"),
+        )
+        val sections = Toolbox.SECTIONS.toList() + listOf(Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
+        for (section in sections) {
+            for (t in section.tools()) {
+                assertFalse(
+                    "${section.title()} 的工具状态检测含未闭合 test：${t.statusCheck()}",
+                    t.statusCheck().contains("\"" + "]"),
+                )
+            }
+        }
+    }
+
+    /** Ubuntu Base 的 /usr/bin/awk 是指向绝对路径的软链，解压时被跳过而失效，检测不能依赖 awk。 */
+    @Test
+    fun `SSH 密码状态检测不依赖 guest 缺失的 awk`() {
+        assertFalse("SSH 状态检测不应使用 awk", Toolbox.SSH_STATUS_CHECKS.contains("awk"))
+    }
+
+    /** 用真实 bash 跑 sshpw 检测行：已设密码（yescrypt/sha512）为 1，锁定/空密码为 0。 */
+    @Test
+    fun `SSH 密码状态检测区分已设置与锁定`() {
+        assumeTrue("需要 bash 才能执行检测行", File("/bin/bash").exists())
+        val line = Toolbox.SSH_STATUS_CHECKS.lineSequence().first { it.contains("sshpw=") }
+
+        fun detect(hash: String): String {
+            val shadow = File.createTempFile("ubox-shadow", ".txt")
+            try {
+                shadow.writeText("root:$hash:19700:0:99999:7:::\n")
+                val process =
+                    ProcessBuilder("bash", "-c", line.replace("/etc/shadow", shadow.absolutePath))
+                        .redirectErrorStream(true)
+                        .start()
+                val output = process.inputStream.bufferedReader().readText()
+                process.waitFor()
+                return output.trim()
+            } finally {
+                shadow.delete()
+            }
+        }
+        assertEquals("sshpw=1", detect("\$y\$j9T\$salt\$hash"))
+        assertEquals("sshpw=1", detect("\$6\$salt\$hash"))
+        assertEquals("sshpw=0", detect("!"))
+        assertEquals("sshpw=0", detect("*"))
+        assertEquals("sshpw=0", detect(""))
+    }
+}
