@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.system.host
 
 import android.content.Context
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -67,12 +68,9 @@ class ConsentSectionTest {
     }
 
     @Test
-    fun 文档URL指向存在的HTML资产() {
-        for (url in listOf(ConsentSection.PRIVACY_URL, ConsentSection.AGREEMENT_URL)) {
-            assertTrue("URL 应指向内置资产：$url", url.startsWith("file:///android_asset/"))
-            val body = readAsset(url.removePrefix("file:///android_asset/"))
-            assertTrue("资产内容不应为空：$url", body.isNotBlank())
-        }
+    fun 文档URL指向官网隐私与协议页() {
+        assertEquals("https://pocketenv.qqtheme.cn/privacy.html?app=1", ConsentSection.PRIVACY_URL)
+        assertEquals("https://pocketenv.qqtheme.cn/agreement.html?app=1", ConsentSection.AGREEMENT_URL)
     }
 
     private fun readAsset(path: String): String =

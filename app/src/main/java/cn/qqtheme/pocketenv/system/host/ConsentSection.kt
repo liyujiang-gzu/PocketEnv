@@ -27,11 +27,11 @@ import cn.qqtheme.pocketenv.shared.util.Prefs
  * 启动时从 DataStore 加载，写入时同步更新。加载前缓存为 [DEFAULT]。
  */
 object ConsentSection {
-    /** 隐私政策内置页面。 */
-    const val PRIVACY_URL = "file:///android_asset/privacy/privacy.html"
+    /** 隐私政策官网页面（App 内加载，带 app=1 标记隐藏官网导航）。 */
+    const val PRIVACY_URL = "https://pocketenv.qqtheme.cn/privacy.html?app=1"
 
-    /** 用户服务协议内置页面。 */
-    const val AGREEMENT_URL = "file:///android_asset/privacy/agreement.html"
+    /** 用户服务协议官网页面（App 内加载，带 app=1 标记隐藏官网导航）。 */
+    const val AGREEMENT_URL = "https://pocketenv.qqtheme.cn/agreement.html?app=1"
 
     /** 默认未同意（首次启动须弹窗）。 */
     const val DEFAULT = false
