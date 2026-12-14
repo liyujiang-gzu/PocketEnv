@@ -61,6 +61,13 @@ data class DocRoute(
     val key: String,
 ) : NavKey
 
+/** 官方站点：用内置网页浏览页加载。 */
+@Serializable
+data object OfficialSiteRoute : NavKey
+
+/** 官方站点地址。 */
+private const val OFFICIAL_URL = "https://pocketenv.qqtheme.cn"
+
 /**
  * 显式注册全部路由 key，供 Navigation 3 序列化回退栈用。
  *
@@ -75,6 +82,7 @@ private val SAVED_STATE_CONFIGURATION =
                     subclass(ThirdPartyRoute::class, ThirdPartyRoute.serializer())
                     subclass(LicenseDetailRoute::class, LicenseDetailRoute.serializer())
                     subclass(DocRoute::class, DocRoute.serializer())
+                    subclass(OfficialSiteRoute::class, OfficialSiteRoute.serializer())
                 }
             }
     }
@@ -104,6 +112,7 @@ fun SettingsNavHost(
                         onThirdParty = { backStack.add(ThirdPartyRoute) },
                         onPrivacy = { backStack.add(DocRoute("privacy")) },
                         onAgreement = { backStack.add(DocRoute("agreement")) },
+                        onOfficialSite = { backStack.add(OfficialSiteRoute) },
                         snackbarHostState = snackbarHostState,
                         snackbarRemainingSeconds = snackbarRemainingSeconds,
                     )
@@ -169,6 +178,14 @@ fun SettingsNavHost(
                             snackbarHostState = snackbarHostState,
                         )
                     }
+                }
+                entry<OfficialSiteRoute> {
+                    WebPageScreen(
+                        title = stringResource(R.string.settings_row_official),
+                        initialUrl = OFFICIAL_URL,
+                        onBack = { backStack.removeLastOrNull() },
+                        snackbarHostState = snackbarHostState,
+                    )
                 }
             },
     )

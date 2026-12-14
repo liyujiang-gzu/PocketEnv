@@ -72,6 +72,7 @@ fun SettingsScreen(
     onThirdParty: () -> Unit,
     onPrivacy: () -> Unit,
     onAgreement: () -> Unit,
+    onOfficialSite: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
     snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
@@ -112,7 +113,16 @@ fun SettingsScreen(
                         0 -> SystemTab(state, callbacks)
                         1 -> EnvTab(state, callbacks)
                         2 -> SmartTab(state, callbacks)
-                        else -> AboutTab(state, callbacks, onLicense, onThirdParty, onPrivacy, onAgreement)
+                        else ->
+                            AboutTab(
+                                state,
+                                callbacks,
+                                onLicense,
+                                onThirdParty,
+                                onPrivacy,
+                                onAgreement,
+                                onOfficialSite,
+                            )
                     }
                 }
             }
@@ -516,6 +526,7 @@ private fun AboutTab(
     onThirdParty: () -> Unit,
     onPrivacy: () -> Unit,
     onAgreement: () -> Unit,
+    onOfficialSite: () -> Unit,
 ) {
     SectionHeader(stringResource(R.string.settings_section_intro))
     ContentCard {
@@ -525,6 +536,12 @@ private fun AboutTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    ItemCard(
+        title = stringResource(R.string.settings_row_official),
+        subtitle = stringResource(R.string.settings_official_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("official")),
+        onClick = onOfficialSite,
+    )
     ItemCard(
         title = stringResource(R.string.settings_row_source),
         subtitle = stringResource(R.string.settings_about_source_repos),
@@ -575,12 +592,6 @@ private fun AboutTab(
         subtitle = stringResource(R.string.settings_third_party_desc),
         modifier = Modifier.testTag(TestTags.settingsRow("third_party")),
         onClick = onThirdParty,
-    )
-    ItemCard(
-        title = stringResource(R.string.settings_row_contact),
-        subtitle = state.contactEmail,
-        modifier = Modifier.testTag(TestTags.settingsRow("contact")),
-        onClick = callbacks::onContact,
     )
 }
 
@@ -668,8 +679,6 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
 
     override fun onCheckUpdate() {}
 
-    override fun onContact() {}
-
     override fun onDialogEvent(event: DialogEvent) {}
 }
 
@@ -691,7 +700,6 @@ private fun SettingsPreview(tab: Int) {
             ubuntu = false
             appVersion = "1.2.0 (build 31)"
             copyright = "© 2026 ubox dev"
-            contactEmail = "dev@ubox.dev"
             installed =
                 mapOf(
                     "git" to true,
@@ -715,6 +723,7 @@ private fun SettingsPreview(tab: Int) {
             onThirdParty = {},
             onPrivacy = {},
             onAgreement = {},
+            onOfficialSite = {},
         )
     }
 }

@@ -136,6 +136,8 @@
     <string name="settings_section_intro">应用介绍</string>
     <string name="settings_about_intro">口袋里的智能体编程环境：在 Android 上免 root 运行完整的 Ubuntu 系统，内置开箱即用的多语言运行时、数据库与主流编程智能体。</string>
     <string name="settings_about_source_repos">GitEE：https://gitee.com/li_yu_jiang/PocketEnv\nGitHub：https://github.com/liyujiang-gzu/PocketEnv</string>
+    <string name="settings_row_official">官方站点</string>
+    <string name="settings_official_desc">访问官网了解功能特性、下载与使用指南</string>
     <string name="settings_row_source">项目源码</string>
     <string name="settings_row_feedback">意见反馈</string>
     <string name="settings_feedback_desc">海纳百川，有容乃大：点此提交问题或建议，有任何需求都可以提。</string>
@@ -150,7 +152,6 @@
     <string name="settings_license_desc">查看本应用自身的源码许可协议（木兰宽松许可证第 2 版）</string>
     <string name="settings_app_license_load_failed">未能加载源码许可协议原文，请在项目仓库查看 LICENSE。\n（%1$s）</string>    <string name="settings_row_third_party">第三方开源许可</string>
     <string name="settings_third_party_desc">查看本应用使用的第三方组件及其许可证</string>
-    <string name="settings_row_contact">联系作者</string>
     <string name="settings_pick_update_source">选择更新源</string>
     <string name="settings_check_update">检查更新</string>
     <string name="settings_pick_feedback_platform">选择反馈平台</string>

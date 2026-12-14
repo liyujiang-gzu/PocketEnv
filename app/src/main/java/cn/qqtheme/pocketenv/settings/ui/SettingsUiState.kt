@@ -65,7 +65,6 @@ class SettingsUiState {
     /** 关于页展示文案，由 Activity 按资源与 BuildConfig 组装。 */
     var appVersion by mutableStateOf("")
     var copyright by mutableStateOf("")
-    var contactEmail by mutableStateOf("")
 }
 
 /** 设置页全部交互入口，由 Activity 实现。 */
@@ -123,8 +122,6 @@ interface SettingsCallbacks {
     fun onFeedback()
 
     fun onCheckUpdate()
-
-    fun onContact()
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)

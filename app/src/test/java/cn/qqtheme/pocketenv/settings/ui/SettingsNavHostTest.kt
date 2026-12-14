@@ -93,8 +93,6 @@ class SettingsNavHostTest {
 
             override fun onCheckUpdate() {}
 
-            override fun onContact() {}
-
             override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
         }
 

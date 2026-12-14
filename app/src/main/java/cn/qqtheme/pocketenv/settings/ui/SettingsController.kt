@@ -87,7 +87,7 @@ class SettingsController(
         private const val FEEDBACK_URL_GITEE = "https://gitee.com/li_yu_jiang/PocketEnv/issues"
         private const val FEEDBACK_URL_GITHUB = "https://github.com/liyujiang-gzu/PocketEnv/issues"
 
-        /** 作者联系邮箱。 */
+        /** 作者邮箱，用于版权声明。 */
         private const val AUTHOR_EMAIL = "1032694760@qq.com"
 
         /** 版本元数据地址，按更新源选择。 */
@@ -212,7 +212,6 @@ class SettingsController(
         ui.distro = activity.getString(R.string.settings_reading)
         ui.mirror = activity.getString(R.string.settings_reading)
         ui.appVersion = appVersion()
-        ui.contactEmail = AUTHOR_EMAIL
         ui.copyright =
             activity.getString(
                 R.string.settings_copyright_text,
@@ -573,10 +572,6 @@ class SettingsController(
         ) { url ->
             openUrl(url)
         }
-    }
-
-    override fun onContact() {
-        openUrl("mailto:$AUTHOR_EMAIL")
     }
 
     override fun onDialogEvent(event: DialogEvent) {

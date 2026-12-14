@@ -126,8 +126,6 @@ class SettingsScreenTest {
 
         override fun onCheckUpdate() {}
 
-        override fun onContact() {}
-
         override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
     }
 
@@ -138,6 +136,7 @@ class SettingsScreenTest {
         onThirdParty: () -> Unit = {},
         onPrivacy: () -> Unit = {},
         onAgreement: () -> Unit = {},
+        onOfficialSite: () -> Unit = {},
     ) {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
@@ -148,6 +147,7 @@ class SettingsScreenTest {
                     onThirdParty = onThirdParty,
                     onPrivacy = onPrivacy,
                     onAgreement = onAgreement,
+                    onOfficialSite = onOfficialSite,
                 )
             }
         }
@@ -314,7 +314,6 @@ class SettingsScreenTest {
                 tab = 3
                 appVersion = "1.0 (1)"
                 copyright = "© 2026 PocketEnv"
-                contactEmail = "dev@example.com"
             },
             callbacks,
             onLicense = { license = true },
@@ -326,6 +325,18 @@ class SettingsScreenTest {
         assertTrue(license)
         compose.onNodeWithTag(TestTags.settingsRow("third_party")).performScrollTo().performClick()
         assertTrue(thirdParty)
+    }
+
+    @Test
+    fun 关于页官方站点入口触发回调() {
+        var official = false
+        render(
+            SettingsUiState().apply { tab = 3 },
+            onOfficialSite = { official = true },
+        )
+
+        compose.onNodeWithTag(TestTags.settingsRow("official")).performScrollTo().performClick()
+        assertTrue(official)
     }
 
     @Test
