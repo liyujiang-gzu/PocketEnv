@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 
 /** 独立条目卡片：标题 + 可选副标题 + 左右插槽 + 文字描述下方的右侧操作区，点击目标不小于 56dp。
  *  可点击且未传 [trailing] 时，右侧重居中显示箭头指示。 */

@@ -35,7 +35,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import com.termux.view.TerminalView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -14,7 +14,7 @@ package cn.qqtheme.pocketenv.crash.ui
 
 import androidx.activity.compose.setContent
 import cn.qqtheme.pocketenv.crash.ui.CrashActivity
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 
 /** Java Activity 的 Compose 入口：崩溃页。 */
 fun CrashActivity.showCrashCompose(

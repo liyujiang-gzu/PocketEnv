@@ -59,7 +59,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.label
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import java.util.Locale
 
 /** SHA-256 的十六进制形式：64 位，大小写均可。 */

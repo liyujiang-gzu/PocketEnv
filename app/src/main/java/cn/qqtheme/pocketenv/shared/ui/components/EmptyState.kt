@@ -24,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 
 /** 列表空态：说明文案 + 可选引导操作。 */
 @Composable

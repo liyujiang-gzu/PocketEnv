@@ -23,7 +23,7 @@ import androidx.compose.ui.test.performTextInput
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

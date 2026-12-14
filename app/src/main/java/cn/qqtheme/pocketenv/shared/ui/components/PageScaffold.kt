@@ -53,12 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.system.ui.theme.PocketDarkColors
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
-import cn.qqtheme.pocketenv.system.ui.theme.PocketOnSurface
-import cn.qqtheme.pocketenv.system.ui.theme.PocketOutlineHigh
-import cn.qqtheme.pocketenv.system.ui.theme.PocketSnackbarSurface
-import cn.qqtheme.pocketenv.system.ui.theme.pocketCyan
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketDarkColors
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketOnSurface
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketOutlineHigh
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketSnackbarSurface
+import cn.qqtheme.pocketenv.shared.ui.theme.pocketCyan
 import kotlin.OptIn
 
 /** 页面内容默认最大宽度：平板/折叠屏上避免列表与长文被拉得过宽，手机不受影响。 */

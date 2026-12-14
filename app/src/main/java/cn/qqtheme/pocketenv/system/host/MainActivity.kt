@@ -35,9 +35,9 @@ import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.snackbar.SnackbarCollector
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost
-import cn.qqtheme.pocketenv.system.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
 import kotlinx.coroutines.coroutineScope
