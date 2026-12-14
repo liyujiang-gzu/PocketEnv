@@ -1,0 +1,47 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.shared.ui.components
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** 文档阅读页判定：仅查询参数 app=1 命中，与站点隐藏导航脚本口径一致。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class WebPageDocUrlTest {
+    @Test
+    fun 隐私与协议页带app查询参数视为文档页() {
+        assertTrue(isAppDocUrl("https://pocketenv.qqtheme.cn/privacy.html?app=1"))
+        assertTrue(isAppDocUrl("https://pocketenv.qqtheme.cn/agreement.html?app=1"))
+        assertTrue(isAppDocUrl("https://pocketenv.qqtheme.cn/privacy.html?lang=zh&app=1"))
+    }
+
+    @Test
+    fun 普通网页不带标记视为浏览器页() {
+        assertFalse(isAppDocUrl("https://pocketenv.qqtheme.cn/"))
+        assertFalse(isAppDocUrl("https://pocketenv.qqtheme.cn/privacy.html"))
+        // 子串出现在路径而非查询参数时不应误判
+        assertFalse(isAppDocUrl("https://example.com/app=1"))
+        assertFalse(isAppDocUrl("https://example.com/?foo=app=1"))
+    }
+
+    @Test
+    fun 非法URL安全降级为非文档页() {
+        assertFalse(isAppDocUrl(""))
+        assertFalse(isAppDocUrl("not a url"))
+    }
+}

@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
 /**
  * WebView 页面：
  *  - 内置资产（`file:///android_asset/`）作为文档阅读页，不显示浏览器导航；
- *  - 官网隐私/协议等带 `app=1` 标记的 http(s) 文档页，按纯净阅读处理，也不显示浏览器导航；
+ *  - 官网隐私/协议等带 `app=1` 查询参数的 http(s) 文档页，按纯净阅读处理，也不显示浏览器导航；
  *  - 其余 http(s) 页面作为内置浏览器，标题栏提供 `<` 后退 / `>` 前进，右上角菜单提供
  *    「刷新 / 用浏览器打开 / 复制 URL」。
  *
@@ -81,11 +81,10 @@ fun WebPageScreen(
 ) {
     val context = LocalContext.current
     val openExternal by rememberUpdatedState(onOpenExternal)
-    // 文档阅读页（官网隐私/协议带 app=1 标记）按纯净阅读处理，不显示浏览器导航；
+    // 文档阅读页（官网隐私/协议带 app=1 查询参数）按纯净阅读处理，不显示浏览器导航；
     // 其余 http(s) 页面作为内置浏览器。
-    val docPage = initialUrl.contains("app=1")
     val isWeb = isHttpUrl(initialUrl)
-    val showAddressBar = isWeb && !docPage
+    val browserMode = isWeb && !isAppDocUrl(initialUrl)
     val address = remember(initialUrl) { mutableStateOf(initialUrl) }
     val loading = remember(initialUrl) { mutableStateOf(true) }
     val error = remember(initialUrl) { mutableStateOf<String?>(null) }
@@ -113,7 +112,7 @@ fun WebPageScreen(
                 ) {
                     loading.value = true
                     error.value = null
-                    if (showAddressBar && url != null) address.value = url
+                    if (browserMode && url != null) address.value = url
                     refreshHistoryState(view, canGoBack, canGoForward)
                 }
 
@@ -122,7 +121,7 @@ fun WebPageScreen(
                     url: String?,
                 ) {
                     loading.value = false
-                    if (showAddressBar && url != null) address.value = url
+                    if (browserMode && url != null) address.value = url
                     refreshHistoryState(view, canGoBack, canGoForward)
                 }
 
@@ -133,14 +132,14 @@ fun WebPageScreen(
                     val url = request.url.toString()
                     return when {
                         isHttpUrl(url) ->
-                            if (showAddressBar) {
+                            if (browserMode) {
                                 false
                             } else {
                                 openExternal?.invoke(url)
                                 true
                             }
                         // 文档页允许加载同目录内置资产；其余 file:// 一律拦截
-                        url.startsWith("file:///android_asset/") && !showAddressBar -> false
+                        url.startsWith("file:///android_asset/") && !browserMode -> false
                         url.startsWith("file://") -> true
                         else -> {
                             openWithSystem(context, url)
@@ -173,7 +172,7 @@ fun WebPageScreen(
 
     val handleBack = {
         val view = webView.value
-        if (showAddressBar && view?.canGoBack() == true) {
+        if (browserMode && view?.canGoBack() == true) {
             view.goBack()
         } else {
             onBack()
@@ -185,7 +184,7 @@ fun WebPageScreen(
         title = title,
         onBack = handleBack,
         navActions = {
-            if (showAddressBar) {
+            if (browserMode) {
                 IconButton(
                     onClick = { webView.value?.goBack() },
                     enabled = canGoBack.value,
@@ -204,7 +203,7 @@ fun WebPageScreen(
         },
         snackbarHostState = snackbarHostState,
         actions = {
-            if (showAddressBar) {
+            if (browserMode) {
                 WebPageMenu(
                     expanded = menuExpanded.value,
                     onExpandedChange = { menuExpanded.value = it },
@@ -351,6 +350,14 @@ private fun createWebView(
     }
 
 private fun isHttpUrl(url: String): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
+
+/**
+ * 是否为官网文档阅读页：URL 查询参数带 `app=1`。
+ *
+ * 与站点 `privacy.html` / `agreement.html` 内「隐藏顶部导航」脚本的约定保持一致
+ * （站点按 `?app=1` 查询参数判定，而非整串子串），避免把外部地址误判为文档页。
+ */
+internal fun isAppDocUrl(url: String): Boolean = runCatching { url.toUri().getQueryParameter("app") == "1" }.getOrDefault(false)
 
 /** mailto:/tel: 等非网页链接交给系统；没有匹配应用时保持当前页。 */
 private fun openWithSystem(
