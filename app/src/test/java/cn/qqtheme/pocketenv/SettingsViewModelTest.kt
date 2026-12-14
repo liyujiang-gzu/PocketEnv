@@ -16,6 +16,8 @@ import android.net.Uri
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState

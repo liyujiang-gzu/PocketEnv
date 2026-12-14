@@ -29,6 +29,9 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.UpdateMeta
+import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
+import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent

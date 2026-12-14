@@ -1,0 +1,309 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.shared.model
+
+import cn.qqtheme.pocketenv.shared.util.Shell
+
+/**
+ * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
+ * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
+ */
+fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
+    val source = if (sourceUrl.isNullOrBlank()) "" else " " + Shell.quote(sourceUrl.trim())
+    return when (kind()) {
+        Toolbox.Kind.APT -> "ubox-install apt " + packages().joinToString(" ")
+        Toolbox.Kind.NPM ->
+            // 兜底：个别 npm 包的 bin 可能没正确注册进 PATH（装完 command -v 找不到）。
+            // 这里在 npm 装完后补建软链（仅当命令缺失且包内二进制存在时），自带 bin
+            // 的包不会触发，不影响正常安装。
+            run {
+                val bin = check()
+                val pkg = packages()[0]
+                // 兜底软链路径用 npm 实际落地的包目录名。scoped 包会剥掉 scope（如
+                // @scope/foo 落地为 node_modules/foo），故取最后一个 / 之后的包名部分；
+                // 非 scoped 包该表达式原样返回包名
+                val pkgDir = pkg.substring(pkg.lastIndexOf('/') + 1)
+                "ubox-install npm " +
+                    pkg +
+                    " && command -v " +
+                    bin +
+                    " >/dev/null 2>&1 || { f=\$(npm root -g)" +
+                    "/" +
+                    pkgDir +
+                    "/bin/" +
+                    bin +
+                    "; [ -x \"\$f\" ] && ln -sf \"\$f\" /usr/local/bin/" +
+                    bin +
+                    " && echo 已为 " +
+                    bin +
+                    " 创建命令链接" +
+                    " || { echo 未找到 " +
+                    bin +
+                    " 二进制; false; }; }"
+            }
+        Toolbox.Kind.UV -> "ubox-install uv" + source
+        Toolbox.Kind.GO -> "ubox-install go" + source
+        Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
+        Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk" + source
+        Toolbox.Kind.NODE -> "ubox-install node" + source
+        Toolbox.Kind.SCRIPT ->
+            "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「开发工具」安装 Node.js' >&2; exit 1; }\n" +
+                "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo '未找到 Gen Image 服务脚本，请重装应用'; exit 1; }\n" +
+                "echo 已安装 Gen Image（应用内置服务脚本）"
+        Toolbox.Kind.CURL ->
+            // rust 走 ubox-rust：优先使用所选源（默认 rsproxy），下载 rustup 脚本后
+            // 按固定 SHA-256 校验自定义地址，并切国内 dist 源加速工具链下载。
+            if (id() == "rust") {
+                "ubox-rust" + source
+            } else {
+                "curl -fsSL " + packages()[0] + " | bash"
+            }
+        else -> throw IllegalStateException("未处理的安装类型: " + kind())
+    }
+}
+
+fun Toolbox.Tool.removeCommand(): String =
+    when (kind()) {
+        Toolbox.Kind.APT -> "ubox-install apt-remove " + packages().joinToString(" ")
+        Toolbox.Kind.NPM ->
+            // npm uninstall -g 只清 npm 自己建的 bin 软链；install 阶段的兜底会在
+            // /usr/local/bin/<bin> 补建软链（仅当包没声明 bin 字段时触发），npm 不管它。
+            // 卸载时一并删掉，避免孤儿软链残留。
+            // codebuddy 另在 ~/.local/share/codebuddy 落运行时数据（属本体，非用户配置），
+            // 与 npm 包一并无条件删；用户配置 ~/.codebuddy、~/.workbuddy 交 userData 弹窗决定。
+            // 兜底软链用 ; 而非 &&：npm 卸载失败时也清掉，避免命令指向已删除的二进制
+            // （失败信息仍会打印在终端里）。
+            run {
+                var npmRemove =
+                    "ubox-install npm-remove " +
+                        packages().joinToString(" ") +
+                        " ; rm -f /usr/local/bin/" +
+                        check()
+                if (id() == "codebuddy") {
+                    npmRemove += " ; rm -rf \"\$HOME/.local/share/codebuddy\""
+                }
+                if (id() == "forma-3d") {
+                    // 连接器卸载后撤销各智能体里的 MCP 注册，避免智能体拉起已删除的二进制。
+                    npmRemove += " ; " + Toolbox.mcpRemoveScript("forma")
+                }
+                if (id() == "gen-image") {
+                    // 启动器是绝对路径且可能含 API Key，先于 npm 卸载删除；随后撤销各智能体的注册。
+                    npmRemove =
+                        "rm -f /usr/local/bin/gen-image-mcp-run ; " +
+                        npmRemove +
+                        " ; " +
+                        Toolbox.mcpRemoveScript("gen-image")
+                }
+                npmRemove
+            }
+        Toolbox.Kind.UV ->
+            // uv 直装版把 uv、uvx 都装进 /usr/local/bin；旧官方脚本版装到
+            // ~/.local/bin 并软链 uv，两个落点都要清，避免卸载后残留可执行文件。
+            "rm -f /usr/local/bin/uv /usr/local/bin/uvx" +
+                " \"\$HOME/.local/bin/uv\" \"\$HOME/.local/bin/uvx\"" +
+                " && echo 已卸载 uv"
+        Toolbox.Kind.GO ->
+            "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt" +
+                " && echo 已卸载 Go"
+        Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
+        Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk remove"
+        Toolbox.Kind.CURL ->
+            when (id()) {
+                "qwen" ->
+                    // qwen 装到 ~/.local/bin/qwen + ~/.local/lib/qwen-code；PATH block 写进 .bashrc，
+                    // 无 .bashrc 时兜底写 .bash_profile，两处都清。
+                    // 注意：sed 一次传多个文件时，任一文件缺失会报「can't read」并非 0 退出，导致整条
+                    // 卸载命令失败；故先用 [ -f ] 只对存在的文件执行，缺失即跳过，sed 真失败仍中断。
+                    "rm -f \"\$HOME/.local/bin/qwen\" && rm -rf \"\$HOME/.local/lib/qwen-code\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/# Qwen Code PATH block begin/,/# Qwen Code PATH block end/d' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 QwenCode"
+                "antigravity" ->
+                    // 官方脚本无卸载命令，本体只是 ~/.local/bin/agy 单个二进制（不改 shell 配置）；
+                    // 用户数据 ~/.cache/antigravity（含安装 staging）交 userData 弹窗决定是否清理。
+                    "rm -f \"\$HOME/.local/bin/agy\" && echo 已卸载 Antigravity CLI"
+                "opencode" ->
+                    // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
+                    // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
+                    // 「# opencode」注释 + 紧跟 export PATH 行。候选文件都清，精确匹配这两行避免误删。
+                    // 用户数据 ~/.config/opencode 不在此删，交由卸载弹窗按 userData 决定是否清理。
+                    // 同 qwen：先用 [ -f ] 过滤存在文件，避免 sed 因某个候选缺失而报错中断整条命令。
+                    "rm -rf \"\$HOME/.opencode\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/^# opencode\$/{N;/\\nexport PATH=.*\\/\\.opencode\\/bin:\\\$PATH\$/d}' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 OpenCode"
+                "rust" ->
+                    // rustup 官方卸载命令优先（清 ~/.cargo、~/.rustup 及 .bashrc 的 PATH 行）；
+                    // rustup 不存在或失败时手动兜底删两个目录 + 精确清 .bashrc 的「# Rust」PATH 两行
+                    "if [ -x \"\$HOME/.cargo/bin/rustup\" ]; then \"\$HOME/.cargo/bin/rustup\" self uninstall -y; fi" +
+                        " ; rm -rf \"\$HOME/.cargo\" \"\$HOME/.rustup\"" +
+                        " && sed -i '/^# Rust\$/{N;/\\nexport PATH=/d}' \"\$HOME/.bashrc\"" +
+                        " && echo 已卸载 Rust"
+                else ->
+                    // 每种 curl 脚本安装的工具安装位置不同，必须显式给出卸载命令，
+                    // 兜底抛错以免新工具误用别的工具的卸载逻辑
+                    throw IllegalStateException("未处理的 curl 卸载工具: " + id())
+            }
+        Toolbox.Kind.NODE ->
+            "rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx" +
+                " /usr/local/bin/corepack /usr/local/lib/node_modules/npm /usr/local/include/node" +
+                " && echo 已卸载 Node.js"
+        Toolbox.Kind.SCRIPT ->
+            // 连接器服务脚本随 rootfs 常驻（每次会话刷新），卸载只清启动器、旧 npm 包残留与各智能体注册。
+            "rm -f /usr/local/bin/gen-image-mcp /usr/local/bin/gen-image-mcp-run" +
+                " ; ubox-install npm-remove gen-image-mcp" +
+                " ; " + Toolbox.mcpRemoveScript("gen-image")
+        else -> throw IllegalStateException("未处理的卸载类型: " + kind())
+    }
+
+/**
+ * 生成清理用户编译/项目数据的命令（卸载弹窗选「不保留」时拼在 removeCommand 后执行）。
+ * userData 里以「:file:」前缀标记的是散文件（如 Claude 的 ~/.claude.json），删除时
+ * 用 rm -f 而非 rm -rf；其余按目录 rm -rf。返回 null 表示无用户数据可清理。
+ */
+fun Toolbox.Tool.dataPurgeCommand(): String? {
+    val data = userData() ?: return null
+    if (data.isEmpty()) return null
+    val dirs = StringBuilder()
+    val files = StringBuilder()
+    for (path in data) {
+        if (path.startsWith(Toolbox.FILE_MARKER)) {
+            files.append(" \"").append(path.substring(Toolbox.FILE_MARKER.length)).append("\"")
+        } else {
+            dirs.append(" \"").append(path).append("\"")
+        }
+    }
+    val sb = StringBuilder()
+    if (dirs.isNotEmpty()) sb.append("rm -rf").append(dirs)
+    if (files.isNotEmpty()) {
+        if (sb.isNotEmpty()) sb.append(" && ")
+        sb.append("rm -f").append(files)
+    }
+    sb.append(" && echo 已清理用户数据")
+    return sb.toString()
+}
+
+fun Toolbox.Tool.statusCheck(): String {
+    if (kind() == Toolbox.Kind.APT) {
+        return "n=\$(dpkg-query -W -f='\${db:Status-Status}\\n' " +
+            packages().joinToString(" ") +
+            " 2>/dev/null | grep -c '^installed\$'); [ \"\$n\" = " +
+            packages().size +
+            " ] && echo " +
+            id() +
+            "=1 || echo " +
+            id() +
+            "=0"
+    }
+    if (kind() == Toolbox.Kind.UV) {
+        // uv 官方脚本装到 ~/.local/bin（不在非交互 shell 的 PATH），补软链前
+        // command -v uv 可能找不到，故再回退检查 ~/.local/bin/uv 是否存在。
+        return "if command -v uv >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/uv\" ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.GO) {
+        // Go tarball 装到 /usr/local/go 并软链 go 到 /usr/local/bin。软链在 PATH 里，
+        // command -v go 通常能命中；再回退检查 /usr/local/go/bin/go 兜底。
+        return "if command -v go >/dev/null 2>&1 || [ -x /usr/local/go/bin/go ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.GRADLE) {
+        // Gradle 解压到 /usr/local/gradle 并软链 gradle 到 /usr/local/bin。软链在
+        // PATH 里，command -v gradle 通常能命中；再回退检查实际目录兜底。
+        return "if command -v gradle >/dev/null 2>&1 || [ -x /usr/local/gradle/bin/gradle ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.ANDROID_SDK) {
+        // SDK 装在 /opt/android-sdk，aapt2 等原生工具在 build-tools 目录里。
+        // 直接查固定路径：非交互 shell 不一定加载 /etc/profile.d 的 PATH。
+        return "if [ -x /opt/android-sdk/build-tools/36.0.0/aapt2 ]" +
+            " && [ -d /opt/android-sdk/platforms/android-36 ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.SCRIPT) {
+        // 脚本连接器随 rootfs 常驻，可用性取决于服务脚本与 Node 运行时是否都在。
+        return "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] && command -v node >/dev/null 2>&1" +
+            " && echo " +
+            id() +
+            "=1 || echo " +
+            id() +
+            "=0"
+    }
+    if (kind() == Toolbox.Kind.CURL) {
+        // curl 脚本装到各自目录并把该目录写进 .bashrc 的 PATH。非交互 shell 不一定
+        // source .bashrc，故再回退检查实际二进制：opencode 在 ~/.opencode/bin，
+        // qwen 在 ~/.local/bin，rust（cargo）在 ~/.cargo/bin。
+        val curlBin =
+            if (id() == "qwen" || id() == "antigravity") {
+                "\$HOME/.local/bin"
+            } else if (id() == "rust") {
+                "\$HOME/.cargo/bin"
+            } else {
+                "\$HOME/.opencode/bin"
+            }
+        return "if command -v " +
+            check() +
+            " >/dev/null 2>&1 || [ -x \"" +
+            curlBin +
+            "/" +
+            check() +
+            "\" ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    return "command -v " + check() + " >/dev/null 2>&1 && echo " + id() + "=1 || echo " + id() + "=0"
+}
+
+/**
+ * 返回在项目目录里拉起该 agent 的可执行命令片段（调用方在前面拼 cd）。
+ *
+ * <p>curl 脚本安装的 agent 装在 shell 配置里的目录（opencode 在 ~/.opencode/bin、
+ * qwen 在 ~/.local/bin），而项目页的会话经 `/bin/bash -lc` 启动——登录非交互
+ * shell 不 source .bashrc，那些目录不在 PATH，裸命令名会 command not found，故用
+ * 绝对路径。npm 全局装的 agent 已在 PATH，直接用命令名。未知 curl agent 抛错而非
+ * 兜底成 opencode，避免静默拉起错误的程序。
+ */
+fun Toolbox.Tool.launchCommand(): String? =
+    if (kind() == Toolbox.Kind.CURL) {
+        when (id()) {
+            "opencode" -> "\"\$HOME/.opencode/bin/opencode\""
+            "qwen" -> "\"\$HOME/.local/bin/qwen\""
+            "antigravity" -> "\"\$HOME/.local/bin/agy\""
+            else -> throw IllegalStateException("未处理的 curl agent: " + id())
+        }
+    } else {
+        check()
+    }

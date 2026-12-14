@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
+import cn.qqtheme.pocketenv.shared.model.installCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

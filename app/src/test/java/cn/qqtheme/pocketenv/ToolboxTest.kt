@@ -13,6 +13,9 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.removeCommand
+import cn.qqtheme.pocketenv.shared.model.statusCheck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
