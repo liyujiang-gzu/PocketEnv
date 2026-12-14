@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.editor.model
 
-import io.ma7moud3ly.nemo.model.Language
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -25,6 +24,40 @@ import java.util.Locale
 /** 编辑器可处理的文件上限：超过后编辑体验与内存都不划算。 */
 const val EDITOR_MAX_BYTES: Int = 1 shl 20
 
+/**
+ * 编辑器本地语言枚举：隔离第三方编辑器库的类型，升级/替换编辑器时
+ * 仅需改 UI 层一处映射，model 与测试不受影响。
+ */
+enum class EditorLanguage {
+    KOTLIN,
+    JAVA,
+    PYTHON,
+    JAVASCRIPT,
+    REACT_JSX,
+    TYPESCRIPT,
+    REACT_TSX,
+    HTML,
+    CSS,
+    JSON,
+    XML,
+    MARKDOWN,
+    C,
+    C_HEADER,
+    CPP,
+    RUST,
+    GO,
+    SWIFT,
+    DART,
+    PHP,
+    RUBY,
+    SHELL,
+    SQL,
+    YAML,
+    TOML,
+    GRADLE,
+    TEXT,
+}
+
 /** 打开/保存文件失败的原因；UI 据此展示本地化提示。 */
 enum class EditorFileError {
     OUTSIDE_ROOTFS,
@@ -32,6 +65,9 @@ enum class EditorFileError {
     NOT_REGULAR,
     TOO_LARGE,
     NOT_UTF8,
+
+    /** 文件存在但发生读写 IO 错误（权限、磁盘等）；勿与 [NOT_FOUND] 混淆。 */
+    IO_ERROR,
 }
 
 /** 已知文件错误；其余 IO 异常由调用方按通用失败处理。 */
@@ -42,7 +78,7 @@ class EditorFileException(
 /** 编辑器打开的文件：正文统一为 `\n` 换行，保存时按原样恢复 BOM / CRLF。 */
 data class EditorDocument(
     val text: String,
-    val language: Language,
+    val language: EditorLanguage,
     val crlf: Boolean = false,
     val bom: Boolean = false,
 )
@@ -55,7 +91,6 @@ data class EditorDocument(
  */
 object EditorFiles {
     private val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
-    private const val NUL_SCAN_BYTES = 8192
 
     /** 打开文件；失败抛 [EditorFileException]。 */
     fun read(
@@ -70,11 +105,13 @@ object EditorFiles {
             try {
                 file.readBytes()
             } catch (error: IOException) {
-                throw EditorFileException(EditorFileError.NOT_FOUND)
+                throw EditorFileException(EditorFileError.IO_ERROR)
             }
         val bom = bytes.size >= UTF8_BOM.size && UTF8_BOM.indices.all { bytes[it] == UTF8_BOM[it] }
         val body = if (bom) bytes.copyOfRange(UTF8_BOM.size, bytes.size) else bytes
-        if (body.take(NUL_SCAN_BYTES).any { it == 0.toByte() }) {
+        // 全量 NUL 扫描判定二进制（文件已限 ≤1 MiB，成本可忽略）；
+        // 后段数据仍由严格 UTF-8 解码兜底。
+        if (body.any { it == 0.toByte() }) {
             throw EditorFileException(EditorFileError.NOT_UTF8)
         }
         val decoded = decodeUtf8(body) ?: throw EditorFileException(EditorFileError.NOT_UTF8)
@@ -110,7 +147,7 @@ object EditorFiles {
                 stream.fd.sync()
             }
         } catch (error: IOException) {
-            throw EditorFileException(EditorFileError.NOT_FOUND)
+            throw EditorFileException(EditorFileError.IO_ERROR)
         }
     }
 
@@ -143,37 +180,37 @@ object EditorFiles {
         return file
     }
 
-    /** 按扩展名推断 Nemo 编辑器语言；未知扩展名按纯文本处理。 */
-    fun languageOf(fileName: String): Language {
+    /** 按扩展名推断本地 [EditorLanguage]；未知扩展名按纯文本处理。 */
+    fun languageOf(fileName: String): EditorLanguage {
         val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
         return when (extension) {
-            "kt", "kts" -> Language.KOTLIN
-            "java" -> Language.JAVA
-            "py" -> Language.PYTHON
-            "js", "mjs", "cjs" -> Language.JAVASCRIPT
-            "jsx" -> Language.REACT_JSX
-            "ts", "mts", "cts" -> Language.TYPESCRIPT
-            "tsx" -> Language.REACT_TSX
-            "html", "htm" -> Language.HTML
-            "css", "scss", "sass", "less" -> Language.CSS
-            "json", "json5" -> Language.JSON
-            "xml", "svg", "plist" -> Language.XML
-            "md", "markdown" -> Language.MARKDOWN
-            "c" -> Language.C
-            "h" -> Language.C_HEADER
-            "cpp", "cc", "cxx", "hpp", "hh", "hxx" -> Language.CPP
-            "rs" -> Language.RUST
-            "go" -> Language.GO
-            "swift" -> Language.SWIFT
-            "dart" -> Language.DART
-            "php" -> Language.PHP
-            "rb" -> Language.RUBY
-            "sh", "bash", "zsh", "fish", "ksh" -> Language.SHELL
-            "sql" -> Language.SQL
-            "yml", "yaml" -> Language.YAML
-            "toml" -> Language.TOML
-            "gradle" -> Language.GRADLE
-            else -> Language.TEXT
+            "kt", "kts" -> EditorLanguage.KOTLIN
+            "java" -> EditorLanguage.JAVA
+            "py" -> EditorLanguage.PYTHON
+            "js", "mjs", "cjs" -> EditorLanguage.JAVASCRIPT
+            "jsx" -> EditorLanguage.REACT_JSX
+            "ts", "mts", "cts" -> EditorLanguage.TYPESCRIPT
+            "tsx" -> EditorLanguage.REACT_TSX
+            "html", "htm" -> EditorLanguage.HTML
+            "css", "scss", "sass", "less" -> EditorLanguage.CSS
+            "json", "json5" -> EditorLanguage.JSON
+            "xml", "svg", "plist" -> EditorLanguage.XML
+            "md", "markdown" -> EditorLanguage.MARKDOWN
+            "c" -> EditorLanguage.C
+            "h" -> EditorLanguage.C_HEADER
+            "cpp", "cc", "cxx", "hpp", "hh", "hxx" -> EditorLanguage.CPP
+            "rs" -> EditorLanguage.RUST
+            "go" -> EditorLanguage.GO
+            "swift" -> EditorLanguage.SWIFT
+            "dart" -> EditorLanguage.DART
+            "php" -> EditorLanguage.PHP
+            "rb" -> EditorLanguage.RUBY
+            "sh", "bash", "zsh", "fish", "ksh" -> EditorLanguage.SHELL
+            "sql" -> EditorLanguage.SQL
+            "yml", "yaml" -> EditorLanguage.YAML
+            "toml" -> EditorLanguage.TOML
+            "gradle" -> EditorLanguage.GRADLE
+            else -> EditorLanguage.TEXT
         }
     }
 

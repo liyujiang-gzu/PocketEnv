@@ -25,6 +25,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitOps
@@ -383,7 +384,7 @@ class TerminalController(
     /** 点击文件树文件：仓库根 + 相对路径拼成 guest 绝对路径，交给编辑器页打开。 */
     override fun onOpenGitFile(path: String) {
         val root = ui.repoRoot ?: return
-        val guestPath = root.trimEnd('/') + "/" + path.trimStart('/')
+        val guestPath = ToGuestPath.join(root, path)
         navigator.openEditor(guestPath, path)
     }
 
