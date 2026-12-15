@@ -19,6 +19,7 @@
     <string name="terminal_git_log">Log</string>
     <string name="terminal_git_loading">Loading files…</string>
     <string name="terminal_git_no_files">No tracked files</string>
+    <string name="terminal_git_empty_hint">No tracked files yet. Commit to start version control.</string>
     <string name="terminal_git_not_repo">Not a Git repository</string>
     <string name="terminal_menu_exit">Exit</string>
     <string name="terminal_start_failed">Failed to start: %1$s</string>

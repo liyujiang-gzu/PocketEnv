@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -249,6 +250,22 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).performClick()
         assertEquals(false, callbacks.gitDrawerOpen)
+    }
+
+    @Test
+    fun Git管理抽屉空仓库展示提交引导() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                gitDrawerOpen = true
+                gitDrawer = GitDrawerState(repoRoot = "/home/ubuntu/work/web", files = emptyList())
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithText(context.getString(R.string.terminal_git_empty_hint)).assertIsDisplayed()
+        // 工具栏与空态各有一个「提交」：点击空态引导按钮（后一个）
+        compose.onAllNodesWithText(context.getString(R.string.terminal_git_commit))[1].performClick()
+        assertEquals("commit", callbacks.gitAction)
     }
 
     @Test
