@@ -384,5 +384,14 @@ class Projects private constructor() {
                 "  npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
                 "fi\n" +
                 "npm run dev -- --logLevel info"
+
+        /**
+         * 生成 Vue3/Vite 发布产物的 guest 脚本：执行 npm run build，并让 Vite 以 info 级日志输出，
+         * 便于弹窗里看到构建过程。
+         */
+        @JvmStatic
+        fun viteBuildScript(dir: String): String =
+            "cd " + Shell.quote(dir) + "\n" +
+                "npm run build -- --logLevel info"
     }
 }

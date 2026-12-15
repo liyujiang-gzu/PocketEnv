@@ -94,6 +94,23 @@ class ProjectOrchestrationTest {
     }
 
     @Test
+    fun `buildViteRelease 走仓库并在可终止弹窗中执行`() {
+        val gate = CountDownLatch(1)
+        repo.buildViteReleaseGate = gate
+        viewModel.buildViteRelease(Projects.Project("web", "Vue 3"))
+
+        await { repo.calls().contains("buildViteRelease") }
+        assertEquals(listOf("buildViteRelease"), repo.calls())
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_action_generate_release_started, "web"), dialog.title)
+        assertTrue("Vite 构建弹窗应忙", dialog.busy)
+        assertTrue("Vite 构建弹窗应可终止", dialog.stoppable)
+
+        gate.countDown()
+        await { (viewModel.ui.dialog as? DialogState.Output)?.busy == false }
+    }
+
+    @Test
     fun `generateRelease 已签名且无同名包则构建 release 并刷新`() {
         repo.checkReleaseSigningResult = "signed"
 
@@ -246,6 +263,9 @@ class ProjectOrchestrationTest {
         /** 用于让 Vite 运行任务在执行中停留，便于断言弹窗状态。 */
         var runViteDevGate: CountDownLatch? = null
 
+        /** 用于让 Vite 构建任务在执行中停留，便于断言弹窗状态。 */
+        var buildViteReleaseGate: CountDownLatch? = null
+
         fun reset() = queue.clear()
 
         /** 按调用顺序返回记录的方法名。 */
@@ -275,6 +295,15 @@ class ProjectOrchestrationTest {
         ): String {
             queue.add("runViteDev")
             runViteDevGate?.await(5, TimeUnit.SECONDS)
+            return ""
+        }
+
+        override fun buildViteRelease(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String {
+            queue.add("buildViteRelease")
+            buildViteReleaseGate?.await(5, TimeUnit.SECONDS)
             return ""
         }
 

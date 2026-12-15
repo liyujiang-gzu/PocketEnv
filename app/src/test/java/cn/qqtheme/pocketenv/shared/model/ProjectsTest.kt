@@ -296,4 +296,11 @@ class ProjectsTest {
         assertTrue(script.contains("npm install --loglevel info"))
         assertTrue(script.contains("npm run dev -- --logLevel info"))
     }
+
+    @Test
+    fun `vite构建脚本执行npm run build并以info级日志输出`() {
+        val script = Projects.viteBuildScript("/root/work/web")
+        assertTrue(script.contains("cd '/root/work/web'"))
+        assertTrue(script.contains("npm run build -- --logLevel info"))
+    }
 }

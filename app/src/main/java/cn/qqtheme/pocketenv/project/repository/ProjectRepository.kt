@@ -129,6 +129,12 @@ open class ProjectRepository(
         onLine: Consumer<String>? = null,
     ): String = runScript(Projects.viteDevScript(dir), Int.MAX_VALUE, onLine)
 
+    /** 执行 npm run build 生成 Vue3/Vite 发布产物（dist）。 */
+    open fun buildViteRelease(
+        dir: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript(Projects.viteBuildScript(dir), 600, onLine)
+
     /** 解压 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     open fun createVue3(
         rootfs: Rootfs,
