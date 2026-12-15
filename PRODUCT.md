@@ -12,7 +12,7 @@ android
 
 ## Product Purpose
 
-让一台 arm64 Android 手机成为可随身携带的 AI 编程工作站：在设备上运行完整 Ubuntu，提供可直接使用的语言运行时、数据库、Git 与 AI 编程智能体，使用户无需电脑即可继续开发。
+让一台安卓手机成为可随身携带的 AI 编程工作站：在设备上运行完整 Ubuntu，提供可直接使用的语言运行时、数据库、Git 与 AI 编程智能体，使用户无需电脑即可继续开发。
 
 成功意味着：首次启动后能以少量决策进入可用终端；运行时、数据库与智能体可按需安装；环境在应用升级后继续可用；设备上的环境足以完成 PocketEnv 自身的「编辑 → 测试 → 构建 → 打包」流程。
 
@@ -27,7 +27,7 @@ android
 ## Capabilities and Constraints
 
 - 通过 proot 运行 Ubuntu 24.04，免 root、免 Termux、无需虚拟机；宿主应用只负责组装 proot 命令、管理会话与暴露文件访问。
-- 支持 Android 8.0（API 26）至 Android 16（API 36），仅面向 arm64-v8a 设备。
+- 支持 Android 8.0（API 26）及以上，仅面向 arm64-v8a 设备。
 - rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。
 - 内置 JavaScript/TypeScript、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 运行时，MySQL/PostgreSQL/Redis 数据库，以及 OpenCode、Claude Code、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体。
 - 终端支持多会话、快捷命令、额外按键（ESC/TAB/CTRL/ALT/SHIFT/ENTER、方向键、功能键、常用符号）。
@@ -44,7 +44,6 @@ android
 ## Evidence on Hand
 
 - `README.md`：功能清单、首次启动、SSH、额外按键、构建方式与许可说明。
-- `screenshots/1.jpg`–`6.jpg`：Ubuntu rootfs 下载、项目管理、智能体编程、系统设置、开发环境配置、智能体管理页面截图（2026-12-03，可能落后于当前代码）。
 - `docs/HLD.md`、`docs/RID.md`：架构、关键决策、技术栈、构建与测试命令。
 - 暂无用户证言、性能基准或商业客户案例；未来工作不得虚构此类证据。
 
