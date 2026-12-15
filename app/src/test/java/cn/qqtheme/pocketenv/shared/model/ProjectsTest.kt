@@ -273,6 +273,12 @@ class ProjectsTest {
         assertTrue(script.contains("apk/release"))
         assertTrue(script.contains("/sdcard/Download/"))
         assertTrue(script.contains("basename"))
+        // gradle 失败必须带着真实退出码退出，不能被后面的「未找到 APK」掩盖
+        assertFalse(script.contains("assembleRelease --info &&"))
+        assertTrue(script.contains("rc=\$?"))
+        assertTrue(script.contains("gradlew 退出码"))
+        // 老环境的 profile 脚本没有信任库自检，构建脚本自己再兜一次
+        assertTrue(script.contains("ubox-install java-trust"))
     }
 
     @Test
@@ -285,15 +291,19 @@ class ProjectsTest {
         assertTrue(script.contains("\$APK"))
         assertTrue(script.contains("/sdcard/Download/"))
         assertTrue(script.contains("basename"))
+        // 同上：gradle 失败时先报真实退出码，避免把 SSL/网络错误显示成「未找到 APK」
+        assertFalse(script.contains("assembleDebug --info &&"))
+        assertTrue(script.contains("rc=\$?"))
+        assertTrue(script.contains("gradlew 退出码"))
+        assertTrue(script.contains("ubox-install java-trust"))
     }
 
     @Test
-    fun `vite开发脚本按lock装依赖并以info级日志启动`() {
+    fun `vite开发脚本每次安装依赖并以info级日志启动`() {
         val script = Projects.viteDevScript("/root/work/web")
         assertTrue(script.contains("cd '/root/work/web'"))
-        assertTrue(script.contains("package-lock.json"))
-        assertTrue(script.contains("npm ci --loglevel info"))
         assertTrue(script.contains("npm install --loglevel info"))
+        assertTrue(!script.contains("npm ci"))
         assertTrue(script.contains("npm run dev -- --logLevel info"))
     }
 

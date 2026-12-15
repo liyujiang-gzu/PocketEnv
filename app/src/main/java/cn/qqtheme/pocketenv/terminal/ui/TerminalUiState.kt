@@ -16,13 +16,7 @@ import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-
-/** 抽屉里的一条会话快照；索引对应点击时的服务会话列表。 */
-data class SessionItem(
-    val label: String,
-    val running: Boolean,
-    val current: Boolean,
-)
+import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 
 /**
  * 终端页可观察状态（不可变快照，经 [TerminalViewModel.ui] 的 StateFlow 单向流出）。
@@ -94,6 +88,9 @@ interface TerminalCallbacks {
     fun onSwitchSession(index: Int)
 
     fun onStopSession(index: Int)
+
+    /** 新建会话：关闭抽屉并在终端页新建一个会话。 */
+    fun onNewSession()
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)

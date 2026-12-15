@@ -338,9 +338,14 @@ class Projects private constructor() {
         fun debugBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "./gradlew assembleDebug --info &&\n" +
+                // 老环境里的 profile 脚本可能没带自检，构建前补一次，避免 cacerts 为空时
+                // gradle 下载发行版直接抛 trustAnchors
+                "ubox-install java-trust || true\n" +
+                "./gradlew assembleDebug --info\n" +
+                "rc=\$?\n" +
+                "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
                 "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n" +
+                "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 debug APK'; exit 1; }\n" +
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
                 "basename \"\$APK\""
 
@@ -363,26 +368,24 @@ class Projects private constructor() {
         fun releaseBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
+                "ubox-install java-trust || true\n" +
                 "./gradlew clean assembleRelease --info\n" +
+                "rc=\$?\n" +
+                "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
                 "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 release APK'; exit 1; }\n" +
+                "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 release APK'; exit 1; }\n" +
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
                 "basename \"\$APK\""
 
         /**
-         * 生成启动 Vite 开发服务器的 guest 脚本：先按 lock 冻结依赖，再前台运行 dev server。
-         * npm 与 Vite 都显式指定 info 级日志，便于弹窗里看到启动过程与访问地址。
+         * 生成启动 Vite 开发服务器的 guest 脚本：每次先 `npm install` 确保依赖已安装，
+         * 再前台运行 dev server。npm 与 Vite 都显式指定 info 级日志，便于弹窗里看到启动过程与访问地址。
          */
         @JvmStatic
         fun viteDevScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
-                "if [ -f package-lock.json ]; then\n" +
-                "  echo '检测到 package-lock.json，按 lock 冻结依赖…'\n" +
-                "  npm ci --loglevel info || { echo 'npm ci 失败'; exit 1; }\n" +
-                "else\n" +
-                "  echo '未检测到 package-lock.json，按声明安装依赖…'\n" +
-                "  npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
-                "fi\n" +
+                "echo '安装依赖…'\n" +
+                "npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
                 "npm run dev -- --logLevel info"
 
         /**

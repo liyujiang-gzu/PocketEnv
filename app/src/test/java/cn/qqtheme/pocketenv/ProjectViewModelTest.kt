@@ -349,6 +349,18 @@ class ProjectViewModelTest {
     }
 
     @Test
+    fun `showStopSessionConfirm 确认后回调`() {
+        var confirmed = false
+        viewModel.showStopSessionConfirm("1. bash") { confirmed = true }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.terminal_stop_running_title), dialog.title)
+        assertTrue(dialog.warning)
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        assertTrue(confirmed)
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
     fun `showGitInitConfirm 确认后回调`() {
         var confirmed = false
         viewModel.showGitInitConfirm("web") { confirmed = true }

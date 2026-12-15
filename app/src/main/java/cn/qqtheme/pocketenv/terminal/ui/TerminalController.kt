@@ -31,12 +31,12 @@ import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
-import cn.qqtheme.pocketenv.terminal.ui.SessionItem
 import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import com.termux.terminal.TerminalSession
@@ -94,6 +94,12 @@ class TerminalController(
     private var pendingName: String? = null
     private var pendingDir: String? = null
 
+    /** 项目台会话列表指定的目标会话下标；连接服务后消费一次。 */
+    private var pendingSessionIndex: Int? = null
+
+    /** 项目台会话列表「新建会话」：连接服务后消费一次，无条件新建并附加。 */
+    private var pendingNewSession: Boolean = false
+
     /** 会话 → 项目目录：agent 拉起的会话记录项目路径，Git 管理按当前会话定位仓库。 */
     private val sessionDirs = SessionDirectories<TerminalSession>()
 
@@ -117,6 +123,8 @@ class TerminalController(
             pendingCommand = route.command
             pendingName = route.name
             pendingDir = route.dir
+            pendingSessionIndex = route.session
+            pendingNewSession = route.newSession
         }
         startTerminal()
     }
@@ -187,6 +195,28 @@ class TerminalController(
                 service = svc
                 svc.setOnExit { host.finishAndRemoveTask() }
                 for (session in svc.sessions()) session.updateTerminalSessionClient(sessionClient)
+                // 项目台会话列表「新建会话」：无论现有会话多少，直接新建并附加。
+                if (pendingNewSession) {
+                    pendingNewSession = false
+                    pendingCommand = null
+                    pendingName = null
+                    pendingDir = null
+                    pendingSessionIndex = null
+                    newSession()
+                    refreshSessions()
+                    return
+                }
+                // 项目台会话列表切换：按目标下标附加，下标失效则回退默认行为。
+                val sessionIndex = pendingSessionIndex
+                pendingSessionIndex = null
+                if (sessionIndex != null) {
+                    val sessions = svc.sessions()
+                    if (sessionIndex in sessions.indices) {
+                        attach(sessions[sessionIndex])
+                        refreshSessions()
+                        return
+                    }
+                }
                 // 项目页拉起：同名会话仍在运行则直接复用，否则按传入命令新建。
                 if (pendingCommand != null) {
                     val command = pendingCommand!!
@@ -452,6 +482,11 @@ class TerminalController(
         val sessions = svc.sessions()
         if (index < 0 || index >= sessions.size) return
         deleteSession(sessions[index])
+    }
+
+    override fun onNewSession() {
+        setDrawerOpen(false)
+        newSession()
     }
 
     /** 结束会话；运行中的会话先经 ViewModel 确认弹窗，避免误点终止正在执行的安装或编译。 */
