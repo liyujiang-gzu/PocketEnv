@@ -33,8 +33,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 
 /**
@@ -58,119 +56,6 @@ class ProjectOrchestrationTest {
         viewModel.workspace = Projects.DEFAULT_WORKSPACE
         viewModel.lastSnack = null
         repo.reset()
-    }
-
-    @Test
-    fun `buildAndInstallApk 成功后先装 APK 再刷新列表`() {
-        repo.buildDebugApkResult = "app-debug.apk"
-
-        viewModel.buildAndInstallApk(androidProject(), Runnable { repo.recordHostEvent("install") })
-
-        // 构建→安装→刷新：安装发生在刷新（scanProjects）之前
-        await { repo.calls().contains("scanProjects") }
-        val calls = repo.calls()
-        assertTrue(
-            "构建后应先安装再刷新，实际：$calls",
-            calls.indexOf("install") < calls.indexOf("scanProjects"),
-        )
-        assertEquals(listOf("buildDebugApk", "install", "scanProjects"), calls)
-    }
-
-    @Test
-    fun `runViteDev 走仓库并在可终止弹窗中执行`() {
-        val gate = CountDownLatch(1)
-        repo.runViteDevGate = gate
-        viewModel.runViteDev(Projects.Project("web", "Vue 3"))
-
-        await { repo.calls().contains("runViteDev") }
-        assertEquals(listOf("runViteDev"), repo.calls())
-        val dialog = viewModel.ui.dialog as DialogState.Output
-        assertEquals(app.getString(R.string.project_run_started, "web"), dialog.title)
-        assertTrue("Vite 运行弹窗应忙", dialog.busy)
-        assertTrue("Vite 运行弹窗应可终止", dialog.stoppable)
-
-        gate.countDown()
-        await { (viewModel.ui.dialog as? DialogState.Output)?.busy == false }
-    }
-
-    @Test
-    fun `buildViteRelease 走仓库并在可终止弹窗中执行`() {
-        val gate = CountDownLatch(1)
-        repo.buildViteReleaseGate = gate
-        viewModel.buildViteRelease(Projects.Project("web", "Vue 3"))
-
-        await { repo.calls().contains("buildViteRelease") }
-        assertEquals(listOf("buildViteRelease"), repo.calls())
-        val dialog = viewModel.ui.dialog as DialogState.Output
-        assertEquals(app.getString(R.string.project_action_generate_release_started, "web"), dialog.title)
-        assertTrue("Vite 构建弹窗应忙", dialog.busy)
-        assertTrue("Vite 构建弹窗应可终止", dialog.stoppable)
-
-        gate.countDown()
-        await { (viewModel.ui.dialog as? DialogState.Output)?.busy == false }
-    }
-
-    @Test
-    fun `generateRelease 已签名且无同名包则构建 release 并刷新`() {
-        repo.checkReleaseSigningResult = "signed"
-
-        viewModel.generateRelease(androidProject()) {}
-
-        await { repo.calls().contains("scanProjects") }
-        assertEquals(
-            listOf("checkReleaseSigning", "existingReleaseApk", "buildReleaseApk", "scanProjects"),
-            repo.calls(),
-        )
-    }
-
-    @Test
-    fun `generateRelease 已有发布包时弹重新生成与安装菜单`() {
-        repo.checkReleaseSigningResult = "signed"
-        repo.existingReleaseApkResult = "app-release.apk"
-        var installed: String? = null
-
-        viewModel.generateRelease(androidProject()) { installed = it }
-
-        await { viewModel.ui.dialog is DialogState.Menu }
-        val menu = viewModel.ui.dialog as DialogState.Menu
-        assertEquals(listOf("regenerate", "install"), menu.items.map { it.key })
-        assertTrue(menu.message?.contains("app-release.apk") == true)
-        // 仅检测，未自动重新构建
-        assertEquals(listOf("checkReleaseSigning", "existingReleaseApk"), repo.calls())
-
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("install"))
-        assertEquals("app-release.apk", installed)
-        assertTrue(viewModel.ui.dialog == null)
-    }
-
-    @Test
-    fun `generateRelease 已有发布包时选择重新生成走构建`() {
-        repo.checkReleaseSigningResult = "signed"
-        repo.existingReleaseApkResult = "app-release.apk"
-
-        viewModel.generateRelease(androidProject()) {}
-        await { viewModel.ui.dialog is DialogState.Menu }
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("regenerate"))
-
-        await { repo.calls().contains("scanProjects") }
-        assertEquals(
-            listOf("checkReleaseSigning", "existingReleaseApk", "buildReleaseApk", "scanProjects"),
-            repo.calls(),
-        )
-    }
-
-    @Test
-    fun `generateRelease 检测失败时提示错误`() {
-        repo.checkReleaseSigningError = IllegalStateException("boom")
-
-        viewModel.generateRelease(androidProject()) {}
-
-        await { repo.calls().contains("checkReleaseSigning") }
-        await { viewModel.lastSnack != null }
-        assertEquals(viewModel.lastSnack?.long, true)
-        assertTrue(viewModel.lastSnack?.message?.contains("boom") == true)
-        // 未触发任何构建
-        assertEquals(listOf("checkReleaseSigning"), repo.calls())
     }
 
     @Test
@@ -244,27 +129,15 @@ class ProjectOrchestrationTest {
 
     // ---------------- 测试替身 ----------------
 
-    private fun androidProject(): Projects.Project = Projects.Project("app", "Android")
-
     /** 记录调用顺序的 fake repository；未覆盖的方法会抛错，避免误调真实 IO。 */
     private class FakeRepository(
         context: Context,
     ) : ProjectRepository(context) {
         private val queue = ConcurrentLinkedQueue<String>()
-        var buildDebugApkResult: String = ""
-        var checkReleaseSigningResult: String = "unsigned"
-        var checkReleaseSigningError: Exception? = null
-        var existingReleaseApkResult: String = ""
         var gitStatusResult: String = ""
         var gitInstalledStatusResult: String = ""
         var gitTopLevelResult: String = ""
         var gitListFilesResult: String = ""
-
-        /** 用于让 Vite 运行任务在执行中停留，便于断言弹窗状态。 */
-        var runViteDevGate: CountDownLatch? = null
-
-        /** 用于让 Vite 构建任务在执行中停留，便于断言弹窗状态。 */
-        var buildViteReleaseGate: CountDownLatch? = null
 
         fun reset() = queue.clear()
 
@@ -283,42 +156,6 @@ class ProjectOrchestrationTest {
             queue.add(name)
             return result
         }
-
-        override fun buildDebugApk(
-            dir: String,
-            onLine: Consumer<String>?,
-        ): String = record("buildDebugApk", buildDebugApkResult)
-
-        override fun runViteDev(
-            dir: String,
-            onLine: Consumer<String>?,
-        ): String {
-            queue.add("runViteDev")
-            runViteDevGate?.await(5, TimeUnit.SECONDS)
-            return ""
-        }
-
-        override fun buildViteRelease(
-            dir: String,
-            onLine: Consumer<String>?,
-        ): String {
-            queue.add("buildViteRelease")
-            buildViteReleaseGate?.await(5, TimeUnit.SECONDS)
-            return ""
-        }
-
-        override fun checkReleaseSigning(dir: String): String {
-            queue.add("checkReleaseSigning")
-            checkReleaseSigningError?.let { throw it }
-            return checkReleaseSigningResult
-        }
-
-        override fun buildReleaseApk(
-            dir: String,
-            onLine: Consumer<String>?,
-        ): String = record("buildReleaseApk", "app-release.apk")
-
-        override fun existingReleaseApk(dir: String): String = record("existingReleaseApk", existingReleaseApkResult)
 
         override fun gitStatus(dir: String): String = record("gitStatus", gitStatusResult)
 

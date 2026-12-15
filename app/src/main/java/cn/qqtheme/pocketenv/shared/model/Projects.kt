@@ -323,16 +323,6 @@ class Projects private constructor() {
             return projects
         }
 
-        /** 签名检测脚本输出是否为「已配置签名」。 */
-        @JvmStatic
-        fun isReleaseSigned(output: String?): Boolean = output?.trim() == "signed"
-
-        /** 生成检查 release 是否配置签名的 guest 脚本：grep signingConfig 于模块/根构建文件。 */
-        @JvmStatic
-        fun releaseSigningCheckScript(dir: String): String =
-            "cd " + Shell.quote(dir) + "\n" +
-                "if grep -q \"signingConfig\" app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts 2>/dev/null; then echo signed; else echo unsigned; fi"
-
         /** 生成构建 debug APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（返回 APK 文件名）。 */
         @JvmStatic
         fun debugBuildScript(dir: String): String =
@@ -350,23 +340,15 @@ class Projects private constructor() {
                 "basename \"\$APK\""
 
         /**
-         * 查找工程内已构建的 release APK，并检查 /sdcard/Download/ 是否已有同名副本；
-         * 有则输出文件名，否则输出空串。用于「发布包已存在」时让用户选择重新生成或安装。
+         * 生成构建 release APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（不安装）。
+         *
+         * <p>未配置签名时直接退出：gradle 只会产出装不上的 unsigned 包，不如在终端里说明原因。
          */
-        @JvmStatic
-        fun existingReleaseApkScript(dir: String): String =
-            "cd " + Shell.quote(dir) + "\n" +
-                "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' 2>/dev/null | head -1)\"\n" +
-                "DOWNLOAD=/sdcard/Download\n" +
-                "if [ -n \"\$APK\" ]; then\n" +
-                "  NAME=\"\$(basename \"\$APK\")\"\n" +
-                "  if [ -f \"\$DOWNLOAD/\$NAME\" ]; then echo \"\$NAME\"; fi\n" +
-                "fi"
-
-        /** 生成构建 release APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（不安装）。 */
         @JvmStatic
         fun releaseBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
+                "grep -q \"signingConfig\" app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts 2>/dev/null || " +
+                "{ echo '构建失败：未配置 release 签名，请在 app/build.gradle(.kts) 中添加 signingConfig 后重试'; exit 1; }\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
                 "ubox-install java-trust || { echo '构建失败：JVM 信任库不可用，gradle 无法通过 HTTPS 下载依赖'; exit 1; }\n" +
                 "./gradlew clean assembleRelease --info\n" +

@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.project.repository
 
+import android.annotation.SuppressLint
 import android.content.Context
 import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
@@ -34,6 +35,12 @@ import java.util.function.Consumer
 open class ProjectRepository(
     private val context: Context,
 ) : GitApi {
+    companion object {
+        /** 构建产物统一落到宿主的公共下载目录；guest 内经 proot 映射为同一路径。 */
+        @SuppressLint("SdCardPath")
+        const val DOWNLOAD_DIR = "/sdcard/Download"
+    }
+
     // ---------------- 查询 ----------------
 
     /** 扫描工作区下的项目目录。 */
@@ -110,36 +117,6 @@ open class ProjectRepository(
         dir: String,
         onLine: Consumer<String>? = null,
     ): String = runScript("rm -rf " + Shell.quote(dir), 120, onLine)
-
-    /** 构建 debug APK 并拷贝到 /sdcard/Download/，返回 APK 文件名。 */
-    open fun buildDebugApk(
-        dir: String,
-        onLine: Consumer<String>? = null,
-    ): String = runScript(Projects.debugBuildScript(dir), 600, onLine)
-
-    /** 检测 release 签名配置。 */
-    open fun checkReleaseSigning(dir: String): String = runScript(Projects.releaseSigningCheckScript(dir), 30)
-
-    /** 返回 Download 中已存在的 release APK 文件名；不存在则为空串。 */
-    open fun existingReleaseApk(dir: String): String = runScript(Projects.existingReleaseApkScript(dir), 30)
-
-    /** 构建 release APK 并拷贝到 /sdcard/Download/。 */
-    open fun buildReleaseApk(
-        dir: String,
-        onLine: Consumer<String>? = null,
-    ): String = runScript(Projects.releaseBuildScript(dir), 600, onLine)
-
-    /** 安装依赖并启动 Vite 开发服务器（常驻，直到收到 SIGINT 或被终止）。 */
-    open fun runViteDev(
-        dir: String,
-        onLine: Consumer<String>? = null,
-    ): String = runScript(Projects.viteDevScript(dir), Int.MAX_VALUE, onLine)
-
-    /** 执行 npm run build 生成 Vue3/Vite 发布产物（dist）。 */
-    open fun buildViteRelease(
-        dir: String,
-        onLine: Consumer<String>? = null,
-    ): String = runScript(Projects.viteBuildScript(dir), 600, onLine)
 
     /** 解压 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     open fun createVue3(

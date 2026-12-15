@@ -29,4 +29,6 @@ data class TerminalRoute(
     val dir: String? = null,
     val session: Int? = null,
     val newSession: Boolean = false,
+    /** 项目页「运行」「生成发布包」：一次性命令成功后由宿主安装新构建的 APK。 */
+    val installAfterBuild: Boolean = false,
 ) : NavKey

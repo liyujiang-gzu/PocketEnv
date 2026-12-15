@@ -26,6 +26,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
 import cn.qqtheme.pocketenv.onboarding.ui.InstallCallbacks
 import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
+import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -59,10 +60,6 @@ class ProjectController(
     InstallCallbacks {
     companion object {
         private const val TAG = "PocketEnv"
-
-        /** 构建产物统一落到下载目录，安装与「包已存在」检测都以它为基准。 */
-        @SuppressLint("SdCardPath")
-        private const val DOWNLOAD_DIR = "/sdcard/Download"
     }
 
     private val viewModel get() = host.projectViewModel
@@ -234,32 +231,28 @@ class ProjectController(
     }
 
     fun onProjectRun(project: Projects.Project) {
+        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         if (Projects.isViteType(project.type())) {
-            // Vite 项目：弹窗内安装依赖并启动开发服务器，实时展示 info 日志（不再跳终端页）
-            viewModel.runViteDev(project)
+            enterTerminal(project.name() + " · 运行", Projects.viteDevScript(dir), dir)
             return
         }
-        buildAndInstallApk(project)
+        enterTerminal(project.name() + " · 构建", Projects.debugBuildScript(dir), dir, installAfterBuild = true)
     }
 
-    /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */
-    private fun buildAndInstallApk(project: Projects.Project) {
-        viewModel.buildAndInstallApk(project, Runnable { installLatestApk() })
-    }
-
-    /** 生成发布包：Vite 执行 npm run build；Android 先检测 release 签名，已有同名包时让用户选择重新生成或直接安装。 */
+    /** 生成发布包：与 debug 一致走一次性终端；Android 构建成功后由终端页安装新包。 */
     fun onGenerateRelease(project: Projects.Project) {
+        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         if (Projects.isViteType(project.type())) {
-            viewModel.buildViteRelease(project)
+            enterTerminal(project.name() + " · 发布", Projects.viteBuildScript(dir), dir)
             return
         }
-        viewModel.generateRelease(project) { name -> installApk(File(DOWNLOAD_DIR, name)) }
+        enterTerminal(project.name() + " · 发布", Projects.releaseBuildScript(dir), dir, installAfterBuild = true)
     }
 
     /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
     private fun installLatestApk() {
         try {
-            val apks = File(DOWNLOAD_DIR).listFiles { _, name -> name.endsWith(".apk") }
+            val apks = File(ProjectRepository.DOWNLOAD_DIR).listFiles { _, name -> name.endsWith(".apk") }
             if (apks == null || apks.isEmpty()) {
                 snacker.emit(activity.getString(R.string.project_install_apk_not_found))
                 return
@@ -462,8 +455,9 @@ class ProjectController(
         dir: String? = null,
         session: Int? = null,
         newSession: Boolean = false,
+        installAfterBuild: Boolean = false,
     ) {
-        navigator.navigateToTerminal(name, command, dir, session, newSession)
+        navigator.navigateToTerminal(name, command, dir, session, newSession, installAfterBuild)
     }
 
     // ================================================================ 首次安装流程

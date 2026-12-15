@@ -46,10 +46,11 @@ class AppNavigator : TerminalLauncherApi {
         dir: String? = null,
         session: Int? = null,
         newSession: Boolean = false,
+        installAfterBuild: Boolean = false,
     ) {
         val stack = backStack ?: return
         stack.removeAll { it is TerminalRoute }
-        stack.add(TerminalRoute(name, command, dir, session, newSession))
+        stack.add(TerminalRoute(name, command, dir, session, newSession, installAfterBuild))
     }
 
     /** [TerminalLauncherApi] 实现：与 [navigateToTerminal] 等价。 */

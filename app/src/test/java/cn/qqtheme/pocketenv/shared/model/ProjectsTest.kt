@@ -232,39 +232,6 @@ class ProjectsTest {
     // ---------------------------------------------------------- release 签名 / 构建脚本
 
     @Test
-    fun `签名检测输出解析`() {
-        assertTrue(Projects.isReleaseSigned("signed"))
-        assertFalse(Projects.isReleaseSigned("unsigned"))
-        assertFalse(Projects.isReleaseSigned(""))
-        assertFalse(Projects.isReleaseSigned(null))
-    }
-
-    @Test
-    fun `签名检测脚本grep模块与根构建文件`() {
-        val script = Projects.releaseSigningCheckScript("/root/work/app")
-        assertTrue(script.contains("cd '/root/work/app'"))
-        assertTrue(script.contains("grep -q \"signingConfig\""))
-        assertTrue(script.contains("app/build.gradle"))
-        assertTrue(script.contains("app/build.gradle.kts"))
-        assertTrue(script.contains("build.gradle"))
-        assertTrue(script.contains("2>/dev/null"))
-        assertTrue(script.contains("echo signed"))
-        assertTrue(script.contains("echo unsigned"))
-    }
-
-    @Test
-    fun `已有发布包检测脚本查构建产物与下载目录同名文件`() {
-        val script = Projects.existingReleaseApkScript("/root/work/app")
-        assertTrue(script.contains("cd '/root/work/app'"))
-        assertTrue(script.contains("apk/release"))
-        assertTrue(script.contains("basename"))
-        assertTrue(script.contains("DOWNLOAD=/sdcard/Download"))
-        // 只在同名文件存在时输出，不存在时保持静默
-        assertTrue(script.contains("if [ -n \"\$APK\" ]"))
-        assertTrue(script.contains("if [ -f \"\$DOWNLOAD/\$NAME\" ]"))
-    }
-
-    @Test
     fun `release构建脚本带clean且拷贝到下载目录`() {
         val script = Projects.releaseBuildScript("/root/work/app")
         assertTrue(script.contains("cd '/root/work/app'"))
@@ -282,6 +249,9 @@ class ProjectsTest {
         // 信任库修不好就直接失败，别让 gradle 抛出 trustAnchors SSL 异常
         assertFalse(script.contains("java-trust || true"))
         assertTrue(script.contains("构建失败：JVM 信任库不可用"))
+        // 未配置签名时直接退出，避免产出一个装不上的 unsigned 包
+        assertTrue(script.contains("grep -q \"signingConfig\""))
+        assertTrue(script.contains("未配置 release 签名"))
     }
 
     @Test

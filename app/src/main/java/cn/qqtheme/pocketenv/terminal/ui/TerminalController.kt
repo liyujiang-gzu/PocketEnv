@@ -24,8 +24,10 @@ import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
+import androidx.core.content.FileProvider
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
+import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitOps
@@ -47,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 
 /**
@@ -100,6 +103,12 @@ class TerminalController(
     /** 项目台会话列表「新建会话」：连接服务后消费一次，无条件新建并附加。 */
     private var pendingNewSession: Boolean = false
 
+    /** 项目页「运行」一次性命令完成后是否需要安装 APK。 */
+    private var pendingInstallAfterBuild: Boolean = false
+
+    /** 正在执行项目一次性命令的会话；仅该会话结束后重绑事件。 */
+    private var installAfterBuildSession: TerminalSession? = null
+
     /** 会话 → 项目目录：agent 拉起的会话记录项目路径，Git 管理按当前会话定位仓库。 */
     private val sessionDirs = SessionDirectories<TerminalSession>()
 
@@ -125,6 +134,7 @@ class TerminalController(
             pendingDir = route.dir
             pendingSessionIndex = route.session
             pendingNewSession = route.newSession
+            pendingInstallAfterBuild = route.installAfterBuild
         }
         startTerminal()
     }
@@ -164,7 +174,7 @@ class TerminalController(
             }
     }
 
-    /** 在项目目录拉起 agent 命令会话并附加；失败时回退到普通空会话。 */
+    /** 在项目目录拉起一次性命令会话并附加；失败时回退到普通空会话。 */
     private fun runCommandSession(
         command: String,
         name: String?,
@@ -173,6 +183,10 @@ class TerminalController(
         try {
             val session = service!!.createSession(sessionClient, name, command)
             sessionDirs.remember(session, dir)
+            if (pendingInstallAfterBuild) {
+                installAfterBuildSession = session
+                pendingInstallAfterBuild = false
+            }
             attach(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
@@ -222,9 +236,11 @@ class TerminalController(
                     val command = pendingCommand!!
                     val sessionName = pendingName
                     val dir = pendingDir
+                    val installAfter = pendingInstallAfterBuild
                     pendingCommand = null
                     pendingName = null
                     pendingDir = null
+                    pendingInstallAfterBuild = false
                     val existing =
                         sessionName?.let { name ->
                             svc.sessions().firstOrNull { it.mSessionName == name && it.isRunning() }
@@ -232,8 +248,10 @@ class TerminalController(
                     if (existing != null) {
                         // 同名会话复用：项目目录以本次路由为准，避免工作区变更后仍指向旧路径
                         sessionDirs.remember(existing, dir)
+                        if (installAfter) installAfterBuildSession = existing
                         attach(existing)
                     } else {
+                        pendingInstallAfterBuild = installAfter
                         runCommandSession(command, sessionName, dir)
                     }
                     return
@@ -438,6 +456,27 @@ class TerminalController(
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     override fun onDialogEvent(event: DialogEvent) {
         viewModel.onDialogEvent(event)
+    }
+
+    /** 项目一次性 debug 构建成功后，安装下载目录里最新的 APK。 */
+    private fun tryInstallLatestApk() {
+        try {
+            val apks = File(ProjectRepository.DOWNLOAD_DIR).listFiles { _, name -> name.endsWith(".apk") }
+            if (apks == null || apks.isEmpty()) return
+            var latest = apks[0]
+            for (file in apks) if (file.lastModified() > latest.lastModified()) latest = file
+            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", latest)
+            val intent =
+                Intent(Intent.ACTION_VIEW).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    clipData = ClipData.newRawUri("apk", uri)
+                }
+            host.startActivity(intent)
+        } catch (error: Exception) {
+            Log.e(TAG, "install apk failed", error)
+        }
     }
 
     /** 会话管理侧边栏抽屉：每行一个会话，可切换或结束。 */
@@ -742,6 +781,11 @@ class TerminalController(
 
             override fun onSessionFinished(session: TerminalSession) {
                 if (session == terminalView.currentSession) updateTitle()
+                if (session == installAfterBuildSession) {
+                    installAfterBuildSession = null
+                    val output = session.emulator?.screen?.getTranscriptText() ?: ""
+                    if (output.contains("已拷贝到 /sdcard/Download/")) tryInstallLatestApk()
+                }
                 refreshSessions()
             }
 

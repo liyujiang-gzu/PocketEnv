@@ -253,32 +253,6 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `showNoSigningDialog 点配置签名提示开发中`() {
-        viewModel.showNoSigningDialog()
-        val dialog = viewModel.ui.dialog as DialogState.Confirm
-        assertEquals(app.getString(R.string.project_generate_release_no_signing), dialog.message)
-        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertEquals("确认后应提示开发中", app.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
-        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
-    }
-
-    @Test
-    fun `onReleaseSigningChecked 未签名走占位弹窗不构建`() {
-        var built: Projects.Project? = null
-        viewModel.onReleaseSigningChecked(Projects.Project("app", "Android · Gradle"), "unsigned") { built = it }
-        assertTrue("未签名应弹占位", viewModel.ui.dialog is DialogState.Confirm)
-        assertNull("未签名不应构建", built)
-    }
-
-    @Test
-    fun `onReleaseSigningChecked 已签名触发构建`() {
-        var built: Projects.Project? = null
-        viewModel.onReleaseSigningChecked(Projects.Project("app", "Android · Gradle"), "signed") { built = it }
-        assertEquals("已签名应触发构建", Projects.Project("app", "Android · Gradle"), built)
-        assertNull("构建时不应弹占位", viewModel.ui.dialog)
-    }
-
-    @Test
     fun `showOpenWith agent 检测中弹输出窗`() {
         viewModel.agentLoadState = AgentLoadState.LOADING
         val dialog = viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> }

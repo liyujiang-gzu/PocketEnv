@@ -36,7 +36,6 @@
     <string name="project_running">Running…</string>
     <string name="project_done">Done</string>
     <string name="project_run_failed">Failed: %1$s</string>
-    <string name="project_run_started">Running “%1$s”…</string>
     <string name="project_stopped">Stopped.</string>
     <string name="project_open_terminal">Open terminal</string>
     <string name="project_empty">No projects in the working directory yet. Open the terminal from the top right to create a directory</string>
@@ -66,16 +65,7 @@
     <string name="git_missing_message">Git operations require Git. Install it from Settings → Environment → Developer tools, then retry.</string>
     <string name="git_missing_install">Install</string>
     <string name="project_action_run">Run</string>
-    <string name="project_action_build_started">Building “%1$s”…</string>
     <string name="project_action_generate_release">Generate release package</string>
-    <string name="project_generate_release_no_signing">No valid signing configuration detected. Create a signing file first.</string>
-    <string name="project_generate_release_configure_signing">Configure signing</string>
-    <string name="project_action_generate_release_started">Generating release package for "%1$s"…</string>
-    <string name="project_generate_release_check_failed">Signing check failed: %1$s</string>
-    <string name="project_release_exists_title">Release package already exists</string>
-    <string name="project_release_exists_message">/sdcard/Download/%1$s already exists. Regenerate to overwrite it, or install it directly.</string>
-    <string name="project_release_regenerate">Regenerate</string>
-    <string name="project_release_install">Install</string>
     <string name="project_install_apk_not_found">APK not found; check /sdcard/Download/</string>
     <string name="project_install_apk_failed">APK install failed</string>
     <string name="project_action_delete_started">Deleting project…</string>
