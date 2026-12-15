@@ -14,8 +14,10 @@ package cn.qqtheme.pocketenv.settings.repository
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.system.Os
 import android.util.Base64
 import cn.qqtheme.pocketenv.R
@@ -174,20 +176,13 @@ class SettingsRepository(
         return archive
     }
 
-    /** 从标准备份目录选择时顺带复制同名 .sha256；拿不到就跳过。 */
+    /** 从备份目录选择时顺带复制同名 .sha256；定位不到就跳过，由脚本退化为 gzip 校验。 */
     private fun copyChecksum(
         uri: Uri,
         archive: File,
     ) {
+        val source = findChecksum(uri, archive.name) ?: return
         try {
-            if (uri.authority != "com.android.externalstorage.documents") return
-            val docId = DocumentsContract.getDocumentId(uri)
-            val split = docId.indexOf(':')
-            if (split <= 0) return
-            val volume = docId.substring(0, split)
-            val root = if (volume == "primary") Environment.getExternalStorageDirectory() else File("/storage", volume)
-            val source = File(root, docId.substring(split + 1) + ".sha256")
-            if (!source.isFile) return
             val input = FileInputStream(source)
             val out = FileOutputStream(File(archive.path + ".sha256"))
             try {
@@ -199,6 +194,65 @@ class SettingsRepository(
         } catch (ignored: Exception) {
             // 无存储权限或文件提供方不支持定位旁文件
         }
+    }
+
+    /**
+     * 定位归档旁的 `.sha256` 校验文件。
+     *
+     * <p>先按 SAF 文档 ID 还原绝对路径（系统文件管理器的内部存储/存储卡入口、Downloads 的 raw 形式）；
+     * 从「最近使用」等入口选择时提供方可能是 MediaProvider，文档 ID 无法还原路径，再回退到
+     * MediaStore 按文件名查询所在目录。
+     */
+    private fun findChecksum(
+        uri: Uri,
+        name: String,
+    ): File? {
+        val expected = name + ".sha256"
+        val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+        val path = documentPath(uri.authority, docId)
+        if (path != null) {
+            val file = File(File(path).parentFile, expected)
+            if (file.isFile) return file
+        }
+        for (dir in mediaDirs(name)) {
+            val file = File(dir, expected)
+            if (file.isFile) return file
+        }
+        return null
+    }
+
+    /** 按文件名查询 MediaStore 得到所在目录；共享存储统一索引，需「所有文件访问」权限。 */
+    private fun mediaDirs(name: String): List<File> {
+        val relative = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val columns =
+            if (relative) {
+                arrayOf(MediaStore.MediaColumns.RELATIVE_PATH)
+            } else {
+                arrayOf(MediaStore.MediaColumns.DATA)
+            }
+        val dirs = ArrayList<File>()
+        runCatching {
+            context.contentResolver
+                .query(
+                    MediaStore.Files.getContentUri("external"),
+                    columns,
+                    MediaStore.MediaColumns.DISPLAY_NAME + " = ?",
+                    arrayOf(name),
+                    null,
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val value = cursor.getString(0) ?: continue
+                        val dir =
+                            if (relative) {
+                                File(Environment.getExternalStorageDirectory(), value)
+                            } else {
+                                File(value).parentFile
+                            }
+                        if (dir != null) dirs.add(dir)
+                    }
+                }
+        }
+        return dirs
     }
 
     /** 恢复归档的 shell 命令（带路径转义）。 */
@@ -226,6 +280,40 @@ class SettingsRepository(
             out.toString("UTF-8")
         } finally {
             connection.disconnect()
+        }
+    }
+
+    companion object {
+        private const val AUTHORITY_EXTERNAL = "com.android.externalstorage.documents"
+        private const val AUTHORITY_DOWNLOADS = "com.android.providers.downloads.documents"
+        private const val VOLUME_PRIMARY = "primary"
+
+        /**
+         * 由 SAF 文档 ID 还原共享存储绝对路径；无法还原返回 null。
+         *
+         * <p>系统文件管理器给出 `<卷>:<相对路径>`（内部存储为 `primary`，存储卡为卷 UUID），
+         * Downloads 提供方则可能给出 `raw:<绝对路径>` 或 `msf:<id>`（后者无法还原）。
+         *
+         * @param primaryRoot 内部存储根目录，测试可注入
+         */
+        @JvmStatic
+        fun documentPath(
+            authority: String?,
+            docId: String?,
+            primaryRoot: File = Environment.getExternalStorageDirectory(),
+        ): String? {
+            if (docId.isNullOrEmpty()) return null
+            return when (authority) {
+                AUTHORITY_EXTERNAL -> {
+                    val split = docId.indexOf(':')
+                    if (split <= 0) return null
+                    val volume = docId.substring(0, split)
+                    val root = if (volume == VOLUME_PRIMARY) primaryRoot else File("/storage", volume)
+                    File(root, docId.substring(split + 1)).absolutePath
+                }
+                AUTHORITY_DOWNLOADS -> docId.removePrefix("raw:").takeIf { it.startsWith("/") }
+                else -> null
+            }
         }
     }
 }
