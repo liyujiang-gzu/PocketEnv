@@ -36,6 +36,8 @@
     <string name="project_running">执行中…</string>
     <string name="project_done">完成</string>
     <string name="project_run_failed">执行失败：%1$s</string>
+    <string name="project_run_started">正在运行「%1$s」…</string>
+    <string name="project_stopped">已终止执行。</string>
     <string name="project_open_terminal">打开终端</string>
     <string name="project_empty">工作目录下暂无项目，可点击上方的克隆或新建</string>
     <string name="project_loading">正在扫描项目…</string>

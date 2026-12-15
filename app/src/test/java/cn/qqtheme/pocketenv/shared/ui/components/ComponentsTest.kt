@@ -363,6 +363,45 @@ class ComponentsTest {
     }
 
     @Test
+    fun 执行中输出弹窗展示终止按钮并回调() {
+        var stopped = false
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output(
+                        title = "构建",
+                        text = "执行中…",
+                        monospace = true,
+                        busy = true,
+                        stoppable = true,
+                    ),
+                    onEvent = { event -> if (event is DialogEvent.StopPressed) stopped = true },
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.DIALOG_STOP).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.DIALOG_STOP).performClick()
+        assertTrue(stopped)
+    }
+
+    @Test
+    fun 非执行中输出弹窗无终止按钮() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output(
+                        title = "日志",
+                        text = "done",
+                        monospace = true,
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.DIALOG_STOP).assertDoesNotExist()
+    }
+
+    @Test
     fun 空态展示文案与引导按钮() {
         var clicked = false
         compose.setContent {

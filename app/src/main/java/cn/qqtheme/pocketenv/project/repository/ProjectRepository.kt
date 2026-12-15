@@ -123,6 +123,12 @@ open class ProjectRepository(
         onLine: Consumer<String>? = null,
     ): String = runScript(Projects.releaseBuildScript(dir), 600, onLine)
 
+    /** 安装依赖并启动 Vite 开发服务器（常驻，直到收到 SIGINT 或被终止）。 */
+    open fun runViteDev(
+        dir: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript(Projects.viteDevScript(dir), Int.MAX_VALUE, onLine)
+
     /** 解压 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     open fun createVue3(
         rootfs: Rootfs,

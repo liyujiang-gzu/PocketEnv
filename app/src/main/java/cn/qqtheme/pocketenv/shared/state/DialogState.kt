@@ -139,6 +139,8 @@ sealed interface DialogState {
             val monospace: Boolean = false,
             /** 执行中时禁止关闭，避免用户以为任务已结束。 */
             val busy: Boolean = false,
+            /** 执行中提供危险色「终止」按钮（发送 SIGINT 中断命令）。 */
+            val stoppable: Boolean = false,
         ) : DialogState
 
     /** 同意弹窗的单份文档：id 供事件识别，label 用于勾选行，url 为官网文档页面地址。 */

@@ -25,6 +25,7 @@ import cn.qqtheme.pocketenv.onboarding.ui.InstallUiState
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
+import cn.qqtheme.pocketenv.runtime.container.RunningCommand
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Templates
@@ -48,6 +49,7 @@ import java.io.IOException
 import java.util.ArrayList
 import java.util.HashMap
 import java.util.LinkedHashSet
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Consumer
 
 /** git 检测结果三态：区分「确实未装」与「检测失败」，避免把失败误报成未安装。 */
@@ -420,6 +422,20 @@ class ProjectViewModel(
                 onBuilt.run()
                 refreshProjects(workspace)
             },
+            stoppable = true,
+        )
+    }
+
+    /**
+     * Vue3/Vite 项目：弹窗内安装依赖并启动开发服务器，实时滚动 info 级日志；
+     * dev server 常驻，用户可随时点「终止」发 SIGINT 停掉。
+     */
+    fun runViteDev(project: Projects.Project) {
+        runCommandDialog(
+            app.getString(R.string.project_run_started, project.name()),
+            { onLine -> repository.runViteDev(projectDir(project), onLine) },
+            null,
+            stoppable = true,
         )
     }
 
@@ -489,6 +505,7 @@ class ProjectViewModel(
             app.getString(R.string.project_action_generate_release_started, project.name()),
             { onLine -> repository.buildReleaseApk(projectDir(project), onLine) },
             Runnable { refreshProjects(workspace) },
+            stoppable = true,
         )
     }
 
@@ -701,12 +718,16 @@ class ProjectViewModel(
     /**
      * 通用命令等待弹窗：任务通过 [Consumer] 逐行回传 CLI 输出，弹窗内实时滚动展示，
      * 执行中禁止关闭；结束后替换为完整输出或带日志尾巴的失败信息，并回调 [onDone]。
+     *
+     * @param stoppable 执行中是否提供危险色「终止」按钮（发送 SIGINT 中断长任务）
      */
     fun runCommandDialog(
         title: String,
         task: (Consumer<String>) -> String,
         onDone: Runnable?,
+        stoppable: Boolean = false,
     ) {
+        val stopped = AtomicBoolean(false)
         val tail = StringBuilder()
         val lastUpdate = longArrayOf(0L)
         // 回调来自 IO 线程：只累积日志，按 100ms 节流后切主线程刷新弹窗，避免每行都触发重组
@@ -732,7 +753,12 @@ class ProjectViewModel(
                     }
                 }
             }
-        showDialog(DialogState.Output(title, app.getString(R.string.project_running), true, true))
+        showDialog(DialogState.Output(title, app.getString(R.string.project_running), true, true, stoppable)) { event ->
+            if (event is DialogEvent.StopPressed) {
+                // 只发一次 SIGINT；后续由进程退出触发的 onError 展示「已终止」
+                if (stopped.compareAndSet(false, true)) RunningCommand.sigint()
+            }
+        }
         runTask(
             "run-script",
             { task(onLine) },
@@ -748,7 +774,12 @@ class ProjectViewModel(
                 onDone?.run()
             },
             onError = { error ->
-                val message = app.getString(R.string.project_run_failed, error.message)
+                val message =
+                    if (stopped.get()) {
+                        app.getString(R.string.project_stopped)
+                    } else {
+                        app.getString(R.string.project_run_failed, error.message)
+                    }
                 val log = synchronized(tail) { tail.toString().trimEnd() }
                 showDialog(
                     DialogState.Output(
@@ -758,7 +789,8 @@ class ProjectViewModel(
                         false,
                     ),
                 )
-                onDone?.run()
+                // 用户主动终止时不再触发后续动作（如安装残留 APK / 刷新），失败路径照旧回调
+                if (!stopped.get()) onDone?.run()
             },
         )
     }

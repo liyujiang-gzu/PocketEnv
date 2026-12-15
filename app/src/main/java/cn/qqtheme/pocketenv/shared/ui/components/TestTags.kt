@@ -65,6 +65,7 @@ object TestTags {
     const val DIALOG_CONFIRM = "dialog_confirm"
     const val DIALOG_CANCEL = "dialog_cancel"
     const val DIALOG_INPUT = "dialog_input"
+    const val DIALOG_STOP = "dialog_stop"
 
     fun source(index: Int) = "install_source_$index"
 

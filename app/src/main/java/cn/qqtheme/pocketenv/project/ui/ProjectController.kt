@@ -60,16 +60,6 @@ class ProjectController(
         /** 构建产物统一落到下载目录，安装与「包已存在」检测都以它为基准。 */
         @SuppressLint("SdCardPath")
         private const val DOWNLOAD_DIR = "/sdcard/Download"
-
-        /** Vite 依赖安装段：有 lock 文件用 npm ci 冻结依赖，否则回退 npm install。 */
-        @JvmStatic
-        fun viteDepsScript(): String =
-            "if [ -f package-lock.json ]; then\n" +
-                "  echo '检测到 package-lock.json，按 lock 冻结依赖…'\n" +
-                "  npm ci --loglevel info || { echo 'npm ci 失败'; exit 1; }\n" +
-                "else\n" +
-                "  npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
-                "fi"
     }
 
     private val viewModel get() = host.projectViewModel
@@ -240,20 +230,11 @@ class ProjectController(
 
     fun onProjectRun(project: Projects.Project) {
         if (Projects.isViteType(project.type())) {
-            runViteDev(project)
+            // Vite 项目：弹窗内安装依赖并启动开发服务器，实时展示 info 日志（不再跳终端页）
+            viewModel.runViteDev(project)
             return
         }
         buildAndInstallApk(project)
-    }
-
-    /** Vite 项目：在终端启动开发服务器；按 lock 冻结依赖（有 package-lock.json 用 npm ci）。 */
-    private fun runViteDev(project: Projects.Project) {
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        val script =
-            "cd " + Shell.quote(dir) + "\n" +
-                viteDepsScript() + "\n" +
-                "npm run dev"
-        enterTerminal(project.name(), script, dir)
     }
 
     /** Android 项目：在 guest 里构建 APK，成功后拷到 /sdcard/Download/ 再由宿主安装。 */

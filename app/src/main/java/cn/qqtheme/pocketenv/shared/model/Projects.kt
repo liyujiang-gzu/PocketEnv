@@ -338,7 +338,7 @@ class Projects private constructor() {
         fun debugBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "./gradlew assembleDebug -q &&\n" +
+                "./gradlew assembleDebug --info &&\n" +
                 "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
                 "[ -n \"\$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n" +
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
@@ -363,10 +363,26 @@ class Projects private constructor() {
         fun releaseBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "./gradlew clean assembleRelease -q\n" +
+                "./gradlew clean assembleRelease --info\n" +
                 "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' | head -1)\"\n" +
                 "[ -n \"\$APK\" ] || { echo '构建失败：未找到 release APK'; exit 1; }\n" +
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
                 "basename \"\$APK\""
+
+        /**
+         * 生成启动 Vite 开发服务器的 guest 脚本：先按 lock 冻结依赖，再前台运行 dev server。
+         * npm 与 Vite 都显式指定 info 级日志，便于弹窗里看到启动过程与访问地址。
+         */
+        @JvmStatic
+        fun viteDevScript(dir: String): String =
+            "cd " + Shell.quote(dir) + "\n" +
+                "if [ -f package-lock.json ]; then\n" +
+                "  echo '检测到 package-lock.json，按 lock 冻结依赖…'\n" +
+                "  npm ci --loglevel info || { echo 'npm ci 失败'; exit 1; }\n" +
+                "else\n" +
+                "  echo '未检测到 package-lock.json，按声明安装依赖…'\n" +
+                "  npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
+                "fi\n" +
+                "npm run dev -- --logLevel info"
     }
 }
