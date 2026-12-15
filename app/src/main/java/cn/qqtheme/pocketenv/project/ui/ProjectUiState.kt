@@ -93,6 +93,9 @@ interface ProjectHubCallbacks {
     /** 结束指定会话；运行中的会话先弹确认。 */
     fun onStopSession(index: Int)
 
+    /** 新建会话：进入终端页并新建一个会话。 */
+    fun onNewSession()
+
     /** Git 管理抽屉工具栏动作：pull / commit / push / log。 */
     fun onGitAction(key: String)
 

@@ -56,6 +56,7 @@ class TerminalScreenTest {
         var extraKey: String? = null
         var switched = -1
         var stopped = -1
+        var newSession = 0
         var toggles = 0
 
         override fun onBack() {
@@ -110,6 +111,10 @@ class TerminalScreenTest {
 
         override fun onStopSession(index: Int) {
             stopped = index
+        }
+
+        override fun onNewSession() {
+            newSession++
         }
 
         var dialogEvent: DialogEvent? = null
@@ -410,6 +415,18 @@ class TerminalScreenTest {
                 .getString(R.string.terminal_stop)
         compose.onNodeWithText(stop).performClick()
         assertEquals(0, callbacks.stopped)
+    }
+
+    @Test
+    fun 会话抽屉底部新建会话触发回调() {
+        val callbacks = RecordingCallbacks()
+        render(TerminalUiState(drawerOpen = true), callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.SESSION_NEW).assertIsDisplayed().performClick()
+        assertEquals(1, callbacks.newSession)
     }
 
     @Test

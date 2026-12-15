@@ -97,6 +97,9 @@ class TerminalController(
     /** 项目台会话列表指定的目标会话下标；连接服务后消费一次。 */
     private var pendingSessionIndex: Int? = null
 
+    /** 项目台会话列表「新建会话」：连接服务后消费一次，无条件新建并附加。 */
+    private var pendingNewSession: Boolean = false
+
     /** 会话 → 项目目录：agent 拉起的会话记录项目路径，Git 管理按当前会话定位仓库。 */
     private val sessionDirs = SessionDirectories<TerminalSession>()
 
@@ -121,6 +124,7 @@ class TerminalController(
             pendingName = route.name
             pendingDir = route.dir
             pendingSessionIndex = route.session
+            pendingNewSession = route.newSession
         }
         startTerminal()
     }
@@ -191,6 +195,17 @@ class TerminalController(
                 service = svc
                 svc.setOnExit { host.finishAndRemoveTask() }
                 for (session in svc.sessions()) session.updateTerminalSessionClient(sessionClient)
+                // 项目台会话列表「新建会话」：无论现有会话多少，直接新建并附加。
+                if (pendingNewSession) {
+                    pendingNewSession = false
+                    pendingCommand = null
+                    pendingName = null
+                    pendingDir = null
+                    pendingSessionIndex = null
+                    newSession()
+                    refreshSessions()
+                    return
+                }
                 // 项目台会话列表切换：按目标下标附加，下标失效则回退默认行为。
                 val sessionIndex = pendingSessionIndex
                 pendingSessionIndex = null
@@ -458,6 +473,11 @@ class TerminalController(
         val sessions = svc.sessions()
         if (index < 0 || index >= sessions.size) return
         deleteSession(sessions[index])
+    }
+
+    override fun onNewSession() {
+        setDrawerOpen(false)
+        newSession()
     }
 
     /** 结束会话；运行中的会话先经 ViewModel 确认弹窗，避免误点终止正在执行的安装或编译。 */

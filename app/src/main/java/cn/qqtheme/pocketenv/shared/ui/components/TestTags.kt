@@ -60,6 +60,7 @@ object TestTags {
     const val TERMINAL_MENU = "terminal_menu"
     const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
     const val TERMINAL_DRAWER_CLOSE = "terminal_drawer_close"
+    const val SESSION_NEW = "session_new"
     const val TERMINAL_GIT_DRAWER_CLOSE = "terminal_git_drawer_close"
     const val EDITOR_SAVE = "editor_save"
 

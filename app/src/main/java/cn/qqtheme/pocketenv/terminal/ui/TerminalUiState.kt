@@ -80,6 +80,9 @@ interface TerminalCallbacks {
 
     fun onStopSession(index: Int)
 
+    /** 新建会话：关闭抽屉并在终端页新建一个会话。 */
+    fun onNewSession()
+
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)
 }

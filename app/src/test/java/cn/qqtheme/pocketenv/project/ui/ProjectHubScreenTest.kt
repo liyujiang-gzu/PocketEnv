@@ -60,6 +60,7 @@ class ProjectHubScreenTest {
         var sessionToggles = 0
         var switched = -1
         var stopped = -1
+        var newSession = 0
         var gitAction: String? = null
         var gitFile: String? = null
 
@@ -117,6 +118,10 @@ class ProjectHubScreenTest {
 
         override fun onStopSession(index: Int) {
             stopped = index
+        }
+
+        override fun onNewSession() {
+            newSession++
         }
 
         override fun onGitAction(key: String) {
@@ -337,6 +342,18 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).performClick()
         assertEquals(false, callbacks.sessionDrawerOpen)
+    }
+
+    @Test
+    fun 会话抽屉底部新建会话触发回调() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { sessionDrawerOpen = true }, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.SESSION_NEW).assertIsDisplayed().performClick()
+        assertEquals(1, callbacks.newSession)
     }
 
     @Test

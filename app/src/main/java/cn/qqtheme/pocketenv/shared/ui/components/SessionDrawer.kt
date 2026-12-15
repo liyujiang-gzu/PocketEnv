@@ -13,8 +13,10 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,14 +30,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,7 +71,7 @@ data class SessionItem(
 )
 
 /**
- * 会话列表抽屉：标题 + 活跃会话（可切换/结束）。
+ * 会话列表抽屉：标题 + 活跃会话（可切换/结束）+ 底部「新建会话」。
  *
  * <p>终端页与项目台共用本组件，差异只在上层的抽屉容器与回调实现；
  * 项目台没有挂载 TerminalView，会话快照的 [SessionItem.current] 恒为 false。
@@ -74,6 +79,7 @@ data class SessionItem(
  * @param onClose 点击标题栏关闭按钮
  * @param onSwitchSession 点击会话行「切换」
  * @param onStopSession 点击会话行「结束」
+ * @param onNewSession 点击底部「新建会话」
  */
 @Composable
 fun SessionDrawerContent(
@@ -81,6 +87,7 @@ fun SessionDrawerContent(
     onClose: () -> Unit,
     onSwitchSession: (index: Int) -> Unit,
     onStopSession: (index: Int) -> Unit,
+    onNewSession: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         SessionDrawerHeader(onClose)
@@ -97,6 +104,24 @@ fun SessionDrawerContent(
                 sessions.forEachIndexed { index, session ->
                     SessionRow(index, session, onSwitchSession, onStopSession)
                 }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(
+                onClick = onNewSession,
+                modifier = Modifier.weight(1f).testTag(TestTags.SESSION_NEW),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
+                Text(
+                    text = stringResource(R.string.terminal_action_new_session),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
             }
         }
     }

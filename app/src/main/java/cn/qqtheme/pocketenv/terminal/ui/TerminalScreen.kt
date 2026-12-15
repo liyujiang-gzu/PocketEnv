@@ -156,6 +156,7 @@ fun TerminalScreen(
                                 onClose = callbacks::onToggleDrawer,
                                 onSwitchSession = callbacks::onSwitchSession,
                                 onStopSession = callbacks::onStopSession,
+                                onNewSession = callbacks::onNewSession,
                             )
                         }
                     }

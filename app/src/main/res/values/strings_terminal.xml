@@ -6,6 +6,7 @@
     <string name="terminal_section_sessions">活跃会话</string>
     <string name="terminal_current">当前</string>
     <string name="terminal_no_sessions">暂无活跃会话</string>
+    <string name="terminal_action_new_session">新建会话</string>
     <string name="terminal_menu_keyboard">键盘</string>
     <string name="terminal_menu_keep_awake">保持 CPU 唤醒</string>
     <string name="terminal_menu_restart">重启</string>

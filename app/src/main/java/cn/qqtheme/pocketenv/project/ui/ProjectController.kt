@@ -461,8 +461,9 @@ class ProjectController(
         command: String?,
         dir: String? = null,
         session: Int? = null,
+        newSession: Boolean = false,
     ) {
-        navigator.navigateToTerminal(name, command, dir, session)
+        navigator.navigateToTerminal(name, command, dir, session, newSession)
     }
 
     // ================================================================ 首次安装流程
@@ -593,6 +594,12 @@ class ProjectController(
         }
         // 运行中的会话先确认，避免误点终止正在执行的安装或编译
         viewModel.showStopSessionConfirm(label) { removeSession(session) }
+    }
+
+    override fun onNewSession() {
+        ui.sessionDrawerOpen = false
+        // 路由携带 newSession：进入终端后无论现有会话多少都新建并附加
+        enterTerminal(null, null, Projects.resolveWorkspace(workspace), newSession = true)
     }
 
     private fun removeSession(session: TerminalSession) {
