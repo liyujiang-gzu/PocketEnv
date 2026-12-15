@@ -26,5 +26,6 @@
 10. **37 的 build-tools zip 顶层目录名也变了**：36 是 AOSP 平台号 `android-16`，37 是 `android-37.0`。脚本用 `find -mindepth 1 -maxdepth 1 -type d | head -1` 取出唯一顶层目录后重命名，避免每升一版改一次硬编码。
 11. **36 与 37 并存时的环境变量归属**：`/etc/profile.d/ubox-android-sdk.sh` 的 `PATH` 与 `~/.gradle/gradle.properties` 的 `android.aapt2FromMavenOverride` 都是全局单值，安装/卸载任一版本后都要**重算为当前已装最高的 build-tools**；全部卸完则删掉这两处，避免残留指向已删目录。
 12. **arm64 二进制需要 glibc ≥ 2.34**（实测 `aapt2` 最高符号版本 `GLIBC_2.34`）。Ubuntu 22.04+（2.35）/ Debian 12+（2.36）均可；更老的报 `version GLIBC_2.xx not found`。
+13. **37 平台目录名在「安装脚本」与「设置页状态检测」两处硬编码，改名只改一侧会「装了却显示未装」**。guest 脚本用 `PLATFORM_DIR=android-37.1` 决定装到哪，App 侧 `ToolboxCommand.androidSdkPlatformDir()` 用另一份字符串决定状态检测查哪；37.0 → 37.1 升级时若只改一侧，脚本装到新目录、界面却查旧目录，表现为反复提示未安装 / 重装无效，而 guest 里实际已经装好（命令行编译可能照常通过）。解法：升级时两处同步改，并保留 `ToolboxTest` 的交叉校验用例——它直接读脚本里的 `PLATFORM_DIR`，断言状态检测路径包含同一目录，防止再次漂移。
 
 **验证方法**（本机 aarch64，真实源端到端）：安装后 `aapt2 version` 通过（37.0.0 输出 `Android Asset Packaging Tool (aapt) 2.20-SOONG BUILD NUMBER PLACEHOLDER`）、4 工具确认 `AArch64`、官方文件保留完整、`package.xml`/`licenses/`/`/etc/profile.d/`/`~/.gradle/gradle.properties` 写入正确、`remove` 与重复安装均幂等；并用 `./gradlew :app:assembleDebug`（JDK 17 + Gradle 9.9.3 + AGP 9.5.3 + `ANDROID_HOME=/opt/android-sdk`）**完整构建出 `app-debug.apk`**（签名 v2/v3 验证通过，manifest/resources.arsc/classes.dex 齐全）。
