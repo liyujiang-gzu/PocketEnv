@@ -119,7 +119,7 @@ fun GitDrawerContent(
                 )
             }
         } else {
-            GitFileTree(state.files, onOpenGitFile)
+            GitFileTree(state.repoRoot.orEmpty(), state.files, onOpenGitFile)
         }
     }
 }
@@ -153,13 +153,23 @@ private fun RowScope.GitToolbarButton(
     }
 }
 
+/**
+ * 文件树展开集缓存（仓库根 → 展开集）：打开编辑器等页面切换会销毁抽屉组合，
+ * 按仓库根复用展开状态，返回后保持原样。仅 Compose 主线程读写，进程内有效即可。
+ */
+private val gitTreeExpansion = mutableMapOf<String, MutableState<Set<String>>>()
+
 /** 文件树：按展开集展平为行，目录点击折叠/展开，文件点击交给宿主打开编辑器。 */
 @Composable
 private fun ColumnScope.GitFileTree(
+    repoRoot: String,
     nodes: List<GitFileNode>,
     onOpenGitFile: (path: String) -> Unit,
 ) {
-    val expanded = remember { mutableStateOf(setOf<String>()) }
+    val expanded =
+        remember(repoRoot) {
+            gitTreeExpansion.getOrPut(repoRoot) { mutableStateOf(setOf<String>()) }
+        }
     val rows = GitOps.visibleRows(nodes, expanded.value)
     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
         items(rows) { row ->

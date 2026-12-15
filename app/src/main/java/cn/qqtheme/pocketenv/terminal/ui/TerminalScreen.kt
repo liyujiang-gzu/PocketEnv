@@ -104,6 +104,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
 
 /** 抽屉面板宽度；外侧点击关闭层与面板保持一致。 */
@@ -127,7 +128,8 @@ fun TerminalScreen(
         if (anyDrawerOpen) drawerState.open() else drawerState.close()
     }
     LaunchedEffect(drawerState) {
-        snapshotFlow { drawerState.isOpen }.collectLatest { open ->
+        // 丢弃新建抽屉的初始 false：它只是抽屉默认值而非用户关闭，否则返回本页会误关抽屉
+        snapshotFlow { drawerState.isOpen }.drop(1).collectLatest { open ->
             callbacks.onDrawerChanged(open)
         }
     }
@@ -136,8 +138,10 @@ fun TerminalScreen(
     LaunchedEffect(state.gitDrawerOpen) {
         if (state.gitDrawerOpen) showGitPanel = true
     }
-    LaunchedEffect(drawerState.isOpen) {
-        if (!drawerState.isOpen) showGitPanel = false
+    LaunchedEffect(drawerState) {
+        snapshotFlow { drawerState.isOpen }.drop(1).collectLatest { open ->
+            if (!open) showGitPanel = false
+        }
     }
 
     Box {

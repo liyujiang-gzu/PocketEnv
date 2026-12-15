@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -240,6 +241,36 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag("git_file_src").performClick()
         assertEquals(null, callbacks.openedFile)
+        compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()
+    }
+
+    @Test
+    fun Git文件树展开状态在离开页面后保留() {
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/remember-expansion",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+            )
+        // 组合随页面切换销毁重建：模拟跳转代码编辑器后返回
+        val visible = mutableStateOf(true)
+        val terminalView = TerminalView(RuntimeEnvironment.getApplication(), null)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                if (visible.value) {
+                    TerminalScreen(state = state, callbacks = RecordingCallbacks(), terminalView = terminalView)
+                }
+            }
+        }
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()
+
+        visible.value = false
+        compose.waitForIdle()
+        visible.value = true
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).assertIsDisplayed()
         compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()
     }
 

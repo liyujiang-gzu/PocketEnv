@@ -69,6 +69,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 
 /** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
@@ -84,7 +85,8 @@ fun ProjectHubScreen(
         if (state.gitDrawerOpen) drawerState.open() else drawerState.close()
     }
     LaunchedEffect(drawerState) {
-        snapshotFlow { drawerState.isOpen }.collectLatest { open ->
+        // 丢弃新建抽屉的初始 false：它只是抽屉默认值而非用户关闭，否则返回本页会误关抽屉
+        snapshotFlow { drawerState.isOpen }.drop(1).collectLatest { open ->
             callbacks.onGitDrawerChanged(open)
         }
     }
