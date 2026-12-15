@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -678,7 +679,7 @@ private fun SessionRow(
                 if (!session.current) {
                     DrawerMenuItem(
                         R.string.terminal_switch,
-                        Icons.Default.PlayArrow,
+                        Icons.Default.SwapHoriz,
                         color = MaterialTheme.colorScheme.primary,
                         onClick = {
                             dismiss()

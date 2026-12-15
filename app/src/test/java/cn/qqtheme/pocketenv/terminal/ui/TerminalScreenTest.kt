@@ -428,7 +428,7 @@ class TerminalScreenTest {
         compose
             .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "2. node"))
             .assertIsDisplayed()
-        // ▶ 已收进 ⋮：当前会话菜单无「切换」，其他会话展开菜单后首项为「切换」
+        // 切换已收进 ⋮：当前会话菜单无「切换」，其他会话展开菜单后首项为「切换」
         compose.onNodeWithTag(TestTags.sessionSwitch(0)).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.sessionMenu(1)).performClick()
         compose.waitForIdle()
