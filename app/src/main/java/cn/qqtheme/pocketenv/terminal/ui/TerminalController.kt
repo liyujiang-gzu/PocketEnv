@@ -381,9 +381,7 @@ class TerminalController(
 
     override fun onGitQueryChange(query: String) {
         // 输入变化即清空上次命中：旧关键字的结果不再展示，等待停顿后重新搜索
-        viewModel.mutate {
-            it.copy(repoQuery = query, repoSearched = null, repoSearching = false, repoHits = emptyList())
-        }
+        viewModel.mutate { it.copy(gitSearch = it.gitSearch.withQuery(query)) }
     }
 
     override fun onGitSearch(query: String) {

@@ -88,6 +88,12 @@ class GitOpsSearchTest {
     }
 
     @Test
+    fun `输入变化清空上次搜索`() {
+        val state = GitSearchState(query = "old", searched = "old", searching = true, hits = listOf(GitSearchHit("a.kt", 1, "x")))
+        assertEquals(GitSearchState(query = "new"), state.withQuery("new"))
+    }
+
+    @Test
     fun `目录路径集合用于过滤结果全展开`() {
         val tree = GitOps.buildTree(listOf("src/ui/App.kt", "README.md"))
         assertEquals(setOf("src", "src/ui"), GitOps.dirPaths(tree))

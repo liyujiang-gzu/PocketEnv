@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performTouchInput
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
+import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
@@ -275,7 +276,7 @@ class ProjectHubScreenTest {
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web",
                         files = GitOps.buildTree(listOf("README.md", "src/main.kt")),
-                        query = "main",
+                        search = GitSearchState().withQuery("main"),
                     )
             }
         render(state, callbacks)
@@ -286,8 +287,7 @@ class ProjectHubScreenTest {
         compose.runOnIdle {
             state.gitDrawer =
                 state.gitDrawer.copy(
-                    searched = "main",
-                    hits = listOf(GitSearchHit("src/main.kt", 2, "fun main() {}")),
+                    search = state.gitDrawer.search.copy(searched = "main", hits = listOf(GitSearchHit("src/main.kt", 2, "fun main() {}"))),
                 )
         }
         compose.onNodeWithTag("git_hit_src/main.kt:2").assertIsDisplayed()

@@ -586,18 +586,24 @@ class ProjectViewModel(
         val root = ui.gitDrawer.repoRoot ?: return
         if (query.isBlank()) return
         ui.gitDrawer =
-            ui.gitDrawer.copy(query = query, searched = query, searching = true, hits = emptyList())
+            ui.gitDrawer.copy(
+                search = ui.gitDrawer.search.copy(query = query, searched = query, searching = true, hits = emptyList()),
+            )
         runTask(
             "git-grep",
             { repository.gitGrep(root, query) },
             onDone = { output ->
-                if (ui.gitDrawer.query == query) {
-                    ui.gitDrawer = ui.gitDrawer.copy(searching = false, hits = GitOps.parseGrep(output))
+                if (ui.gitDrawer.search.query == query) {
+                    ui.gitDrawer =
+                        ui.gitDrawer.copy(
+                            search = ui.gitDrawer.search.copy(searching = false, hits = GitOps.parseGrep(output)),
+                        )
                 }
             },
             onError = { error ->
-                if (ui.gitDrawer.query == query) {
-                    ui.gitDrawer = ui.gitDrawer.copy(searched = null, searching = false)
+                if (ui.gitDrawer.search.query == query) {
+                    ui.gitDrawer =
+                        ui.gitDrawer.copy(search = ui.gitDrawer.search.copy(searched = null, searching = false))
                     emitSnack(GitFailure.message(app, error), true)
                 }
             },

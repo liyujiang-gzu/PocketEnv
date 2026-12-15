@@ -46,8 +46,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -59,6 +61,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
+import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitTreeRow
 import kotlinx.coroutines.delay
 
@@ -70,12 +73,7 @@ data class GitDrawerState(
     val repoRoot: String? = null,
     val files: List<GitFileNode> = emptyList(),
     val loading: Boolean = false,
-    /** 搜索框输入：非空时按文件名/路径过滤文件树。 */
-    val query: String = "",
-    /** 已发起内容搜索的关键字；与 [query] 一致时展示命中列表。 */
-    val searched: String? = null,
-    val searching: Boolean = false,
-    val hits: List<GitSearchHit> = emptyList(),
+    val search: GitSearchState = GitSearchState(),
 )
 
 /** 内容搜索防抖：输入停顿该时长后自动执行 git grep。 */
@@ -101,11 +99,15 @@ fun GitDrawerContent(
     onGitSearch: (query: String) -> Unit,
     onOpenGitFile: (path: String) -> Unit,
 ) {
-    // 输入停顿即搜：关键字变化后等待 300ms；已搜过同一关键字（含返回本页重建）则跳过
-    LaunchedEffect(state.query, state.searched) {
-        if (state.query.isBlank() || state.searched == state.query) return@LaunchedEffect
+    // 输入停顿即搜：只以关键字为 key，失败回退 searched 不会重启搜索；等待结束后再校验一次，
+    // 键盘搜索键已立即触发时不再重复执行
+    val searched by rememberUpdatedState(state.search.searched)
+    LaunchedEffect(state.search.query) {
+        val query = state.search.query
+        if (query.isBlank() || searched == query) return@LaunchedEffect
         delay(SEARCH_DEBOUNCE_MILLIS)
-        onGitSearch(state.query)
+        if (searched == query) return@LaunchedEffect
+        onGitSearch(query)
     }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -132,7 +134,7 @@ fun GitDrawerContent(
         }
         if (!state.repoRoot.isNullOrBlank()) {
             if (!state.loading) {
-                GitSearchBar(state.query, onGitQueryChange) { onGitSearch(state.query) }
+                GitSearchBar(state.search.query, onGitQueryChange) { onGitSearch(state.search.query) }
             }
             GitToolbar(onGitAction)
         }
@@ -149,14 +151,14 @@ fun GitDrawerContent(
                     onAction = { onGitAction("commit") },
                 )
             }
-        } else if (state.searched != null && state.searched == state.query) {
+        } else if (state.search.searched != null && state.search.searched == state.search.query) {
             when {
-                state.searching -> DrawerHint(R.string.terminal_git_searching)
-                state.hits.isEmpty() -> DrawerHint(R.string.terminal_git_search_empty)
-                else -> GitHitList(state.hits, onOpenGitFile)
+                state.search.searching -> DrawerHint(R.string.terminal_git_searching)
+                state.search.hits.isEmpty() -> DrawerHint(R.string.terminal_git_search_empty)
+                else -> GitHitList(state.search.hits, onOpenGitFile)
             }
-        } else if (state.query.isNotBlank()) {
-            GitFilterList(state.files, state.query, onOpenGitFile)
+        } else if (state.search.query.isNotBlank()) {
+            GitFilterList(state.files, state.search.query, onOpenGitFile)
         } else {
             GitFileTree(state.repoRoot.orEmpty(), state.files, onOpenGitFile)
         }

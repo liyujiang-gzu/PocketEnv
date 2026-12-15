@@ -34,6 +34,7 @@ import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
+import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -315,7 +316,7 @@ class TerminalScreenTest {
         val live =
             object : TerminalCallbacks by RecordingCallbacks() {
                 override fun onGitQueryChange(query: String) {
-                    ui.value = ui.value.copy(repoQuery = query)
+                    ui.value = ui.value.copy(gitSearch = ui.value.gitSearch.withQuery(query))
                 }
             }
         renderLive(ui, live)
@@ -341,7 +342,7 @@ class TerminalScreenTest {
         val live =
             object : TerminalCallbacks by RecordingCallbacks() {
                 override fun onGitQueryChange(query: String) {
-                    ui.value = ui.value.copy(repoQuery = query)
+                    ui.value = ui.value.copy(gitSearch = ui.value.gitSearch.withQuery(query))
                 }
 
                 override fun onGitSearch(query: String) {
@@ -360,6 +361,45 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git搜索失败后不自动重试() {
+        val ui =
+            mutableStateOf(
+                TerminalUiState(
+                    gitDrawerOpen = true,
+                    repoRoot = "/root/work/search-failure",
+                    repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                ),
+            )
+        var calls = 0
+        val live =
+            object : TerminalCallbacks by RecordingCallbacks() {
+                override fun onGitQueryChange(query: String) {
+                    ui.value = ui.value.copy(gitSearch = ui.value.gitSearch.withQuery(query))
+                }
+
+                override fun onGitSearch(query: String) {
+                    calls++
+                    // 模拟宿主开始搜索（与 ViewModel 一致：searched 立即置为当前关键字）
+                    ui.value = ui.value.copy(gitSearch = ui.value.gitSearch.copy(query = query, searched = query, searching = true))
+                }
+            }
+        renderLive(ui, live)
+
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).performTextInput("fail")
+        compose.mainClock.advanceTimeBy(400)
+        compose.waitForIdle()
+        assertEquals(1, calls)
+
+        // 模拟搜索失败：宿主回退 searched，关键字不变
+        compose.runOnIdle {
+            ui.value = ui.value.copy(gitSearch = ui.value.gitSearch.copy(searched = null, searching = false))
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+        assertEquals("失败后不应自动重试", 1, calls)
+    }
+
+    @Test
     fun Git搜索命中展示并可打开文件() {
         val callbacks = RecordingCallbacks()
         val state =
@@ -367,9 +407,7 @@ class TerminalScreenTest {
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/search-hits",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoQuery = "hello",
-                repoSearched = "hello",
-                repoHits = listOf(GitSearchHit("src/main.kt", 3, "val hello = 1")),
+                gitSearch = GitSearchState(query = "hello", searched = "hello", hits = listOf(GitSearchHit("src/main.kt", 3, "val hello = 1"))),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -386,8 +424,7 @@ class TerminalScreenTest {
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/search-empty",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoQuery = "nope",
-                repoSearched = "nope",
+                gitSearch = GitSearchState(query = "nope", searched = "nope"),
             )
         render(state)
         compose.waitForIdle()

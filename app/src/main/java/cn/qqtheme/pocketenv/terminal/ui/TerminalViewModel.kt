@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -106,16 +107,7 @@ class TerminalViewModel(
                 return@launch
             }
             // 重新打开 Git 管理时清空上次搜索，与项目台重建抽屉状态保持一致
-            mutate {
-                it.copy(
-                    repoRoot = root,
-                    repoLoading = true,
-                    repoQuery = "",
-                    repoSearched = null,
-                    repoSearching = false,
-                    repoHits = emptyList(),
-                )
-            }
+            mutate { it.copy(repoRoot = root, repoLoading = true, gitSearch = GitSearchState()) }
             try {
                 val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
                 mutate { it.copy(repoFiles = GitOps.buildTree(files), repoLoading = false) }
@@ -224,7 +216,7 @@ class TerminalViewModel(
     }
 
     /**
-     * 内容搜索：在仓库根执行 git grep，结果写回 [TerminalUiState.repoHits]。
+     * 内容搜索：在仓库根执行 git grep，结果写回 [TerminalUiState.gitSearch]。
      *
      * <p>搜索期间关键字被改动时丢弃结果，避免旧命中覆盖新输入。
      */
@@ -233,24 +225,21 @@ class TerminalViewModel(
         if (query.isBlank()) return
         _ui.value =
             _ui.value.copy(
-                repoQuery = query,
-                repoSearched = query,
-                repoSearching = true,
-                repoHits = emptyList(),
+                gitSearch = _ui.value.gitSearch.copy(query = query, searched = query, searching = true, hits = emptyList()),
             )
         viewModelScope.launch {
             val hits =
                 try {
                     withContext(Dispatchers.IO) { GitOps.parseGrep(repository.gitGrep(root, query)) }
                 } catch (error: Exception) {
-                    if (_ui.value.repoQuery == query) {
-                        _ui.value = _ui.value.copy(repoSearched = null, repoSearching = false)
+                    if (_ui.value.gitSearch.query == query) {
+                        _ui.value = _ui.value.copy(gitSearch = _ui.value.gitSearch.copy(searched = null, searching = false))
                         snackStream.emit(GitFailure.message(app, error), true)
                     }
                     return@launch
                 }
-            if (_ui.value.repoQuery != query) return@launch
-            _ui.value = _ui.value.copy(repoSearching = false, repoHits = hits)
+            if (_ui.value.gitSearch.query != query) return@launch
+            _ui.value = _ui.value.copy(gitSearch = _ui.value.gitSearch.copy(searching = false, hits = hits))
         }
     }
 

@@ -162,13 +162,10 @@ fun TerminalScreen(
                             GitDrawerContent(
                                 state =
                                     GitDrawerState(
-                                        state.repoRoot,
-                                        state.repoFiles,
-                                        state.repoLoading,
-                                        state.repoQuery,
-                                        state.repoSearched,
-                                        state.repoSearching,
-                                        state.repoHits,
+                                        repoRoot = state.repoRoot,
+                                        files = state.repoFiles,
+                                        loading = state.repoLoading,
+                                        search = state.gitSearch,
                                     ),
                                 onClose = callbacks::onToggleDrawer,
                                 onGitAction = callbacks::onGitAction,

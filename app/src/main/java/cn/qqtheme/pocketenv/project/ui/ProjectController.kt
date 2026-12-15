@@ -570,8 +570,7 @@ class ProjectController(
 
     override fun onGitQueryChange(query: String) {
         // 输入变化即清空上次命中：旧关键字的结果不再展示，等待停顿后重新搜索
-        ui.gitDrawer =
-            ui.gitDrawer.copy(query = query, searched = null, searching = false, hits = emptyList())
+        ui.gitDrawer = ui.gitDrawer.copy(search = ui.gitDrawer.search.withQuery(query))
     }
 
     override fun onGitSearch(query: String) {

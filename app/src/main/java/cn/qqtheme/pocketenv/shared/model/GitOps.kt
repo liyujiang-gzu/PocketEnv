@@ -347,6 +347,22 @@ data class GitSearchHit(
     val text: String,
 )
 
+/**
+ * Git 抽屉搜索状态：关键字、已发起搜索的关键字、进行中与命中。
+ *
+ * <p>终端页与项目台共用同一形状，输入变化统一经 [withQuery] 清空上次结果，
+ * 避免两页各自维护重置策略而漂移。
+ */
+data class GitSearchState(
+    val query: String = "",
+    val searched: String? = null,
+    val searching: Boolean = false,
+    val hits: List<GitSearchHit> = emptyList(),
+) {
+    /** 输入变化：清空上次命中，等待防抖后重新搜索。 */
+    fun withQuery(query: String): GitSearchState = copy(query = query, searched = null, searching = false, hits = emptyList())
+}
+
 /** 文件树展平后的一行：[depth] 为缩进层级（0 为根）。 */
 data class GitTreeRow(
     val node: GitFileNode,
