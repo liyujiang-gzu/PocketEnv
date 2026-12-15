@@ -30,6 +30,13 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 
 /**
  * Ubuntu rootfs 的目录布局、首次解压和每次启动前的修正。
@@ -425,6 +432,92 @@ class Rootfs(
             repeat(from.size - common) { parts.add("..") }
             for (index in common until resolved.size) parts.add(resolved[index])
             return parts.joinToString("/")
+        }
+
+        /**
+         * 启动兜底：修复旧环境遗留的坏软链。
+         *
+         * <p>早期解压把绝对目标当成相对路径写回（如 `/usr/bin/awk -> etc/alternatives/awk`），
+         * 链接因此指向 rootfs 内不存在的位置；这里把目标先按链接目录、再按 rootfs 根解析，
+         * 能落到真实文件就改写成正确的相对软链。绝对目标也统一改成相对，避免宿主侧访问时
+         * 指到 rootfs 外。解析不出来的保持原样。
+         *
+         * @return 修复的软链数量
+         */
+        @JvmStatic
+        fun repairSymlinks(root: File): Int {
+            val rootPath = root.absoluteFile.toPath().normalize()
+            if (!Files.isDirectory(rootPath)) return 0
+            var repaired = 0
+            Files.walkFileTree(
+                rootPath,
+                object : SimpleFileVisitor<Path>() {
+                    override fun visitFile(
+                        file: Path,
+                        attrs: BasicFileAttributes,
+                    ): FileVisitResult {
+                        if (attrs.isSymbolicLink && fixSymlink(rootPath, file)) repaired++
+                        return FileVisitResult.CONTINUE
+                    }
+
+                    override fun visitFileFailed(
+                        file: Path,
+                        exc: IOException,
+                    ): FileVisitResult = FileVisitResult.CONTINUE
+                },
+            )
+            return repaired
+        }
+
+        private fun fixSymlink(
+            root: Path,
+            link: Path,
+        ): Boolean {
+            val target = runCatching { Files.readSymbolicLink(link) }.getOrNull() ?: return false
+            val resolved = resolveSymlinkTarget(root, link.parent, target) ?: return false
+            val wanted = link.parent.relativize(resolved).toString()
+            if (wanted == target.toString()) return false
+            return relink(link, wanted)
+        }
+
+        /** 目标先按链接所在目录解析，再按 rootfs 根解析（旧环境把绝对目标写成了相对路径）。 */
+        private fun resolveSymlinkTarget(
+            root: Path,
+            linkDir: Path,
+            target: Path,
+        ): Path? {
+            val candidates =
+                if (target.isAbsolute) {
+                    listOf(root.resolve(target.toString().trimStart('/')))
+                } else {
+                    listOf(linkDir.resolve(target), root.resolve(target))
+                }
+            for (candidate in candidates) {
+                val resolved = candidate.normalize()
+                if (resolved.startsWith(root) && Files.exists(resolved)) return resolved
+            }
+            return null
+        }
+
+        /** 先建临时链接再替换，避免删除后创建失败把链接弄丢。 */
+        private fun relink(
+            link: Path,
+            target: String,
+        ): Boolean {
+            val temp = link.resolveSibling(link.fileName.toString() + ".ubox-new")
+            try {
+                Files.deleteIfExists(temp)
+                Files.createSymbolicLink(temp, Paths.get(target))
+            } catch (error: IOException) {
+                return false
+            }
+            return try {
+                Files.move(temp, link, StandardCopyOption.REPLACE_EXISTING)
+                true
+            } catch (error: IOException) {
+                runCatching { Files.deleteIfExists(temp) }
+                false
+            }
         }
 
         /** 宿主绝对路径换算为 guest 内路径（rootfs 即 guest `/`）；不在 rootfs 内返回 null。 */

@@ -17,11 +17,11 @@ import android.util.Log
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 
 /**
- * 应用启动时的 rootfs 自检：补齐被删或装坏的基础软件，并修复 JVM 信任库。
+ * 应用启动时的 rootfs 自检：修复解压遗留的坏软链，补齐被删或装坏的基础软件，并修复 JVM 信任库。
  *
- * <p>guest 侧脚本（`ubox-install repair`）在环境正常时只做 dpkg 查询，不联网、不改文件；
- * 只有检测到缺失才执行 apt 与信任库修复。自检在后台进行，失败只记日志并在下次启动重试，
- * 不阻塞界面。
+ * <p>软链修复在宿主侧进行；guest 侧脚本（`ubox-install repair`）在环境正常时只做 dpkg 查询，
+ * 不联网、不改文件，只有检测到缺失才执行 apt 与信任库修复。自检在后台进行，失败只记日志
+ * 并在下次启动重试，不阻塞界面。
  */
 object GuestRepair {
     private const val TAG = "GuestRepair"
@@ -36,8 +36,13 @@ object GuestRepair {
     /** 后台执行自检：未同意隐私政策或 rootfs 未安装时跳过。 */
     @JvmStatic
     fun runIfNeeded(context: Context) {
-        if (!ConsentSection.consentGranted() || !Rootfs(context).isInstalled()) return
+        if (!ConsentSection.consentGranted()) return
+        val rootfs = Rootfs(context)
+        if (!rootfs.isInstalled()) return
         try {
+            // 先修旧环境遗留的坏软链，guest 脚本才找得到 awk 等工具
+            val fixed = Rootfs.repairSymlinks(rootfs.rootfs)
+            if (fixed > 0) Log.i(TAG, "修复坏软链 $fixed 个")
             val output = UbuntuProcess.runScript(context, script(), TIMEOUT_MS)
             // 环境正常时脚本只回一句「完成」，只有发生过修复才值得记录
             if (output.contains("==>")) Log.i(TAG, output.trim())

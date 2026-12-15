@@ -14,8 +14,12 @@ package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Paths
 
 /**
  * Rootfs.symlinkTarget 的软链目标换算。
@@ -54,4 +58,60 @@ class RootfsSymlinkTargetTest {
         assertNull(Rootfs.symlinkTarget("a", "/"))
         assertNull(Rootfs.symlinkTarget("a", ""))
     }
+
+    @Test
+    fun `启动兜底把旧环境写坏的软链改回相对目标`() {
+        val root = Files.createTempDirectory("ubox-repair").toFile()
+        try {
+            File(root, "usr/bin").mkdirs()
+            File(root, "etc/alternatives").mkdirs()
+            File(root, "usr/bin/mawk").writeText("#!/bin/sh\n")
+            // 旧解压逻辑：绝对目标 /etc/alternatives/awk 被当成相对路径写回
+            Files.createSymbolicLink(File(root, "usr/bin/awk").toPath(), Paths.get("etc/alternatives/awk"))
+            Files.createSymbolicLink(File(root, "etc/alternatives/awk").toPath(), Paths.get("../../usr/bin/mawk"))
+            // 正常的相对链与断链都保持原样
+            Files.createSymbolicLink(File(root, "usr/bin/normal").toPath(), Paths.get("mawk"))
+            Files.createSymbolicLink(File(root, "usr/bin/dangling").toPath(), Paths.get("missing"))
+
+            assertEquals(1, Rootfs.repairSymlinks(root))
+
+            assertEquals("../../etc/alternatives/awk", readLink(root, "usr/bin/awk"))
+            assertEquals("../../usr/bin/mawk", readLink(root, "etc/alternatives/awk"))
+            assertEquals("mawk", readLink(root, "usr/bin/normal"))
+            assertEquals("missing", readLink(root, "usr/bin/dangling"))
+            assertFalse("临时链要清理掉", File(root, "usr/bin/awk.ubox-new").exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `启动兜底把绝对目标改成 rootfs 内的相对目标`() {
+        val root = Files.createTempDirectory("ubox-repair-abs").toFile()
+        try {
+            val cacerts =
+                File(root, "etc/ssl/certs/java/cacerts").apply {
+                    parentFile!!.mkdirs()
+                    writeText("keystore")
+                }
+            val link =
+                File(root, "usr/lib/jvm/jdk/lib/security/cacerts").apply {
+                    parentFile!!.mkdirs()
+                }
+            Files.createSymbolicLink(link.toPath(), Paths.get("/etc/ssl/certs/java/cacerts"))
+
+            assertEquals(1, Rootfs.repairSymlinks(root))
+
+            val target = readLink(root, "usr/lib/jvm/jdk/lib/security/cacerts")
+            assertFalse("软链不能指到 rootfs 外", target.startsWith("/"))
+            assertEquals(cacerts.canonicalPath, File(link.parentFile, target).canonicalPath)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    private fun readLink(
+        root: File,
+        path: String,
+    ): String = Files.readSymbolicLink(File(root, path).toPath()).toString()
 }
