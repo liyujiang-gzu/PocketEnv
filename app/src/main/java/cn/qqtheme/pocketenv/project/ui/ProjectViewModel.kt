@@ -439,6 +439,16 @@ class ProjectViewModel(
         )
     }
 
+    /** Vue3/Vite 项目：执行 npm run build 生成发布产物（dist），实时滚动 info 级日志。 */
+    fun buildViteRelease(project: Projects.Project) {
+        runCommandDialog(
+            app.getString(R.string.project_action_generate_release_started, project.name()),
+            { onLine -> repository.buildViteRelease(projectDir(project), onLine) },
+            Runnable { refreshProjects(workspace) },
+            stoppable = true,
+        )
+    }
+
     /**
      * 生成发布包：先检测 release 签名；已配置则检查 Download 是否已有同名包，
      * 有则让用户选择「重新生成」或「安装」，没有则直接构建。未配置签名弹占位提示。
@@ -924,11 +934,9 @@ class ProjectViewModel(
         }
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         val items = ArrayList<DialogState.MenuItem>()
-        // 「运行」放首位（仅 Android/Vite），其后 Git 管理/初始化，再 Agent 打开，末尾删除；一律用稳定 key 区分
+        // 「运行」「生成发布包」放首位（Android/Vite），其后 Git 源码管理/初始化，再 Agent 打开，末尾删除；一律用稳定 key 区分
         if (isAndroid || isVite) {
             items.add(DialogState.MenuItem("run", app.getString(R.string.project_action_run)))
-        }
-        if (isAndroid) {
             items.add(DialogState.MenuItem("generate-release", app.getString(R.string.project_action_generate_release)))
         }
         if (isGit) {

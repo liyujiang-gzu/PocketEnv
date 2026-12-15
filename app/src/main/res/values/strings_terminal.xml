@@ -9,13 +9,14 @@
     <string name="terminal_menu_keyboard">键盘</string>
     <string name="terminal_menu_keep_awake">保持 CPU 唤醒</string>
     <string name="terminal_menu_restart">重启</string>
-    <string name="terminal_menu_git">Git 管理</string>
+    <string name="terminal_menu_git">Git 源码管理</string>
     <string name="terminal_git_pull">拉取</string>
     <string name="terminal_git_commit">提交</string>
     <string name="terminal_git_push">推送</string>
     <string name="terminal_git_log">历史</string>
     <string name="terminal_git_loading">正在加载文件…</string>
     <string name="terminal_git_no_files">无受版本管理的文件</string>
+    <string name="terminal_git_empty_hint">尚无受版本管理的文件，提交后即可开始版本控制</string>
     <string name="terminal_git_not_repo">当前目录不是 Git 仓库</string>
     <string name="terminal_menu_exit">退出</string>
     <string name="terminal_start_failed">启动失败：%1$s</string>

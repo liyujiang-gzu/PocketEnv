@@ -21,7 +21,6 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -66,12 +65,14 @@ class ProjectGenerateReleaseTest {
     }
 
     @Test
-    fun vite项目菜单不含生成发布包() {
+    fun vite项目菜单生成发布包紧跟运行() {
         val vm = ProjectViewModel(app)
         vm.agentLoadState = AgentLoadState.DONE
         vm.installedAgents.clear()
         val menu = vm.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> } as DialogState.Menu
-        assertFalse(menu.items.map { it.key }.contains("generate-release"))
+        val keys = menu.items.map { it.key }
+        assertTrue("Vite 菜单应含生成发布包", keys.contains("generate-release"))
+        assertEquals("生成发布包应紧跟运行", keys.indexOf("run") + 1, keys.indexOf("generate-release"))
     }
 
     @Test

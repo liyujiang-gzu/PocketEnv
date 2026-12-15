@@ -108,7 +108,16 @@ fun GitDrawerContent(
         if (state.loading) {
             DrawerHint(R.string.terminal_git_loading)
         } else if (state.files.isEmpty()) {
-            DrawerHint(R.string.terminal_git_no_files)
+            // 仓库已定位但无受版本管理文件（如刚 git init）：引导提交以开始版本控制
+            if (state.repoRoot.isNullOrBlank()) {
+                DrawerHint(R.string.terminal_git_no_files)
+            } else {
+                EmptyState(
+                    text = stringResource(R.string.terminal_git_empty_hint),
+                    actionLabel = stringResource(R.string.terminal_git_commit),
+                    onAction = { onGitAction("commit") },
+                )
+            }
         } else {
             GitFileTree(state.files, onOpenGitFile)
         }

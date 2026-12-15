@@ -257,8 +257,8 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 ### Navigation
 - **Top app bar:** 一级页面标题 + 可选返回箭头 + 右侧图标动作（更多、会话）。系统 Back 始终可用。
 - **Tabs:** 设置页四项 `PrimaryTabRow`，选中项主色文字与指示条；不把 Tab 做成卡片或底部导航。
-- **Drawer:** 终端会话抽屉，280dp，当前会话用 `primaryContainer` 整行反白；命令/会话行尾固定「▶ 执行/切换 + ⋮ 更多」，更多菜单承载编辑/删除/结束（删除用 error，结束用 warning）；会话运行状态用 8dp 圆点（运行中 `tertiary`、已退出 `onSurfaceVariant`）表示；头部提供关闭按钮。Git 管理抽屉同为 280dp，由终端页与项目台共用（标题 + 拉取/提交/推送/历史 + 文件树）。
-- **Menus:** 顶栏更多菜单使用 `DropdownMenu`；项目操作使用 `AlertDialog` 式菜单，删除项以 error 色 + 分隔线与普通项分开；Git 项目提供「Git 管理」打开侧边栏，非 Git 项目提供「Git 初始化」（确认后执行 git init）。
+- **Drawer:** 终端会话抽屉，280dp，当前会话用 `primaryContainer` 整行反白；命令/会话行尾固定「▶ 执行/切换 + ⋮ 更多」，更多菜单承载编辑/删除/结束（删除用 error，结束用 warning）；会话运行状态用 8dp 圆点（运行中 `tertiary`、已退出 `onSurfaceVariant`）表示；头部提供关闭按钮。Git 源码管理抽屉同为 280dp，由终端页与项目台共用（标题 + 拉取/提交/推送/历史 + 文件树）。
+- **Menus:** 顶栏更多菜单使用 `DropdownMenu`；项目操作使用 `AlertDialog` 式菜单，删除项以 error 色 + 分隔线与普通项分开；Git 项目提供「Git 源码管理」打开侧边栏，非 Git 项目提供「Git 初始化」（确认后执行 git init）。
 
 ### Terminal Extra Keys
 两行、每行八键、行高 48dp，键宽平分，键间 1dp 间隙，4dp 圆角；窄屏或大字号时每键保底 48dp 并横向滚动。标签使用 `labelMedium`，默认 `onSurface`；CTRL/ALT/SHIFT 激活时转 `primary`。背景使用 `surface`，不硬编码终端黑。

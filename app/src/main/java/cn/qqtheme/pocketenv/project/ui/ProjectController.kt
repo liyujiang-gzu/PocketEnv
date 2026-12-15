@@ -242,8 +242,12 @@ class ProjectController(
         viewModel.buildAndInstallApk(project, Runnable { installLatestApk() })
     }
 
-    /** 生成发布包：先检测 release 签名；已有同名包时让用户选择重新生成或直接安装。 */
+    /** 生成发布包：Vite 执行 npm run build；Android 先检测 release 签名，已有同名包时让用户选择重新生成或直接安装。 */
     fun onGenerateRelease(project: Projects.Project) {
+        if (Projects.isViteType(project.type())) {
+            viewModel.buildViteRelease(project)
+            return
+        }
         viewModel.generateRelease(project) { name -> installApk(File(DOWNLOAD_DIR, name)) }
     }
 
