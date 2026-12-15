@@ -75,6 +75,9 @@ class TerminalViewModel(
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
     private var intent: DialogIntent? = null
 
+    /** 快捷命令本地变更代数：异步载入晚于本地变更时据此丢弃过期快照，避免覆盖用户刚做的修改。 */
+    private var commandsRevision = 0
+
     // --------------------------------------------------------------- 状态写入
 
     /**
@@ -93,9 +96,13 @@ class TerminalViewModel(
 
     /** 从 DataStore 读取快捷命令并同步到 [TerminalUiState.commands]。 */
     fun refreshCommands() {
+        val revision = commandsRevision
         viewModelScope.launch {
             val loaded = commandStore.load()
-            _ui.value = _ui.value.copy(commands = loaded)
+            // 载入期间发生过本地变更时，磁盘快照已过期，丢弃之，避免覆盖新命令
+            if (revision == commandsRevision) {
+                _ui.value = _ui.value.copy(commands = loaded)
+            }
         }
     }
 
@@ -106,6 +113,7 @@ class TerminalViewModel(
     fun addCommand(command: String) {
         val commands = _ui.value.commands.toMutableList()
         commands.add(command)
+        commandsRevision++
         _ui.value = _ui.value.copy(commands = commands)
         viewModelScope.launch { commandStore.save(commands) }
     }
@@ -118,6 +126,7 @@ class TerminalViewModel(
         val commands = _ui.value.commands.toMutableList()
         if (index !in commands.indices) return
         commands[index] = command
+        commandsRevision++
         _ui.value = _ui.value.copy(commands = commands)
         viewModelScope.launch { commandStore.save(commands) }
     }
@@ -127,6 +136,7 @@ class TerminalViewModel(
         val commands = _ui.value.commands.toMutableList()
         if (index !in commands.indices) return
         commands.removeAt(index)
+        commandsRevision++
         _ui.value = _ui.value.copy(commands = commands)
         viewModelScope.launch { commandStore.save(commands) }
     }

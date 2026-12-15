@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv
 
+import android.os.Looper
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.terminal.repository.CommandStore
@@ -26,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /** TerminalViewModel 的单向数据流契约：状态不可变、事件驱动副作用。 */
@@ -37,10 +39,32 @@ class TerminalViewModelTest {
 
     // 各用例只断言同步的 ui.commands（addCommand 同步更新后再异步落盘），无需等待 DataStore。
     // DataStore 读写已在 Prefs 层固定到 IO 调度器，主线程发起也不会占住写槽。
+    // 跨用例共享同一 DataStore 文件，先清空避免上一条用例的命令混入本用例断言；
+    // bind 触发的载入是异步的，其晚到回写由 ViewModel 的变更代数护栏丢弃。
     @Before
-    fun bindStore() {
-        viewModel.bind(CommandStore(app))
-    }
+    fun bindStore() =
+        runBlocking {
+            CommandStore(app).clear()
+            viewModel.bind(CommandStore(app))
+        }
+
+    /** 载入晚于本地变更时不得回写旧快照（CI 曾偶发覆盖，见 2026-12-15 流水线失败）。 */
+    @Test
+    fun `初始载入晚于本地变更时不覆盖已加命令`() =
+        runBlocking {
+            CommandStore(app).save(listOf("old"))
+            viewModel.bind(CommandStore(app))
+            viewModel.addCommand("new")
+
+            // 给在途载入足够机会回写；有护栏时它必须被丢弃
+            val looper = Shadows.shadowOf(Looper.getMainLooper())
+            val deadline = System.currentTimeMillis() + 1_000
+            while (System.currentTimeMillis() < deadline) {
+                looper.idle()
+                Thread.sleep(5)
+            }
+            assertEquals("晚到的载入不得覆盖本地新增命令", listOf("new"), viewModel.commands())
+        }
 
     @Test
     fun `promptNewCommand 组装命令输入弹窗且 InputSubmitted 后保存`() =

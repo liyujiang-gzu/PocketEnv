@@ -139,12 +139,25 @@ class ProjectDialogTest {
     @Test
     fun `执行中弹窗忙且不可关闭`() {
         val viewModel = ProjectViewModel(app)
-        viewModel.runCommandDialog("执行测试", { "ok" }, null)
+        val calls = AtomicInteger()
+        val release = CountDownLatch(1)
+        // 任务在后台线程阻塞，确保断言时弹窗仍处于执行中（任务过快完成会先写入结果）
+        viewModel.runCommandDialog(
+            "执行测试",
+            {
+                release.await(5, TimeUnit.SECONDS)
+                "ok"
+            },
+            Runnable { calls.incrementAndGet() },
+        )
 
         val dialog = viewModel.ui.dialog as DialogState.Output
         assertEquals("执行测试", dialog.title)
         assertEquals(app.getString(R.string.project_running), dialog.text)
         assertTrue("任务执行中弹窗应拦截关闭", dialog.busy)
+
+        release.countDown()
+        await { calls.get() > 0 }
     }
 
     @Test
