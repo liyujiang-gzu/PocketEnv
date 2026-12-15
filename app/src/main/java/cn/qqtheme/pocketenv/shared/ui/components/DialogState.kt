@@ -205,9 +205,10 @@ private fun MenuDialog(
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
+                var prevRisky = false
                 state.items.forEachIndexed { index, item ->
-                    val risky = item.key == state.dangerKey || item.key == state.warningKey
-                    if (risky && index > 0) {
+                    val risky = item.key == state.dangerKey || item.key in state.warningKeys
+                    if (risky && index > 0 && !prevRisky) {
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     }
                     TextButton(
@@ -218,13 +219,14 @@ private fun MenuDialog(
                             text = item.label,
                             modifier = Modifier.fillMaxWidth(),
                             color =
-                                when (item.key) {
-                                    state.dangerKey -> MaterialTheme.colorScheme.error
-                                    state.warningKey -> LocalPocketWarning.current
+                                when {
+                                    item.key == state.dangerKey -> MaterialTheme.colorScheme.error
+                                    item.key in state.warningKeys -> LocalPocketWarning.current
                                     else -> MaterialTheme.colorScheme.primary
                                 },
                         )
                     }
+                    prevRisky = risky
                 }
             }
         },

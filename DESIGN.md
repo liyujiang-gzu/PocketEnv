@@ -270,7 +270,7 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 - **Installed:** 16dp Check 图标 + `labelMedium` 文案，使用 `tertiary`；整卡仍承担安装/更新入口。
 - **Selected:** `surfaceContainerHigh` + 实心 `RadioButton`，不加描边。
 - **Danger:** 仅文字与图标使用 `error`，需要分组时加 `HorizontalDivider`；不要整块铺红。
-- **Warning:** 跳过/关闭/暂停/停止/重启类操作使用 `LocalPocketWarning`，同样只染文字与图标；确认弹窗用 `DialogState.Confirm.warning`，菜单项用 `DialogState.Menu.warningKey`。
+- **Warning:** 跳过/关闭/暂停/停止/重启类操作使用 `LocalPocketWarning`，同样只染文字与图标；确认弹窗用 `DialogState.Confirm.warning`，菜单项用 `DialogState.Menu.warningKeys`。
 
 ## Do's and Don'ts
 
