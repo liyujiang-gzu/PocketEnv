@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv
 
 import android.app.Application
 import cn.qqtheme.pocketenv.crash.handler.CrashHandler
+import cn.qqtheme.pocketenv.runtime.container.GuestRepair
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.CoroutineScope
@@ -44,5 +45,7 @@ class PocketEnvApp : Application() {
         // 数据仅单个布尔，主线程阻塞数毫秒可接受（远低于 ANR 阈值）。
         runBlocking { ConsentSection.load(this@PocketEnvApp) }
         appScope.launch { SafAccess.load(this@PocketEnvApp) }
+        // rootfs 自检（补齐缺失的基础软件 + 修复 JVM 信任库）放后台，失败不影响启动
+        appScope.launch(Dispatchers.IO) { GuestRepair.runIfNeeded(this@PocketEnvApp) }
     }
 }

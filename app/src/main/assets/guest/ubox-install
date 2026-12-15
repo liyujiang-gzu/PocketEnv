@@ -8,6 +8,7 @@
 #   ubox-install gradle [下载源]
 #   ubox-install android-sdk [36|37] [下载源|remove]
 #   ubox-install java-trust              校验并重建 JVM 信任库（cacerts）
+#   ubox-install repair                  应用启动自检：补齐缺失的基础包并修复信任库
 # 下载源可以是目录基地址或完整文件地址；缺省按内置国内源顺序，下载/校验失败自动回退。
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -40,20 +41,53 @@ jvm_cacerts_broken() {
   return 1
 }
 
-# JVM 信任库自检：ca-certificates-java 的 postinst 在 /var/lib/ca-certificates-java 缺失时
-# 会在 touch 阶段直接失败（精简 rootfs 里这个空目录常被裁掉），于是 JDK 安装/升级后
-# cacerts 不会重建，Java 报「the trustAnchors parameter must be non-empty」，构建随之失败。
-# 这里先补回该目录，再走发行版自己的重建路径（update-ca-certificates --fresh 触发 postinst）。
+# 发行版重建：update-ca-certificates 触发 ca-certificates-java 的 update.d 钩子，
+# 由它把系统 CA 写进 /etc/ssl/certs/java/cacerts（JVM 的 cacerts 通常软链到这里）。
+# 出错时不吞输出，否则线上只能看到一句「仍不可用」而无法定位。
+refresh_cacerts_by_distro() {
+  local uc=/usr/sbin/update-ca-certificates
+  [ -x "$uc" ] || uc=$(command -v update-ca-certificates 2>/dev/null || true)
+  if [ -z "$uc" ]; then
+    echo "⚠️ 未安装 update-ca-certificates，跳过发行版重建"
+    return 1
+  fi
+  "$uc" --fresh || echo "⚠️ update-ca-certificates 执行失败"
+}
+
+# JVM 信任库自检：ca-certificates-java 的 postinst/钩子没跑完时（缺
+# /var/lib/ca-certificates-java，或装 JDK 时 postinst 抢在 java 就位前跳过），cacerts 会是空的，
+# Java 报「the trustAnchors parameter must be non-empty」，gradle 下载发行版随之失败。
+# 这里只补回触发目录并重跑发行版自己的重建路径，不在 guest 里手搓信任库。
 ensure_java_trust() {
   jvm_cacerts_broken || return 0
   echo "==> JVM 信任库缺失或为空，正在用系统 CA 重建"
   mkdir -p /var/lib/ca-certificates-java
-  command -v update-ca-certificates >/dev/null 2>&1 && update-ca-certificates --fresh >/dev/null 2>&1
+  refresh_cacerts_by_distro
   if jvm_cacerts_broken; then
-    echo "❌ JVM 信任库仍不可用，请执行：ubox-install apt --reinstall ca-certificates-java"
+    echo "❌ JVM 信任库仍不可用，ca-certificates-java 可能处于半配置状态：dpkg --configure -a 后重试"
     return 1
   fi
   echo "==> JVM 信任库已重建"
+}
+
+# 应用启动自检：先修 dpkg 半配置的包（ca-certificates-java 等 postinst 会随之重跑），
+# 再补齐被删掉的基础软件，最后校验 JVM 信任库。一切正常时只做查询，不联网也不改文件。
+repair_rootfs() {
+  repair_dpkg
+  local list=/usr/local/lib/ubox/base-packages.txt
+  local missing=() pkg
+  if [ -r "$list" ]; then
+    while IFS= read -r pkg; do
+      [ -n "$pkg" ] || continue
+      dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+    done < "$list"
+  fi
+  if [ ${#missing[@]} -gt 0 ]; then
+    echo "==> 基础软件缺失：${missing[*]}，正在补齐"
+    apt-get update >/dev/null 2>&1 || true
+    apt-get install -y --no-install-recommends "${missing[@]}" || return 1
+  fi
+  ensure_java_trust
 }
 
 install_go() {
@@ -173,6 +207,7 @@ case "$kind" in
   gradle)     install_gradle "${1:-}" ;;
   android-sdk) ubox-android-sdk "${1:-36}" "${2:-}" ;;
   java-trust) ensure_java_trust; exit $? ;;
+  repair)     repair_rootfs ;;
   *) echo "未知类型: $kind"; exit 2 ;;
 esac
 rc=$?

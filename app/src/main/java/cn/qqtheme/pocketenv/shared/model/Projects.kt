@@ -338,9 +338,9 @@ class Projects private constructor() {
         fun debugBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                // 老环境里的 profile 脚本可能没带自检，构建前补一次，避免 cacerts 为空时
-                // gradle 下载发行版直接抛 trustAnchors
-                "ubox-install java-trust || true\n" +
+                // 老环境里的 profile 脚本可能没带自检，构建前补一次；修不好就直接失败，
+                // 否则 gradle 只会抛出看不懂的 trustAnchors SSL 异常
+                "ubox-install java-trust || { echo '构建失败：JVM 信任库不可用，gradle 无法通过 HTTPS 下载依赖'; exit 1; }\n" +
                 "./gradlew assembleDebug --info\n" +
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
@@ -368,7 +368,7 @@ class Projects private constructor() {
         fun releaseBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "ubox-install java-trust || true\n" +
+                "ubox-install java-trust || { echo '构建失败：JVM 信任库不可用，gradle 无法通过 HTTPS 下载依赖'; exit 1; }\n" +
                 "./gradlew clean assembleRelease --info\n" +
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +

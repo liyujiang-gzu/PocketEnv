@@ -279,6 +279,9 @@ class ProjectsTest {
         assertTrue(script.contains("gradlew 退出码"))
         // 老环境的 profile 脚本没有信任库自检，构建脚本自己再兜一次
         assertTrue(script.contains("ubox-install java-trust"))
+        // 信任库修不好就直接失败，别让 gradle 抛出 trustAnchors SSL 异常
+        assertFalse(script.contains("java-trust || true"))
+        assertTrue(script.contains("构建失败：JVM 信任库不可用"))
     }
 
     @Test
@@ -296,6 +299,8 @@ class ProjectsTest {
         assertTrue(script.contains("rc=\$?"))
         assertTrue(script.contains("gradlew 退出码"))
         assertTrue(script.contains("ubox-install java-trust"))
+        assertFalse(script.contains("java-trust || true"))
+        assertTrue(script.contains("构建失败：JVM 信任库不可用"))
     }
 
     @Test

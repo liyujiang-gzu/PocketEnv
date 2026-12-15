@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -36,8 +37,29 @@ class GuestJavaTrustTest {
         val script = File(guestDir ?: return, "ubox-install").readText()
         assertTrue("需提供 java-trust 子命令", script.contains("java-trust)"))
         assertTrue("postinst 依赖该目录，缺失时会直接失败", script.contains("mkdir -p /var/lib/ca-certificates-java"))
-        assertTrue("走发行版自己的重建路径", script.contains("update-ca-certificates --fresh"))
+        assertTrue("走发行版自己的重建路径", script.contains("/usr/sbin/update-ca-certificates"))
+        assertTrue("重建时不能吞掉发行版输出，否则无法定位失败原因", script.contains("\"\$uc\" --fresh"))
         assertTrue("装完 JDK 等 apt 包后自动自检", script.contains("\"\$@\" && ensure_java_trust"))
+    }
+
+    @Test
+    fun `发行版钩子失效时先修包状态而不是手搓信任库`() {
+        val script = File(guestDir ?: return, "ubox-install").readText()
+        assertTrue("先补回 postinst 依赖的目录", script.contains("mkdir -p /var/lib/ca-certificates-java"))
+        assertTrue("重跑发行版自己的重建路径", script.contains("\"\$uc\" --fresh"))
+        assertTrue("修不好时提示 dpkg 半配置", script.contains("dpkg --configure -a 后重试"))
+        assertFalse("不在 guest 里手搓信任库", script.contains("keytool -importcert"))
+        assertFalse("不靠重装包碰运气", script.contains("--reinstall ca-certificates-java"))
+    }
+
+    @Test
+    fun `启动自检按基础包清单补齐并修信任库`() {
+        val script = File(guestDir ?: return, "ubox-install").readText()
+        assertTrue("需提供 repair 子命令", script.contains("repair)     repair_rootfs"))
+        assertTrue("先修 dpkg 半配置的包，postinst 才会重跑", script.contains("repair_rootfs() {\n  repair_dpkg"))
+        assertTrue("以基础镜像的包清单为准", script.contains("/usr/local/lib/ubox/base-packages.txt"))
+        assertTrue("逐个 dpkg 查询，只装缺失的", script.contains("dpkg -s \"\$pkg\""))
+        assertTrue("补齐后仍要校验信任库", script.contains("ensure_java_trust"))
     }
 
     @Test
