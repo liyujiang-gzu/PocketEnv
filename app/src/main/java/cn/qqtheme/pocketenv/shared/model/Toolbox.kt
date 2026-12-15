@@ -627,7 +627,7 @@ class Toolbox private constructor() {
                         "composer",
                     ),
                     androidSdk("androidsdk", "Android SDK 36", "platform-36 + build-tools 36.0.0（已适配 arm64）"),
-                    androidSdk("androidsdk37", "Android SDK 37", "platform-37.0 + build-tools 37.0.0（已适配 arm64）"),
+                    androidSdk("androidsdk37", "Android SDK 37", "platform-37.1 + build-tools 37.0.0（已适配 arm64）"),
                     aptData("maven3", "Maven 3", "Java 项目构建与依赖管理（apt 自带 3.x）", arrayOf("\$HOME/.m2"), "maven"),
                     gradle(),
                     go(),

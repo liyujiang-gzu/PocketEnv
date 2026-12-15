@@ -41,11 +41,11 @@ case "${1:-36}" in
     ;;
   37)
     VER=37
-    # 37 起 API 号带小版本：官方目录名与 AGP 期望的都是 android-37.0（不要改成 android-37）
-    PLATFORM_DIR=android-37.0
+    # 37 起 API 号带小版本：官方目录名与 AGP 期望的都是 android-37.1（不要改成 android-37）
+    PLATFORM_DIR=android-37.1
     BT_DIR=37.0.0
-    PLAT_ZIP="platform-37.0_r02.zip"
-    PLAT_SHA="840b23e827f96e64aea4c89a1194aac3dc5f6bad37edb231c5c795d890330e8d"
+    PLAT_ZIP="platform-37.1_r01.zip"
+    PLAT_SHA="cadf0a541847820ea3d8ffc5c192562a18376cf9ba510bf9659c772f9a442184"
     BT_ZIP="build-tools_r37_linux.zip"
     BT_SHA="01af179347cbcd9c208b7f8171f7b21f6dd1d2f85bcd15e88caa51d5d7b86060"
     ARM_TAG="platform-tools-37.0.0"
@@ -102,8 +102,8 @@ EOF
 
 remove_sdk() {
   rm -rf "$SDK/platforms/$PLATFORM_DIR" "$SDK/build-tools/$BT_DIR"
-  # AGP 若曾把 37 平台重复下载到 android-37.0-2，一并清掉，避免残留在不一致位置
-  [ "$VER" = 37 ] && rm -rf "$SDK/platforms/android-37.0-2"
+  # AGP 若曾把 37 平台重复下载到 android-37.1-2，一并清掉，避免残留在不一致位置
+  [ "$VER" = 37 ] && rm -rf "$SDK/platforms/android-37.1-2"
   refresh_env
   echo "已卸载 Android SDK $VER"
 }
@@ -138,9 +138,9 @@ rm -rf "$SDK/platforms/$PLATFORM_DIR"
 unzip -q "$tmp/$PLAT_ZIP" -d "$tmp/platform"
 mv "$tmp/platform/$PLATFORM_DIR" "$SDK/platforms/$PLATFORM_DIR"
 
-# 37.0 的 platform 目录名带小版本点号（android-37.0），AGP 扫描本地 SDK 时认不出
+# 37 的 platform 目录名带小版本点号（android-37.1），AGP 扫描本地 SDK 时认不出
 # 这个目录（36 的 android-36 靠 source.properties 就能识别），会把它当缺失、
-# 重新下载到 android-37.0-2 并报 inconsistent location。官方 sdkmanager 安装的
+# 重新下载到 android-37.1-2 并报 inconsistent location。官方 sdkmanager 安装的
 # 37 平台目录里自带 package.xml，这里按同样格式补一份；36 不要补（补了反而
 # 报 TypeDetails 无法实例化，见 docs/pitfalls/arm64-android-sdk.md 坑 4/8）。
 if [ "$VER" = 37 ]; then
@@ -150,18 +150,18 @@ if [ "$VER" = 37 ]; then
     <license id="android-sdk-license" type="text">
 8933bad161af4178b1185d1a37fbf41ea5269c55
 </license>
-    <localPackage path="platforms;android-37.0" obsolete="false">
+    <localPackage path="platforms;android-37.1" obsolete="false">
         <type-details xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ns6:platformDetailsType">
-            <api-level>37.0</api-level>
+            <api-level>37.1</api-level>
             <codename></codename>
-            <extension-level>22</extension-level>
+            <extension-level>23</extension-level>
             <base-extension>true</base-extension>
             <layoutlib api="15"/>
         </type-details>
         <revision>
-            <major>2</major>
+            <major>1</major>
         </revision>
-        <display-name>Android SDK Platform 37.0</display-name>
+        <display-name>Android SDK Platform 37.1</display-name>
         <uses-license ref="android-sdk-license"/>
     </localPackage>
 </ns2:repository>

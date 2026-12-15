@@ -87,7 +87,10 @@ val versionNameValue: String = extra["versionNameValue"] as String
 
 android {
     namespace = "cn.qqtheme.pocketenv"
-    compileSdk = 37
+    // API 37 起平台号带小版本：compileSdk 取 37.1（与 guest 侧安装的 android-37.1 一致）。
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     // 与 compileSdk 同步：37.0.0 起 Google 只发 x86_64 原生工具，arm64 上用
     // Commit451/android-arm-build-tools 的同版本二进制替换（见 docs/pitfalls/arm64-android-sdk.md）
     buildToolsVersion = "37.0.0"

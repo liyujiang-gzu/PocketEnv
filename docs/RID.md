@@ -22,7 +22,7 @@
 | 语言 | Kotlin | 2.4.21（AGP 9 内置 Kotlin，语言级别 2.2；JVM 字节码目标 Java 17，源码为纯 Kotlin、无 Java 源文件） |
 | 构建 | Gradle | 9.9.3（wrapper） |
 | Android 构建 | AGP | 9.5.3 |
-| 编译/目标 SDK | compileSdk / targetSdk | 37（Android 17）；build-tools 37.0.0 |
+| 编译/目标 SDK | compileSdk / targetSdk | compileSdk 37.1 / targetSdk 37（Android 17）；build-tools 37.0.0 |
 | 最低支持 | minSdk | 26（Android 8.0） |
 | ABI | abiFilters | 仅 `arm64-v8a` |
 | 运行时容器 | proot（Termux 分支） | GPL-2.0，随 `jniLibs` 分发 |
@@ -46,7 +46,7 @@
 
 - **JDK 17**
 - **Gradle 9**（用 wrapper `./gradlew`，勿用系统 gradle）
-- **Android SDK 37**（platforms;android-37.0 + build-tools 37.0.0），`local.properties` 的 `sdk.dir` 指向之（已 gitignore）；guest 侧安装项仍保留 36 与 37 两份
+- **Android SDK 37**（platforms;android-37.1 + build-tools 37.0.0），`local.properties` 的 `sdk.dir` 指向之（已 gitignore）；guest 侧安装项仍保留 36 与 37 两份
 - **NDK**：不需要。仓库不保留 native 源码，`libtermux.so` 为已提交的预编译产物
 - **rootfs 资产**：无需本地预置。rootfs 在运行时按需下载（见下方「常用命令」说明）
 

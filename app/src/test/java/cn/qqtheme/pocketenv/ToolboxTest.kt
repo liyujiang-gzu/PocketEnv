@@ -162,11 +162,11 @@ class ToolboxTest {
         assertEquals("ubox-install android-sdk 37", tool("androidsdk37").installCommand())
         assertEquals("ubox-install android-sdk 36 remove", tool("androidsdk").removeCommand())
         assertEquals("ubox-install android-sdk 37 remove", tool("androidsdk37").removeCommand())
-        // 37 起 API 号带小版本，platform 目录是 android-37.0 而非 android-37
+        // 37 起 API 号带小版本，platform 目录是 android-37.1 而非 android-37
         assertTrue(tool("androidsdk").statusCheck().contains("/opt/android-sdk/build-tools/36.0.0/aapt2"))
         assertTrue(tool("androidsdk").statusCheck().contains("/opt/android-sdk/platforms/android-36"))
         assertTrue(tool("androidsdk37").statusCheck().contains("/opt/android-sdk/build-tools/37.0.0/aapt2"))
-        assertTrue(tool("androidsdk37").statusCheck().contains("/opt/android-sdk/platforms/android-37.0"))
+        assertTrue(tool("androidsdk37").statusCheck().contains("/opt/android-sdk/platforms/android-37.1"))
         // 两个条目都出现在「环境」分区，且顺序为 36 在 37 之前
         val ids = Toolbox.SECTIONS.flatMap { section -> section.tools().map { it.id() } }
         assertEquals("条目不应重名", ids.size, ids.distinct().size)

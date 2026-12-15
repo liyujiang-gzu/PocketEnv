@@ -22,8 +22,8 @@ import cn.qqtheme.pocketenv.shared.util.Shell
  */
 private fun Toolbox.Tool.androidSdkVersion(): String = if (id() == "androidsdk37") "37" else "36"
 
-/** Android SDK 平台目录名：36 为 `android-36`，37 起 API 号带小版本 `android-37.0`。 */
-private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion() == "37") "android-37.0" else "android-36"
+/** Android SDK 平台目录名：36 为 `android-36`，37 起 API 号带小版本 `android-37.1`。 */
+private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion() == "37") "android-37.1" else "android-36"
 
 /**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
