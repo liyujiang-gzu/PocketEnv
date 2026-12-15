@@ -223,23 +223,24 @@ class ProjectViewModel(
                 DialogState.MenuItem("cpp", app.getString(R.string.project_template_cpp)),
                 DialogState.MenuItem("flutter", app.getString(R.string.project_template_flutter)),
             )
-        val implemented = setOf("vue", "android")
+        val actions =
+            mapOf(
+                "vue" to onNewVue3,
+                "android" to onNewAndroid,
+            )
         showDialog(
             DialogState.Menu(
                 app.getString(R.string.project_new),
                 templates,
                 "",
                 null,
-                templates.map { it.key }.filterNot { it in implemented }.toSet(),
+                templates.map { it.key }.filterNot { it in actions }.toSet(),
             ),
         ) { event ->
             if (event is DialogEvent.MenuSelected) {
                 clearDialog()
-                when (event.key) {
-                    "vue" -> onNewVue3()
-                    "android" -> onNewAndroid()
-                    else -> snackStream.emit(app.getString(R.string.project_coming_soon))
-                }
+                actions[event.key]?.invoke()
+                    ?: snackStream.emit(app.getString(R.string.project_coming_soon))
             }
         }
     }

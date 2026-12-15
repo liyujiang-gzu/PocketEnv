@@ -205,14 +205,9 @@ private fun MenuDialog(
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
+                var prevRisky = false
                 state.items.forEachIndexed { index, item ->
                     val risky = item.key == state.dangerKey || item.key in state.warningKeys
-                    val prevRisky =
-                        index > 0 &&
-                            (
-                                state.items[index - 1].key == state.dangerKey ||
-                                    state.items[index - 1].key in state.warningKeys
-                            )
                     if (risky && index > 0 && !prevRisky) {
                         HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     }
@@ -231,6 +226,7 @@ private fun MenuDialog(
                                 },
                         )
                     }
+                    prevRisky = risky
                 }
             }
         },
