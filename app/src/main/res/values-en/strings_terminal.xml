@@ -52,8 +52,7 @@
     <string name="terminal_delete_failed">Deletion failed: %1$s</string>
     <string name="terminal_session_exited">%1$s (exited)</string>
 
-    <!-- High-risk quick keys (clear / interrupt): confirm Snackbar -->
-    <string name="terminal_confirm_clear">Clear screen Ctrl+L?</string>
+    <!-- High-risk quick key (interrupt): confirm Snackbar -->
     <string name="terminal_confirm_sigint">Interrupt Ctrl+C?</string>
     <string name="terminal_confirm_action">Confirm</string>
 

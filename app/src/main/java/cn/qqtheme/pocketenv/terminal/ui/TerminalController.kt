@@ -561,15 +561,13 @@ class TerminalController(
                 refreshModifiers()
             }
             // 常用 Ctrl 组合一键直达，避免先点 CTRL 粘滞键再找字母
-            // 清屏 / 中断属高危操作，先弹 Snackbar 二次确认，确认才生效
-            "CLEAR" ->
-                confirmExtraKey(R.string.terminal_confirm_clear) {
-                    terminalView.inputCodePoint('L'.code, true, false)
-                }
+            // 中断属高危操作，先弹 Snackbar 二次确认，确认才生效
             "SIGINT" ->
                 confirmExtraKey(R.string.terminal_confirm_sigint) {
                     terminalView.inputCodePoint('C'.code, true, false)
                 }
+            "/" ->
+                terminalView.inputCodePoint('/'.code, false, false)
             else -> {
                 val keyCode = TerminalSupport.extraKeyKeyCode(label)
                 if (keyCode != -1) {
@@ -579,7 +577,7 @@ class TerminalController(
         }
     }
 
-    /** 高危快捷键（清屏 / 中断）二次确认：弹带「确认」按钮的 Snackbar，点击才执行 [action]。 */
+    /** 高危快捷键（中断）二次确认：弹带「确认」按钮的 Snackbar，点击才执行 [action]。 */
     private fun confirmExtraKey(
         messageRes: Int,
         action: Runnable,
