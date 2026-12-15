@@ -15,13 +15,7 @@ package cn.qqtheme.pocketenv.terminal.ui
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-
-/** 抽屉里的一条会话快照；索引对应点击时的服务会话列表。 */
-data class SessionItem(
-    val label: String,
-    val running: Boolean,
-    val current: Boolean,
-)
+import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 
 /**
  * 终端页可观察状态（不可变快照，经 [TerminalViewModel.ui] 的 StateFlow 单向流出）。

@@ -31,6 +31,7 @@ import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import com.termux.view.TerminalView

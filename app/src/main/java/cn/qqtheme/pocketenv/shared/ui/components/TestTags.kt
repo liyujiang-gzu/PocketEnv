@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.shared.ui.components
 /** UI 与 Robolectric 测试共享的稳定标识，避免依赖可见文案。 */
 object TestTags {
     const val HUB_MENU = "hub_menu"
+    const val HUB_SESSIONS = "hub_sessions"
     const val HUB_WORKSPACE = "hub_workspace"
     const val HUB_CLONE = "hub_clone"
     const val HUB_NEW = "hub_new"

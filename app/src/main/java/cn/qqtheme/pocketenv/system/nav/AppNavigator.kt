@@ -38,15 +38,17 @@ class AppNavigator : TerminalLauncherApi {
     }
 
     /** 进终端页执行命令；name 为空时开普通会话。终端为单例目的地，先清旧路由再入栈。
-     *  [dir] 为 Git 管理定位用的项目目录（null 时由终端控制器回退到默认工作区）。 */
+     *  [dir] 为 Git 管理定位用的项目目录（null 时由终端控制器回退到默认工作区）。
+     *  [session] 为项目台会话列表切换的目标会话下标（null 时保持终端默认行为）。 */
     fun navigateToTerminal(
         name: String?,
         command: String?,
         dir: String? = null,
+        session: Int? = null,
     ) {
         val stack = backStack ?: return
         stack.removeAll { it is TerminalRoute }
-        stack.add(TerminalRoute(name, command, dir))
+        stack.add(TerminalRoute(name, command, dir, session))
     }
 
     /** [TerminalLauncherApi] 实现：与 [navigateToTerminal] 等价。 */

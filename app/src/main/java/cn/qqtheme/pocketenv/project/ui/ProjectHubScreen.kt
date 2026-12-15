@@ -31,6 +31,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +67,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
+import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -78,36 +81,70 @@ fun ProjectHubScreen(
     snackbarHostState: SnackbarHostState? = null,
     snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
-    // Git 管理抽屉：drawerState 为唯一真源，状态驱动 open/close 动画（对齐 M3 官方抽屉）
+    // Git / 会话抽屉共用一个面板：按当前打开者切换内容。
+    val anyDrawerOpen = state.gitDrawerOpen || state.sessionDrawerOpen
+    // drawerState 为唯一真源：状态驱动 open/close 动画，返回键由官方抽屉重载处理
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    LaunchedEffect(state.gitDrawerOpen) {
-        if (state.gitDrawerOpen) drawerState.open() else drawerState.close()
+    LaunchedEffect(anyDrawerOpen) {
+        if (anyDrawerOpen) drawerState.open() else drawerState.close()
     }
     LaunchedEffect(drawerState) {
         snapshotFlow { drawerState.isOpen }.collectLatest { open ->
-            callbacks.onGitDrawerChanged(open)
+            // 物理关闭（点 scrim / 系统返回 / 关闭按钮）时两个面板一并收；
+            // 打开方向由各入口显式设定，这里不回调 true。
+            if (!open) {
+                callbacks.onGitDrawerChanged(false)
+                callbacks.onSessionDrawerChanged(false)
+            }
         }
+    }
+    // 关闭动画期间保持最后展示的面板，避免抽屉滑出时内容闪回会话列表
+    var showGitPanel by remember { mutableStateOf(state.gitDrawerOpen) }
+    LaunchedEffect(state.gitDrawerOpen, state.sessionDrawerOpen) {
+        if (state.gitDrawerOpen) showGitPanel = true
+        if (state.sessionDrawerOpen) showGitPanel = false
     }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
         // 仅在已打开时允许手势：关闭态禁止侧滑，避免误滑出空抽屉；打开态支持点击遮罩/侧滑关闭
-        gesturesEnabled = state.gitDrawerOpen,
+        gesturesEnabled = anyDrawerOpen,
         drawerContent = {
             ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(GitDrawerWidth)) {
-                GitDrawerContent(
-                    state = state.gitDrawer,
-                    onClose = { callbacks.onGitDrawerChanged(false) },
-                    onGitAction = callbacks::onGitAction,
-                    onOpenGitFile = callbacks::onOpenGitFile,
-                )
+                if (showGitPanel) {
+                    GitDrawerContent(
+                        state = state.gitDrawer,
+                        onClose = { callbacks.onGitDrawerChanged(false) },
+                        onGitAction = callbacks::onGitAction,
+                        onOpenGitFile = callbacks::onOpenGitFile,
+                    )
+                } else {
+                    SessionDrawerContent(
+                        sessions = state.sessions,
+                        onClose = { callbacks.onSessionDrawerChanged(false) },
+                        onSwitchSession = callbacks::onSwitchSession,
+                        onStopSession = callbacks::onStopSession,
+                    )
+                }
             }
         },
     ) {
         Box {
             PageScaffold(
                 title = stringResource(R.string.project_title),
-                actions = { HubOverflowMenu(callbacks) },
+                actions = {
+                    IconButton(
+                        onClick = callbacks::onToggleSessions,
+                        modifier = Modifier.testTag(TestTags.HUB_SESSIONS),
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_sessions),
+                            contentDescription = stringResource(R.string.terminal_drawer_title),
+                            tint = LocalContentColor.current,
+                        )
+                    }
+                    HubOverflowMenu(callbacks)
+                },
                 snackbarHostState = snackbarHostState,
                 snackbarRemainingSeconds = snackbarRemainingSeconds,
             ) { padding ->
@@ -366,6 +403,14 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onExit() {}
 
     override fun onGitDrawerChanged(open: Boolean) {}
+
+    override fun onToggleSessions() {}
+
+    override fun onSessionDrawerChanged(open: Boolean) {}
+
+    override fun onSwitchSession(index: Int) {}
+
+    override fun onStopSession(index: Int) {}
 
     override fun onGitAction(key: String) {}
 

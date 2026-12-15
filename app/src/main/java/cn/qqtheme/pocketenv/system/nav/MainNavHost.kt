@@ -86,9 +86,10 @@ fun MainNavHost(
 
     // 返回键拦截门控：仅当栈顶是项目台（而非设置/终端页、且非安装向导）时拦截物理返回键弹退出。
     LaunchedEffect(backStack.lastOrNull(), projectController.hubVisible) {
-        val intercept =
-            backStack.lastOrNull() is ProjectRoute && projectController.hubVisible
-        projectController.setBackInterceptEnabled(intercept)
+        val onProject = backStack.lastOrNull() is ProjectRoute && projectController.hubVisible
+        projectController.setBackInterceptEnabled(onProject)
+        // 从终端页返回项目台时同步会话列表（终端会话在服务内持续运行）
+        if (onProject) projectController.refreshSessions()
     }
 
     // 根目的地初始化：判断 rootfs 状态，走安装向导或项目台。

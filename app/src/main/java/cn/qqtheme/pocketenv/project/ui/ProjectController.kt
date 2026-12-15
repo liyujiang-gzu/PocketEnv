@@ -32,6 +32,7 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Shell
 import cn.qqtheme.pocketenv.system.host.AppExit
@@ -39,6 +40,8 @@ import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
+import cn.qqtheme.pocketenv.terminal.ui.TerminalSupport
+import com.termux.terminal.TerminalSession
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.function.Consumer
@@ -120,6 +123,7 @@ class ProjectController(
             refreshProjects()
             refreshGit(false)
             refreshSshState()
+            refreshSessions()
         }
     }
 
@@ -155,6 +159,7 @@ class ProjectController(
         refreshProjects()
         refreshGit(true)
         refreshSshState()
+        refreshSessions()
     }
 
     /** 按当前目的地门控项目台返回拦截：仅在栈顶为项目台（含安装向导）时启用。 */
@@ -455,8 +460,9 @@ class ProjectController(
         name: String?,
         command: String?,
         dir: String? = null,
+        session: Int? = null,
     ) {
-        navigator.navigateToTerminal(name, command, dir)
+        navigator.navigateToTerminal(name, command, dir, session)
     }
 
     // ================================================================ 首次安装流程
@@ -549,6 +555,68 @@ class ProjectController(
 
     override fun onGitDrawerChanged(open: Boolean) {
         ui.gitDrawerOpen = open
+    }
+
+    override fun onToggleSessions() {
+        if (ui.sessionDrawerOpen) {
+            ui.sessionDrawerOpen = false
+            return
+        }
+        refreshSessions()
+        if (ui.sessions.isEmpty()) {
+            // 无活跃会话时直接进终端新建，对齐终端页「会话管理」入口的行为
+            enterTerminal(null, null, Projects.resolveWorkspace(workspace))
+            return
+        }
+        ui.gitDrawerOpen = false
+        ui.sessionDrawerOpen = true
+    }
+
+    override fun onSessionDrawerChanged(open: Boolean) {
+        ui.sessionDrawerOpen = open
+    }
+
+    override fun onSwitchSession(index: Int) {
+        val sessions = TerminalService.instance()?.sessions() ?: return
+        if (index !in sessions.indices) return
+        ui.sessionDrawerOpen = false
+        enterTerminal(null, null, null, index)
+    }
+
+    override fun onStopSession(index: Int) {
+        val service = TerminalService.instance() ?: return
+        val session = service.sessions().getOrNull(index) ?: return
+        val label = TerminalSupport.sessionLabel(activity, index + 1, session.mSessionName, session.title)
+        if (!session.isRunning()) {
+            removeSession(session)
+            return
+        }
+        // 运行中的会话先确认，避免误点终止正在执行的安装或编译
+        viewModel.showStopSessionConfirm(label) { removeSession(session) }
+    }
+
+    private fun removeSession(session: TerminalSession) {
+        TerminalService.instance()?.removeSession(session)
+        refreshSessions()
+    }
+
+    /** 刷新会话列表抽屉快照：直接读取同进程的 TerminalService（项目台不绑定服务）。 */
+    fun refreshSessions() {
+        val sessions =
+            TerminalService
+                .instance()
+                ?.sessions()
+                ?.toList()
+                .orEmpty()
+        ui.sessions =
+            sessions.mapIndexed { index, session ->
+                SessionItem(
+                    label = TerminalSupport.sessionLabel(activity, index + 1, session.mSessionName, session.title),
+                    running = session.isRunning(),
+                    // 项目台没有挂载 TerminalView，无法判定「当前」会话
+                    current = false,
+                )
+            }
     }
 
     override fun onGitAction(key: String) {
