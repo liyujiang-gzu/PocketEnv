@@ -129,10 +129,27 @@ open class ProjectRepository(
         workspace: String?,
         name: String,
         onLine: Consumer<String>? = null,
+    ): String = createFromTemplate(Templates.VUE3_ASSET, rootfs, workspace, name, onLine)
+
+    /** 解压 Android 模板到 guest 暂存区，再搬进工作区并 git init。 */
+    open fun createAndroid(
+        rootfs: Rootfs,
+        workspace: String?,
+        name: String,
+        onLine: Consumer<String>? = null,
+    ): String = createFromTemplate(Templates.ANDROID_ASSET, rootfs, workspace, name, onLine)
+
+    /** 模板创建共用流程：宿主解压改名 → 脚本搬进工作区并 git init。 */
+    private fun createFromTemplate(
+        asset: String,
+        rootfs: Rootfs,
+        workspace: String?,
+        name: String,
+        onLine: Consumer<String>?,
     ): String {
         val workspaceDir = Projects.resolveWorkspace(workspace)
         val token = "t" + System.nanoTime()
-        val staging = TemplateImport.extract(context, rootfs, Templates.VUE3_ASSET, token, name)
+        val staging = TemplateImport.extract(context, rootfs, asset, token, name)
         return runScript(Templates.createScript(workspaceDir, name, staging), 60, onLine)
     }
 

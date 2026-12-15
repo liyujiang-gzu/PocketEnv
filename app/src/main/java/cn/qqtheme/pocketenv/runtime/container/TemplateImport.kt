@@ -30,7 +30,8 @@ import java.util.zip.ZipInputStream
  *
  * <p>基础 rootfs 只带 {@code tar}、不带 {@code unzip}，故不能靠 guest 侧解压；改由宿主
  * Java 直接解压到 rootfs 内的 {@code /root/.pocketenv-new/<token>}（guest 路径），创建
- * 脚本再把内容 {@code cp} 进工作区。解压后顺带把 package.json 的 name 改成项目名。
+ * 脚本再把内容 {@code cp} 进工作区。解压时顺带改名：Vue 3 改 package.json 的 name；
+ * Android 按项目名生成包名，迁移源码目录并替换 namespace / applicationId / 项目名。
  */
 class TemplateImport private constructor() {
     companion object {
@@ -41,6 +42,7 @@ class TemplateImport private constructor() {
          * 解压 assets/asset 到暂存目录，返回 guest 可见的暂存路径（如 /root/.pocketenv-new/t1）。
          *
          * @param token 唯一标识（调用方生成），避免并发同名
+         * @param projectName 项目名，用于替换模板内的占位名/包名
          */
         @JvmStatic
         @Throws(IOException::class)
@@ -57,6 +59,8 @@ class TemplateImport private constructor() {
                 throw IOException("无法创建模板暂存目录")
             }
 
+            val androidPackage = if (asset == Templates.ANDROID_ASSET) Templates.androidPackageName(projectName) else null
+
             try {
                 context.assets.open(asset).use { raw ->
                     ZipInputStream(raw).use { zip ->
@@ -65,12 +69,24 @@ class TemplateImport private constructor() {
                             val entryName = Rootfs.normalize(entry.name)
                             if (entryName != null) {
                                 // 拒绝 .. 与绝对路径，防御性校验
-                                val target = File(staging, entryName)
+                                val relative =
+                                    if (androidPackage == null) {
+                                        entryName
+                                    } else {
+                                        Templates.androidEntryPath(entryName, androidPackage)
+                                    }
+                                val target = File(staging, relative)
                                 if (entry.isDirectory) {
                                     target.mkdirs()
                                 } else {
                                     target.parentFile?.mkdirs()
-                                    FileOutputStream(target).use { out -> copy(zip, out) }
+                                    if (androidPackage != null && !entryName.endsWith(".jar", ignoreCase = true)) {
+                                        // 文本条目改包名/项目名；gradle-wrapper.jar 等二进制保持原样
+                                        val text = zip.readBytes().toString(StandardCharsets.UTF_8)
+                                        write(target, Templates.androidContentWithName(text, projectName, androidPackage))
+                                    } else {
+                                        FileOutputStream(target).use { out -> copy(zip, out) }
+                                    }
                                 }
                             }
                             entry = zip.nextEntry
@@ -83,6 +99,8 @@ class TemplateImport private constructor() {
                     val content = read(pkg)
                     write(pkg, Templates.packageJsonWithName(content, projectName))
                 }
+                // assets 的 zip 不保留 Unix 权限位，gradlew 需显式补可执行
+                File(staging, "gradlew").takeIf { it.isFile }?.setExecutable(true)
             } catch (e: Exception) {
                 // 解压失败清掉半成品暂存目录，避免残留
                 Rootfs.deleteRecursively(staging)

@@ -80,6 +80,22 @@ class ProjectDialogTest {
     }
 
     @Test
+    fun `Android 名称合法时关弹窗并回调`() {
+        val viewModel = ProjectViewModel(app)
+        var created: String? = null
+        viewModel.showNewAndroidNameDialog { created = it }
+
+        assertEquals(
+            app.getString(R.string.project_new_android_title),
+            (viewModel.ui.dialog as DialogState.Input).title,
+        )
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("demo-android"))
+
+        assertEquals("demo-android", created)
+        assertNull("名称合法应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
+    }
+
+    @Test
     fun `工作区弹窗预填已保存的路径`() {
         val viewModel = ProjectViewModel(app)
         runBlocking {

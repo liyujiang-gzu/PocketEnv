@@ -29,6 +29,7 @@
     <string name="project_name_hint">项目名称（字母、数字、. _ -）</string>
     <string name="project_name_label">项目名称</string>
     <string name="project_new_vue3_title">新建 Vue 3 项目</string>
+    <string name="project_new_android_title">新建 Android 项目</string>
     <string name="project_create">创建</string>
     <string name="project_name_invalid">项目名称不合法：需字母/数字开头，仅含字母数字与 . _ -</string>
     <string name="project_create_started">创建项目「%1$s」…</string>

@@ -55,4 +55,36 @@ class TemplatesTest {
             Templates.packageJsonWithName(json, "web"),
         )
     }
+
+    @Test
+    fun `Android 包名由项目名生成`() {
+        assertEquals("com.example.web", Templates.androidPackageName("web"))
+        assertEquals("com.example.myapp2", Templates.androidPackageName("My-App_2"))
+        assertEquals("com.example.v10", Templates.androidPackageName("v1.0"))
+        assertEquals("com.example.app123app", Templates.androidPackageName("123app"))
+        assertEquals("com.example.app", Templates.androidPackageName("我的"))
+    }
+
+    @Test
+    fun `Android 源码目录随包名迁移`() {
+        val pkg = "com.example.myapp"
+        assertEquals(
+            "app/src/main/java/com/example/myapp/MainActivity.kt",
+            Templates.androidEntryPath("app/src/main/java/com/example/hello/MainActivity.kt", pkg),
+        )
+        assertEquals(
+            "app/src/test/java/com/example/myapp",
+            Templates.androidEntryPath("app/src/test/java/com/example/hello", pkg),
+        )
+        assertEquals("settings.gradle.kts", Templates.androidEntryPath("settings.gradle.kts", pkg))
+    }
+
+    @Test
+    fun `Android 模板文本替换占位项目名与包名`() {
+        val content = "rootProject.name = \"hello-android\"\nnamespace = \"com.example.hello\""
+        assertEquals(
+            "rootProject.name = \"web\"\nnamespace = \"com.example.web\"",
+            Templates.androidContentWithName(content, "web", "com.example.web"),
+        )
+    }
 }

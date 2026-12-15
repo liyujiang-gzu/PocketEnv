@@ -205,7 +205,10 @@ class ProjectController(
     }
 
     override fun onNewProject() {
-        viewModel.showNewProjectMenu { showNewVue3NameDialog() }
+        viewModel.showNewProjectMenu(
+            { showNewVue3NameDialog() },
+            { showNewAndroidNameDialog() },
+        )
     }
 
     override fun onProjectClick(project: Projects.Project) {
@@ -350,6 +353,16 @@ class ProjectController(
     /** 解压 assets 里的 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     fun createVue3Project(name: String) {
         ensureGit(Runnable { viewModel.createVue3Project(name, rootfs()) })
+    }
+
+    /** 输入 Android 项目名，校验通过后创建骨架并 git init。 */
+    private fun showNewAndroidNameDialog() {
+        viewModel.showNewAndroidNameDialog { createAndroidProject(it) }
+    }
+
+    /** 解压 assets 里的 Android 模板到 guest 暂存区，再搬进工作区并 git init。 */
+    fun createAndroidProject(name: String) {
+        ensureGit(Runnable { viewModel.createAndroidProject(name, rootfs()) })
     }
 
     /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */

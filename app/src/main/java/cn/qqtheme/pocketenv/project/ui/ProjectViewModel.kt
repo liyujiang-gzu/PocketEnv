@@ -201,8 +201,11 @@ class ProjectViewModel(
         }
     }
 
-    /** 新建项目菜单：vue 已实现，其余「敬请期待」。 */
-    fun showNewProjectMenu(onNewVue3: () -> Unit) {
+    /** 新建项目菜单：Vue 3 / Android 已实现，其余「敬请期待」。 */
+    fun showNewProjectMenu(
+        onNewVue3: () -> Unit,
+        onNewAndroid: () -> Unit = {},
+    ) {
         val templates =
             listOf(
                 DialogState.MenuItem("vue", app.getString(R.string.project_template_vue)),
@@ -230,10 +233,10 @@ class ProjectViewModel(
         ) { event ->
             if (event is DialogEvent.MenuSelected) {
                 clearDialog()
-                if (event.key == "vue") {
-                    onNewVue3()
-                } else {
-                    snackStream.emit(app.getString(R.string.project_coming_soon))
+                when (event.key) {
+                    "vue" -> onNewVue3()
+                    "android" -> onNewAndroid()
+                    else -> snackStream.emit(app.getString(R.string.project_coming_soon))
                 }
             }
         }
@@ -343,10 +346,19 @@ class ProjectViewModel(
     }
 
     /** 新建 Vue 3 项目名输入：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
-    fun showNewVue3NameDialog(onCreate: (String) -> Unit) {
+    fun showNewVue3NameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_vue3_title, onCreate)
+
+    /** 新建 Android 项目名输入：校验规则与 Vue 3 一致。 */
+    fun showNewAndroidNameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_android_title, onCreate)
+
+    /** 项目名输入弹窗共用逻辑：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
+    private fun showProjectNameDialog(
+        titleRes: Int,
+        onCreate: (String) -> Unit,
+    ) {
         showDialog(
             DialogState.Input(
-                app.getString(R.string.project_new_vue3_title),
+                app.getString(titleRes),
                 app.getString(R.string.project_name_hint),
                 "",
                 app.getString(R.string.project_create),
@@ -494,9 +506,25 @@ class ProjectViewModel(
         name: String,
         rootfs: Rootfs,
     ) {
+        createProject(name) { onLine -> repository.createVue3(rootfs, workspace, name, onLine) }
+    }
+
+    /** 解压模板创建 Android 项目并 git init，完成后刷新列表。 */
+    fun createAndroidProject(
+        name: String,
+        rootfs: Rootfs,
+    ) {
+        createProject(name) { onLine -> repository.createAndroid(rootfs, workspace, name, onLine) }
+    }
+
+    /** 模板创建共用流程：展示执行弹窗，完成后刷新项目列表。 */
+    private fun createProject(
+        name: String,
+        task: (Consumer<String>) -> String,
+    ) {
         runCommandDialog(
             app.getString(R.string.project_create_started, name),
-            { onLine -> repository.createVue3(rootfs, workspace, name, onLine) },
+            task,
             Runnable { refreshProjects(workspace) },
         )
     }

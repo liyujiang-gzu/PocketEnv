@@ -140,6 +140,15 @@ class ProjectViewModelTest {
     }
 
     @Test
+    fun `showNewProjectMenu 点 android 触发 Android 新建`() {
+        var android = false
+        viewModel.showNewProjectMenu(onNewVue3 = {}, onNewAndroid = { android = true })
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("android"))
+        assertTrue("点 android 应触发 Android 新建", android)
+        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
     fun `showNewProjectMenu 顺序固定且含 Android 与 MyGo`() {
         viewModel.showNewProjectMenu(onNewVue3 = {})
         val dialog = viewModel.ui.dialog as DialogState.Menu

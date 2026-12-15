@@ -29,6 +29,7 @@
     <string name="project_name_hint">Project name (letters, digits, . _ -)</string>
     <string name="project_name_label">Project name</string>
     <string name="project_new_vue3_title">New Vue 3 project</string>
+    <string name="project_new_android_title">New Android project</string>
     <string name="project_create">Create</string>
     <string name="project_name_invalid">Invalid name: start with a letter/digit; only letters, digits and . _ -</string>
     <string name="project_create_started">Creating project “%1$s”…</string>

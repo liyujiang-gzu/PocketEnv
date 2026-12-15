@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.model
 
 import cn.qqtheme.pocketenv.shared.util.Shell
+import java.util.Locale
 import java.util.regex.Pattern
 
 /**
@@ -30,6 +31,21 @@ class Templates private constructor() {
         /** 模板 package.json 里写死的项目名，创建时替换为用户输入。 */
         @JvmField
         val VUE3_PLACEHOLDER_NAME = "hello-vue3"
+
+        /** Android 模板在 assets 下的相对路径。 */
+        @JvmField
+        val ANDROID_ASSET = "template/hello-android.zip"
+
+        /** Android 模板里写死的项目名（settings.gradle.kts 的 rootProject.name 与 README 标题）。 */
+        @JvmField
+        val ANDROID_PLACEHOLDER_NAME = "hello-android"
+
+        /** Android 模板里写死的包名（namespace / applicationId / 源码目录）。 */
+        @JvmField
+        val ANDROID_PLACEHOLDER_PACKAGE = "com.example.hello"
+
+        /** 包名中不合法标识符字符。 */
+        private val PACKAGE_INVALID = Pattern.compile("[^a-z0-9]")
 
         /** 合法项目名：字母/数字开头，只含字母数字与 . _ -。 */
         private val NAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -72,6 +88,38 @@ class Templates private constructor() {
                 target +
                 " && git init"
         }
+
+        /**
+         * 由项目名生成 Android 包名：`com.example.<小写字母数字>`。
+         *
+         * <p>项目名允许 `.` `_` `-`，但不是合法的 Java 标识符，故只保留字母数字并转小写；
+         * 为空或数字开头时补 `app` 前缀，保证包名合法。
+         */
+        @JvmStatic
+        fun androidPackageName(projectName: String): String {
+            val segment = PACKAGE_INVALID.matcher(projectName.lowercase(Locale.ROOT)).replaceAll("")
+            val fixed = if (segment.isEmpty() || Character.isDigit(segment[0])) "app$segment" else segment
+            return ANDROID_PLACEHOLDER_PACKAGE.substringBeforeLast('.') + "." + fixed
+        }
+
+        /** Android 模板条目在生成项目中的新路径：源码目录随包名迁移，其余原样。 */
+        @JvmStatic
+        fun androidEntryPath(
+            entryName: String,
+            packageName: String,
+        ): String {
+            val from = "/" + ANDROID_PLACEHOLDER_PACKAGE.replace('.', '/')
+            val to = "/" + packageName.replace('.', '/')
+            return entryName.replace(from, to)
+        }
+
+        /** 把 Android 模板文本里的占位包名与项目名替换为实际值。 */
+        @JvmStatic
+        fun androidContentWithName(
+            text: String,
+            projectName: String,
+            packageName: String,
+        ): String = text.replace(ANDROID_PLACEHOLDER_PACKAGE, packageName).replace(ANDROID_PLACEHOLDER_NAME, projectName)
 
         /** 把模板 package.json 里写死的 name 字段替换为用户项目名。 */
         @JvmStatic
