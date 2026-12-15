@@ -94,6 +94,10 @@ class TerminalController(
     /** 项目页拉起 agent 时经路由传入的命令与会话名；连接服务后消费一次。 */
     private var pendingCommand: String? = null
     private var pendingName: String? = null
+    private var pendingDir: String? = null
+
+    /** 会话 → 项目目录：agent 拉起的会话记录项目路径，Git 管理按当前会话定位仓库。 */
+    private val sessionDirs = SessionDirectories<TerminalSession>()
 
     /** 最近一次挂载的路由实例；用于区分「首次进入」与「从二级页返回」，后者不重放启动命令。 */
     private var attachedRoute: TerminalRoute? = null
@@ -124,6 +128,7 @@ class TerminalController(
         if (fresh) {
             pendingCommand = route.command
             pendingName = route.name
+            pendingDir = route.dir
         }
         startTerminal()
     }
@@ -167,9 +172,11 @@ class TerminalController(
     private fun runCommandSession(
         command: String,
         name: String?,
+        dir: String?,
     ) {
         try {
             val session = service!!.createSession(sessionClient, name, command)
+            sessionDirs.remember(session, dir)
             attach(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
@@ -196,16 +203,20 @@ class TerminalController(
                 if (pendingCommand != null) {
                     val command = pendingCommand!!
                     val sessionName = pendingName
+                    val dir = pendingDir
                     pendingCommand = null
                     pendingName = null
+                    pendingDir = null
                     val existing =
                         sessionName?.let { name ->
                             svc.sessions().firstOrNull { it.mSessionName == name && it.isRunning() }
                         }
                     if (existing != null) {
+                        // 同名会话复用：项目目录以本次路由为准，避免工作区变更后仍指向旧路径
+                        sessionDirs.remember(existing, dir)
                         attach(existing)
                     } else {
-                        runCommandSession(command, sessionName)
+                        runCommandSession(command, sessionName, dir)
                     }
                     refreshCommands()
                     return
@@ -243,10 +254,11 @@ class TerminalController(
         createSessionAttached()
     }
 
-    /** 新建会话并附加到终端；失败时提示并返回 null。 */
+    /** 新建会话并附加到终端；失败时提示并返回 null。空会话按工作区定位 Git 管理。 */
     private fun createSessionAttached(): TerminalSession? =
         try {
             val session = service!!.createSession(sessionClient)
+            sessionDirs.remember(session, workspaceDir())
             attach(session)
             session
         } catch (error: IOException) {
@@ -296,6 +308,7 @@ class TerminalController(
         val svc = service
         if (session == null || session.isRunning() || svc == null) return false
         svc.removeSession(session)
+        sessionDirs.forget(session)
         afterSessionRemoved(true)
         refreshSessions()
         return true
@@ -387,9 +400,15 @@ class TerminalController(
         navigator.openEditor(guestPath, path)
     }
 
-    /** Git 管理定位目录：优先路由携带的项目目录（从项目页拉起），否则回退到默认工作区。
-     * 不再从 /proc 解析会话实时 cwd（proot 子进程扫描在真机不可靠）。 */
-    private fun gitWorkingDir(): String = attachedRoute?.dir ?: Projects.resolveWorkspace(null)
+    /** Git 管理定位目录：当前会话记录的项目目录优先；空会话/未记录时回退到路由目录，
+     * 最后回退到项目台配置的工作区。不再从 /proc 解析会话实时 cwd（proot 子进程扫描在真机不可靠）。 */
+    private fun gitWorkingDir(): String =
+        sessionDirs.dirOf(terminalView.currentSession)
+            ?: attachedRoute?.dir
+            ?: workspaceDir()
+
+    /** 项目台配置的工作区（未配置时为默认工作区）。 */
+    private fun workspaceDir(): String = Projects.resolveWorkspace(host.projectViewModel.workspace)
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     override fun onDialogEvent(event: DialogEvent) {
@@ -494,6 +513,7 @@ class TerminalController(
         val svc = service ?: return
         val current = session == terminalView.currentSession
         svc.removeSession(session)
+        sessionDirs.forget(session)
         if (afterSessionRemoved(current)) setDrawerOpen(false)
         refreshSessions()
     }
@@ -505,6 +525,7 @@ class TerminalController(
             svc.setOnExit(null)
             for (s in svc.sessions().toList()) svc.removeSession(s)
         }
+        sessionDirs.clear()
         viewModel.mutate { it.copy(installVisible = true, installStatus = activity.getString(R.string.terminal_deleting_old)) }
         host.lifecycleScope.launch {
             try {
