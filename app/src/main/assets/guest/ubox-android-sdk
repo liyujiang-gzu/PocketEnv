@@ -100,10 +100,17 @@ EOF
   echo "android.aapt2FromMavenOverride=$SDK/build-tools/$best/aapt2" >> "$GRADLE_PROPS"
 }
 
+# 清理 37 平台的各个落点：当前目录、AGP 重复下载的 -2，以及旧版本 37.0 的遗留。
+cleanup_platform_dirs() {
+  rm -rf "$SDK/platforms/$PLATFORM_DIR"
+  if [ "$VER" = 37 ]; then
+    rm -rf "$SDK/platforms/android-37.1-2" "$SDK/platforms/android-37.0" "$SDK/platforms/android-37.0-2"
+  fi
+}
+
 remove_sdk() {
-  rm -rf "$SDK/platforms/$PLATFORM_DIR" "$SDK/build-tools/$BT_DIR"
-  # AGP 若曾把 37 平台重复下载到 android-37.1-2，一并清掉，避免残留在不一致位置
-  [ "$VER" = 37 ] && rm -rf "$SDK/platforms/android-37.1-2"
+  cleanup_platform_dirs
+  rm -rf "$SDK/build-tools/$BT_DIR"
   refresh_env
   echo "已卸载 Android SDK $VER"
 }
@@ -134,7 +141,7 @@ trap 'rm -rf "$tmp"' EXIT
 echo "==> 下载 platform-${VER}"
 download_verified "$tmp/$PLAT_ZIP" "$PLAT_SHA" "${PLAT_URLS[@]}" || exit 1
 mkdir -p "$SDK/platforms"
-rm -rf "$SDK/platforms/$PLATFORM_DIR"
+cleanup_platform_dirs
 unzip -q "$tmp/$PLAT_ZIP" -d "$tmp/platform"
 mv "$tmp/platform/$PLATFORM_DIR" "$SDK/platforms/$PLATFORM_DIR"
 

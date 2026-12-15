@@ -173,6 +173,22 @@ class ToolboxTest {
         assertTrue("36 应排在 37 之前", ids.indexOf("androidsdk") < ids.indexOf("androidsdk37"))
     }
 
+    /** guest 安装脚本声明的 37 平台目录必须与设置页状态检测一致，避免改名只改一侧。 */
+    @Test
+    fun `Android SDK 37 平台目录与安装脚本一致`() {
+        val script =
+            listOf("app/src/main/assets/guest/ubox-android-sdk", "src/main/assets/guest/ubox-android-sdk")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        val dir = Regex("PLATFORM_DIR=(android-37\\.[0-9]+)").find(script)?.groupValues?.get(1)
+        assertNotNull("安装脚本应声明 37 平台目录（PLATFORM_DIR=android-37.x）", dir)
+        assertTrue(
+            "状态检测应指向脚本实际安装的目录 $dir",
+            tool("androidsdk37").statusCheck().contains("/opt/android-sdk/platforms/$dir"),
+        )
+    }
+
     // ---------------------------------------------------------------- 状态脚本回归
 
     /** 状态脚本必须能被 bash 无语法错误地解析，且不含 raw 字符串误用的裸 \$ 转义。 */
