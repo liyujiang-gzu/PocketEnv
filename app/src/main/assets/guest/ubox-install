@@ -22,6 +22,17 @@ repair_dpkg() {
   fi
 }
 
+# Ubuntu Base 的 /usr/bin/awk 是指向 /etc/alternatives/awk 的绝对软链，解压时被安全策略跳过；
+# 常用工具装完后确保 awk 可用：优先复用已装的 mawk 建软链，没有 mawk 再 apt 安装。
+ensure_awk() {
+  command -v awk >/dev/null 2>&1 && return 0
+  if command -v mawk >/dev/null 2>&1; then
+    ln -sf "$(command -v mawk)" /usr/bin/awk && command -v awk >/dev/null 2>&1 && return 0
+  fi
+  echo "==> 未检测到 awk，正在安装 mawk"
+  apt-get install -y --no-install-recommends mawk
+}
+
 need_node() {
   command -v npm >/dev/null 2>&1 && return 0
   echo "==> 需要 Node.js，先安装 Node.js 22"
@@ -135,7 +146,7 @@ install_uv() {
 }
 
 case "$kind" in
-  apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" ;;
+  apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" && ensure_awk ;;
   apt-remove) repair_dpkg; apt-get remove -y "$@" && apt-get autoremove -y ;;
   npm)        need_node && npm install --global --loglevel info "$@" ;;
   npm-remove) npm uninstall --global --loglevel info "$@" ;;
