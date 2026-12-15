@@ -92,6 +92,14 @@ export ANDROID_HOME=$SDK
 export PATH="\$ANDROID_HOME/build-tools/$best:\$PATH"
 [ -d /usr/lib/jvm/java-17-openjdk-arm64 ] && export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-arm64
 EOF
+  cat >> "$PROFILE_SCRIPT" <<'EOF'
+# JVM 信任库自检：精简 rootfs 缺 /var/lib/ca-certificates-java 时，JDK 安装/升级后 cacerts
+# 不会重建，Java 报「the trustAnchors parameter must be non-empty」，gradle 构建直接失败。
+cacerts="${JAVA_HOME:-}/lib/security/cacerts"
+if [ -n "${JAVA_HOME:-}" ] && [ "$(stat -L -c %s "$cacerts" 2>/dev/null || echo 0)" -lt 1024 ]; then
+  ubox-install java-trust >/dev/null 2>&1 || true
+fi
+EOF
   # AGP 9 自带 aapt2 是 x86_64，指定用装的 arm64 版（AGP 8 及以下不用改）
   mkdir -p "$(dirname "$GRADLE_PROPS")"
   if [ -f "$GRADLE_PROPS" ]; then

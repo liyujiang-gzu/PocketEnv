@@ -338,9 +338,14 @@ class Projects private constructor() {
         fun debugBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "./gradlew assembleDebug --info &&\n" +
+                // 老环境里的 profile 脚本可能没带自检，构建前补一次，避免 cacerts 为空时
+                // gradle 下载发行版直接抛 trustAnchors
+                "ubox-install java-trust || true\n" +
+                "./gradlew assembleDebug --info\n" +
+                "rc=\$?\n" +
+                "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
                 "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 APK'; exit 1; }\n" +
+                "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 debug APK'; exit 1; }\n" +
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
                 "basename \"\$APK\""
 
@@ -363,9 +368,12 @@ class Projects private constructor() {
         fun releaseBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
+                "ubox-install java-trust || true\n" +
                 "./gradlew clean assembleRelease --info\n" +
+                "rc=\$?\n" +
+                "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
                 "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：未找到 release APK'; exit 1; }\n" +
+                "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 release APK'; exit 1; }\n" +
                 "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
                 "basename \"\$APK\""
 

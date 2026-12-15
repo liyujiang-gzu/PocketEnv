@@ -7,6 +7,7 @@
 #   ubox-install go [下载源]
 #   ubox-install gradle [下载源]
 #   ubox-install android-sdk [36|37] [下载源|remove]
+#   ubox-install java-trust              校验并重建 JVM 信任库（cacerts）
 # 下载源可以是目录基地址或完整文件地址；缺省按内置国内源顺序，下载/校验失败自动回退。
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -26,6 +27,33 @@ need_node() {
   command -v npm >/dev/null 2>&1 && return 0
   echo "==> 需要 Node.js，先安装 Node.js 22"
   ubox-node
+}
+
+jvm_cacerts_broken() {
+  local jdk cacerts
+  for jdk in /usr/lib/jvm/java-*-openjdk-arm64; do
+    [ -d "$jdk" ] || continue
+    cacerts="$jdk/lib/security/cacerts"
+    [ -e "$cacerts" ] || return 0
+    [ "$(stat -L -c %s "$cacerts" 2>/dev/null || echo 0)" -ge 1024 ] || return 0
+  done
+  return 1
+}
+
+# JVM 信任库自检：ca-certificates-java 的 postinst 在 /var/lib/ca-certificates-java 缺失时
+# 会在 touch 阶段直接失败（精简 rootfs 里这个空目录常被裁掉），于是 JDK 安装/升级后
+# cacerts 不会重建，Java 报「the trustAnchors parameter must be non-empty」，构建随之失败。
+# 这里先补回该目录，再走发行版自己的重建路径（update-ca-certificates --fresh 触发 postinst）。
+ensure_java_trust() {
+  jvm_cacerts_broken || return 0
+  echo "==> JVM 信任库缺失或为空，正在用系统 CA 重建"
+  mkdir -p /var/lib/ca-certificates-java
+  command -v update-ca-certificates >/dev/null 2>&1 && update-ca-certificates --fresh >/dev/null 2>&1
+  if jvm_cacerts_broken; then
+    echo "❌ JVM 信任库仍不可用，请执行：ubox-install apt --reinstall ca-certificates-java"
+    return 1
+  fi
+  echo "==> JVM 信任库已重建"
 }
 
 install_go() {
@@ -135,7 +163,7 @@ install_uv() {
 }
 
 case "$kind" in
-  apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" ;;
+  apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" && ensure_java_trust ;;
   apt-remove) repair_dpkg; apt-get remove -y "$@" && apt-get autoremove -y ;;
   npm)        need_node && npm install --global --loglevel info "$@" ;;
   npm-remove) npm uninstall --global --loglevel info "$@" ;;
@@ -144,6 +172,7 @@ case "$kind" in
   go)         install_go "${1:-}" ;;
   gradle)     install_gradle "${1:-}" ;;
   android-sdk) ubox-android-sdk "${1:-36}" "${2:-}" ;;
+  java-trust) ensure_java_trust; exit $? ;;
   *) echo "未知类型: $kind"; exit 2 ;;
 esac
 rc=$?
