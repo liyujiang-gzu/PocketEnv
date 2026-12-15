@@ -6,6 +6,7 @@
     <string name="terminal_section_sessions">Active sessions</string>
     <string name="terminal_current">Current</string>
     <string name="terminal_no_sessions">No active sessions</string>
+    <string name="terminal_action_new_session">New session</string>
     <string name="terminal_menu_keyboard">Keyboard</string>
     <string name="terminal_menu_keep_awake">Keep CPU awake</string>
     <string name="terminal_menu_restart">Restart</string>

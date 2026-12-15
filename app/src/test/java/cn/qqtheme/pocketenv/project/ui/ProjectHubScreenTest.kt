@@ -27,6 +27,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
+import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -55,6 +56,11 @@ class ProjectHubScreenTest {
         var longClicked: Projects.Project? = null
         var clicked: Projects.Project? = null
         var gitDrawerOpen: Boolean? = null
+        var sessionDrawerOpen: Boolean? = null
+        var sessionToggles = 0
+        var switched = -1
+        var stopped = -1
+        var newSession = 0
         var gitAction: String? = null
         var gitFile: String? = null
 
@@ -96,6 +102,26 @@ class ProjectHubScreenTest {
 
         override fun onGitDrawerChanged(open: Boolean) {
             gitDrawerOpen = open
+        }
+
+        override fun onToggleSessions() {
+            sessionToggles++
+        }
+
+        override fun onSessionDrawerChanged(open: Boolean) {
+            sessionDrawerOpen = open
+        }
+
+        override fun onSwitchSession(index: Int) {
+            switched = index
+        }
+
+        override fun onStopSession(index: Int) {
+            stopped = index
+        }
+
+        override fun onNewSession() {
+            newSession++
         }
 
         override fun onGitAction(key: String) {
@@ -266,6 +292,78 @@ class ProjectHubScreenTest {
         // 工具栏与空态各有一个「提交」：点击空态引导按钮（后一个）
         compose.onAllNodesWithText(context.getString(R.string.terminal_git_commit))[1].performClick()
         assertEquals("commit", callbacks.gitAction)
+    }
+
+    @Test
+    fun 顶栏会话图标可触发会话入口() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState(), callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_SESSIONS).assertIsDisplayed().performClick()
+        assertEquals(1, callbacks.sessionToggles)
+    }
+
+    @Test
+    fun 会话抽屉展示会话并可切换与结束() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                sessionDrawerOpen = true
+                sessions =
+                    listOf(
+                        SessionItem("1. bash", running = true, current = false),
+                        SessionItem("2. node", running = true, current = false),
+                    )
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("2. node").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.sessionMenu(1)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.terminal_switch)).performClick()
+        assertEquals(1, callbacks.switched)
+
+        compose.onNodeWithTag(TestTags.sessionMenu(0)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.terminal_stop)).performClick()
+        assertEquals(0, callbacks.stopped)
+    }
+
+    @Test
+    fun 会话抽屉关闭按钮同步状态() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { sessionDrawerOpen = true }, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).performClick()
+        assertEquals(false, callbacks.sessionDrawerOpen)
+    }
+
+    @Test
+    fun 会话抽屉底部新建会话触发回调() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { sessionDrawerOpen = true }, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.SESSION_NEW).assertIsDisplayed().performClick()
+        assertEquals(1, callbacks.newSession)
+    }
+
+    @Test
+    fun 会话抽屉空态展示提示() {
+        render(ProjectUiState().apply { sessionDrawerOpen = true }, RecordingCallbacks())
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.terminal_no_sessions)).assertIsDisplayed()
     }
 
     @Test
