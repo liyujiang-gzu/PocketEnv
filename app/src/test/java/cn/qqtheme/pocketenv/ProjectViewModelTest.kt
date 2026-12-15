@@ -140,6 +140,42 @@ class ProjectViewModelTest {
     }
 
     @Test
+    fun `showNewProjectMenu 顺序固定且含 Android 与 MyGo`() {
+        viewModel.showNewProjectMenu(onNewVue3 = {})
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        assertEquals(
+            "模板顺序应为 Vue、Android、SpringBoot 及其余语言/框架",
+            listOf(
+                "vue",
+                "android",
+                "springboot",
+                "uniappx",
+                "goframe",
+                "react",
+                "php",
+                "mygo",
+                "kotlin",
+                "rust",
+                "python",
+                "java",
+                "cpp",
+                "flutter",
+            ),
+            dialog.items.map { it.key },
+        )
+    }
+
+    @Test
+    fun `showNewProjectMenu 非 Vue 模板提示开发中`() {
+        var vue3 = false
+        viewModel.showNewProjectMenu(onNewVue3 = { vue3 = true })
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("kotlin"))
+        assertFalse("非 Vue 模板不应触发 Vue 新建", vue3)
+        assertEquals(app.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
+        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
     fun `showCommitDialog 空选择提示 need_file 且不关闭弹窗`() {
         viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
         val dialog = viewModel.ui.dialog as DialogState.Checklist

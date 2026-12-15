@@ -18,7 +18,13 @@
     <string name="project_template_react">React project</string>
     <string name="project_template_php">PHP project</string>
     <string name="project_template_android">Android project</string>
-    <string name="project_template_goio">Gio project</string>
+    <string name="project_template_mygo">MyGo project</string>
+    <string name="project_template_kotlin">Kotlin project</string>
+    <string name="project_template_rust">Rust project</string>
+    <string name="project_template_python">Python project</string>
+    <string name="project_template_java">Java project</string>
+    <string name="project_template_cpp">C/C++ project</string>
+    <string name="project_template_flutter">Flutter project</string>
     <string name="project_coming_soon">Coming soon — stay tuned</string>
     <string name="project_name_hint">Project name (letters, digits, . _ -)</string>
     <string name="project_name_label">Project name</string>

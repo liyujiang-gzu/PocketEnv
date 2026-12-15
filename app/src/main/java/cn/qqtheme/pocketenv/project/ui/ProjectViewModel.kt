@@ -206,13 +206,19 @@ class ProjectViewModel(
         val templates =
             listOf(
                 DialogState.MenuItem("vue", app.getString(R.string.project_template_vue)),
+                DialogState.MenuItem("android", app.getString(R.string.project_template_android)),
                 DialogState.MenuItem("springboot", app.getString(R.string.project_template_springboot)),
                 DialogState.MenuItem("uniappx", app.getString(R.string.project_template_uniappx)),
                 DialogState.MenuItem("goframe", app.getString(R.string.project_template_goframe)),
                 DialogState.MenuItem("react", app.getString(R.string.project_template_react)),
                 DialogState.MenuItem("php", app.getString(R.string.project_template_php)),
-                DialogState.MenuItem("android", app.getString(R.string.project_template_android)),
-                DialogState.MenuItem("goio", app.getString(R.string.project_template_goio)),
+                DialogState.MenuItem("mygo", app.getString(R.string.project_template_mygo)),
+                DialogState.MenuItem("kotlin", app.getString(R.string.project_template_kotlin)),
+                DialogState.MenuItem("rust", app.getString(R.string.project_template_rust)),
+                DialogState.MenuItem("python", app.getString(R.string.project_template_python)),
+                DialogState.MenuItem("java", app.getString(R.string.project_template_java)),
+                DialogState.MenuItem("cpp", app.getString(R.string.project_template_cpp)),
+                DialogState.MenuItem("flutter", app.getString(R.string.project_template_flutter)),
             )
         showDialog(
             DialogState.Menu(
