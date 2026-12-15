@@ -160,9 +160,20 @@ fun TerminalScreen(
                     ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(DRAWER_WIDTH)) {
                         if (showGitPanel) {
                             GitDrawerContent(
-                                state = GitDrawerState(state.repoRoot, state.repoFiles, state.repoLoading),
+                                state =
+                                    GitDrawerState(
+                                        state.repoRoot,
+                                        state.repoFiles,
+                                        state.repoLoading,
+                                        state.repoQuery,
+                                        state.repoSearched,
+                                        state.repoSearching,
+                                        state.repoHits,
+                                    ),
                                 onClose = callbacks::onToggleDrawer,
                                 onGitAction = callbacks::onGitAction,
+                                onGitQueryChange = callbacks::onGitQueryChange,
+                                onGitSearch = callbacks::onGitSearch,
                                 onOpenGitFile = callbacks::onOpenGitFile,
                             )
                         } else {

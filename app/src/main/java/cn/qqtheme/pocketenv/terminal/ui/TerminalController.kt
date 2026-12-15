@@ -379,6 +379,17 @@ class TerminalController(
         }
     }
 
+    override fun onGitQueryChange(query: String) {
+        // 输入变化即清空上次命中：旧关键字的结果不再展示，等待停顿后重新搜索
+        viewModel.mutate {
+            it.copy(repoQuery = query, repoSearched = null, repoSearching = false, repoHits = emptyList())
+        }
+    }
+
+    override fun onGitSearch(query: String) {
+        viewModel.searchGitContent(query)
+    }
+
     /** 点击文件树文件：仓库根 + 相对路径拼成 guest 绝对路径，交给编辑器页打开。 */
     override fun onOpenGitFile(path: String) {
         val root = ui.repoRoot ?: return

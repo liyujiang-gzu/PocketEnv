@@ -568,6 +568,16 @@ class ProjectController(
         navigator.openEditor(ToGuestPath.join(root, path), path)
     }
 
+    override fun onGitQueryChange(query: String) {
+        // 输入变化即清空上次命中：旧关键字的结果不再展示，等待停顿后重新搜索
+        ui.gitDrawer =
+            ui.gitDrawer.copy(query = query, searched = null, searching = false, hits = emptyList())
+    }
+
+    override fun onGitSearch(query: String) {
+        viewModel.searchGitContent(query)
+    }
+
     override fun onDialogEvent(event: DialogEvent) {
         viewModel.onDialogEvent(event)
         onboardingViewModel.onDialogEvent(event)

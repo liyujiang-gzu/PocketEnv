@@ -80,6 +80,12 @@ interface ProjectHubCallbacks {
     /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
     fun onOpenGitFile(path: String)
 
+    /** Git 搜索框输入变化：同时用于文件名过滤。 */
+    fun onGitQueryChange(query: String)
+
+    /** 执行 Git 内容搜索（输入停顿后自动触发，键盘搜索键立即触发）。 */
+    fun onGitSearch(query: String)
+
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)
 }

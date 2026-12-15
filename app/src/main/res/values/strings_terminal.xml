@@ -18,6 +18,11 @@
     <string name="terminal_git_no_files">无受版本管理的文件</string>
     <string name="terminal_git_empty_hint">尚无受版本管理的文件，提交后即可开始版本控制</string>
     <string name="terminal_git_not_repo">当前目录不是 Git 仓库</string>
+    <string name="terminal_git_search_hint">搜索文件名或内容</string>
+    <string name="terminal_git_search_clear">清除搜索</string>
+    <string name="terminal_git_searching">正在搜索内容…</string>
+    <string name="terminal_git_search_empty">无匹配内容</string>
+    <string name="terminal_git_search_no_file">无匹配文件</string>
     <string name="terminal_menu_exit">退出</string>
     <string name="terminal_start_failed">启动失败：%1$s</string>
     <string name="terminal_title_exited">%1$s（已退出，回车关闭）</string>

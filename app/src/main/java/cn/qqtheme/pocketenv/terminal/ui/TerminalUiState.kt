@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.terminal.ui
 
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
+import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 
@@ -41,6 +42,14 @@ data class TerminalUiState(
     val repoFiles: List<GitFileNode> = emptyList(),
     /** Git 管理：正在加载文件清单。 */
     val repoLoading: Boolean = false,
+    /** Git 管理：搜索框输入（同时用于文件名过滤）。 */
+    val repoQuery: String = "",
+    /** Git 管理：已发起内容搜索的关键字；与 [repoQuery] 一致时展示命中。 */
+    val repoSearched: String? = null,
+    /** Git 管理：正在执行内容搜索。 */
+    val repoSearching: Boolean = false,
+    /** Git 管理：内容搜索命中。 */
+    val repoHits: List<GitSearchHit> = emptyList(),
     val sessions: List<SessionItem> = emptyList(),
     val ctrlDown: Boolean = false,
     val altDown: Boolean = false,
@@ -71,6 +80,12 @@ interface TerminalCallbacks {
 
     /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
     fun onOpenGitFile(path: String)
+
+    /** Git 搜索框输入变化：同时用于文件名过滤。 */
+    fun onGitQueryChange(query: String)
+
+    /** 执行 Git 内容搜索（输入停顿后自动触发，键盘搜索键立即触发）。 */
+    fun onGitSearch(query: String)
 
     fun onShowKeyboard()
 

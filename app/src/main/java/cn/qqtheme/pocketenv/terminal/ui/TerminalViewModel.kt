@@ -105,7 +105,17 @@ class TerminalViewModel(
                 snackStream.emit(app.getString(R.string.terminal_git_not_repo), true)
                 return@launch
             }
-            mutate { it.copy(repoRoot = root, repoLoading = true) }
+            // 重新打开 Git 管理时清空上次搜索，与项目台重建抽屉状态保持一致
+            mutate {
+                it.copy(
+                    repoRoot = root,
+                    repoLoading = true,
+                    repoQuery = "",
+                    repoSearched = null,
+                    repoSearching = false,
+                    repoHits = emptyList(),
+                )
+            }
             try {
                 val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
                 mutate { it.copy(repoFiles = GitOps.buildTree(files), repoLoading = false) }
@@ -211,6 +221,37 @@ class TerminalViewModel(
     /** git 已装则推送本地提交；未装则提示。 */
     internal fun gitPush(dir: String) {
         launchGit { repository.gitPush(dir, it) }
+    }
+
+    /**
+     * 内容搜索：在仓库根执行 git grep，结果写回 [TerminalUiState.repoHits]。
+     *
+     * <p>搜索期间关键字被改动时丢弃结果，避免旧命中覆盖新输入。
+     */
+    internal fun searchGitContent(query: String) {
+        val root = _ui.value.repoRoot ?: return
+        if (query.isBlank()) return
+        _ui.value =
+            _ui.value.copy(
+                repoQuery = query,
+                repoSearched = query,
+                repoSearching = true,
+                repoHits = emptyList(),
+            )
+        viewModelScope.launch {
+            val hits =
+                try {
+                    withContext(Dispatchers.IO) { GitOps.parseGrep(repository.gitGrep(root, query)) }
+                } catch (error: Exception) {
+                    if (_ui.value.repoQuery == query) {
+                        _ui.value = _ui.value.copy(repoSearched = null, repoSearching = false)
+                        snackStream.emit(GitFailure.message(app, error), true)
+                    }
+                    return@launch
+                }
+            if (_ui.value.repoQuery != query) return@launch
+            _ui.value = _ui.value.copy(repoSearching = false, repoHits = hits)
+        }
     }
 
     /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */

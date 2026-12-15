@@ -27,18 +27,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,39 +52,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitTreeRow
+import kotlinx.coroutines.delay
 
 /** Git 管理抽屉宽度；终端页与项目台保持一致。 */
 val GitDrawerWidth = 280.dp
 
-/** Git 管理抽屉状态：仓库根、受版本管理的文件树、是否加载中。 */
+/** Git 管理抽屉状态：仓库根、受版本管理的文件树、是否加载中，以及搜索框与内容命中。 */
 data class GitDrawerState(
     val repoRoot: String? = null,
     val files: List<GitFileNode> = emptyList(),
     val loading: Boolean = false,
+    /** 搜索框输入：非空时按文件名/路径过滤文件树。 */
+    val query: String = "",
+    /** 已发起内容搜索的关键字；与 [query] 一致时展示命中列表。 */
+    val searched: String? = null,
+    val searching: Boolean = false,
+    val hits: List<GitSearchHit> = emptyList(),
 )
 
+/** 内容搜索防抖：输入停顿该时长后自动执行 git grep。 */
+private const val SEARCH_DEBOUNCE_MILLIS = 300L
+
 /**
- * Git 管理抽屉：标题 + 工具栏（拉取/提交/推送/历史）+ 全仓库文件树。
+ * Git 管理抽屉：标题 + 搜索框 + 工具栏（拉取/提交/推送/历史）+ 全仓库文件树/搜索命中。
  *
  * <p>终端页会话抽屉与项目台共用本组件，差异只在上层的抽屉容器与回调实现。
  *
  * @param onClose 点击标题栏关闭按钮
  * @param onGitAction 工具栏动作 key：pull / commit / push / log
- * @param onOpenGitFile 点击文件：以仓库相对路径打开代码编辑器
+ * @param onGitQueryChange 搜索框输入变化：同时用于文件名过滤
+ * @param onGitSearch 执行内容搜索（停顿后自动触发，键盘搜索键立即触发）
+ * @param onOpenGitFile 点击文件或命中：以仓库相对路径打开代码编辑器
  */
 @Composable
 fun GitDrawerContent(
     state: GitDrawerState,
     onClose: () -> Unit,
     onGitAction: (key: String) -> Unit,
+    onGitQueryChange: (query: String) -> Unit,
+    onGitSearch: (query: String) -> Unit,
     onOpenGitFile: (path: String) -> Unit,
 ) {
+    // 输入停顿即搜：关键字变化后等待 300ms；已搜过同一关键字（含返回本页重建）则跳过
+    LaunchedEffect(state.query, state.searched) {
+        if (state.query.isBlank() || state.searched == state.query) return@LaunchedEffect
+        delay(SEARCH_DEBOUNCE_MILLIS)
+        onGitSearch(state.query)
+    }
     Column(Modifier.fillMaxSize()) {
         Row(
             modifier =
@@ -103,6 +131,9 @@ fun GitDrawerContent(
             }
         }
         if (!state.repoRoot.isNullOrBlank()) {
+            if (!state.loading) {
+                GitSearchBar(state.query, onGitQueryChange) { onGitSearch(state.query) }
+            }
             GitToolbar(onGitAction)
         }
         if (state.loading) {
@@ -118,10 +149,58 @@ fun GitDrawerContent(
                     onAction = { onGitAction("commit") },
                 )
             }
+        } else if (state.searched != null && state.searched == state.query) {
+            when {
+                state.searching -> DrawerHint(R.string.terminal_git_searching)
+                state.hits.isEmpty() -> DrawerHint(R.string.terminal_git_search_empty)
+                else -> GitHitList(state.hits, onOpenGitFile)
+            }
+        } else if (state.query.isNotBlank()) {
+            GitFilterList(state.files, state.query, onOpenGitFile)
         } else {
             GitFileTree(state.repoRoot.orEmpty(), state.files, onOpenGitFile)
         }
     }
+}
+
+/** 搜索框：输入即过滤文件名，停顿后自动搜内容；尾部清除按钮恢复文件树。 */
+@Composable
+private fun GitSearchBar(
+    query: String,
+    onQueryChange: (query: String) -> Unit,
+    onSearch: () -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                .testTag(TestTags.TERMINAL_GIT_SEARCH),
+        placeholder = {
+            Text(stringResource(R.string.terminal_git_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        trailingIcon =
+            if (query.isEmpty()) {
+                null
+            } else {
+                {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(
+                            Icons.Default.Clear,
+                            contentDescription = stringResource(R.string.terminal_git_search_clear),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+    )
 }
 
 /** Git 管理抽屉工具栏：拉取/提交/推送/历史，动作在仓库根执行。 */
@@ -158,6 +237,91 @@ private fun RowScope.GitToolbarButton(
  * 按仓库根复用展开状态，返回后保持原样。仅 Compose 主线程读写，进程内有效即可。
  */
 private val gitTreeExpansion = mutableMapOf<String, MutableState<Set<String>>>()
+
+/** 文件名过滤结果：平铺命中文件（显示相对路径），点击打开；无命中时提示。 */
+@Composable
+private fun ColumnScope.GitFilterList(
+    files: List<GitFileNode>,
+    query: String,
+    onOpenGitFile: (path: String) -> Unit,
+) {
+    val matched = remember(files, query) { flatFiles(GitOps.filterTree(files, query)) }
+    if (matched.isEmpty()) {
+        DrawerHint(R.string.terminal_git_search_no_file)
+        return
+    }
+    LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        items(matched) { file ->
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenGitFile(file.path) }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("git_file_${file.path}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    text = file.path,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** 内容搜索命中：路径:行号 + 行内容，点击打开文件。 */
+@Composable
+private fun ColumnScope.GitHitList(
+    hits: List<GitSearchHit>,
+    onOpenGitFile: (path: String) -> Unit,
+) {
+    LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+        items(hits, key = { "${it.path}:${it.line}" }) { hit ->
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenGitFile(hit.path) }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("git_hit_${hit.path}:${hit.line}"),
+            ) {
+                Text(
+                    text = "${hit.path}:${hit.line}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = hit.text.trim().ifEmpty { " " },
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** 展平文件树为文件列表（过滤结果平铺展示）。 */
+private fun flatFiles(nodes: List<GitFileNode>): List<GitFileNode> {
+    val files = ArrayList<GitFileNode>()
+
+    fun walk(items: List<GitFileNode>) {
+        for (item in items) {
+            if (item.isDir) walk(item.children) else files.add(item)
+        }
+    }
+    walk(nodes)
+    return files
+}
 
 /** 文件树：按展开集展平为行，目录点击折叠/展开，文件点击交给宿主打开编辑器。 */
 @Composable

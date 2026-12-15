@@ -577,6 +577,33 @@ class ProjectViewModel(
         )
     }
 
+    /**
+     * 内容搜索：在仓库根执行 git grep，结果写回抽屉状态。
+     *
+     * <p>搜索期间关键字被改动时丢弃结果，避免旧命中覆盖新输入。
+     */
+    fun searchGitContent(query: String) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        if (query.isBlank()) return
+        ui.gitDrawer =
+            ui.gitDrawer.copy(query = query, searched = query, searching = true, hits = emptyList())
+        runTask(
+            "git-grep",
+            { repository.gitGrep(root, query) },
+            onDone = { output ->
+                if (ui.gitDrawer.query == query) {
+                    ui.gitDrawer = ui.gitDrawer.copy(searching = false, hits = GitOps.parseGrep(output))
+                }
+            },
+            onError = { error ->
+                if (ui.gitDrawer.query == query) {
+                    ui.gitDrawer = ui.gitDrawer.copy(searched = null, searching = false)
+                    emitSnack(GitFailure.message(app, error), true)
+                }
+            },
+        )
+    }
+
     /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
     fun startGitCommit(
         name: String,

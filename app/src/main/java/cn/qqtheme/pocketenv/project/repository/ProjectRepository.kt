@@ -64,6 +64,12 @@ open class ProjectRepository(
     /** 受版本管理文件清单（`git ls-files -z` 原样输出）。 */
     override fun gitListFiles(dir: String): String = runScript(GitOps.listFilesScript(dir), 30)
 
+    /** 内容搜索（`git grep -n -F -z` 原样输出）。 */
+    override fun gitGrep(
+        dir: String,
+        keyword: String,
+    ): String = runScript(GitOps.grepScript(dir, keyword), 30)
+
     // ---------------- 动作 ----------------
 
     /** 拉取远端更新到当前分支。 */

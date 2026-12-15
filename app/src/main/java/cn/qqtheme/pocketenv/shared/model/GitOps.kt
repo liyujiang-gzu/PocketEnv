@@ -181,6 +181,87 @@ class GitOps private constructor() {
         @JvmStatic
         fun listFilesScript(dir: String): String = "cd " + Shell.quote(dir) + " && git ls-files -z"
 
+        /**
+         * 在受版本管理文件中搜内容：字面量、跳过二进制、`-z` NUL 分隔路径与行号
+         * （路径含冒号也能正确解析），最多 300 条。
+         *
+         * <p>无命中时 git 退出码为 1，末尾 `|| true` 避免被当作执行失败。
+         */
+        @JvmStatic
+        fun grepScript(
+            dir: String,
+            keyword: String,
+        ): String =
+            "cd " +
+                Shell.quote(dir) +
+                " && git grep -n -F -I -z --no-color -e " +
+                Shell.quote(keyword) +
+                " 2>/dev/null | head -n 300 || true"
+
+        /** 解析 `git grep -n -F -z` 输出：`路径\0行号\0行内容\n` 三元组，残缺记录丢弃。 */
+        @JvmStatic
+        fun parseGrep(output: String?): List<GitSearchHit> {
+            val hits = ArrayList<GitSearchHit>()
+            if (output.isNullOrEmpty()) return hits
+            // 逐条扫描而非按 \0 切分：路径可能含换行，只能靠记录尾部的 \n 定界
+            var i = 0
+            while (i < output.length) {
+                val pathEnd = output.indexOf('\u0000', i)
+                if (pathEnd < 0) break
+                val lineEnd = output.indexOf('\u0000', pathEnd + 1)
+                if (lineEnd < 0) break
+                val contentEnd = output.indexOf('\n', lineEnd + 1)
+                val path = output.substring(i, pathEnd)
+                val line = output.substring(pathEnd + 1, lineEnd).toIntOrNull()
+                val text = if (contentEnd < 0) output.substring(lineEnd + 1) else output.substring(lineEnd + 1, contentEnd)
+                if (path.isNotEmpty() && line != null) hits.add(GitSearchHit(path, line, text))
+                i = if (contentEnd < 0) output.length else contentEnd + 1
+            }
+            return hits
+        }
+
+        /**
+         * 按关键字过滤文件树：文件按相对路径包含匹配（忽略大小写），目录保留含命中文件的
+         * 祖先链；空关键字返回原树。
+         */
+        @JvmStatic
+        fun filterTree(
+            nodes: List<GitFileNode>,
+            query: String,
+        ): List<GitFileNode> {
+            if (query.isBlank()) return nodes
+
+            fun filter(items: List<GitFileNode>): List<GitFileNode> =
+                items.mapNotNull { node ->
+                    if (node.isDir) {
+                        val children = filter(node.children)
+                        if (children.isEmpty()) null else node.copy(children = children)
+                    } else if (node.path.contains(query, ignoreCase = true)) {
+                        node
+                    } else {
+                        null
+                    }
+                }
+
+            return filter(nodes)
+        }
+
+        /** 树内全部目录路径：过滤结果据此全展开。 */
+        @JvmStatic
+        fun dirPaths(nodes: List<GitFileNode>): Set<String> {
+            val paths = LinkedHashSet<String>()
+
+            fun walk(items: List<GitFileNode>) {
+                for (item in items) {
+                    if (!item.isDir) continue
+                    paths.add(item.path)
+                    walk(item.children)
+                }
+            }
+            walk(nodes)
+            return paths
+        }
+
         /** 解析 `git ls-files -z` 输出为相对仓库根的文件路径列表。 */
         @JvmStatic
         fun listFiles(output: String?): List<String> = if (output.isNullOrEmpty()) emptyList() else output.split("\u0000").filter { it.isNotEmpty() }
@@ -258,6 +339,13 @@ private class MutableNode(
 ) {
     fun freeze(): GitFileNode = GitFileNode(name, path, isDir, children.map { it.freeze() })
 }
+
+/** 内容搜索命中：相对仓库根路径、行号（1 起）、整行内容。 */
+data class GitSearchHit(
+    val path: String,
+    val line: Int,
+    val text: String,
+)
 
 /** 文件树展平后的一行：[depth] 为缩进层级（0 为根）。 */
 data class GitTreeRow(

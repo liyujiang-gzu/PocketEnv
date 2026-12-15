@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
@@ -104,6 +105,18 @@ class ProjectHubScreenTest {
 
         override fun onOpenGitFile(path: String) {
             gitFile = path
+        }
+
+        var gitQuery: String? = null
+
+        override fun onGitQueryChange(query: String) {
+            gitQuery = query
+        }
+
+        var gitSearch: String? = null
+
+        override fun onGitSearch(query: String) {
+            gitSearch = query
         }
 
         override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
@@ -250,6 +263,36 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).performClick()
         assertEquals(false, callbacks.gitDrawerOpen)
+    }
+
+    @Test
+    fun Git管理抽屉搜索过滤文件名并展示命中() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                gitDrawerOpen = true
+                gitDrawer =
+                    GitDrawerState(
+                        repoRoot = "/home/ubuntu/work/web",
+                        files = GitOps.buildTree(listOf("README.md", "src/main.kt")),
+                        query = "main",
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()
+        compose.onNodeWithTag("git_file_README.md").assertDoesNotExist()
+
+        compose.runOnIdle {
+            state.gitDrawer =
+                state.gitDrawer.copy(
+                    searched = "main",
+                    hits = listOf(GitSearchHit("src/main.kt", 2, "fun main() {}")),
+                )
+        }
+        compose.onNodeWithTag("git_hit_src/main.kt:2").assertIsDisplayed()
+        compose.onNodeWithTag("git_hit_src/main.kt:2").performClick()
+        assertEquals("src/main.kt", callbacks.gitFile)
     }
 
     @Test

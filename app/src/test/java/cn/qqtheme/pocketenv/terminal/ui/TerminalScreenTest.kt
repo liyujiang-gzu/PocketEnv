@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -27,10 +28,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -92,6 +95,18 @@ class TerminalScreenTest {
             openedFile = path
         }
 
+        var gitQuery: String? = null
+
+        override fun onGitQueryChange(query: String) {
+            gitQuery = query
+        }
+
+        var gitSearch: String? = null
+
+        override fun onGitSearch(query: String) {
+            gitSearch = query
+        }
+
         override fun onShowKeyboard() {}
 
         override fun onToggleWakeLock() {}
@@ -127,6 +142,19 @@ class TerminalScreenTest {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 TerminalScreen(state = state, callbacks = callbacks, terminalView = terminalView)
+            }
+        }
+    }
+
+    /** 渲染由外部状态驱动的终端页：模拟宿主回写搜索状态等单向数据流。 */
+    private fun renderLive(
+        ui: MutableState<TerminalUiState>,
+        callbacks: TerminalCallbacks,
+    ) {
+        val terminalView = TerminalView(RuntimeEnvironment.getApplication(), null)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                TerminalScreen(state = ui.value, callbacks = callbacks, terminalView = terminalView)
             }
         }
     }
@@ -272,6 +300,99 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).assertIsDisplayed()
         compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()
+    }
+
+    @Test
+    fun Git搜索输入即过滤文件树() {
+        val ui =
+            mutableStateOf(
+                TerminalUiState(
+                    gitDrawerOpen = true,
+                    repoRoot = "/root/work/search-filter",
+                    repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
+                ),
+            )
+        val live =
+            object : TerminalCallbacks by RecordingCallbacks() {
+                override fun onGitQueryChange(query: String) {
+                    ui.value = ui.value.copy(repoQuery = query)
+                }
+            }
+        renderLive(ui, live)
+
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).performTextInput("main")
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()
+        compose.onNodeWithTag("git_file_README.md").assertDoesNotExist()
+    }
+
+    @Test
+    fun Git搜索停顿后自动执行内容搜索() {
+        val ui =
+            mutableStateOf(
+                TerminalUiState(
+                    gitDrawerOpen = true,
+                    repoRoot = "/root/work/search-debounce",
+                    repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                ),
+            )
+        val searches = mutableListOf<String>()
+        val live =
+            object : TerminalCallbacks by RecordingCallbacks() {
+                override fun onGitQueryChange(query: String) {
+                    ui.value = ui.value.copy(repoQuery = query)
+                }
+
+                override fun onGitSearch(query: String) {
+                    searches.add(query)
+                }
+            }
+        renderLive(ui, live)
+
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).performTextInput("hello")
+        compose.waitForIdle()
+        assertTrue("停顿前不应触发搜索", searches.isEmpty())
+
+        compose.mainClock.advanceTimeBy(400)
+        compose.waitForIdle()
+        assertEquals(listOf("hello"), searches)
+    }
+
+    @Test
+    fun Git搜索命中展示并可打开文件() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/search-hits",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoQuery = "hello",
+                repoSearched = "hello",
+                repoHits = listOf(GitSearchHit("src/main.kt", 3, "val hello = 1")),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_hit_src/main.kt:3").assertIsDisplayed()
+        compose.onNodeWithTag("git_hit_src/main.kt:3").performClick()
+        assertEquals("src/main.kt", callbacks.openedFile)
+    }
+
+    @Test
+    fun Git搜索无命中展示提示() {
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/search-empty",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoQuery = "nope",
+                repoSearched = "nope",
+            )
+        render(state)
+        compose.waitForIdle()
+
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.terminal_git_search_empty)).assertIsDisplayed()
     }
 
     @Test
