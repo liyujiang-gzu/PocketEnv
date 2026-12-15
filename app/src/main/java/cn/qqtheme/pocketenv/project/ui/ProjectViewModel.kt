@@ -201,7 +201,7 @@ class ProjectViewModel(
         }
     }
 
-    /** 新建项目菜单：Vue 3 / Android 已实现，其余「敬请期待」。 */
+    /** 新建项目菜单：Vue 3 / Android 已实现，其余模板用警告色标注「敬请期待」。 */
     fun showNewProjectMenu(
         onNewVue3: () -> Unit,
         onNewAndroid: () -> Unit = {},
@@ -223,12 +223,14 @@ class ProjectViewModel(
                 DialogState.MenuItem("cpp", app.getString(R.string.project_template_cpp)),
                 DialogState.MenuItem("flutter", app.getString(R.string.project_template_flutter)),
             )
+        val implemented = setOf("vue", "android")
         showDialog(
             DialogState.Menu(
                 app.getString(R.string.project_new),
                 templates,
                 "",
                 null,
+                templates.map { it.key }.filterNot { it in implemented }.toSet(),
             ),
         ) { event ->
             if (event is DialogEvent.MenuSelected) {
