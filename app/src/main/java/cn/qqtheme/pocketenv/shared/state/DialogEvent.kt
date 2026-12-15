@@ -28,6 +28,9 @@ sealed interface DialogEvent {
     /** 请求关闭弹窗（点击遮罩 / 取消 / 关闭按钮）。由 ViewModel 负责把 `dialog` 置空。 */
     data object Dismiss : DialogEvent
 
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.Output] 执行中的「终止」：向命令进程发送 SIGINT。 */
+    data object StopPressed : DialogEvent
+
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.Confirm] 的确认按钮。 */
     data object ConfirmPressed : DialogEvent
 

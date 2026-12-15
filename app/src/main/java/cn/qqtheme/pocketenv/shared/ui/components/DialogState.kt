@@ -519,6 +519,19 @@ private fun OutputDialog(
                 Text(stringResource(R.string.dialog_close), color = LocalPocketWarning.current)
             }
         },
+        dismissButton =
+            if (state.busy && state.stoppable) {
+                {
+                    TextButton(
+                        onClick = { onEvent(DialogEvent.StopPressed) },
+                        modifier = Modifier.testTag(TestTags.DIALOG_STOP),
+                    ) {
+                        Text(stringResource(R.string.dialog_stop), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            } else {
+                null
+            },
     )
 }
 

@@ -269,7 +269,7 @@ class ProjectsTest {
         val script = Projects.releaseBuildScript("/root/work/app")
         assertTrue(script.contains("cd '/root/work/app'"))
         assertTrue(script.contains("source /etc/profile.d/ubox-android-sdk.sh"))
-        assertTrue(script.contains("./gradlew clean assembleRelease -q"))
+        assertTrue(script.contains("./gradlew clean assembleRelease --info"))
         assertTrue(script.contains("apk/release"))
         assertTrue(script.contains("/sdcard/Download/"))
         assertTrue(script.contains("basename"))
@@ -280,10 +280,20 @@ class ProjectsTest {
         val script = Projects.debugBuildScript("/root/work/app")
         assertTrue(script.contains("cd '/root/work/app'"))
         assertTrue(script.contains("source /etc/profile.d/ubox-android-sdk.sh"))
-        assertTrue(script.contains("./gradlew assembleDebug -q"))
+        assertTrue(script.contains("./gradlew assembleDebug --info"))
         assertTrue(script.contains("apk/debug"))
         assertTrue(script.contains("\$APK"))
         assertTrue(script.contains("/sdcard/Download/"))
         assertTrue(script.contains("basename"))
+    }
+
+    @Test
+    fun `vite开发脚本按lock装依赖并以info级日志启动`() {
+        val script = Projects.viteDevScript("/root/work/web")
+        assertTrue(script.contains("cd '/root/work/web'"))
+        assertTrue(script.contains("package-lock.json"))
+        assertTrue(script.contains("npm ci --loglevel info"))
+        assertTrue(script.contains("npm install --loglevel info"))
+        assertTrue(script.contains("npm run dev -- --logLevel info"))
     }
 }

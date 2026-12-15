@@ -22,6 +22,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -158,6 +159,50 @@ class ProjectDialogTest {
 
         release.countDown()
         await { calls.get() > 0 }
+    }
+
+    @Test
+    fun `可终止弹窗暴露终止标记且点击终止不崩溃`() {
+        val viewModel = ProjectViewModel(app)
+        val release = CountDownLatch(1)
+        viewModel.runCommandDialog(
+            "构建测试",
+            {
+                release.await(5, TimeUnit.SECONDS)
+                "ok"
+            },
+            null,
+            stoppable = true,
+        )
+
+        val running = viewModel.ui.dialog as DialogState.Output
+        assertTrue("可终止弹窗应带 stoppable 标记", running.stoppable)
+        // 无在途进程时点击终止应安全返回，弹窗仍保持执行中
+        viewModel.onDialogEvent(DialogEvent.StopPressed)
+        assertSame("无在途进程时不应替换弹窗", running, viewModel.ui.dialog)
+
+        release.countDown()
+        await { (viewModel.ui.dialog as? DialogState.Output)?.busy == false }
+    }
+
+    @Test
+    fun `默认弹窗不带终止标记`() {
+        val viewModel = ProjectViewModel(app)
+        val release = CountDownLatch(1)
+        viewModel.runCommandDialog(
+            "普通测试",
+            {
+                release.await(5, TimeUnit.SECONDS)
+                "ok"
+            },
+            null,
+        )
+
+        val running = viewModel.ui.dialog as DialogState.Output
+        assertFalse("默认弹窗不应可终止", running.stoppable)
+
+        release.countDown()
+        await { (viewModel.ui.dialog as? DialogState.Output)?.busy == false }
     }
 
     @Test

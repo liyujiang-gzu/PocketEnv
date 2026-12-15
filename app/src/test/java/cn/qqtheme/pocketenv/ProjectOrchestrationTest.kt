@@ -33,6 +33,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 
 /**
@@ -72,6 +74,23 @@ class ProjectOrchestrationTest {
             calls.indexOf("install") < calls.indexOf("scanProjects"),
         )
         assertEquals(listOf("buildDebugApk", "install", "scanProjects"), calls)
+    }
+
+    @Test
+    fun `runViteDev 走仓库并在可终止弹窗中执行`() {
+        val gate = CountDownLatch(1)
+        repo.runViteDevGate = gate
+        viewModel.runViteDev(Projects.Project("web", "Vue 3"))
+
+        await { repo.calls().contains("runViteDev") }
+        assertEquals(listOf("runViteDev"), repo.calls())
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_run_started, "web"), dialog.title)
+        assertTrue("Vite 运行弹窗应忙", dialog.busy)
+        assertTrue("Vite 运行弹窗应可终止", dialog.stoppable)
+
+        gate.countDown()
+        await { (viewModel.ui.dialog as? DialogState.Output)?.busy == false }
     }
 
     @Test
@@ -224,6 +243,9 @@ class ProjectOrchestrationTest {
         var gitTopLevelResult: String = ""
         var gitListFilesResult: String = ""
 
+        /** 用于让 Vite 运行任务在执行中停留，便于断言弹窗状态。 */
+        var runViteDevGate: CountDownLatch? = null
+
         fun reset() = queue.clear()
 
         /** 按调用顺序返回记录的方法名。 */
@@ -246,6 +268,15 @@ class ProjectOrchestrationTest {
             dir: String,
             onLine: Consumer<String>?,
         ): String = record("buildDebugApk", buildDebugApkResult)
+
+        override fun runViteDev(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String {
+            queue.add("runViteDev")
+            runViteDevGate?.await(5, TimeUnit.SECONDS)
+            return ""
+        }
 
         override fun checkReleaseSigning(dir: String): String {
             queue.add("checkReleaseSigning")

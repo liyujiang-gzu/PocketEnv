@@ -235,43 +235,49 @@ class Proot(
         builder.redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
         UbuntuProcess.applyEnvironment(builder, this)
         val process = builder.start()
+        // 长任务弹窗的「终止」需要拿到进程句柄发送 SIGINT
+        RunningCommand.attach(process)
         val output = StringBuilder()
-        val reader =
-            Thread({
-                try {
-                    process.inputStream
-                        .bufferedReader(StandardCharsets.UTF_8)
-                        .use { `in` ->
-                            var line = `in`.readLine()
-                            while (line != null) {
-                                synchronized(output) {
-                                    output.append(line).append('\n')
-                                }
-                                onLine.accept(line)
-                                line = `in`.readLine()
-                            }
-                        }
-                } catch (ignored: IOException) {
-                    // 进程被结束时流会关闭
-                }
-            }, "proot-run-streaming").apply {
-                isDaemon = true
-                start()
-            }
-        if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
-            process.destroyForcibly()
-            throw IOException(TIMEOUT_MESSAGE)
-        }
         try {
-            reader.join(2000)
-        } catch (interrupted: InterruptedException) {
-            reader.interrupt()
-            Thread.currentThread().interrupt()
+            val reader =
+                Thread({
+                    try {
+                        process.inputStream
+                            .bufferedReader(StandardCharsets.UTF_8)
+                            .use { `in` ->
+                                var line = `in`.readLine()
+                                while (line != null) {
+                                    synchronized(output) {
+                                        output.append(line).append('\n')
+                                    }
+                                    onLine.accept(line)
+                                    line = `in`.readLine()
+                                }
+                            }
+                    } catch (ignored: IOException) {
+                        // 进程被结束时流会关闭
+                    }
+                }, "proot-run-streaming").apply {
+                    isDaemon = true
+                    start()
+                }
+            if (!process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
+                process.destroyForcibly()
+                throw IOException(TIMEOUT_MESSAGE)
+            }
+            try {
+                reader.join(2000)
+            } catch (interrupted: InterruptedException) {
+                reader.interrupt()
+                Thread.currentThread().interrupt()
+            }
+            if (reader.isAlive) reader.interrupt()
+            val fullOutput = synchronized(output) { output.toString() }
+            ensureSuccess(process.exitValue(), fullOutput)
+            return fullOutput
+        } finally {
+            RunningCommand.detach(process)
         }
-        if (reader.isAlive) reader.interrupt()
-        val fullOutput = synchronized(output) { output.toString() }
-        ensureSuccess(process.exitValue(), fullOutput)
-        return fullOutput
     }
 
     /** 实测当前存储能否创建硬链接；部分 Android 版本的 SELinux 策略会拒绝。 */

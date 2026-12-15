@@ -4,6 +4,7 @@
     <string name="app_name">PocketEnv</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_close">Close</string>
+    <string name="dialog_stop">Stop</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_more">More</string>
 
