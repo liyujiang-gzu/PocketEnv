@@ -934,7 +934,7 @@ class ProjectViewModel(
         }
         val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
         val items = ArrayList<DialogState.MenuItem>()
-        // 「运行」「生成发布包」放首位（Android/Vite），其后源码管理/初始化，再 Agent 打开，末尾删除；一律用稳定 key 区分
+        // 「运行」「生成发布包」放首位（Android/Vite），其后 Git 源码管理/初始化，再 Agent 打开，末尾删除；一律用稳定 key 区分
         if (isAndroid || isVite) {
             items.add(DialogState.MenuItem("run", app.getString(R.string.project_action_run)))
             items.add(DialogState.MenuItem("generate-release", app.getString(R.string.project_action_generate_release)))
