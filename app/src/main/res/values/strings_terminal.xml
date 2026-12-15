@@ -12,7 +12,7 @@
     <string name="terminal_menu_keyboard">键盘</string>
     <string name="terminal_menu_keep_awake">保持 CPU 唤醒</string>
     <string name="terminal_menu_restart">重启</string>
-    <string name="terminal_menu_git">Git 管理</string>
+    <string name="terminal_menu_git">源码管理</string>
     <string name="terminal_git_pull">拉取</string>
     <string name="terminal_git_commit">提交</string>
     <string name="terminal_git_push">推送</string>
