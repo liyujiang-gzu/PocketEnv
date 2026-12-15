@@ -13,20 +13,17 @@
 package cn.qqtheme.pocketenv.project.ui
 
 import android.annotation.SuppressLint
-import android.content.ClipData
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
 import cn.qqtheme.pocketenv.onboarding.ui.InstallCallbacks
 import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
-import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -41,10 +38,10 @@ import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
+import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import cn.qqtheme.pocketenv.terminal.ui.TerminalSupport
 import com.termux.terminal.TerminalSession
 import kotlinx.coroutines.launch
-import java.io.File
 import java.util.function.Consumer
 
 /**
@@ -217,12 +214,15 @@ class ProjectController(
         viewModel.showOpenWith(project, ::handleOpenWithAction)
     }
 
+    /** 项目目录（guest 绝对路径）：工作区 + 项目名。 */
+    private fun projectDir(project: Projects.Project): String = Projects.resolveWorkspace(workspace) + "/" + project.name()
+
     /** 以指定 Agent 在项目目录打开终端；同名会话已存在时由终端页复用。 */
     private fun launchAgent(
         project: Projects.Project,
         agent: Toolbox.Tool,
     ) {
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
+        val dir = projectDir(project)
         enterTerminal(
             project.name() + " · " + agent.title(),
             "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
@@ -231,55 +231,16 @@ class ProjectController(
     }
 
     fun onProjectRun(project: Projects.Project) {
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        if (Projects.isViteType(project.type())) {
-            enterTerminal(project.name() + " · 运行", Projects.viteDevScript(dir), dir)
-            return
-        }
-        enterTerminal(project.name() + " · 构建", Projects.debugBuildScript(dir), dir, installAfterBuild = true)
+        val dir = projectDir(project)
+        val launch = Projects.runLaunch(project, dir)
+        enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
     }
 
     /** 生成发布包：与 debug 一致走一次性终端；Android 构建成功后由终端页安装新包。 */
     fun onGenerateRelease(project: Projects.Project) {
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
-        if (Projects.isViteType(project.type())) {
-            enterTerminal(project.name() + " · 发布", Projects.viteBuildScript(dir), dir)
-            return
-        }
-        enterTerminal(project.name() + " · 发布", Projects.releaseBuildScript(dir), dir, installAfterBuild = true)
-    }
-
-    /** 安装 /sdcard/Download/ 里最新的 APK；找不到则 Snackbar 提示。 */
-    private fun installLatestApk() {
-        try {
-            val apks = File(ProjectRepository.DOWNLOAD_DIR).listFiles { _, name -> name.endsWith(".apk") }
-            if (apks == null || apks.isEmpty()) {
-                snacker.emit(activity.getString(R.string.project_install_apk_not_found))
-                return
-            }
-            var latest = apks[0]
-            for (f in apks) if (f.lastModified() > latest.lastModified()) latest = f
-            installApk(latest)
-        } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.project_install_apk_failed) + "\n" + error.message, true)
-        }
-    }
-
-    /** 通过 FileProvider 触发系统 APK 安装。 */
-    private fun installApk(apk: File) {
-        try {
-            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", apk)
-            val intent =
-                Intent(Intent.ACTION_VIEW).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    clipData = ClipData.newRawUri("apk", uri)
-                }
-            host.startActivity(intent)
-        } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.project_install_apk_failed))
-        }
+        val dir = projectDir(project)
+        val launch = Projects.releaseLaunch(project, dir)
+        enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
     }
 
     override fun onOpenTerminal() {
@@ -457,7 +418,16 @@ class ProjectController(
         newSession: Boolean = false,
         installAfterBuild: Boolean = false,
     ) {
-        navigator.navigateToTerminal(name, command, dir, session, newSession, installAfterBuild)
+        navigator.navigateToTerminal(
+            TerminalRoute(
+                name = name,
+                command = command,
+                dir = dir,
+                session = session,
+                newSession = newSession,
+                installAfterBuild = installAfterBuild,
+            ),
+        )
     }
 
     // ================================================================ 首次安装流程

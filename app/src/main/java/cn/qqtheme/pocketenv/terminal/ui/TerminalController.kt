@@ -27,7 +27,6 @@ import android.view.inputmethod.InputMethodManager
 import androidx.core.content.FileProvider
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
-import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitOps
@@ -458,14 +457,11 @@ class TerminalController(
         viewModel.onDialogEvent(event)
     }
 
-    /** 项目一次性 debug 构建成功后，安装下载目录里最新的 APK。 */
-    private fun tryInstallLatestApk() {
+    /** 构建会话结束：安装脚本标记的本次构建产物（`UBOX_APK=` 行），不按目录里最新的包猜。 */
+    private fun installBuiltApk(output: String) {
+        val apk = Projects.apkFromOutput(output) ?: return
         try {
-            val apks = File(ProjectRepository.DOWNLOAD_DIR).listFiles { _, name -> name.endsWith(".apk") }
-            if (apks == null || apks.isEmpty()) return
-            var latest = apks[0]
-            for (file in apks) if (file.lastModified() > latest.lastModified()) latest = file
-            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", latest)
+            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", File(apk))
             val intent =
                 Intent(Intent.ACTION_VIEW).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -783,8 +779,7 @@ class TerminalController(
                 if (session == terminalView.currentSession) updateTitle()
                 if (session == installAfterBuildSession) {
                     installAfterBuildSession = null
-                    val output = session.emulator?.screen?.getTranscriptText() ?: ""
-                    if (output.contains("已拷贝到 /sdcard/Download/")) tryInstallLatestApk()
+                    installBuiltApk(session.emulator?.screen?.getTranscriptText() ?: "")
                 }
                 refreshSessions()
             }

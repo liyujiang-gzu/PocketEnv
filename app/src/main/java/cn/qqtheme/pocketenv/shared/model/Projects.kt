@@ -43,10 +43,43 @@ class Projects private constructor() {
         val isDir: Boolean,
     )
 
+    /**
+     * 项目页一次性终端动作：会话名后缀、要执行的 guest 脚本、结束后是否安装 APK。
+     *
+     * <p>把「哪个项目跑哪个脚本、跑完要不要装包」收在一处，便于单测覆盖；
+     * Vite 构建产物是 dist 而不是 APK，[installApk] 为 false。
+     */
+    class Launch(
+        /** 会话名后缀（「项目名 · 运行/构建/发布」）。 */
+        @JvmField
+        val label: String,
+        @JvmField
+        val script: String,
+        @JvmField
+        val installApk: Boolean,
+    )
+
     companion object {
         /** 工作区默认路径（guest 内，~ 即 /root）。 */
         @JvmField
         val DEFAULT_WORKSPACE = "~/work/"
+
+        /** 构建脚本输出 APK 路径的机器标记前缀；终端页据此安装本次构建产物，不再匹配中文提示。 */
+        const val APK_MARKER = "UBOX_APK="
+
+        /** 构建产物统一落到宿主的公共下载目录；guest 内经 proot 映射为同一路径。 */
+        @Suppress("SdCardPath") // 这是 guest 内路径，宿主侧不做文件访问，不能换成 Context API
+        const val DOWNLOAD_DIR = "/sdcard/Download"
+
+        /** 从终端输出里取构建脚本最后输出的 APK 路径；没有标记返回 null。 */
+        @JvmStatic
+        fun apkFromOutput(output: String?): String? =
+            output
+                ?.lineSequence()
+                ?.lastOrNull { it.startsWith(APK_MARKER) }
+                ?.substring(APK_MARKER.length)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
 
         /**
          * 识别标签集中定义：既被 [isGitType] 等按字面量判断，也是 UI 直接展示的 type 文案，
@@ -323,7 +356,7 @@ class Projects private constructor() {
             return projects
         }
 
-        /** 生成构建 debug APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（返回 APK 文件名）。 */
+        /** 生成构建 debug APK 并拷贝到 [DOWNLOAD_DIR] 的 guest 脚本（返回 APK 文件名）。 */
         @JvmStatic
         fun debugBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
@@ -336,11 +369,15 @@ class Projects private constructor() {
                 "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
                 "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
                 "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 debug APK'; exit 1; }\n" +
-                "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
-                "basename \"\$APK\""
+                "NAME=\"\$(basename \"\$APK\")\"\n" +
+                "cp \"\$APK\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝 APK 到下载目录失败'; exit 1; }\n" +
+                "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
+                // 机器标记：终端页只认这一行，提示文案怎么改都不影响自动安装
+                "echo \"$APK_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"\$NAME\""
 
         /**
-         * 生成构建 release APK 并拷贝到 /sdcard/Download/ 的 guest 脚本（不安装）。
+         * 生成构建 release APK 并拷贝到 [DOWNLOAD_DIR] 的 guest 脚本（不安装）。
          *
          * <p>未配置签名时直接退出：gradle 只会产出装不上的 unsigned 包，不如在终端里说明原因。
          */
@@ -354,14 +391,17 @@ class Projects private constructor() {
                 "./gradlew clean assembleRelease --info\n" +
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
-                "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' | head -1)\"\n" +
+                "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' ! -name '*-unsigned.apk' | head -1)\"\n" +
                 "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 release APK'; exit 1; }\n" +
-                "cp \"\$APK\" /sdcard/Download/ && echo '已拷贝到 /sdcard/Download/' &&\n" +
-                "basename \"\$APK\""
+                "NAME=\"\$(basename \"\$APK\")\"\n" +
+                "cp \"\$APK\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝 APK 到下载目录失败'; exit 1; }\n" +
+                "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"$APK_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"\$NAME\""
 
         /**
          * 生成启动 Vite 开发服务器的 guest 脚本：每次先 `npm install` 确保依赖已安装，
-         * 再前台运行 dev server。npm 与 Vite 都显式指定 info 级日志，便于弹窗里看到启动过程与访问地址。
+         * 再前台运行 dev server。npm 与 Vite 都显式指定 info 级日志，便于在终端里看到启动过程与访问地址。
          */
         @JvmStatic
         fun viteDevScript(dir: String): String =
@@ -372,11 +412,25 @@ class Projects private constructor() {
 
         /**
          * 生成 Vue3/Vite 发布产物的 guest 脚本：执行 npm run build，并让 Vite 以 info 级日志输出，
-         * 便于弹窗里看到构建过程。
+         * 便于在终端里看到构建过程。
          */
         @JvmStatic
         fun viteBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
                 "npm run build -- --logLevel info"
+
+        /** 项目页「运行」：Vite 起开发服务器；其余构建 debug APK，结束后安装。 */
+        @JvmStatic
+        fun runLaunch(
+            project: Project,
+            dir: String,
+        ): Launch = if (isViteType(project.type())) Launch("运行", viteDevScript(dir), false) else Launch("构建", debugBuildScript(dir), true)
+
+        /** 项目页「生成发布包」：Vite 构建 dist；Android 构建 release APK，结束后安装。 */
+        @JvmStatic
+        fun releaseLaunch(
+            project: Project,
+            dir: String,
+        ): Launch = if (isViteType(project.type())) Launch("发布", viteBuildScript(dir), false) else Launch("发布", releaseBuildScript(dir), true)
     }
 }

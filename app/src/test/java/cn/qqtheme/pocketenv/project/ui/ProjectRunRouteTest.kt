@@ -13,7 +13,6 @@
 package cn.qqtheme.pocketenv.project.ui
 
 import cn.qqtheme.pocketenv.shared.model.Projects
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +30,8 @@ class ProjectRunRouteTest {
     fun `Android debug 脚本包含构建与下载目录拷贝`() {
         val script = Projects.debugBuildScript("/root/work/app")
         assertTrue(script.contains("./gradlew assembleDebug --info"))
-        assertTrue(script.contains("cp \"\$APK\" /sdcard/Download/"))
-        assertEquals(1, Regex("已拷贝到 /sdcard/Download/").findAll(script).count())
+        assertTrue(script.contains("cp \"\$APK\" ${Projects.DOWNLOAD_DIR}/"))
+        // 终端页只认机器标记，提示文案出现次数不再是契约
+        assertTrue(script.contains("echo \"${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/\$NAME\""))
     }
 }

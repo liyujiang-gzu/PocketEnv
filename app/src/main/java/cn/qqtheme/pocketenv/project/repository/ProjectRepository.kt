@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.project.repository
 
-import android.annotation.SuppressLint
 import android.content.Context
 import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
@@ -35,12 +34,6 @@ import java.util.function.Consumer
 open class ProjectRepository(
     private val context: Context,
 ) : GitApi {
-    companion object {
-        /** 构建产物统一落到宿主的公共下载目录；guest 内经 proot 映射为同一路径。 */
-        @SuppressLint("SdCardPath")
-        const val DOWNLOAD_DIR = "/sdcard/Download"
-    }
-
     // ---------------- 查询 ----------------
 
     /** 扫描工作区下的项目目录。 */

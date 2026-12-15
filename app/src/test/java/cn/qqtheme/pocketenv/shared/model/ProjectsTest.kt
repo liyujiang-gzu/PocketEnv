@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.shared.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -238,7 +239,7 @@ class ProjectsTest {
         assertTrue(script.contains("source /etc/profile.d/ubox-android-sdk.sh"))
         assertTrue(script.contains("./gradlew clean assembleRelease --info"))
         assertTrue(script.contains("apk/release"))
-        assertTrue(script.contains("/sdcard/Download/"))
+        assertTrue(script.contains("${Projects.DOWNLOAD_DIR}/"))
         assertTrue(script.contains("basename"))
         // gradle 失败必须带着真实退出码退出，不能被后面的「未找到 APK」掩盖
         assertFalse(script.contains("assembleRelease --info &&"))
@@ -255,6 +256,58 @@ class ProjectsTest {
     }
 
     @Test
+    fun `构建脚本输出 APK 标记供终端页安装`() {
+        for (script in listOf(Projects.debugBuildScript("/root/work/app"), Projects.releaseBuildScript("/root/work/app"))) {
+            // 机器标记而不是中文提示：提示文案怎么改都不影响自动安装
+            assertTrue(script.contains("echo \"${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/\$NAME\""))
+            // 拷贝失败要明确失败，不能带着旧包继续往下走
+            assertTrue(script.contains("cp \"\$APK\" ${Projects.DOWNLOAD_DIR}/ || { echo '构建失败：拷贝 APK 到下载目录失败'; exit 1; }"))
+        }
+        // release 不把 unsigned 包当成产物
+        assertTrue(Projects.releaseBuildScript("/root/work/app").contains("! -name '*-unsigned.apk'"))
+    }
+
+    @Test
+    fun `从终端输出解析构建产物路径`() {
+        assertEquals(
+            "${Projects.DOWNLOAD_DIR}/app-debug.apk",
+            Projects.apkFromOutput("> Task :app:assembleDebug\n${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/app-debug.apk\napp-debug.apk\n"),
+        )
+        // 多次构建取最后一次
+        assertEquals(
+            "${Projects.DOWNLOAD_DIR}/b.apk",
+            Projects.apkFromOutput("${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/a.apk\n${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/b.apk"),
+        )
+        // 只有人看的提示、构建失败或空输出时都不安装
+        assertNull(Projects.apkFromOutput("已拷贝到 ${Projects.DOWNLOAD_DIR}/"))
+        assertNull(Projects.apkFromOutput("UBOX_APK=\n"))
+        assertNull(Projects.apkFromOutput(""))
+        assertNull(Projects.apkFromOutput(null))
+    }
+
+    @Test
+    fun `运行与发布按项目类型选择脚本与是否安装`() {
+        val android = Projects.Project("app", "Android · Gradle")
+        val vite = Projects.Project("web", "Vite")
+        val runAndroid = Projects.runLaunch(android, "/root/work/app")
+        assertEquals("构建", runAndroid.label)
+        assertTrue(runAndroid.script.contains("./gradlew assembleDebug"))
+        assertTrue("debug 构建成功后要安装", runAndroid.installApk)
+        val runVite = Projects.runLaunch(vite, "/root/work/web")
+        assertEquals("运行", runVite.label)
+        assertTrue(runVite.script.contains("npm run dev"))
+        assertFalse("Vite 开发服务器不是 APK", runVite.installApk)
+        val releaseAndroid = Projects.releaseLaunch(android, "/root/work/app")
+        assertEquals("发布", releaseAndroid.label)
+        assertTrue(releaseAndroid.script.contains("./gradlew clean assembleRelease"))
+        assertTrue("release 构建成功后要安装", releaseAndroid.installApk)
+        val releaseVite = Projects.releaseLaunch(vite, "/root/work/web")
+        assertEquals("发布", releaseVite.label)
+        assertTrue(releaseVite.script.contains("npm run build"))
+        assertFalse("dist 不是 APK", releaseVite.installApk)
+    }
+
+    @Test
     fun `debug构建脚本拷贝到下载目录并返回文件名`() {
         val script = Projects.debugBuildScript("/root/work/app")
         assertTrue(script.contains("cd '/root/work/app'"))
@@ -262,7 +315,7 @@ class ProjectsTest {
         assertTrue(script.contains("./gradlew assembleDebug --info"))
         assertTrue(script.contains("apk/debug"))
         assertTrue(script.contains("\$APK"))
-        assertTrue(script.contains("/sdcard/Download/"))
+        assertTrue(script.contains("${Projects.DOWNLOAD_DIR}/"))
         assertTrue(script.contains("basename"))
         // 同上：gradle 失败时先报真实退出码，避免把 SSL/网络错误显示成「未找到 APK」
         assertFalse(script.contains("assembleDebug --info &&"))

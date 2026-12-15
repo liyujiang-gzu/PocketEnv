@@ -66,8 +66,6 @@
     <string name="git_missing_install">去安装</string>
     <string name="project_action_run">运行</string>
     <string name="project_action_generate_release">生成发布包</string>
-    <string name="project_install_apk_not_found">未找到 APK，请检查 /sdcard/Download/</string>
-    <string name="project_install_apk_failed">APK 安装失败</string>
     <string name="project_action_delete_started">正在删除项目…</string>
     <string name="project_action_delete_confirm">删除项目「%1$s」？其目录及全部内容将被移除，此操作不可恢复。</string>
     <string name="project_action_delete_confirm2">再次确认：确定删除「%1$s」吗？</string>

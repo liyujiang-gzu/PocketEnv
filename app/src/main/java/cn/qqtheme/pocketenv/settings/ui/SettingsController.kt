@@ -40,6 +40,7 @@ import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Shell
 import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
+import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -344,7 +345,7 @@ class SettingsController(
         command: String,
     ) {
         viewModel.clearDialog()
-        navigator.navigateToTerminal(name, command)
+        navigator.navigateToTerminal(TerminalRoute(name = name, command = command))
     }
 
     // ---------------------------------------------------------------- SSH
