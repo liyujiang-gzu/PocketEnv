@@ -47,6 +47,24 @@ class ToolboxTest {
     }
 
     @Test
+    fun `初始化安装常用工具后确保 awk 可用`() {
+        // rootfs 解压会跳过 /usr/bin/awk 这类绝对软链；装完常用工具后需补回，否则脚本一用 awk 就失败
+        val script =
+            listOf("app/src/main/assets/guest/ubox-install", "src/main/assets/guest/ubox-install")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        assertTrue(
+            "apt 安装后应调用 ensure_awk",
+            Regex("apt-get install[^\\n]*&& ensure_awk").containsMatchIn(script),
+        )
+        assertTrue(
+            "缺少 awk 时应复用 mawk 建软链",
+            Regex("ln -sf [^\\n]*mawk[^\\n]* /usr/bin/awk").containsMatchIn(script),
+        )
+    }
+
+    @Test
     fun `git 状态检测输出键值对`() {
         assertTrue(tool("git").statusCheck().endsWith("echo git=1 || echo git=0"))
     }
