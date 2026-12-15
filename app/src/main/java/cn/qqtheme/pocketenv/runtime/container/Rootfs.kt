@@ -112,9 +112,9 @@ class Rootfs(
                             mkdirs(target)
                             directoryModes.add(Pair(target, entry.mode))
                         } else if (entry.isSymbolicLink) {
-                            val linkTarget = normalize(entry.linkName)
+                            val linkTarget = symlinkTarget(name, entry.linkName)
                             if (linkTarget == null) {
-                                // symlink 指向绝对路径或 .. 时无法安全解析，跳过该链接而非解压失败
+                                // 目标解析后逃出 rootfs（如过多 ..）时跳过，避免链接指向宿主任意位置
                                 entry = tar.nextTarEntry
                                 continue
                             }
@@ -389,6 +389,42 @@ class Rootfs(
             if (normalized.isEmpty() || normalized == ".") return null
             for (part in normalized.split("/")) if (part == "..") return null
             return normalized
+        }
+
+        /**
+         * 把 tar 软链目标换算成 rootfs 内可安全解析的相对目标。
+         *
+         * <p>绝对目标按 rootfs 根解析，相对目标按链接所在目录解析；解析结果逃出 rootfs
+         * 时返回 null（跳过该链接）。返回相对路径而非原样目标，避免宿主机侧访问 rootfs
+         * 时绝对链接指到 rootfs 外。
+         */
+        @JvmStatic
+        internal fun symlinkTarget(
+            link: String,
+            target: String,
+        ): String? {
+            if (target.isEmpty()) return null
+            val linkDir = link.substringBeforeLast('/', "")
+            val combined = if (target.startsWith("/")) target else "$linkDir/$target"
+            val resolved = ArrayList<String>()
+            for (part in combined.split("/")) {
+                when (part) {
+                    "", "." -> Unit
+                    ".." -> {
+                        if (resolved.isEmpty()) return null
+                        resolved.removeAt(resolved.size - 1)
+                    }
+                    else -> resolved.add(part)
+                }
+            }
+            if (resolved.isEmpty()) return null
+            val from = if (linkDir.isEmpty()) emptyList() else linkDir.split("/")
+            var common = 0
+            while (common < from.size && common < resolved.size && from[common] == resolved[common]) common++
+            val parts = ArrayList<String>(from.size - common + resolved.size - common)
+            repeat(from.size - common) { parts.add("..") }
+            for (index in common until resolved.size) parts.add(resolved[index])
+            return parts.joinToString("/")
         }
 
         /** 宿主绝对路径换算为 guest 内路径（rootfs 即 guest `/`）；不在 rootfs 内返回 null。 */
