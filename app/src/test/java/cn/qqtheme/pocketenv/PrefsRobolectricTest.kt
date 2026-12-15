@@ -80,7 +80,6 @@ class PrefsRobolectricTest {
     fun `旧 SharedPreferences 迁移到 DataStore 键`() =
         runBlocking {
             legacy("project").edit { putString("workspace", "~/legacy") }
-            legacy("command_store").edit { putString("commands", "[\"/bin/ls\"]") }
             legacy("ubox").edit {
                 putString("gen_image_base_url", "https://legacy.example.com")
                 putString("gen_image_api_key", "sk-old")
@@ -96,7 +95,6 @@ class PrefsRobolectricTest {
 
             val migrated = migration.migrate(emptyPreferences())
             assertEquals("~/legacy", migrated[prefs.workspace])
-            assertEquals("[\"/bin/ls\"]", migrated[prefs.commandJson])
             assertEquals("https://legacy.example.com", migrated[prefs.genImageBase])
             assertEquals("sk-old", migrated[prefs.genImageApiKey])
             assertEquals("old-model", migrated[prefs.genImageModels])

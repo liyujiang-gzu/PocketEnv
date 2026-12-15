@@ -12,9 +12,6 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -57,12 +54,8 @@ class TerminalScreenTest {
         var settings = false
         var extraKey: String? = null
         var switched = -1
-        var ran = -1
         var stopped = -1
-        var edited = -1
-        var deleted = -1
         var toggles = 0
-        var newSession = false
 
         override fun onBack() {
             back = true
@@ -108,24 +101,6 @@ class TerminalScreenTest {
 
         override fun onExtraKey(label: String) {
             extraKey = label
-        }
-
-        override fun onNewCommand() {}
-
-        override fun onNewSession() {
-            newSession = true
-        }
-
-        override fun onRunCommand(index: Int) {
-            ran = index
-        }
-
-        override fun onEditCommand(index: Int) {
-            edited = index
-        }
-
-        override fun onDeleteCommand(index: Int) {
-            deleted = index
         }
 
         override fun onSwitchSession(index: Int) {
@@ -282,28 +257,6 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 抽屉命令状态更新后展示新命令() {
-        var state by mutableStateOf<TerminalUiState>(TerminalUiState(drawerOpen = true))
-        val terminalView = TerminalView(RuntimeEnvironment.getApplication(), null)
-        compose.setContent {
-            PocketEnvTheme(useDynamicColor = false) {
-                TerminalScreen(state = state, callbacks = RecordingCallbacks(), terminalView = terminalView)
-            }
-        }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1000)
-        compose.waitForIdle()
-
-        compose.onNodeWithText("echo hi").assertDoesNotExist()
-        compose.runOnUiThread { state = state.copy(commands = listOf("echo hi")) }
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1000)
-        compose.waitForIdle()
-
-        compose.onNodeWithText("echo hi").assertIsDisplayed()
-    }
-
-    @Test
     fun 水平侧滑打开抽屉() {
         var toggles = 0
         val callbacks =
@@ -391,12 +344,11 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 抽屉展开展示命令与会话并标记当前会话() {
+    fun 抽屉展开展示会话并标记当前会话() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                commands = listOf("ls -la"),
                 sessions =
                     listOf(
                         SessionItem("1. bash", running = true, current = true),
@@ -408,7 +360,6 @@ class TerminalScreenTest {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
-        compose.onNodeWithText("ls -la").assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithText("2. node").assertIsDisplayed().assertHasNoClickAction()
         val app = RuntimeEnvironment.getApplication()
         compose
@@ -423,9 +374,6 @@ class TerminalScreenTest {
         val current = app.getString(R.string.terminal_current)
         compose.onNodeWithText(current).assertIsDisplayed()
         compose
-            .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "ls -la"))
-            .assertIsDisplayed()
-        compose
             .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "2. node"))
             .assertIsDisplayed()
         // 切换已收进 ⋮：当前会话菜单无「切换」，其他会话展开菜单后首项为「切换」
@@ -438,63 +386,6 @@ class TerminalScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag(TestTags.sessionSwitch(1)).assertDoesNotExist()
         assertEquals(1, callbacks.switched)
-    }
-
-    @Test
-    fun 点击命令执行按钮只触发执行() {
-        val callbacks = RecordingCallbacks()
-        val state =
-            TerminalUiState(
-                drawerOpen = true,
-                commands = listOf("echo hi"),
-            )
-        render(state, callbacks)
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1000)
-        compose.waitForIdle()
-
-        compose.onNodeWithTag(TestTags.commandMenu(0)).performClick()
-        compose.waitForIdle()
-        val run = RuntimeEnvironment.getApplication().getString(R.string.terminal_run)
-        compose.onNodeWithText(run).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.commandRun(0)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag(TestTags.commandRun(0)).assertDoesNotExist()
-        assertEquals(0, callbacks.ran)
-        assertEquals(-1, callbacks.edited)
-        assertEquals(-1, callbacks.deleted)
-    }
-
-    @Test
-    fun 命令更多菜单可编辑和删除() {
-        val callbacks = RecordingCallbacks()
-        val state =
-            TerminalUiState(
-                drawerOpen = true,
-                commands = listOf("echo hi"),
-            )
-        render(state, callbacks)
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1000)
-        compose.waitForIdle()
-
-        compose.onNodeWithTag(TestTags.commandMenu(0)).performClick()
-        compose.waitForIdle()
-        val edit =
-            RuntimeEnvironment
-                .getApplication()
-                .getString(R.string.terminal_edit)
-        compose.onNodeWithText(edit).performClick()
-        assertEquals(0, callbacks.edited)
-
-        compose.onNodeWithTag(TestTags.commandMenu(0)).performClick()
-        compose.waitForIdle()
-        val delete =
-            RuntimeEnvironment
-                .getApplication()
-                .getString(R.string.terminal_delete)
-        compose.onNodeWithText(delete).performClick()
-        assertEquals(0, callbacks.deleted)
     }
 
     @Test

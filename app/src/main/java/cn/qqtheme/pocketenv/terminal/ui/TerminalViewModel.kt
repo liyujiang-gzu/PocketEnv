@@ -25,7 +25,6 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
-import cn.qqtheme.pocketenv.terminal.repository.CommandStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -38,21 +37,15 @@ import kotlinx.coroutines.withContext
 import java.util.function.Consumer
 
 /**
- * 终端页 ViewModel：承载可观察状态与快捷命令持久化。
+ * 终端页 ViewModel：承载可观察状态与 git 操作。
  *
  * <p>单向数据流：[ui] 是不可变 [TerminalUiState] 快照的 [StateFlow]，全部状态变更在
  * ViewModel 内以 copy 完成；用户弹窗动作经 [onDialogEvent] 回传，由 [intent] 路由
  * 副作用（改状态、发 [hostEvents] 宿主事件、投递 [snackStream] 提示）。
- *
- * <p>快捷命令经 DataStore 异步读写；[TerminalUiState.commands] 缓存当前列表供同步
- * 查询，mutation 先更新缓存再异步落盘。
  */
 class TerminalViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
-    /** 快捷命令数据源；由宿主以自身 Context 注入（Robolectric 沙箱下保持一致）。 */
-    private lateinit var commandStore: CommandStore
-
     /** 终端页可观察状态：不可变快照经 StateFlow 单向流出，宿主 Compose 收集渲染。 */
     private val _ui = MutableStateFlow(TerminalUiState())
     val ui: StateFlow<TerminalUiState> = _ui.asStateFlow()
@@ -75,9 +68,6 @@ class TerminalViewModel(
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
     private var intent: DialogIntent? = null
 
-    /** 快捷命令本地变更代数：异步载入晚于本地变更时据此丢弃过期快照，避免覆盖用户刚做的修改。 */
-    private var commandsRevision = 0
-
     // --------------------------------------------------------------- 状态写入
 
     /**
@@ -88,103 +78,7 @@ class TerminalViewModel(
         _ui.value = transform(_ui.value)
     }
 
-    /** 绑定数据源并异步载入已有命令。 */
-    fun bind(store: CommandStore) {
-        commandStore = store
-        refreshCommands()
-    }
-
-    /** 从 DataStore 读取快捷命令并同步到 [TerminalUiState.commands]。 */
-    fun refreshCommands() {
-        val revision = commandsRevision
-        viewModelScope.launch {
-            val loaded = commandStore.load()
-            // 载入期间发生过本地变更时，磁盘快照已过期，丢弃之，避免覆盖新命令
-            if (revision == commandsRevision) {
-                _ui.value = _ui.value.copy(commands = loaded)
-            }
-        }
-    }
-
-    /** 当前快捷命令列表（取自缓存 [TerminalUiState.commands]，mutation 已即时更新）。 */
-    fun commands(): List<String> = _ui.value.commands
-
-    /** 追加一条快捷命令并异步持久化。 */
-    fun addCommand(command: String) {
-        val commands = _ui.value.commands.toMutableList()
-        commands.add(command)
-        commandsRevision++
-        _ui.value = _ui.value.copy(commands = commands)
-        viewModelScope.launch { commandStore.save(commands) }
-    }
-
-    /** 替换指定快捷命令并异步持久化；越界忽略。 */
-    fun updateCommand(
-        index: Int,
-        command: String,
-    ) {
-        val commands = _ui.value.commands.toMutableList()
-        if (index !in commands.indices) return
-        commands[index] = command
-        commandsRevision++
-        _ui.value = _ui.value.copy(commands = commands)
-        viewModelScope.launch { commandStore.save(commands) }
-    }
-
-    /** 删除指定快捷命令并异步持久化；越界忽略。 */
-    fun deleteCommand(index: Int) {
-        val commands = _ui.value.commands.toMutableList()
-        if (index !in commands.indices) return
-        commands.removeAt(index)
-        commandsRevision++
-        _ui.value = _ui.value.copy(commands = commands)
-        viewModelScope.launch { commandStore.save(commands) }
-    }
-
     // --------------------------------------------------------------- 弹窗（纯数据）
-
-    /** 新建快捷命令输入弹窗：预填为空，确认时保存修剪后的命令。 */
-    fun promptNewCommand() {
-        intent = DialogIntent.CommandInput(app.getString(R.string.terminal_new_command), "", null)
-        _ui.value = _ui.value.copy(dialog = commandInputDialog())
-    }
-
-    /** 编辑快捷命令输入弹窗：预填原命令；越界不弹窗。 */
-    fun promptEditCommand(index: Int) {
-        val command = commands().getOrNull(index) ?: return
-        intent = DialogIntent.CommandInput(app.getString(R.string.terminal_edit_command), command, index)
-        _ui.value = _ui.value.copy(dialog = commandInputDialog())
-    }
-
-    private fun commandInputDialog(): DialogState.Input {
-        val pending = intent as DialogIntent.CommandInput
-        return DialogState.Input(
-            pending.title,
-            app.getString(R.string.terminal_command_hint),
-            pending.initial,
-            app.getString(R.string.terminal_ok),
-            null,
-            app.getString(R.string.terminal_command_label),
-        )
-    }
-
-    /** 删除快捷命令确认；确认后删除该命令。 */
-    fun confirmDeleteCommand(index: Int) {
-        val commands = commands()
-        if (index !in commands.indices) return
-        intent = DialogIntent.CommandDelete(index)
-        _ui.value =
-            _ui.value.copy(
-                dialog =
-                    DialogState.Confirm(
-                        app.getString(R.string.terminal_delete_command_title),
-                        commands[index],
-                        app.getString(R.string.terminal_delete),
-                        true,
-                        app.getString(R.string.dialog_cancel),
-                    ),
-            )
-    }
 
     /** Git 管理抽屉：定位仓库根并加载全仓库文件树，完成后回调 [onReady] 打开抽屉。 */
     fun openGitManagement(
@@ -263,11 +157,6 @@ class TerminalViewModel(
 
             is DialogEvent.ConfirmPressed ->
                 when (val pending = intent) {
-                    is DialogIntent.CommandDelete -> {
-                        clearDialog()
-                        deleteCommand(pending.index)
-                    }
-
                     is DialogIntent.StopSession -> {
                         clearDialog()
                         _hostEvents.tryEmit(TerminalHostEvent.StopSession(pending.index))
@@ -285,19 +174,6 @@ class TerminalViewModel(
 
                     else -> clearDialog()
                 }
-
-            is DialogEvent.InputSubmitted -> {
-                val input = intent as? DialogIntent.CommandInput ?: return
-                clearDialog()
-                val trimmed = event.value.trim()
-                // 空输入忽略不保存（复刻原行为：先关弹窗再校验）
-                if (trimmed.isEmpty()) return
-                if (input.editIndex == null) {
-                    addCommand(trimmed)
-                } else {
-                    updateCommand(input.editIndex, trimmed)
-                }
-            }
 
             is DialogEvent.ChecklistConfirmed -> {
                 val commit = intent as? DialogIntent.ChecklistCommit ?: return
@@ -445,18 +321,6 @@ class TerminalViewModel(
 
 /** 当前弹窗对应的动作上下文；与 [TerminalUiState.dialog] 变体一一对应。 */
 private sealed interface DialogIntent {
-    /** 快捷命令输入：editIndex 为 null 表示新建，非 null 表示编辑该下标的命令。 */
-    data class CommandInput(
-        val title: String,
-        val initial: String,
-        val editIndex: Int?,
-    ) : DialogIntent
-
-    /** 快捷命令删除确认。 */
-    data class CommandDelete(
-        val index: Int,
-    ) : DialogIntent
-
     /** 源码管理下的提交弹窗：勾选文件 + 提交说明。 */
     data class ChecklistCommit(
         val dir: String,

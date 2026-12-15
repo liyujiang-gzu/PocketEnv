@@ -36,8 +36,6 @@ import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
-import cn.qqtheme.pocketenv.terminal.repository.CommandExecutor
-import cn.qqtheme.pocketenv.terminal.repository.CommandStore
 import cn.qqtheme.pocketenv.terminal.ui.SessionItem
 import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
@@ -101,7 +99,6 @@ class TerminalController(
 
     /** 最近一次挂载的路由实例；用于区分「首次进入」与「从二级页返回」，后者不重放启动命令。 */
     private var attachedRoute: TerminalRoute? = null
-    private lateinit var commandExecutor: CommandExecutor
     private var service: TerminalService? = null
     private var bound: Boolean = false
     private var textSize: Int =
@@ -114,16 +111,7 @@ class TerminalController(
     fun onAttach(route: TerminalRoute) {
         val fresh = route !== attachedRoute
         attachedRoute = route
-        viewModel.bind(CommandStore(activity))
         startHostCollectors()
-        commandExecutor =
-            CommandExecutor(
-                { terminalView.currentSession },
-                ::createSessionAttached,
-            ) { session, cmd ->
-                val data = (cmd + "\n").toByteArray(Charsets.UTF_8)
-                session.write(data, 0, data.size)
-            }
         AndroidCompat.requestNotificationPermission(activity, 1)
         if (fresh) {
             pendingCommand = route.command
@@ -218,7 +206,6 @@ class TerminalController(
                     } else {
                         runCommandSession(command, sessionName, dir)
                     }
-                    refreshCommands()
                     return
                 }
                 val sessions = svc.sessions()
@@ -228,7 +215,6 @@ class TerminalController(
                     attach(sessions[sessions.size - 1])
                 }
                 refreshSessions()
-                refreshCommands()
             }
 
             override fun onServiceDisconnected(name: ComponentName) {
@@ -422,17 +408,11 @@ class TerminalController(
             newSession()
             return
         }
-        refreshCommands()
         refreshSessions()
         setDrawerOpen(true)
     }
 
-    // ---------------------------------------------------------------- 命令与会话
-
-    /** 刷新抽屉命令列表（从持久化存储读取）。 */
-    private fun refreshCommands() {
-        viewModel.refreshCommands()
-    }
+    // ---------------------------------------------------------------- 会话
 
     /** 刷新抽屉会话快照与唤醒状态。 */
     private fun refreshSessions() {
@@ -448,30 +428,6 @@ class TerminalController(
         } else {
             viewModel.mutate { it.copy(sessions = items) }
         }
-    }
-
-    override fun onRunCommand(index: Int) {
-        if (service == null) return
-        val commands = viewModel.commands()
-        if (index !in commands.indices) return
-        if (commandExecutor.execute(commands[index])) setDrawerOpen(false)
-    }
-
-    override fun onNewCommand() {
-        viewModel.promptNewCommand()
-    }
-
-    override fun onEditCommand(index: Int) {
-        viewModel.promptEditCommand(index)
-    }
-
-    override fun onDeleteCommand(index: Int) {
-        viewModel.confirmDeleteCommand(index)
-    }
-
-    override fun onNewSession() {
-        setDrawerOpen(false)
-        newSession()
     }
 
     override fun onSwitchSession(index: Int) {

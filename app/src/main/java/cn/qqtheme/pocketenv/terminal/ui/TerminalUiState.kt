@@ -42,7 +42,6 @@ data class TerminalUiState(
     /** Git 管理：正在加载文件清单。 */
     val repoLoading: Boolean = false,
     val sessions: List<SessionItem> = emptyList(),
-    val commands: List<String> = emptyList(),
     val ctrlDown: Boolean = false,
     val altDown: Boolean = false,
     val shiftDown: Boolean = false,
@@ -82,16 +81,6 @@ interface TerminalCallbacks {
     fun onExit()
 
     fun onExtraKey(label: String)
-
-    fun onNewCommand()
-
-    fun onNewSession()
-
-    fun onRunCommand(index: Int)
-
-    fun onEditCommand(index: Int)
-
-    fun onDeleteCommand(index: Int)
 
     fun onSwitchSession(index: Int)
 

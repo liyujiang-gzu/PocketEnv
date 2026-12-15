@@ -34,7 +34,6 @@ import java.io.IOException
 
 private const val TAG = "Prefs"
 
-private const val KEY_COMMANDS = "commands"
 private const val KEY_CONSENT = "consent_granted"
 private const val KEY_SAF = "saf_granted"
 private const val KEY_SSH_ENABLED = "ssh_enabled"
@@ -45,7 +44,6 @@ private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
 private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
 private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
 
-private val K_COMMANDS: Preferences.Key<String> = stringPreferencesKey(KEY_COMMANDS)
 private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
 private val K_SAF: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SAF)
 private val K_SSH_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SSH_ENABLED)
@@ -68,8 +66,8 @@ private val Context.prefsDataStore by preferencesDataStore(
  * 存储文件为 protobuf（非 SharedPreferences 的 XML），写入通过
  * [preferencesDataStore] 委托。
  *
- * <p>统一持有各偏好键与 DataStore 实例，各消费方（[CommandStore]/
- * SafAccess/ConsentSection/SshManager/ProjectViewModel）经本类读写，
+ * <p>统一持有各偏好键与 DataStore 实例，各消费方（SafAccess/
+ * ConsentSection/SshManager/ProjectViewModel）经本类读写，
  * 不再各自打开 SharedPreferences。
  *
  * <p>DataStore 为异步：所有读写均 suspend，主线程即时读的调用方改协程。
@@ -83,9 +81,6 @@ class Prefs(
 ) {
     // 只取自 applicationContext，且不保留对入参的引用，规避长生命周期泄漏。
     private val dataStore = context.applicationContext.prefsDataStore
-
-    /** 快捷命令 JSON（[CommandStore] 编码格式）。 */
-    val commandJson: Preferences.Key<String> = K_COMMANDS
 
     /** 隐私与数据收集同意状态。 */
     val consentGranted: Preferences.Key<Boolean> = K_CONSENT
@@ -188,9 +183,10 @@ class Prefs(
 /**
  * 一次性迁移旧 SharedPreferences 文件到 DataStore。
  *
- * <p>旧版本把偏好分散在 project/command_store/ubox/privacy 四个文件，
+ * <p>旧版本把偏好分散在 project/command_store/ubox/privacy 四个文件；
  * 部分键名与新键不同（saf_access→saf_granted、privacy_consent_v1→consent_granted），
- * 故逐键显式映射；用标记键保证只导入一次。
+ * 故逐键显式映射；用标记键保证只导入一次。command_store 的快捷命令功能已移除，
+ * 其中旧数据不再迁移，仅随其余旧文件一并清理。
  */
 internal class LegacyPrefsMigration(
     private val context: Context,
@@ -200,7 +196,6 @@ internal class LegacyPrefsMigration(
     override suspend fun migrate(currentData: Preferences): Preferences {
         val target = currentData.toMutablePreferences()
         legacy("project").getString("workspace", null)?.let { target.putIfMissing(K_WORKSPACE, it) }
-        legacy("command_store").getString("commands", null)?.let { target.putIfMissing(K_COMMANDS, it) }
 
         val ubox = legacy("ubox")
         ubox.getString("gen_image_base_url", null)?.let { target.putIfMissing(K_GEN_IMAGE_BASE, it) }

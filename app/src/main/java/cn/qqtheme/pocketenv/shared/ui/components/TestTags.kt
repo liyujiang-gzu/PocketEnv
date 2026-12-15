@@ -98,10 +98,6 @@ object TestTags {
 
     fun extraKey(key: String) = "extra_key_${key.trim()}"
 
-    fun commandRun(index: Int) = "command_run_$index"
-
-    fun commandMenu(index: Int) = "command_menu_$index"
-
     fun sessionSwitch(index: Int) = "session_switch_$index"
 
     fun sessionMenu(index: Int) = "session_menu_$index"

@@ -50,7 +50,7 @@ cn.qqtheme.pocketenv
 │   ├── util/              #   Shell/Prefs/Io/AndroidCompat
 │   └── ui/                #   MirrorUi + components/（通用组件）+ theme/（Color/Theme/Type，Material3 主题）
 ├── project/  ui/ repository/      # 项目台/模板/Git（repository 实现 api.GitApi）
-├── terminal/ ui/ repository/      # 终端/SSH（ui 含 TerminalActivity + ViewModel；repository 为快捷命令）
+├── terminal/ ui/                  # 终端/SSH（ui 含 TerminalActivity + ViewModel）
 ├── settings/ ui/ repository/      # 设置/软件源/许可/关于（ui 含 Controller/ViewModel/SshSection/license）
 ├── onboarding/ ui/ repository/    # 首次安装/同意
 ├── crash/ ui/ handler/            # 崩溃捕获与展示（ui 含 CrashActivity 等；handler 为 CrashHandler，独立 :crash 进程）

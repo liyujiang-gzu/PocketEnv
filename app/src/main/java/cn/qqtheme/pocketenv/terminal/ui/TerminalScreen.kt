@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -41,27 +40,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -96,7 +89,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -439,14 +431,6 @@ private fun DrawerContent(
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
         ) {
-            SectionLabel(R.string.terminal_section_commands, state.commands.size)
-            if (state.commands.isEmpty()) {
-                DrawerHint(R.string.terminal_no_commands)
-            } else {
-                state.commands.forEachIndexed { index, command ->
-                    CommandRow(index, command, callbacks)
-                }
-            }
             SectionLabel(R.string.terminal_section_sessions, state.sessions.size)
             if (state.sessions.isEmpty()) {
                 DrawerHint(R.string.terminal_no_sessions)
@@ -454,37 +438,6 @@ private fun DrawerContent(
                 state.sessions.forEachIndexed { index, session ->
                     SessionRow(index, session, callbacks)
                 }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FilledTonalButton(
-                onClick = callbacks::onNewCommand,
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
-                Text(
-                    text = stringResource(R.string.terminal_action_new_command),
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
-            Button(
-                onClick = callbacks::onNewSession,
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = LocalContentColor.current)
-                Text(
-                    text = stringResource(R.string.terminal_action_new_session),
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
             }
         }
     }
@@ -541,64 +494,6 @@ private fun SectionLabel(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun CommandRow(
-    index: Int,
-    command: String,
-    callbacks: TerminalCallbacks,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .heightIn(min = 56.dp)
-                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = command,
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-            )
-            DrawerMoreMenu(
-                label = command,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag(TestTags.commandMenu(index)),
-            ) { dismiss ->
-                DrawerMenuItem(
-                    R.string.terminal_run,
-                    Icons.Default.PlayArrow,
-                    color = MaterialTheme.colorScheme.primary,
-                    onClick = {
-                        dismiss()
-                        callbacks.onRunCommand(index)
-                    },
-                    modifier = Modifier.testTag(TestTags.commandRun(index)),
-                )
-                DrawerMenuItem(R.string.terminal_edit, Icons.Default.Edit) {
-                    dismiss()
-                    callbacks.onEditCommand(index)
-                }
-                DrawerMenuItem(
-                    R.string.terminal_delete,
-                    Icons.Default.Delete,
-                    color = MaterialTheme.colorScheme.error,
-                ) {
-                    dismiss()
-                    callbacks.onDeleteCommand(index)
-                }
-            }
-        }
     }
 }
 

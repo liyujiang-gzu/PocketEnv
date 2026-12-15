@@ -289,7 +289,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
     testImplementation(libs.robolectric)
-    // Mockito：mock final 类（TerminalSession）与协作对象，测 CommandExecutor 分支
+    // Mockito：mock 构造器以模拟 IO 失败等分支（如编辑器文件读写）
     testImplementation(libs.mockito.core)
     // Compose 测试依赖
     testImplementation(composeBom)
