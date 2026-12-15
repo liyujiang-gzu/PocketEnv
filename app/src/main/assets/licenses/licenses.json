@@ -96,22 +96,6 @@
         "type": "gradle"
     },
     {
-        "name": "appcompat",
-        "version": "1.7.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "appcompat-resources",
-        "version": "1.7.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "autofill",
         "version": "1.0.0",
         "license": "Apache-2.0",
@@ -216,22 +200,6 @@
         "type": "gradle"
     },
     {
-        "name": "cursoradapter",
-        "version": "1.0.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "customview",
-        "version": "1.0.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "customview-poolingcontainer",
         "version": "1.0.0",
         "license": "Apache-2.0",
@@ -296,14 +264,6 @@
         "type": "gradle"
     },
     {
-        "name": "drawerlayout",
-        "version": "1.0.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "emoji2",
         "version": "1.4.0",
         "license": "Apache-2.0",
@@ -312,14 +272,6 @@
         "type": "gradle"
     },
     {
-        "name": "emoji2-views-helper",
-        "version": "1.4.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "foundation-android",
         "version": "1.12.2",
         "license": "Apache-2.0",
@@ -346,14 +298,6 @@
     {
         "name": "foundation-layout-android",
         "version": "1.12.1",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "fragment",
-        "version": "1.5.4",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -459,20 +403,12 @@
         "name": "lifecycle-common-jvm",
         "version": "2.11.0",
         "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "lifecycle-common-jvm",
-        "version": "2.11.0",
-        "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {
-        "name": "lifecycle-livedata",
+        "name": "lifecycle-common-jvm",
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
@@ -481,14 +417,6 @@
     },
     {
         "name": "lifecycle-livedata-core",
-        "version": "2.11.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "lifecycle-livedata-core-ktx",
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
@@ -544,14 +472,6 @@
         "type": "gradle"
     },
     {
-        "name": "lifecycle-viewmodel",
-        "version": "2.11.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "lifecycle-viewmodel-android",
         "version": "2.11.0",
         "license": "Apache-2.0",
@@ -588,14 +508,6 @@
         "version": "1.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/google/guava",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "loader",
-        "version": "1.0.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -690,14 +602,6 @@
     {
         "name": "profileinstaller",
         "version": "1.4.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "resourceinspection-annotation",
-        "version": "1.0.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",
@@ -952,32 +856,8 @@
         "type": "gradle"
     },
     {
-        "name": "vectordrawable",
-        "version": "1.1.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "vectordrawable-animated",
-        "version": "1.1.0",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
         "name": "versionedparcelable",
         "version": "1.1.1",
-        "license": "Apache-2.0",
-        "homepage": "https://developer.android.com/jetpack/androidx",
-        "licenseFile": "licenses/Apache-2.0.txt",
-        "type": "gradle"
-    },
-    {
-        "name": "viewpager",
-        "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "licenseFile": "licenses/Apache-2.0.txt",

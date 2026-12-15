@@ -54,7 +54,7 @@ afterEvaluate {
             "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
         ),
     )
-    // group 前缀兜底（覆盖 appcompat/activity 及其传递依赖；这些库统一 Apache-2.0）
+    // group 前缀兜底（覆盖 activity 及其传递依赖；这些库统一 Apache-2.0）
     val licenseByGroupPrefix: Map<String, Map<String, String?>> = linkedMapOf(
         "androidx." to mapOf(
             "name" to null, "license" to "Apache-2.0",

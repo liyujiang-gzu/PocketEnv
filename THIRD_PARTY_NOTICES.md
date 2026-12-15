@@ -1,6 +1,6 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **129** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **114** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
@@ -16,8 +16,6 @@
 | annotation-jvm | 1.9.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotations | 23.0.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | Apache Commons Compress | 1.28.0 | Apache-2.0 | gradle | https://commons.apache.org/proper/commons-compress/ |
-| appcompat | 1.7.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| appcompat-resources | 1.7.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | autofill | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | collection-jvm | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | collection-ktx | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -31,8 +29,6 @@
 | core-runtime | 2.2.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | core-splashscreen | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | core-viewtree | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| cursoradapter | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| customview | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | customview-poolingcontainer | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | datastore-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | datastore-core-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -41,14 +37,11 @@
 | datastore-preferences-core-android | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | datastore-preferences-external-protobuf | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | datastore-preferences-proto | 1.1.7 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| drawerlayout | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | emoji2 | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| emoji2-views-helper | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | foundation-android | 1.12.2 | Apache-2.0 | gradle | https://github.com/JetBrains/compose-multiplatform |
 | foundation-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | foundation-layout-android | 1.12.2 | Apache-2.0 | gradle | https://github.com/JetBrains/compose-multiplatform |
 | foundation-layout-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| fragment | 1.5.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | graphics-path | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | interpolator | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | jspecify | 1.0.0 | CC0-1.0 | gradle | https://github.com/jspecify/jspecify |
@@ -61,24 +54,20 @@
 | kotlinx-coroutines-core-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | lifecycle-common-java8 | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| lifecycle-common-jvm | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-common-jvm | 2.11.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
-| lifecycle-livedata | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| lifecycle-common-jvm | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-livedata-core | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| lifecycle-livedata-core-ktx | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-process | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-runtime-android | 2.11.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | lifecycle-runtime-android | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-runtime-compose-android | 2.11.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | lifecycle-runtime-compose-android | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-runtime-ktx-android | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| lifecycle-viewmodel | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel-android | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel-compose-android | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel-ktx | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-viewmodel-savedstate-android | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | listenablefuture | 1.0 | Apache-2.0 | gradle | https://github.com/google/guava |
-| loader | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | material-icons-core-android | 1.7.8 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | material-icons-extended-android | 1.7.8 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | material-ripple-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -91,7 +80,6 @@
 | Nemo Editor Core | 2.0.1 | MIT | gradle | https://github.com/Ma7moud3ly/nemo-editor |
 | okio-jvm | 3.4.0 | Apache-2.0 | gradle | https://github.com/square/okio |
 | profileinstaller | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| resourceinspection-annotation | 1.0.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | runtime-android | 1.12.2 | Apache-2.0 | gradle | https://github.com/JetBrains/compose-multiplatform |
 | runtime-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | runtime-annotation-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -123,10 +111,7 @@
 | ui-unit-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | ui-util-android | 1.12.2 | Apache-2.0 | gradle | https://github.com/JetBrains/compose-multiplatform |
 | ui-util-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| vectordrawable | 1.1.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| vectordrawable-animated | 1.1.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | versionedparcelable | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| viewpager | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | window | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | window-core-android | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | android-shmem (libandroidshmem.so) | — | BSD 3-Clause | native | https://github.com/termux/libandroid-shmem |

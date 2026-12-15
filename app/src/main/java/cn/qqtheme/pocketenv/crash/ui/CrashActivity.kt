@@ -15,8 +15,8 @@ package cn.qqtheme.pocketenv.crash.ui
 import android.content.Intent
 import android.os.Bundle
 import android.os.Process
+import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import cn.qqtheme.pocketenv.crash.handler.CrashHandler
 import cn.qqtheme.pocketenv.shared.util.Io
 import cn.qqtheme.pocketenv.system.host.MainActivity
@@ -29,7 +29,7 @@ import java.io.IOException
  *
  * <p>提供「重启应用」与「退出」；返回键等同退出。日志由 [CrashHandler] 写入。
  */
-class CrashActivity : AppCompatActivity() {
+class CrashActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)

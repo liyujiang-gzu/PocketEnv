@@ -41,7 +41,7 @@ class AppRestartTest {
     @Test
     fun 跨类型重启应收尾旧任务栈并拉起目标页() {
         // 裸 Activity 强制 target != activity.javaClass，命中「跨类型」分支（终端页→项目页的等价场景）。
-        // 真实的终端页 TerminalActivity 继承 AppCompatActivity 且拉起 Compose 内容与服务绑定，作 seam 过重；
+        // 真实的主页 MainActivity 继承 ComponentActivity 且拉起 Compose 内容与服务绑定，作 seam 过重；
         // 这里只验证 relaunch 的跨类型收尾语义，与 ProjectRestartTest 的同类型分支互为补充。
         val activity: Activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         // 无同进程服务实例时的常态（弹窗打开期间 service 可能已被 unbind）

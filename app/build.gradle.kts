@@ -258,8 +258,6 @@ dependencies {
     implementation(libs.commons.compress)
     // 内置代码编辑器：Git 管理文件树点击文件后打开，支持语法高亮与编辑保存
     implementation(libs.nemo.editor)
-    // AndroidX：AppCompatActivity 基类 + OnBackPressedDispatcher（预测性返回）
-    implementation(libs.androidx.appcompat)
     // activity 1.12+ 实现 NavigationEventDispatcherOwner，Navigation 3 的系统返回依赖它
     implementation(libs.androidx.activity)
     // Compose：BOM 统一版本（1.11.0 / Material3 1.4.0）
