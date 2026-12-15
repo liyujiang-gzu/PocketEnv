@@ -9,7 +9,7 @@
     <string name="terminal_menu_keyboard">Keyboard</string>
     <string name="terminal_menu_keep_awake">Keep CPU awake</string>
     <string name="terminal_menu_restart">Restart</string>
-    <string name="terminal_menu_git">Git Source Control</string>
+    <string name="terminal_menu_git">Git source control</string>
     <string name="terminal_git_pull">Pull</string>
     <string name="terminal_git_commit">Commit</string>
     <string name="terminal_git_push">Push</string>
