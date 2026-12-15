@@ -370,19 +370,14 @@ class Projects private constructor() {
                 "basename \"\$APK\""
 
         /**
-         * 生成启动 Vite 开发服务器的 guest 脚本：先按 lock 冻结依赖，再前台运行 dev server。
-         * npm 与 Vite 都显式指定 info 级日志，便于弹窗里看到启动过程与访问地址。
+         * 生成启动 Vite 开发服务器的 guest 脚本：每次先 `npm install` 确保依赖已安装，
+         * 再前台运行 dev server。npm 与 Vite 都显式指定 info 级日志，便于弹窗里看到启动过程与访问地址。
          */
         @JvmStatic
         fun viteDevScript(dir: String): String =
             "cd " + Shell.quote(dir) + "\n" +
-                "if [ -f package-lock.json ]; then\n" +
-                "  echo '检测到 package-lock.json，按 lock 冻结依赖…'\n" +
-                "  npm ci --loglevel info || { echo 'npm ci 失败'; exit 1; }\n" +
-                "else\n" +
-                "  echo '未检测到 package-lock.json，按声明安装依赖…'\n" +
-                "  npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
-                "fi\n" +
+                "echo '安装依赖…'\n" +
+                "npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
                 "npm run dev -- --logLevel info"
 
         /**

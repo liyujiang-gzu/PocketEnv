@@ -288,12 +288,11 @@ class ProjectsTest {
     }
 
     @Test
-    fun `vite开发脚本按lock装依赖并以info级日志启动`() {
+    fun `vite开发脚本每次安装依赖并以info级日志启动`() {
         val script = Projects.viteDevScript("/root/work/web")
         assertTrue(script.contains("cd '/root/work/web'"))
-        assertTrue(script.contains("package-lock.json"))
-        assertTrue(script.contains("npm ci --loglevel info"))
         assertTrue(script.contains("npm install --loglevel info"))
+        assertTrue(!script.contains("npm ci"))
         assertTrue(script.contains("npm run dev -- --logLevel info"))
     }
 
