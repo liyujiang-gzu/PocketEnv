@@ -255,10 +255,10 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.skill("jscpd")).performScrollTo().performClick()
         assertEquals("jscpd", callbacks.skillId)
         assertEquals(context.getString(R.string.settings_skill_jscpd_title), callbacks.skillTitle)
-        // MCP 分区展示 Forma 3D 连接器，未安装时由安装按钮触发
-        compose.onNodeWithTag(TestTags.tool("forma-3d")).assertExists()
-        compose.onNodeWithTag(TestTags.toolInstall("forma-3d")).performScrollTo().performClick()
-        assertEquals("forma-3d", callbacks.installTool?.id())
+        // MCP 分区展示 Sculta 3D 连接器，未安装时由安装按钮触发
+        compose.onNodeWithTag(TestTags.tool("sculta-3d")).assertExists()
+        compose.onNodeWithTag(TestTags.toolInstall("sculta-3d")).performScrollTo().performClick()
+        assertEquals("sculta-3d", callbacks.installTool?.id())
     }
 
     @Test
@@ -267,13 +267,13 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
-                installed = mapOf("forma-3d" to true)
+                installed = mapOf("sculta-3d" to true)
             },
             callbacks,
         )
 
-        compose.onNodeWithTag(TestTags.toolConfig("forma-3d")).performScrollTo().performClick()
-        assertEquals("forma-3d", callbacks.configuredTool)
+        compose.onNodeWithTag(TestTags.toolConfig("sculta-3d")).performScrollTo().performClick()
+        assertEquals("sculta-3d", callbacks.configuredTool)
     }
 
     @Test

@@ -231,7 +231,7 @@ class SettingsViewModelTest {
     fun `configureMcp 组装智能体多选框且从未保存时默认全选`() =
         runBlocking {
             viewModel.applyStatus(mapOf("claude" to true, "codex" to true), "", "", "", "", 0)
-            viewModel.showMcpAgentPicker(Toolbox.find("forma-3d")!!) { }
+            viewModel.showMcpAgentPicker(Toolbox.find("sculta-3d")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertEquals("只列出已安装智能体", 2, dialog.options.size)
             assertEquals("从未保存时应默认全选", setOf(0, 1), dialog.initialSelected)
@@ -241,8 +241,8 @@ class SettingsViewModelTest {
     fun `configureMcp 保存过空集合时默认全不选`() =
         runBlocking {
             viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
-            viewModel.saveMcpAgents("forma-3d", emptyList())
-            viewModel.showMcpAgentPicker(Toolbox.find("forma-3d")!!) { }
+            viewModel.saveMcpAgents("sculta-3d", emptyList())
+            viewModel.showMcpAgentPicker(Toolbox.find("sculta-3d")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertTrue("保存过空集合时应全不选", dialog.initialSelected.isEmpty())
         }
@@ -251,7 +251,7 @@ class SettingsViewModelTest {
     fun `configureMcp 无已安装智能体时提示且不弹窗`() =
         runBlocking {
             viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
-            viewModel.showMcpAgentPicker(Toolbox.find("forma-3d")!!) { }
+            viewModel.showMcpAgentPicker(Toolbox.find("sculta-3d")!!) { }
             assertNull("无已安装智能体时不应弹窗", viewModel.ui.dialog)
         }
 

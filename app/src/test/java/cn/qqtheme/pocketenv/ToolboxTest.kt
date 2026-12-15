@@ -71,20 +71,20 @@ class ToolboxTest {
     fun `MCP 分区独立且连接器可识别`() {
         assertEquals("MCP Server", Toolbox.MCP_SECTION.title())
         assertEquals(2, Toolbox.MCP_SECTION.tools().size)
-        assertEquals("Gen Image 应排在 Forma 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
+        assertEquals("Gen Image 应排在 Sculta 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
         for (section in Toolbox.SECTIONS) {
             assertFalse("MCP 分区不应混入环境标签", section.title() == "MCP Server")
         }
-        assertTrue(Toolbox.isConnector("forma-3d"))
+        assertTrue(Toolbox.isConnector("sculta-3d"))
         assertTrue(Toolbox.isConnector("gen-image"))
         assertFalse(Toolbox.isConnector("git"))
-        assertNotNull(Toolbox.find("forma-3d"))
+        assertNotNull(Toolbox.find("sculta-3d"))
         assertNotNull(Toolbox.find("gen-image"))
     }
 
     @Test
     fun `连接器配置脚本按勾选智能体注册`() {
-        val script = Toolbox.connectorConfigScript("forma-3d", setOf("claude"))
+        val script = Toolbox.connectorConfigScript("sculta-3d", setOf("claude"))
         assertNotNull(script)
         assertTrue(script!!.contains("claude mcp add"))
     }
@@ -105,6 +105,14 @@ class ToolboxTest {
         assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"))
         assertTrue(script.contains("claude mcp add"))
         assertTrue(script.contains("gen-image -- /usr/local/bin/gen-image-mcp-run"))
+    }
+
+    @Test
+    fun `sculta-3d 卸载撤销注册并清理旧版 forma-3d`() {
+        val remove = Toolbox.find("sculta-3d")!!.removeCommand()
+        assertTrue("应撤销智能体里的注册", remove.contains("mcp remove"))
+        assertTrue("应清理旧版包", remove.contains("ubox-install npm-remove forma-3d"))
+        assertTrue("应清理旧版遗留软链", remove.contains("/usr/local/bin/forma-3d-mcp"))
     }
 
     @Test

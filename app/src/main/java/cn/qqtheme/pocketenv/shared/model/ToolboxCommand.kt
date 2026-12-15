@@ -103,9 +103,12 @@ fun Toolbox.Tool.removeCommand(): String =
                 if (id() == "codebuddy") {
                     npmRemove += " ; rm -rf \"\$HOME/.local/share/codebuddy\""
                 }
-                if (id() == "forma-3d") {
+                if (id() == "sculta-3d") {
                     // 连接器卸载后撤销各智能体里的 MCP 注册，避免智能体拉起已删除的二进制。
+                    // 旧版 forma-3d 已改名，顺带撤销旧注册并移除旧包与遗留软链。
+                    npmRemove += " ; " + Toolbox.mcpRemoveScript("sculta")
                     npmRemove += " ; " + Toolbox.mcpRemoveScript("forma")
+                    npmRemove += " ; ubox-install npm-remove forma-3d ; rm -f /usr/local/bin/forma-3d-mcp"
                 }
                 if (id() == "gen-image") {
                     // 启动器是绝对路径且可能含 API Key，先于 npm 卸载删除；随后撤销各智能体的注册。

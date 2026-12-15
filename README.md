@@ -29,7 +29,7 @@
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 superpowers、brooks-lint、jscpd、impeccable 等工程化技能包
-- 内置 gen-image、forma-3d 等 MCP 服务连接器
+- 内置 gen-image、sculta-3d 等 MCP 服务连接器
 - 内置 MySQL、PostgreSQL、Redis 等数据库
 
 ## 应用截图
