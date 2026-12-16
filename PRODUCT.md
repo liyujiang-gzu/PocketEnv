@@ -26,7 +26,7 @@ android
 
 ## Capabilities and Constraints
 
-- 通过 proot 运行 Ubuntu 24.04，免 root、免 Termux、无需虚拟机；宿主应用只负责组装 proot 命令、管理会话与暴露文件访问。
+- 通过 proot 运行 Ubuntu 24.04，免 root、免 Termux、无需虚拟机、无需连远程电脑、无需云主机；宿主应用只负责组装 proot 命令、管理会话与暴露文件访问。
 - 支持 Android 8.0（API 26）及以上，仅面向 arm64-v8a 设备。
 - rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。
 - 内置 JavaScript/TypeScript、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 运行时，MySQL/PostgreSQL/Redis 数据库，以及 OpenCode、Claude Code、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体。
@@ -50,7 +50,7 @@ android
 ## Product Principles
 
 1. **开箱即用优先**：默认路径必须让非专家完成从安装到进入终端；复杂配置提供合理默认值，把选择留给真正需要的用户。
-2. **不要求宿主特权**：免 root、免 Termux、免虚拟机是产品边界，任何能力都不得以刷机、系统级权限或外接电脑为前提。
+2. **不要求宿主特权**：免 root、免 Termux、免虚拟机、无需连远程电脑、无需云主机是产品边界，任何能力都不得以刷机、系统级权限或外接电脑为前提。
 3. **智能体是一等公民**：终端、工具链、SSH 与文件访问的设计，都要让 AI 编程智能体在手机上可安装、可运行、可长期维护。
 4. **用户环境可长期持有**：环境安装后归用户所有；升级不重置用户数据，并提供备份、恢复与重置等逃生口。
 5. **以真机为准**：核心路径必须在 arm64 Android 真机上验证；桌面构建或模拟器通过不等于功能完成。
