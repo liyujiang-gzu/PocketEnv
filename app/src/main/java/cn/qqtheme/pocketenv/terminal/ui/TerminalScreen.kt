@@ -203,22 +203,18 @@ fun TerminalScreen(
                             if (state.installVisible) {
                                 InstallPanel(state)
                             } else {
-                                // AndroidView 会被绘制在 Compose 之上，抽屉展开时先移除终端视图，
-                                // 否则抽屉内容会被终端画布遮挡。
-                                if (drawerState.isOpen) {
-                                    Box(Modifier.weight(1f).fillMaxWidth())
-                                } else {
-                                    AndroidView(
-                                        factory = { terminalView },
-                                        modifier =
-                                            Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 4.dp)
-                                                .testTag(TestTags.TERMINAL_VIEW),
-                                    )
-                                }
-                                if (!drawerState.isOpen) ExtraKeys(state, callbacks)
+                                // AndroidView 会绘制在 Compose 之上，但抽屉 sheet 带 elevation
+                                // 能盖住终端；故抽屉展开时不移除终端，保持其可见，只是被抽屉覆盖。
+                                AndroidView(
+                                    factory = { terminalView },
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp)
+                                            .testTag(TestTags.TERMINAL_VIEW),
+                                )
+                                ExtraKeys(state, callbacks)
                             }
                         }
                     }
