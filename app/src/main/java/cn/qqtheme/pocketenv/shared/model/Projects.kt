@@ -190,6 +190,8 @@ class Projects private constructor() {
                 dir("KMP", "shared/src/commonMain"),
                 file("LangChain", "langchain.json"),
                 file("DSH Plugin", "cordis.patch.yml"),
+                // 技能包：项目根存在 SKILL.md 即视为一个 Agent 技能（单个技能或技能集合仓库）
+                file("技能包", "SKILL.md"),
                 file(MINI_PROGRAM_LABEL, "project.config.json", "app.wxss"),
             )
 

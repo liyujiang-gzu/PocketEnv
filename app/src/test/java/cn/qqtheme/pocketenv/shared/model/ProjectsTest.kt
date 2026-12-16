@@ -92,6 +92,14 @@ class ProjectsTest {
     }
 
     @Test
+    fun `识别技能包`() {
+        assertEquals("技能包", Projects.detectType(setOf("SKILL.md")))
+        assertEquals("技能包 · Git 仓库", Projects.detectType(setOf("SKILL.md", ".git")))
+        // 只认项目根：子目录里的 SKILL.md 不把整个仓库标成技能包
+        assertEquals("通用目录", Projects.detectType(setOf("skills/demo/SKILL.md")))
+    }
+
+    @Test
     fun `目录标记命中`() {
         assertEquals("Git 仓库", Projects.detectType(setOf(".git")))
         assertEquals("WordPress", Projects.detectType(setOf("wp-config.php")))
