@@ -20,6 +20,7 @@ import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,7 +68,7 @@ fun SettingsViewModel.configureGenImage(onRunInTerminal: (String, String) -> Uni
     ) { event ->
         if (event is DialogEvent.ConfirmPressed) {
             clearDialog()
-            onRunInTerminal(context.getString(R.string.settings_install_action, node.title()), node.installCommand())
+            onRunInTerminal(context.getString(R.string.settings_install_action, node.title(context)), node.installCommand())
         }
     }
 }

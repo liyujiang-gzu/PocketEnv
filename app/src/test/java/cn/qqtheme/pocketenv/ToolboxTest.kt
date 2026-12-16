@@ -53,10 +53,10 @@ class ToolboxTest {
 
     @Test
     fun `AI 分区独立且 find 跨全部分区`() {
-        assertEquals("AI Agent", Toolbox.AI_AGENT_SECTION.title())
+        assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())
         for (section in Toolbox.SECTIONS) {
-            assertFalse("AI 分区不应混入环境标签", section.title() == "AI Agent")
+            assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
         assertNotNull(Toolbox.find("claude"))
         assertNotNull(Toolbox.find("git"))
@@ -69,11 +69,11 @@ class ToolboxTest {
 
     @Test
     fun `MCP 分区独立且连接器可识别`() {
-        assertEquals("MCP Server", Toolbox.MCP_SECTION.title())
+        assertEquals("settings_section_mcp", Toolbox.MCP_SECTION.titleKey())
         assertEquals(2, Toolbox.MCP_SECTION.tools().size)
         assertEquals("Gen Image 应排在 Sculta 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
         for (section in Toolbox.SECTIONS) {
-            assertFalse("MCP 分区不应混入环境标签", section.title() == "MCP Server")
+            assertFalse("MCP 分区不应混入环境标签", section.titleKey() == "settings_section_mcp")
         }
         assertTrue(Toolbox.isConnector("sculta-3d"))
         assertTrue(Toolbox.isConnector("gen-image"))
@@ -164,8 +164,8 @@ class ToolboxTest {
     /** 36 / 37 两个 SDK 条目并存：id 唯一、装卸命令带各自版本、状态检测查各自目录。 */
     @Test
     fun `Android SDK 36 与 37 独立安装`() {
-        assertEquals("Android SDK 36", tool("androidsdk").title())
-        assertEquals("Android SDK 37", tool("androidsdk37").title())
+        assertEquals("tool_androidsdk_title", tool("androidsdk").titleKey())
+        assertEquals("tool_androidsdk37_title", tool("androidsdk37").titleKey())
         assertEquals("ubox-install android-sdk 36", tool("androidsdk").installCommand())
         assertEquals("ubox-install android-sdk 37", tool("androidsdk37").installCommand())
         assertEquals("ubox-install android-sdk 36 remove", tool("androidsdk").removeCommand())
@@ -223,7 +223,7 @@ class ToolboxTest {
         for (section in sections) {
             for (t in section.tools()) {
                 assertFalse(
-                    "${section.title()} 的工具状态检测含未闭合 test：${t.statusCheck()}",
+                    "${section.titleKey()} 的工具状态检测含未闭合 test：${t.statusCheck()}",
                     t.statusCheck().contains("\"" + "]"),
                 )
             }

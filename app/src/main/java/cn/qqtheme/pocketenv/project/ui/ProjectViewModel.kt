@@ -28,6 +28,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
+import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
@@ -490,7 +491,7 @@ class ProjectViewModel(
             items.add(
                 DialogState.MenuItem(
                     "agent:${agent.id()}",
-                    app.getString(R.string.project_open_with_format, agent.title()),
+                    app.getString(R.string.project_open_with_format, agent.title(app)),
                 ),
             )
         }

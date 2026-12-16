@@ -1,0 +1,62 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.shared.model
+
+/**
+ * 设置页状态检测脚本的组装与输出解析，供 [Toolbox] 调用。
+ */
+internal object ToolboxStatus {
+    /** 组装整段状态检测脚本：软件源当前值 + 全部工具 + SSH 状态。 */
+    fun statusScript(): String {
+        val script = StringBuilder()
+        script.append(
+            "grep -m1 '^URIs:' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null" +
+                " | sed 's/^URIs: */mirror=/'\n",
+        )
+        // 内核与发行版信息（只读展示）：uname -srm；发行版取 os-release 的 NAME + VERSION
+        script.append("echo kernel \$(uname -srm)\n")
+        script.append("echo distro \$(. /etc/os-release 2>/dev/null && echo \"\$NAME \$VERSION\")\n")
+        // npm 源用空格分隔（URL 里含 = ，不能走下面按 = 切分的那套解析）
+        script.append("echo npmreg \$(npm config get registry 2>/dev/null)\n")
+        // PyPI 源读 pip.conf 的 index-url（uv.toml 与之同步，展示以 pip 为准），同样空格分隔
+        script.append(
+            "echo pypi \$(grep -m1 '^index-url' \$HOME/.config/pip/pip.conf 2>/dev/null" +
+                " | sed 's/^index-url[[:space:]]*=[[:space:]]*//')\n",
+        )
+        // GO 源读 GOPROXY（切换脚本写入 /etc/profile.d/goproxy.sh），空格分隔避免 URL 里的 =
+        script.append(
+            "echo goproxy \$(grep -m1 '^export GOPROXY' /etc/profile.d/goproxy.sh 2>/dev/null" +
+                " | sed -e 's/^export GOPROXY=//' -e 's/,direct\$//' -e 's/\"//g')\n",
+        )
+        for (section in Toolbox.ALL_SECTIONS) {
+            for (tool in section.tools()) {
+                script.append(tool.statusCheck()).append('\n')
+            }
+        }
+        script.append(Toolbox.SSH_STATUS_CHECKS)
+        return script.toString()
+    }
+
+    /** 按行解析状态脚本输出（仅 key=value 行），工具 id → 是否已安装。 */
+    fun parseInstalled(output: String): Map<String, Boolean> {
+        val result = HashMap<String, Boolean>()
+        for (line in output.split("\n")) {
+            val split = line.indexOf('=')
+            if (split <= 0) continue
+            val key = line.substring(0, split)
+            val value = line.substring(split + 1).trim()
+            result[key] = value == "1"
+        }
+        return result
+    }
+}

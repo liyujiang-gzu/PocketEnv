@@ -43,8 +43,10 @@ class Toolbox private constructor() {
     /** packages：apt/npm 包名；check：NODE/NPM 用来判断是否已安装的命令名。 */
     class Tool(
         private val id: String,
-        private val title: String,
-        private val summary: String,
+        /** 标题的 string 资源 key，由 UI 层映射到资源 id。 */
+        private val titleKey: String,
+        /** 简介的 string 资源 key，由 UI 层映射到资源 id。 */
+        private val summaryKey: String,
         private val kind: Kind,
         private val packages: Array<out String>,
         private val check: String?,
@@ -52,9 +54,9 @@ class Toolbox private constructor() {
     ) {
         fun id(): String = id
 
-        fun title(): String = title
+        fun titleKey(): String = titleKey
 
-        fun summary(): String = summary
+        fun summaryKey(): String = summaryKey
 
         fun kind(): Kind = kind
 
@@ -69,10 +71,11 @@ class Toolbox private constructor() {
     }
 
     class Section(
-        private val title: String,
+        /** 分区标题的 string 资源 key，由 UI 层映射到资源 id。 */
+        private val titleKey: String,
         private vararg val tools: Tool,
     ) {
-        fun title(): String = title
+        fun titleKey(): String = titleKey
 
         fun tools(): Array<out Tool> = tools
     }
@@ -90,40 +93,40 @@ class Toolbox private constructor() {
             arrayOf(
                 curlData(
                     "opencode",
-                    "OpenCode",
-                    "Anomaly · 官方脚本安装（含后台服务依赖）",
+                    "tool_opencode_title",
+                    "tool_opencode_summary",
                     "https://opencode.ai/v2/install",
                     "opencode",
                     arrayOf("\$HOME/.config/opencode"),
                 ),
                 npmData(
                     "claude",
-                    "Claude Code",
-                    "Anthropic · npm @anthropic-ai/claude-code",
+                    "tool_claude_title",
+                    "tool_claude_summary",
                     "claude",
                     arrayOf("\$HOME/.claude", FILE_MARKER + "\$HOME/.claude.json"),
                     "@anthropic-ai/claude-code",
                 ),
                 npmData(
                     "codex",
-                    "Codex CLI",
-                    "OpenAI · npm @openai/codex",
+                    "tool_codex_title",
+                    "tool_codex_summary",
                     "codex",
                     arrayOf("\$HOME/.codex"),
                     "@openai/codex",
                 ),
                 npmData(
                     "gemini",
-                    "Gemini CLI",
-                    "Google · npm @google/gemini-cli",
+                    "tool_gemini_title",
+                    "tool_gemini_summary",
                     "gemini",
                     arrayOf("\$HOME/.gemini"),
                     "@google/gemini-cli",
                 ),
                 curlData(
                     "antigravity",
-                    "Antigravity CLI",
-                    "Google · 官方脚本安装，个人版（接替 Gemini）",
+                    "tool_antigravity_title",
+                    "tool_antigravity_summary",
                     "https://antigravity.google/cli/install.sh",
                     // 用户数据两处：安装 staging 在 ~/.cache/antigravity；运行时（登录后）在
                     // ~/.gemini/antigravity-cli（含 brain，硬编码在二进制里）。注意 ~/.gemini 可能被
@@ -133,32 +136,32 @@ class Toolbox private constructor() {
                 ),
                 npmData(
                     "copilot",
-                    "Copilot CLI",
-                    "GitHub · npm @github/copilot",
+                    "tool_copilot_title",
+                    "tool_copilot_summary",
                     "copilot",
                     arrayOf("\$HOME/.copilot"),
                     "@github/copilot",
                 ),
                 npmData(
                     "kilo",
-                    "Kilo CLI",
-                    "Anaconda · npm @kilocode/cli",
+                    "tool_kilo_title",
+                    "tool_kilo_summary",
                     "kilo",
                     arrayOf("\$HOME/.config/kilo"),
                     "@kilocode/cli",
                 ),
                 npmData(
                     "codebuddy",
-                    "CodeBuddy Code",
-                    "Tencent · npm @tencent-ai/codebuddy-code",
+                    "tool_codebuddy_title",
+                    "tool_codebuddy_summary",
                     "codebuddy",
                     arrayOf("\$HOME/.codebuddy", "\$HOME/.workbuddy"),
                     "@tencent-ai/codebuddy-code",
                 ),
                 curlData(
                     "qwen",
-                    "QwenCode",
-                    "Alibaba · 官方脚本安装（融合了 Qoder 运行底座）",
+                    "tool_qwen_title",
+                    "tool_qwen_summary",
                     "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
                     "qwen",
                     arrayOf("\$HOME/.qwen"),
@@ -167,7 +170,7 @@ class Toolbox private constructor() {
 
         /** AI Agent 分区（独立持有，设置页「智能」标签页据此渲染，不与 [SECTIONS] 混排）。 */
         @JvmField
-        val AI_AGENT_SECTION = Section("AI Agent", *AI_AGENT_TOOLS)
+        val AI_AGENT_SECTION = Section("settings_section_ai_agents", *AI_AGENT_TOOLS)
 
         /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
         @JvmStatic
@@ -185,12 +188,12 @@ class Toolbox private constructor() {
         @JvmField
         val MCP_SECTION =
             Section(
-                "MCP Server",
-                script("gen-image", "Gen Image", "OpenAI 兼容生图 · 文生图/改图（可配置模型）"),
+                "settings_section_mcp",
+                script("gen-image", "tool_gen_image_title", "tool_gen_image_summary"),
                 npmData(
                     "sculta-3d",
-                    "Sculta 3D",
-                    "3D 建模 · 类似于 Blender 的纯 Rust 无头建模引擎",
+                    "tool_sculta_3d_title",
+                    "tool_sculta_3d_summary",
                     "sculta-3d-mcp",
                     null,
                     "sculta-3d",
@@ -209,253 +212,43 @@ class Toolbox private constructor() {
             return false
         }
 
-        /**
-         * 生成连接器的注册脚本。连接器 id 与 MCP 注册名可能不同，映射集中在此，
-         * 避免 Activity 另存一份。需要额外准备启动器的连接器（gen-image）返回 null。
-         */
+        /** MCP 连接器注册脚本生成，实现见 [ToolboxMcp]。 */
         @JvmStatic
         fun connectorConfigScript(
             connectorId: String,
             selected: Set<String>,
-        ): String? {
-            if (connectorId == "sculta-3d") return mcpConfigureScript("sculta", "sculta-3d-mcp", selected)
-            return null
-        }
+        ): String? = ToolboxMcp.connectorConfigScript(connectorId, selected)
 
-        /**
-         * 按勾选结果配置连接器：勾选的智能体注册，未勾选的移除既有注册。
-         *
-         * <p>先移除后注册，避免同一次执行里清理掉刚注册的同名项（opencode/kilo
-         * 走配置文件删除）。空选择表示只清理、不注册。
-         */
         @JvmStatic
         fun mcpConfigureScript(
             name: String,
             command: String,
             selected: Set<String>?,
-        ): String {
-            val picked = if (selected == null) LinkedHashSet(MCP_AGENT_IDS) else selected
-            val script = StringBuilder("found=0; fail=0\n")
-            for (id in MCP_AGENT_IDS) if (!picked.contains(id)) script.append(mcpAgentRemoveScript(id, name)).append('\n')
-            for (id in MCP_AGENT_IDS) if (picked.contains(id)) script.append(mcpAgentAddScript(id, name, command)).append('\n')
-            if (picked.isNotEmpty()) {
-                script.append(
-                    "if [ \"\$found\" = 0 ]; then echo mcp_no_agents=1; " +
-                        "echo 未发现已安装的智能体，跳过连接器配置; fi\n",
-                )
-            }
-            script.append("[ \"\$fail\" = 0 ]")
-            return script.toString()
-        }
+        ): String = ToolboxMcp.mcpConfigureScript(name, command, selected)
 
-        /** 单个智能体的注册片段；未安装该智能体时跳过。 */
-        private fun mcpAgentAddScript(
-            id: String,
-            name: String,
-            command: String,
-        ): String =
-            when (id) {
-                "opencode" ->
-                    // 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径；优先写全局配置，
-                    // 旧版不支持 --global 时回退项目配置。
-                    "if command -v opencode >/dev/null 2>&1 || [ -x \"\$HOME/.opencode/bin/opencode\" ]; then\n" +
-                        "  found=1\n" +
-                        "  oc=\"\$HOME/.opencode/bin/opencode\"\n" +
-                        "  command -v opencode >/dev/null 2>&1 && oc=opencode\n" +
-                        "  \"\$oc\" mcp add " +
-                        name +
-                        " --global -- " +
-                        command +
-                        " || \"\$oc\" mcp add " +
-                        name +
-                        " -- " +
-                        command +
-                        " || fail=1\n" +
-                        "fi"
-                "claude" ->
-                    mcpCliAdd(
-                        "command -v claude >/dev/null 2>&1",
-                        "claude mcp remove --scope user " + name,
-                        "claude mcp add --scope user " + name + " -- " + command,
-                    )
-                "codex" ->
-                    mcpCliAdd(
-                        "command -v codex >/dev/null 2>&1",
-                        "codex mcp remove " + name,
-                        "codex mcp add " + name + " -- " + command,
-                    )
-                "gemini" ->
-                    mcpCliAdd(
-                        "command -v gemini >/dev/null 2>&1",
-                        "gemini mcp remove --scope user " + name,
-                        "gemini mcp add --scope user " + name + " " + command,
-                    )
-                "antigravity" ->
-                    "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then\n" +
-                        "  found=1\n" +
-                        "  agy_bin=\"\$HOME/.local/bin/agy\"\n" +
-                        "  command -v agy >/dev/null 2>&1 && agy_bin=agy\n" +
-                        "  \"\$agy_bin\" mcp remove " +
-                        name +
-                        " >/dev/null 2>&1 || true\n" +
-                        "  \"\$agy_bin\" mcp add " +
-                        name +
-                        " " +
-                        command +
-                        " || fail=1\n" +
-                        "fi"
-                "copilot" ->
-                    mcpCliAdd(
-                        "command -v copilot >/dev/null 2>&1",
-                        "copilot mcp remove " + name,
-                        "copilot mcp add " + name + " -- " + command,
-                    )
-                // kilo 无 mcp remove 子命令，add 会更新同名项。
-                "kilo" ->
-                    "if command -v kilo >/dev/null 2>&1; then\n" +
-                        "  found=1\n" +
-                        "  kilo mcp add " +
-                        name +
-                        " -- " +
-                        command +
-                        " || fail=1\n" +
-                        "fi"
-                "codebuddy" ->
-                    mcpCliAdd(
-                        "command -v codebuddy >/dev/null 2>&1",
-                        "codebuddy mcp remove --scope user " + name,
-                        "codebuddy mcp add --scope user " + name + " -- " + command,
-                    )
-                "qwen" ->
-                    "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then\n" +
-                        "  found=1\n" +
-                        "  qwen_bin=\"\$HOME/.local/bin/qwen\"\n" +
-                        "  command -v qwen >/dev/null 2>&1 && qwen_bin=qwen\n" +
-                        "  \"\$qwen_bin\" mcp remove --scope user " +
-                        name +
-                        " >/dev/null 2>&1 || true\n" +
-                        "  \"\$qwen_bin\" mcp add --scope user " +
-                        name +
-                        " " +
-                        command +
-                        " || fail=1\n" +
-                        "fi"
-                else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
-            }
-
-        /** 单个智能体的注册移除片段；未安装该智能体时跳过。 */
-        private fun mcpAgentRemoveScript(
-            id: String,
-            name: String,
-        ): String =
-            when (id) {
-                "opencode" ->
-                    mcpConfigRemoveScript(
-                        name,
-                        "\"\$HOME/.config/opencode/opencode.json\" \"\$HOME/.config/opencode/opencode.jsonc\" " +
-                            "\"\$HOME/opencode.json\" \"\$HOME/opencode.jsonc\"",
-                    )
-                "kilo" ->
-                    mcpConfigRemoveScript(
-                        name,
-                        "\"\$HOME/.config/kilo/kilo.json\" \"\$HOME/.config/kilo/kilo.jsonc\" " +
-                            "\"\$HOME/.config/kilo/opencode.json\" \"\$HOME/.config/kilo/opencode.jsonc\" " +
-                            "\"\$HOME/kilo.json\" \"\$HOME/kilo.jsonc\" " +
-                            "\"\$HOME/.kilo/kilo.json\" \"\$HOME/.kilo/kilo.jsonc\"",
-                    )
-                "claude" ->
-                    mcpCliRemove(
-                        "command -v claude >/dev/null 2>&1",
-                        "claude mcp remove --scope user " + name,
-                    )
-                "codex" ->
-                    mcpCliRemove(
-                        "command -v codex >/dev/null 2>&1",
-                        "codex mcp remove " + name,
-                    )
-                "gemini" ->
-                    mcpCliRemove(
-                        "command -v gemini >/dev/null 2>&1",
-                        "gemini mcp remove --scope user " + name,
-                    )
-                "antigravity" ->
-                    "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then " +
-                        "agy_bin=\"\$HOME/.local/bin/agy\"; command -v agy >/dev/null 2>&1 && agy_bin=agy; " +
-                        "\"\$agy_bin\" mcp remove " +
-                        name +
-                        " >/dev/null 2>&1 || true; fi"
-                "copilot" ->
-                    mcpCliRemove(
-                        "command -v copilot >/dev/null 2>&1",
-                        "copilot mcp remove " + name,
-                    )
-                "codebuddy" ->
-                    mcpCliRemove(
-                        "command -v codebuddy >/dev/null 2>&1",
-                        "codebuddy mcp remove --scope user " + name,
-                    )
-                "qwen" ->
-                    "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then " +
-                        "qwen_bin=\"\$HOME/.local/bin/qwen\"; command -v qwen >/dev/null 2>&1 && qwen_bin=qwen; " +
-                        "\"\$qwen_bin\" mcp remove --scope user " +
-                        name +
-                        " >/dev/null 2>&1 || true; fi"
-                else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
-            }
-
-        /** CLI 智能体的幂等注册：先 remove 再 add，避免旧配置残留。 */
-        private fun mcpCliAdd(
-            condition: String,
-            removeCmd: String,
-            addCmd: String,
-        ): String =
-            "if " + condition + "; then\n" +
-                "  found=1\n" +
-                "  " + removeCmd + " >/dev/null 2>&1 || true\n" +
-                "  " + addCmd + " || fail=1\n" +
-                "fi"
-
-        private fun mcpCliRemove(
-            condition: String,
-            removeCmd: String,
-        ): String = "if " + condition + "; then " + removeCmd + " >/dev/null 2>&1 || true; fi"
-
-        /** opencode/kilo 无 mcp remove：从 JSONC 配置文件里精确删除注册项。 */
-        private fun mcpConfigRemoveScript(
-            name: String,
-            files: String,
-        ): String =
-            "if command -v node >/dev/null 2>&1; then " +
-                "for f in " + files + "; do " +
-                "[ -f \"\$f\" ] || continue; " +
-                "node /usr/local/lib/ubox/ubox-jsonc.cjs remove \"\$f\" " + name + " || true; " +
-                "done; " +
-                "else echo 未找到 node，跳过 opencode/kilo 的 MCP 配置清理; fi"
-
-        /**
-         * 生成 Gen Image 连接器的完整配置脚本：先写带环境变量的启动器，再按勾选注册到智能体。
-         *
-         * <p>服务脚本随 rootfs 常驻，配置值通过启动器注入，而非各客户端的 `--env` 参数。
-         */
         @JvmStatic
         fun genImageConfigureScript(
             config: GenImageConfig,
             selected: Set<String>?,
-        ): String =
-            "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo 未找到 Gen Image 服务脚本，请先安装; exit 1; }\n" +
-                "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1\n" +
-                config.launcherScript() +
-                "__UBOX_GEN_IMAGE__\n" +
-                "chmod 700 /usr/local/bin/gen-image-mcp-run || exit 1\n" +
-                mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run", selected)
+        ): String = ToolboxMcp.genImageConfigureScript(config, selected)
 
-        /** 从全部智能体移除指定连接器；未安装的智能体跳过，失败静默。 */
         @JvmStatic
-        fun mcpRemoveScript(name: String): String {
-            val script = StringBuilder()
-            for (id in MCP_AGENT_IDS) script.append(mcpAgentRemoveScript(id, name)).append('\n')
-            return script.toString().trim()
-        }
+        fun mcpRemoveScript(name: String): String = ToolboxMcp.mcpRemoveScript(name)
+
+        /** 状态检测与解析，实现见 [ToolboxStatus]。 */
+        @JvmStatic
+        fun statusScript(): String = ToolboxStatus.statusScript()
+
+        @JvmStatic
+        fun parseInstalled(output: String): Map<String, Boolean> = ToolboxStatus.parseInstalled(output)
+
+        /** 数据库账号脚本生成，实现见 [ToolboxDb]。 */
+        @JvmStatic
+        fun dbUserScript(
+            toolId: String,
+            user: String,
+            password: String,
+        ): String = ToolboxDb.dbUserScript(toolId, user, password)
 
         /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */
         @JvmStatic
@@ -490,50 +283,50 @@ class Toolbox private constructor() {
 
         private fun apt(
             id: String,
-            title: String,
-            summary: String,
+            titleKey: String,
+            summaryKey: String,
             vararg packages: String,
-        ): Tool = Tool(id, title, summary, Kind.APT, packages, null, null)
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.APT, packages, null, null)
 
         /** apt 包但卸载时可能需连带清理用户数据（如 Maven 的 ~/.m2）。 */
         private fun aptData(
             id: String,
-            title: String,
-            summary: String,
+            titleKey: String,
+            summaryKey: String,
             userData: Array<String>,
             vararg packages: String,
-        ): Tool = Tool(id, title, summary, Kind.APT, packages.copyOf(), null, userData)
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.APT, packages.copyOf(), null, userData)
 
         private fun npm(
             id: String,
-            title: String,
-            summary: String,
+            titleKey: String,
+            summaryKey: String,
             bin: String,
             pkg: String,
-        ): Tool = npmData(id, title, summary, bin, null, pkg)
+        ): Tool = npmData(id, titleKey, summaryKey, bin, null, pkg)
 
         /** npm 包且卸载时可连带清理用户数据（AI agent 的配置/会话目录）。 */
         private fun npmData(
             id: String,
-            title: String,
-            summary: String,
+            titleKey: String,
+            summaryKey: String,
             bin: String,
             userData: Array<String>?,
             pkg: String,
-        ): Tool = Tool(id, title, summary, Kind.NPM, arrayOf(pkg), bin, userData)
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.NPM, arrayOf(pkg), bin, userData)
 
         /** 应用内置生成的脚本连接器（无 npm 包，安装时仅校验运行时与脚本存在）。 */
         private fun script(
             id: String,
-            title: String,
-            summary: String,
-        ): Tool = Tool(id, title, summary, Kind.SCRIPT, emptyArray(), null, null)
+            titleKey: String,
+            summaryKey: String,
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.SCRIPT, emptyArray(), null, null)
 
         private fun go(): Tool =
             Tool(
                 "golang",
-                "Go 1.27",
-                "官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt",
+                "tool_golang_title",
+                "tool_golang_summary",
                 Kind.GO,
                 emptyArray(),
                 "go",
@@ -543,8 +336,8 @@ class Toolbox private constructor() {
         private fun gradle(): Tool =
             Tool(
                 "gradle9",
-                "Gradle 9",
-                "官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17",
+                "tool_gradle9_title",
+                "tool_gradle9_summary",
                 Kind.GRADLE,
                 emptyArray(),
                 "gradle",
@@ -554,13 +347,13 @@ class Toolbox private constructor() {
         /** Android SDK 直装项：36 / 37 各自独立，[id] 决定 guest 侧安装的版本（见 ToolboxCommand）。 */
         private fun androidSdk(
             id: String,
-            title: String,
-            summary: String,
+            titleKey: String,
+            summaryKey: String,
         ): Tool =
             Tool(
                 id,
-                title,
-                summary,
+                titleKey,
+                summaryKey,
                 Kind.ANDROID_SDK,
                 emptyArray(),
                 null,
@@ -571,8 +364,8 @@ class Toolbox private constructor() {
         private fun curl(): Tool =
             curlData(
                 "rust",
-                "Rust",
-                "rustup 镜像脚本装最新稳定版，含 cargo",
+                "tool_rust_title",
+                "tool_rust_summary",
                 "https://rsproxy.cn/rustup-init.sh",
                 "cargo",
                 null,
@@ -581,35 +374,35 @@ class Toolbox private constructor() {
         /** curl 脚本安装且卸载时可连带清理用户数据（AI agent 的配置/会话目录）。 */
         private fun curlData(
             id: String,
-            title: String,
-            summary: String,
+            titleKey: String,
+            summaryKey: String,
             url: String,
             bin: String,
             userData: Array<String>?,
-        ): Tool = Tool(id, title, summary, Kind.CURL, arrayOf(url), bin, userData)
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData)
 
         @JvmField
         val SECTIONS =
             arrayOf(
                 Section(
-                    "常用工具",
-                    apt("net", "网络工具", "curl、wget、ifconfig、ping 和 HTTPS 根证书，AI Agent 常调用 curl 获取网页数据", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
-                    apt("cli", "常用命令", "tree、zip/unzip、ripgrep、file 等，AI Agent 常调用 zip/unzip 打包/解压缩 ", "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file", "procps", "tmux"),
-                    apt("editor", "编辑器", "nano、vim，上古时代的手工编辑神器", "nano", "vim"),
+                    "section_common",
+                    apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
+                    apt("cli", "tool_cli_title", "tool_cli_summary", "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file", "procps", "tmux"),
+                    apt("editor", "tool_editor_title", "tool_editor_summary", "nano", "vim"),
                 ),
                 Section(
-                    "开发工具",
-                    apt("git", "Git", "源代码版本控制，AI Agent 改代码基本都需要", "git", "ca-certificates"),
-                    Tool("node", "Node.js 22", "官方 linux-arm64 版本，含 npm；大多数 AI Agent 依赖它，通过 npm 包分发", Kind.NODE, emptyArray(), "node", null),
-                    apt("python", "Python 3", "python3、pip、venv；AI Agent 常用它写各种临时脚本，大多数 Agent Skills 也依赖它", "python3", "python3-pip", "python3-venv"),
-                    Tool("uv", "uv", "Astral 出品的高速 Python 包管理器（替代 pip/venv），需先装 Python 3", Kind.UV, emptyArray(), "uv", null),
-                    apt("build", "C/C++", "gcc、g++、make；原生模块编译工具链，Go、Rust 等原生编译需要", "build-essential"),
-                    apt("jdk17", "OpenJDK 17", "Java/Kotlin 开发工具包；Maven 及 Gradle 项目运行需要", "openjdk-17-jdk"),
-                    apt("jdk21", "OpenJDK 21", "Java/Kotlin 开发工具包（LTS 新版）；与 17 可并存", "openjdk-21-jdk"),
+                    "section_dev",
+                    apt("git", "tool_git_title", "tool_git_summary", "git", "ca-certificates"),
+                    Tool("node", "tool_node_title", "tool_node_summary", Kind.NODE, emptyArray(), "node", null),
+                    apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv"),
+                    Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
+                    apt("build", "tool_build_title", "tool_build_summary", "build-essential"),
+                    apt("jdk17", "tool_jdk17_title", "tool_jdk17_summary", "openjdk-17-jdk"),
+                    apt("jdk21", "tool_jdk21_title", "tool_jdk21_summary", "openjdk-21-jdk"),
                     apt(
                         "php",
-                        "PHP 8",
-                        "服务端脚本语言；Web 开发与 CLI 脚本，含 curl、mbstring、zip、gd 等常用扩展",
+                        "tool_php_title",
+                        "tool_php_summary",
                         "php",
                         "php-cli",
                         "php-curl",
@@ -621,38 +414,38 @@ class Toolbox private constructor() {
                     ),
                     aptData(
                         "composer",
-                        "Composer 2",
-                        "PHP 依赖管理器（apt 自带 2.7）；依赖 PHP CLI，会自动装 PHP",
+                        "tool_composer_title",
+                        "tool_composer_summary",
                         arrayOf("\$HOME/.composer", "\$HOME/.config/composer", "\$HOME/.cache/composer"),
                         "composer",
                     ),
-                    androidSdk("androidsdk", "Android SDK 36", "platform-36 + build-tools 36.0.0（已适配 arm64）"),
-                    androidSdk("androidsdk37", "Android SDK 37", "platform-37.1 + build-tools 37.0.0（已适配 arm64）"),
-                    aptData("maven3", "Maven 3", "Java 项目构建与依赖管理（apt 自带 3.x）", arrayOf("\$HOME/.m2"), "maven"),
+                    androidSdk("androidsdk", "tool_androidsdk_title", "tool_androidsdk_summary"),
+                    androidSdk("androidsdk37", "tool_androidsdk37_title", "tool_androidsdk37_summary"),
+                    aptData("maven3", "tool_maven3_title", "tool_maven3_summary", arrayOf("\$HOME/.m2"), "maven"),
                     gradle(),
                     go(),
                     curl(),
                 ),
                 Section(
-                    "数据库",
+                    "section_db",
                     aptData(
                         "mysql",
-                        "MySQL 8",
-                        "传统关系型数据库；apt 自带，装完需初始化并启动服务",
+                        "tool_mysql_title",
+                        "tool_mysql_summary",
                         arrayOf("/var/lib/mysql"),
                         "mysql-server-8.0",
                     ),
                     aptData(
                         "postgres",
-                        "PostgreSQL 16",
-                        "对象关系型数据库；apt 自带，装完需启动服务",
+                        "tool_postgres_title",
+                        "tool_postgres_summary",
                         arrayOf("/var/lib/postgresql"),
                         "postgresql",
                     ),
                     aptData(
                         "redis",
-                        "Redis 7",
-                        "内存键值数据库；apt 自带，装完即作为服务运行",
+                        "tool_redis_title",
+                        "tool_redis_summary",
                         arrayOf("/var/lib/redis"),
                         "redis-server",
                     ),
@@ -660,7 +453,7 @@ class Toolbox private constructor() {
             )
 
         /** 全部分区（含 AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
-        private val ALL_SECTIONS = arrayOf(SECTIONS[0], SECTIONS[1], SECTIONS[2], AI_AGENT_SECTION, MCP_SECTION)
+        internal val ALL_SECTIONS = arrayOf(*SECTIONS, AI_AGENT_SECTION, MCP_SECTION)
 
         /** 状态检测脚本里 SSH 相关的固定行。 */
         @JvmField
@@ -670,154 +463,5 @@ class Toolbox private constructor() {
             echo sshkeys=$(grep -cE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null || echo 0)
             grep -qE '^root:[^!*:]' /etc/shadow 2>/dev/null && echo sshpw=1 || echo sshpw=0
             """.trimIndent()
-
-        /** 组装整段状态检测脚本：软件源当前值 + 全部工具 + SSH 状态。 */
-        @JvmStatic
-        fun statusScript(): String {
-            val script = StringBuilder()
-            script.append(
-                "grep -m1 '^URIs:' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null" +
-                    " | sed 's/^URIs: */mirror=/'\n",
-            )
-            // 内核与发行版信息（只读展示）：uname -srm；发行版取 os-release 的 NAME + VERSION
-            script.append("echo kernel \$(uname -srm)\n")
-            script.append("echo distro \$(. /etc/os-release 2>/dev/null && echo \"\$NAME \$VERSION\")\n")
-            // npm 源用空格分隔（URL 里含 = ，不能走下面按 = 切分的那套解析）
-            script.append("echo npmreg \$(npm config get registry 2>/dev/null)\n")
-            // PyPI 源读 pip.conf 的 index-url（uv.toml 与之同步，展示以 pip 为准），同样空格分隔
-            script.append(
-                "echo pypi \$(grep -m1 '^index-url' \$HOME/.config/pip/pip.conf 2>/dev/null" +
-                    " | sed 's/^index-url[[:space:]]*=[[:space:]]*//')\n",
-            )
-            // GO 源读 GOPROXY（切换脚本写入 /etc/profile.d/goproxy.sh），空格分隔避免 URL 里的 =
-            script.append(
-                "echo goproxy \$(grep -m1 '^export GOPROXY' /etc/profile.d/goproxy.sh 2>/dev/null" +
-                    " | sed -e 's/^export GOPROXY=//' -e 's/,direct\$//' -e 's/\"//g')\n",
-            )
-            for (section in ALL_SECTIONS) {
-                for (tool in section.tools()) {
-                    script.append(tool.statusCheck()).append('\n')
-                }
-            }
-            script.append(SSH_STATUS_CHECKS)
-            return script.toString()
-        }
-
-        /** 按行解析状态脚本输出（仅 key=value 行），工具 id → 是否已安装。 */
-        @JvmStatic
-        fun parseInstalled(output: String): Map<String, Boolean> {
-            val result = HashMap<String, Boolean>()
-            for (line in output.split("\n")) {
-                val split = line.indexOf('=')
-                if (split <= 0) continue
-                val key = line.substring(0, split)
-                val value = line.substring(split + 1).trim()
-                result[key] = value == "1"
-            }
-            return result
-        }
-
-        /**
-         * 生成「设置数据库默认用户名 / 密码」的脚本（方案 A：凭据落到 Ubuntu 侧数据库本身）。
-         *
-         * <p>只在已安装的 MySQL / PostgreSQL 上调用（入口在设置页对应工具行的「配置」）。脚本经
-         * proot 以 root 运行，故 MySQL 走 root 的 socket 免密、PostgreSQL 走 peer 认证切到
-         * `postgres` 系统用户，均无需已知口令即可管理账号。
-         *
-         * <p>用户名与密码按 SQL 标准把单引号翻倍转义（`'` → `''`），杜绝 SQL 注入；
-         * 整段 SQL 用带引号的 heredoc（`<<'SQL'`）喂给客户端，避免 shell 再做变量展开。
-         * 用户已存在时改为改密（幂等），不报错。
-         *
-         * @param toolId 工具 id，仅支持 `mysql` / `postgres`
-         * @param user 登录用户名（非空）
-         * @param password 密码（非空）
-         * @return 可直接交给 `UbuntuProcess.runScript` 执行的脚本
-         * @throws IllegalStateException 传入不支持的数据库类型
-         */
-        @JvmStatic
-        fun dbUserScript(
-            toolId: String,
-            user: String,
-            password: String,
-        ): String {
-            val u = sqlEscape(user)
-            val p = sqlEscape(password)
-            return when (toolId) {
-                "mysql" ->
-                    // root 走 socket 免密；@'localhost' 限本机连接，建用户幂等 + 改密 + 刷新权限
-                    "mysql <<'SQL'\n" +
-                        "CREATE USER IF NOT EXISTS '" +
-                        u +
-                        "'@'localhost' IDENTIFIED BY '" +
-                        p +
-                        "';\n" +
-                        "ALTER USER '" +
-                        u +
-                        "'@'localhost' IDENTIFIED BY '" +
-                        p +
-                        "';\n" +
-                        "FLUSH PRIVILEGES;\n" +
-                        "SQL\n"
-                "postgres" ->
-                    // peer 认证：切到 postgres 系统用户跑 psql；角色存在则改密，否则创建（幂等）。
-                    // EXECUTE 的字符串用 dollar-quote 包裹：不受单引号影响，密码只需做一层 SQL 转义。
-                    // 但密码是任意字符串，可能本身就含某个 dollar-quote 定界符（如 $q$、$do$），把包裹
-                    // 它的字符串提前闭合而产生畸形 SQL。故两层定界符都按实际内容动态挑选不冲突的那个。
-                    run {
-                        val createSql = "CREATE ROLE \"" + u + "\" WITH LOGIN PASSWORD '" + p + "'"
-                        val alterSql = "ALTER ROLE \"" + u + "\" WITH PASSWORD '" + p + "'"
-                        val execTag = pgDollarTag(createSql + alterSql, "q")
-                        val body =
-                            "  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '" +
-                                u +
-                                "') THEN\n" +
-                                "    EXECUTE " +
-                                execTag +
-                                createSql +
-                                execTag +
-                                ";\n" +
-                                "  ELSE\n" +
-                                "    EXECUTE " +
-                                execTag +
-                                alterSql +
-                                execTag +
-                                ";\n" +
-                                "  END IF;\n"
-                        val doTag = pgDollarTag(body, "do")
-                        "su postgres -c psql <<'SQL'\n" +
-                            "DO " +
-                            doTag +
-                            " BEGIN\n" +
-                            body +
-                            "END " +
-                            doTag +
-                            ";\n" +
-                            "SQL\n"
-                    }
-                else -> throw IllegalStateException("未处理的数据库类型: " + toolId)
-            }
-        }
-
-        /** SQL 字符串字面量转义：把单引号翻倍（`'` → `''`），防注入。 */
-        private fun sqlEscape(value: String): String = value.replace("'", "''")
-
-        /**
-         * 为 dollar-quote 挑一个未在 [payload] 中出现的定界符，避免包裹被提前闭合。
-         *
-         * <p>依次尝试 `$base$`、`$base0$`、`$base1$`…，返回第一个不在 payload 里
-         * 的。payload 是将被包裹的实际内容（含密码），故结果定界符必然不会在内容中途出现。
-         */
-        private fun pgDollarTag(
-            payload: String,
-            base: String,
-        ): String {
-            var tag = '$' + base + '$'
-            var i = 0
-            while (payload.contains(tag)) {
-                tag = '$' + base + i + '$'
-                i++
-            }
-            return tag
-        }
     }
 }

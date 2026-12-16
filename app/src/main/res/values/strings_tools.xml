@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 软件安装：工具与分区的标题/简介（model 层只存 key） -->
+    <!-- 分区 -->
+    <string name="section_common">常用工具</string>
+    <string name="section_dev">开发工具</string>
+    <string name="section_db">数据库</string>
+    <!-- 常用工具 -->
+    <string name="tool_net_title">网络工具</string>
+    <string name="tool_net_summary">curl、wget、ifconfig、ping 和 HTTPS 根证书，AI Agent 常调用 curl 获取网页数据</string>
+    <string name="tool_cli_title">常用命令</string>
+    <string name="tool_cli_summary">tree、zip/unzip、ripgrep、file 等，AI Agent 常调用 zip/unzip 打包/解压缩</string>
+    <string name="tool_editor_title">编辑器</string>
+    <string name="tool_editor_summary">nano、vim，上古时代的手工编辑神器</string>
+    <!-- 开发工具 -->
+    <string name="tool_git_title">Git</string>
+    <string name="tool_git_summary">源代码版本控制，AI Agent 改代码基本都需要</string>
+    <string name="tool_node_title">Node.js 22</string>
+    <string name="tool_node_summary">官方 linux-arm64 版本，含 npm；大多数 AI Agent 依赖它，通过 npm 包分发</string>
+    <string name="tool_python_title">Python 3</string>
+    <string name="tool_python_summary">python3、pip、venv；AI Agent 常用它写各种临时脚本，大多数 Agent Skills 也依赖它</string>
+    <string name="tool_uv_title">uv</string>
+    <string name="tool_uv_summary">Astral 出品的高速 Python 包管理器（替代 pip/venv），需先装 Python 3</string>
+    <string name="tool_build_title">C/C++</string>
+    <string name="tool_build_summary">gcc、g++、make；原生模块编译工具链，Go、Rust 等原生编译需要</string>
+    <string name="tool_jdk17_title">OpenJDK 17</string>
+    <string name="tool_jdk17_summary">Java/Kotlin 开发工具包；Maven 及 Gradle 项目运行需要</string>
+    <string name="tool_jdk21_title">OpenJDK 21</string>
+    <string name="tool_jdk21_summary">Java/Kotlin 开发工具包（LTS 新版）；与 17 可并存</string>
+    <string name="tool_php_title">PHP 8</string>
+    <string name="tool_php_summary">服务端脚本语言；Web 开发与 CLI 脚本，含 curl、mbstring、zip、gd 等常用扩展</string>
+    <string name="tool_composer_title">Composer 2</string>
+    <string name="tool_composer_summary">PHP 依赖管理器（apt 自带 2.7）；依赖 PHP CLI，会自动装 PHP</string>
+    <string name="tool_androidsdk_title">Android SDK 36</string>
+    <string name="tool_androidsdk_summary">platform-36 + build-tools 36.0.0（已适配 arm64）</string>
+    <string name="tool_androidsdk37_title">Android SDK 37</string>
+    <string name="tool_androidsdk37_summary">platform-37.1 + build-tools 37.0.0（已适配 arm64）</string>
+    <string name="tool_maven3_title">Maven 3</string>
+    <string name="tool_maven3_summary">Java 项目构建与依赖管理（apt 自带 3.x）</string>
+    <string name="tool_gradle9_title">Gradle 9</string>
+    <string name="tool_gradle9_summary">官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17</string>
+    <string name="tool_golang_title">Go 1.27</string>
+    <string name="tool_golang_summary">官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt</string>
+    <string name="tool_rust_title">Rust</string>
+    <string name="tool_rust_summary">rustup 镜像脚本装最新稳定版，含 cargo</string>
+    <!-- 数据库 -->
+    <string name="tool_mysql_title">MySQL 8</string>
+    <string name="tool_mysql_summary">传统关系型数据库；apt 自带，装完需初始化并启动服务</string>
+    <string name="tool_postgres_title">PostgreSQL 16</string>
+    <string name="tool_postgres_summary">对象关系型数据库；apt 自带，装完需启动服务</string>
+    <string name="tool_redis_title">Redis 7</string>
+    <string name="tool_redis_summary">内存键值数据库；apt 自带，装完即作为服务运行</string>
+    <!-- 智能体 -->
+    <string name="tool_opencode_title">OpenCode</string>
+    <string name="tool_opencode_summary">Anomaly · 官方脚本安装（含后台服务依赖）</string>
+    <string name="tool_claude_title">Claude Code</string>
+    <string name="tool_claude_summary">Anthropic · npm @anthropic-ai/claude-code</string>
+    <string name="tool_codex_title">Codex CLI</string>
+    <string name="tool_codex_summary">OpenAI · npm @openai/codex</string>
+    <string name="tool_gemini_title">Gemini CLI</string>
+    <string name="tool_gemini_summary">Google · npm @google/gemini-cli</string>
+    <string name="tool_antigravity_title">Antigravity CLI</string>
+    <string name="tool_antigravity_summary">Google · 官方脚本安装，个人版（接替 Gemini）</string>
+    <string name="tool_copilot_title">Copilot CLI</string>
+    <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
+    <string name="tool_kilo_title">Kilo CLI</string>
+    <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
+    <string name="tool_codebuddy_title">CodeBuddy Code</string>
+    <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
+    <string name="tool_qwen_title">QwenCode</string>
+    <string name="tool_qwen_summary">Alibaba · 官方脚本安装（融合了 Qoder 运行底座）</string>
+    <!-- MCP 连接器 -->
+    <string name="tool_gen_image_title">Gen Image</string>
+    <string name="tool_gen_image_summary">OpenAI 兼容生图 · 文生图/改图（可配置模型）</string>
+    <string name="tool_sculta_3d_title">Sculta 3D</string>
+    <string name="tool_sculta_3d_summary">3D 建模 · 类似于 Blender 的纯 Rust 无头建模引擎</string>
+</resources>
