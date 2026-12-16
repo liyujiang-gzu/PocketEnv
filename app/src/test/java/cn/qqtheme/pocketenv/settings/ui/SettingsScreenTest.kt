@@ -197,7 +197,7 @@ class SettingsScreenTest {
 
         val card = compose.onNodeWithTag(TestTags.tool("git")).getBoundsInRoot()
         val title = compose.onNodeWithText("Git").getBoundsInRoot()
-        val summary = compose.onNodeWithText("版本管理，AI Agent 改代码基本都需要").getBoundsInRoot()
+        val summary = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_git_summary)).getBoundsInRoot()
         val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("git")).getBoundsInRoot()
         val uninstall = compose.onNodeWithTag(TestTags.toolUninstall("git")).getBoundsInRoot()
         val config = compose.onNodeWithTag(TestTags.toolConfig("git")).getBoundsInRoot()
