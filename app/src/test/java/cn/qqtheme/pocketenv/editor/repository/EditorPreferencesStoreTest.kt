@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.editor.repository
 
+import androidx.datastore.preferences.core.intPreferencesKey
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
@@ -56,6 +57,18 @@ class EditorPreferencesStoreTest {
             )
         assertTrue(saveAndWait(saved))
         assertEquals(saved, runBlocking { repository.loadPreferences() })
+    }
+
+    @Test
+    fun 只写过部分键时其余项取默认值() {
+        // 存储键是契约：旧版本或手工改过的偏好可能只有字号，其余键缺失
+        runBlocking { Prefs(app).update { it[intPreferencesKey("editor_font_size")] = 18 } }
+
+        val loaded = runBlocking { repository.loadPreferences() }
+        assertEquals(18, loaded.fontSize)
+        assertEquals(EditorPreferences.DEFAULT_TAB_SIZE, loaded.tabSize)
+        assertTrue(loaded.showLineNumbers)
+        assertTrue(loaded.enableAutocomplete)
     }
 
     @Test

@@ -45,13 +45,13 @@ import io.ma7moud3ly.nemo.model.EditorSettings
 /**
  * 编辑器顶栏菜单：撤销/重做与当前编辑器支持的显示、缩进选项。
  *
- * <p>撤销/重做只作用于文档；其余选项修改后经 [onChanged] 通知调用方持久化。
+ * <p>撤销/重做只作用于文档；其余选项直接改 [settings]，由调用方观察设置变化后落盘，
+ * 因此双指缩放这类不走菜单的改动同样会被保存。
  */
 @Composable
 internal fun EditorMenu(
     codeState: CodeState,
     settings: EditorSettings,
-    onChanged: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -88,7 +88,6 @@ internal fun EditorMenu(
                 onToggle = {
                     settings.toggleLinesNumber()
                     expanded = false
-                    onChanged()
                 },
             )
             ToggleItem(
@@ -97,7 +96,6 @@ internal fun EditorMenu(
                 onToggle = {
                     settings.toggleIndentGuides()
                     expanded = false
-                    onChanged()
                 },
             )
             ToggleItem(
@@ -106,7 +104,6 @@ internal fun EditorMenu(
                 onToggle = {
                     settings.enableAutocompleteState.value = !settings.enableAutocompleteState.value
                     expanded = false
-                    onChanged()
                 },
             )
             ToggleItem(
@@ -115,7 +112,6 @@ internal fun EditorMenu(
                 onToggle = {
                     settings.useTabsState.value = !settings.useTabsState.value
                     expanded = false
-                    onChanged()
                 },
             )
             ToggleItem(
@@ -124,7 +120,6 @@ internal fun EditorMenu(
                 onToggle = {
                     settings.toggleReadOnly()
                     expanded = false
-                    onChanged()
                 },
             )
             HorizontalDivider()
@@ -134,7 +129,6 @@ internal fun EditorMenu(
                 icon = Icons.Default.Add,
                 onClick = {
                     settings.zoomIn(1)
-                    onChanged()
                 },
             )
             StepItem(
@@ -142,7 +136,6 @@ internal fun EditorMenu(
                 icon = Icons.Default.Remove,
                 onClick = {
                     settings.zoomOut(1)
-                    onChanged()
                 },
             )
             StepItem(
@@ -150,7 +143,6 @@ internal fun EditorMenu(
                 icon = Icons.Default.Add,
                 onClick = {
                     settings.increaseTabSize()
-                    onChanged()
                 },
             )
             StepItem(
@@ -158,7 +150,6 @@ internal fun EditorMenu(
                 icon = Icons.Default.Remove,
                 onClick = {
                     settings.decreaseTabSize()
-                    onChanged()
                 },
             )
         }

@@ -31,12 +31,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -58,8 +60,14 @@ import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.Language
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** 设置连续变化时的合并窗口：双指缩放与连点加减都只落盘一次。 */
+private const val PREFERENCE_SAVE_DELAY_MS = 300L
 
 /** 编辑器打开失败：已知错误用资源文案，其余展示异常原因。 */
 private data class EditorFailure(
@@ -149,6 +157,7 @@ fun EditorScreen(
 }
 
 @Composable
+@OptIn(FlowPreview::class)
 private fun EditorContent(
     route: EditorRoute,
     context: android.content.Context,
@@ -167,10 +176,18 @@ private fun EditorContent(
     var discard by remember { mutableStateOf(false) }
     val dirty = codeState.contentChanged
 
-    // 偏好写入交给 repository 的后台作用域：不随本页销毁被取消，失败时提示用户。
-    val persistPreferences: () -> Unit = {
-        repository.savePreferences(settings.toPreferences()) { saved ->
-            if (!saved) SnackbarManager.error(context.getString(R.string.editor_menu_save_failed))
+    // 设置落盘只有这一条规则：菜单点击与双指缩放都改同一份 EditorSettings，改了就该存。
+    // 连续调节用 debounce 合并为一次写入；离开页面前再补写一次，避免落在 300ms 窗口里丢掉。
+    LaunchedEffect(settings) {
+        snapshotFlow { settings.toPreferences() }
+            .drop(1)
+            .debounce(PREFERENCE_SAVE_DELAY_MS)
+            .collect { persistPreferences(context, repository, it) }
+    }
+    DisposableEffect(settings) {
+        onDispose {
+            val current = settings.toPreferences()
+            if (current != preferences) persistPreferences(context, repository, current)
         }
     }
 
@@ -221,11 +238,7 @@ private fun EditorContent(
             ) {
                 Icon(Icons.Default.Save, contentDescription = stringResource(R.string.editor_save))
             }
-            EditorMenu(
-                codeState = codeState,
-                settings = settings,
-                onChanged = persistPreferences,
-            )
+            EditorMenu(codeState = codeState, settings = settings)
         },
         maxContentWidth = null,
     ) {
@@ -257,6 +270,17 @@ private fun EditorContent(
                 }
             },
         )
+    }
+}
+
+/** 写入编辑器偏好：repository 在进程级作用域完成，失败时提示用户。 */
+private fun persistPreferences(
+    context: android.content.Context,
+    repository: EditorRepository,
+    preferences: EditorPreferences,
+) {
+    repository.savePreferences(preferences) { saved ->
+        if (!saved) SnackbarManager.error(context.getString(R.string.editor_menu_save_failed))
     }
 }
 

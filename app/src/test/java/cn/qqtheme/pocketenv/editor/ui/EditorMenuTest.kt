@@ -47,28 +47,23 @@ class EditorMenuTest {
     private val context = RuntimeEnvironment.getApplication()
     private val state = CodeState(initialCode = "val a = 1", language = Language.KOTLIN)
 
-    private fun render(
-        settings: EditorSettings,
-        onChanged: () -> Unit = {},
-    ) {
+    private fun render(settings: EditorSettings) {
         compose.setContent {
             PocketEnvTheme {
-                EditorMenu(codeState = state, settings = settings, onChanged = onChanged)
+                EditorMenu(codeState = state, settings = settings)
             }
         }
     }
 
     @Test
-    fun 切换缩进参考线并通知持久化() {
-        var changes = 0
+    fun 切换缩进参考线() {
         val settings = EditorSettings()
-        render(settings, onChanged = { changes++ })
+        render(settings)
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_indent_guides)).performClick()
 
         assertFalse(settings.showIndentGuidesState.value)
-        assertEquals(1, changes)
     }
 
     @Test
@@ -82,16 +77,14 @@ class EditorMenuTest {
 
     @Test
     fun 增大字号后菜单保持展开并显示当前值() {
-        var changes = 0
         val settings = EditorSettings(fontSize = 13)
-        render(settings, onChanged = { changes++ })
+        render(settings)
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_font_increase, 13)).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_font_increase, 14)).performClick()
 
         assertEquals(15, settings.fontSizeState.value)
-        assertEquals(2, changes)
     }
 
     @Test

@@ -54,16 +54,18 @@ class EditorRepository(
         document: EditorDocument,
     ) = EditorFiles.write(rootfs, guestPath, text, document.crlf, document.bom)
 
-    /** 读取编辑器偏好：未保存项取默认值，脏值收敛到 [EditorPreferences] 允许的区间。 */
-    suspend fun loadPreferences(): EditorPreferences =
-        EditorPreferences(
-            fontSize = prefs.intOrNull(KEY_FONT_SIZE) ?: EditorPreferences.DEFAULT_FONT_SIZE,
-            tabSize = prefs.intOrNull(KEY_TAB_SIZE) ?: EditorPreferences.DEFAULT_TAB_SIZE,
-            useTabs = prefs.booleanOrNull(KEY_USE_TABS) ?: false,
-            showLineNumbers = prefs.booleanOrNull(KEY_LINE_NUMBERS) ?: true,
-            showIndentGuides = prefs.booleanOrNull(KEY_INDENT_GUIDES) ?: true,
-            enableAutocomplete = prefs.booleanOrNull(KEY_AUTOCOMPLETE) ?: true,
+    /** 读取编辑器偏好：一次快照取全部键，未保存项取默认值，脏值收敛到 [EditorPreferences] 允许的区间。 */
+    suspend fun loadPreferences(): EditorPreferences {
+        val stored = prefs.snapshot()
+        return EditorPreferences(
+            fontSize = stored?.get(KEY_FONT_SIZE) ?: EditorPreferences.DEFAULT_FONT_SIZE,
+            tabSize = stored?.get(KEY_TAB_SIZE) ?: EditorPreferences.DEFAULT_TAB_SIZE,
+            useTabs = stored?.get(KEY_USE_TABS) ?: false,
+            showLineNumbers = stored?.get(KEY_LINE_NUMBERS) ?: true,
+            showIndentGuides = stored?.get(KEY_INDENT_GUIDES) ?: true,
+            enableAutocomplete = stored?.get(KEY_AUTOCOMPLETE) ?: true,
         ).normalized()
+    }
 
     /**
      * 后台写入编辑器偏好：不随页面销毁取消，写入结果经 [onResult] 回调（IO 线程）。

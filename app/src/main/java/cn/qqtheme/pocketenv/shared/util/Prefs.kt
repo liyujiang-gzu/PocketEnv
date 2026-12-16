@@ -141,8 +141,6 @@ class Prefs(
 
     suspend fun stringSet(key: Preferences.Key<Set<String>>): Set<String>? = snapshot()?.get(key)
 
-    suspend fun intOrNull(key: Preferences.Key<Int>): Int? = snapshot()?.get(key)
-
     suspend fun booleanOrNull(key: Preferences.Key<Boolean>): Boolean? = snapshot()?.get(key)
 
     suspend fun putString(
@@ -194,8 +192,12 @@ class Prefs(
     /** 清空全部偏好（测试隔离用）。 */
     suspend fun clear() = edit { it.clear() }
 
-    // 读失败按“无数据”处理，避免偏好损坏直接击穿调用方；写失败记录后继续。
-    private suspend fun snapshot(): Preferences? =
+    /**
+     * 整份偏好快照：需要多键一致读取时用它，避免逐键各读一次读到混合状态。
+     *
+     * <p>读失败按「无数据」处理，避免偏好损坏直接击穿调用方；写失败记录后继续。
+     */
+    suspend fun snapshot(): Preferences? =
         withContext(Dispatchers.IO) {
             try {
                 dataStore.data.firstOrNull()
