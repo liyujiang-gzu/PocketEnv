@@ -26,7 +26,7 @@
     <string name="tool_jdk17_title">OpenJDK 17</string>
     <string name="tool_jdk17_summary">Java/Kotlin development kit; required to run Maven and Gradle projects</string>
     <string name="tool_jdk21_title">OpenJDK 21</string>
-    <string name="tool_jdk21_summary">Java/Kotlin development kit (newer LTS); can coexist with 17</string>
+    <string name="tool_jdk21_summary">Java/Kotlin development kit (newer LTS); can coexist with JDK 17</string>
     <string name="tool_php_title">PHP 8</string>
     <string name="tool_php_summary">Server-side scripting language for web and CLI, with curl, mbstring, zip, gd and other common extensions</string>
     <string name="tool_composer_title">Composer 2</string>
@@ -38,9 +38,9 @@
     <string name="tool_maven3_title">Maven 3</string>
     <string name="tool_maven3_summary">Java build and dependency management (3.x from apt)</string>
     <string name="tool_gradle9_title">Gradle 9</string>
-    <string name="tool_gradle9_summary">Official 9.x binaries (Tencent Cloud mirror + checksum); installs OpenJDK 17 when Java is missing</string>
+    <string name="tool_gradle9_summary">Official 9.x binaries (checksum); installs OpenJDK 17 when Java is missing</string>
     <string name="tool_golang_title">Go 1.27</string>
-    <string name="tool_golang_summary">Official linux-arm64 tarball (golang.google.cn mirror), includes go and gofmt</string>
+    <string name="tool_golang_summary">Official linux-arm64 binaries (golang.google.cn mirror), includes go and gofmt</string>
     <string name="tool_rust_title">Rust</string>
     <string name="tool_rust_summary">Latest stable via the rustup mirror script, includes cargo</string>
     <!-- 数据库 -->

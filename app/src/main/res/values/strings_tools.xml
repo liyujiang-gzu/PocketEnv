@@ -24,9 +24,9 @@
     <string name="tool_build_title">C/C++</string>
     <string name="tool_build_summary">gcc、g++、make；原生模块编译工具链，Go、Rust 等原生编译需要</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>
-    <string name="tool_jdk17_summary">Java/Kotlin 开发工具包；Maven 及 Gradle 项目运行需要</string>
+    <string name="tool_jdk17_summary">Java/Kotlin 开发工具包；Maven 及 Gradle 项目构建需要</string>
     <string name="tool_jdk21_title">OpenJDK 21</string>
-    <string name="tool_jdk21_summary">Java/Kotlin 开发工具包（LTS 新版）；与 17 可并存</string>
+    <string name="tool_jdk21_summary">Java/Kotlin 开发工具包（LTS 新版）；与 JDK 17 可并存</string>
     <string name="tool_php_title">PHP 8</string>
     <string name="tool_php_summary">服务端脚本语言；Web 开发与 CLI 脚本，含 curl、mbstring、zip、gd 等常用扩展</string>
     <string name="tool_composer_title">Composer 2</string>
@@ -38,9 +38,9 @@
     <string name="tool_maven3_title">Maven 3</string>
     <string name="tool_maven3_summary">Java 项目构建与依赖管理（apt 自带 3.x）</string>
     <string name="tool_gradle9_title">Gradle 9</string>
-    <string name="tool_gradle9_summary">官方 9.x 二进制包（腾讯云镜像 + 校验），缺 Java 时自动装 OpenJDK 17</string>
+    <string name="tool_gradle9_summary">官方 9.x 二进制包（哈希校验），缺 Java 时自动装 OpenJDK 17</string>
     <string name="tool_golang_title">Go 1.27</string>
-    <string name="tool_golang_summary">官方 linux-arm64 tarball（golang.google.cn 镜像），含 go、gofmt</string>
+    <string name="tool_golang_summary">官方 linux-arm64 二进制包（golang.google.cn 镜像），含 go、gofmt</string>
     <string name="tool_rust_title">Rust</string>
     <string name="tool_rust_summary">rustup 镜像脚本装最新稳定版，含 cargo</string>
     <!-- 数据库 -->
