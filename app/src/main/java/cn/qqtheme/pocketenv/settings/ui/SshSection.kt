@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.net.Inet4Address
@@ -99,7 +100,7 @@ class SshSection(
                     state.sshBusy = false
                     updateUi()
                     if (!freed) {
-                        host.showSnack(host.activity.getString(R.string.ssh_port_busy, SshApi.SSH_PORT), true)
+                        host.showSnack(host.activity.getString(R.string.ssh_port_busy, SshApi.SSH_PORT), SnackbarType.WARNING)
                     }
                 },
                 onError = {
@@ -123,7 +124,7 @@ class SshSection(
                     } else {
                         val warned = host.maybeWarnBatteryOptimization()
                         if (!warned && state.sshKeyCount == 0 && !state.sshHasPassword) {
-                            host.showSnack(host.activity.getString(R.string.ssh_started_hint), true)
+                            host.showSnack(host.activity.getString(R.string.ssh_started_hint), SnackbarType.WARNING)
                         }
                     }
                 }, 2500)
@@ -131,7 +132,7 @@ class SshSection(
             onError = { detail ->
                 state.sshBusy = false
                 updateUi()
-                host.showSnack(host.activity.getString(R.string.ssh_start_failed, detail), true)
+                host.showSnack(host.activity.getString(R.string.ssh_start_failed, detail), SnackbarType.ERROR)
             },
         )
     }
@@ -139,14 +140,14 @@ class SshSection(
     fun copyCommand() {
         val addresses = lanAddresses()
         if (addresses.isEmpty()) {
-            host.showSnack(host.activity.getString(R.string.ssh_not_connected))
+            host.showSnack(host.activity.getString(R.string.ssh_not_connected), SnackbarType.WARNING)
             return
         }
         val command = commandFor(addresses[0])
         host.activity
             .getSystemService(ClipboardManager::class.java)
             .setPrimaryClip(ClipData.newPlainText("ssh", command))
-        host.showSnack(host.activity.getString(R.string.ssh_copied, command))
+        host.showSnack(host.activity.getString(R.string.ssh_copied, command), SnackbarType.SUCCESS)
     }
 
     fun addPublicKey() {
@@ -182,7 +183,7 @@ class SshSection(
             }
         }
         if (keys.isEmpty()) {
-            host.showSnack(host.activity.getString(R.string.ssh_no_key_found), true)
+            host.showSnack(host.activity.getString(R.string.ssh_no_key_found), SnackbarType.WARNING)
             return
         }
         viewModel.appendAuthorizedKeys(
@@ -190,12 +191,12 @@ class SshSection(
             onDone = {
                 // 添加完成即关闭弹窗
                 dismissDialog()
-                host.showSnack(host.activity.getString(R.string.ssh_key_added))
+                host.showSnack(host.activity.getString(R.string.ssh_key_added), SnackbarType.SUCCESS)
                 host.refreshStatus()
             },
             onError = { detail ->
                 dismissDialog()
-                host.showSnack(host.activity.getString(R.string.ssh_key_write_failed, detail), true)
+                host.showSnack(host.activity.getString(R.string.ssh_key_write_failed, detail), SnackbarType.ERROR)
                 host.refreshStatus()
             },
         )
@@ -219,7 +220,7 @@ class SshSection(
 
     private fun savePassword(password: String) {
         if (password.length < 6 || password.contains("\n") || password.contains(":")) {
-            host.showSnack(host.activity.getString(R.string.ssh_password_too_short), true)
+            host.showSnack(host.activity.getString(R.string.ssh_password_too_short), SnackbarType.WARNING)
             return
         }
         viewModel.setRootPassword(
@@ -230,15 +231,15 @@ class SshSection(
                 if (output.trim().endsWith("ok")) {
                     // chpasswd 已确认成功，密码状态确定，直接同步列表，避免依赖异步状态脚本回读
                     state.sshHasPassword = true
-                    host.showSnack(host.activity.getString(R.string.ssh_password_saved), true)
+                    host.showSnack(host.activity.getString(R.string.ssh_password_saved), SnackbarType.SUCCESS)
                 } else {
-                    host.showSnack(host.activity.getString(R.string.ssh_password_failed, output.trim()), true)
+                    host.showSnack(host.activity.getString(R.string.ssh_password_failed, output.trim()), SnackbarType.ERROR)
                 }
                 host.refreshStatus()
             },
             onError = { detail ->
                 dismissDialog()
-                host.showSnack(host.activity.getString(R.string.ssh_password_failed, detail), true)
+                host.showSnack(host.activity.getString(R.string.ssh_password_failed, detail), SnackbarType.ERROR)
                 host.refreshStatus()
             },
         )

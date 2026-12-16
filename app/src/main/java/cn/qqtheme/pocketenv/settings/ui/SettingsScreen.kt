@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -73,15 +72,11 @@ fun SettingsScreen(
     onPrivacy: () -> Unit,
     onAgreement: () -> Unit,
     onOfficialSite: () -> Unit,
-    snackbarHostState: SnackbarHostState? = null,
-    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     Box {
         PageScaffold(
             title = stringResource(R.string.title_settings),
             onBack = callbacks::onBack,
-            snackbarHostState = snackbarHostState,
-            snackbarRemainingSeconds = snackbarRemainingSeconds,
         ) { padding ->
             Column(Modifier.padding(padding).fillMaxSize()) {
                 PrimaryTabRow(selectedTabIndex = state.tab) {
@@ -130,7 +125,6 @@ fun SettingsScreen(
         state.dialog?.let { dialog ->
             PocketDialog(
                 state = dialog,
-                snackbarHostState = snackbarHostState,
                 onEvent = { event -> callbacks.onDialogEvent(event) },
             )
         }

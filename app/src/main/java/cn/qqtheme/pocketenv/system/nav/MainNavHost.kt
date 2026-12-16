@@ -13,12 +13,10 @@
 package cn.qqtheme.pocketenv.system.nav
 
 import android.content.Context
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,8 +74,6 @@ fun MainNavHost(
     settingsController: SettingsController,
     terminalController: TerminalController,
     terminalRequests: Int,
-    snackbarHostState: SnackbarHostState,
-    snackbarRemainingSeconds: MutableState<Int>,
 ) {
     val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, ProjectRoute)
     val licenseSection = remember { LicenseSection(context) }
@@ -123,15 +119,11 @@ fun MainNavHost(
                             ProjectHubScreen(
                                 state = projectController.ui,
                                 callbacks = projectController,
-                                snackbarHostState = snackbarHostState,
-                                snackbarRemainingSeconds = snackbarRemainingSeconds,
                             )
                         } else {
                             InstallScreen(
                                 state = projectState,
                                 callbacks = projectCallbacks,
-                                snackbarHostState = snackbarHostState,
-                                snackbarRemainingSeconds = snackbarRemainingSeconds,
                             )
                         }
                     }
@@ -149,8 +141,6 @@ fun MainNavHost(
                             state = settingsController.ui,
                             callbacks = settingsController,
                             section = licenseSection,
-                            snackbarHostState = snackbarHostState,
-                            snackbarRemainingSeconds = snackbarRemainingSeconds,
                         )
                     }
                     entry<TerminalRoute> { route ->
@@ -166,16 +156,12 @@ fun MainNavHost(
                             state = terminalState,
                             callbacks = terminalController,
                             terminalView = terminalController.terminalView,
-                            snackbarHostState = snackbarHostState,
-                            snackbarRemainingSeconds = snackbarRemainingSeconds,
                         )
                     }
                     entry<EditorRoute> { route ->
                         EditorScreen(
                             route = route,
                             context = context,
-                            snackbarHostState = snackbarHostState,
-                            snackbarRemainingSeconds = snackbarRemainingSeconds,
                             onBack = navigator::back,
                         )
                     }

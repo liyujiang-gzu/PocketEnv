@@ -24,9 +24,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
@@ -36,8 +35,7 @@ import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
-import cn.qqtheme.pocketenv.shared.state.SnackStream
-import cn.qqtheme.pocketenv.shared.ui.components.SnackbarCollector
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarOverlay
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost
@@ -62,12 +60,8 @@ class MainActivity :
         const val EXTRA_TERMINAL = "extra_terminal"
     }
 
-    @JvmField val snackbarHost = SnackbarHostState()
-
     /** 通知跳转终端的请求计数；递增即触发导航图切到终端目的地。 */
     private val terminalRequests = mutableIntStateOf(0)
-
-    override val snacker: SnackStream = SnackStream()
 
     /** 启动 intent 携带的设置页分区 tab；无则 null。 */
     val launchTab: Int?
@@ -177,32 +171,23 @@ class MainActivity :
         consumeTerminalIntent(intent)
         addOnNewIntentListener { consumeTerminalIntent(it) }
 
-        // 瞬时反馈收敛为单一投递端：各 ViewModel 注入宿主实例，SnackbarCollector 只收集一路。
-        projectVm.snacker = snacker
-        settingsVm.snacker = snacker
-        terminalVm.snacker = snacker
-
         setContent {
             PocketEnvTheme {
-                val remainingSeconds = remember { mutableIntStateOf(0) }
-                SnackbarCollector(
-                    host = snackbarHost,
-                    messages = snacker.snacks,
-                    remainingSeconds = remainingSeconds,
-                )
-                MainNavHost(
-                    // 导航层里的 LicenseSection/EditorRepository 无生命周期，只给应用级 Context
-                    context = applicationContext,
-                    initialTab = launchTab,
-                    navigationEventOwner = this@MainActivity,
-                    navigator = navigator,
-                    projectController = projectController,
-                    settingsController = settingsController,
-                    terminalController = terminalController,
-                    terminalRequests = terminalRequests.intValue,
-                    snackbarHostState = snackbarHost,
-                    snackbarRemainingSeconds = remainingSeconds,
-                )
+                Box {
+                    MainNavHost(
+                        // 导航层里的 LicenseSection/EditorRepository 无生命周期，只给应用级 Context
+                        context = applicationContext,
+                        initialTab = launchTab,
+                        navigationEventOwner = this@MainActivity,
+                        navigator = navigator,
+                        projectController = projectController,
+                        settingsController = settingsController,
+                        terminalController = terminalController,
+                        terminalRequests = terminalRequests.intValue,
+                    )
+                    // 瞬时反馈挂在根节点：各层直接经 SnackbarManager 投递，无需注入。
+                    SnackbarOverlay()
+                }
             }
         }
     }

@@ -33,6 +33,8 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppHost
@@ -74,7 +76,6 @@ class TerminalController(
 
     /** 终端状态流：Compose 侧经 collectAsState 收集，[ui] 仅供同步读取。 */
     val uiState: kotlinx.coroutines.flow.StateFlow<TerminalUiState> get() = viewModel.ui
-    private val snacker get() = host.snacker
     private val activity get() = host.activity
 
     /** 宿主事件与瞬时反馈的收集协程：进入终端目的地时启动，离开时取消。 */
@@ -153,8 +154,8 @@ class TerminalController(
 
     /**
      * 收集 ViewModel 的宿主侧事件（退出/重启/结束会话），由宿主执行真正动作；
-     * 离开目的地时取消收集（弹窗与事件属于终端目的地作用域）。瞬时反馈经
-     * [cn.qqtheme.pocketenv.shared.state.SnackStream] 由 MainActivity 统一合并收集，
+     * 离开目的地时取消收集（弹窗与事件属于终端目的地作用域）。瞬时反馈经全局
+     * [cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager] 投递，与目的地无关，
      * 故离开终端页后仍能展示。
      */
     private fun startHostCollectors() {
@@ -189,11 +190,11 @@ class TerminalController(
             attach(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
-            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
+            SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
             newSession()
         } catch (error: RuntimeException) {
             Log.e(TAG, "agent session failed", error)
-            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
+            SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
             newSession()
         }
     }
@@ -296,11 +297,11 @@ class TerminalController(
             session
         } catch (error: IOException) {
             Log.e(TAG, "session failed", error)
-            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
+            SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
             null
         } catch (error: RuntimeException) {
             Log.e(TAG, "session failed", error)
-            snacker.emit(activity.getString(R.string.terminal_start_failed, error.message), true)
+            SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
             null
         }
 
@@ -617,11 +618,11 @@ class TerminalController(
         messageRes: Int,
         action: Runnable,
     ) {
-        snacker.emit(
-            activity.getString(messageRes),
-            false,
-            activity.getString(R.string.terminal_confirm_action),
-            action,
+        SnackbarManager.show(
+            message = activity.getString(messageRes),
+            type = SnackbarType.WARNING,
+            actionLabel = activity.getString(R.string.terminal_confirm_action),
+            onAction = action,
         )
     }
 

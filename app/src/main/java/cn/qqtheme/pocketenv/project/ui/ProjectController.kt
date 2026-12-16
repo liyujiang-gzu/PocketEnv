@@ -31,6 +31,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppHost
@@ -59,7 +60,6 @@ class ProjectController(
     }
 
     private val viewModel get() = host.projectViewModel
-    private val snacker get() = host.snacker
     private val activity get() = host.activity
     val ui get() = viewModel.ui
 
@@ -302,10 +302,7 @@ class ProjectController(
             },
             onDone = { host.recreate() },
             onError = { error ->
-                snacker.emit(
-                    activity.getString(R.string.terminal_delete_failed, error.message),
-                    true,
-                )
+                SnackbarManager.error(activity.getString(R.string.terminal_delete_failed, error.message))
             },
         )
     }
@@ -508,14 +505,14 @@ class ProjectController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
+            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
     @SuppressLint("InlinedApi")
     override fun onRequestStorage() {
         if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
-            snacker.emit(activity.getString(R.string.settings_storage_not_needed))
+            SnackbarManager.info(activity.getString(R.string.settings_storage_not_needed))
             onboardingViewModel.installUi.storageGranted = false
             return
         }
@@ -525,7 +522,7 @@ class ProjectController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
+            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 

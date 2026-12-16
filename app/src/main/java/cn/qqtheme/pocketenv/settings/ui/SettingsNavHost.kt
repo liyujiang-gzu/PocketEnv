@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,8 +95,6 @@ fun SettingsNavHost(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
     section: LicenseSection,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute())
     NavDisplay(
@@ -113,8 +110,6 @@ fun SettingsNavHost(
                         onPrivacy = { backStack.add(DocRoute("privacy")) },
                         onAgreement = { backStack.add(DocRoute("agreement")) },
                         onOfficialSite = { backStack.add(OfficialSiteRoute) },
-                        snackbarHostState = snackbarHostState,
-                        snackbarRemainingSeconds = snackbarRemainingSeconds,
                     )
                 }
                 entry<ThirdPartyRoute> {
@@ -167,7 +162,6 @@ fun SettingsNavHost(
                             title = stringResource(R.string.web_browser_title),
                             initialUrl = browserUrl,
                             onBack = { browsing.value = null },
-                            snackbarHostState = snackbarHostState,
                         )
                     } else {
                         WebPageScreen(
@@ -175,7 +169,6 @@ fun SettingsNavHost(
                             initialUrl = url,
                             onBack = { backStack.removeLastOrNull() },
                             onOpenExternal = { browsing.value = it },
-                            snackbarHostState = snackbarHostState,
                         )
                     }
                 }
@@ -184,7 +177,6 @@ fun SettingsNavHost(
                         title = stringResource(R.string.settings_row_official),
                         initialUrl = OFFICIAL_URL,
                         onBack = { backStack.removeLastOrNull() },
-                        snackbarHostState = snackbarHostState,
                     )
                 }
             },

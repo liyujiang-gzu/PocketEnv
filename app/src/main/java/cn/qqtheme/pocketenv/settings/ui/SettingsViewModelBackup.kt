@@ -18,7 +18,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.Snack
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,7 +80,7 @@ internal fun SettingsViewModel.copyAndRestore(
 ) {
     val external = context.getExternalFilesDir(null)
     if (external == null) {
-        snacker.emit(Snack(context.getString(R.string.settings_restore_no_storage), true))
+        SnackbarManager.warning(context.getString(R.string.settings_restore_no_storage))
         return
     }
     showDialog(
@@ -98,7 +98,7 @@ internal fun SettingsViewModel.copyAndRestore(
             onRestore(archive)
         } catch (error: Exception) {
             clearDialog()
-            snacker.emit(Snack(context.getString(R.string.settings_restore_copy_failed, error.message), true))
+            SnackbarManager.error(context.getString(R.string.settings_restore_copy_failed, error.message))
         }
     }
 }

@@ -17,9 +17,11 @@ import cn.qqtheme.pocketenv.project.ui.showCommitDialog
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,6 +34,12 @@ import org.robolectric.annotation.Config
 class ProjectGitCommitTest {
     private val app = RuntimeEnvironment.getApplication()
 
+    // 全局投递端是进程单例：逐方法重置，避免上一条提示被本用例断言到。
+    @Before
+    fun clearSnackbar() {
+        SnackbarManager.clearQueue()
+    }
+
     @Test
     fun 提交未勾选文件提示need_file且不关闭弹窗() {
         val viewModel = ProjectViewModel(app)
@@ -40,7 +48,7 @@ class ProjectGitCommitTest {
         viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
 
         val expected = app.getString(R.string.project_commit_need_file)
-        assertEquals("空选择应提示 need_file，实际：${viewModel.lastSnack?.message}", expected, viewModel.lastSnack?.message)
+        assertEquals("空选择应提示 need_file，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
         // 未提交：弹窗仍在，避免空勾选清空弹窗误伤
         assertTrue("空选择不应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Checklist)
     }
@@ -53,7 +61,7 @@ class ProjectGitCommitTest {
         viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
 
         val expected = app.getString(R.string.project_commit_need_message)
-        assertEquals("空提交信息应提示 need_message，实际：${viewModel.lastSnack?.message}", expected, viewModel.lastSnack?.message)
+        assertEquals("空提交信息应提示 need_message，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
         assertTrue("空信息不应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Checklist)
     }
 

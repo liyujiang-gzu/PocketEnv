@@ -25,6 +25,7 @@ import cn.qqtheme.pocketenv.project.ui.startGitCommit
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.runBlocking
@@ -61,7 +62,7 @@ class ProjectOrchestrationTest {
             ConsentSection.setConsentGranted(app, false)
         }
         viewModel.workspace = Projects.DEFAULT_WORKSPACE
-        viewModel.lastSnack = null
+        SnackbarManager.clearQueue()
         repo.reset()
     }
 
@@ -71,7 +72,7 @@ class ProjectOrchestrationTest {
 
         viewModel.startGitCommit("app", "/work/app")
 
-        await { viewModel.lastSnack != null }
+        await { SnackbarManager.lastMessage != null }
         assertEquals(listOf("gitStatus"), repo.calls())
         assertTrue(viewModel.ui.dialog !is DialogState.Checklist)
     }
@@ -173,7 +174,7 @@ class ProjectOrchestrationTest {
 
         viewModel.onDialogEvent(DialogEvent.MenuSelected("generate"))
 
-        assertEquals(app.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
+        assertEquals(app.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
         assertNull("提示后关闭弹窗", viewModel.ui.dialog)
     }
 
@@ -186,7 +187,7 @@ class ProjectOrchestrationTest {
         viewModel.onDialogEvent(DialogEvent.MenuSelected("cancel"))
 
         assertNull(viewModel.ui.dialog)
-        assertNull(viewModel.lastSnack)
+        assertNull(SnackbarManager.lastMessage)
     }
 
     // ---------------- 测试替身 ----------------

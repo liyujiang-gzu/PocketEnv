@@ -26,8 +26,8 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.Snack
-import cn.qqtheme.pocketenv.shared.state.SnackStream
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
@@ -90,20 +90,6 @@ class ProjectViewModel(
     /** 最近一次 Agent 检测失败的错误消息。 */
     @JvmField
     var lastAgentError: String? = null
-
-    /**
-     * 全局瞬时反馈投递端：宿主在 onCreate 注入同一 [SnackStream]，各业务方法经此发射 [Snack]。
-     * 单测未注入时回落到本地实例，保证 lastSnack 断言互不干扰。
-     */
-    @JvmField
-    var snacker: SnackStream = SnackStream()
-
-    /** 最近一次投递的提示，供单测断言（生产运行只读不依赖）。 */
-    var lastSnack: Snack?
-        get() = snacker.lastSnack
-        set(value) {
-            snacker.lastSnack = value
-        }
 
     /** 克隆弹窗；确认后把修剪后的 URL 交给宿主执行 git clone。 */
     fun showCloneDialog(onClone: (String) -> Unit) {
@@ -300,12 +286,12 @@ class ProjectViewModel(
         )
     }
 
-    /** 投递瞬时提示（供单测检查 [lastSnack]）。 */
+    /** 投递瞬时提示；[type] 决定配色与默认停留时长。 */
     internal fun emitSnack(
         message: String,
-        long: Boolean = false,
+        type: SnackbarType = SnackbarType.INFO,
     ) {
-        snacker.emit(message, long)
+        SnackbarManager.show(message, type)
     }
 
     /**

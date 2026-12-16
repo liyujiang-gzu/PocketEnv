@@ -20,6 +20,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import java.util.LinkedHashSet
 
@@ -47,11 +48,11 @@ fun ProjectViewModel.showCommitDialog(
         if (event is DialogEvent.ChecklistConfirmed) {
             val chosen = event.selected
             if (chosen.isEmpty()) {
-                snacker.emit(app.getString(R.string.project_commit_need_file))
+                emitSnack(app.getString(R.string.project_commit_need_file), SnackbarType.WARNING)
                 return@showDialog
             }
             if (event.text.trim().isEmpty()) {
-                snacker.emit(app.getString(R.string.project_commit_need_message))
+                emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
                 return@showDialog
             }
             clearDialog()
@@ -165,7 +166,7 @@ fun ProjectViewModel.searchGitContent(query: String) {
             if (ui.gitDrawer.search.query == query) {
                 ui.gitDrawer =
                     ui.gitDrawer.copy(search = ui.gitDrawer.search.copy(searched = null, searching = false))
-                emitSnack(GitFailure.message(app, error), true)
+                emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
             }
         },
     )
@@ -190,7 +191,7 @@ fun ProjectViewModel.startGitCommit(
             }
         },
         onError = { error ->
-            emitSnack(app.getString(R.string.project_action_git_failed, "git status", error.message), true)
+            emitSnack(app.getString(R.string.project_action_git_failed, "git status", error.message), SnackbarType.ERROR)
         },
     )
 }
@@ -218,7 +219,7 @@ fun ProjectViewModel.startGitLog(
         { repository.gitLog(dir) },
         onDone = { output -> showGitLogDialog(output) },
         onError = { error ->
-            emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), true)
+            emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), SnackbarType.ERROR)
         },
     )
 }
@@ -263,7 +264,7 @@ fun ProjectViewModel.openGitManagement(dir: String) {
         onDone = { root ->
             if (root.isEmpty()) {
                 closeGitDrawer()
-                emitSnack(app.getString(R.string.terminal_git_not_repo), true)
+                emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
                 return@runTask
             }
             ui.gitDrawer = GitDrawerState(repoRoot = root, loading = true)
@@ -271,7 +272,7 @@ fun ProjectViewModel.openGitManagement(dir: String) {
         },
         onError = { error ->
             closeGitDrawer()
-            emitSnack(GitFailure.message(app, error), true)
+            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
 }
@@ -291,7 +292,7 @@ private fun ProjectViewModel.loadGitFiles(root: String) {
         },
         onError = { error ->
             closeGitDrawer()
-            emitSnack(GitFailure.message(app, error), true)
+            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
 }

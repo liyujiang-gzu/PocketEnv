@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.model.Templates
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import java.util.function.Consumer
 
 // 项目台模板：新建菜单、项目名校验弹窗、克隆与模板创建。按域拆自 ProjectViewModel（扩展函数），状态与弹窗基础设施仍在该类。
@@ -60,7 +61,7 @@ fun ProjectViewModel.showNewProjectMenu(
         if (event is DialogEvent.MenuSelected) {
             clearDialog()
             actions[event.key]?.invoke()
-                ?: snacker.emit(app.getString(R.string.project_coming_soon))
+                ?: emitSnack(app.getString(R.string.project_coming_soon))
         }
     }
 }
@@ -89,7 +90,7 @@ private fun ProjectViewModel.showProjectNameDialog(
         if (event is DialogEvent.InputSubmitted) {
             val name = event.value.trim()
             if (!Templates.isValidName(name)) {
-                snacker.emit(app.getString(R.string.project_name_invalid))
+                emitSnack(app.getString(R.string.project_name_invalid), SnackbarType.WARNING)
                 return@showDialog
             }
             clearDialog()

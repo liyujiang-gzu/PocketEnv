@@ -34,6 +34,9 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
@@ -180,7 +183,6 @@ class SettingsController(
 
     private val viewModel get() = host.settingsViewModel
     val ui get() = viewModel.ui
-    private val snacker get() = host.snacker
 
     private var service: SshApi? = null
     private var sshSection: SshSection? = null
@@ -234,9 +236,9 @@ class SettingsController(
 
     override fun showSnack(
         message: CharSequence,
-        longDuration: Boolean,
+        type: SnackbarType,
     ) {
-        snacker.emit(message, longDuration)
+        SnackbarManager.show(message, type)
     }
 
     override fun onSelectTab(index: Int) {
@@ -451,7 +453,7 @@ class SettingsController(
     fun handleBackupPicked(uri: Uri) {
         val name = displayName(uri)
         if (name != null && !isBackupFile(name)) {
-            snacker.emit(activity.getString(R.string.settings_backup_pick_hint), true)
+            SnackbarManager.info(activity.getString(R.string.settings_backup_pick_hint), SnackbarDuration.LONG)
             return
         }
         viewModel.confirmRestore(uri, safeFileName(name), ::stopSshThenRestore)
@@ -482,7 +484,7 @@ class SettingsController(
     @SuppressLint("InlinedApi")
     private fun requestAllFilesAccess() {
         if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
-            snacker.emit(activity.getString(R.string.settings_storage_not_needed))
+            SnackbarManager.info(activity.getString(R.string.settings_storage_not_needed))
             ui.storage = false
             return
         }
@@ -492,7 +494,7 @@ class SettingsController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
+            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
@@ -505,7 +507,7 @@ class SettingsController(
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
+            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
@@ -517,7 +519,7 @@ class SettingsController(
                     .putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName),
             )
         } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.project_permissions_open_failed))
+            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
         }
     }
 
@@ -576,7 +578,7 @@ class SettingsController(
         try {
             host.startActivity(Intent(Intent.ACTION_VIEW).setData(url.toUri()))
         } catch (error: Exception) {
-            snacker.emit(activity.getString(R.string.settings_open_link_failed, url), true)
+            SnackbarManager.error(activity.getString(R.string.settings_open_link_failed, url))
         }
     }
 }

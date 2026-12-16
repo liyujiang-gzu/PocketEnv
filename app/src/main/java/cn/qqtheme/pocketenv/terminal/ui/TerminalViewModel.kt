@@ -22,7 +22,7 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.SnackStream
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
@@ -42,7 +42,7 @@ import java.util.function.Consumer
  *
  * <p>单向数据流：[ui] 是不可变 [TerminalUiState] 快照的 [StateFlow]，全部状态变更在
  * ViewModel 内以 copy 完成；用户弹窗动作经 [onDialogEvent] 回传，由 [intent] 路由
- * 副作用（改状态、发 [hostEvents] 宿主事件、投递 [snacker] 提示）。
+ * 副作用（改状态、发 [hostEvents] 宿主事件、投递 [SnackbarManager] 提示）。
  */
 class TerminalViewModel(
     application: Application,
@@ -56,9 +56,6 @@ class TerminalViewModel(
 
     /** git 命令执行源：经 [GitApi] 接口复用项目页的 guest 脚本执行。 */
     private val repository: GitApi = ProjectRepository(app)
-
-    /** 全局瞬时反馈投递端（git 未装 / 提交校验等），宿主注入同一实例后经 Snackbar 展示。 */
-    var snacker: SnackStream = SnackStream()
 
     /** 宿主侧事件流：ViewModel 无法直接操作的副作用（进程/服务/会话）交由宿主执行。 */
     private val _hostEvents = MutableSharedFlow<TerminalHostEvent>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -86,7 +83,7 @@ class TerminalViewModel(
     ) {
         if (dir.isNullOrBlank()) {
             // 无活跃会话则无 cwd 可定位，提示而非静默无响应。
-            snacker.emit(app.getString(R.string.terminal_no_sessions), true)
+            SnackbarManager.info(app.getString(R.string.terminal_no_sessions))
             return
         }
         viewModelScope.launch {
@@ -97,11 +94,11 @@ class TerminalViewModel(
                 try {
                     withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
                 } catch (error: Exception) {
-                    snacker.emit(GitFailure.message(app, error), true)
+                    SnackbarManager.error(GitFailure.message(app, error))
                     return@launch
                 }
             if (root.isEmpty()) {
-                snacker.emit(app.getString(R.string.terminal_git_not_repo), true)
+                SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
                 return@launch
             }
             // 重新打开 Git 管理时清空上次搜索，与项目台重建抽屉状态保持一致
@@ -111,7 +108,7 @@ class TerminalViewModel(
                 mutate { it.copy(repoFiles = GitOps.buildTree(files), repoLoading = false) }
             } catch (error: Exception) {
                 mutate { it.copy(repoRoot = null, repoLoading = false) }
-                snacker.emit(GitFailure.message(app, error), true)
+                SnackbarManager.error(GitFailure.message(app, error))
                 return@launch
             }
             onReady()
@@ -179,11 +176,11 @@ class TerminalViewModel(
                 val commit = intent as? DialogIntent.ChecklistCommit ?: return
                 // 校验失败保留弹窗（与原生一致），只投递提示
                 if (event.selected.isEmpty()) {
-                    snacker.emit(app.getString(R.string.project_commit_need_file))
+                    SnackbarManager.warning(app.getString(R.string.project_commit_need_file))
                     return
                 }
                 if (event.text.trim().isEmpty()) {
-                    snacker.emit(app.getString(R.string.project_commit_need_message))
+                    SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
                     return
                 }
                 clearDialog()
@@ -232,7 +229,7 @@ class TerminalViewModel(
                 } catch (error: Exception) {
                     if (_ui.value.gitSearch.query == query) {
                         _ui.value = _ui.value.copy(gitSearch = _ui.value.gitSearch.copy(searched = null, searching = false))
-                        snacker.emit(GitFailure.message(app, error), true)
+                        SnackbarManager.error(GitFailure.message(app, error))
                     }
                     return@launch
                 }
@@ -247,7 +244,7 @@ class TerminalViewModel(
             if (!gitInstalled()) return@launch
             val files = withContext(Dispatchers.IO) { GitOps.changedFiles(repository.gitStatus(dir)) }
             if (files.isEmpty()) {
-                snacker.emit(app.getString(R.string.project_commit_empty))
+                SnackbarManager.info(app.getString(R.string.project_commit_empty))
                 return@launch
             }
             val selected = LinkedHashSet<Int>()
@@ -300,7 +297,7 @@ class TerminalViewModel(
     private suspend fun gitInstalled(): Boolean {
         val installed = withContext(Dispatchers.IO) { repository.gitInstalledStatus() }
         if (installed.isBlank()) {
-            snacker.emit(app.getString(R.string.project_action_git_failed, "git", "not installed"), true)
+            SnackbarManager.error(app.getString(R.string.project_action_git_failed, "git", "not installed"))
             return false
         }
         return true

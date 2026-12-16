@@ -53,12 +53,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,8 +102,6 @@ fun TerminalScreen(
     state: TerminalUiState,
     callbacks: TerminalCallbacks,
     terminalView: TerminalView,
-    snackbarHostState: SnackbarHostState? = null,
-    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     // 命令/会话抽屉与 Git 管理抽屉共用一个面板：按当前打开者切换内容。
     val anyDrawerOpen = state.drawerOpen || state.gitDrawerOpen
@@ -176,8 +172,6 @@ fun TerminalScreen(
                     PageScaffold(
                         title = state.title,
                         onBack = callbacks::onBack,
-                        snackbarHostState = snackbarHostState,
-                        snackbarRemainingSeconds = snackbarRemainingSeconds,
                         // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
                         maxContentWidth = Dp.Infinity,
                         actions = {
@@ -233,7 +227,6 @@ fun TerminalScreen(
         state.dialog?.let { dialog ->
             PocketDialog(
                 state = dialog,
-                snackbarHostState = snackbarHostState,
                 onEvent = { event -> callbacks.onDialogEvent(event) },
             )
         }

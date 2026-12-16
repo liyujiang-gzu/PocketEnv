@@ -19,7 +19,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.Snack
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -108,7 +108,7 @@ private fun SettingsViewModel.showGenImageAgentConfig() {
     viewModelScope.launch {
         val config = prefs.genImageConfig()
         if (!config.isComplete()) {
-            snacker.emit(Snack(context.getString(R.string.settings_gen_image_model_required), true))
+            SnackbarManager.warning(context.getString(R.string.settings_gen_image_model_required))
             showGenImageConfigForm(config.baseUrl(), config.apiKey(), config.models(), null, emptyList())
             return@launch
         }
@@ -186,7 +186,7 @@ private fun SettingsViewModel.onGenImageConfigSaved(
     viewModelScope.launch {
         prefs.putGenImageConfig(config)
         // 模型配置只落盘；注册智能体走「智能体配置」，避免每次改模型都强制勾选。
-        snacker.emit(Snack(context.getString(R.string.settings_gen_image_model_saved), true))
+        SnackbarManager.success(context.getString(R.string.settings_gen_image_model_saved))
     }
 }
 
@@ -239,14 +239,11 @@ private fun SettingsViewModel.fetchGenImageModelsForForm(
         }
         val selected = if (models.isBlank()) fetched[0] else models
         showGenImageConfigForm(base, apiKey, selected, null, fetched)
-        snacker.emit(
-            Snack(
-                context.resources.getQuantityString(
-                    R.plurals.settings_gen_image_models_fetched,
-                    fetched.size,
-                    fetched.size,
-                ),
-                false,
+        SnackbarManager.success(
+            context.resources.getQuantityString(
+                R.plurals.settings_gen_image_models_fetched,
+                fetched.size,
+                fetched.size,
             ),
         )
     }

@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.project.ui.showNewAndroidNameDialog
 import cn.qqtheme.pocketenv.project.ui.showNewVue3NameDialog
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.runBlocking
@@ -49,6 +50,8 @@ class ProjectDialogTest {
     // DataStore 文件在本类各方法间共享，逐方法清理以保证默认工作区断言稳定。
     @Before
     fun clearPrefs() {
+        // 全局投递端是进程单例：逐方法重置，避免提示跨用例泄漏。
+        SnackbarManager.clearQueue()
         runBlocking {
             Prefs(app).clear()
             ConsentSection.setConsentGranted(app, false)
@@ -64,7 +67,7 @@ class ProjectDialogTest {
 
         viewModel.onDialogEvent(DialogEvent.InputSubmitted("bad/name"))
 
-        assertEquals(app.getString(R.string.project_name_invalid), viewModel.lastSnack?.message)
+        assertEquals(app.getString(R.string.project_name_invalid), SnackbarManager.lastMessage?.message)
         assertNull("名称不合法不应创建项目，实际：$created", created)
         assertTrue("名称不合法应保留弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Input)
     }

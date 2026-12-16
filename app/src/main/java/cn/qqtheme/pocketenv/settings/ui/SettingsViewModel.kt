@@ -20,8 +20,7 @@ import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.Snack
-import cn.qqtheme.pocketenv.shared.state.SnackStream
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,13 +48,6 @@ class SettingsViewModel(
     var currentNpm: String = ""
     var currentPypi: String = ""
     var currentGo: String = ""
-
-    /**
-     * 全局瞬时反馈投递端：宿主在 onCreate 注入同一 [SnackStream]，各业务方法经此发射 [Snack]。
-     * 取代原 onMirrorMessage/onShowMessage 回调；单测未注入时回落到本地实例。
-     */
-    @JvmField
-    var snacker: SnackStream = SnackStream()
 
     /** 当前弹窗的事件处理器：副作用只在这里，不进入 UiState；弹窗关闭时清空。 */
     private var dialogHandler: ((DialogEvent) -> Unit)? = null
@@ -108,14 +100,16 @@ class SettingsViewModel(
                 ui.status = ""
                 // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
                 val noAgents = output != null && output.contains("mcp_no_agents=1")
-                snacker.emit(
-                    Snack(context.getString(if (noAgents) R.string.settings_mcp_no_agents else configuredRes), true),
-                )
+                if (noAgents) {
+                    SnackbarManager.info(context.getString(R.string.settings_mcp_no_agents))
+                } else {
+                    SnackbarManager.success(context.getString(configuredRes))
+                }
                 if (refresh) refreshStatus()
             } catch (error: Exception) {
                 ui.status = ""
                 val detail = error.message ?: error.toString()
-                snacker.emit(Snack(context.getString(failedRes, detail), true))
+                SnackbarManager.error(context.getString(failedRes, detail))
             }
         }
     }

@@ -33,7 +33,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,8 +76,6 @@ import kotlinx.coroutines.flow.drop
 fun ProjectHubScreen(
     state: ProjectUiState,
     callbacks: ProjectHubCallbacks,
-    snackbarHostState: SnackbarHostState? = null,
-    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     // Git / 会话抽屉共用一个面板：按当前打开者切换内容。
     val anyDrawerOpen = state.gitDrawerOpen || state.sessionDrawerOpen
@@ -147,8 +144,6 @@ fun ProjectHubScreen(
                     }
                     HubOverflowMenu(callbacks)
                 },
-                snackbarHostState = snackbarHostState,
-                snackbarRemainingSeconds = snackbarRemainingSeconds,
             ) { padding ->
                 LazyColumn(
                     modifier = Modifier.padding(padding),
@@ -251,7 +246,7 @@ fun ProjectHubScreen(
             }
 
             state.dialog?.let {
-                PocketDialog(it, snackbarHostState, onEvent = callbacks::onDialogEvent)
+                PocketDialog(it, onEvent = callbacks::onDialogEvent)
             }
         }
     }

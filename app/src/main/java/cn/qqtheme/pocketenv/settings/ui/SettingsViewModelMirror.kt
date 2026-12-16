@@ -19,9 +19,9 @@ import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.Snack
 import cn.qqtheme.pocketenv.shared.ui.describe
 import cn.qqtheme.pocketenv.shared.ui.label
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,14 +34,10 @@ fun SettingsViewModel.switchMirror(option: MirrorOption) {
     viewModelScope.launch {
         try {
             withContext(Dispatchers.IO) { repository.switchMirror(option) }
-            snacker.emit(
-                Snack(context.getString(R.string.settings_mirror_switched, option.label(context)), true),
-            )
+            SnackbarManager.success(context.getString(R.string.settings_mirror_switched, option.label(context)))
         } catch (error: Exception) {
             Log.e("Settings", "mirror switch failed", error)
-            snacker.emit(
-                Snack(context.getString(R.string.settings_mirror_switch_failed, error.message), true),
-            )
+            SnackbarManager.error(context.getString(R.string.settings_mirror_switch_failed, error.message))
         }
         refreshStatus()
     }
