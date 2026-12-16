@@ -7,28 +7,28 @@
     <string name="section_db">Databases</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">Network tools</string>
-    <string name="tool_net_summary">curl, wget, dig, ifconfig, ping and HTTPS root certificates</string>
+    <string name="tool_net_summary">curl, wget, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>
     <string name="tool_cli_title">CLI basics</string>
-    <string name="tool_cli_summary">less, htop, tree, zip/unzip, xz, jq, ripgrep, file, tmux</string>
+    <string name="tool_cli_summary">tree, zip/unzip, ripgrep, file and more; AI agents often use zip/unzip to pack and unpack</string>
     <string name="tool_editor_title">Editor</string>
-    <string name="tool_editor_summary">nano, vim</string>
+    <string name="tool_editor_summary">nano and vim, the hand-edit tools of the ancients</string>
     <!-- 开发工具 -->
     <string name="tool_git_title">Git</string>
-    <string name="tool_git_summary">Version control; nearly every AI agent code change needs it</string>
+    <string name="tool_git_summary">Source code version control; nearly every AI agent code change needs it</string>
     <string name="tool_node_title">Node.js 22</string>
-    <string name="tool_node_summary">Official linux-arm64 build with npm; most AI agents depend on it</string>
+    <string name="tool_node_summary">Official linux-arm64 build with npm; most AI agents depend on it and ship as npm packages</string>
     <string name="tool_python_title">Python 3</string>
-    <string name="tool_python_summary">python3, pip, venv; the workhorse of the AI era</string>
+    <string name="tool_python_summary">python3, pip, venv; AI agents write ad-hoc scripts with it, and most Agent Skills rely on it</string>
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral\'s fast Python package manager (replaces pip/venv); requires Python 3</string>
     <string name="tool_build_title">C/C++</string>
-    <string name="tool_build_summary">gcc, g++, make; native module toolchain</string>
+    <string name="tool_build_summary">gcc, g++, make; native module toolchain required by Go and Rust builds</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>
-    <string name="tool_jdk17_summary">Java/Kotlin development kit; required to run Gradle 9</string>
+    <string name="tool_jdk17_summary">Java/Kotlin development kit; required to run Maven and Gradle projects</string>
     <string name="tool_jdk21_title">OpenJDK 21</string>
     <string name="tool_jdk21_summary">Java/Kotlin development kit (newer LTS); can coexist with 17</string>
     <string name="tool_php_title">PHP 8</string>
-    <string name="tool_php_summary">Server-side scripting language for web and CLI, with common extensions</string>
+    <string name="tool_php_summary">Server-side scripting language for web and CLI, with curl, mbstring, zip, gd and other common extensions</string>
     <string name="tool_composer_title">Composer 2</string>
     <string name="tool_composer_summary">PHP dependency manager (2.7 from apt); requires PHP CLI and installs PHP automatically</string>
     <string name="tool_androidsdk_title">Android SDK 36</string>
@@ -45,7 +45,7 @@
     <string name="tool_rust_summary">Latest stable via the rustup mirror script, includes cargo</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
-    <string name="tool_mysql_summary">Relational database (from apt); initialize and start the service after install</string>
+    <string name="tool_mysql_summary">Traditional relational database (from apt); initialize and start the service after install</string>
     <string name="tool_postgres_title">PostgreSQL 16</string>
     <string name="tool_postgres_summary">Object-relational database (from apt); start the service after install</string>
     <string name="tool_redis_title">Redis 7</string>
@@ -73,5 +73,5 @@
     <string name="tool_gen_image_title">Gen Image</string>
     <string name="tool_gen_image_summary">OpenAI-compatible image generation · text-to-image and editing (model configurable)</string>
     <string name="tool_sculta_3d_title">Sculta 3D</string>
-    <string name="tool_sculta_3d_summary">3D model authoring · pure-Rust headless engine (eval/inspect/tx/export)</string>
+    <string name="tool_sculta_3d_summary">3D modeling · a pure-Rust headless engine similar to Blender</string>
 </resources>

@@ -8,7 +8,7 @@
     <string name="terminal_no_sessions">暂无活跃会话</string>
     <string name="terminal_action_new_session">新建会话</string>
     <string name="terminal_menu_keyboard">键盘</string>
-    <string name="terminal_menu_keep_awake">保持 CPU 唤醒</string>
+    <string name="terminal_menu_keep_awake">CPU 唤醒</string>
     <string name="terminal_menu_restart">重启</string>
     <string name="terminal_menu_git">Git 源码管理</string>
     <string name="terminal_git_pull">拉取</string>

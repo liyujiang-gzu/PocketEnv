@@ -134,7 +134,7 @@
 
     <!-- 设置页：关于 -->
     <string name="settings_section_intro">应用介绍</string>
-    <string name="settings_about_intro">口袋里的智能体编程环境：在 Android 上免 root 运行完整的 Ubuntu 系统，内置开箱即用的多语言运行时、数据库与主流编程智能体。</string>
+    <string name="settings_about_intro">手机就是开发机，把智能体编程环境放进口袋：在 Android 上免 root 运行完整的 Ubuntu 系统，内置开箱即用的多语言运行时、数据库与主流编程智能体。</string>
     <string name="settings_about_source_repos">码云：https://gitee.com/li_yu_jiang/PocketEnv\nGitHub：https://github.com/liyujiang-gzu/PocketEnv</string>
     <string name="settings_row_official">官方站点</string>
     <string name="settings_official_desc">访问官网了解功能特性、下载与使用指南</string>
@@ -172,9 +172,9 @@
     <string name="settings_git_config">配置</string>
     <string name="settings_git_config_title">Git 配置</string>
     <string name="settings_git_config_message">设置用于 Git 提交署名的全局用户名与邮箱，以及新建仓库的默认分支。</string>
-    <string name="settings_git_config_name_label">用户名 user.name</string>
-    <string name="settings_git_config_email_label">邮箱 user.email</string>
-    <string name="settings_git_config_branch_label">默认分支 init.defaultBranch</string>
+    <string name="settings_git_config_name_label">署名的用户名</string>
+    <string name="settings_git_config_email_label">署名的邮箱</string>
+    <string name="settings_git_config_branch_label">默认分支名称</string>
     <string name="settings_git_config_save">保存</string>
     <string name="settings_git_config_saved">已保存 Git 配置</string>
     <string name="settings_git_config_failed">保存 Git 配置失败：%1$s</string>
