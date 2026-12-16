@@ -36,20 +36,13 @@ import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
-import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
-import cn.qqtheme.pocketenv.shared.state.Snack
+import cn.qqtheme.pocketenv.shared.state.SnackStream
 import cn.qqtheme.pocketenv.shared.ui.components.SnackbarCollector
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
 
 /**
  * 单 Activity 宿主（唯一 launch 入口）。
@@ -184,12 +177,17 @@ class MainActivity :
         consumeTerminalIntent(intent)
         addOnNewIntentListener { consumeTerminalIntent(it) }
 
+        // 瞬时反馈收敛为单一投递端：各 ViewModel 注入宿主实例，SnackbarCollector 只收集一路。
+        projectVm.snacker = snacker
+        settingsVm.snacker = snacker
+        terminalVm.snacker = snacker
+
         setContent {
             PocketEnvTheme {
                 val remainingSeconds = remember { mutableIntStateOf(0) }
                 SnackbarCollector(
                     host = snackbarHost,
-                    messages = mergedSnacks(),
+                    messages = snacker.snacks,
                     remainingSeconds = remainingSeconds,
                 )
                 MainNavHost(
@@ -226,19 +224,4 @@ class MainActivity :
         projectController.onResume()
         settingsController.onResume()
     }
-
-    /** 合并各业务源（Project/Settings/Terminal）与宿主直投的 Snackbar 消息。 */
-    private fun mergedSnacks(): Flow<Snack> =
-        channelFlow {
-            coroutineScope {
-                val jobs =
-                    listOf(
-                        launch { snacker.snacks.collect { send(it) } },
-                        launch { projectVm.snacks.collect { send(it) } },
-                        launch { settingsVm.snacks.collect { send(it) } },
-                        launch { terminalVm.snacks.collect { send(it) } },
-                    )
-                joinAll(*jobs.toTypedArray())
-            }
-        }
 }

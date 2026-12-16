@@ -36,9 +36,9 @@ fun SettingsViewModel.saveDbUser(
     viewModelScope.launch {
         try {
             withContext(Dispatchers.IO) { repository.saveDbUser(toolId, user, password) }
-            snackStream.emit(Snack(context.getString(R.string.settings_db_config_saved, label), true))
+            snacker.emit(Snack(context.getString(R.string.settings_db_config_saved, label), true))
         } catch (error: Exception) {
-            snackStream.emit(
+            snacker.emit(
                 Snack(context.getString(R.string.settings_db_config_failed, label, error.message), true),
             )
         }
@@ -55,9 +55,9 @@ fun SettingsViewModel.saveGitConfig(
     viewModelScope.launch {
         try {
             withContext(Dispatchers.IO) { repository.gitConfigWrite(name, email, branch) }
-            snackStream.emit(Snack(context.getString(R.string.settings_git_config_saved)))
+            snacker.emit(Snack(context.getString(R.string.settings_git_config_saved)))
         } catch (error: Exception) {
-            snackStream.emit(
+            snacker.emit(
                 Snack(context.getString(R.string.settings_git_config_failed, error.message), true),
             )
         }
@@ -194,7 +194,7 @@ fun SettingsViewModel.showDbUserDialog(toolId: String) {
             val user = event.values[0].trim()
             val password = event.values[1]
             if (user.isEmpty() || password.isEmpty()) {
-                snackStream.emit(Snack(context.getString(R.string.settings_db_config_required)))
+                snacker.emit(Snack(context.getString(R.string.settings_db_config_required)))
             } else {
                 saveDbUser(toolId, user, password, dbLabel(toolId))
             }

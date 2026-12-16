@@ -10,9 +10,8 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.shared.snackbar
+package cn.qqtheme.pocketenv.shared.state
 
-import cn.qqtheme.pocketenv.shared.state.Snack
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow

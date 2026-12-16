@@ -34,12 +34,12 @@ fun SettingsViewModel.switchMirror(option: MirrorOption) {
     viewModelScope.launch {
         try {
             withContext(Dispatchers.IO) { repository.switchMirror(option) }
-            snackStream.emit(
+            snacker.emit(
                 Snack(context.getString(R.string.settings_mirror_switched, option.label(context)), true),
             )
         } catch (error: Exception) {
             Log.e("Settings", "mirror switch failed", error)
-            snackStream.emit(
+            snacker.emit(
                 Snack(context.getString(R.string.settings_mirror_switch_failed, error.message), true),
             )
         }

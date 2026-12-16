@@ -108,7 +108,7 @@ private fun SettingsViewModel.showGenImageAgentConfig() {
     viewModelScope.launch {
         val config = prefs.genImageConfig()
         if (!config.isComplete()) {
-            snackStream.emit(Snack(context.getString(R.string.settings_gen_image_model_required), true))
+            snacker.emit(Snack(context.getString(R.string.settings_gen_image_model_required), true))
             showGenImageConfigForm(config.baseUrl(), config.apiKey(), config.models(), null, emptyList())
             return@launch
         }
@@ -186,7 +186,7 @@ private fun SettingsViewModel.onGenImageConfigSaved(
     viewModelScope.launch {
         prefs.putGenImageConfig(config)
         // 模型配置只落盘；注册智能体走「智能体配置」，避免每次改模型都强制勾选。
-        snackStream.emit(Snack(context.getString(R.string.settings_gen_image_model_saved), true))
+        snacker.emit(Snack(context.getString(R.string.settings_gen_image_model_saved), true))
     }
 }
 
@@ -239,7 +239,7 @@ private fun SettingsViewModel.fetchGenImageModelsForForm(
         }
         val selected = if (models.isBlank()) fetched[0] else models
         showGenImageConfigForm(base, apiKey, selected, null, fetched)
-        snackStream.emit(
+        snacker.emit(
             Snack(
                 context.resources.getQuantityString(
                     R.plurals.settings_gen_image_models_fetched,

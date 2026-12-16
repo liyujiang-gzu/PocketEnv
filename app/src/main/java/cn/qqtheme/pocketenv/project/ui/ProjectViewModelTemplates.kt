@@ -60,7 +60,7 @@ fun ProjectViewModel.showNewProjectMenu(
         if (event is DialogEvent.MenuSelected) {
             clearDialog()
             actions[event.key]?.invoke()
-                ?: snackStream.emit(app.getString(R.string.project_coming_soon))
+                ?: snacker.emit(app.getString(R.string.project_coming_soon))
         }
     }
 }
@@ -89,7 +89,7 @@ private fun ProjectViewModel.showProjectNameDialog(
         if (event is DialogEvent.InputSubmitted) {
             val name = event.value.trim()
             if (!Templates.isValidName(name)) {
-                snackStream.emit(app.getString(R.string.project_name_invalid))
+                snacker.emit(app.getString(R.string.project_name_invalid))
                 return@showDialog
             }
             clearDialog()

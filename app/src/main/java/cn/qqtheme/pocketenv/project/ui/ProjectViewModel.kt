@@ -24,10 +24,10 @@ import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
-import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.Snack
+import cn.qqtheme.pocketenv.shared.state.SnackStream
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
@@ -92,20 +92,17 @@ class ProjectViewModel(
     var lastAgentError: String? = null
 
     /**
-     * 项目台瞬时反馈流：各业务方法成功/失败时发射 [Snack]，宿主 Compose 收集展示。
-     * 取代 Activity 直投的 snacker（与宿主 snacker 同一套 [SnackStream]）。
+     * 全局瞬时反馈投递端：宿主在 onCreate 注入同一 [SnackStream]，各业务方法经此发射 [Snack]。
+     * 单测未注入时回落到本地实例，保证 lastSnack 断言互不干扰。
      */
     @JvmField
-    val snackStream = SnackStream()
-
-    /** 瞬时反馈流（宿主 Compose 收集展示）。 */
-    val snacks get() = snackStream.snacks
+    var snacker: SnackStream = SnackStream()
 
     /** 最近一次投递的提示，供单测断言（生产运行只读不依赖）。 */
     var lastSnack: Snack?
-        get() = snackStream.lastSnack
+        get() = snacker.lastSnack
         set(value) {
-            snackStream.lastSnack = value
+            snacker.lastSnack = value
         }
 
     /** 克隆弹窗；确认后把修剪后的 URL 交给宿主执行 git clone。 */
@@ -308,7 +305,7 @@ class ProjectViewModel(
         message: String,
         long: Boolean = false,
     ) {
-        snackStream.emit(message, long)
+        snacker.emit(message, long)
     }
 
     /**

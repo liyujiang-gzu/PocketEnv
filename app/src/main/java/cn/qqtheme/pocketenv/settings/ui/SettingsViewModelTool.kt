@@ -146,7 +146,7 @@ internal suspend fun SettingsViewModel.showMcpAgentPicker(
     val agents = ArrayList<Toolbox.Tool>()
     for (agent in Toolbox.aiAgents()) if (isInstalled(agent.id())) agents.add(agent)
     if (agents.isEmpty()) {
-        snackStream.emit(Snack(context.getString(R.string.settings_mcp_no_agents), true))
+        snacker.emit(Snack(context.getString(R.string.settings_mcp_no_agents), true))
         return
     }
     val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))

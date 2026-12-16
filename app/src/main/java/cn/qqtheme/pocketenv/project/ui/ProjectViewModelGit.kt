@@ -47,11 +47,11 @@ fun ProjectViewModel.showCommitDialog(
         if (event is DialogEvent.ChecklistConfirmed) {
             val chosen = event.selected
             if (chosen.isEmpty()) {
-                snackStream.emit(app.getString(R.string.project_commit_need_file))
+                snacker.emit(app.getString(R.string.project_commit_need_file))
                 return@showDialog
             }
             if (event.text.trim().isEmpty()) {
-                snackStream.emit(app.getString(R.string.project_commit_need_message))
+                snacker.emit(app.getString(R.string.project_commit_need_message))
                 return@showDialog
             }
             clearDialog()

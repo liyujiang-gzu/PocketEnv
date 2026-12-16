@@ -26,7 +26,7 @@ import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
-import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
+import cn.qqtheme.pocketenv.shared.state.SnackStream
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
 
 /**

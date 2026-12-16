@@ -37,8 +37,6 @@ import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.Snack
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,14 +83,6 @@ class SettingsViewModelTest {
 
         assertEquals(setOf("git"), viewModel.ui.installed.keys)
         assertEquals("m", viewModel.currentMirror)
-    }
-
-    @Test
-    fun `Snackbar 经 snacks 流暴露`() {
-        // ViewModel 不再经 onShowMessage/onMirrorMessage 回调投递 Snackbar，
-        // 改由 snacks 流暴露给宿主 Compose 收集（宿主把 viewModel.snacks 接到 SnackbarCollector）。
-        val snacks: SharedFlow<Snack> = viewModel.snacks
-        assertEquals("snacks 流应已暴露", true, snacks is SharedFlow<Snack>)
     }
 
     @Test

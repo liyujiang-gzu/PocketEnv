@@ -55,7 +55,7 @@ fun SettingsViewModel.checkUpdate(
             onFetched(json)
         } catch (error: Exception) {
             ui.status = ""
-            snackStream.emit(Snack(context.getString(R.string.settings_check_update_failed, error.message), true))
+            snacker.emit(Snack(context.getString(R.string.settings_check_update_failed, error.message), true))
         }
     }
 }
@@ -110,12 +110,12 @@ private fun SettingsViewModel.handleUpdateChecked(
     try {
         val meta = parseUpdateMeta(json)
         if (!meta.isNewer(BuildConfig.VERSION_CODE)) {
-            snackStream.emit(Snack(context.getString(R.string.settings_already_latest, BuildConfig.VERSION_NAME)))
+            snacker.emit(Snack(context.getString(R.string.settings_already_latest, BuildConfig.VERSION_NAME)))
             return
         }
         showUpdateDialog(meta, source, onOpenUrl)
     } catch (error: Exception) {
-        snackStream.emit(Snack(context.getString(R.string.settings_parse_update_failed, error.message), true))
+        snacker.emit(Snack(context.getString(R.string.settings_parse_update_failed, error.message), true))
     }
 }
 

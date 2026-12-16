@@ -154,7 +154,7 @@ class TerminalController(
     /**
      * 收集 ViewModel 的宿主侧事件（退出/重启/结束会话），由宿主执行真正动作；
      * 离开目的地时取消收集（弹窗与事件属于终端目的地作用域）。瞬时反馈经
-     * [cn.qqtheme.pocketenv.shared.snackbar.SnackStream] 由 MainActivity 统一合并收集，
+     * [cn.qqtheme.pocketenv.shared.state.SnackStream] 由 MainActivity 统一合并收集，
      * 故离开终端页后仍能展示。
      */
     private fun startHostCollectors() {

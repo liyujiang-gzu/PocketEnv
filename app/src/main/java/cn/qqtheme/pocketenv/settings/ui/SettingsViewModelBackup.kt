@@ -80,7 +80,7 @@ internal fun SettingsViewModel.copyAndRestore(
 ) {
     val external = context.getExternalFilesDir(null)
     if (external == null) {
-        snackStream.emit(Snack(context.getString(R.string.settings_restore_no_storage), true))
+        snacker.emit(Snack(context.getString(R.string.settings_restore_no_storage), true))
         return
     }
     showDialog(
@@ -98,7 +98,7 @@ internal fun SettingsViewModel.copyAndRestore(
             onRestore(archive)
         } catch (error: Exception) {
             clearDialog()
-            snackStream.emit(Snack(context.getString(R.string.settings_restore_copy_failed, error.message), true))
+            snacker.emit(Snack(context.getString(R.string.settings_restore_copy_failed, error.message), true))
         }
     }
 }
