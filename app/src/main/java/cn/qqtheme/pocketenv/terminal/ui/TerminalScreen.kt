@@ -378,7 +378,8 @@ private fun KeyRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .then(if (needScroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+                .then(if (needScroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+                .swipeGuard(),
         ) {
             keys.forEach { key ->
                 val active =
@@ -462,6 +463,31 @@ private fun Modifier.drawerSwipe(
                 } else if (totalX > 0) {
                     onToggle()
                 }
+            }
+        }
+    }
+
+/**
+ * 纵向滑动防护：按键行内一旦识别出明显纵向拖动，就消费后续事件，
+ * 避免手指在按钮上滑动结束时被 [Modifier.clickable] 误判为点击。
+ * 在 Initial 阶段消费，能先于按键的 tap 判定接管事件。
+ */
+private fun Modifier.swipeGuard(): Modifier =
+    pointerInput(Unit) {
+        val slop = viewConfiguration.touchSlop
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var totalY = 0f
+            var vertical = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                if (!vertical) {
+                    totalY = change.position.y - down.position.y
+                    if (abs(totalY) > slop) vertical = true
+                }
+                if (vertical) change.consume()
             }
         }
     }
