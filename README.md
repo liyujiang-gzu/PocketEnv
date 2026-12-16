@@ -92,7 +92,7 @@
 - **ubuntu-box 基线代码**：原仓库声明沿用 DSHA 的 MIT 许可（见 `assets/licenses/DSHA-LICENSE.txt`）。
 - **libproot.so / libprootloader.so / libprootloader32.so**：Termux 分支的 [proot](https://github.com/proot-me/proot)，GPL-2.0（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时需要按 GPL 提供[对应源码](https://github.com/termux/proot)。
 - **libtalloc.so**：来源同 DSHA，原仓库标注“LGPL family; exact binary revision unverified”，已核实为 LGPL-3.0。
-- **libandroidshmem.so**：来源同 DSHA，原仓库标注“unknown origin/license for this original binary”，已核实为 GPL-2.0。
+- **libandroidshmem.so**：来源同 DSHA，原仓库标注“unknown origin/license for this original binary”，已核实为 BSD 3-Clause。
 - **Termux terminal-view 及 libtermux.so**：来源同 DSHA，Apache 2.0（见 `assets/licenses/Termux-terminal-Apache-2.0.txt`），直接用的官方原版 v0.118.0，未做任何修改。
 - **随包的其他第三方组件**：分别遵循其许可，不因 APK 顶层许可变成 MulanPSL-2.0 许可。
 
