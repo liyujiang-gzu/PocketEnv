@@ -42,7 +42,7 @@
     <string name="source_official">官方</string>
 
     <!-- 更新源 / 反馈平台 / 源码平台候选标签 -->
-    <string name="platform_gitee">GitEE（推荐）</string>
+    <string name="platform_gitee">码云（推荐）</string>
     <string name="platform_github">GitHub</string>
 
     <string name="action_back">返回</string>

@@ -97,7 +97,7 @@ fun SettingsViewModel.showPlatformPicker(
     }
 }
 
-/** 「GitEE（推荐）/ GitHub」二选一弹窗共用的候选标签。 */
+/** 「码云（推荐）/ GitHub」二选一弹窗共用的候选标签。 */
 private fun SettingsViewModel.platformLabels(): Array<String> = arrayOf(context.getString(R.string.platform_gitee), context.getString(R.string.platform_github))
 
 /** 更新元数据回主线程处理：无新版本提示已是最新，有则弹窗。 */

@@ -81,7 +81,7 @@ class SettingsController(
         /** 项目 GitHub 开源地址。 */
         private const val GITHUB_URL = "https://github.com/liyujiang-gzu/PocketEnv"
 
-        /** 项目 GitEE 开源地址。 */
+        /** 项目码云开源地址。 */
         private const val GITEE_URL = "https://gitee.com/li_yu_jiang/PocketEnv"
 
         /** 意见反馈地址，按平台跳转对应 Issues。 */
