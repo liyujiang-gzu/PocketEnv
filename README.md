@@ -4,7 +4,7 @@
 
 口袋里的智能体编程环境：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免 VM、免 Remote Server，内置开箱即用的 JavaScript/TypeScript、Python、Go、Java/Kotlin、PHP、Rust、C/C++ 等语言运行时、MySQL、PostgreSQL、Redis 等数据库和 OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode 等编程智能体。
 
-本项目从 1.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 37 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
+本项目从 2026.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 37 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
 
 ## 技术范式
 
