@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.snackbar
 
+import cn.qqtheme.pocketenv.shared.state.Snack
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow

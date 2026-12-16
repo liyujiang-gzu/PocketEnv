@@ -17,9 +17,9 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Mirrors
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.Snack
 import cn.qqtheme.pocketenv.shared.ui.describe
 import cn.qqtheme.pocketenv.shared.ui.label
 import kotlinx.coroutines.Dispatchers

@@ -36,9 +36,9 @@ import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
-import cn.qqtheme.pocketenv.shared.snackbar.SnackbarCollector
+import cn.qqtheme.pocketenv.shared.state.Snack
+import cn.qqtheme.pocketenv.shared.ui.components.SnackbarCollector
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost

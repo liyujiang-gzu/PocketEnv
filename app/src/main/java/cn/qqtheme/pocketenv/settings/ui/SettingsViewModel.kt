@@ -18,10 +18,10 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.Snack
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

@@ -18,9 +18,9 @@ import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.Snack
 import cn.qqtheme.pocketenv.shared.ui.label
 import kotlinx.coroutines.launch
 import java.util.HashSet

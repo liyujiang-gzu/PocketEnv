@@ -16,9 +16,9 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.BuildConfig
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.UpdateMeta
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.Snack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
