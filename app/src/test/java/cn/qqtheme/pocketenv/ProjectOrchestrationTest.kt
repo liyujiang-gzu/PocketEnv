@@ -17,6 +17,11 @@ import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.GitState
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
+import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
+import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
+import cn.qqtheme.pocketenv.project.ui.gitInit
+import cn.qqtheme.pocketenv.project.ui.openGitManagement
+import cn.qqtheme.pocketenv.project.ui.startGitCommit
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState

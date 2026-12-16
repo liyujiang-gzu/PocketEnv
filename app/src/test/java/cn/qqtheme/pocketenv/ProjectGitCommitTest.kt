@@ -13,6 +13,8 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
+import cn.qqtheme.pocketenv.project.ui.showCommitDialog
+import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import org.junit.Assert.assertEquals

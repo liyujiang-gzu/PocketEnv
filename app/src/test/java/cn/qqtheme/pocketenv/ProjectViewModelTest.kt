@@ -14,6 +14,12 @@ package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
+import cn.qqtheme.pocketenv.project.ui.dismissGitMissingDialog
+import cn.qqtheme.pocketenv.project.ui.showCommitDialog
+import cn.qqtheme.pocketenv.project.ui.showGitInitConfirm
+import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
+import cn.qqtheme.pocketenv.project.ui.showGitMissingDialog
+import cn.qqtheme.pocketenv.project.ui.showNewProjectMenu
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState

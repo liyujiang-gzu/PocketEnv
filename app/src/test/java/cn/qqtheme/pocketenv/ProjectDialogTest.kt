@@ -14,6 +14,8 @@ package cn.qqtheme.pocketenv
 
 import android.os.Looper
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
+import cn.qqtheme.pocketenv.project.ui.showNewAndroidNameDialog
+import cn.qqtheme.pocketenv.project.ui.showNewVue3NameDialog
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.util.Prefs

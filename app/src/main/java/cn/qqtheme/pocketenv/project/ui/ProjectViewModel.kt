@@ -15,40 +15,28 @@ package cn.qqtheme.pocketenv.project.ui
 import android.app.Application
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
 import cn.qqtheme.pocketenv.onboarding.ui.InstallUiState
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
-import cn.qqtheme.pocketenv.runtime.container.Rootfs
-import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
-import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
-import cn.qqtheme.pocketenv.shared.model.Templates
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.Snack
-import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
-import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.system.host.ConsentSection
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import java.util.ArrayList
 import java.util.HashMap
-import java.util.LinkedHashSet
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Consumer
 
@@ -60,11 +48,11 @@ enum class GitState {
 }
 
 /**
- * 项目台 ViewModel：承载项目台状态与后台脚本执行，Activity 只做装配与生命周期。
+ * 项目台 ViewModel：状态宿主与弹窗基础设施，Activity 只做装配与生命周期。
  *
- * <p>MAD 重构（阶段二）：从 ProjectActivity 拆出的状态宿主。持有安装向导 [installUi]
- * 与项目台 [ui]，通过 viewModelScope 协程 + [ProjectRepository] 执行 guest 脚本。
- * 后续将逐步把项目扫描、Agent 检测、Git 操作、安装流程等逻辑迁入。
+ * <p>持有安装向导 [installUi]、项目台 [ui] 与连接器执行入口；业务按域拆到同包扩展函数文件
+ * `ProjectViewModelGit`/`ProjectViewModelTemplates`/`ProjectViewModelInstall`，与本类共用
+ * 状态与弹窗基础设施（[showDialog]/[projectDir]/[emitSnack] 等）。
  */
 class ProjectViewModel(
     application: Application,
@@ -74,7 +62,7 @@ class ProjectViewModel(
      */
     @JvmField
     var repository: ProjectRepository = ProjectRepository(application)
-    private val app = getApplication<Application>()
+    internal val app = getApplication<Application>()
 
     /** 首次安装/初始化向导状态（与 OnboardingViewModel 共享同一实例，由 Activity 装配）。 */
     @JvmField
@@ -89,7 +77,7 @@ class ProjectViewModel(
     val projects: MutableList<Projects.Project> = ArrayList()
 
     /** 主线程投递器，用于把工作线程进度回调切回 UI。 */
-    private val mainHandler = Handler(Looper.getMainLooper())
+    internal val mainHandler = Handler(Looper.getMainLooper())
 
     /** 已安装 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
     @JvmField
@@ -196,7 +184,7 @@ class ProjectViewModel(
     private var dialogHandler: ((DialogEvent) -> Unit)? = null
 
     /** 打开弹窗并登记事件处理；同刻只有一个弹窗，旧处理器随之丢弃。 */
-    private fun showDialog(
+    internal fun showDialog(
         state: DialogState,
         handler: (DialogEvent) -> Unit = {},
     ) {
@@ -222,50 +210,6 @@ class ProjectViewModel(
             handler(event)
         } else {
             handler(event)
-        }
-    }
-
-    /** 新建项目菜单：Vue 3 / Android 已实现，其余模板用警告色标注「敬请期待」。 */
-    fun showNewProjectMenu(
-        onNewVue3: () -> Unit,
-        onNewAndroid: () -> Unit = {},
-    ) {
-        val templates =
-            listOf(
-                DialogState.MenuItem("vue", app.getString(R.string.project_template_vue)),
-                DialogState.MenuItem("android", app.getString(R.string.project_template_android)),
-                DialogState.MenuItem("springboot", app.getString(R.string.project_template_springboot)),
-                DialogState.MenuItem("uniappx", app.getString(R.string.project_template_uniappx)),
-                DialogState.MenuItem("goframe", app.getString(R.string.project_template_goframe)),
-                DialogState.MenuItem("react", app.getString(R.string.project_template_react)),
-                DialogState.MenuItem("php", app.getString(R.string.project_template_php)),
-                DialogState.MenuItem("mygo", app.getString(R.string.project_template_mygo)),
-                DialogState.MenuItem("kotlin", app.getString(R.string.project_template_kotlin)),
-                DialogState.MenuItem("rust", app.getString(R.string.project_template_rust)),
-                DialogState.MenuItem("python", app.getString(R.string.project_template_python)),
-                DialogState.MenuItem("java", app.getString(R.string.project_template_java)),
-                DialogState.MenuItem("cpp", app.getString(R.string.project_template_cpp)),
-                DialogState.MenuItem("flutter", app.getString(R.string.project_template_flutter)),
-            )
-        val actions =
-            mapOf(
-                "vue" to onNewVue3,
-                "android" to onNewAndroid,
-            )
-        showDialog(
-            DialogState.Menu(
-                app.getString(R.string.project_new),
-                templates,
-                "",
-                null,
-                templates.map { it.key }.filterNot { it in actions }.toSet(),
-            ),
-        ) { event ->
-            if (event is DialogEvent.MenuSelected) {
-                clearDialog()
-                actions[event.key]?.invoke()
-                    ?: snackStream.emit(app.getString(R.string.project_coming_soon))
-            }
         }
     }
 
@@ -324,87 +268,6 @@ class ProjectViewModel(
         if (hub) ui.dialog = consent else installUi.dialog = consent
     }
 
-    /** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确认后只暂存勾选项并提交。 */
-    fun showCommitDialog(
-        name: String,
-        dir: String,
-        files: List<String>,
-        onCommit: (name: String, dir: String, files: List<String>, message: String) -> Unit,
-    ) {
-        val selected = LinkedHashSet<Int>()
-        for (i in files.indices) selected.add(i)
-        showDialog(
-            DialogState.Checklist(
-                app.getString(R.string.project_action_commit),
-                files,
-                selected,
-                app.getString(R.string.project_commit_message_hint),
-                "",
-                app.getString(R.string.project_commit_confirm),
-            ),
-        ) { event ->
-            if (event is DialogEvent.ChecklistConfirmed) {
-                val chosen = event.selected
-                if (chosen.isEmpty()) {
-                    snackStream.emit(app.getString(R.string.project_commit_need_file))
-                    return@showDialog
-                }
-                if (event.text.trim().isEmpty()) {
-                    snackStream.emit(app.getString(R.string.project_commit_need_message))
-                    return@showDialog
-                }
-                clearDialog()
-                onCommit(name, dir, chosen, event.text.trim())
-            }
-        }
-    }
-
-    /** 弹窗展示提交历史；空仓库给「暂无提交」提示。 */
-    fun showGitLogDialog(output: String?) {
-        val text = output?.trim().orEmpty()
-        showDialog(
-            DialogState.Output(
-                app.getString(R.string.project_action_log),
-                if (text.isEmpty()) app.getString(R.string.project_log_empty) else text,
-                true,
-                false,
-            ),
-        )
-    }
-
-    /** 新建 Vue 3 项目名输入：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
-    fun showNewVue3NameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_vue3_title, onCreate)
-
-    /** 新建 Android 项目名输入：校验规则与 Vue 3 一致。 */
-    fun showNewAndroidNameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_android_title, onCreate)
-
-    /** 项目名输入弹窗共用逻辑：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
-    private fun showProjectNameDialog(
-        titleRes: Int,
-        onCreate: (String) -> Unit,
-    ) {
-        showDialog(
-            DialogState.Input(
-                app.getString(titleRes),
-                app.getString(R.string.project_name_hint),
-                "",
-                app.getString(R.string.project_create),
-                null,
-                app.getString(R.string.project_name_label),
-            ),
-        ) { event ->
-            if (event is DialogEvent.InputSubmitted) {
-                val name = event.value.trim()
-                if (!Templates.isValidName(name)) {
-                    snackStream.emit(app.getString(R.string.project_name_invalid))
-                    return@showDialog
-                }
-                clearDialog()
-                onCreate(name)
-            }
-        }
-    }
-
     /** 工作区路径输入：预填当前值，空白忽略，非空关弹窗后持久化并刷新列表。 */
     fun showWorkspaceDialog() {
         showDialog(
@@ -429,276 +292,7 @@ class ProjectViewModel(
     // ================================================================ 项目动作编排
 
     /** 项目目录：工作区 + 项目名。 */
-    private fun projectDir(project: Projects.Project): String = Projects.resolveWorkspace(workspace) + "/" + project.name()
-
-    /**
-     * 生成发布包前检测 release 签名：已配置且 storeFile 文件存在则回调 [onReady] 继续构建，
-     * 否则弹窗让用户放弃或先生成签名。检测失败/无法静态判断时不拦，交给构建脚本兜底。
-     */
-    fun checkReleaseSigning(
-        project: Projects.Project,
-        onReady: () -> Unit,
-    ) {
-        val dir = projectDir(project)
-        runTask(
-            "release-signing",
-            { repository.releaseSigningCheck(dir) },
-            onDone = { output ->
-                val check = Projects.signingCheck(output)
-                if (check.signed == false) showSigningMissingDialog(check.detail) else onReady()
-            },
-            onError = { onReady() },
-        )
-    }
-
-    /** 「缺少 release 签名」弹窗：「放弃」关闭，「先生成签名」提示功能开发中。 */
-    fun showSigningMissingDialog(detail: String) {
-        val message =
-            if (detail.isBlank()) {
-                app.getString(R.string.project_signing_missing_message)
-            } else {
-                app.getString(R.string.project_signing_missing_message) + "\n" + detail
-            }
-        showProjectDialog(
-            DialogState.Menu(
-                app.getString(R.string.project_signing_missing_title),
-                listOf(
-                    DialogState.MenuItem("cancel", app.getString(R.string.project_signing_cancel)),
-                    DialogState.MenuItem("generate", app.getString(R.string.project_signing_generate)),
-                ),
-                message,
-                null,
-                setOf("generate"),
-            ),
-        ) { event ->
-            if (event is DialogEvent.MenuSelected) {
-                clearDialog()
-                if (event.key == "generate") emitSnack(app.getString(R.string.project_coming_soon))
-            }
-        }
-    }
-
-    /** 克隆仓库到指定工作区目录，完成后刷新列表。 */
-    fun cloneProject(
-        dir: String,
-        url: String,
-    ) {
-        runCommandDialog(
-            app.getString(R.string.project_clone_started),
-            { onLine -> repository.clone(dir, url, onLine) },
-            Runnable { refreshProjects(workspace) },
-        )
-    }
-
-    /** 解压模板创建 Vue 3 项目并 git init，完成后刷新列表。 */
-    fun createVue3Project(
-        name: String,
-        rootfs: Rootfs,
-    ) {
-        createProject(name) { onLine -> repository.createVue3(rootfs, workspace, name, onLine) }
-    }
-
-    /** 解压模板创建 Android 项目并 git init，完成后刷新列表。 */
-    fun createAndroidProject(
-        name: String,
-        rootfs: Rootfs,
-    ) {
-        createProject(name) { onLine -> repository.createAndroid(rootfs, workspace, name, onLine) }
-    }
-
-    /** 模板创建共用流程：展示执行弹窗，完成后刷新项目列表。 */
-    private fun createProject(
-        name: String,
-        task: (Consumer<String>) -> String,
-    ) {
-        runCommandDialog(
-            app.getString(R.string.project_create_started, name),
-            task,
-            Runnable { refreshProjects(workspace) },
-        )
-    }
-
-    /** 拉取远端更新，弹窗展示输出，完成刷新列表。 */
-    fun gitPull(dir: String) {
-        runCommandDialog(
-            app.getString(R.string.project_action_pull_started),
-            { onLine -> repository.gitPull(dir, onLine) },
-            Runnable { refreshProjects(workspace) },
-        )
-    }
-
-    /** 推送本地提交，弹窗展示输出，完成刷新列表。 */
-    fun gitPush(dir: String) {
-        runCommandDialog(
-            app.getString(R.string.project_action_push_started),
-            { onLine -> repository.gitPush(dir, onLine) },
-            Runnable { refreshProjects(workspace) },
-        )
-    }
-
-    /**
-     * 内容搜索：在仓库根执行 git grep，结果写回抽屉状态。
-     *
-     * <p>搜索期间关键字被改动时丢弃结果，避免旧命中覆盖新输入。
-     */
-    fun searchGitContent(query: String) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        if (query.isBlank()) return
-        ui.gitDrawer =
-            ui.gitDrawer.copy(
-                search = ui.gitDrawer.search.copy(query = query, searched = query, searching = true, hits = emptyList()),
-            )
-        runTask(
-            "git-grep",
-            { repository.gitGrep(root, query) },
-            onDone = { output ->
-                if (ui.gitDrawer.search.query == query) {
-                    ui.gitDrawer =
-                        ui.gitDrawer.copy(
-                            search = ui.gitDrawer.search.copy(searching = false, hits = GitOps.parseGrep(output)),
-                        )
-                }
-            },
-            onError = { error ->
-                if (ui.gitDrawer.search.query == query) {
-                    ui.gitDrawer =
-                        ui.gitDrawer.copy(search = ui.gitDrawer.search.copy(searched = null, searching = false))
-                    emitSnack(GitFailure.message(app, error), true)
-                }
-            },
-        )
-    }
-
-    /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
-    fun startGitCommit(
-        name: String,
-        dir: String,
-    ) {
-        runTask(
-            "git-status-$name",
-            { repository.gitStatus(dir) },
-            onDone = { output ->
-                val files = GitOps.changedFiles(output)
-                if (files.isEmpty()) {
-                    emitSnack(app.getString(R.string.project_commit_empty))
-                } else {
-                    showCommitDialog(name, dir, files) { _, d, selected, message ->
-                        commitProject(d, selected, message)
-                    }
-                }
-            },
-            onError = { error ->
-                emitSnack(app.getString(R.string.project_action_git_failed, "git status", error.message), true)
-            },
-        )
-    }
-
-    /** 只暂存勾选文件并提交，弹窗展示输出。 */
-    private fun commitProject(
-        dir: String,
-        files: List<String>,
-        message: String,
-    ) {
-        runCommandDialog(
-            app.getString(R.string.project_commit_running),
-            { onLine -> repository.commit(dir, files, message, onLine) },
-            Runnable { refreshProjects(workspace) },
-        )
-    }
-
-    /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
-    fun startGitLog(
-        name: String,
-        dir: String,
-    ) {
-        runTask(
-            "git-log-$name",
-            { repository.gitLog(dir) },
-            onDone = { output -> showGitLogDialog(output) },
-            onError = { error ->
-                emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), true)
-            },
-        )
-    }
-
-    /** 「Git 初始化」确认弹窗；确认后由调用方执行 git init。 */
-    fun showGitInitConfirm(
-        name: String,
-        onConfirmed: () -> Unit,
-    ) {
-        showDialog(
-            DialogState.Confirm(
-                app.getString(R.string.project_git_init_title),
-                app.getString(R.string.project_git_init_message, name),
-                app.getString(R.string.project_git_init),
-                danger = false,
-                dismissLabel = app.getString(R.string.dialog_cancel),
-            ),
-        ) { event ->
-            if (event is DialogEvent.ConfirmPressed) {
-                clearDialog()
-                onConfirmed()
-            }
-        }
-    }
-
-    /** 在项目目录初始化 Git 仓库，完成后刷新列表（类型变为 Git 仓库）。 */
-    fun gitInit(dir: String) {
-        runCommandDialog(
-            app.getString(R.string.project_git_init_started),
-            { onLine -> repository.gitInit(dir, onLine) },
-            Runnable { refreshProjects(workspace) },
-        )
-    }
-
-    /** 打开 Git 管理抽屉：定位仓库根并加载全仓库文件树；失败时收起抽屉并提示。 */
-    fun openGitManagement(dir: String) {
-        ui.gitDrawer = GitDrawerState(loading = true)
-        ui.gitDrawerOpen = true
-        runTask(
-            "git-root-$dir",
-            { repository.gitTopLevel(dir).trim() },
-            onDone = { root ->
-                if (root.isEmpty()) {
-                    closeGitDrawer()
-                    emitSnack(app.getString(R.string.terminal_git_not_repo), true)
-                    return@runTask
-                }
-                ui.gitDrawer = GitDrawerState(repoRoot = root, loading = true)
-                loadGitFiles(root)
-            },
-            onError = { error ->
-                closeGitDrawer()
-                emitSnack(GitFailure.message(app, error), true)
-            },
-        )
-    }
-
-    /** 加载仓库根下的受版本管理文件树。 */
-    private fun loadGitFiles(root: String) {
-        runTask(
-            "git-files-$root",
-            { repository.gitListFiles(root) },
-            onDone = { output ->
-                ui.gitDrawer =
-                    GitDrawerState(
-                        repoRoot = root,
-                        files = GitOps.buildTree(GitOps.listFiles(output)),
-                        loading = false,
-                    )
-            },
-            onError = { error ->
-                closeGitDrawer()
-                emitSnack(GitFailure.message(app, error), true)
-            },
-        )
-    }
-
-    /** 收起 Git 管理抽屉并清空内容，避免下次打开闪现旧仓库。 */
-    private fun closeGitDrawer() {
-        ui.gitDrawerOpen = false
-        ui.gitDrawer = GitDrawerState()
-    }
+    internal fun projectDir(project: Projects.Project): String = Projects.projectDir(workspace, project)
 
     /** 删除项目目录并刷新列表。 */
     fun deleteProject(dir: String) {
@@ -710,7 +304,7 @@ class ProjectViewModel(
     }
 
     /** 投递瞬时提示（供单测检查 [lastSnack]）。 */
-    private fun emitSnack(
+    internal fun emitSnack(
         message: String,
         long: Boolean = false,
     ) {
@@ -897,7 +491,7 @@ class ProjectViewModel(
                 }
             }
         }
-        val dir = Projects.resolveWorkspace(workspace) + "/" + project.name()
+        val dir = Projects.projectDir(workspace, project)
         val items = ArrayList<DialogState.MenuItem>()
         // 「运行」「生成发布包」放首位（Android/Vite），其后 Git 源码管理/初始化，再 Agent 打开，末尾删除；一律用稳定 key 区分
         if (isAndroid || isVite) {
@@ -935,7 +529,7 @@ class ProjectViewModel(
     }
 
     /** 组装并写入项目台弹窗，返回弹窗供测试断言。 */
-    private fun <T : DialogState> showProjectDialog(
+    internal fun <T : DialogState> showProjectDialog(
         dialog: T,
         handler: (DialogEvent) -> Unit = {},
     ): T {
@@ -966,84 +560,11 @@ class ProjectViewModel(
     }
 
     /** 引导安装 git 的弹窗引用：装完或取消后据此关闭，避免返回项目台时残留。 */
-    private var gitMissingDialog: DialogState? = null
+    internal var gitMissingDialog: DialogState? = null
 
     /** 「去安装」回调，由 Activity 注入以带环境 Tab 打开设置页。 */
     @JvmField
     var onOpenGitInstall: (() -> Unit)? = null
-
-    /** 检测 git 安装状态：已装则关闭引导弹窗；确认未装且允许提示时弹出该弹窗。 */
-    fun refreshGit(
-        promptIfMissing: Boolean,
-        consentPending: Boolean,
-    ) {
-        checkGitInstalled { state ->
-            if (state == GitState.INSTALLED) {
-                dismissGitMissingDialog()
-            } else if (state == GitState.MISSING && promptIfMissing) {
-                showGitMissingDialog(consentPending)
-            }
-        }
-    }
-
-    /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
-    fun ensureGit(
-        consentPending: Boolean,
-        onReady: Runnable,
-    ) {
-        checkGitInstalled { state ->
-            if (state == GitState.INSTALLED) onReady.run() else showGitMissingDialog(consentPending)
-        }
-    }
-
-    /** 检测 git 是否已安装，结果回调在主线程。 */
-    fun checkGitInstalled(callback: (GitState) -> Unit) {
-        runTask(
-            "git-check",
-            { repository.gitInstalledStatus() },
-            onDone = { output -> callback(parseGitState(output)) },
-            onError = { callback(GitState.UNKNOWN) },
-        )
-    }
-
-    /** 弹出「git 未安装」引导弹窗；首次同意未决时不得覆盖同意弹窗。 */
-    fun showGitMissingDialog(consentPending: Boolean) {
-        if (consentPending) return
-        val current = gitMissingDialog
-        if (current != null && ui.dialog == current) return
-        val app = getApplication<Application>()
-        val dialog =
-            DialogState.Confirm(
-                app.getString(R.string.git_missing_title),
-                app.getString(R.string.git_missing_message),
-                app.getString(R.string.git_missing_install),
-                false,
-                app.getString(R.string.dialog_cancel),
-            )
-        gitMissingDialog = dialog
-        showDialog(dialog) { event ->
-            if (event is DialogEvent.ConfirmPressed) {
-                onOpenGitInstall?.invoke()
-            }
-        }
-    }
-
-    /** 关闭引导安装弹窗（仅在仍显示该弹窗时清空）。 */
-    fun dismissGitMissingDialog() {
-        val current = gitMissingDialog
-        if (current != null && ui.dialog == current) clearDialog()
-        gitMissingDialog = null
-    }
-
-    /** 解析状态脚本输出为三态：git=1 已装，git=0 未装，其余视为检测失败。 */
-    private fun parseGitState(output: String): GitState {
-        val installed = Toolbox.parseInstalled(output)["git"]
-        return when {
-            installed == null -> GitState.UNKNOWN
-            installed -> GitState.INSTALLED
-            else -> GitState.MISSING
-        }
-    }
 
     /** 检测已安装的 AI Agent 并刷新 [ui]。 */
     fun refreshAgents() {
@@ -1093,118 +614,13 @@ class ProjectViewModel(
     }
 
     /** 下载速度估算：上一次进度回调的字节数与时间。 */
-    private var lastDone = 0L
-    private var lastTimeMs = 0L
-    private var lastSpeed = 0L
+    internal var lastDone = 0L
+    internal var lastTimeMs = 0L
+    internal var lastSpeed = 0L
 
     /** rootfs 安装完成回调，由 Activity 注入以继续权限引导。 */
     @JvmField
     var onInstalled: (() -> Unit)? = null
-
-    /** 下载并解压 Ubuntu rootfs；customUrl 非空时优先使用自定义地址。 */
-    fun install(
-        rootfs: Rootfs,
-        sourceIndex: Int,
-        customUrl: String,
-        customSha256: String,
-    ) {
-        val app = getApplication<Application>()
-        installUi.phase = InstallPhase.RUNNING
-        installUi.indeterminate = false
-        installUi.status = app.getString(R.string.project_preparing_download)
-        installUi.progress = 0f
-        lastDone = 0
-        lastTimeMs = 0
-        lastSpeed = 0
-        installUi.downloadDone = 0
-        installUi.downloadTotal = -1
-        installUi.speedBytes = 0
-        installUi.etaSeconds = -1
-        viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    val tarball =
-                        RootfsDownloader(app).download(
-                            sourceIndex,
-                            customUrl,
-                            customSha256,
-                            RootfsDownloader.Progress { done, total ->
-                                postToMain {
-                                    installUi.status = app.getString(R.string.project_rootfs_downloading)
-                                    installUi.progress =
-                                        if (total > 0) done.toFloat() / total else 0f
-                                    installUi.indeterminate = total <= 0
-                                    installUi.downloadDone = done
-                                    installUi.downloadTotal = total
-                                    updateDownloadSpeed(done)
-                                }
-                            },
-                        )
-                    rootfs.install(
-                        app,
-                        tarball,
-                        Rootfs.Progress { stage, done, total ->
-                            postToMain {
-                                installUi.status = stage
-                                installUi.progress =
-                                    if (total > 0) done.toFloat() / total else 0f
-                            }
-                        },
-                    )
-                }
-                if (!viewModelScope.isActive) return@launch
-                try {
-                    rootfs.markSetupPending()
-                } catch (error: IOException) {
-                    Log.w(TAG, "写入初始化标记失败", error)
-                }
-                installUi.indeterminate = false
-                installUi.progress = 0f
-                installUi.status = ""
-                installUi.phase = InstallPhase.PERMISSIONS
-                onInstalled?.invoke()
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (error: Exception) {
-                if (!viewModelScope.isActive) return@launch
-                installUi.failedFrom = InstallPhase.SOURCE
-                installUi.phase = InstallPhase.FAILED
-                installUi.indeterminate = false
-                installUi.status = app.getString(R.string.project_install_failed, error.message)
-            }
-        }
-    }
-
-    /** 根据两次进度回调的字节差与时间差估算下载速度（指数平滑），并换算预计剩余秒数。 */
-    private fun updateDownloadSpeed(done: Long) {
-        val now = SystemClock.elapsedRealtime()
-        val delta = now - lastTimeMs
-        var speed = lastSpeed
-        if (delta > 0 && done >= lastDone) {
-            val instant = (done - lastDone) * 1000L / delta
-            speed =
-                if (lastSpeed == 0L) {
-                    instant
-                } else {
-                    (lastSpeed * 0.7 + instant * 0.3).toLong()
-                }
-        }
-        lastDone = done
-        lastTimeMs = now
-        lastSpeed = speed
-        installUi.speedBytes = speed
-        val total = installUi.downloadTotal
-        if (total > 0 && speed > 0) {
-            installUi.etaSeconds = (total - done) * 1000L / speed / 1000L
-        } else {
-            installUi.etaSeconds = -1
-        }
-    }
-
-    /** 切回主线程执行（进度回调来自下载/解压工作线程）。 */
-    private fun postToMain(block: () -> Unit) {
-        mainHandler.post(block)
-    }
 
     /**
      * 在后台执行任意任务，结束回主线程回调。
@@ -1228,6 +644,6 @@ class ProjectViewModel(
     }
 
     companion object {
-        private const val TAG = "Project"
+        internal const val TAG = "Project"
     }
 }
