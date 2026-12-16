@@ -46,18 +46,18 @@ class RootfsDownloader(
         )
     }
 
-    companion object {
-        /** 一个内置下载源：显示名资源 + URL + 预期 SHA256（Ubuntu Base 发布时固定）。 */
-        class Source(
-            /** 显示名的 string 资源 id（如 source_tuna），用 context.getString 取本地化文案。 */
-            @JvmField val nameRes: Int,
-            @JvmField val url: String,
-            @JvmField val sha256: String,
-        ) {
-            /** 本地化显示名。 */
-            fun name(context: Context): String = context.getString(nameRes)
-        }
+    /** 一个内置下载源：显示名资源 + URL + 预期 SHA256（Ubuntu Base 发布时固定）。 */
+    class Source(
+        /** 显示名的 string 资源 id（如 source_tuna），用 context.getString 取本地化文案。 */
+        @JvmField val nameRes: Int,
+        @JvmField val url: String,
+        @JvmField val sha256: String,
+    ) {
+        /** 本地化显示名。 */
+        fun name(context: Context): String = context.getString(nameRes)
+    }
 
+    companion object {
         private const val SHA256 =
             "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
 
@@ -113,13 +113,13 @@ class RootfsDownloader(
         private const val READ_TIMEOUT_MS = 30_000
 
         /** 空白校验值视为未填写；其余去首尾空白后交给校验逻辑。 */
-        private fun normalizeSha256(value: String?): String? {
+        internal fun normalizeSha256(value: String?): String? {
             if (value == null) return null
             val trimmed = value.trim()
             return if (trimmed.isEmpty()) null else trimmed
         }
 
-        private class Attempt(
+        internal class Attempt(
             val url: String,
             val sha256: String?,
         )
@@ -136,7 +136,7 @@ class RootfsDownloader(
 
         /** 校验已下载文件的整体 SHA256 与预期值一致。 */
         @Throws(IOException::class)
-        private fun verify(
+        internal fun verify(
             file: File,
             expected: String,
         ) {
@@ -167,6 +167,29 @@ class RootfsDownloader(
             } catch (error: IOException) {
                 url
             }
+
+        /** 组装待尝试的下载源：自定义地址优先，其次选定源，最后其余内置源兜底。 */
+        internal fun attempts(
+            preferredSource: Int,
+            customUrl: String?,
+            customSha256: String?,
+            sources: Array<Source> = SOURCES,
+        ): List<Attempt> {
+            val list = ArrayList<Attempt>()
+            if (customUrl != null && customUrl.trim().isNotEmpty()) {
+                // 用户可自行提供 SHA256；留空表示信任该来源并跳过校验
+                list.add(Attempt(customUrl.trim(), normalizeSha256(customSha256)))
+            }
+            if (preferredSource in sources.indices) {
+                val source = sources[preferredSource]
+                list.add(Attempt(source.url, source.sha256))
+            }
+            for (i in sources.indices) {
+                if (i == preferredSource) continue
+                list.add(Attempt(sources[i].url, sources[i].sha256))
+            }
+            return list
+        }
     }
 
     private val context: Context = context.applicationContext
@@ -208,28 +231,6 @@ class RootfsDownloader(
         throw IOException(
             "下载 Ubuntu rootfs 失败：" + (lastError?.message ?: "所有下载源均不可达"),
         )
-    }
-
-    /** 组装待尝试的下载源：自定义地址优先，其次选定源，最后其余内置源兜底。 */
-    private fun attempts(
-        preferredSource: Int,
-        customUrl: String?,
-        customSha256: String?,
-    ): List<Attempt> {
-        val list = ArrayList<Attempt>()
-        if (customUrl != null && customUrl.trim().isNotEmpty()) {
-            // 用户可自行提供 SHA256；留空表示信任该来源并跳过校验
-            list.add(Attempt(customUrl.trim(), normalizeSha256(customSha256)))
-        }
-        if (preferredSource in SOURCES.indices) {
-            val source = SOURCES[preferredSource]
-            list.add(Attempt(source.url, source.sha256))
-        }
-        for (i in SOURCES.indices) {
-            if (i == preferredSource) continue
-            list.add(Attempt(SOURCES[i].url, SOURCES[i].sha256))
-        }
-        return list
     }
 
     /** 下载单个地址到 partial 文件，回调已下载字节数。 */
