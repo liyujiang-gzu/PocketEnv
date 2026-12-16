@@ -12,17 +12,14 @@
  */
 package cn.qqtheme.pocketenv.editor.model
 
-import android.content.Context
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.intPreferencesKey
-import cn.qqtheme.pocketenv.shared.util.Prefs
 import io.ma7moud3ly.nemo.model.EditorSettings
 
 /**
  * 编辑器偏好：跨文件、跨会话保留的展示与编辑选项。
  *
- * <p>取值范围与 [EditorSettings] 一致（字号 8..50，Tab 宽度 2..16）；读取时统一收敛，
- * 避免历史脏数据让编辑器构造抛异常。
+ * <p>纯数据 + 纯映射，读写由 `editor/repository/EditorRepository` 负责。
+ * 只读模式（readOnly）刻意不在这里：它属于「本次编辑」的临时状态，
+ * 持久化会让下次打开的文件无法编辑。
  */
 data class EditorPreferences(
     val fontSize: Int = DEFAULT_FONT_SIZE,
@@ -32,7 +29,7 @@ data class EditorPreferences(
     val showIndentGuides: Boolean = true,
     val enableAutocomplete: Boolean = true,
 ) {
-    /** 收敛到编辑器允许的区间，脏数据不会让编辑器构造抛异常。 */
+    /** 收敛到 [EditorSettings] 的构造区间，任何来源的脏数据都不会让它抛异常。 */
     internal fun normalized(): EditorPreferences =
         copy(
             fontSize = fontSize.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE),
@@ -42,47 +39,18 @@ data class EditorPreferences(
     companion object {
         const val DEFAULT_FONT_SIZE = 13
         const val DEFAULT_TAB_SIZE = 4
-        private const val MIN_FONT_SIZE = 8
-        private const val MAX_FONT_SIZE = 50
-        private const val MIN_TAB_SIZE = 2
-        private const val MAX_TAB_SIZE = 16
 
-        private val KEY_FONT_SIZE = intPreferencesKey("editor_font_size")
-        private val KEY_TAB_SIZE = intPreferencesKey("editor_tab_size")
-        private val KEY_USE_TABS = booleanPreferencesKey("editor_use_tabs")
-        private val KEY_LINE_NUMBERS = booleanPreferencesKey("editor_line_numbers")
-        private val KEY_INDENT_GUIDES = booleanPreferencesKey("editor_indent_guides")
-        private val KEY_AUTOCOMPLETE = booleanPreferencesKey("editor_autocomplete")
-
-        /** 读取已保存的偏好；缺省项回落到默认值。 */
-        suspend fun load(context: Context): EditorPreferences {
-            val prefs = Prefs(context)
-            return EditorPreferences(
-                fontSize = (prefs.intOrNull(KEY_FONT_SIZE) ?: DEFAULT_FONT_SIZE).coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE),
-                tabSize = (prefs.intOrNull(KEY_TAB_SIZE) ?: DEFAULT_TAB_SIZE).coerceIn(MIN_TAB_SIZE, MAX_TAB_SIZE),
-                useTabs = prefs.booleanOrNull(KEY_USE_TABS) ?: false,
-                showLineNumbers = prefs.booleanOrNull(KEY_LINE_NUMBERS) ?: true,
-                showIndentGuides = prefs.booleanOrNull(KEY_INDENT_GUIDES) ?: true,
-                enableAutocomplete = prefs.booleanOrNull(KEY_AUTOCOMPLETE) ?: true,
-            ).normalized()
-        }
-
-        /** 单事务写入全部偏好。 */
-        suspend fun save(
-            context: Context,
-            preferences: EditorPreferences,
-        ) = Prefs(context).update {
-            it[KEY_FONT_SIZE] = preferences.fontSize
-            it[KEY_TAB_SIZE] = preferences.tabSize
-            it[KEY_USE_TABS] = preferences.useTabs
-            it[KEY_LINE_NUMBERS] = preferences.showLineNumbers
-            it[KEY_INDENT_GUIDES] = preferences.showIndentGuides
-            it[KEY_AUTOCOMPLETE] = preferences.enableAutocomplete
-        }
+        // 以 nemo `EditorSettings.init` 的 require 区间为准（8..32 / 2..8）。
+        // 它的状态修改器另有一套更宽的区间（8..50 / 2..16，双指缩放可达上限），
+        // 照着状态修改器抄会让重新打开文件时构造失败，故此处必须用构造区间。
+        const val MIN_FONT_SIZE = 8
+        const val MAX_FONT_SIZE = 32
+        const val MIN_TAB_SIZE = 2
+        const val MAX_TAB_SIZE = 8
     }
 }
 
-/** 当前编辑器设置转为偏好快照。 */
+/** 当前编辑器设置转为偏好快照；越界值（如双指缩放后的字号）在此收敛。 */
 fun EditorSettings.toPreferences(): EditorPreferences =
     EditorPreferences(
         fontSize = fontSizeState.value,
@@ -91,15 +59,17 @@ fun EditorSettings.toPreferences(): EditorPreferences =
         showLineNumbers = showLineNumbersState.value,
         showIndentGuides = showIndentGuidesState.value,
         enableAutocomplete = enableAutocompleteState.value,
-    )
+    ).normalized()
 
-/** 用偏好初始化编辑器设置。 */
-fun EditorPreferences.toSettings(): EditorSettings =
-    EditorSettings(
-        fontSize = fontSize,
-        tabSize = tabSize,
-        useTabs = useTabs,
-        showLineNumbers = showLineNumbers,
-        showIndentGuides = showIndentGuides,
-        enableAutocomplete = enableAutocomplete,
+/** 用偏好初始化编辑器设置；再次收敛，任何调用路径都构造不出非法 [EditorSettings]。 */
+fun EditorPreferences.toSettings(): EditorSettings {
+    val safe = normalized()
+    return EditorSettings(
+        fontSize = safe.fontSize,
+        tabSize = safe.tabSize,
+        useTabs = safe.useTabs,
+        showLineNumbers = safe.showLineNumbers,
+        showIndentGuides = safe.showIndentGuides,
+        enableAutocomplete = safe.enableAutocomplete,
     )
+}

@@ -13,9 +13,14 @@
 package cn.qqtheme.pocketenv.editor.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFiles
+import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.shared.util.Prefs
 
 /**
  * guest 路径拼接的唯一出口。guest 路径约定：以 `/` 开头、单斜杠、无 `.`/`..` 片段
@@ -29,11 +34,15 @@ object ToGuestPath {
     ): String = repoRoot.trimEnd('/') + "/" + relativePath.trimStart('/')
 }
 
-/** 编辑器文件访问：把 guest 绝对路径读写到 rootfs 内，不启动 proot。 */
+/**
+ * 编辑器数据访问：把 guest 绝对路径读写到 rootfs 内（不启动 proot），
+ * 并集中维护编辑器偏好的存储键与读写。
+ */
 class EditorRepository(
     context: Context,
 ) {
     private val rootfs = Rootfs(context.applicationContext).rootfs
+    private val prefs = Prefs(context.applicationContext)
 
     /** 打开文件；失败抛 [cn.qqtheme.pocketenv.editor.model.EditorFileException]。 */
     fun read(guestPath: String): EditorDocument = EditorFiles.read(rootfs, guestPath)
@@ -44,4 +53,45 @@ class EditorRepository(
         text: String,
         document: EditorDocument,
     ) = EditorFiles.write(rootfs, guestPath, text, document.crlf, document.bom)
+
+    /** 读取编辑器偏好：未保存项取默认值，脏值收敛到 [EditorPreferences] 允许的区间。 */
+    suspend fun loadPreferences(): EditorPreferences =
+        EditorPreferences(
+            fontSize = prefs.intOrNull(KEY_FONT_SIZE) ?: EditorPreferences.DEFAULT_FONT_SIZE,
+            tabSize = prefs.intOrNull(KEY_TAB_SIZE) ?: EditorPreferences.DEFAULT_TAB_SIZE,
+            useTabs = prefs.booleanOrNull(KEY_USE_TABS) ?: false,
+            showLineNumbers = prefs.booleanOrNull(KEY_LINE_NUMBERS) ?: true,
+            showIndentGuides = prefs.booleanOrNull(KEY_INDENT_GUIDES) ?: true,
+            enableAutocomplete = prefs.booleanOrNull(KEY_AUTOCOMPLETE) ?: true,
+        ).normalized()
+
+    /**
+     * 后台写入编辑器偏好：不随页面销毁取消，写入结果经 [onResult] 回调（IO 线程）。
+     */
+    fun savePreferences(
+        preferences: EditorPreferences,
+        onResult: (Boolean) -> Unit = {},
+    ) {
+        val safe = preferences.normalized()
+        prefs.updateInBackground(
+            {
+                it[KEY_FONT_SIZE] = safe.fontSize
+                it[KEY_TAB_SIZE] = safe.tabSize
+                it[KEY_USE_TABS] = safe.useTabs
+                it[KEY_LINE_NUMBERS] = safe.showLineNumbers
+                it[KEY_INDENT_GUIDES] = safe.showIndentGuides
+                it[KEY_AUTOCOMPLETE] = safe.enableAutocomplete
+            },
+            onResult,
+        )
+    }
+
+    private companion object {
+        val KEY_FONT_SIZE: Preferences.Key<Int> = intPreferencesKey("editor_font_size")
+        val KEY_TAB_SIZE: Preferences.Key<Int> = intPreferencesKey("editor_tab_size")
+        val KEY_USE_TABS: Preferences.Key<Boolean> = booleanPreferencesKey("editor_use_tabs")
+        val KEY_LINE_NUMBERS: Preferences.Key<Boolean> = booleanPreferencesKey("editor_line_numbers")
+        val KEY_INDENT_GUIDES: Preferences.Key<Boolean> = booleanPreferencesKey("editor_indent_guides")
+        val KEY_AUTOCOMPLETE: Preferences.Key<Boolean> = booleanPreferencesKey("editor_autocomplete")
+    }
 }

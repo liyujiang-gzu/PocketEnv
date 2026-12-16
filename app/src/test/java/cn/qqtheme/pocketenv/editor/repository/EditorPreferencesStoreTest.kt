@@ -1,0 +1,81 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.editor.repository
+
+import cn.qqtheme.pocketenv.editor.model.EditorPreferences
+import cn.qqtheme.pocketenv.shared.util.Prefs
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** 编辑器偏好落盘：默认值、往返读写与越界收敛。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class EditorPreferencesStoreTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val repository = EditorRepository(app)
+
+    @Before
+    fun clear() {
+        runBlocking { Prefs(app).clear() }
+    }
+
+    @Test
+    fun 未保存过时读回默认值() {
+        assertEquals(EditorPreferences(), runBlocking { repository.loadPreferences() })
+    }
+
+    @Test
+    fun 保存后可原样读回() {
+        val saved =
+            EditorPreferences(
+                fontSize = 18,
+                tabSize = 2,
+                useTabs = true,
+                showLineNumbers = false,
+                showIndentGuides = false,
+                enableAutocomplete = false,
+            )
+        assertTrue(saveAndWait(saved))
+        assertEquals(saved, runBlocking { repository.loadPreferences() })
+    }
+
+    @Test
+    fun 越界值写入前收敛() {
+        // 双指缩放后的字号 50、Tab 16 都超出 nemo 构造区间，落盘前必须收敛
+        assertTrue(saveAndWait(EditorPreferences(fontSize = 40, tabSize = 12)))
+        val loaded = runBlocking { repository.loadPreferences() }
+        assertEquals(32, loaded.fontSize)
+        assertEquals(8, loaded.tabSize)
+    }
+
+    /** 偏好写入走进程级后台作用域，等回调再断言，避免与 DataStore 落盘竞速。 */
+    private fun saveAndWait(preferences: EditorPreferences): Boolean {
+        val latch = CountDownLatch(1)
+        var saved = false
+        repository.savePreferences(preferences) { result ->
+            saved = result
+            latch.countDown()
+        }
+        assertTrue("偏好写入超时", latch.await(5, TimeUnit.SECONDS))
+        return saved
+    }
+}

@@ -128,12 +128,12 @@ internal fun EditorMenu(
                 },
             )
             HorizontalDivider()
+            // 数值调节保持菜单展开：连点加减时不必每次重开，标签实时显示当前值。
             StepItem(
                 label = stringResource(R.string.editor_menu_font_increase, settings.fontSizeState.value),
                 icon = Icons.Default.Add,
                 onClick = {
                     settings.zoomIn(1)
-                    expanded = false
                     onChanged()
                 },
             )
@@ -142,7 +142,6 @@ internal fun EditorMenu(
                 icon = Icons.Default.Remove,
                 onClick = {
                     settings.zoomOut(1)
-                    expanded = false
                     onChanged()
                 },
             )
@@ -151,7 +150,6 @@ internal fun EditorMenu(
                 icon = Icons.Default.Add,
                 onClick = {
                     settings.increaseTabSize()
-                    expanded = false
                     onChanged()
                 },
             )
@@ -160,7 +158,6 @@ internal fun EditorMenu(
                 icon = Icons.Default.Remove,
                 onClick = {
                     settings.decreaseTabSize()
-                    expanded = false
                     onChanged()
                 },
             )

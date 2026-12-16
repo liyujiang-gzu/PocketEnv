@@ -12,14 +12,17 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.input.TextFieldValue
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import io.ma7moud3ly.nemo.InternalNemoApi
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
 import io.ma7moud3ly.nemo.model.Language
@@ -32,9 +35,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 编辑器顶栏菜单：开关、步进与撤销/重做可用性。 */
+/** 编辑器顶栏菜单：开关、数值调节、撤销/重做效果。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
+// handleTextChange 是 nemo 的内部输入入口，测试用它模拟一次真实编辑以产生撤销记录。
+@OptIn(InternalNemoApi::class)
 class EditorMenuTest {
     @get:Rule
     val compose = createComposeRule()
@@ -45,19 +50,19 @@ class EditorMenuTest {
     private fun render(
         settings: EditorSettings,
         onChanged: () -> Unit = {},
-    ): EditorSettings {
+    ) {
         compose.setContent {
             PocketEnvTheme {
                 EditorMenu(codeState = state, settings = settings, onChanged = onChanged)
             }
         }
-        return settings
     }
 
     @Test
     fun 切换缩进参考线并通知持久化() {
         var changes = 0
-        val settings = render(EditorSettings(), onChanged = { changes++ })
+        val settings = EditorSettings()
+        render(settings, onChanged = { changes++ })
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_indent_guides)).performClick()
@@ -76,14 +81,39 @@ class EditorMenuTest {
     }
 
     @Test
-    fun 增大字号按一步更新并持久化() {
+    fun 增大字号后菜单保持展开并显示当前值() {
         var changes = 0
-        val settings = render(EditorSettings(fontSize = 13), onChanged = { changes++ })
+        val settings = EditorSettings(fontSize = 13)
+        render(settings, onChanged = { changes++ })
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_font_increase, 13)).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_font_increase, 14)).performClick()
 
-        assertEquals(14, settings.fontSizeState.value)
-        assertEquals(1, changes)
+        assertEquals(15, settings.fontSizeState.value)
+        assertEquals(2, changes)
+    }
+
+    @Test
+    fun 编辑后撤销恢复原文() {
+        state.handleTextChange(TextFieldValue("val a = 12"))
+        render(EditorSettings())
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_undo)).assertIsEnabled().performClick()
+
+        assertEquals("val a = 1", state.code)
+    }
+
+    @Test
+    fun 撤销后可重做恢复编辑() {
+        state.handleTextChange(TextFieldValue("val a = 12"))
+        state.undo()
+        render(EditorSettings())
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_redo)).assertIsEnabled().performClick()
+
+        assertEquals("val a = 12", state.code)
     }
 }

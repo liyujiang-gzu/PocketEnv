@@ -12,62 +12,74 @@
  */
 package cn.qqtheme.pocketenv.editor.model
 
-import cn.qqtheme.pocketenv.shared.util.Prefs
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 
-/** 编辑器偏好：默认值、往返读写与脏数据收敛。 */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+/**
+ * 编辑器偏好：默认值、区间收敛与编辑器设置映射。
+ *
+ * <p>纯 JVM 测试（不依赖 Android）：收敛区间必须对齐 nemo `EditorSettings` 的构造契约，
+ * 否则持久化后的字号/Tab 会让编辑器在重新打开时构造失败。
+ */
 class EditorPreferencesTest {
-    private val app = RuntimeEnvironment.getApplication()
-    private val prefs = Prefs(app)
-
-    @Before
-    fun clear() {
-        runBlocking { prefs.clear() }
+    @Test
+    fun 未设置时保持原有外观() {
+        val preferences = EditorPreferences()
+        assertEquals(13, preferences.fontSize)
+        assertEquals(4, preferences.tabSize)
+        assertFalse(preferences.useTabs)
+        assertTrue(preferences.showLineNumbers)
+        assertTrue(preferences.showIndentGuides)
+        assertTrue(preferences.enableAutocomplete)
     }
 
     @Test
-    fun 未保存过时返回默认值() {
-        assertEquals(EditorPreferences(), runBlocking { EditorPreferences.load(app) })
+    fun 字号收敛到编辑器构造区间() {
+        // 双指缩放能把字号推到 50，nemo 构造只接受 8..32
+        assertEquals(32, EditorPreferences(fontSize = 50).normalized().fontSize)
+        assertEquals(8, EditorPreferences(fontSize = 1).normalized().fontSize)
     }
 
     @Test
-    fun 保存后可原样读回() {
-        val saved =
+    fun Tab宽度收敛到编辑器构造区间() {
+        // nemo 状态修改器允许到 16，构造只接受 2..8
+        assertEquals(8, EditorPreferences(tabSize = 16).normalized().tabSize)
+        assertEquals(2, EditorPreferences(tabSize = 0).normalized().tabSize)
+    }
+
+    @Test
+    fun 越界偏好也能构造出编辑器设置() {
+        val settings = EditorPreferences(fontSize = 50, tabSize = 16).toSettings()
+        assertEquals(32, settings.fontSizeState.value)
+        assertEquals(8, settings.tabSizeState.value)
+    }
+
+    @Test
+    fun 捏合缩放越界后转偏好仍落在区间内() {
+        val settings = EditorPreferences().toSettings()
+        settings.zoomIn(40)
+        assertEquals(32, settings.toPreferences().fontSize)
+    }
+
+    @Test
+    fun 设置与偏好互相映射() {
+        val preferences =
             EditorPreferences(
-                fontSize = 18,
-                tabSize = 2,
+                fontSize = 16,
+                tabSize = 3,
                 useTabs = true,
                 showLineNumbers = false,
                 showIndentGuides = false,
                 enableAutocomplete = false,
             )
-        runBlocking { EditorPreferences.save(app, saved) }
-        assertEquals(saved, runBlocking { EditorPreferences.load(app) })
-    }
+        val settings = preferences.toSettings()
 
-    @Test
-    fun 越界值收敛到合法区间() {
-        val dirty = EditorPreferences(fontSize = 99, tabSize = 1).normalized()
-        assertEquals(50, dirty.fontSize)
-        assertEquals(2, dirty.tabSize)
-    }
-
-    @Test
-    fun 设置与偏好互相映射() {
-        val settings = EditorPreferences(fontSize = 16, tabSize = 3, useTabs = true).toSettings()
         assertEquals(16, settings.fontSizeState.value)
         assertEquals(3, settings.tabSizeState.value)
-        assertEquals(true, settings.useTabsState.value)
-        assertTrue(settings.showIndentGuidesState.value)
+        assertTrue(settings.useTabsState.value)
+        assertFalse(settings.showLineNumbersState.value)
+        assertEquals(preferences, settings.toPreferences())
     }
 }

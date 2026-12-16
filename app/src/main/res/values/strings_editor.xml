@@ -25,8 +25,9 @@
     <string name="editor_menu_autocomplete">自动补全</string>
     <string name="editor_menu_spaces">空格缩进</string>
     <string name="editor_menu_read_only">只读模式</string>
-    <string name="editor_menu_font_increase">增大字号（%1$d）</string>
-    <string name="editor_menu_font_decrease">减小字号（%1$d）</string>
-    <string name="editor_menu_tab_increase">增大缩进（%1$d）</string>
-    <string name="editor_menu_tab_decrease">减小缩进（%1$d）</string>
+    <string name="editor_menu_font_increase">增大字号（当前 %1$d）</string>
+    <string name="editor_menu_font_decrease">减小字号（当前 %1$d）</string>
+    <string name="editor_menu_tab_increase">增大缩进（当前 %1$d）</string>
+    <string name="editor_menu_tab_decrease">减小缩进（当前 %1$d）</string>
+    <string name="editor_menu_save_failed">编辑器设置保存失败</string>
 </resources>

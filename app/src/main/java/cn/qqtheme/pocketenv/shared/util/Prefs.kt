@@ -27,8 +27,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -134,7 +137,7 @@ class Prefs(
 
     suspend fun string(key: Preferences.Key<String>): String? = snapshot()?.get(key)
 
-    suspend fun boolean(key: Preferences.Key<Boolean>): Boolean = snapshot()?.get(key) ?: false
+    suspend fun boolean(key: Preferences.Key<Boolean>): Boolean = booleanOrNull(key) ?: false
 
     suspend fun stringSet(key: Preferences.Key<Set<String>>): Set<String>? = snapshot()?.get(key)
 
@@ -152,8 +155,36 @@ class Prefs(
         value: Boolean,
     ) = edit { it[key] = value }
 
-    /** 多键写入合并为一次事务，避免逐键提交产生中间状态。 */
-    suspend fun update(block: suspend (MutablePreferences) -> Unit) = edit(block)
+    /**
+     * 多键写入合并为一次事务，避免逐键提交产生中间状态。
+     *
+     * @return 是否写入成功；IO 失败只记日志，由调用方决定是否提示用户。
+     */
+    suspend fun update(block: suspend (MutablePreferences) -> Unit): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                dataStore.edit(block)
+                true
+            } catch (e: IOException) {
+                Log.w(TAG, "写入偏好失败", e)
+                false
+            }
+        }
+
+    /**
+     * 后台写入偏好：不阻塞调用方，也不随页面销毁取消。
+     *
+     * <p>页面退出时组合作用域即被取消，用它发起的写请求可能半途夭折；偏好写是毫秒级
+     * 操作，交给进程级作用域跑完更可靠。
+     *
+     * @param onResult 写入结束后回调是否成功，运行在 IO 线程。
+     */
+    fun updateInBackground(
+        block: suspend (MutablePreferences) -> Unit,
+        onResult: (Boolean) -> Unit = {},
+    ) {
+        writeScope.launch { onResult(update(block)) }
+    }
 
     suspend fun putStringSet(
         key: Preferences.Key<Set<String>>,
@@ -174,16 +205,16 @@ class Prefs(
             }
         }
 
-    // 写入固定在 IO 调度器执行：避免把调用方（如 Main）上下文带入 DataStore
+    // 写入固定在 IO 调度器执行（见 update）：避免把调用方（如 Main）上下文带入 DataStore
     // 单写 actor，主线程被阻塞时该续体不恢复会占住写槽导致后续写永久挂起。
+    // 不关心写入结果的调用方用它，判断成功与否用 update。
     private suspend fun edit(block: suspend (MutablePreferences) -> Unit) {
-        withContext(Dispatchers.IO) {
-            try {
-                dataStore.edit(block)
-            } catch (e: IOException) {
-                Log.w(TAG, "写入偏好失败", e)
-            }
-        }
+        update(block)
+    }
+
+    private companion object {
+        /** 偏好写入的进程级作用域：跨页面存活，避免写请求随页面销毁被取消。 */
+        val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }
 }
 

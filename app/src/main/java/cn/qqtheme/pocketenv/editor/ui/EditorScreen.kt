@@ -81,15 +81,19 @@ fun EditorScreen(
 ) {
     val repository = remember(route.guestPath) { EditorRepository(context) }
     var document by remember(route.guestPath) { mutableStateOf<EditorDocument?>(null) }
-    var preferences by remember(route.guestPath) { mutableStateOf<EditorPreferences?>(null) }
+    var preferences by remember(route.guestPath) { mutableStateOf(EditorPreferences()) }
     var failure by remember(route.guestPath) { mutableStateOf<EditorFailure?>(null) }
     var loading by remember(route.guestPath) { mutableStateOf(true) }
 
     LaunchedEffect(route.guestPath) {
         loading = true
         failure = null
-        preferences = withContext(Dispatchers.IO) { EditorPreferences.load(context) }
         try {
+            // 偏好读取失败不该拦住编辑器：回落到默认值继续打开文件。
+            preferences =
+                withContext(Dispatchers.IO) {
+                    runCatching { repository.loadPreferences() }.getOrDefault(EditorPreferences())
+                }
             document = withContext(Dispatchers.IO) { repository.read(route.guestPath) }
         } catch (error: EditorFileException) {
             failure = EditorFailure(error.error, null)
@@ -101,8 +105,7 @@ fun EditorScreen(
     }
 
     val loaded = document
-    val editorPreferences = preferences
-    if (loading || loaded == null || editorPreferences == null) {
+    if (loading || loaded == null) {
         PageScaffold(
             title = route.title,
             onBack = onBack,
@@ -140,7 +143,7 @@ fun EditorScreen(
         context = context,
         repository = repository,
         document = loaded,
-        preferences = editorPreferences,
+        preferences = preferences,
         onBack = onBack,
     )
 }
@@ -164,8 +167,11 @@ private fun EditorContent(
     var discard by remember { mutableStateOf(false) }
     val dirty = codeState.contentChanged
 
+    // 偏好写入交给 repository 的后台作用域：不随本页销毁被取消，失败时提示用户。
     val persistPreferences: () -> Unit = {
-        scope.launch { EditorPreferences.save(context, settings.toPreferences()) }
+        repository.savePreferences(settings.toPreferences()) { saved ->
+            if (!saved) SnackbarManager.error(context.getString(R.string.editor_menu_save_failed))
+        }
     }
 
     val requestBack = {
