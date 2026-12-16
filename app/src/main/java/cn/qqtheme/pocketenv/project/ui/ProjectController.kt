@@ -77,8 +77,38 @@ class ProjectController(
     /** 项目台返回键回调；仅在项目台可见时 enabled，离开即禁用（交还 Navigation 返回）。 */
     private var backCallback: androidx.activity.OnBackPressedCallback? = null
 
-    /** 是否展示项目台（而非安装向导）；由 [MainNavHost] 观察，决定渲染哪页。 */
-    var hubVisible by androidx.compose.runtime.mutableStateOf(false)
+    /** 最近一次返回拦截门控值：首帧直接进项目台时门控早于 callback 创建，创建时按它初始化。 */
+    private var backInterceptEnabled = false
+
+    private var rootfsRef: Rootfs? = null
+
+    private fun rootfs(): Rootfs {
+        val r = rootfsRef
+        return if (r == null) {
+            Rootfs(activity).also { rootfsRef = it }
+        } else {
+            r
+        }
+    }
+
+    /** 首帧渲染依据：rootfs 已就绪且初始化完成（[hubVisible] 的初始值，构造期只读一次）。 */
+    private val rootfsPrepared =
+        run {
+            val r = rootfs()
+            r.isInstalled() && !r.isSetupPending()
+        }
+
+    init {
+        // 已解压但初始化未完成：首帧直接停在权限步骤，避免先闪一帧选源页
+        if (!rootfsPrepared && rootfs().isSetupPending()) installUi.phase = InstallPhase.PERMISSIONS
+    }
+
+    /** 是否展示项目台（而非安装向导）；由 [MainNavHost] 观察，决定渲染哪页。
+     *
+     *  <p>初始值直接取 [rootfsPrepared]：已装好的环境首帧就是项目台，
+     *  不再先闪一帧安装向导（`onCreate` 要等首次组合后才会设置状态）。
+     */
+    var hubVisible by androidx.compose.runtime.mutableStateOf(rootfsPrepared)
         private set
 
     /** 首次 onResume 由 showHub 完成首扫，跳过以免重复扫描；后续返回时刷新列表。 */
@@ -121,17 +151,6 @@ class ProjectController(
         }
     }
 
-    private fun rootfs(): Rootfs {
-        val r = rootfsRef
-        return if (r == null) {
-            Rootfs(activity).also { rootfsRef = it }
-        } else {
-            r
-        }
-    }
-
-    private var rootfsRef: Rootfs? = null
-
     /** rootfs 已就绪：挂载 Compose 项目台。 */
     fun showHub() {
         hubReady = true
@@ -141,7 +160,7 @@ class ProjectController(
         if (backCallback == null) {
             val act = host.activity as androidx.activity.ComponentActivity
             val cb =
-                object : androidx.activity.OnBackPressedCallback(false) {
+                object : androidx.activity.OnBackPressedCallback(backInterceptEnabled) {
                     override fun handleOnBackPressed() {
                         viewModel.showExitConfirm { AppExit.exit(activity, null) }
                     }
@@ -158,6 +177,7 @@ class ProjectController(
 
     /** 按当前目的地门控项目台返回拦截：仅在栈顶为项目台（含安装向导）时启用。 */
     fun setBackInterceptEnabled(enabled: Boolean) {
+        backInterceptEnabled = enabled
         backCallback?.isEnabled = enabled
     }
 
