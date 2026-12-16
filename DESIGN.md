@@ -1,6 +1,6 @@
 ---
 name: PocketEnv
-description: Android 上随身携带的 Ubuntu 与 AI 编程智能体工作台
+description: 手机就是开发机，把智能体编程环境放进口袋。
 colors:
   primary: "#4DD0E1"
   on-primary: "#001E21"

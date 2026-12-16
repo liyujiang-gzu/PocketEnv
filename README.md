@@ -2,7 +2,7 @@
 
 > Development Environment in Your Pocket
 
-口袋里的智能体编程环境：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免 VM、免 Remote Server，内置开箱即用的 JavaScript/TypeScript、Python、Go、Java/Kotlin、PHP、Rust、C/C++ 等语言运行时、MySQL、PostgreSQL、Redis 等数据库和 OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode 等编程智能体。
+手机就是开发机，把智能体编程环境放进口袋：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免虚拟机、免远程电脑，内置开箱即用的 JavaScript/TypeScript、Python、Go、Java/Kotlin、PHP、Rust、C/C++ 等多语言运行时、MySQL、PostgreSQL、Redis 等数据库和 OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode 等编程智能体。
 
 本项目从 2026.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 37 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
 
@@ -25,7 +25,7 @@
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
 - 支持快捷命令与多会话切换
 - 支持对已有项目进行 Git 操作（clone/pull/commit/push/log）及按模板新建项目
-- 内置代码编辑器，支持语法高亮、编辑等常用功能
+- 内置代码编辑器，支持语法高亮、编辑、提示等常用功能
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
 - 内置 superpowers、brooks-lint、jscpd、impeccable 等工程化技能包
@@ -62,7 +62,7 @@
 
 ### 首次启动
 
-1. 安装 APK（见 GitEE 发行版及 GitHub Release）并打开应用
+1. 安装 APK（见码云发行版及 GitHub Release）并打开应用
 2. 等待 rootfs 下载并自动解压完成（约 1-10 分钟，视设备性能而定）
 3. 依次安装 curl、zip/unzip、git、opencode 等
 4. 进入项目管理界面，使用编程智能体打开项目
