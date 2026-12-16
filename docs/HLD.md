@@ -44,10 +44,10 @@ cn.qqtheme.pocketenv
 ├── api/                   # 跨 feature 接口契约：SshApi/GitApi/GuestScriptApi/
 │                          #   TerminalSessionApi/TerminalLauncherApi
 ├── shared/                # 跨 feature 复用的纯逻辑与外设（对应官方 core）
-│   ├── model/             #   GitOps/Toolbox(+Command)/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
-│   ├── state/             #   DialogState/DialogEvent（纯状态与事件类型）
-│   ├── snackbar/          #   Snack/SnackStream/SnackbarCollector/SnackbarDurations（瞬时反馈）
-│   ├── util/              #   Shell/Prefs/Io/AndroidCompat
+│   ├── model/             #   Shell/GitOps/Toolbox(+Command)/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
+│   ├── state/             #   DialogState/DialogEvent/Snack（纯状态与事件类型）
+│   ├── snackbar/          #   SnackStream（瞬时反馈投递端）
+│   ├── util/              #   Prefs/Io/AndroidCompat
 │   └── ui/                #   MirrorUi + components/（通用组件）+ theme/（Color/Theme/Type，Material3 主题）
 ├── project/  ui/ repository/      # 项目台/模板/Git（repository 实现 api.GitApi）
 ├── terminal/ ui/                  # 终端/SSH（ui 含 TerminalActivity + ViewModel）
@@ -63,10 +63,10 @@ cn.qqtheme.pocketenv
     └── nav/               #   AppNavigator(实现 api.TerminalLauncherApi)/MainNavHost/ProjectRoute
 ```
 
-- **层间隔离**：settings 经 `SshApi`、terminal 经 `GitApi` 访问能力，不直接依赖对方的 repository/service 具体类；`UbuntuProcess` 以 `GuestScriptApi` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦。
+- **层间隔离**：settings 经 `SshApi`、terminal 经 `GitApi` 访问能力，不直接依赖对方的 repository/service 具体类；`UbuntuProcess` 以 `GuestScriptApi` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦。终端服务的绑定与 `LocalBinder` 解包只在宿主（`AppHost`/`MainActivity`）发生，功能层经 `host.terminalSessionApi` 只拿到 `TerminalSessionApi`。
 - **model 集中** `shared/model`：纯数据 + 纯函数、无 Android 依赖，被多 feature 复用；软件源/下载源标签用 `labelKey: String`，由 `shared/ui/MirrorUi` 映射到资源。
-- **state 集中** `shared/state`：`DialogState`/`DialogEvent` 纯状态与事件类型，供各 feature 共享，避免底层反向依赖 UI；瞬时反馈类型在 `shared/snackbar`。
-- **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用。设置页体量最大：`SettingsViewModel` 只保留状态、弹窗基础设施与连接器执行，业务按域拆到同包扩展函数文件 `SettingsViewModel{Mirror,Tool,Ssh,Genimage,Backup,Update,Status}.kt`。
+- **state 集中** `shared/state`：`DialogState`/`DialogEvent`/`Snack` 纯状态与事件类型，供各 feature 共享，避免底层反向依赖 UI；`SnackStream`（投递端）在 `shared/snackbar`，Compose 展示器 `SnackbarCollector`/`SnackbarDurations` 在 `shared/ui/components`。
+- **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用。设置页体量最大：`SettingsViewModel` 只保留状态、弹窗基础设施与连接器执行，业务按域拆到同包扩展函数文件 `SettingsViewModel{Mirror,Tool,Ssh,Genimage,Backup,Update,Status}.kt`。项目台同理：`ProjectViewModel` 只保留状态、弹窗基础设施与编排入口，业务按域拆到 `ProjectViewModel{Git,Templates,Install}.kt`。
 - **导航单向依赖宿主**：`system/nav` 不反向引用 `system/host`；业务层重启应用经 `AppHost.restartTarget` 取目标 Activity，不直接依赖 `MainActivity`。
 - **瞬时反馈全局统一用 Snackbar，禁用 Toast**：由 `PageScaffold` 内的 `GlobalSnackbarOverlay` 用非模态 Dialog（`FLAG_NOT_TOUCH_MODAL`，点击穿透到下层页面）承载 `SnackbarHost`；消息由 `shared/snackbar` 的 `SnackStream` 投递（各 ViewModel 与宿主 Controller 共用同一投递端），`MainActivity` 合并后交给 `SnackbarCollector` 展示。内嵌网页浏览 `WebPageScreen`：内置资产页不显示地址栏，http(s) 页显示地址栏与右上角菜单，复制反馈走全局 Snackbar。
 - **设置页导航**用 Navigation 3：`SettingsNavHost` 显式注册 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取。
