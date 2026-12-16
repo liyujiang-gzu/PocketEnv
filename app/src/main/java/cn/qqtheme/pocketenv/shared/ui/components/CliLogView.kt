@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import cn.qqtheme.pocketenv.shared.ui.ansiLogString
 
 /**
  * 通用 CLI 执行日志视图：等宽字体、可滚动，内容追加时自动滚到底部。

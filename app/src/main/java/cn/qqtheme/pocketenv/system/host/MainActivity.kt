@@ -13,39 +13,34 @@
 package cn.qqtheme.pocketenv.system.host
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
+import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.project.ui.ProjectController
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
-import cn.qqtheme.pocketenv.shared.snackbar.SnackStream
-import cn.qqtheme.pocketenv.shared.snackbar.SnackbarCollector
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarOverlay
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
 
 /**
  * 单 Activity 宿主（唯一 launch 入口）。
@@ -65,12 +60,8 @@ class MainActivity :
         const val EXTRA_TERMINAL = "extra_terminal"
     }
 
-    @JvmField val snackbarHost = SnackbarHostState()
-
     /** 通知跳转终端的请求计数；递增即触发导航图切到终端目的地。 */
     private val terminalRequests = mutableIntStateOf(0)
-
-    override val snacker: SnackStream = SnackStream()
 
     /** 启动 intent 携带的设置页分区 tab；无则 null。 */
     val launchTab: Int?
@@ -123,6 +114,27 @@ class MainActivity :
         runCatching { unbindService(connection) }
     }
 
+    override val terminalSessionApi: TerminalSessionApi?
+        get() = TerminalService.instance()
+
+    override fun terminalServiceConnection(
+        onConnected: (SshApi, TerminalSessionApi) -> Unit,
+        onDisconnected: () -> Unit,
+    ): ServiceConnection =
+        object : ServiceConnection {
+            override fun onServiceConnected(
+                name: ComponentName,
+                binder: IBinder,
+            ) {
+                val service = (binder as TerminalService.LocalBinder).service()
+                onConnected(service, service)
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                onDisconnected()
+            }
+        }
+
     override fun startActivity(intent: Intent) {
         super.startActivity(intent)
     }
@@ -161,25 +173,21 @@ class MainActivity :
 
         setContent {
             PocketEnvTheme {
-                val remainingSeconds = remember { mutableIntStateOf(0) }
-                SnackbarCollector(
-                    host = snackbarHost,
-                    messages = mergedSnacks(),
-                    remainingSeconds = remainingSeconds,
-                )
-                MainNavHost(
-                    // 导航层里的 LicenseSection/EditorRepository 无生命周期，只给应用级 Context
-                    context = applicationContext,
-                    initialTab = launchTab,
-                    navigationEventOwner = this@MainActivity,
-                    navigator = navigator,
-                    projectController = projectController,
-                    settingsController = settingsController,
-                    terminalController = terminalController,
-                    terminalRequests = terminalRequests.intValue,
-                    snackbarHostState = snackbarHost,
-                    snackbarRemainingSeconds = remainingSeconds,
-                )
+                Box {
+                    MainNavHost(
+                        // 导航层里的 LicenseSection/EditorRepository 无生命周期，只给应用级 Context
+                        context = applicationContext,
+                        initialTab = launchTab,
+                        navigationEventOwner = this@MainActivity,
+                        navigator = navigator,
+                        projectController = projectController,
+                        settingsController = settingsController,
+                        terminalController = terminalController,
+                        terminalRequests = terminalRequests.intValue,
+                    )
+                    // 瞬时反馈挂在根节点：各层直接经 SnackbarManager 投递，无需注入。
+                    SnackbarOverlay()
+                }
             }
         }
     }
@@ -201,19 +209,4 @@ class MainActivity :
         projectController.onResume()
         settingsController.onResume()
     }
-
-    /** 合并各业务源（Project/Settings/Terminal）与宿主直投的 Snackbar 消息。 */
-    private fun mergedSnacks(): Flow<Snack> =
-        channelFlow {
-            coroutineScope {
-                val jobs =
-                    listOf(
-                        launch { snacker.snacks.collect { send(it) } },
-                        launch { projectVm.snacks.collect { send(it) } },
-                        launch { settingsVm.snacks.collect { send(it) } },
-                        launch { terminalVm.snacks.collect { send(it) } },
-                    )
-                joinAll(*jobs.toTypedArray())
-            }
-        }
 }

@@ -10,16 +10,11 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.shared.snackbar
+package cn.qqtheme.pocketenv.shared.model
 
-/**
- * Snackbar 停留时长：Material 3 只有 Short/Long，没有 Medium，
- * 故默认时长（8s）由 [SnackbarCollector] 以 Indefinite + 定时关闭实现。
- */
-object SnackbarDurations {
-    /** 默认停留时长（medium）。 */
-    const val MEDIUM_MS: Long = 8000L
-
-    /** 需要用户阅读的提示（错误、安装结果等）。 */
-    const val LONG_MS: Long = 10000L
+/** shell 参数拼接的统一工具，避免各处自行转义导致策略漂移。 */
+object Shell {
+    /** 用 POSIX 单引号包裹参数，内部的 `'` 转义为 `'\''`。 */
+    @JvmStatic
+    fun quote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
 }

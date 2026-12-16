@@ -1,0 +1,377 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.project.ui
+
+import android.app.Application
+import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
+import cn.qqtheme.pocketenv.shared.util.GitFailure
+import java.util.LinkedHashSet
+
+// 项目台 Git：提交/历史/拉取/推送/搜索/初始化、管理抽屉与 release 签名检测、git 安装检测。按域拆自 ProjectViewModel（扩展函数）。
+
+/** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确认后只暂存勾选项并提交。 */
+fun ProjectViewModel.showCommitDialog(
+    name: String,
+    dir: String,
+    files: List<String>,
+    onCommit: (name: String, dir: String, files: List<String>, message: String) -> Unit,
+) {
+    val selected = LinkedHashSet<Int>()
+    for (i in files.indices) selected.add(i)
+    showDialog(
+        DialogState.Checklist(
+            app.getString(R.string.project_action_commit),
+            files,
+            selected,
+            app.getString(R.string.project_commit_message_hint),
+            "",
+            app.getString(R.string.project_commit_confirm),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ChecklistConfirmed) {
+            val chosen = event.selected
+            if (chosen.isEmpty()) {
+                emitSnack(app.getString(R.string.project_commit_need_file), SnackbarType.WARNING)
+                return@showDialog
+            }
+            if (event.text.trim().isEmpty()) {
+                emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
+                return@showDialog
+            }
+            clearDialog()
+            onCommit(name, dir, chosen, event.text.trim())
+        }
+    }
+}
+
+/** 弹窗展示提交历史；空仓库给「暂无提交」提示。 */
+fun ProjectViewModel.showGitLogDialog(output: String?) {
+    val text = output?.trim().orEmpty()
+    showDialog(
+        DialogState.Output(
+            app.getString(R.string.project_action_log),
+            if (text.isEmpty()) app.getString(R.string.project_log_empty) else text,
+            true,
+            false,
+        ),
+    )
+}
+
+/**
+ * 生成发布包前检测 release 签名：已配置且 storeFile 文件存在则回调 [onReady] 继续构建，
+ * 否则弹窗让用户放弃或先生成签名。检测失败/无法静态判断时不拦，交给构建脚本兜底。
+ */
+fun ProjectViewModel.checkReleaseSigning(
+    project: Projects.Project,
+    onReady: () -> Unit,
+) {
+    val dir = projectDir(project)
+    runTask(
+        "release-signing",
+        { repository.releaseSigningCheck(dir) },
+        onDone = { output ->
+            val check = Projects.signingCheck(output)
+            if (check.signed == false) showSigningMissingDialog(check.detail) else onReady()
+        },
+        onError = { onReady() },
+    )
+}
+
+/** 「缺少 release 签名」弹窗：「放弃」关闭，「先生成签名」提示功能开发中。 */
+fun ProjectViewModel.showSigningMissingDialog(detail: String) {
+    val message =
+        if (detail.isBlank()) {
+            app.getString(R.string.project_signing_missing_message)
+        } else {
+            app.getString(R.string.project_signing_missing_message) + "\n" + detail
+        }
+    showProjectDialog(
+        DialogState.Menu(
+            app.getString(R.string.project_signing_missing_title),
+            listOf(
+                DialogState.MenuItem("cancel", app.getString(R.string.project_signing_cancel)),
+                DialogState.MenuItem("generate", app.getString(R.string.project_signing_generate)),
+            ),
+            message,
+            null,
+            setOf("generate"),
+        ),
+    ) { event ->
+        if (event is DialogEvent.MenuSelected) {
+            clearDialog()
+            if (event.key == "generate") emitSnack(app.getString(R.string.project_coming_soon))
+        }
+    }
+}
+
+/** 拉取远端更新，弹窗展示输出，完成刷新列表。 */
+fun ProjectViewModel.gitPull(dir: String) {
+    runCommandDialog(
+        app.getString(R.string.project_action_pull_started),
+        { onLine -> repository.gitPull(dir, onLine) },
+        Runnable { refreshProjects(workspace) },
+    )
+}
+
+/** 推送本地提交，弹窗展示输出，完成刷新列表。 */
+fun ProjectViewModel.gitPush(dir: String) {
+    runCommandDialog(
+        app.getString(R.string.project_action_push_started),
+        { onLine -> repository.gitPush(dir, onLine) },
+        Runnable { refreshProjects(workspace) },
+    )
+}
+
+/**
+ * 内容搜索：在仓库根执行 git grep，结果写回抽屉状态。
+ *
+ * <p>搜索期间关键字被改动时丢弃结果，避免旧命中覆盖新输入。
+ */
+fun ProjectViewModel.searchGitContent(query: String) {
+    val root = ui.gitDrawer.repoRoot ?: return
+    if (query.isBlank()) return
+    ui.gitDrawer =
+        ui.gitDrawer.copy(
+            search = ui.gitDrawer.search.copy(query = query, searched = query, searching = true, hits = emptyList()),
+        )
+    runTask(
+        "git-grep",
+        { repository.gitGrep(root, query) },
+        onDone = { output ->
+            if (ui.gitDrawer.search.query == query) {
+                ui.gitDrawer =
+                    ui.gitDrawer.copy(
+                        search = ui.gitDrawer.search.copy(searching = false, hits = GitOps.parseGrep(output)),
+                    )
+            }
+        },
+        onError = { error ->
+            if (ui.gitDrawer.search.query == query) {
+                ui.gitDrawer =
+                    ui.gitDrawer.copy(search = ui.gitDrawer.search.copy(searched = null, searching = false))
+                emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
+            }
+        },
+    )
+}
+
+/** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
+fun ProjectViewModel.startGitCommit(
+    name: String,
+    dir: String,
+) {
+    runTask(
+        "git-status-$name",
+        { repository.gitStatus(dir) },
+        onDone = { output ->
+            val files = GitOps.changedFiles(output)
+            if (files.isEmpty()) {
+                emitSnack(app.getString(R.string.project_commit_empty))
+            } else {
+                showCommitDialog(name, dir, files) { _, d, selected, message ->
+                    commitProject(d, selected, message)
+                }
+            }
+        },
+        onError = { error ->
+            emitSnack(app.getString(R.string.project_action_git_failed, "git status", error.message), SnackbarType.ERROR)
+        },
+    )
+}
+
+/** 只暂存勾选文件并提交，弹窗展示输出。 */
+private fun ProjectViewModel.commitProject(
+    dir: String,
+    files: List<String>,
+    message: String,
+) {
+    runCommandDialog(
+        app.getString(R.string.project_commit_running),
+        { onLine -> repository.commit(dir, files, message, onLine) },
+        Runnable { refreshProjects(workspace) },
+    )
+}
+
+/** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
+fun ProjectViewModel.startGitLog(
+    name: String,
+    dir: String,
+) {
+    runTask(
+        "git-log-$name",
+        { repository.gitLog(dir) },
+        onDone = { output -> showGitLogDialog(output) },
+        onError = { error ->
+            emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), SnackbarType.ERROR)
+        },
+    )
+}
+
+/** 「Git 初始化」确认弹窗；确认后由调用方执行 git init。 */
+fun ProjectViewModel.showGitInitConfirm(
+    name: String,
+    onConfirmed: () -> Unit,
+) {
+    showDialog(
+        DialogState.Confirm(
+            app.getString(R.string.project_git_init_title),
+            app.getString(R.string.project_git_init_message, name),
+            app.getString(R.string.project_git_init),
+            danger = false,
+            dismissLabel = app.getString(R.string.dialog_cancel),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            onConfirmed()
+        }
+    }
+}
+
+/** 在项目目录初始化 Git 仓库，完成后刷新列表（类型变为 Git 仓库）。 */
+fun ProjectViewModel.gitInit(dir: String) {
+    runCommandDialog(
+        app.getString(R.string.project_git_init_started),
+        { onLine -> repository.gitInit(dir, onLine) },
+        Runnable { refreshProjects(workspace) },
+    )
+}
+
+/** 打开 Git 管理抽屉：定位仓库根并加载全仓库文件树；失败时收起抽屉并提示。 */
+fun ProjectViewModel.openGitManagement(dir: String) {
+    ui.gitDrawer = GitDrawerState(loading = true)
+    ui.gitDrawerOpen = true
+    runTask(
+        "git-root-$dir",
+        { repository.gitTopLevel(dir).trim() },
+        onDone = { root ->
+            if (root.isEmpty()) {
+                closeGitDrawer()
+                emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
+                return@runTask
+            }
+            ui.gitDrawer = GitDrawerState(repoRoot = root, loading = true)
+            loadGitFiles(root)
+        },
+        onError = { error ->
+            closeGitDrawer()
+            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
+        },
+    )
+}
+
+/** 加载仓库根下的受版本管理文件树。 */
+private fun ProjectViewModel.loadGitFiles(root: String) {
+    runTask(
+        "git-files-$root",
+        { repository.gitListFiles(root) },
+        onDone = { output ->
+            ui.gitDrawer =
+                GitDrawerState(
+                    repoRoot = root,
+                    files = GitOps.buildTree(GitOps.listFiles(output)),
+                    loading = false,
+                )
+        },
+        onError = { error ->
+            closeGitDrawer()
+            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
+        },
+    )
+}
+
+/** 收起 Git 管理抽屉并清空内容，避免下次打开闪现旧仓库。 */
+private fun ProjectViewModel.closeGitDrawer() {
+    ui.gitDrawerOpen = false
+    ui.gitDrawer = GitDrawerState()
+}
+
+/** 检测 git 安装状态：已装则关闭引导弹窗；确认未装且允许提示时弹出该弹窗。 */
+fun ProjectViewModel.refreshGit(
+    promptIfMissing: Boolean,
+    consentPending: Boolean,
+) {
+    checkGitInstalled { state ->
+        if (state == GitState.INSTALLED) {
+            dismissGitMissingDialog()
+        } else if (state == GitState.MISSING && promptIfMissing) {
+            showGitMissingDialog(consentPending)
+        }
+    }
+}
+
+/** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
+fun ProjectViewModel.ensureGit(
+    consentPending: Boolean,
+    onReady: Runnable,
+) {
+    checkGitInstalled { state ->
+        if (state == GitState.INSTALLED) onReady.run() else showGitMissingDialog(consentPending)
+    }
+}
+
+/** 检测 git 是否已安装，结果回调在主线程。 */
+fun ProjectViewModel.checkGitInstalled(callback: (GitState) -> Unit) {
+    runTask(
+        "git-check",
+        { repository.gitInstalledStatus() },
+        onDone = { output -> callback(parseGitState(output)) },
+        onError = { callback(GitState.UNKNOWN) },
+    )
+}
+
+/** 弹出「git 未安装」引导弹窗；首次同意未决时不得覆盖同意弹窗。 */
+fun ProjectViewModel.showGitMissingDialog(consentPending: Boolean) {
+    if (consentPending) return
+    val current = gitMissingDialog
+    if (current != null && ui.dialog == current) return
+    val app = getApplication<Application>()
+    val dialog =
+        DialogState.Confirm(
+            app.getString(R.string.git_missing_title),
+            app.getString(R.string.git_missing_message),
+            app.getString(R.string.git_missing_install),
+            false,
+            app.getString(R.string.dialog_cancel),
+        )
+    gitMissingDialog = dialog
+    showDialog(dialog) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            onOpenGitInstall?.invoke()
+        }
+    }
+}
+
+/** 关闭引导安装弹窗（仅在仍显示该弹窗时清空）。 */
+fun ProjectViewModel.dismissGitMissingDialog() {
+    val current = gitMissingDialog
+    if (current != null && ui.dialog == current) clearDialog()
+    gitMissingDialog = null
+}
+
+/** 解析状态脚本输出为三态：git=1 已装，git=0 未装，其余视为检测失败。 */
+private fun ProjectViewModel.parseGitState(output: String): GitState {
+    val installed = Toolbox.parseInstalled(output)["git"]
+    return when {
+        installed == null -> GitState.UNKNOWN
+        installed -> GitState.INSTALLED
+        else -> GitState.MISSING
+    }
+}

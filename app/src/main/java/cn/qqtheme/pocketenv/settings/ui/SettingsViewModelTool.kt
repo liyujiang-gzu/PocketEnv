@@ -18,10 +18,10 @@ import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.launch
 import java.util.HashSet
 import java.util.LinkedHashSet
@@ -146,7 +146,7 @@ internal suspend fun SettingsViewModel.showMcpAgentPicker(
     val agents = ArrayList<Toolbox.Tool>()
     for (agent in Toolbox.aiAgents()) if (isInstalled(agent.id())) agents.add(agent)
     if (agents.isEmpty()) {
-        snackStream.emit(Snack(context.getString(R.string.settings_mcp_no_agents), true))
+        SnackbarManager.info(context.getString(R.string.settings_mcp_no_agents))
         return
     }
     val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))

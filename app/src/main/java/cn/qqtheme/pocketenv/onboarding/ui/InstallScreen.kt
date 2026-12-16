@@ -32,7 +32,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,12 +51,12 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.CliLogView
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
-import cn.qqtheme.pocketenv.shared.ui.components.TestTags
 import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -71,14 +70,10 @@ private val SHA256_HEX = Regex("^[0-9a-fA-F]{64}$")
 fun InstallScreen(
     state: InstallUiState,
     callbacks: InstallCallbacks,
-    snackbarHostState: SnackbarHostState? = null,
-    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     Box {
         PageScaffold(
             title = stringResource(R.string.project_install_title),
-            snackbarHostState = snackbarHostState,
-            snackbarRemainingSeconds = snackbarRemainingSeconds,
             actions = {
                 // 只有在 SOURCE 和 RUNNING 阶段显示取消按钮
                 if (state.phase == InstallPhase.SOURCE || state.phase == InstallPhase.RUNNING) {
@@ -115,7 +110,6 @@ fun InstallScreen(
         state.dialog?.let { dialog ->
             PocketDialog(
                 state = dialog,
-                snackbarHostState = snackbarHostState,
                 onEvent = { event -> callbacks.onDialogEvent(event) },
             )
         }

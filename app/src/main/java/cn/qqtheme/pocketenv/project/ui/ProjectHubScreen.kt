@@ -22,9 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -35,7 +33,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,8 +56,10 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
+import cn.qqtheme.pocketenv.shared.ui.components.EnvironmentMenuItems
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
@@ -68,8 +67,6 @@ import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
-import cn.qqtheme.pocketenv.shared.ui.components.TestTags
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -79,8 +76,6 @@ import kotlinx.coroutines.flow.drop
 fun ProjectHubScreen(
     state: ProjectUiState,
     callbacks: ProjectHubCallbacks,
-    snackbarHostState: SnackbarHostState? = null,
-    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     // Git / 会话抽屉共用一个面板：按当前打开者切换内容。
     val anyDrawerOpen = state.gitDrawerOpen || state.sessionDrawerOpen
@@ -149,8 +144,6 @@ fun ProjectHubScreen(
                     }
                     HubOverflowMenu(callbacks)
                 },
-                snackbarHostState = snackbarHostState,
-                snackbarRemainingSeconds = snackbarRemainingSeconds,
             ) { padding ->
                 LazyColumn(
                     modifier = Modifier.padding(padding),
@@ -253,7 +246,7 @@ fun ProjectHubScreen(
             }
 
             state.dialog?.let {
-                PocketDialog(it, snackbarHostState, onEvent = callbacks::onDialogEvent)
+                PocketDialog(it, onEvent = callbacks::onDialogEvent)
             }
         }
     }
@@ -278,32 +271,14 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
                 },
                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_restart), color = LocalPocketWarning.current) },
-                onClick = {
+            EnvironmentMenuItems(
+                onRestart = {
                     expanded = false
                     callbacks.onRestartEnvironment()
                 },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.RestartAlt,
-                        contentDescription = stringResource(R.string.terminal_menu_restart),
-                        tint = LocalPocketWarning.current,
-                    )
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_exit), color = MaterialTheme.colorScheme.error) },
-                onClick = {
+                onExit = {
                     expanded = false
                     callbacks.onExit()
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Logout,
-                        contentDescription = stringResource(R.string.terminal_menu_exit),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
                 },
             )
         }

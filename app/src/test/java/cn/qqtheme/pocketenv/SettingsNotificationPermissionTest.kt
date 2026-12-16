@@ -21,7 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
-import cn.qqtheme.pocketenv.shared.ui.components.TestTags
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

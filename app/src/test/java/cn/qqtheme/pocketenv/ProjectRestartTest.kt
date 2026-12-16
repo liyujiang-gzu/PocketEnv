@@ -17,6 +17,7 @@ import android.content.Intent
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import kotlinx.coroutines.runBlocking
@@ -41,6 +42,8 @@ class ProjectRestartTest {
 
     @Before
     fun clean() {
+        // 全局投递端是进程单例：逐用例清场，避免跨用例回放过期提示。
+        SnackbarManager.clearQueue()
         runBlocking { ConsentSection.setConsentGranted(context, true) }
         TestRootfs.reset(context)
     }

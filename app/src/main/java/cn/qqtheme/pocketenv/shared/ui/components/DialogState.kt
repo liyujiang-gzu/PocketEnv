@@ -36,7 +36,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,12 +56,12 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 
 @Composable
 fun PocketDialog(
     state: DialogState,
-    snackbarHostState: SnackbarHostState? = null,
     onEvent: (DialogEvent) -> Unit,
 ) {
     when (state) {
@@ -74,7 +73,7 @@ fun PocketDialog(
         is DialogState.Menu -> MenuDialog(state, onEvent)
         is DialogState.Form -> FormDialog(state, onEvent)
         is DialogState.Output -> OutputDialog(state, onEvent)
-        is DialogState.Consent -> ConsentDialog(state, snackbarHostState, onEvent)
+        is DialogState.Consent -> ConsentDialog(state, onEvent)
     }
 }
 
@@ -541,7 +540,6 @@ private fun OutputDialog(
 @Composable
 private fun ConsentDialog(
     state: DialogState.Consent,
-    snackbarHostState: SnackbarHostState? = null,
     onEvent: (DialogEvent) -> Unit,
 ) {
     var checked by remember { mutableStateOf(emptySet<Int>()) }
@@ -555,7 +553,6 @@ private fun ConsentDialog(
             title = stringResource(R.string.web_browser_title),
             initialUrl = browserUrl,
             onBack = { browsing.value = null },
-            snackbarHostState = snackbarHostState,
         )
         return
     }
@@ -566,7 +563,6 @@ private fun ConsentDialog(
             initialUrl = current.url,
             onBack = { viewing = null },
             onOpenExternal = { browsing.value = it },
-            snackbarHostState = snackbarHostState,
         )
         return
     }

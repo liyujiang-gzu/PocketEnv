@@ -43,6 +43,16 @@ val PocketWarning = Color(0xFFFFB74D)
 val PocketError = Color(0xFFEF5350)
 val PocketOnError = Color(0xFFFFFFFF)
 
+/** 提示语义容器色：靠色相而非亮度区分成功/警告/失败，比页面卡片高一层。 */
+val PocketSnackbarSuccess = Color(0xFF17421B)
+val PocketSnackbarWarning = Color(0xFF3E2A00)
+val PocketSnackbarError = Color(0xFF4A1416)
+
+/** 上述容器上的正文色：浅色高对比，保证多行文本可读。 */
+val PocketOnSnackbarSuccess = Color(0xFFB9F6CA)
+val PocketOnSnackbarWarning = Color(0xFFFFE0B2)
+val PocketOnSnackbarError = Color(0xFFFFDAD6)
+
 /** 淡靛蓝色，用于 section 标题与重要标题文字。 */
 val PocketIndigoLight = Color(0xFFA5B4FC)
 

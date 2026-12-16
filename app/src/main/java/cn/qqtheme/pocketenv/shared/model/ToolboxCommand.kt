@@ -12,8 +12,6 @@
  */
 package cn.qqtheme.pocketenv.shared.model
 
-import cn.qqtheme.pocketenv.shared.util.Shell
-
 /**
  * Android SDK 工具 id → guest 安装脚本的版本号。
  *

@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.shared.model
 
-import cn.qqtheme.pocketenv.shared.util.Shell
 import java.util.Locale
 
 /**
@@ -308,6 +307,13 @@ class Projects private constructor() {
             }
             return path
         }
+
+        /** 项目目录（guest 绝对路径）：规整后的工作区 + 项目名。 */
+        @JvmStatic
+        fun projectDir(
+            workspace: String?,
+            project: Project,
+        ): String = resolveWorkspace(workspace) + "/" + project.name()
 
         /**
          * 生成枚举工作区子目录项目的 guest 脚本：确保目录存在，遍历一级非隐藏子目录，

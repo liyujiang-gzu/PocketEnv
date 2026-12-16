@@ -39,10 +39,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Power
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -55,12 +53,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,14 +79,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.EnvironmentMenuItems
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
-import cn.qqtheme.pocketenv.shared.ui.components.TestTags
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -106,8 +102,6 @@ fun TerminalScreen(
     state: TerminalUiState,
     callbacks: TerminalCallbacks,
     terminalView: TerminalView,
-    snackbarHostState: SnackbarHostState? = null,
-    snackbarRemainingSeconds: androidx.compose.runtime.MutableState<Int>? = null,
 ) {
     // 命令/会话抽屉与 Git 管理抽屉共用一个面板：按当前打开者切换内容。
     val anyDrawerOpen = state.drawerOpen || state.gitDrawerOpen
@@ -178,8 +172,6 @@ fun TerminalScreen(
                     PageScaffold(
                         title = state.title,
                         onBack = callbacks::onBack,
-                        snackbarHostState = snackbarHostState,
-                        snackbarRemainingSeconds = snackbarRemainingSeconds,
                         // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
                         maxContentWidth = Dp.Infinity,
                         actions = {
@@ -235,7 +227,6 @@ fun TerminalScreen(
         state.dialog?.let { dialog ->
             PocketDialog(
                 state = dialog,
-                snackbarHostState = snackbarHostState,
                 onEvent = { event -> callbacks.onDialogEvent(event) },
             )
         }
@@ -291,32 +282,14 @@ private fun OverflowMenu(
                 },
                 modifier = Modifier.semantics { selected = state.wakeLock },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_restart), color = LocalPocketWarning.current) },
-                onClick = {
+            EnvironmentMenuItems(
+                onRestart = {
                     expanded = false
                     callbacks.onRestartEnvironment()
                 },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.RestartAlt,
-                        contentDescription = stringResource(R.string.terminal_menu_restart),
-                        tint = LocalPocketWarning.current,
-                    )
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_exit), color = MaterialTheme.colorScheme.error) },
-                onClick = {
+                onExit = {
                     expanded = false
                     callbacks.onExit()
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Logout,
-                        contentDescription = stringResource(R.string.terminal_menu_exit),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
                 },
             )
         }

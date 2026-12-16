@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.settings.ui
 
 import android.app.Activity
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 
 /**
  * [SshSection] 依赖的宿主能力。
@@ -24,10 +25,10 @@ interface SshHost {
     /** 宿主 Activity：提供资源、系统服务、主线程与 guest 脚本上下文。 */
     val activity: Activity
 
-    /** 瞬时反馈（Snackbar）；[longDuration] 为 true 时停留更久。 */
+    /** 瞬时反馈（Snackbar）；[type] 决定配色与默认停留时长。 */
     fun showSnack(
         message: CharSequence,
-        longDuration: Boolean = false,
+        type: SnackbarType = SnackbarType.INFO,
     )
 
     /** 交给终端页在新会话中执行命令。 */

@@ -26,10 +26,10 @@ import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.model.GenImageModels
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
+import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.util.Io
-import cn.qqtheme.pocketenv.shared.util.Shell
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream

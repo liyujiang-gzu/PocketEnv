@@ -16,10 +16,10 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.shared.model.GitOps
-import cn.qqtheme.pocketenv.shared.snackbar.Snack
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,11 +36,9 @@ fun SettingsViewModel.saveDbUser(
     viewModelScope.launch {
         try {
             withContext(Dispatchers.IO) { repository.saveDbUser(toolId, user, password) }
-            snackStream.emit(Snack(context.getString(R.string.settings_db_config_saved, label), true))
+            SnackbarManager.success(context.getString(R.string.settings_db_config_saved, label))
         } catch (error: Exception) {
-            snackStream.emit(
-                Snack(context.getString(R.string.settings_db_config_failed, label, error.message), true),
-            )
+            SnackbarManager.error(context.getString(R.string.settings_db_config_failed, label, error.message))
         }
     }
 }
@@ -55,11 +53,9 @@ fun SettingsViewModel.saveGitConfig(
     viewModelScope.launch {
         try {
             withContext(Dispatchers.IO) { repository.gitConfigWrite(name, email, branch) }
-            snackStream.emit(Snack(context.getString(R.string.settings_git_config_saved)))
+            SnackbarManager.success(context.getString(R.string.settings_git_config_saved))
         } catch (error: Exception) {
-            snackStream.emit(
-                Snack(context.getString(R.string.settings_git_config_failed, error.message), true),
-            )
+            SnackbarManager.error(context.getString(R.string.settings_git_config_failed, error.message))
         }
     }
 }
@@ -194,7 +190,7 @@ fun SettingsViewModel.showDbUserDialog(toolId: String) {
             val user = event.values[0].trim()
             val password = event.values[1]
             if (user.isEmpty() || password.isEmpty()) {
-                snackStream.emit(Snack(context.getString(R.string.settings_db_config_required)))
+                SnackbarManager.warning(context.getString(R.string.settings_db_config_required))
             } else {
                 saveDbUser(toolId, user, password, dbLabel(toolId))
             }

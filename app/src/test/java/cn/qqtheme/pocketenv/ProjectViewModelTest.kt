@@ -14,9 +14,16 @@ package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
+import cn.qqtheme.pocketenv.project.ui.dismissGitMissingDialog
+import cn.qqtheme.pocketenv.project.ui.showCommitDialog
+import cn.qqtheme.pocketenv.project.ui.showGitInitConfirm
+import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
+import cn.qqtheme.pocketenv.project.ui.showGitMissingDialog
+import cn.qqtheme.pocketenv.project.ui.showNewProjectMenu
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -44,10 +51,12 @@ class ProjectViewModelTest {
 
     // DataStore 文件在同测试类各方法间共享，逐方法清理以保证默认值断言稳定。
     @Before
-    fun clearPrefs() =
+    fun clearPrefs() {
+        SnackbarManager.clearQueue()
         runBlocking {
             Prefs(app).clear()
         }
+    }
 
     @Test
     fun `初始状态`() {
@@ -196,7 +205,7 @@ class ProjectViewModelTest {
         viewModel.showNewProjectMenu(onNewVue3 = { vue3 = true })
         viewModel.onDialogEvent(DialogEvent.MenuSelected("kotlin"))
         assertFalse("非 Vue 模板不应触发 Vue 新建", vue3)
-        assertEquals(app.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
+        assertEquals(app.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
         assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
     }
 
@@ -205,7 +214,7 @@ class ProjectViewModelTest {
         viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
         val dialog = viewModel.ui.dialog as DialogState.Checklist
         viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
-        assertEquals("空选择应提示 need_file", app.getString(R.string.project_commit_need_file), viewModel.lastSnack?.message)
+        assertEquals("空选择应提示 need_file", app.getString(R.string.project_commit_need_file), SnackbarManager.lastMessage?.message)
         assertTrue("空选择不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
     }
 
@@ -214,7 +223,7 @@ class ProjectViewModelTest {
         viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
         val dialog = viewModel.ui.dialog as DialogState.Checklist
         viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
-        assertEquals("空白信息应提示 need_message", app.getString(R.string.project_commit_need_message), viewModel.lastSnack?.message)
+        assertEquals("空白信息应提示 need_message", app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
         assertTrue("空白信息不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
     }
 

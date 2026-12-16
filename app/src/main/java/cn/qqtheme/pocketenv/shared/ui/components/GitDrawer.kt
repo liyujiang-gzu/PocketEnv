@@ -63,6 +63,7 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitTreeRow
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import kotlinx.coroutines.delay
 
 /** Git 管理抽屉宽度；终端页与项目台保持一致。 */

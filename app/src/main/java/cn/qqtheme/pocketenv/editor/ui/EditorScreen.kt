@@ -28,12 +28,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,8 +48,9 @@ import cn.qqtheme.pocketenv.editor.model.EditorFileError
 import cn.qqtheme.pocketenv.editor.model.EditorFileException
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.repository.EditorRepository
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
-import cn.qqtheme.pocketenv.shared.ui.components.TestTags
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
@@ -77,8 +76,6 @@ private data class EditorFailure(
 fun EditorScreen(
     route: EditorRoute,
     context: android.content.Context,
-    snackbarHostState: SnackbarHostState,
-    snackbarRemainingSeconds: MutableState<Int>? = null,
     onBack: () -> Unit,
 ) {
     val repository = remember(route.guestPath) { EditorRepository(context) }
@@ -105,8 +102,6 @@ fun EditorScreen(
         PageScaffold(
             title = route.title,
             onBack = onBack,
-            snackbarHostState = snackbarHostState,
-            snackbarRemainingSeconds = snackbarRemainingSeconds,
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (loading) {
@@ -141,8 +136,6 @@ fun EditorScreen(
         context = context,
         repository = repository,
         document = loaded,
-        snackbarHostState = snackbarHostState,
-        snackbarRemainingSeconds = snackbarRemainingSeconds,
         onBack = onBack,
     )
 }
@@ -153,8 +146,6 @@ private fun EditorContent(
     context: android.content.Context,
     repository: EditorRepository,
     document: EditorDocument,
-    snackbarHostState: SnackbarHostState,
-    snackbarRemainingSeconds: MutableState<Int>?,
     onBack: () -> Unit,
 ) {
     val codeState =
@@ -184,17 +175,13 @@ private fun EditorContent(
                         repository.write(route.guestPath, codeState.code, document)
                     }
                     codeState.commitChanges()
-                    snackbarHostState.showSnackbar(context.getString(R.string.editor_saved))
+                    SnackbarManager.success(context.getString(R.string.editor_saved))
                 } catch (error: EditorFileException) {
                     val detail = editorFailureText(context, EditorFailure(error.error, null))
-                    snackbarHostState.showSnackbar(
-                        context.getString(R.string.editor_save_failed, detail),
-                    )
+                    SnackbarManager.error(context.getString(R.string.editor_save_failed, detail))
                 } catch (error: Exception) {
                     val detail = error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
-                    snackbarHostState.showSnackbar(
-                        context.getString(R.string.editor_save_failed, detail),
-                    )
+                    SnackbarManager.error(context.getString(R.string.editor_save_failed, detail))
                 } finally {
                     saving = false
                 }
@@ -222,8 +209,6 @@ private fun EditorContent(
                 Icon(Icons.Default.Save, contentDescription = stringResource(R.string.editor_save))
             }
         },
-        snackbarHostState = snackbarHostState,
-        snackbarRemainingSeconds = snackbarRemainingSeconds,
         maxContentWidth = null,
     ) {
         NemoCodeEditor(

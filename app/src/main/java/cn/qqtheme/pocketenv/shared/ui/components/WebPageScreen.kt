@@ -38,8 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,7 +45,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,7 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
-import kotlinx.coroutines.launch
+import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 
 /**
  * WebView 页面：
@@ -76,7 +74,6 @@ fun WebPageScreen(
     initialUrl: String,
     onBack: () -> Unit,
     onOpenExternal: ((String) -> Unit)? = null,
-    snackbarHostState: SnackbarHostState? = null,
 ) {
     val context = LocalContext.current
     val openExternal by rememberUpdatedState(onOpenExternal)
@@ -91,7 +88,6 @@ fun WebPageScreen(
     val pageTitle = remember(initialUrl) { mutableStateOf<String?>(null) }
     val menuExpanded = remember(initialUrl) { mutableStateOf(false) }
     val canGoForward = remember(initialUrl) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val loadFailedMsg = stringResource(R.string.web_load_failed, "%s")
     val urlCopiedMsg = stringResource(R.string.web_url_copied)
     val menuLabel = stringResource(R.string.web_menu)
@@ -183,7 +179,6 @@ fun WebPageScreen(
     PageScaffold(
         title = if (browserMode) pageTitle.value ?: title else title,
         onBack = handleBack,
-        snackbarHostState = snackbarHostState,
         actions = {
             if (browserMode) {
                 // 布局：← 返回（兼后退） 标题… → 前进 ⋮ 菜单
@@ -214,11 +209,7 @@ fun WebPageScreen(
                         menuExpanded.value = false
                         if (copyUrl(context, address.value)) {
                             // 轻量反馈统一走全局 Snackbar（非模态 Dialog 承载，层级高于弹窗）
-                            snackbarHostState?.let { host ->
-                                scope.launch {
-                                    host.showSnackbar(urlCopiedMsg, duration = SnackbarDuration.Short)
-                                }
-                            }
+                            SnackbarManager.success(urlCopiedMsg)
                         }
                     },
                 )
