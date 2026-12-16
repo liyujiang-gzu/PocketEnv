@@ -1,0 +1,240 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.shared.ui.snackbar
+
+import android.view.WindowManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.ui.TestTags
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * 全局瞬时反馈覆盖层：挂在应用根节点一次，独占消费 [SnackbarManager] 的投递。
+ *
+ * <p>用 Dialog 承载（独立窗口，层级高于任何 AlertDialog 与页面），
+ * 清除遮罩并置 `FLAG_NOT_TOUCH_MODAL`：点击穿透到下层页面，提示不阻塞交互。
+ * 停留时长由 [SnackbarDuration] 决定，倒计时归零或用户关闭/点击操作后收起。
+ */
+@Composable
+fun SnackbarOverlay() {
+    val host = SnackbarManager.snackbarHostState
+    val current = remember { mutableStateOf<SnackbarMessage?>(null) }
+    val remainingSeconds = remember { mutableIntStateOf(0) }
+    // 收集器先于展示层挂载：当前没有提示时消息也只排队、不丢失。
+    LaunchedEffect(host) {
+        while (true) {
+            val snack = SnackbarManager.next()
+            current.value = snack
+            remainingSeconds.intValue = (snack.duration.millis / 1_000).toInt()
+            // Material 3 没有 Medium 时长：统一用 Indefinite 展示，倒计时归零时主动关闭。
+            val countdown =
+                launch {
+                    while (remainingSeconds.intValue > 0) {
+                        delay(1_000)
+                        remainingSeconds.intValue -= 1
+                    }
+                    host.currentSnackbarData?.dismiss()
+                }
+            val result =
+                host.showSnackbar(
+                    message = snack.message,
+                    actionLabel = snack.actionLabel,
+                    duration = androidx.compose.material3.SnackbarDuration.Indefinite,
+                )
+            // 无论自动/手动关闭还是点了操作，都停止倒计时，避免误关下一条消息。
+            countdown.cancel()
+            remainingSeconds.intValue = 0
+            if (result == SnackbarResult.ActionPerformed) snack.onAction?.run()
+        }
+    }
+    val snack = current.value
+    if (snack != null && host.currentSnackbarData != null) {
+        SnackbarDialog(host, snack, remainingSeconds)
+    }
+}
+
+@Composable
+private fun SnackbarDialog(
+    host: SnackbarHostState,
+    snack: SnackbarMessage,
+    remainingSeconds: MutableIntState,
+) {
+    Dialog(
+        onDismissRequest = { host.currentSnackbarData?.dismiss() },
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = true,
+                dismissOnClickOutside = false,
+                decorFitsSystemWindows = false,
+            ),
+    ) {
+        // 窗口样式只能在拿到 Dialog 的 Window 之后调整（内容视图的父容器即窗口根）。
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            window?.apply {
+                setDimAmount(0f)
+                clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            }
+        }
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            // 每次新消息都是一次新建（Dialog 随消息挂载），故从 false 起播即入场动画。
+            val visible = remember { MutableTransitionState(false) }
+            visible.targetState = true
+            AnimatedVisibility(
+                visibleState = visible,
+                enter = slideInVertically(animationSpec = tween(250)) { it } + fadeIn(tween(250)),
+            ) {
+                SnackbarHost(hostState = host) { data ->
+                    SnackbarRow(snack, data, remainingSeconds.intValue)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SnackbarRow(
+    snack: SnackbarMessage,
+    data: SnackbarData,
+    remainingSeconds: Int,
+) {
+    val colors = snackbarColors(snack.type)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = SnackbarDefaults.shape,
+        color = colors.container,
+        contentColor = colors.content,
+        border = BorderStroke(1.dp, colors.content.copy(alpha = 0.18f)),
+        shadowElevation = 12.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = iconFor(snack.type),
+                contentDescription = null,
+                tint = colors.content,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = data.visuals.message,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (remainingSeconds > 0) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "${remainingSeconds}s",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.content.copy(alpha = 0.7f),
+                )
+            }
+            data.visuals.actionLabel?.let { actionLabel ->
+                Spacer(modifier = Modifier.width(8.dp))
+                TextButton(
+                    onClick = { data.performAction() },
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Text(text = actionLabel, color = colors.action)
+                }
+            }
+            // 右侧关闭按钮：不等倒计时或 action，用户可主动收起消息。
+            IconButton(
+                onClick = { data.dismiss() },
+                modifier = Modifier.testTag(TestTags.SNACKBAR_CLOSE),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.dialog_close),
+                    tint = colors.content.copy(alpha = 0.7f),
+                )
+            }
+        }
+    }
+}
+
+private fun iconFor(type: SnackbarType): ImageVector =
+    when (type) {
+        SnackbarType.SUCCESS -> Icons.Filled.CheckCircle
+        SnackbarType.WARNING -> Icons.Filled.Warning
+        SnackbarType.ERROR -> Icons.Filled.Error
+        SnackbarType.INFO -> Icons.Filled.Info
+    }
