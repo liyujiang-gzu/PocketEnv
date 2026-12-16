@@ -24,6 +24,8 @@ import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -127,6 +129,61 @@ class ProjectOrchestrationTest {
         assertTrue("应执行 git init", repo.calls().contains("gitInit"))
     }
 
+    @Test
+    fun `生成发布包前签名缺失则弹窗且不构建`() {
+        repo.releaseSigningResult = "SIGNING=0\nDETAIL=未找到 signingConfigs.release 签名配置"
+        var started = false
+
+        viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) { started = true }
+
+        await { viewModel.ui.dialog is DialogState.Menu }
+        assertFalse("缺签名不应进入构建", started)
+        val dialog = viewModel.ui.dialog as DialogState.Menu
+        assertEquals(app.getString(R.string.project_signing_missing_title), dialog.title)
+        assertEquals(listOf("cancel", "generate"), dialog.items.map { it.key })
+        assertEquals(setOf("generate"), dialog.warningKeys)
+        assertTrue("弹窗应说明缺失原因", dialog.message.contains("未找到 signingConfigs.release 签名配置"))
+        assertEquals(listOf("releaseSigningCheck"), repo.calls())
+    }
+
+    @Test
+    fun `签名就绪或判断不了时直接构建`() {
+        var started = 0
+        repo.releaseSigningResult = "SIGNING=1"
+        viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) { started++ }
+        await { started == 1 }
+
+        repo.reset()
+        repo.releaseSigningResult = "SIGNING=?"
+        viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) { started++ }
+        await { started == 2 }
+        assertTrue("判断不了时不拦构建", viewModel.ui.dialog !is DialogState.Menu)
+    }
+
+    @Test
+    fun `缺签名弹窗选先生成签名提示开发中`() {
+        repo.releaseSigningResult = "SIGNING=0"
+        viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) {}
+        await { viewModel.ui.dialog is DialogState.Menu }
+
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("generate"))
+
+        assertEquals(app.getString(R.string.project_coming_soon), viewModel.lastSnack?.message)
+        assertNull("提示后关闭弹窗", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `缺签名弹窗选放弃直接关闭且不提示`() {
+        repo.releaseSigningResult = "SIGNING=0"
+        viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) {}
+        await { viewModel.ui.dialog is DialogState.Menu }
+
+        viewModel.onDialogEvent(DialogEvent.MenuSelected("cancel"))
+
+        assertNull(viewModel.ui.dialog)
+        assertNull(viewModel.lastSnack)
+    }
+
     // ---------------- 测试替身 ----------------
 
     /** 记录调用顺序的 fake repository；未覆盖的方法会抛错，避免误调真实 IO。 */
@@ -138,6 +195,7 @@ class ProjectOrchestrationTest {
         var gitInstalledStatusResult: String = ""
         var gitTopLevelResult: String = ""
         var gitListFilesResult: String = ""
+        var releaseSigningResult: String = "SIGNING=1"
 
         fun reset() = queue.clear()
 
@@ -185,6 +243,8 @@ class ProjectOrchestrationTest {
         override fun gitInstalledStatus(): String = record("gitInstalledStatus", gitInstalledStatusResult)
 
         override fun agentsStatus(): String = record("agentsStatus", "")
+
+        override fun releaseSigningCheck(dir: String): String = record("releaseSigningCheck", releaseSigningResult)
     }
 
     private fun await(

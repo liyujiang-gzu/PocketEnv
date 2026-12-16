@@ -236,11 +236,19 @@ class ProjectController(
         enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
     }
 
-    /** 生成发布包：与 debug 一致走一次性终端；Android 构建成功后由终端页安装新包。 */
+    /** 生成发布包：与 debug 一致走一次性终端；Android 先确认 release 签名配置，缺失时弹窗。 */
     fun onGenerateRelease(project: Projects.Project) {
         val dir = projectDir(project)
         val launch = Projects.releaseLaunch(project, dir)
-        enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
+        val start =
+            Runnable {
+                enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
+            }
+        if (Projects.isViteType(project.type())) {
+            start.run()
+            return
+        }
+        viewModel.checkReleaseSigning(project) { start.run() }
     }
 
     override fun onOpenTerminal() {

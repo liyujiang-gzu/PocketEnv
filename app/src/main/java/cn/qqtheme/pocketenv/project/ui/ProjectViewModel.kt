@@ -431,6 +431,53 @@ class ProjectViewModel(
     /** 项目目录：工作区 + 项目名。 */
     private fun projectDir(project: Projects.Project): String = Projects.resolveWorkspace(workspace) + "/" + project.name()
 
+    /**
+     * 生成发布包前检测 release 签名：已配置且 storeFile 文件存在则回调 [onReady] 继续构建，
+     * 否则弹窗让用户放弃或先生成签名。检测失败/无法静态判断时不拦，交给构建脚本兜底。
+     */
+    fun checkReleaseSigning(
+        project: Projects.Project,
+        onReady: () -> Unit,
+    ) {
+        val dir = projectDir(project)
+        runTask(
+            "release-signing",
+            { repository.releaseSigningCheck(dir) },
+            onDone = { output ->
+                val check = Projects.signingCheck(output)
+                if (check.signed == false) showSigningMissingDialog(check.detail) else onReady()
+            },
+            onError = { onReady() },
+        )
+    }
+
+    /** 「缺少 release 签名」弹窗：「放弃」关闭，「先生成签名」提示功能开发中。 */
+    fun showSigningMissingDialog(detail: String) {
+        val message =
+            if (detail.isBlank()) {
+                app.getString(R.string.project_signing_missing_message)
+            } else {
+                app.getString(R.string.project_signing_missing_message) + "\n" + detail
+            }
+        showProjectDialog(
+            DialogState.Menu(
+                app.getString(R.string.project_signing_missing_title),
+                listOf(
+                    DialogState.MenuItem("cancel", app.getString(R.string.project_signing_cancel)),
+                    DialogState.MenuItem("generate", app.getString(R.string.project_signing_generate)),
+                ),
+                message,
+                null,
+                setOf("generate"),
+            ),
+        ) { event ->
+            if (event is DialogEvent.MenuSelected) {
+                clearDialog()
+                if (event.key == "generate") emitSnack(app.getString(R.string.project_coming_soon))
+            }
+        }
+    }
+
     /** 克隆仓库到指定工作区目录，完成后刷新列表。 */
     fun cloneProject(
         dir: String,

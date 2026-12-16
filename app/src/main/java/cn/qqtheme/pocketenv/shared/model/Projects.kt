@@ -59,6 +59,15 @@ class Projects private constructor() {
         val installApk: Boolean,
     )
 
+    /**
+     * release 签名检测结果：[signed] 为 true 已具备、false 缺失、null 静态判断不了（放行）；
+     * [detail] 为缺失原因，用于弹窗说明。
+     */
+    class SigningCheck(
+        val signed: Boolean?,
+        val detail: String,
+    )
+
     companion object {
         /** 工作区默认路径（guest 内，~ 即 /root）。 */
         @JvmField
@@ -80,6 +89,33 @@ class Projects private constructor() {
                 ?.substring(APK_MARKER.length)
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
+
+        /** 签名检测脚本输出的状态标记前缀，见 [signingCheckScript]。 */
+        const val SIGNING_MARKER = "SIGNING="
+
+        /** 签名检测脚本输出的原因标记前缀。 */
+        const val SIGNING_DETAIL = "DETAIL="
+
+        /** 解析 [signingCheckScript] 的输出：1 已具备、0 缺失、其余（含无输出）视为判断不了。 */
+        @JvmStatic
+        fun signingCheck(output: String?): SigningCheck {
+            val lines = output?.lines().orEmpty()
+            val state = lines.lastOrNull { it.startsWith(SIGNING_MARKER) }?.substring(SIGNING_MARKER.length)?.trim()
+            val detail =
+                lines
+                    .lastOrNull { it.startsWith(SIGNING_DETAIL) }
+                    ?.substring(SIGNING_DETAIL.length)
+                    ?.trim()
+                    .orEmpty()
+            return SigningCheck(
+                when (state) {
+                    "1" -> true
+                    "0" -> false
+                    else -> null
+                },
+                detail,
+            )
+        }
 
         /**
          * 识别标签集中定义：既被 [isGitType] 等按字面量判断，也是 UI 直接展示的 type 文案，
@@ -375,6 +411,52 @@ class Projects private constructor() {
                 // 机器标记：终端页只认这一行，提示文案怎么改都不影响自动安装
                 "echo \"$APK_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
                 "echo \"\$NAME\""
+
+        /**
+         * 检测项目是否已配置 release 签名（`signingConfigs.release` + `storeFile` 指向的文件存在）。
+         *
+         * <p>输出 `SIGNING=1` 已具备、`SIGNING=0` 缺失（附 `DETAIL=` 原因）、`SIGNING=?` 无法静态判断
+         * （路径来自环境变量/属性等），后者放行，由 [releaseBuildScript] 在终端里兜底报错。
+         */
+        @JvmStatic
+        fun signingCheckScript(dir: String): String {
+            val script = StringBuilder()
+            script.append("cd " + Shell.quote(dir) + " || { echo 'SIGNING=?'; exit 0; }\n")
+            // 与构建脚本一致：优先 app/ 下的 gradle 文件，其次项目根
+            script.append("GRADLE=''\n")
+            script.append("for f in app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts; do\n")
+            script.append("  [ -f \"\$f\" ] && { GRADLE=\"\$f\"; break; }\n")
+            script.append("done\n")
+            script.append("[ -n \"\$GRADLE\" ] || { echo 'SIGNING=?'; exit 0; }\n")
+            // 先看 release 签名配置是否存在，再解析 storeFile 指向的文件（注释行不算配置）
+            script.append("SRC=\"\$(grep -v '^[[:space:]]*//' \"\$GRADLE\")\"\n")
+            script.append("printf '%s\\n' \"\$SRC\" | grep -q 'signingConfig' || ")
+            script.append("{ echo 'SIGNING=0'; echo 'DETAIL=未找到 signingConfigs.release 签名配置'; exit 0; }\n")
+            script.append("LINE=\"\$(printf '%s\\n' \"\$SRC\" | grep -m1 'storeFile')\"\n")
+            script.append("[ -n \"\$LINE\" ] || { echo 'SIGNING=0'; echo 'DETAIL=signingConfig 中未声明 storeFile'; exit 0; }\n")
+            // storeFile 之后的字面量路径：双引号优先，其次单引号（避开同一行的 create("release") 等）
+            script.append("TAIL=\"\${LINE#*storeFile}\"\n")
+            script.append("STORE=\"\$(printf '%s' \"\$TAIL\" | grep -oE '\"[^\"]+\"' | head -1 | tr -d '\"')\"\n")
+            script.append("[ -n \"\$STORE\" ] || STORE=\"\$(printf '%s' \"\$TAIL\" | grep -oE \"'[^']+'\" | head -1 | tr -d \"'\")\"\n")
+            // 变量或非文件路径（如 System.getenv("KEYSTORE")）：静态判断不了，放行
+            script.append(
+                "case \"\$STORE\" in ''|*\\\$*) echo 'SIGNING=?'; exit 0 ;; " +
+                    "*/*|*.jks|*.keystore|*.p12|*.pfx|*.bks) ;; " +
+                    "*) echo 'SIGNING=?'; exit 0 ;; esac\n",
+            )
+            // rootProject/rootDir 相对项目根，其余相对 gradle 文件所在目录
+            script.append(
+                "case \"\$LINE\" in *rootProject*|*rootDir*) ;; *) " +
+                    "case \"\$STORE\" in /*) ;; *) STORE=\"\$(dirname \"\$GRADLE\")/\$STORE\" ;; esac ;; esac\n",
+            )
+            script.append("if [ -f \"\$STORE\" ]; then\n")
+            script.append("  echo 'SIGNING=1'\n")
+            script.append("else\n")
+            script.append("  echo 'SIGNING=0'\n")
+            script.append("  echo \"DETAIL=storeFile 指向的文件不存在：\$STORE\"\n")
+            script.append("fi\n")
+            return script.toString()
+        }
 
         /**
          * 生成构建 release APK 并拷贝到 [DOWNLOAD_DIR] 的 guest 脚本（不安装）。

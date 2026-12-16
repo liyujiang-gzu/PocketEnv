@@ -46,6 +46,9 @@ open class ProjectRepository(
         return runScript(script.toString(), 30)
     }
 
+    /** 检测 release 签名配置的输出（`SIGNING=1/0/?`），见 [Projects.signingCheckScript]。 */
+    open fun releaseSigningCheck(dir: String): String = runScript(Projects.signingCheckScript(dir), 15)
+
     /** 检测 git 安装状态的输出。 */
     override fun gitInstalledStatus(): String {
         val git = Toolbox.find("git")!!

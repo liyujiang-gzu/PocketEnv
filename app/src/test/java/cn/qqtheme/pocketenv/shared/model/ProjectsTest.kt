@@ -341,4 +341,35 @@ class ProjectsTest {
         assertTrue(script.contains("cd '/root/work/web'"))
         assertTrue(script.contains("npm run build -- --logLevel info"))
     }
+
+    // ---------------------------------------------------------- release 签名检测
+
+    @Test
+    fun `签名检测脚本先查signingConfig再校验storeFile文件`() {
+        val script = Projects.signingCheckScript("/root/work/app")
+        assertTrue(script.contains("cd '/root/work/app'"))
+        // 先确认 release 签名配置存在
+        assertTrue(script.contains("grep -q 'signingConfig'"))
+        assertTrue(script.contains("未找到 signingConfigs.release 签名配置"))
+        // 再校验 storeFile 指向的文件，缺失时带上具体路径
+        assertTrue(script.contains("grep -m1 'storeFile'"))
+        assertTrue(script.contains("storeFile 指向的文件不存在"))
+        // 相对路径按 gradle 文件所在目录解析，rootProject/rootDir 按项目根
+        assertTrue(script.contains("dirname \"\$GRADLE\""))
+        assertTrue(script.contains("*rootProject*|*rootDir*"))
+        // 注释掉的配置不算数
+        assertTrue(script.contains("grep -v '^[[:space:]]*//'"))
+    }
+
+    @Test
+    fun `签名检测结果按三态解析`() {
+        assertTrue(Projects.signingCheck("SIGNING=1").signed == true)
+        val missing = Projects.signingCheck("SIGNING=0\nDETAIL=storeFile 指向的文件不存在：app/release.jks")
+        assertTrue(missing.signed == false)
+        assertEquals("storeFile 指向的文件不存在：app/release.jks", missing.detail)
+        // 变量/环境变量等无法静态判断：放行
+        assertNull(Projects.signingCheck("SIGNING=?").signed)
+        assertNull(Projects.signingCheck("").signed)
+        assertNull(Projects.signingCheck(null).signed)
+    }
 }
