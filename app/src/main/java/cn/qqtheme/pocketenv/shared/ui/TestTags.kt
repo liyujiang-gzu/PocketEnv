@@ -64,6 +64,7 @@ object TestTags {
     const val TERMINAL_GIT_DRAWER_CLOSE = "terminal_git_drawer_close"
     const val TERMINAL_GIT_SEARCH = "terminal_git_search"
     const val EDITOR_SAVE = "editor_save"
+    const val EDITOR_MENU = "editor_menu"
 
     const val DIALOG_CONFIRM = "dialog_confirm"
     const val DIALOG_CANCEL = "dialog_cancel"

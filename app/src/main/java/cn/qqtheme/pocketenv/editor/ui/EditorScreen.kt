@@ -47,14 +47,15 @@ import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFileError
 import cn.qqtheme.pocketenv.editor.model.EditorFileException
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
+import cn.qqtheme.pocketenv.editor.model.EditorPreferences
+import cn.qqtheme.pocketenv.editor.model.toPreferences
+import cn.qqtheme.pocketenv.editor.model.toSettings
 import cn.qqtheme.pocketenv.editor.repository.EditorRepository
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
-import io.ma7moud3ly.nemo.model.EditorSettings
-import io.ma7moud3ly.nemo.model.EditorThemes
 import io.ma7moud3ly.nemo.model.Language
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,12 +81,14 @@ fun EditorScreen(
 ) {
     val repository = remember(route.guestPath) { EditorRepository(context) }
     var document by remember(route.guestPath) { mutableStateOf<EditorDocument?>(null) }
+    var preferences by remember(route.guestPath) { mutableStateOf<EditorPreferences?>(null) }
     var failure by remember(route.guestPath) { mutableStateOf<EditorFailure?>(null) }
     var loading by remember(route.guestPath) { mutableStateOf(true) }
 
     LaunchedEffect(route.guestPath) {
         loading = true
         failure = null
+        preferences = withContext(Dispatchers.IO) { EditorPreferences.load(context) }
         try {
             document = withContext(Dispatchers.IO) { repository.read(route.guestPath) }
         } catch (error: EditorFileException) {
@@ -98,7 +101,8 @@ fun EditorScreen(
     }
 
     val loaded = document
-    if (loading || loaded == null) {
+    val editorPreferences = preferences
+    if (loading || loaded == null || editorPreferences == null) {
         PageScaffold(
             title = route.title,
             onBack = onBack,
@@ -136,6 +140,7 @@ fun EditorScreen(
         context = context,
         repository = repository,
         document = loaded,
+        preferences = editorPreferences,
         onBack = onBack,
     )
 }
@@ -146,20 +151,22 @@ private fun EditorContent(
     context: android.content.Context,
     repository: EditorRepository,
     document: EditorDocument,
+    preferences: EditorPreferences,
     onBack: () -> Unit,
 ) {
     val codeState =
         remember(document) {
             CodeState(initialCode = document.text, language = document.language.toNemoLanguage())
         }
-    val settings =
-        remember {
-            EditorSettings(theme = EditorThemes.VS_CODE_DARK, fontSize = 13)
-        }
+    val settings = remember(preferences) { preferences.toSettings() }
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val dirty = codeState.contentChanged
+
+    val persistPreferences: () -> Unit = {
+        scope.launch { EditorPreferences.save(context, settings.toPreferences()) }
+    }
 
     val requestBack = {
         if (codeState.contentChanged) discard = true else onBack()
@@ -208,6 +215,11 @@ private fun EditorContent(
             ) {
                 Icon(Icons.Default.Save, contentDescription = stringResource(R.string.editor_save))
             }
+            EditorMenu(
+                codeState = codeState,
+                settings = settings,
+                onChanged = persistPreferences,
+            )
         },
         maxContentWidth = null,
     ) {

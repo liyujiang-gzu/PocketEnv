@@ -138,6 +138,10 @@ class Prefs(
 
     suspend fun stringSet(key: Preferences.Key<Set<String>>): Set<String>? = snapshot()?.get(key)
 
+    suspend fun intOrNull(key: Preferences.Key<Int>): Int? = snapshot()?.get(key)
+
+    suspend fun booleanOrNull(key: Preferences.Key<Boolean>): Boolean? = snapshot()?.get(key)
+
     suspend fun putString(
         key: Preferences.Key<String>,
         value: String,
@@ -147,6 +151,9 @@ class Prefs(
         key: Preferences.Key<Boolean>,
         value: Boolean,
     ) = edit { it[key] = value }
+
+    /** 多键写入合并为一次事务，避免逐键提交产生中间状态。 */
+    suspend fun update(block: suspend (MutablePreferences) -> Unit) = edit(block)
 
     suspend fun putStringSet(
         key: Preferences.Key<Set<String>>,
