@@ -234,7 +234,7 @@ class ProjectController(
     }
 
     /** 项目目录（guest 绝对路径）：工作区 + 项目名。 */
-    private fun projectDir(project: Projects.Project): String = Projects.resolveWorkspace(workspace) + "/" + project.name()
+    private fun projectDir(project: Projects.Project): String = Projects.projectDir(workspace, project)
 
     /** 以指定 Agent 在项目目录打开终端；同名会话已存在时由终端页复用。 */
     private fun launchAgent(
