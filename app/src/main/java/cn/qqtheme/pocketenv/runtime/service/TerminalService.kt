@@ -105,7 +105,7 @@ class TerminalService :
         super.onDestroy()
     }
 
-    fun sessions(): List<TerminalSession> = sessions
+    override fun sessions(): List<TerminalSession> = sessions
 
     @Throws(IOException::class)
     fun createSession(client: TerminalSessionClient): TerminalSession = createSession(client, null, null)
@@ -143,7 +143,7 @@ class TerminalService :
         return session
     }
 
-    fun removeSession(session: TerminalSession) {
+    override fun removeSession(session: TerminalSession) {
         session.finishIfRunning()
         sessions.remove(session)
         updateNotification()

@@ -12,10 +12,13 @@
  */
 package cn.qqtheme.pocketenv.api
 
+import com.termux.terminal.TerminalSession
+
 /**
  * 终端会话控制接口（跨 feature 隔离）。
  *
- * <p>由 `runtime.service.TerminalService` 实现；project 重置环境、读取 SSH 运行态时依赖本接口。
+ * <p>由 `runtime.service.TerminalService` 实现；project 重置环境、读取 SSH 运行态与
+ * 会话列表时依赖本接口，而非直接依赖服务实现类。
  */
 interface TerminalSessionApi {
     fun isSshRunning(): Boolean
@@ -24,4 +27,10 @@ interface TerminalSessionApi {
     fun exit()
 
     fun setOnExit(onExit: Runnable?)
+
+    /** 当前全部会话（项目台会话抽屉只读快照）。 */
+    fun sessions(): List<TerminalSession>
+
+    /** 结束并移除单个会话。 */
+    fun removeSession(session: TerminalSession)
 }

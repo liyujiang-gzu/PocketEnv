@@ -21,6 +21,8 @@ import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.lifecycleScope
+import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
@@ -82,6 +84,22 @@ interface AppHost :
 
     /** 解绑 TerminalService。 */
     fun unbindTerminalService(connection: ServiceConnection)
+
+    /**
+     * 当前进程内终端会话接口（服务尚未创建时为 null）。
+     *
+     * <p>功能层经此读取会话列表/移除会话，不直接依赖服务实现类或单例。
+     */
+    val terminalSessionApi: TerminalSessionApi?
+
+    /**
+     * 创建终端服务连接：宿主解包 `LocalBinder`，向功能层只交付 [SshApi] 与 [TerminalSessionApi]。
+     * 配合 [bindTerminalService]/[unbindTerminalService] 使用。
+     */
+    fun terminalServiceConnection(
+        onConnected: (SshApi, TerminalSessionApi) -> Unit,
+        onDisconnected: () -> Unit,
+    ): ServiceConnection
 
     // ------------------------------------------------------------ 系统意图
 

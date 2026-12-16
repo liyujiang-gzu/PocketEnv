@@ -13,10 +13,12 @@
 package cn.qqtheme.pocketenv.system.host
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Bundle
+import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
@@ -26,6 +28,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.project.ui.ProjectController
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
@@ -122,6 +126,27 @@ class MainActivity :
     override fun unbindTerminalService(connection: ServiceConnection) {
         runCatching { unbindService(connection) }
     }
+
+    override val terminalSessionApi: TerminalSessionApi?
+        get() = TerminalService.instance()
+
+    override fun terminalServiceConnection(
+        onConnected: (SshApi, TerminalSessionApi) -> Unit,
+        onDisconnected: () -> Unit,
+    ): ServiceConnection =
+        object : ServiceConnection {
+            override fun onServiceConnected(
+                name: ComponentName,
+                binder: IBinder,
+            ) {
+                val service = (binder as TerminalService.LocalBinder).service()
+                onConnected(service, service)
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                onDisconnected()
+            }
+        }
 
     override fun startActivity(intent: Intent) {
         super.startActivity(intent)

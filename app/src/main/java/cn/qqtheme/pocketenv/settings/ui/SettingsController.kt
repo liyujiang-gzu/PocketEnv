@@ -14,13 +14,10 @@ package cn.qqtheme.pocketenv.settings.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.ServiceConnection
 import android.net.Uri
 import android.os.Build
-import android.os.IBinder
 import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -28,8 +25,8 @@ import android.provider.Settings
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.BuildConfig
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
-import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
@@ -185,25 +182,18 @@ class SettingsController(
     val ui get() = viewModel.ui
     private val snacker get() = host.snacker
 
-    private var service: TerminalService? = null
+    private var service: SshApi? = null
     private var sshSection: SshSection? = null
     private var licenseSection: LicenseSection? = null
 
     private val connection =
-        object : ServiceConnection {
-            override fun onServiceConnected(
-                name: ComponentName,
-                binder: IBinder,
-            ) {
-                val svc = (binder as TerminalService.LocalBinder).service()
-                service = svc
-                sshSection?.bind(svc)
-            }
-
-            override fun onServiceDisconnected(name: ComponentName) {
-                service = null
-            }
-        }
+        host.terminalServiceConnection(
+            onConnected = { ssh, _ ->
+                service = ssh
+                sshSection?.bind(ssh)
+            },
+            onDisconnected = { service = null },
+        )
 
     /** 由宿主在进入设置目的地时调用：初始化状态、绑定服务。 */
     fun onAttach() {

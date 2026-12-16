@@ -25,7 +25,6 @@ import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
 import cn.qqtheme.pocketenv.onboarding.ui.InstallCallbacks
 import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
-import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
@@ -290,7 +289,7 @@ class ProjectController(
 
     /** 重置环境：停掉服务与会话，删除 rootfs 后重建页面，走「未安装」首次流程。 */
     fun resetEnvironment() {
-        val service = TerminalService.instance()
+        val service = host.terminalSessionApi
         if (service != null) {
             service.setOnExit(null)
             service.exit()
@@ -411,9 +410,9 @@ class ProjectController(
     /** 检测 git 安装状态：已装关引导弹窗，确认未装且允许提示时弹窗；检测失败不弹。 */
     fun refreshGit(promptIfMissing: Boolean) = viewModel.refreshGit(promptIfMissing, ConsentSection.needsConsent())
 
-    /** 从 TerminalService 同步 SSH 运行状态到 UI。 */
+    /** 经会话接口同步 SSH 运行状态到 UI。 */
     private fun refreshSshState() {
-        val service = TerminalService.instance()
+        val service = host.terminalSessionApi
         ui.sshRunning = service != null && service.isSshRunning()
     }
 
@@ -570,14 +569,14 @@ class ProjectController(
     }
 
     override fun onSwitchSession(index: Int) {
-        val sessions = TerminalService.instance()?.sessions() ?: return
+        val sessions = host.terminalSessionApi?.sessions() ?: return
         if (index !in sessions.indices) return
         ui.sessionDrawerOpen = false
         enterTerminal(null, null, null, index)
     }
 
     override fun onStopSession(index: Int) {
-        val service = TerminalService.instance() ?: return
+        val service = host.terminalSessionApi ?: return
         val session = service.sessions().getOrNull(index) ?: return
         val label = TerminalSupport.sessionLabel(activity, index + 1, session.mSessionName, session.title)
         if (!session.isRunning()) {
@@ -595,15 +594,14 @@ class ProjectController(
     }
 
     private fun removeSession(session: TerminalSession) {
-        TerminalService.instance()?.removeSession(session)
+        host.terminalSessionApi?.removeSession(session)
         refreshSessions()
     }
 
-    /** 刷新会话列表抽屉快照：直接读取同进程的 TerminalService（项目台不绑定服务）。 */
+    /** 刷新会话列表抽屉快照：经 [cn.qqtheme.pocketenv.api.TerminalSessionApi] 读取同进程会话（项目台不绑定服务）。 */
     fun refreshSessions() {
         val sessions =
-            TerminalService
-                .instance()
+            host.terminalSessionApi
                 ?.sessions()
                 ?.toList()
                 .orEmpty()
