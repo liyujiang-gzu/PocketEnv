@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.shared.model
 
-import cn.qqtheme.pocketenv.shared.util.Shell
 import java.util.Locale
 import java.util.regex.Pattern
 

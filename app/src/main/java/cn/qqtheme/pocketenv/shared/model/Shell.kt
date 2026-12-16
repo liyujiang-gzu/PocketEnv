@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.shared.util
+package cn.qqtheme.pocketenv.shared.model
 
 /** shell 参数拼接的统一工具，避免各处自行转义导致策略漂移。 */
 object Shell {
