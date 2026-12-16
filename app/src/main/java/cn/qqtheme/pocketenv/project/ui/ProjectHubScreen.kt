@@ -22,9 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -61,6 +59,7 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
+import cn.qqtheme.pocketenv.shared.ui.components.EnvironmentMenuItems
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
@@ -69,7 +68,6 @@ import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.TestTags
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -278,32 +276,14 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
                 },
                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_restart), color = LocalPocketWarning.current) },
-                onClick = {
+            EnvironmentMenuItems(
+                onRestart = {
                     expanded = false
                     callbacks.onRestartEnvironment()
                 },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.RestartAlt,
-                        contentDescription = stringResource(R.string.terminal_menu_restart),
-                        tint = LocalPocketWarning.current,
-                    )
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_exit), color = MaterialTheme.colorScheme.error) },
-                onClick = {
+                onExit = {
                     expanded = false
                     callbacks.onExit()
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Logout,
-                        contentDescription = stringResource(R.string.terminal_menu_exit),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
                 },
             )
         }
