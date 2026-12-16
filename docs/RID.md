@@ -44,7 +44,7 @@
 
 ## 三、构建要求
 
-- **JDK 17**
+- **JDK 17** 或 **JDK 21**
 - **Gradle 9**（用 wrapper `./gradlew`，勿用系统 gradle）
 - **Android SDK 37**（platforms;android-37.1 + build-tools 37.0.0），`local.properties` 的 `sdk.dir` 指向之（已 gitignore）；guest 侧安装项仍保留 36 与 37 两份
 - **NDK**：不需要。仓库不保留 native 源码，`libtermux.so` 为已提交的预编译产物

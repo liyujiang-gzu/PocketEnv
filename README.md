@@ -53,8 +53,8 @@
 ```
 
 **构建要求：**
-- OpenJDK 17
-- Kotlin 2.4.21
+- OpenJDK 17+
+- Kotlin 2.x
 - Gradle 9.9.3（AGP 9.5.3）
 - Android SDK 37 (buildTools 37.0.0)
 
