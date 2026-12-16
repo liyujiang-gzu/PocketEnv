@@ -44,7 +44,7 @@ enum class SnackbarDuration(
  *
  * @param actionLabel 操作按钮文案；为 null 时只展示文案。
  * @param onAction 用户点击 [actionLabel] 时执行；自动消失不触发。
- * @param highPriority 高优先级：立即打断当前提示并优先展示（用于过期、断连等急事）。
+ * @param highPriority 高优先级：立即打断当前提示并优先展示（用于必须作答的确认，如终端中断键）。
  */
 data class SnackbarMessage(
     val message: String,

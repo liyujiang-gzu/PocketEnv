@@ -90,6 +90,36 @@ class SnackbarOverlayTest {
     }
 
     @Test
+    fun 正在展示的相同提示不重复入队() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        SnackbarManager.info("消息")
+        compose.onNodeWithText("消息").assertIsDisplayed()
+        // 仍在展示：同一条消息不应再入队，否则收起后会立刻又冒出一条
+        SnackbarManager.info("消息")
+        compose.runOnIdle { SnackbarManager.dismissCurrent() }
+        compose.waitUntil(5_000) { SnackbarManager.snackbarHostState.currentSnackbarData == null }
+        compose.waitForIdle()
+        compose.onNodeWithText("消息").assertDoesNotExist()
+    }
+
+    @Test
+    fun 停留时长到点后自动收起() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        // 短档 4s：倒计时走真实 1s 步进（Robolectric 下 delay 不随 mainClock 前进），故放宽到 8s 等待。
+        SnackbarManager.show("定时消息", duration = SnackbarDuration.SHORT)
+        compose.onNodeWithText("定时消息").assertIsDisplayed()
+        compose.waitUntil(8_000) { SnackbarManager.snackbarHostState.currentSnackbarData == null }
+    }
+
+    @Test
     fun 点击右侧关闭按钮主动收起消息() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {

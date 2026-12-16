@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.SideEffect
@@ -82,7 +83,12 @@ fun SnackbarOverlay() {
     val host = SnackbarManager.snackbarHostState
     val current = remember { mutableStateOf<SnackbarMessage?>(null) }
     val remainingSeconds = remember { mutableIntStateOf(0) }
-    // 收集器先于展示层挂载：当前没有提示时消息也只排队、不丢失。
+    // 展示端销毁（Activity 重建、换测试用例）时丢弃排队中的消息：没有展示端时攒下的提示已过期，
+    // 否则它们会在下一个不相关时刻冒出来。正在展示的那条随窗口一起消失。
+    DisposableEffect(Unit) {
+        onDispose { SnackbarManager.clearQueue() }
+    }
+    // 收集器先于展示层挂载：提示在展示端存活期间只排队、不丢失。
     LaunchedEffect(host) {
         while (true) {
             val snack = SnackbarManager.next()

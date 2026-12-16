@@ -613,7 +613,11 @@ class TerminalController(
         }
     }
 
-    /** 高危快捷键（中断）二次确认：弹带「确认」按钮的 Snackbar，点击才执行 [action]。 */
+    /**
+     * 高危快捷键（中断）二次确认：弹带「确认」按钮的 Snackbar，点击才执行 [action]。
+     *
+     * <p>高优先级：用户必须看到并作答，不能被页面上正在展示的信息类提示压住。
+     */
     private fun confirmExtraKey(
         messageRes: Int,
         action: Runnable,
@@ -623,6 +627,7 @@ class TerminalController(
             type = SnackbarType.WARNING,
             actionLabel = activity.getString(R.string.terminal_confirm_action),
             onAction = action,
+            highPriority = true,
         )
     }
 

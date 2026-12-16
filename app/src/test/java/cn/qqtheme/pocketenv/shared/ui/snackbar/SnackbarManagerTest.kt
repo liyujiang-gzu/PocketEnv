@@ -57,6 +57,13 @@ class SnackbarManagerTest {
     }
 
     @Test
+    fun `停留时长三档对应 4s7s10s`() {
+        assertEquals(4_000L, SnackbarDuration.SHORT.millis)
+        assertEquals(7_000L, SnackbarDuration.MEDIUM.millis)
+        assertEquals(10_000L, SnackbarDuration.LONG.millis)
+    }
+
+    @Test
     fun `高优先级消息先于普通消息取出`() {
         SnackbarManager.info("普通消息")
         SnackbarManager.show("紧急消息", highPriority = true)
@@ -67,25 +74,23 @@ class SnackbarManagerTest {
     }
 
     @Test
-    fun `连续相同提示只保留一条`() {
+    fun `相同提示收起后可以再次投递`() {
+        // 去重只针对「正在展示的那一条」：没有展示端（或已收起）时，重复操作必须重新提示。
         SnackbarManager.error("连接失败")
         SnackbarManager.error("连接失败")
         runBlocking {
-            assertEquals("连接失败", SnackbarManager.next().message)
-            assertNull(
-                "重复投递不应再次入队",
-                withTimeoutOrNull(300) { SnackbarManager.next() },
-            )
+            // 用超时兜住：消息被吞时必须失败，不能挂起整个测试套件
+            assertEquals("连接失败", withTimeoutOrNull(1_000) { SnackbarManager.next() }?.message)
+            assertEquals("连接失败", withTimeoutOrNull(1_000) { SnackbarManager.next() }?.message)
         }
     }
 
     @Test
-    fun `清空队列后可以再次投递相同提示`() {
+    fun `清空队列会丢弃排队中的提示`() {
         SnackbarManager.error("连接失败")
         SnackbarManager.clearQueue()
-        SnackbarManager.error("连接失败")
         runBlocking {
-            assertEquals("连接失败", SnackbarManager.next().message)
+            assertNull("清空后不应再取出提示", withTimeoutOrNull(300) { SnackbarManager.next() })
         }
     }
 }

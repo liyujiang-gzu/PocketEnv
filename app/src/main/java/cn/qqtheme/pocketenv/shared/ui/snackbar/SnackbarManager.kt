@@ -22,7 +22,8 @@ import kotlinx.coroutines.selects.select
  * <p>任何层（ViewModel、Controller、Compose）都可直接投递，无需向宿主注入实例，
  * 因此不会出现「忘接线导致提示静默消失」；展示由根节点的 [SnackbarOverlay] 独占消费。
  *
- * <p>两条通道：普通消息排队，高优先级消息立即打断当前提示。连续相同的消息只展示一次。
+ * <p>两条通道：普通消息排队，高优先级消息立即打断当前提示（排队中的消息仍按先来先到）。
+ * 同一条消息正在展示时不重复入队；收起后再次投递会重新展示——否则重复操作就再也得不到反馈。
  */
 object SnackbarManager {
     /** 全局唯一的展示状态，由 [SnackbarOverlay] 消费；外部只经 [show] 等方法投递。 */
@@ -57,8 +58,9 @@ object SnackbarManager {
                 onAction = onAction,
                 highPriority = highPriority,
             )
-        // 连续相同的提示只展示一次：重试失败时用户看到的是同一条消息，无需重复弹出。
-        if (snack == lastMessage) return
+        // 去重范围仅限「当前正在展示的同一条消息」：它收起后，用户再执行同一操作必须再次看到反馈，
+        // 否则无法判断操作是否生效。不能拿 lastMessage 做跨次记忆。
+        if (isShowing(snack)) return
         lastMessage = snack
         if (highPriority) {
             snackbarHostState.currentSnackbarData?.dismiss()
@@ -67,6 +69,9 @@ object SnackbarManager {
             normalChannel.trySend(snack)
         }
     }
+
+    /** 同一条消息是否正停留在屏幕上（去重只认这一条，不做跨次记忆）。 */
+    private fun isShowing(snack: SnackbarMessage): Boolean = snackbarHostState.currentSnackbarData?.visuals?.message == snack.message
 
     /** 操作成功（短）。 */
     fun success(
