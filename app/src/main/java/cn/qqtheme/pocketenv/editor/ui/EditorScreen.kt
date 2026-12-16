@@ -59,6 +59,7 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.Language
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -97,11 +98,7 @@ fun EditorScreen(
         loading = true
         failure = null
         try {
-            // 偏好读取失败不该拦住编辑器：回落到默认值继续打开文件。
-            preferences =
-                withContext(Dispatchers.IO) {
-                    runCatching { repository.loadPreferences() }.getOrDefault(EditorPreferences())
-                }
+            preferences = loadPreferencesOrDefault(repository)
             document = withContext(Dispatchers.IO) { repository.read(route.guestPath) }
         } catch (error: EditorFileException) {
             failure = EditorFailure(error.error, null)
@@ -272,6 +269,18 @@ private fun EditorContent(
         )
     }
 }
+
+/** 偏好读取失败不拦住编辑器，回落到默认值；页面销毁导致的取消必须继续抛出。 */
+private suspend fun loadPreferencesOrDefault(repository: EditorRepository): EditorPreferences =
+    withContext(Dispatchers.IO) {
+        try {
+            repository.loadPreferences()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (error: Exception) {
+            EditorPreferences()
+        }
+    }
 
 /** 写入编辑器偏好：repository 在进程级作用域完成，失败时提示用户。 */
 private fun persistPreferences(
