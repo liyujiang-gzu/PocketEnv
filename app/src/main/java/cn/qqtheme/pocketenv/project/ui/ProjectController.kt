@@ -32,6 +32,7 @@ import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppHost
@@ -243,7 +244,7 @@ class ProjectController(
     ) {
         val dir = projectDir(project)
         enterTerminal(
-            project.name() + " · " + agent.title(),
+            project.name() + " · " + agent.title(activity),
             "cd " + Shell.quote(dir) + " && " + agent.launchCommand(),
             dir,
         )

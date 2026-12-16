@@ -22,6 +22,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.launch
 import java.util.HashSet
 import java.util.LinkedHashSet
@@ -57,7 +58,7 @@ fun SettingsViewModel.showToolSourcePicker(
     )
     showDialog(
         DialogState.Menu(
-            context.getString(R.string.settings_source_pick, tool.title()),
+            context.getString(R.string.settings_source_pick, tool.title(context)),
             items,
             "",
             null,
@@ -83,7 +84,7 @@ private fun SettingsViewModel.showCustomSourceInput(
 ) {
     showDialog(
         DialogState.Form(
-            context.getString(R.string.settings_source_pick, tool.title()),
+            context.getString(R.string.settings_source_pick, tool.title(context)),
             context.getString(R.string.settings_source_custom_note),
             listOf(
                 DialogState.Field(
@@ -154,13 +155,13 @@ internal suspend fun SettingsViewModel.showMcpAgentPicker(
     val selected = LinkedHashSet<Int>()
     for (i in agents.indices) {
         val agent = agents[i]
-        choices.add(DialogState.Choice(agent.id(), agent.title()))
+        choices.add(DialogState.Choice(agent.id(), agent.title(context)))
         // 从未保存过时默认全选；保存过空集合表示用户主动全部取消
         if (saved == null || saved.contains(agent.id())) selected.add(i)
     }
     showDialog(
         DialogState.MultiSelect(
-            context.getString(R.string.settings_mcp_agents_title, tool.title()),
+            context.getString(R.string.settings_mcp_agents_title, tool.title(context)),
             context.getString(R.string.settings_mcp_agents_message),
             choices,
             selected,
@@ -210,7 +211,7 @@ fun SettingsViewModel.confirmRemove(
     onRunInTerminal: (String, String) -> Unit,
 ) {
     val purge = tool.dataPurgeCommand()
-    val title = context.getString(R.string.settings_uninstall_title, tool.title())
+    val title = context.getString(R.string.settings_uninstall_title, tool.title(context))
     if (purge == null) {
         // 无用户数据的工具，直接确认卸载
         val message =
@@ -254,7 +255,7 @@ fun SettingsViewModel.confirmRemove(
             } else {
                 uninstall(
                     tool,
-                    context.getString(R.string.settings_uninstall_with_data, tool.title()),
+                    context.getString(R.string.settings_uninstall_with_data, tool.title(context)),
                     tool.removeCommand() + " && " + purge,
                     onRunInTerminal,
                 )

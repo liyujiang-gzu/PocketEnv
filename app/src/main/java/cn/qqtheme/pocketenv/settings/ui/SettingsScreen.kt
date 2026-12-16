@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -59,8 +60,10 @@ import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
+import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.title
 
 /** 设置页：系统 / 环境 / 智能 / 关于四个 Tab，SSH 分区并入系统页。 */
 @Composable
@@ -332,8 +335,9 @@ private fun EnvTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
+    val context = LocalContext.current
     Toolbox.SECTIONS.forEach { section ->
-        SectionHeader(section.title())
+        SectionHeader(section.title(context))
         section.tools().forEach { tool ->
             ToolCard(
                 tool = tool,
@@ -353,7 +357,7 @@ private fun SmartTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    SectionHeader(stringResource(R.string.settings_section_ai_agents))
+    SectionHeader(Toolbox.AI_AGENT_SECTION.title(LocalContext.current))
     Toolbox.AI_AGENT_SECTION.tools().forEach { tool ->
         ToolCard(
             tool = tool,
@@ -394,7 +398,7 @@ private fun SmartTab(
         )
     }
 
-    SectionHeader(stringResource(R.string.settings_section_mcp))
+    SectionHeader(Toolbox.MCP_SECTION.title(LocalContext.current))
     Toolbox.MCP_SECTION.tools().forEach { tool ->
         ToolCard(
             tool = tool,
@@ -449,9 +453,10 @@ private fun ToolCard(
     installed: Boolean,
     callbacks: SettingsCallbacks,
 ) {
+    val context = LocalContext.current
     ItemCard(
-        title = tool.title(),
-        subtitle = tool.summary(),
+        title = tool.title(context),
+        subtitle = tool.summary(context),
         actions = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),

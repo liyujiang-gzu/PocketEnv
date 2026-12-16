@@ -44,10 +44,10 @@ cn.qqtheme.pocketenv
 ├── api/                   # 跨 feature 接口契约：SshApi/GitApi/GuestScriptApi/
 │                          #   TerminalSessionApi/TerminalLauncherApi
 ├── shared/                # 跨 feature 复用的纯逻辑与外设（对应官方 core）
-│   ├── model/             #   Shell/GitOps/Toolbox(+Command)/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
+│   ├── model/             #   Shell/GitOps/Toolbox(+Command/Mcp/Status/Db)/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
 │   ├── state/             #   DialogState/DialogEvent（纯状态与事件类型）
 │   ├── util/              #   Prefs/Io/AndroidCompat
-│   └── ui/                #   非组件辅助：MirrorUi/AnsiText/TestTags；
+│   └── ui/                #   非组件辅助：MirrorUi/ToolboxUi/AnsiText/TestTags；
 │                          #   components/（Compose 组件）+ snackbar/（全局瞬时反馈）+ theme/（Material3 主题）
 ├── project/  ui/ repository/      # 项目台/模板/Git（repository 实现 api.GitApi）
 ├── terminal/ ui/                  # 终端/SSH（ui 含 TerminalActivity + ViewModel）
@@ -157,7 +157,7 @@ rootfs 外置，APK 不内置任何 rootfs：由 `RootfsDownloader` 从清华镜
 - 生命周期：预测性返回、SplashScreen、edge-to-edge、Material 3。
 
 **偏差与差距（按严重度）**
-- 🟡 **国际化未落实**：用户可见中文多处硬编码（`SettingsScreen`、`Projects`/`Toolbox` 标签、`RootfsProvider` 等），字符串资源仅 40 条；`supportsRtl=false`，lint 关闭 `ContentDescription`/`MissingTranslation`。与 `PRODUCT.md`「英文文案需完整对应」冲突，是最大缺口。
+- 🟡 **国际化仍在推进**：`Toolbox` 的工具/分区文案已抽到 `strings_tools.xml`（中英各 67 条，model 只存 key、由 `shared/ui/ToolboxUi` 解析）；仍硬编码中文的有 `SettingsScreen`、`Projects` 标签、`RootfsProvider` 等；`supportsRtl=false`，lint 关闭 `ContentDescription`/`MissingTranslation`。与 `PRODUCT.md`「英文文案需完整对应」冲突，是最大缺口。
 - 🟡 **状态管理为迁移中期**：`ProjectViewModel` 仍以 `mutableStateOf` 可变字段 + `Handler(Looper)` 回调为主，StateFlow/UDF 仅在许可列表试点（见 RID「状态管理」行）。
 - 🟡 **无 DI 框架**：未用 Hilt/Koin，靠 `AppHost`/`MainActivity` 手动装配；`AppHost` 暴露 `Activity/Context`，测试注入偏手工。单模块规模下可接受，规模化前建议引入。
 - 🟡 **工具链略超官方矩阵**：AGP 9.5.3 超出 KGP 2.4.21 官方上限 9.3.1；`r8.optimizedResourceShrinking` 已废弃（RID 已标注为「可用但略超」）。

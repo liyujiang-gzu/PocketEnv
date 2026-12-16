@@ -37,6 +37,7 @@ import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -276,7 +277,7 @@ class SettingsViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         val node = Toolbox.find("node")!!
         assertEquals(
-            app.getString(R.string.settings_install_action, node.title()),
+            app.getString(R.string.settings_install_action, node.title(app)),
             captured?.first,
         )
         assertEquals("确认后应交给终端执行 Node.js 安装命令", node.installCommand(), captured?.second)
@@ -344,7 +345,7 @@ class SettingsViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(
             "直接卸载应使用「卸载 + 工具标题」",
-            app.getString(R.string.settings_uninstall_title, Toolbox.find("node")!!.title()),
+            app.getString(R.string.settings_uninstall_title, Toolbox.find("node")!!.title(app)),
             captured?.first,
         )
         assertEquals("命令应为 removeCommand", Toolbox.find("node")!!.removeCommand(), captured?.second)

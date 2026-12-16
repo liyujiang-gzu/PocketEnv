@@ -1,0 +1,108 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.shared.ui
+
+import android.content.Context
+import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.Toolbox
+
+/**
+ * 软件安装目录的文案渲染：model 层只存 string key，这里映射到资源 id。
+ *
+ * <p>与 [MirrorUi] 同一套做法——model 保持纯数据、无 Android 依赖，需要 Context 的
+ * 文案在 UI 层解析。未知 key 原样返回，便于尽早发现漏配的资源。
+ */
+private fun Context.toolboxString(key: String): String =
+    getString(
+        when (key) {
+            "section_common" -> R.string.section_common
+            "section_db" -> R.string.section_db
+            "section_dev" -> R.string.section_dev
+            "settings_section_ai_agents" -> R.string.settings_section_ai_agents
+            "settings_section_mcp" -> R.string.settings_section_mcp
+            "tool_androidsdk37_summary" -> R.string.tool_androidsdk37_summary
+            "tool_androidsdk37_title" -> R.string.tool_androidsdk37_title
+            "tool_androidsdk_summary" -> R.string.tool_androidsdk_summary
+            "tool_androidsdk_title" -> R.string.tool_androidsdk_title
+            "tool_antigravity_summary" -> R.string.tool_antigravity_summary
+            "tool_antigravity_title" -> R.string.tool_antigravity_title
+            "tool_build_summary" -> R.string.tool_build_summary
+            "tool_build_title" -> R.string.tool_build_title
+            "tool_claude_summary" -> R.string.tool_claude_summary
+            "tool_claude_title" -> R.string.tool_claude_title
+            "tool_cli_summary" -> R.string.tool_cli_summary
+            "tool_cli_title" -> R.string.tool_cli_title
+            "tool_codebuddy_summary" -> R.string.tool_codebuddy_summary
+            "tool_codebuddy_title" -> R.string.tool_codebuddy_title
+            "tool_codex_summary" -> R.string.tool_codex_summary
+            "tool_codex_title" -> R.string.tool_codex_title
+            "tool_composer_summary" -> R.string.tool_composer_summary
+            "tool_composer_title" -> R.string.tool_composer_title
+            "tool_copilot_summary" -> R.string.tool_copilot_summary
+            "tool_copilot_title" -> R.string.tool_copilot_title
+            "tool_editor_summary" -> R.string.tool_editor_summary
+            "tool_editor_title" -> R.string.tool_editor_title
+            "tool_gemini_summary" -> R.string.tool_gemini_summary
+            "tool_gemini_title" -> R.string.tool_gemini_title
+            "tool_gen_image_summary" -> R.string.tool_gen_image_summary
+            "tool_gen_image_title" -> R.string.tool_gen_image_title
+            "tool_git_summary" -> R.string.tool_git_summary
+            "tool_git_title" -> R.string.tool_git_title
+            "tool_golang_summary" -> R.string.tool_golang_summary
+            "tool_golang_title" -> R.string.tool_golang_title
+            "tool_gradle9_summary" -> R.string.tool_gradle9_summary
+            "tool_gradle9_title" -> R.string.tool_gradle9_title
+            "tool_jdk17_summary" -> R.string.tool_jdk17_summary
+            "tool_jdk17_title" -> R.string.tool_jdk17_title
+            "tool_jdk21_summary" -> R.string.tool_jdk21_summary
+            "tool_jdk21_title" -> R.string.tool_jdk21_title
+            "tool_kilo_summary" -> R.string.tool_kilo_summary
+            "tool_kilo_title" -> R.string.tool_kilo_title
+            "tool_maven3_summary" -> R.string.tool_maven3_summary
+            "tool_maven3_title" -> R.string.tool_maven3_title
+            "tool_mysql_summary" -> R.string.tool_mysql_summary
+            "tool_mysql_title" -> R.string.tool_mysql_title
+            "tool_net_summary" -> R.string.tool_net_summary
+            "tool_net_title" -> R.string.tool_net_title
+            "tool_node_summary" -> R.string.tool_node_summary
+            "tool_node_title" -> R.string.tool_node_title
+            "tool_opencode_summary" -> R.string.tool_opencode_summary
+            "tool_opencode_title" -> R.string.tool_opencode_title
+            "tool_php_summary" -> R.string.tool_php_summary
+            "tool_php_title" -> R.string.tool_php_title
+            "tool_postgres_summary" -> R.string.tool_postgres_summary
+            "tool_postgres_title" -> R.string.tool_postgres_title
+            "tool_python_summary" -> R.string.tool_python_summary
+            "tool_python_title" -> R.string.tool_python_title
+            "tool_qwen_summary" -> R.string.tool_qwen_summary
+            "tool_qwen_title" -> R.string.tool_qwen_title
+            "tool_redis_summary" -> R.string.tool_redis_summary
+            "tool_redis_title" -> R.string.tool_redis_title
+            "tool_rust_summary" -> R.string.tool_rust_summary
+            "tool_rust_title" -> R.string.tool_rust_title
+            "tool_sculta_3d_summary" -> R.string.tool_sculta_3d_summary
+            "tool_sculta_3d_title" -> R.string.tool_sculta_3d_title
+            "tool_uv_summary" -> R.string.tool_uv_summary
+            "tool_uv_title" -> R.string.tool_uv_title
+            else -> return key
+        },
+    )
+
+/** 工具标题。 */
+fun Toolbox.Tool.title(context: Context): String = context.toolboxString(titleKey())
+
+/** 工具简介。 */
+fun Toolbox.Tool.summary(context: Context): String = context.toolboxString(summaryKey())
+
+/** 分区标题。 */
+fun Toolbox.Section.title(context: Context): String = context.toolboxString(titleKey())

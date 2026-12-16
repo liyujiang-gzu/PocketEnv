@@ -37,6 +37,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
+import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.system.host.AppHost
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
@@ -280,7 +281,7 @@ class SettingsController(
 
     /** 直装工具先选下载源（内置镜像 / 自定义地址），无可选源的工具直接执行。 */
     private fun installWithSource(tool: Toolbox.Tool) {
-        val title = activity.getString(R.string.settings_install_action, tool.title())
+        val title = activity.getString(R.string.settings_install_action, tool.title(activity))
         viewModel.showToolSourcePicker(tool) { source ->
             runInTerminal(title, tool.installCommand(source))
         }
