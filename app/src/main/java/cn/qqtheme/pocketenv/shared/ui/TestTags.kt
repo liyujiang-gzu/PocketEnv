@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.shared.ui.components
+package cn.qqtheme.pocketenv.shared.ui
 
 /** UI 与 Robolectric 测试共享的稳定标识，避免依赖可见文案。 */
 object TestTags {

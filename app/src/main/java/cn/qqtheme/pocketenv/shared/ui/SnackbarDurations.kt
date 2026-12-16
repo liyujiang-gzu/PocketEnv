@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.shared.ui.components
+package cn.qqtheme.pocketenv.shared.ui
 
 /**
  * Snackbar 停留时长：Material 3 只有 Short/Long，没有 Medium，

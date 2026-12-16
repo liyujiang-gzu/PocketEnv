@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.Toolbox
-import cn.qqtheme.pocketenv.shared.ui.components.TestTags
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Rule
 import org.junit.Test
