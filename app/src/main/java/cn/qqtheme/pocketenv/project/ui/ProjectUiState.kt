@@ -97,8 +97,26 @@ interface ProjectHubCallbacks {
     /** 新建会话：进入终端页并新建一个会话。 */
     fun onNewSession()
 
-    /** Git 管理抽屉工具栏动作：pull / commit / push / log。 */
+    /** Git 管理抽屉操作：refresh / pull / push / log。 */
     fun onGitAction(key: String)
+
+    /** 顶部提交信息输入变化。 */
+    fun onGitMessageChange(message: String)
+
+    /** 点击提交：只提交已暂存内容。 */
+    fun onGitCommit()
+
+    /** 暂存单个变动文件。 */
+    fun onGitStage(path: String)
+
+    /** 取消暂存单个文件。 */
+    fun onGitUnstage(path: String)
+
+    /** 放弃单个文件的未提交改动（调用方先确认）。 */
+    fun onGitDiscard(
+        path: String,
+        kind: GitChangeKind,
+    )
 
     /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
     fun onOpenGitFile(path: String)

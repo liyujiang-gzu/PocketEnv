@@ -40,6 +40,10 @@ data class TerminalUiState(
     val repoChanges: GitChanges? = null,
     /** Git 管理：正在加载文件清单。 */
     val repoLoading: Boolean = false,
+    /** Git 管理：顶部提交信息输入。 */
+    val repoCommitMessage: String = "",
+    /** Git 管理：暂存/取消暂存/放弃等动作进行中。 */
+    val repoBusy: Boolean = false,
     /** Git 管理：搜索框、已搜索关键字与命中。 */
     val gitSearch: GitSearchState = GitSearchState(),
     val sessions: List<SessionItem> = emptyList(),
@@ -67,8 +71,26 @@ interface TerminalCallbacks {
     /** 打开 Git 管理抽屉（定位仓库根并加载文件树）。 */
     fun onGitManagement()
 
-    /** Git 管理抽屉工具栏动作：pull/commit/push/log。 */
+    /** Git 管理抽屉操作：refresh / pull / push / log。 */
     fun onGitAction(key: String)
+
+    /** 顶部提交信息输入变化。 */
+    fun onGitMessageChange(message: String)
+
+    /** 点击提交：只提交已暂存内容。 */
+    fun onGitCommit()
+
+    /** 暂存单个变动文件。 */
+    fun onGitStage(path: String)
+
+    /** 取消暂存单个文件。 */
+    fun onGitUnstage(path: String)
+
+    /** 放弃单个文件的未提交改动（调用方先确认）。 */
+    fun onGitDiscard(
+        path: String,
+        kind: GitChangeKind,
+    )
 
     /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
     fun onOpenGitFile(path: String)

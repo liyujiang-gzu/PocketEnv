@@ -25,21 +25,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Undo
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -53,12 +61,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
@@ -72,36 +84,46 @@ import kotlinx.coroutines.delay
 /** Git 管理抽屉宽度；终端页与项目台保持一致。 */
 val GitDrawerWidth = 280.dp
 
-/** Git 管理抽屉状态：仓库根、受版本管理的文件树、变动分组、是否加载中，以及搜索框与内容命中。 */
+/** Git 管理抽屉状态：仓库根、受版本管理的文件树、变动分组、提交信息与进行中的操作。 */
 data class GitDrawerState(
     val repoRoot: String? = null,
     val files: List<GitFileNode> = emptyList(),
-    /** 已暂存/未暂存变动；null 表示尚未加载完成，抽屉暂不显示「变动」分组。 */
+    /** 已暂存/未暂存/未跟踪变动；null 表示尚未加载完成或加载失败。 */
     val changes: GitChanges? = null,
     val loading: Boolean = false,
     val search: GitSearchState = GitSearchState(),
+    val commitMessage: String = "",
+    /** 暂存/取消暂存/放弃更改等动作进行中，行内按钮禁用避免重复提交。 */
+    val busy: Boolean = false,
 )
 
 /** 内容搜索防抖：输入停顿该时长后自动执行 git grep。 */
 private const val SEARCH_DEBOUNCE_MILLIS = 300L
 
 /**
- * Git 管理抽屉：标题 + 变动分组 + 搜索框 + 工具栏（拉取/提交/推送/历史）+ 全仓库文件树/搜索命中。
+ * Git 管理抽屉：VSCode 风格源码管理面板。
  *
- * <p>终端页会话抽屉与项目台共用本组件，差异只在上层的抽屉容器与回调实现。
+ * <p>顶部提交信息 + 紧凑操作栏，中部「已暂存 / 更改」分组与行内暂存操作，
+ * 底部可折叠的仓库文件搜索与文件树。终端页与项目台共用本组件。
  *
  * @param onClose 点击标题栏关闭按钮
- * @param onGitAction 工具栏动作 key：pull / commit / push / log
- * @param onGitQueryChange 搜索框输入变化：同时用于文件名过滤
- * @param onGitSearch 执行内容搜索（停顿后自动触发，键盘搜索键立即触发）
- * @param onOpenGitFile 点击文件树文件或命中：以仓库相对路径打开代码编辑器
- * @param onGitDiff 点击变动文件：按分组展示该文件的 git diff
+ * @param onGitAction 操作 key：refresh / pull / push / log
+ * @param onGitMessageChange 提交信息输入变化
+ * @param onGitCommit 点击提交：只提交已暂存内容
+ * @param onGitStage 暂存单个文件
+ * @param onGitUnstage 取消暂存单个文件
+ * @param onGitDiff 点击变动文件：按分组展示该文件的 git diff（只展示差异，不展示命令）
  */
 @Composable
 fun GitDrawerContent(
     state: GitDrawerState,
     onClose: () -> Unit,
     onGitAction: (key: String) -> Unit,
+    onGitMessageChange: (message: String) -> Unit,
+    onGitCommit: () -> Unit,
+    onGitStage: (path: String) -> Unit,
+    onGitUnstage: (path: String) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
     onGitQueryChange: (query: String) -> Unit,
     onGitSearch: (query: String) -> Unit,
     onOpenGitFile: (path: String) -> Unit,
@@ -118,59 +140,424 @@ fun GitDrawerContent(
         onGitSearch(query)
     }
     Column(Modifier.fillMaxSize()) {
+        GitDrawerHeader(state, onGitAction, onClose)
+        if (state.loading) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            DrawerHint(R.string.terminal_git_loading)
+            return@Column
+        }
+        if (state.repoRoot.isNullOrBlank()) {
+            DrawerHint(R.string.terminal_git_no_files)
+            return@Column
+        }
+        GitCommitBox(state, onGitMessageChange, onGitCommit)
+        if (state.busy) {
+            LinearProgressIndicator(Modifier.fillMaxWidth().heightIn(max = 2.dp))
+        }
+        GitActionRow(onGitAction, enabled = !state.busy)
+        state.changes?.let { changes ->
+            GitChangesSection(
+                repoRoot = state.repoRoot,
+                changes = changes,
+                busy = state.busy,
+                onGitDiff = onGitDiff,
+                onGitStage = onGitStage,
+                onGitUnstage = onGitUnstage,
+                onGitDiscard = onGitDiscard,
+            )
+        }
+        GitFilesSection(state, onGitQueryChange, onGitSearch, onOpenGitFile)
+    }
+}
+
+/** 标题栏：标题 + 刷新 + 关闭。 */
+@Composable
+private fun GitDrawerHeader(
+    state: GitDrawerState,
+    onGitAction: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.terminal_menu_git),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = { onGitAction("refresh") },
+            enabled = !state.busy && !state.loading,
+            modifier = Modifier.testTag("git_action_refresh"),
+        ) {
+            Icon(
+                Icons.Default.Refresh,
+                contentDescription = stringResource(R.string.terminal_git_refresh),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier.testTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE),
+        ) {
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.terminal_drawer_close))
+        }
+    }
+}
+
+/** 顶部提交栏：提交信息输入 + 「提交 (n)」按钮；无暂存内容时按钮禁用。 */
+@Composable
+private fun GitCommitBox(
+    state: GitDrawerState,
+    onMessageChange: (String) -> Unit,
+    onCommit: () -> Unit,
+) {
+    val stagedCount = state.changes?.staged?.size ?: 0
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = state.commitMessage,
+            onValueChange = onMessageChange,
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .testTag("git_commit_message"),
+            placeholder = {
+                Text(
+                    stringResource(R.string.terminal_git_commit_hint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            singleLine = true,
+            enabled = !state.busy,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onCommit() }),
+        )
+        Spacer(Modifier.size(8.dp))
+        Button(
+            onClick = onCommit,
+            enabled = !state.busy && stagedCount > 0,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.testTag("git_commit_button"),
+        ) {
+            Text(
+                text = stringResource(R.string.terminal_git_commit_count, stagedCount),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 紧凑操作栏：拉取 / 推送 / 历史，替代原来占满一行的四个文字按钮。 */
+@Composable
+private fun GitActionRow(
+    onGitAction: (String) -> Unit,
+    enabled: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        GitActionButton(R.string.terminal_git_pull, "pull", enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_push, "push", enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_log, "log", enabled, onGitAction)
+    }
+}
+
+@Composable
+private fun RowScope.GitActionButton(
+    labelRes: Int,
+    key: String,
+    enabled: Boolean,
+    onGitAction: (String) -> Unit,
+) {
+    TextButton(
+        onClick = { onGitAction(key) },
+        enabled = enabled,
+        modifier = Modifier.weight(1f).testTag("git_action_$key"),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+    ) {
+        Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+/** 「已暂存 / 更改」分组展开集缓存（仓库根 + 分组 → 是否展开）。 */
+private val gitChangesExpansion = mutableMapOf<String, MutableState<Boolean>>()
+
+/** 变动条目 + 所属分组，决定点击 diff 的基准与行内操作。 */
+private data class GitChangeItem(
+    val file: GitChangeFile,
+    val kind: GitChangeKind,
+)
+
+/**
+ * 中部变动分组：按 VSCode 分为「已暂存」和「更改」（未暂存 + 未跟踪合并，以状态字母区分）。
+ *
+ * <p>点击文件查看 diff；已暂存行可取消暂存，更改行可暂存或放弃更改。
+ */
+@Composable
+private fun GitChangesSection(
+    repoRoot: String,
+    changes: GitChanges,
+    busy: Boolean,
+    onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
+    onGitStage: (path: String) -> Unit,
+    onGitUnstage: (path: String) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
+) {
+    if (changes.isEmpty) {
+        DrawerHint(R.string.terminal_git_changes_empty)
+        return
+    }
+    val stagedExpanded = remember(repoRoot) { expansionState("$repoRoot:staged") }
+    val changesExpanded = remember(repoRoot) { expansionState("$repoRoot:changes") }
+    val staged = changes.staged.map { GitChangeItem(it, GitChangeKind.STAGED) }
+    val working =
+        changes.unstaged.map { GitChangeItem(it, GitChangeKind.UNSTAGED) } +
+            changes.untracked.map { GitChangeItem(it, GitChangeKind.UNTRACKED) }
+    // 懒加载：-uall 下未跟踪目录可能展开成上千行，避免每次重组全量组合
+    LazyColumn(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(max = 240.dp)
+            .testTag("git_changes_list"),
+    ) {
+        changeGroup(
+            labelRes = R.string.terminal_git_changes_staged,
+            groupKey = "staged",
+            items = staged,
+            expanded = stagedExpanded.value,
+            onToggle = { stagedExpanded.value = !stagedExpanded.value },
+            busy = busy,
+            onGitDiff = onGitDiff,
+            onGitStage = onGitStage,
+            onGitUnstage = onGitUnstage,
+            onGitDiscard = onGitDiscard,
+        )
+        changeGroup(
+            labelRes = R.string.terminal_git_changes_group,
+            groupKey = "changes",
+            items = working,
+            expanded = changesExpanded.value,
+            onToggle = { changesExpanded.value = !changesExpanded.value },
+            busy = busy,
+            onGitDiff = onGitDiff,
+            onGitStage = onGitStage,
+            onGitUnstage = onGitUnstage,
+            onGitDiscard = onGitDiscard,
+        )
+    }
+}
+
+private fun expansionState(key: String): MutableState<Boolean> = gitChangesExpansion.getOrPut(key) { mutableStateOf(true) }
+
+/** 变动分组下的一段：可折叠标题 + 文件行，空段不显示。 */
+private fun LazyListScope.changeGroup(
+    labelRes: Int,
+    groupKey: String,
+    items: List<GitChangeItem>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    busy: Boolean,
+    onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
+    onGitStage: (path: String) -> Unit,
+    onGitUnstage: (path: String) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item(key = "label_$groupKey") {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(start = 16.dp, end = 4.dp, top = 16.dp, bottom = 4.dp),
+                    .clickable(onClick = onToggle)
+                    .heightIn(min = 36.dp)
+                    .padding(horizontal = 12.dp)
+                    .testTag("git_changes_group_$groupKey"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
             Text(
-                text = stringResource(R.string.terminal_menu_git),
-                style = MaterialTheme.typography.headlineSmall,
+                text = stringResource(labelRes) + " (${items.size})",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
+    }
+    if (!expanded) return
+    items(items, key = { "${it.kind.name}:${it.file.path}" }) { item ->
+        GitChangeRow(item, busy, onGitDiff, onGitStage, onGitUnstage, onGitDiscard)
+    }
+}
+
+/** 单个变动文件行：状态字母 + 文件名/目录 + 行内操作。 */
+@Composable
+private fun GitChangeRow(
+    item: GitChangeItem,
+    busy: Boolean,
+    onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
+    onGitStage: (path: String) -> Unit,
+    onGitUnstage: (path: String) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
+) {
+    val file = item.file
+    val name = file.path.substringAfterLast('/')
+    val dir = file.path.substringBeforeLast('/', "")
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { onGitDiff(file.path, item.kind) }
+                .heightIn(min = 48.dp)
+                .padding(start = 10.dp, end = 4.dp)
+                .testTag("git_change_${item.kind.name.lowercase()}_${file.path}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = file.status.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            color = changeStatusColor(file.status),
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(18.dp),
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.testTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE),
-            ) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.terminal_drawer_close))
-            }
-        }
-        if (!state.repoRoot.isNullOrBlank()) {
-            state.changes?.let { GitChangesSection(state.repoRoot, it, onGitDiff) }
-            if (!state.loading) {
-                GitSearchBar(state.search.query, onGitQueryChange) { onGitSearch(state.search.query) }
-            }
-            GitToolbar(onGitAction)
-        }
-        if (state.loading) {
-            DrawerHint(R.string.terminal_git_loading)
-        } else if (state.files.isEmpty()) {
-            // 仓库已定位但无受版本管理文件（如刚 git init）：引导提交以开始版本控制
-            if (state.repoRoot.isNullOrBlank()) {
-                DrawerHint(R.string.terminal_git_no_files)
-            } else {
-                EmptyState(
-                    text = stringResource(R.string.terminal_git_empty_hint),
-                    actionLabel = stringResource(R.string.terminal_git_commit),
-                    onAction = { onGitAction("commit") },
+            if (dir.isNotEmpty()) {
+                Text(
+                    text = dir,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-        } else if (state.search.searched != null && state.search.searched == state.search.query) {
+        }
+        if (item.kind == GitChangeKind.STAGED) {
+            IconButton(
+                onClick = { onGitUnstage(file.path) },
+                enabled = !busy,
+                modifier = Modifier.size(40.dp).testTag("git_unstage_${file.path}"),
+            ) {
+                Icon(
+                    Icons.Default.Remove,
+                    contentDescription = stringResource(R.string.terminal_git_unstage),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        } else {
+            IconButton(
+                onClick = { onGitStage(file.path) },
+                enabled = !busy,
+                modifier = Modifier.size(40.dp).testTag("git_stage_${file.path}"),
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = stringResource(R.string.terminal_git_stage),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            IconButton(
+                onClick = { onGitDiscard(file.path, item.kind) },
+                enabled = !busy,
+                modifier = Modifier.size(40.dp).testTag("git_discard_${file.path}"),
+            ) {
+                Icon(
+                    Icons.Default.Undo,
+                    contentDescription = stringResource(R.string.terminal_git_discard),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+/** VSCode 风格状态色：新增/未跟踪绿，删除红，重命名/复制靛，修改青。 */
+@Composable
+private fun changeStatusColor(status: Char): Color =
+    when (status) {
+        'A', 'U' -> MaterialTheme.colorScheme.tertiary
+        'D' -> MaterialTheme.colorScheme.error
+        'R', 'C' -> MaterialTheme.colorScheme.secondary
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+/** 文件区展开集缓存（仓库根 → 是否展开）；默认展开，点击标题可收起给变动列表让出空间。 */
+private val gitFilesExpansion = mutableMapOf<String, MutableState<Boolean>>()
+
+/**
+ * 底部文件区：可折叠标题 + 搜索框 + 文件树/过滤/内容命中。
+ *
+ * <p>文件区吸收剩余高度，搜索与文件树仍复用既有逻辑。
+ */
+@Composable
+private fun ColumnScope.GitFilesSection(
+    state: GitDrawerState,
+    onGitQueryChange: (query: String) -> Unit,
+    onGitSearch: (query: String) -> Unit,
+    onOpenGitFile: (path: String) -> Unit,
+) {
+    val expanded = remember(state.repoRoot) { gitFilesExpansion.getOrPut(state.repoRoot.orEmpty()) { mutableStateOf(true) } }
+    HorizontalDivider(Modifier.padding(top = 4.dp))
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { expanded.value = !expanded.value }
+                .heightIn(min = 40.dp)
+                .padding(horizontal = 12.dp)
+                .testTag("git_files_toggle"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = if (expanded.value) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.terminal_git_files),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+    }
+    if (!expanded.value) return
+    GitSearchBar(state.search.query, onGitQueryChange) { onGitSearch(state.search.query) }
+    when {
+        state.files.isEmpty() -> DrawerHint(R.string.terminal_git_empty_hint)
+        state.search.searched != null && state.search.searched == state.search.query -> {
             when {
                 state.search.searching -> DrawerHint(R.string.terminal_git_searching)
                 state.search.hits.isEmpty() -> DrawerHint(R.string.terminal_git_search_empty)
                 else -> GitHitList(state.search.hits, onOpenGitFile)
             }
-        } else if (state.search.query.isNotBlank()) {
-            GitFilterList(state.files, state.search.query, onOpenGitFile)
-        } else {
-            GitFileTree(state.repoRoot.orEmpty(), state.files, onOpenGitFile)
         }
+        state.search.query.isNotBlank() -> GitFilterList(state.files, state.search.query, onOpenGitFile)
+        else -> GitFileTree(state.repoRoot.orEmpty(), state.files, onOpenGitFile)
     }
 }
 
@@ -214,132 +601,6 @@ private fun GitSearchBar(
     )
 }
 
-/** 「变动」分组展开集缓存（仓库根 → 是否展开）：页面切换销毁组合后仍保持原样。 */
-private val gitChangesExpansion = mutableMapOf<String, MutableState<Boolean>>()
-
-/**
- * 抽屉顶部「变动」分组：分「已暂存 / 未暂存 / 未跟踪」列出变动文件（来自 git status），
- * 点击文件查看该文件的 git diff。
- *
- * <p>文件较多时分组内独立滚动，避免撑高整个抽屉；默认展开，折叠状态按仓库根缓存。
- */
-@Composable
-private fun GitChangesSection(
-    repoRoot: String,
-    changes: GitChanges,
-    onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
-) {
-    val expanded = remember(repoRoot) { gitChangesExpansion.getOrPut(repoRoot) { mutableStateOf(true) } }
-    Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded.value = !expanded.value }
-                    .heightIn(min = 44.dp)
-                    .padding(horizontal = 12.dp)
-                    .testTag("git_changes"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = if (expanded.value) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text =
-                    stringResource(R.string.terminal_git_changes) +
-                        " (${changes.fileCount})",
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-        }
-        if (!expanded.value) return@Column
-        if (changes.isEmpty) {
-            DrawerHint(R.string.terminal_git_changes_empty)
-        } else {
-            // 懒加载：-uall 下未跟踪目录可能展开成上千行，避免每次重组全量组合
-            LazyColumn(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 200.dp)
-                    .testTag("git_changes_list"),
-            ) {
-                changeGroup(R.string.terminal_git_changes_staged, changes.staged, GitChangeKind.STAGED, onGitDiff)
-                changeGroup(R.string.terminal_git_changes_unstaged, changes.unstaged, GitChangeKind.UNSTAGED, onGitDiff)
-                changeGroup(R.string.terminal_git_changes_untracked, changes.untracked, GitChangeKind.UNTRACKED, onGitDiff)
-            }
-        }
-    }
-}
-
-/** 变动分组下的一段（已暂存、未暂存或未跟踪）：段标题 + 文件行，空段不显示。 */
-private fun LazyListScope.changeGroup(
-    labelRes: Int,
-    paths: List<String>,
-    kind: GitChangeKind,
-    onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
-) {
-    if (paths.isEmpty()) return
-    item(key = "label_${kind.name}") {
-        Text(
-            text = stringResource(labelRes) + " (${paths.size})",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 32.dp, top = 4.dp, bottom = 2.dp),
-        )
-    }
-    items(paths, key = { "${kind.name}:$it" }) { path ->
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onGitDiff(path, kind) }
-                    .heightIn(min = 40.dp)
-                    .padding(start = 36.dp, end = 12.dp)
-                    .testTag("git_change_${kind.name.lowercase()}_$path"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = path,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-        }
-    }
-}
-
-/** Git 管理抽屉工具栏：拉取/提交/推送/历史，动作在仓库根执行。 */
-@Composable
-private fun GitToolbar(onGitAction: (key: String) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        GitToolbarButton(R.string.terminal_git_pull, "pull", onGitAction)
-        GitToolbarButton(R.string.terminal_git_commit, "commit", onGitAction)
-        GitToolbarButton(R.string.terminal_git_push, "push", onGitAction)
-        GitToolbarButton(R.string.terminal_git_log, "log", onGitAction)
-    }
-}
-
-@Composable
-private fun RowScope.GitToolbarButton(
-    labelRes: Int,
-    key: String,
-    onGitAction: (key: String) -> Unit,
-) {
-    TextButton(
-        onClick = { onGitAction(key) },
-        modifier = Modifier.weight(1f).testTag("git_action_$key"),
-        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
-    ) {
-        Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-    }
-}
-
 /**
  * 文件树展开集缓存（仓库根 → 展开集）：打开编辑器等页面切换会销毁抽屉组合，
  * 按仓库根复用展开状态，返回后保持原样。仅 Compose 主线程读写，进程内有效即可。
@@ -365,8 +626,8 @@ private fun ColumnScope.GitFilterList(
                     Modifier
                         .fillMaxWidth()
                         .clickable { onOpenGitFile(file.path) }
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                         .testTag("git_file_${file.path}"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -396,7 +657,7 @@ private fun ColumnScope.GitHitList(
                     Modifier
                         .fillMaxWidth()
                         .clickable { onOpenGitFile(hit.path) }
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = 44.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                         .testTag("git_hit_${hit.path}:${hit.line}"),
             ) {
@@ -468,8 +729,8 @@ private fun GitFileTreeRow(
                     } else {
                         onOpenGitFile(node.path)
                     }
-                }.heightIn(min = 48.dp)
-                .padding(start = (12 + row.depth * 16).dp, top = 8.dp, end = 12.dp, bottom = 8.dp)
+                }.heightIn(min = 40.dp)
+                .padding(start = (12 + row.depth * 16).dp, top = 6.dp, end = 12.dp, bottom = 6.dp)
                 .testTag("git_file_${node.path}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {

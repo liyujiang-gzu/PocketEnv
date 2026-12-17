@@ -105,13 +105,31 @@ open class ProjectRepository(
         onLine: Consumer<String>?,
     ): String = runScript("cd " + Shell.quote(dir) + " && git push", 120, onLine)
 
-    /** 只暂存勾选文件并提交。 */
-    override fun commit(
+    /** 暂存单个文件。 */
+    override fun stage(
         dir: String,
-        files: List<String>,
+        path: String,
+    ): String = runScript(GitOps.stageScript(dir, path), 30)
+
+    /** 取消暂存单个文件。 */
+    override fun unstage(
+        dir: String,
+        path: String,
+    ): String = runScript(GitOps.unstageScript(dir, path), 30)
+
+    /** 放弃单个文件的未提交改动。 */
+    override fun discard(
+        dir: String,
+        path: String,
+        kind: GitChangeKind,
+    ): String = runScript(GitOps.discardScript(dir, path, kind), 30)
+
+    /** 提交已暂存内容。 */
+    override fun commitStaged(
+        dir: String,
         message: String,
         onLine: Consumer<String>?,
-    ): String = runScript(GitOps.commitScript(dir, files, message), 120, onLine)
+    ): String = runScript(GitOps.commitStagedScript(dir, message), 120, onLine)
 
     /** 在项目目录初始化 Git 仓库。 */
     override fun gitInit(

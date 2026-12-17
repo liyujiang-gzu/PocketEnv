@@ -372,14 +372,6 @@ class ProjectController(
         ensureGit(Runnable { viewModel.gitPush(dir) })
     }
 
-    /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
-    fun startGitCommit(
-        name: String,
-        dir: String,
-    ) {
-        ensureGit(Runnable { viewModel.startGitCommit(name, dir) })
-    }
-
     /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
     fun startGitLog(
         name: String,
@@ -620,11 +612,38 @@ class ProjectController(
         // 任务名/日志用仓库目录名，便于区分同页多个项目
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
+            "refresh" -> viewModel.refreshGitDrawer()
             "pull" -> gitPull(root)
-            "commit" -> startGitCommit(name, root)
             "push" -> gitPush(root)
             "log" -> startGitLog(name, root)
         }
+    }
+
+    override fun onGitMessageChange(message: String) {
+        ui.gitDrawer = ui.gitDrawer.copy(commitMessage = message)
+    }
+
+    override fun onGitCommit() {
+        val root = ui.gitDrawer.repoRoot ?: return
+        viewModel.commitGit(root, ui.gitDrawer.commitMessage)
+    }
+
+    override fun onGitStage(path: String) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        viewModel.stageGit(root, path)
+    }
+
+    override fun onGitUnstage(path: String) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        viewModel.unstageGit(root, path)
+    }
+
+    override fun onGitDiscard(
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        viewModel.discardGit(root, path, kind)
     }
 
     override fun onOpenGitFile(path: String) {

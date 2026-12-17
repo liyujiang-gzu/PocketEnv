@@ -42,17 +42,39 @@ class GitOpsTest {
     }
 
     @Test
-    fun `提交脚本只添加并提交指定文件`() {
-        val script = GitOps.commitScript("/root/work/web", listOf("a.txt", "b c.txt"), "fix: x")
+    fun `暂存与提交脚本只操作指定内容`() {
         assertEquals(
-            "cd '/root/work/web' && git add -- 'a.txt' 'b c.txt'" +
-                " && git commit -m 'fix: x' -- 'a.txt' 'b c.txt'",
-            script,
+            "cd '/root/work/web' && git add -- 'a b.txt'",
+            GitOps.stageScript("/root/work/web", "a b.txt"),
         )
-        assertTrue(!script.contains("git add -A"))
-        assertTrue(!script.contains("git add ."))
-        // 末尾再限定路径：避免把索引里未勾选的已暂存变更一并提交
-        assertTrue(script.contains("git commit -m 'fix: x' -- 'a.txt' 'b c.txt'"))
+        val commit = GitOps.commitStagedScript("/root/work/web", "fix: x")
+        assertEquals("cd '/root/work/web' && git commit -m 'fix: x'", commit)
+        assertTrue(!commit.contains("git add"))
+    }
+
+    @Test
+    fun `取消暂存空仓库回退 git rm cached`() {
+        assertEquals(
+            "cd '/root/work/web' && (git restore --staged -- 'a b.txt' 2>/dev/null" +
+                " || git rm --cached -q -- 'a b.txt')",
+            GitOps.unstageScript("/root/work/web", "a b.txt"),
+        )
+    }
+
+    @Test
+    fun `放弃更改按分组删除未跟踪或恢复工作区与索引`() {
+        assertEquals(
+            "cd '/root/work/web' && rm -f -- 'a b.txt'",
+            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNTRACKED),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git restore -- 'a b.txt'",
+            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git restore --staged --worktree -- 'a b.txt'",
+            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED),
+        )
     }
 
     @Test
@@ -70,14 +92,21 @@ class GitOpsTest {
     }
 
     @Test
-    fun `变动解析按 status 分为已暂存未暂存未跟踪`() {
+    fun `变动解析按 status 分为已暂存未暂存未跟踪并带状态字母`() {
         val porcelain =
             "A  new.ts\u0000 M src/App.vue\u0000MM both.kt\u0000" +
-                "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000"
+                "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000D  gone.ts\u0000"
         val diff = GitOps.parseChanges(porcelain)
-        assertEquals(listOf("new.ts", "both.kt", "renamed.ts"), diff.staged)
-        assertEquals(listOf("src/App.vue", "both.kt"), diff.unstaged)
-        assertEquals(listOf("notes.md"), diff.untracked)
+        assertEquals(
+            listOf(GitChangeFile("new.ts", 'A'), GitChangeFile("both.kt", 'M'), GitChangeFile("renamed.ts", 'R'), GitChangeFile("gone.ts", 'D')),
+            diff.staged,
+        )
+        assertEquals(
+            listOf(GitChangeFile("src/App.vue", 'M'), GitChangeFile("both.kt", 'M')),
+            diff.unstaged,
+        )
+        assertEquals(listOf(GitChangeFile("notes.md", 'U')), diff.untracked)
+        assertEquals(6, diff.fileCount)
     }
 
     @Test
@@ -89,8 +118,8 @@ class GitOpsTest {
     @Test
     fun `变动文件数按去重统计`() {
         val changes = GitOps.parseChanges("MM both.kt\u0000 M other.kt\u0000?? notes.md\u0000")
-        assertEquals(listOf("both.kt"), changes.staged)
-        assertEquals(listOf("both.kt", "other.kt"), changes.unstaged)
+        assertEquals(listOf(GitChangeFile("both.kt", 'M')), changes.staged)
+        assertEquals(listOf(GitChangeFile("both.kt", 'M'), GitChangeFile("other.kt", 'M')), changes.unstaged)
         assertEquals(3, changes.fileCount)
     }
 

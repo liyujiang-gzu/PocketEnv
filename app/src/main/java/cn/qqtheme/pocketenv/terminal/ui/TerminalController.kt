@@ -417,15 +417,42 @@ class TerminalController(
         viewModel.openGitManagement(dir) { viewModel.mutate { it.copy(gitDrawerOpen = true) } }
     }
 
-    /** Git 管理抽屉工具栏：拉取/提交/推送/历史，动作在仓库根执行。 */
+    /** Git 管理抽屉操作：刷新/拉取/推送/历史，动作在仓库根执行。 */
     override fun onGitAction(key: String) {
         val root = ui.repoRoot ?: return
         when (key) {
+            "refresh" -> viewModel.refreshGitDrawer()
             "pull" -> viewModel.gitPull(root)
-            "commit" -> viewModel.startGitCommit(root)
             "push" -> viewModel.gitPush(root)
             "log" -> viewModel.startGitLog(root)
         }
+    }
+
+    override fun onGitMessageChange(message: String) {
+        viewModel.setGitCommitMessage(message)
+    }
+
+    override fun onGitCommit() {
+        val root = ui.repoRoot ?: return
+        viewModel.commitGit(root, ui.repoCommitMessage)
+    }
+
+    override fun onGitStage(path: String) {
+        val root = ui.repoRoot ?: return
+        viewModel.stageGit(root, path)
+    }
+
+    override fun onGitUnstage(path: String) {
+        val root = ui.repoRoot ?: return
+        viewModel.unstageGit(root, path)
+    }
+
+    override fun onGitDiscard(
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        val root = ui.repoRoot ?: return
+        viewModel.discardGit(root, path, kind)
     }
 
     override fun onGitQueryChange(query: String) {

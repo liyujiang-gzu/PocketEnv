@@ -17,14 +17,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
@@ -129,6 +131,39 @@ class ProjectHubScreenTest {
 
         override fun onGitAction(key: String) {
             gitAction = key
+        }
+
+        var gitMessage: String? = null
+
+        override fun onGitMessageChange(message: String) {
+            gitMessage = message
+        }
+
+        var gitCommit = 0
+
+        override fun onGitCommit() {
+            gitCommit++
+        }
+
+        var gitStage: String? = null
+
+        override fun onGitStage(path: String) {
+            gitStage = path
+        }
+
+        var gitUnstage: String? = null
+
+        override fun onGitUnstage(path: String) {
+            gitUnstage = path
+        }
+
+        var gitDiscard: Pair<String, GitChangeKind>? = null
+
+        override fun onGitDiscard(
+            path: String,
+            kind: GitChangeKind,
+        ) {
+            gitDiscard = path to kind
         }
 
         override fun onOpenGitFile(path: String) {
@@ -291,7 +326,9 @@ class ProjectHubScreenTest {
         render(state, callbacks)
 
         compose.onNodeWithText(context.getString(R.string.terminal_menu_git)).assertIsDisplayed()
-        compose.onNodeWithTag("git_action_pull").assertIsDisplayed()
+        for (key in listOf("refresh", "pull", "push", "log")) {
+            compose.onNodeWithTag("git_action_$key").assertIsDisplayed()
+        }
         compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
 
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).performClick()
@@ -328,7 +365,7 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun Git管理抽屉空仓库展示提交引导() {
+    fun Git管理抽屉空仓库展示提示且提交按钮禁用() {
         val callbacks = RecordingCallbacks()
         val state =
             ProjectUiState().apply {
@@ -338,9 +375,40 @@ class ProjectHubScreenTest {
         render(state, callbacks)
 
         compose.onNodeWithText(context.getString(R.string.terminal_git_empty_hint)).assertIsDisplayed()
-        // 工具栏与空态各有一个「提交」：点击空态引导按钮（后一个）
-        compose.onAllNodesWithText(context.getString(R.string.terminal_git_commit))[1].performClick()
-        assertEquals("commit", callbacks.gitAction)
+        compose.onNodeWithTag("git_commit_button").performClick()
+        assertEquals("无暂存内容时不应提交", 0, callbacks.gitCommit)
+    }
+
+    @Test
+    fun Git管理抽屉提交栏与行内操作触发回调() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                gitDrawerOpen = true
+                gitDrawer =
+                    GitDrawerState(
+                        repoRoot = "/home/ubuntu/work/web-actions",
+                        files = GitOps.buildTree(listOf("src/main.kt")),
+                        changes =
+                            GitChanges(
+                                staged = listOf(GitChangeFile("src/main.kt", 'A')),
+                                unstaged = listOf(GitChangeFile("README.md", 'M')),
+                                untracked = listOf(GitChangeFile("notes.md", 'U')),
+                            ),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag("git_commit_message").performTextInput("feat: x")
+        assertEquals("feat: x", callbacks.gitMessage)
+        compose.onNodeWithTag("git_commit_button").performClick()
+        assertEquals(1, callbacks.gitCommit)
+        compose.onNodeWithTag("git_unstage_src/main.kt").performClick()
+        assertEquals("src/main.kt", callbacks.gitUnstage)
+        compose.onNodeWithTag("git_stage_README.md").performClick()
+        assertEquals("README.md", callbacks.gitStage)
+        compose.onNodeWithTag("git_discard_notes.md").performClick()
+        assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.gitDiscard)
     }
 
     @Test

@@ -15,7 +15,6 @@ package cn.qqtheme.pocketenv
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.dismissGitMissingDialog
-import cn.qqtheme.pocketenv.project.ui.showCommitDialog
 import cn.qqtheme.pocketenv.project.ui.showGitInitConfirm
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.project.ui.showGitMissingDialog
@@ -207,39 +206,6 @@ class ProjectViewModelTest {
         assertFalse("非 Vue 模板不应触发 Vue 新建", vue3)
         assertEquals(app.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
         assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
-    }
-
-    @Test
-    fun `showCommitDialog 空选择提示 need_file 且不关闭弹窗`() {
-        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
-        val dialog = viewModel.ui.dialog as DialogState.Checklist
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
-        assertEquals("空选择应提示 need_file", app.getString(R.string.project_commit_need_file), SnackbarManager.lastMessage?.message)
-        assertTrue("空选择不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
-    }
-
-    @Test
-    fun `showCommitDialog 空白信息提示 need_message 且不关闭弹窗`() {
-        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
-        val dialog = viewModel.ui.dialog as DialogState.Checklist
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
-        assertEquals("空白信息应提示 need_message", app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
-        assertTrue("空白信息不应关闭弹窗", viewModel.ui.dialog is DialogState.Checklist)
-    }
-
-    @Test
-    fun `showCommitDialog 有效提交经回调执行`() {
-        var captured: List<String>? = null
-        var message: String? = null
-        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, chosen, msg ->
-            captured = chosen
-            message = msg
-        }
-        val dialog = viewModel.ui.dialog as DialogState.Checklist
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("b.txt"), "  feat: x  "))
-        assertEquals("应传勾选文件", listOf("b.txt"), captured)
-        assertEquals("应传修剪后的提交信息", "feat: x", message)
-        assertNull("有效提交后弹窗应关闭", viewModel.ui.dialog)
     }
 
     @Test

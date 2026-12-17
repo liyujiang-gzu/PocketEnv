@@ -113,6 +113,11 @@ fun ProjectHubScreen(
                         state = state.gitDrawer,
                         onClose = { callbacks.onGitDrawerChanged(false) },
                         onGitAction = callbacks::onGitAction,
+                        onGitMessageChange = callbacks::onGitMessageChange,
+                        onGitCommit = callbacks::onGitCommit,
+                        onGitStage = callbacks::onGitStage,
+                        onGitUnstage = callbacks::onGitUnstage,
+                        onGitDiscard = callbacks::onGitDiscard,
                         onGitQueryChange = callbacks::onGitQueryChange,
                         onGitSearch = callbacks::onGitSearch,
                         onOpenGitFile = callbacks::onOpenGitFile,
@@ -396,6 +401,19 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onNewSession() {}
 
     override fun onGitAction(key: String) {}
+
+    override fun onGitMessageChange(message: String) {}
+
+    override fun onGitCommit() {}
+
+    override fun onGitStage(path: String) {}
+
+    override fun onGitUnstage(path: String) {}
+
+    override fun onGitDiscard(
+        path: String,
+        kind: GitChangeKind,
+    ) {}
 
     override fun onOpenGitFile(path: String) {}
 

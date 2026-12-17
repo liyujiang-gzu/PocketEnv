@@ -13,10 +13,12 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
-import cn.qqtheme.pocketenv.project.ui.showCommitDialog
+import cn.qqtheme.pocketenv.project.ui.commitGit
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
-import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.model.GitChangeFile
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -41,28 +43,29 @@ class ProjectGitCommitTest {
     }
 
     @Test
-    fun 提交未勾选文件提示need_file且不关闭弹窗() {
+    fun 无暂存内容时提示无可提交且不弹窗() {
         val viewModel = ProjectViewModel(app)
-        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
-        val dialog = viewModel.ui.dialog as DialogState.Checklist
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
+        viewModel.ui.gitDrawer = GitDrawerState(repoRoot = "/tmp/demo", changes = GitChanges())
+        viewModel.commitGit("/tmp/demo", "feat: x")
 
-        val expected = app.getString(R.string.project_commit_need_file)
-        assertEquals("空选择应提示 need_file，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
-        // 未提交：弹窗仍在，避免空勾选清空弹窗误伤
-        assertTrue("空选择不应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Checklist)
+        val expected = app.getString(R.string.project_commit_empty)
+        assertEquals("无暂存内容应提示无可提交，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
+        assertTrue("不应弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog == null)
     }
 
     @Test
-    fun 提交信息为空白时提示need_message且不关闭弹窗() {
+    fun 提交信息为空白时提示need_message且不提交() {
         val viewModel = ProjectViewModel(app)
-        viewModel.showCommitDialog("demo", "/tmp/demo", listOf("a.txt", "b.txt")) { _, _, _, _ -> }
-        val dialog = viewModel.ui.dialog as DialogState.Checklist
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'A'))),
+            )
+        viewModel.commitGit("/tmp/demo", "   ")
 
         val expected = app.getString(R.string.project_commit_need_message)
         assertEquals("空提交信息应提示 need_message，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
-        assertTrue("空信息不应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog is DialogState.Checklist)
+        assertTrue("不应进入执行弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog == null)
     }
 
     @Test

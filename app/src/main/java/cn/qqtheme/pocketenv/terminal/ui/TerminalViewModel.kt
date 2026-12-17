@@ -105,11 +105,20 @@ class TerminalViewModel(
                 SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
                 return@launch
             }
-            // 重新打开 Git 管理时清空上次搜索，与项目台重建抽屉状态保持一致
-            mutate { it.copy(repoRoot = root, repoLoading = true, repoChanges = null, gitSearch = GitSearchState()) }
+            // 重新打开 Git 管理时清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
+            mutate {
+                it.copy(
+                    repoRoot = root,
+                    repoLoading = true,
+                    repoChanges = null,
+                    gitSearch = GitSearchState(),
+                    repoCommitMessage = "",
+                    repoBusy = false,
+                )
+            }
             val files = readGitFiles(root)
             if (files == null) {
-                mutate { it.copy(repoRoot = null, repoLoading = false) }
+                mutate { it.copy(repoRoot = null, repoLoading = false, repoBusy = false) }
                 return@launch
             }
             // 变动分组失败不阻断抽屉：文件树已可用，先展示抽屉再提示，与项目台一致
@@ -119,20 +128,34 @@ class TerminalViewModel(
                     repoFiles = files,
                     repoChanges = changes,
                     repoLoading = false,
+                    repoBusy = false,
                 )
             }
             onReady()
         }
     }
 
-    /** 重新加载文件树与变动分组：提交/拉取/推送后调用；抽屉已关闭或无仓库根时忽略。 */
-    internal fun refreshGitDrawer() {
+    /**
+     * 重新加载文件树与变动分组：提交/拉取/推送/行内操作后调用；抽屉已关闭或无仓库根时忽略。
+     *
+     * @param clearCommitMessage 提交成功后清空顶部提交信息
+     */
+    internal fun refreshGitDrawer(clearCommitMessage: Boolean = false) {
         val root = _ui.value.repoRoot ?: return
+        _ui.value =
+            _ui.value.copy(
+                repoBusy = true,
+                repoCommitMessage = if (clearCommitMessage) "" else _ui.value.repoCommitMessage,
+            )
         viewModelScope.launch {
-            val files = readGitFiles(root) ?: return@launch
+            val files = readGitFiles(root)
+            if (files == null) {
+                if (_ui.value.repoRoot == root) _ui.value = _ui.value.copy(repoBusy = false)
+                return@launch
+            }
             val changes = readGitChanges(root)
             if (_ui.value.repoRoot != root) return@launch
-            _ui.value = _ui.value.copy(repoFiles = files, repoChanges = changes)
+            _ui.value = _ui.value.copy(repoFiles = files, repoChanges = changes, repoBusy = false)
         }
     }
 
@@ -208,23 +231,15 @@ class TerminalViewModel(
                         _hostEvents.tryEmit(TerminalHostEvent.RestartRequested)
                     }
 
+                    is DialogIntent.DiscardChange -> {
+                        clearDialog()
+                        runGitMutation(pending.dir) {
+                            repository.discard(pending.dir, pending.path, pending.kind)
+                        }
+                    }
+
                     else -> clearDialog()
                 }
-
-            is DialogEvent.ChecklistConfirmed -> {
-                val commit = intent as? DialogIntent.ChecklistCommit ?: return
-                // 校验失败保留弹窗（与原生一致），只投递提示
-                if (event.selected.isEmpty()) {
-                    SnackbarManager.warning(app.getString(R.string.project_commit_need_file))
-                    return
-                }
-                if (event.text.trim().isEmpty()) {
-                    SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
-                    return
-                }
-                clearDialog()
-                runGitCommit(commit.dir, event.selected, event.text.trim())
-            }
 
             is DialogEvent.FormConfirmed -> {
                 val push = intent as? DialogIntent.PushRemote
@@ -314,41 +329,83 @@ class TerminalViewModel(
         }
     }
 
-    /** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
-    internal fun startGitCommit(dir: String) {
-        viewModelScope.launch {
-            if (!gitInstalled()) return@launch
-            val files = withContext(Dispatchers.IO) { GitOps.changedFiles(repository.gitStatus(dir)) }
-            if (files.isEmpty()) {
-                SnackbarManager.info(app.getString(R.string.project_commit_empty))
-                return@launch
-            }
-            val selected = LinkedHashSet<Int>()
-            for (i in files.indices) selected.add(i)
-            intent = DialogIntent.ChecklistCommit(dir)
-            _ui.value =
-                _ui.value.copy(
-                    dialog =
-                        DialogState.Checklist(
-                            app.getString(R.string.project_action_commit),
-                            files,
-                            selected,
-                            app.getString(R.string.project_commit_message_hint),
-                            "",
-                            app.getString(R.string.project_commit_confirm),
-                        ),
-                )
+    /** 顶部提交信息输入变化。 */
+    internal fun setGitCommitMessage(message: String) {
+        _ui.value = _ui.value.copy(repoCommitMessage = message)
+    }
+
+    /** 提交已暂存内容：消息为空或无暂存内容时提示，不发起提交。 */
+    internal fun commitGit(
+        dir: String,
+        message: String,
+    ) {
+        val changes = _ui.value.repoChanges
+        if (changes == null || changes.staged.isEmpty()) {
+            SnackbarManager.info(app.getString(R.string.project_commit_empty))
+            return
+        }
+        val text = message.trim()
+        if (text.isEmpty()) {
+            SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
+            return
+        }
+        launchGit(app.getString(R.string.project_commit_running), clearCommitMessage = true) { onLine ->
+            repository.commitStaged(dir, text, onLine)
         }
     }
 
-    /** 执行 git 提交：弹窗逐行展示输出。 */
-    private fun runGitCommit(
+    /** 暂存单个变动文件；成功后刷新变动分组与文件树。 */
+    internal fun stageGit(
         dir: String,
-        chosen: List<String>,
-        message: String,
+        path: String,
     ) {
-        runGitCommand(app.getString(R.string.project_commit_running)) { onLine ->
-            repository.commit(dir, chosen, message, onLine)
+        runGitMutation(dir) { repository.stage(dir, path) }
+    }
+
+    /** 取消暂存单个文件；成功后刷新变动分组与文件树。 */
+    internal fun unstageGit(
+        dir: String,
+        path: String,
+    ) {
+        runGitMutation(dir) { repository.unstage(dir, path) }
+    }
+
+    /** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新。 */
+    internal fun discardGit(
+        dir: String,
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        intent = DialogIntent.DiscardChange(dir, path, kind)
+        _ui.value =
+            _ui.value.copy(
+                dialog =
+                    DialogState.Confirm(
+                        app.getString(R.string.terminal_git_discard_title),
+                        app.getString(R.string.terminal_git_discard_message, path),
+                        app.getString(R.string.terminal_git_discard_confirm),
+                        danger = true,
+                        dismissLabel = app.getString(R.string.dialog_cancel),
+                    ),
+            )
+    }
+
+    /** 执行单文件暂存类动作：期间禁用行内按钮，完成后刷新，失败提示并恢复。 */
+    private fun runGitMutation(
+        dir: String,
+        task: () -> String,
+    ) {
+        if (_ui.value.repoRoot != dir) return
+        _ui.value = _ui.value.copy(repoBusy = true)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { task() }
+            } catch (error: Exception) {
+                if (_ui.value.repoRoot == dir) _ui.value = _ui.value.copy(repoBusy = false)
+                SnackbarManager.error(GitFailure.message(app, error))
+                return@launch
+            }
+            refreshGitDrawer()
         }
     }
 
@@ -404,17 +461,19 @@ class TerminalViewModel(
     /** 在 git 已装前提下异步执行 git 命令，并弹窗逐行展示输出。 */
     private fun launchGit(
         title: String,
+        clearCommitMessage: Boolean = false,
         task: (Consumer<String>) -> String,
     ) {
         viewModelScope.launch {
             if (!gitInstalled()) return@launch
-            runGitCommand(title) { onLine -> task(onLine) }
+            runGitCommand(title, clearCommitMessage) { onLine -> task(onLine) }
         }
     }
 
     /** 运行 git 命令并弹窗逐行展示输出；异步执行避免阻塞主线程。 */
     private fun runGitCommand(
         title: String,
+        clearCommitMessage: Boolean = false,
         task: (Consumer<String>) -> String,
     ) {
         val tail = StringBuilder()
@@ -423,10 +482,12 @@ class TerminalViewModel(
                 dialog = DialogState.Output(title, app.getString(R.string.project_running), true, true),
             )
         viewModelScope.launch {
+            var failed = false
             val result =
                 try {
                     withContext(Dispatchers.IO) { task(Consumer { tail.append(it).append('\n') }) }
                 } catch (error: Exception) {
+                    failed = true
                     app.getString(R.string.project_run_failed, error.message)
                 }
             _ui.value =
@@ -439,17 +500,19 @@ class TerminalViewModel(
                             false,
                         ),
                 )
-            // 提交/拉取/推送改变工作区：抽屉开着时同步刷新文件树与「变动」分组
-            refreshGitDrawer()
+            // 提交/拉取/推送改变工作区：抽屉开着时同步刷新文件树与「变动」分组；提交失败保留草稿
+            refreshGitDrawer(clearCommitMessage && !failed)
         }
     }
 }
 
 /** 当前弹窗对应的动作上下文；与 [TerminalUiState.dialog] 变体一一对应。 */
 private sealed interface DialogIntent {
-    /** 源码管理下的提交弹窗：勾选文件 + 提交说明。 */
-    data class ChecklistCommit(
+    /** 放弃单个文件更改确认：确认后按分组恢复/删除。 */
+    data class DiscardChange(
         val dir: String,
+        val path: String,
+        val kind: GitChangeKind,
     ) : DialogIntent
 
     /** 推送前输入远端地址：确认后 `git remote add` 再推送。 */

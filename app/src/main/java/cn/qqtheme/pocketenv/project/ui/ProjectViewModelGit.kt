@@ -24,45 +24,9 @@ import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.GitFailure
-import java.util.LinkedHashSet
 import java.util.function.Consumer
 
 // 项目台 Git：提交/历史/拉取/推送/搜索/初始化、管理抽屉与 release 签名检测、git 安装检测。按域拆自 ProjectViewModel（扩展函数）。
-
-/** 一个弹窗内：上半变更文件多选（默认全选），下半提交信息输入；确认后只暂存勾选项并提交。 */
-fun ProjectViewModel.showCommitDialog(
-    name: String,
-    dir: String,
-    files: List<String>,
-    onCommit: (name: String, dir: String, files: List<String>, message: String) -> Unit,
-) {
-    val selected = LinkedHashSet<Int>()
-    for (i in files.indices) selected.add(i)
-    showDialog(
-        DialogState.Checklist(
-            app.getString(R.string.project_action_commit),
-            files,
-            selected,
-            app.getString(R.string.project_commit_message_hint),
-            "",
-            app.getString(R.string.project_commit_confirm),
-        ),
-    ) { event ->
-        if (event is DialogEvent.ChecklistConfirmed) {
-            val chosen = event.selected
-            if (chosen.isEmpty()) {
-                emitSnack(app.getString(R.string.project_commit_need_file), SnackbarType.WARNING)
-                return@showDialog
-            }
-            if (event.text.trim().isEmpty()) {
-                emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
-                return@showDialog
-            }
-            clearDialog()
-            onCommit(name, dir, chosen, event.text.trim())
-        }
-    }
-}
 
 /** 弹窗展示提交历史；空仓库给「暂无提交」提示。 */
 fun ProjectViewModel.showGitLogDialog(output: String?) {
@@ -218,42 +182,83 @@ fun ProjectViewModel.searchGitContent(query: String) {
     )
 }
 
-/** Git 提交：先查变更，有变更则弹「勾选文件 + 提交信息」共用一个弹窗。 */
-fun ProjectViewModel.startGitCommit(
-    name: String,
-    dir: String,
+/** 提交已暂存内容；消息为空或无暂存内容时提示，不发起提交。 */
+fun ProjectViewModel.commitGit(
+    root: String,
+    message: String,
 ) {
-    runTask(
-        "git-status-$name",
-        { repository.gitStatus(dir) },
-        onDone = { output ->
-            val files = GitOps.changedFiles(output)
-            if (files.isEmpty()) {
-                emitSnack(app.getString(R.string.project_commit_empty))
-            } else {
-                showCommitDialog(name, dir, files) { _, d, selected, message ->
-                    commitProject(d, selected, message)
-                }
-            }
-        },
-        onError = { error ->
-            emitSnack(app.getString(R.string.project_action_git_failed, "git status", error.message), SnackbarType.ERROR)
+    val changes = ui.gitDrawer.changes
+    if (changes == null || changes.staged.isEmpty()) {
+        emitSnack(app.getString(R.string.project_commit_empty))
+        return
+    }
+    val text = message.trim()
+    if (text.isEmpty()) {
+        emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
+        return
+    }
+    runCommandDialog(
+        app.getString(R.string.project_commit_running),
+        { onLine -> repository.commitStaged(root, text, onLine) },
+        Runnable {
+            refreshProjects(workspace)
+            refreshGitDrawer(clearCommitMessage = true)
         },
     )
 }
 
-/** 只暂存勾选文件并提交，弹窗展示输出；完成后刷新列表与变动分组。 */
-private fun ProjectViewModel.commitProject(
-    dir: String,
-    files: List<String>,
-    message: String,
+/** 暂存单个变动文件；成功后刷新变动分组与文件树。 */
+fun ProjectViewModel.stageGit(
+    root: String,
+    path: String,
 ) {
-    runCommandDialog(
-        app.getString(R.string.project_commit_running),
-        { onLine -> repository.commit(dir, files, message, onLine) },
-        Runnable {
-            refreshProjects(workspace)
-            refreshGitDrawer()
+    runGitMutation(root) { repository.stage(root, path) }
+}
+
+/** 取消暂存单个文件；成功后刷新变动分组与文件树。 */
+fun ProjectViewModel.unstageGit(
+    root: String,
+    path: String,
+) {
+    runGitMutation(root) { repository.unstage(root, path) }
+}
+
+/** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新。 */
+fun ProjectViewModel.discardGit(
+    root: String,
+    path: String,
+    kind: GitChangeKind,
+) {
+    showDialog(
+        DialogState.Confirm(
+            app.getString(R.string.terminal_git_discard_title),
+            app.getString(R.string.terminal_git_discard_message, path),
+            app.getString(R.string.terminal_git_discard_confirm),
+            danger = true,
+            dismissLabel = app.getString(R.string.dialog_cancel),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            runGitMutation(root) { repository.discard(root, path, kind) }
+        }
+    }
+}
+
+/** 执行单文件暂存类动作：期间禁用行内按钮，完成后刷新，失败提示并恢复。 */
+private fun ProjectViewModel.runGitMutation(
+    root: String,
+    task: () -> String,
+) {
+    if (ui.gitDrawer.repoRoot != root) return
+    ui.gitDrawer = ui.gitDrawer.copy(busy = true)
+    runTask(
+        "git-change-$root",
+        task,
+        onDone = { refreshGitDrawer() },
+        onError = { error ->
+            if (ui.gitDrawer.repoRoot == root) ui.gitDrawer = ui.gitDrawer.copy(busy = false)
+            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
 }
@@ -349,7 +354,7 @@ private fun ProjectViewModel.loadGitFiles(
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
-            if (closeOnError) closeGitDrawer() else ui.gitDrawer = ui.gitDrawer.copy(loading = false)
+            if (closeOnError) closeGitDrawer() else ui.gitDrawer = ui.gitDrawer.copy(loading = false, busy = false)
             emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
@@ -362,22 +367,32 @@ private fun ProjectViewModel.loadGitChanges(root: String) {
         { repository.gitStatus(root) },
         onDone = { output ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
-            ui.gitDrawer = ui.gitDrawer.copy(changes = GitOps.parseChanges(output))
+            ui.gitDrawer = ui.gitDrawer.copy(changes = GitOps.parseChanges(output), busy = false)
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
+            ui.gitDrawer = ui.gitDrawer.copy(busy = false)
             emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
 }
 
-/** 重新加载文件树与变动分组：提交/拉取/推送后调用；抽屉已关闭时忽略，失败只提示。 */
-private fun ProjectViewModel.refreshGitDrawer() {
+/**
+ * 重新加载文件树与变动分组：提交/拉取/推送/行内操作后调用；抽屉已关闭时忽略，失败只提示。
+ *
+ * @param clearCommitMessage 提交成功后清空顶部提交信息
+ */
+fun ProjectViewModel.refreshGitDrawer(clearCommitMessage: Boolean = false) {
     val root = ui.gitDrawer.repoRoot ?: return
+    ui.gitDrawer =
+        ui.gitDrawer.copy(
+            busy = true,
+            commitMessage = if (clearCommitMessage) "" else ui.gitDrawer.commitMessage,
+        )
     loadGitFiles(root, closeOnError = false)
 }
 
-/** 查看变动文件差异：按分组执行 git diff，结果以等宽弹窗展示。 */
+/** 查看变动文件差异：只展示 diff 输出，不展示执行命令。 */
 fun ProjectViewModel.showGitDiff(
     root: String,
     path: String,

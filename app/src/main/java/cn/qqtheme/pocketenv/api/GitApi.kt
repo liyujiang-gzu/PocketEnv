@@ -70,10 +70,28 @@ interface GitApi {
         onLine: Consumer<String>?,
     ): String
 
-    /** 只暂存勾选文件并提交。 */
-    fun commit(
+    /** 暂存单个文件（`git add -- <path>`）。 */
+    fun stage(
         dir: String,
-        files: List<String>,
+        path: String,
+    ): String
+
+    /** 取消暂存单个文件（`git restore --staged`，空仓库回退 `git rm --cached`）。 */
+    fun unstage(
+        dir: String,
+        path: String,
+    ): String
+
+    /** 放弃单个文件的未提交改动（未跟踪删除文件，其余恢复工作区）。 */
+    fun discard(
+        dir: String,
+        path: String,
+        kind: GitChangeKind,
+    ): String
+
+    /** 提交已暂存内容（不自动暂存其他文件）。 */
+    fun commitStaged(
+        dir: String,
         message: String,
         onLine: Consumer<String>?,
     ): String

@@ -19,13 +19,21 @@ import cn.qqtheme.pocketenv.project.ui.GitState
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
 import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
+import cn.qqtheme.pocketenv.project.ui.commitGit
+import cn.qqtheme.pocketenv.project.ui.discardGit
 import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
-import cn.qqtheme.pocketenv.project.ui.startGitCommit
+import cn.qqtheme.pocketenv.project.ui.showGitDiff
+import cn.qqtheme.pocketenv.project.ui.stageGit
+import cn.qqtheme.pocketenv.project.ui.unstageGit
+import cn.qqtheme.pocketenv.shared.model.GitChangeFile
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.ConsentSection
@@ -68,28 +76,144 @@ class ProjectOrchestrationTest {
     }
 
     @Test
-    fun `startGitCommit 无变更时提示且不弹提交框`() {
-        repo.gitStatusResult = "" // porcelain -z 空
+    fun `commitGit 无暂存内容时提示且不提交`() {
+        viewModel.ui.gitDrawer = GitDrawerState(repoRoot = "/work/app", changes = GitChanges())
+        viewModel.commitGit("/work/app", "feat: x")
 
-        viewModel.startGitCommit("app", "/work/app")
-
-        await { SnackbarManager.lastMessage != null }
-        assertEquals(listOf("gitStatus"), repo.calls())
-        assertTrue(viewModel.ui.dialog !is DialogState.Checklist)
+        assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
+        assertTrue(repo.calls().isEmpty())
     }
 
     @Test
-    fun `startGitCommit 有变更则弹提交框并落盘`() {
-        repo.gitStatusResult = "M app/src/File.kt\u0000"
-        viewModel.startGitCommit("app", "/work/app")
+    fun `commitGit 空提交信息提示且不提交`() {
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/work/app",
+                changes = GitChanges(staged = listOf(GitChangeFile("app/src/File.kt", 'M'))),
+            )
+        viewModel.commitGit("/work/app", "   ")
 
-        await { viewModel.ui.dialog is DialogState.Checklist }
-        assertEquals(listOf("gitStatus"), repo.calls())
+        assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
+        assertTrue(repo.calls().isEmpty())
+    }
 
-        // 确认提交，验证走 commit 并刷新
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("app/src/File.kt"), "msg"))
-        await { repo.calls().contains("scanProjects") }
-        assertEquals(listOf("gitStatus", "commit", "scanProjects"), repo.calls())
+    @Test
+    fun `commitGit 提交已暂存内容并清空草稿`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = "M  README.md\u0000"
+        viewModel.openGitManagement("/home/ubuntu/work/web")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.staged
+                ?.isNotEmpty() == true
+        }
+        viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "  feat: x  ")
+
+        repo.gitStatusResult = ""
+        viewModel.commitGit("/home/ubuntu/work/web", viewModel.ui.gitDrawer.commitMessage)
+
+        await {
+            repo.calls().contains("scanProjects") &&
+                viewModel.ui.gitDrawer.changes
+                    ?.isEmpty == true &&
+                viewModel.ui.dialog is DialogState.Output
+        }
+        assertEquals(listOf("feat: x"), repo.commitMessages)
+        assertEquals("提交成功后应清空草稿", "", viewModel.ui.gitDrawer.commitMessage)
+    }
+
+    @Test
+    fun `stageGit 暂存单文件后刷新变动分组`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/stage\n"
+        repo.gitListFilesResult = ""
+        repo.gitStatusResult = "?? README.md\u0000"
+        viewModel.openGitManagement("/home/ubuntu/work/stage")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.untracked
+                ?.map { it.path } == listOf("README.md")
+        }
+
+        repo.gitStatusResult = "A  README.md\u0000"
+        viewModel.stageGit("/home/ubuntu/work/stage", "README.md")
+
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.staged
+                ?.map { it.path } == listOf("README.md")
+        }
+        assertEquals(listOf("/home/ubuntu/work/stage:README.md"), repo.staged)
+    }
+
+    @Test
+    fun `unstageGit 取消暂存后刷新变动分组`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/unstage\n"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = "A  README.md\u0000"
+        viewModel.openGitManagement("/home/ubuntu/work/unstage")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.staged
+                ?.map { it.path } == listOf("README.md")
+        }
+
+        repo.gitStatusResult = "?? README.md\u0000"
+        viewModel.unstageGit("/home/ubuntu/work/unstage", "README.md")
+
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.untracked
+                ?.map { it.path } == listOf("README.md")
+        }
+        assertEquals(listOf("/home/ubuntu/work/unstage:README.md"), repo.unstaged)
+    }
+
+    @Test
+    fun `discardGit 二次确认后放弃更改并刷新`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/discard\n"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = " M README.md\u0000"
+        viewModel.openGitManagement("/home/ubuntu/work/discard")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.unstaged
+                ?.map { it.path } == listOf("README.md")
+        }
+
+        viewModel.discardGit("/home/ubuntu/work/discard", "README.md", GitChangeKind.UNSTAGED)
+        val confirm = viewModel.ui.dialog as DialogState.Confirm
+        assertTrue("放弃更改应为危险确认", confirm.danger)
+        assertTrue("确认文案应包含文件路径", confirm.message.contains("README.md"))
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+        assertTrue("取消后不应执行放弃", repo.discarded.isEmpty())
+
+        repo.gitStatusResult = ""
+        viewModel.discardGit("/home/ubuntu/work/discard", "README.md", GitChangeKind.UNSTAGED)
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.isEmpty == true
+        }
+        assertEquals(
+            listOf(Triple("/home/ubuntu/work/discard", "README.md", GitChangeKind.UNSTAGED)),
+            repo.discarded,
+        )
+    }
+
+    @Test
+    fun `showGitDiff 只展示差异内容不展示命令`() {
+        repo.gitFileDiffResult = "@@ -1 +1 @@\n-old\n+new"
+        viewModel.showGitDiff("/home/ubuntu/work/diff", "src/A.kt", GitChangeKind.UNSTAGED)
+
+        await { viewModel.ui.dialog is DialogState.Output }
+        val output = viewModel.ui.dialog as DialogState.Output
+        assertEquals("src/A.kt", output.title)
+        assertEquals(repo.gitFileDiffResult, output.text)
+        assertTrue("差异应以等宽展示", output.monospace)
+        assertTrue("标题不应展示命令", !output.title.contains("git diff"))
+        assertTrue("正文不应展示命令", !output.text.contains("git diff"))
     }
 
     @Test
@@ -149,14 +273,15 @@ class ProjectOrchestrationTest {
     }
 
     @Test
-    fun `空仓库提交后刷新文件树与变动分组`() {
+    fun `空仓库暂存并提交后刷新文件树与变动分组`() {
         repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
         repo.gitListFilesResult = ""
         repo.gitStatusResult = "?? README.md\u0000"
         viewModel.openGitManagement("/home/ubuntu/work/web")
         await {
             viewModel.ui.gitDrawer.changes
-                ?.untracked == listOf("README.md")
+                ?.untracked
+                ?.map { it.path } == listOf("README.md")
         }
         assertTrue(
             "初始无受版本管理文件",
@@ -164,13 +289,19 @@ class ProjectOrchestrationTest {
                 .isEmpty(),
         )
 
-        viewModel.startGitCommit("web", "/home/ubuntu/work/web")
-        await { viewModel.ui.dialog is DialogState.Checklist }
+        repo.gitStatusResult = "A  README.md\u0000"
+        viewModel.stageGit("/home/ubuntu/work/web", "README.md")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.staged
+                ?.map { it.path } == listOf("README.md")
+        }
 
         // 提交完成后仓库有了受版本管理文件：刷新结果改写为已提交状态
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = ""
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("README.md"), "init"))
+        viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "init")
+        viewModel.commitGit("/home/ubuntu/work/web", "init")
 
         await {
             viewModel.ui.gitDrawer.files
@@ -183,6 +314,7 @@ class ProjectOrchestrationTest {
             viewModel.ui.gitDrawer.files
                 .map { it.path },
         )
+        assertEquals(listOf("init"), repo.commitMessages)
     }
 
     @Test
@@ -292,10 +424,20 @@ class ProjectOrchestrationTest {
         var gitTopLevelResult: String = ""
         var gitListFilesResult: String = ""
         var releaseSigningResult: String = "SIGNING=1"
+        var gitFileDiffResult: String = ""
+        val staged = ArrayList<String>()
+        val unstaged = ArrayList<String>()
+        val discarded = ArrayList<Triple<String, String, GitChangeKind>>()
+        val commitMessages = ArrayList<String>()
 
         fun reset() {
             queue.clear()
             gitStatusError = null
+            staged.clear()
+            unstaged.clear()
+            discarded.clear()
+            commitMessages.clear()
+            gitFileDiffResult = ""
         }
 
         /** 按调用顺序返回记录的方法名。 */
@@ -344,12 +486,45 @@ class ProjectOrchestrationTest {
             onLine: Consumer<String>?,
         ): String = record("gitInit", "")
 
-        override fun commit(
+        override fun gitFileDiff(
             dir: String,
-            files: List<String>,
+            path: String,
+            kind: GitChangeKind,
+        ): String = record("gitFileDiff", gitFileDiffResult)
+
+        override fun stage(
+            dir: String,
+            path: String,
+        ): String {
+            staged.add("$dir:$path")
+            return record("stage", "")
+        }
+
+        override fun unstage(
+            dir: String,
+            path: String,
+        ): String {
+            unstaged.add("$dir:$path")
+            return record("unstage", "")
+        }
+
+        override fun discard(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+        ): String {
+            discarded.add(Triple(dir, path, kind))
+            return record("discard", "")
+        }
+
+        override fun commitStaged(
+            dir: String,
             message: String,
             onLine: Consumer<String>?,
-        ): String = record("commit", "")
+        ): String {
+            commitMessages.add(message)
+            return record("commitStaged", "")
+        }
 
         override fun deleteProject(
             dir: String,

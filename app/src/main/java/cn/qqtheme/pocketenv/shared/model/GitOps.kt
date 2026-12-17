@@ -67,25 +67,29 @@ class GitOps private constructor() {
         }
 
         /**
-         * 解析 `git status --porcelain -z -uall` 为已暂存/未暂存/未跟踪三组文件路径。
+         * 解析 `git status --porcelain -z -uall` 为已暂存/未暂存/未跟踪三组文件条目。
          *
-         * <p>`??` 为未跟踪，X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有）。
+         * <p>`??` 为未跟踪并标为 `U`；其余项 X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有），
+         * 状态字母取对应列（如暂存新增为 `A`，未暂存修改为 `M`）。
          */
         @JvmStatic
         fun parseChanges(porcelain: String?): GitChanges {
-            val staged = ArrayList<String>()
-            val unstaged = ArrayList<String>()
-            val untracked = ArrayList<String>()
+            val staged = ArrayList<GitChangeFile>()
+            val unstaged = ArrayList<GitChangeFile>()
+            val untracked = ArrayList<GitChangeFile>()
             forEachStatusEntry(porcelain) { x, y, path ->
                 if (x == '?' && y == '?') {
-                    untracked.add(path)
+                    untracked.add(GitChangeFile(path, 'U'))
                 } else {
-                    if (x != ' ') staged.add(path)
-                    if (y != ' ') unstaged.add(path)
+                    if (x != ' ') staged.add(GitChangeFile(path, statusOf(x)))
+                    if (y != ' ') unstaged.add(GitChangeFile(path, statusOf(y)))
                 }
             }
             return GitChanges(staged, unstaged, untracked)
         }
+
+        /** porcelain 状态列转为界面状态字母；异常状态兜底为 `?`。 */
+        private fun statusOf(column: Char): Char = if (column in "AMDRCTU") column else '?'
 
         /**
          * 差异弹窗展示用文本：超过 [DIFF_DISPLAY_LIMIT] 字符时截断并附 [marker]，
@@ -141,30 +145,55 @@ class GitOps private constructor() {
                 Shell.quote(url) +
                 " && git push -u origin HEAD"
 
+        /** 暂存单个文件的全部工作区改动（含未跟踪文件）。 */
+        @JvmStatic
+        fun stageScript(
+            dir: String,
+            path: String,
+        ): String = "cd " + Shell.quote(dir) + " && git add -- " + Shell.quote(path)
+
         /**
-         * 只暂存勾选的文件并提交：`git add -- <files…> && git commit -m <msg> -- <files…>`。
-         *
-         * <p>commit 末尾必须再限定路径，否则会把索引里此前已暂存、但用户未勾选的文件一并提交。
+         * 取消暂存单个文件：有 HEAD 时用 `git restore --staged`；
+         * 空仓库无 HEAD 时回退 `git rm --cached`，否则 restore 报 could not resolve HEAD。
          */
         @JvmStatic
-        fun commitScript(
+        fun unstageScript(
             dir: String,
-            files: List<String>,
-            message: String,
+            path: String,
         ): String {
-            val paths = StringBuilder()
-            for (file in files) {
-                paths.append(' ').append(Shell.quote(file))
-            }
+            val quoted = Shell.quote(path)
             return "cd " +
                 Shell.quote(dir) +
-                " && git add --" +
-                paths +
-                " && git commit -m " +
-                Shell.quote(message) +
-                " --" +
-                paths
+                " && (git restore --staged -- " +
+                quoted +
+                " 2>/dev/null || git rm --cached -q -- " +
+                quoted +
+                ")"
         }
+
+        /** 放弃单个文件的未提交改动：未跟踪删除文件，未暂存恢复工作区，已暂存同时恢复索引与工作区。 */
+        @JvmStatic
+        fun discardScript(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+        ): String {
+            val quoted = Shell.quote(path)
+            val command =
+                when (kind) {
+                    GitChangeKind.UNTRACKED -> "rm -f -- $quoted"
+                    GitChangeKind.UNSTAGED -> "git restore -- $quoted"
+                    GitChangeKind.STAGED -> "git restore --staged --worktree -- $quoted"
+                }
+            return "cd " + Shell.quote(dir) + " && " + command
+        }
+
+        /** 提交已暂存内容（不自动 add 工作区其余文件）。 */
+        @JvmStatic
+        fun commitStagedScript(
+            dir: String,
+            message: String,
+        ): String = "cd " + Shell.quote(dir) + " && git commit -m " + Shell.quote(message)
 
         /**
          * 读取全局 user.name / user.email / init.defaultBranch，输出 `name=<值>` /
@@ -409,17 +438,23 @@ data class GitFileNode(
     val children: List<GitFileNode> = emptyList(),
 )
 
+/** 单个变动文件：相对仓库根的路径与 VSCode 风格状态字母（M/A/D/R/C/U）。 */
+data class GitChangeFile(
+    val path: String,
+    val status: Char,
+)
+
 /** 工作区变动：已暂存、未暂存与未跟踪文件，均来自 git status。 */
 data class GitChanges(
-    val staged: List<String> = emptyList(),
-    val unstaged: List<String> = emptyList(),
-    /** 未跟踪文件路径（相对仓库根，不含 .gitignore 忽略项）。 */
-    val untracked: List<String> = emptyList(),
+    val staged: List<GitChangeFile> = emptyList(),
+    val unstaged: List<GitChangeFile> = emptyList(),
+    /** 未跟踪文件（状态固定为 `U`，相对仓库根，不含 .gitignore 忽略项）。 */
+    val untracked: List<GitChangeFile> = emptyList(),
 ) {
     val isEmpty: Boolean get() = staged.isEmpty() && unstaged.isEmpty() && untracked.isEmpty()
 
     /** 去重后的变动文件数：`MM` 同时出现在已暂存与未暂存，不能直接相加。 */
-    val fileCount: Int get() = (staged + unstaged + untracked).toSet().size
+    val fileCount: Int get() = (staged + unstaged + untracked).map { it.path }.toSet().size
 }
 
 /** 变动分组：决定点击文件时用哪种 git diff 查看差异。 */
