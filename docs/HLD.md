@@ -142,7 +142,7 @@ rootfs 外置，APK 不内置任何 rootfs：由 `RootfsDownloader` 从清华镜
 ## 六、演进方向 / 已知取舍
 
 - **单模块**：当前所有代码在 `:app`，规模尚小。若 runtime 层继续膨胀，可考虑拆分 `:runtime` 为独立 module，但现阶段 YAGNI。
-- **proot 性能**：ptrace 带来开销，I/O 密集任务（如 `find /`、大 tar 打包）明显；已在 `ubox-backup` 等脚本中通过精确排除目录缓解。
+- **proot 性能**：ptrace 带来开销，I/O 密集任务（如 `find /`、大 tar 打包）明显；已在 `ubox-backup` 等脚本中通过精确排除目录缓解。升级与运行时踩坑见 `docs/pitfalls/proot-runtime.md`。
 - **Android 版本适配**：前台服务类型 `specialUse`、MANAGE_EXTERNAL_STORAGE 等受版本与厂商策略影响，需真机持续验证。
 
 ## 七、与 Google 官方范式 / 行业惯例的对照（2026-12-13 审计备忘）

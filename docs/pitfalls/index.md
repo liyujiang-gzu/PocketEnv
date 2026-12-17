@@ -12,6 +12,7 @@
 | ARM64 上搭建 Android SDK | [arm64-android-sdk.md](arm64-android-sdk.md) | 官方 build-tools 只发 x86_64；37 的 platform 目录/package.xml 有坑，目录名两处硬编码需同步 |
 | 编辑器反引号崩溃 | [nemo-editor-tokenizer-crash.md](nemo-editor-tokenizer-crash.md) | 落单反引号让 `KotlinTokenizer` 取空串下标；任何语言都会命中 |
 | 增量备份 tar 符号链接循环 ★ 运行时最坑 | [backup-tar-l2s-loop.md](backup-tar-l2s-loop.md) | proot `/.l2s` 私有目录是符号链接环重灾区 |
+| proot 升级与运行时 ★ 升级最坑 | [proot-runtime.md](proot-runtime.md) | `proot` 与 `loader` 必须成对换；16KB 对齐看 ELF 自身 `p_align`；seccomp 静默降级拖慢一个量级；退出码变 `128+N` |
 | Robolectric 测 DocumentsProvider ★ 测试最坑 | [robolectric-documents-provider.md](robolectric-documents-provider.md) | SAF 组件的 framework 隐式契约 |
 | 生图中文文字幻觉 ★ 素材最坑 | [image-gen-cjk-text.md](image-gen-cjk-text.md) | 模型画字必出错字：文案用真实字体叠加、屏幕换真实截图、白底换强调色 |
 

@@ -200,11 +200,21 @@ apksigner verify --verbose "$APK"
 
 ## 八、Native（按需）
 
-仓库不保留 native 源码，仅提交预编译产物 `app/src/main/jniLibs/arm64-v8a/libtermux.so`：上游 `termux.c`（v0.118.0，未修改）经 NDK 重编为 16KB 页对齐版本。
+仓库不保留 native 源码，仅提交预编译产物。`app/src/main/jniLibs/arm64-v8a/` 内容来源：
 
-若确需重新编译，须先获取上游 `termux.c`（https://github.com/termux/termux-app）并用 NDK 编译为 16KB 页对齐产物后覆盖上述文件。
+| 文件 | 来源 | 说明 |
+|---|---|---|
+| `libtermux.so` | 上游 `termux.c`（v0.118.0，未修改） | 经 NDK 重编为 16KB 页对齐版本 |
+| `libproot.so` | Termux `.deb` `proot_5.1.107.105_aarch64` 的 `bin/proot` | 已 16KB 对齐（`p_align=0x4000`）；stripped |
+| `libprootloader.so` | 同一 `.deb` 的 `libexec/proot/loader` | 与 `proot` 必须成对替换（`LOADER_ADDRESS` 变化） |
+| `libprootloader32.so` | 保留 `.91` 版本 | 32 位 loader 地址 `.91→.105` 未变；PocketEnv 不发 32 位，仅作兜底 |
+| `libtalloc.so` / `libandroidshmem.so` | 来源同 DSHA | 符号已核对，`.105` 无需重编 |
 
-> 合规：上游 `termux.c` 未修改，Apache 2.0；若改动需按上游协议声明。proot 相关 `.so` 为 GPL-2.0，对外分发 APK 需提供对应源码（见 `README.md` 许可章节）。
+> **升级 proot 时**：从 [Termux 包索引](https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages) 取对应版本 `.deb`，解包后替换 `libproot.so` + `libprootloader.so`，**两者必须成对**（`.105` 的 64 位 `LOADER_ADDRESS` 从 `0x2000000000` 变为 `0x5400000000`，旧 loader 会导致 `the loader was not found or doesn't work`）。
+
+若确需重新编译 `termux.c`，须先获取上游源码（https://github.com/termux/termux-app）并用 NDK 编译为 16KB 页对齐产物后覆盖。
+
+> 合规：上游 `termux.c` 未修改，Apache 2.0；若改动需按上游协议声明。proot 相关 `.so` 为 GPL-2.0（Termux 分支 `v5.1.107.105`），对外分发 APK 需提供对应源码（见 `README.md` 许可章节）。
 
 ---
 
