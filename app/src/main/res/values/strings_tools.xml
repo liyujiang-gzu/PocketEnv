@@ -63,7 +63,7 @@
     <string name="tool_antigravity_summary">Google · 官方脚本安装，个人版（接替 Gemini）</string>
     <string name="tool_copilot_title">Copilot CLI</string>
     <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
-    <string name="tool_kilo_title">Kilo CLI</string>
+    <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
     <string name="tool_codebuddy_title">CodeBuddy Code</string>
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
