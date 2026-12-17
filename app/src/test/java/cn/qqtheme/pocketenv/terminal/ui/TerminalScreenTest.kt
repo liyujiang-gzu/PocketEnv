@@ -22,18 +22,20 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitDiff
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
@@ -268,7 +270,7 @@ class TerminalScreenTest {
                 repoRoot = "/root/work/demo-changes",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 repoChanges =
-                    GitDiff(
+                    GitChanges(
                         staged = listOf("src/main.kt"),
                         unstaged = listOf("README.md"),
                         untracked = listOf("notes.md"),
@@ -278,13 +280,58 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_changes) + " (3)").assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_git_changes_staged) + " (1)").assertIsDisplayed()
-        compose.onNodeWithTag("git_change_staged_src/main.kt").assertIsDisplayed()
+        compose.onNodeWithTag("git_change_staged_src/main.kt").performClick()
+        assertEquals("src/main.kt", callbacks.diffPath)
+        assertEquals(GitChangeKind.STAGED, callbacks.diffKind)
         compose.onNodeWithTag("git_change_unstaged_README.md").performClick()
         assertEquals("README.md", callbacks.diffPath)
         assertEquals(GitChangeKind.UNSTAGED, callbacks.diffKind)
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_untracked_notes.md"))
         compose.onNodeWithText(app.getString(R.string.terminal_git_changes_untracked) + " (1)").assertExists()
-        compose.onNodeWithTag("git_change_untracked_notes.md").assertExists()
+        compose.onNodeWithTag("git_change_untracked_notes.md").performClick()
+        assertEquals("notes.md", callbacks.diffPath)
+        assertEquals(GitChangeKind.UNTRACKED, callbacks.diffKind)
+    }
+
+    @Test
+    fun Git变动分组为空时提示无变动() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-empty-changes",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoChanges = GitChanges(),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_changes) + " (0)").assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_empty)).assertIsDisplayed()
+    }
+
+    @Test
+    fun Git变动分组可折叠并保持展开缓存() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-collapse-changes",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoChanges = GitChanges(staged = listOf("src/main.kt")),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_change_staged_src/main.kt").assertDoesNotExist()
+        compose.onNodeWithTag("git_changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_change_staged_src/main.kt").assertExists()
     }
 
     @Test

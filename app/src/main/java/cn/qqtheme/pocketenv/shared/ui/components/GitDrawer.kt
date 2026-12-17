@@ -26,11 +26,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -61,7 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitDiff
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
@@ -78,7 +77,7 @@ data class GitDrawerState(
     val repoRoot: String? = null,
     val files: List<GitFileNode> = emptyList(),
     /** 已暂存/未暂存变动；null 表示尚未加载完成，抽屉暂不显示「变动」分组。 */
-    val changes: GitDiff? = null,
+    val changes: GitChanges? = null,
     val loading: Boolean = false,
     val search: GitSearchState = GitSearchState(),
 )
@@ -227,7 +226,7 @@ private val gitChangesExpansion = mutableMapOf<String, MutableState<Boolean>>()
 @Composable
 private fun GitChangesSection(
     repoRoot: String,
-    changes: GitDiff,
+    changes: GitChanges,
     onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
 ) {
     val expanded = remember(repoRoot) { gitChangesExpansion.getOrPut(repoRoot) { mutableStateOf(true) } }
@@ -250,7 +249,7 @@ private fun GitChangesSection(
             Text(
                 text =
                     stringResource(R.string.terminal_git_changes) +
-                        " (${changes.staged.size + changes.unstaged.size + changes.untracked.size})",
+                        " (${changes.fileCount})",
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(start = 4.dp),
             )
@@ -259,41 +258,38 @@ private fun GitChangesSection(
         if (changes.isEmpty) {
             DrawerHint(R.string.terminal_git_changes_empty)
         } else {
-            Column(
+            // 懒加载：-uall 下未跟踪目录可能展开成上千行，避免每次重组全量组合
+            LazyColumn(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(max = 200.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .testTag("git_changes_list"),
             ) {
-                GitChangeGroup(R.string.terminal_git_changes_staged, changes.staged, GitChangeKind.STAGED, onGitDiff)
-                GitChangeGroup(R.string.terminal_git_changes_unstaged, changes.unstaged, GitChangeKind.UNSTAGED, onGitDiff)
-                GitChangeGroup(
-                    R.string.terminal_git_changes_untracked,
-                    changes.untracked,
-                    GitChangeKind.UNTRACKED,
-                    onGitDiff,
-                )
+                changeGroup(R.string.terminal_git_changes_staged, changes.staged, GitChangeKind.STAGED, onGitDiff)
+                changeGroup(R.string.terminal_git_changes_unstaged, changes.unstaged, GitChangeKind.UNSTAGED, onGitDiff)
+                changeGroup(R.string.terminal_git_changes_untracked, changes.untracked, GitChangeKind.UNTRACKED, onGitDiff)
             }
         }
     }
 }
 
 /** 变动分组下的一段（已暂存、未暂存或未跟踪）：段标题 + 文件行，空段不显示。 */
-@Composable
-private fun GitChangeGroup(
+private fun LazyListScope.changeGroup(
     labelRes: Int,
     paths: List<String>,
     kind: GitChangeKind,
     onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
 ) {
     if (paths.isEmpty()) return
-    Text(
-        text = stringResource(labelRes) + " (${paths.size})",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 32.dp, top = 4.dp, bottom = 2.dp),
-    )
-    for (path in paths) {
+    item(key = "label_${kind.name}") {
+        Text(
+            text = stringResource(labelRes) + " (${paths.size})",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 32.dp, top = 4.dp, bottom = 2.dp),
+        )
+    }
+    items(paths, key = { "${kind.name}:$it" }) { path ->
         Row(
             modifier =
                 Modifier

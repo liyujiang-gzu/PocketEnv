@@ -55,6 +55,16 @@ interface GitApi {
         onLine: Consumer<String>?,
     ): String
 
+    /** 查询 origin 远端地址；未配置时为空串。 */
+    fun gitRemoteUrl(dir: String): String
+
+    /** 添加 origin 远端（`git remote add`）并首次推送当前分支（`git push -u origin HEAD`）。 */
+    fun gitPushToRemote(
+        dir: String,
+        url: String,
+        onLine: Consumer<String>?,
+    ): String
+
     fun gitPush(
         dir: String,
         onLine: Consumer<String>?,

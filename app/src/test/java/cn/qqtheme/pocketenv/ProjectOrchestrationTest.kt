@@ -20,6 +20,7 @@ import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
 import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
 import cn.qqtheme.pocketenv.project.ui.gitInit
+import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
 import cn.qqtheme.pocketenv.project.ui.startGitCommit
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -120,11 +121,99 @@ class ProjectOrchestrationTest {
 
         await {
             viewModel.ui.gitDrawer.files
-                .isNotEmpty() && repo.calls().contains("gitStatus")
+                .isNotEmpty() &&
+                repo.calls().contains("gitStatus")
         }
         assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
         assertTrue("抽屉应打开", viewModel.ui.gitDrawerOpen)
         assertEquals(listOf("gitTopLevel", "gitListFiles", "gitStatus"), repo.calls())
+    }
+
+    @Test
+    fun `Git变动加载失败仍打开抽屉并提示`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusError = IllegalStateException("boom")
+
+        viewModel.openGitManagement("/home/ubuntu/work/web")
+
+        await { SnackbarManager.lastMessage != null }
+        assertTrue("抽屉应打开", viewModel.ui.gitDrawerOpen)
+        assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
+        assertTrue(
+            "文件树应已加载",
+            viewModel.ui.gitDrawer.files
+                .isNotEmpty(),
+        )
+        assertNull("变动失败时保持未加载", viewModel.ui.gitDrawer.changes)
+    }
+
+    @Test
+    fun `空仓库提交后刷新文件树与变动分组`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
+        repo.gitListFilesResult = ""
+        repo.gitStatusResult = "?? README.md\u0000"
+        viewModel.openGitManagement("/home/ubuntu/work/web")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.untracked == listOf("README.md")
+        }
+        assertTrue(
+            "初始无受版本管理文件",
+            viewModel.ui.gitDrawer.files
+                .isEmpty(),
+        )
+
+        viewModel.startGitCommit("web", "/home/ubuntu/work/web")
+        await { viewModel.ui.dialog is DialogState.Checklist }
+
+        // 提交完成后仓库有了受版本管理文件：刷新结果改写为已提交状态
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = ""
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("README.md"), "init"))
+
+        await {
+            viewModel.ui.gitDrawer.files
+                .isNotEmpty() &&
+                viewModel.ui.gitDrawer.changes
+                    ?.isEmpty == true
+        }
+        assertEquals(
+            listOf("README.md"),
+            viewModel.ui.gitDrawer.files
+                .map { it.path },
+        )
+    }
+
+    @Test
+    fun `已有远端地址时直接推送`() {
+        repo.gitRemoteUrlResult = "https://example.com/repo.git\n"
+
+        viewModel.gitPush("/home/ubuntu/work/web")
+
+        await { repo.calls().contains("scanProjects") }
+        assertEquals(listOf("gitRemoteUrl", "gitPush", "scanProjects"), repo.calls())
+    }
+
+    @Test
+    fun `未配置远端时弹窗输入地址后添加远端并推送`() {
+        repo.gitRemoteUrlResult = ""
+        viewModel.gitPush("/home/ubuntu/work/web")
+        await { viewModel.ui.dialog is DialogState.Form }
+
+        // 空地址保留弹窗并提示，不发起推送
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("   ")))
+        assertEquals(listOf("gitRemoteUrl"), repo.calls())
+        assertTrue(viewModel.ui.dialog is DialogState.Form)
+        assertEquals(app.getString(R.string.project_git_remote_need_url), SnackbarManager.lastMessage?.message)
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" git@github.com:me/repo.git ")))
+        await { repo.calls().contains("scanProjects") }
+        assertEquals(
+            listOf("gitRemoteUrl", "gitPushToRemote:git@github.com:me/repo.git", "scanProjects"),
+            repo.calls(),
+        )
+        assertTrue("确认后应关闭输入弹窗", viewModel.ui.dialog is DialogState.Output)
     }
 
     @Test
@@ -198,12 +287,16 @@ class ProjectOrchestrationTest {
     ) : ProjectRepository(context) {
         private val queue = ConcurrentLinkedQueue<String>()
         var gitStatusResult: String = ""
+        var gitStatusError: Exception? = null
         var gitInstalledStatusResult: String = ""
         var gitTopLevelResult: String = ""
         var gitListFilesResult: String = ""
         var releaseSigningResult: String = "SIGNING=1"
 
-        fun reset() = queue.clear()
+        fun reset() {
+            queue.clear()
+            gitStatusError = null
+        }
 
         /** 按调用顺序返回记录的方法名。 */
         fun calls(): List<String> = ArrayList(queue)
@@ -221,7 +314,26 @@ class ProjectOrchestrationTest {
             return result
         }
 
-        override fun gitStatus(dir: String): String = record("gitStatus", gitStatusResult)
+        override fun gitStatus(dir: String): String {
+            queue.add("gitStatus")
+            gitStatusError?.let { throw it }
+            return gitStatusResult
+        }
+
+        var gitRemoteUrlResult: String = ""
+
+        override fun gitRemoteUrl(dir: String): String = record("gitRemoteUrl", gitRemoteUrlResult)
+
+        override fun gitPush(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = record("gitPush", "")
+
+        override fun gitPushToRemote(
+            dir: String,
+            url: String,
+            onLine: Consumer<String>?,
+        ): String = record("gitPushToRemote:$url", "")
 
         override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelResult)
 

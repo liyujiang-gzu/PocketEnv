@@ -21,6 +21,7 @@
     <string name="terminal_git_changes_untracked">未跟踪</string>
     <string name="terminal_git_changes_empty">无变动</string>
     <string name="terminal_git_diff_empty">无差异</string>
+    <string name="terminal_git_diff_truncated">差异过大，仅显示前 100 KB</string>
     <string name="terminal_git_loading">正在加载文件…</string>
     <string name="terminal_git_no_files">无受版本管理的文件</string>
     <string name="terminal_git_empty_hint">尚无受版本管理的文件，提交后即可开始版本控制</string>

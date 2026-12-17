@@ -33,47 +33,16 @@ class GitOps private constructor() {
         fun statusScript(dir: String): String = "cd " + Shell.quote(dir) + " && git status --porcelain -z -uall"
 
         /**
-         * 解析 `git status --porcelain -z` 输出为变更文件路径列表。
+         * 逐个产出 porcelain 状态项：`(x, y, path)`。
          *
          * <p>每项格式为两列状态 + 空格 + 路径，以 NUL 分隔；重命名/复制项是
-         * `XY new\0old\0`，取新路径并跳过紧随其后的旧路径。空项忽略。
+         * `XY new\0old\0`，产出新路径并跳过紧随其后的旧路径。空项忽略。
          */
-        @JvmStatic
-        fun changedFiles(porcelain: String?): List<String> {
-            val files = ArrayList<String>()
-            if (porcelain.isNullOrEmpty()) return files
-            val entries = porcelain.split("\u0000")
-            var i = 0
-            while (i < entries.size) {
-                val entry = entries[i]
-                if (entry.length < 4) {
-                    i++
-                    continue
-                }
-                val path = entry.substring(3)
-                val x = entry[0]
-                val y = entry[1]
-                // -z 下重命名/复制的旧路径作为下一项单独出现，跳过它
-                if (x == 'R' || x == 'C' || y == 'R' || y == 'C') i++
-                if (path.isNotEmpty()) files.add(path)
-                i++
-            }
-            return files
-        }
-
-        /**
-         * 解析 `git status --porcelain -z -uall` 为已暂存/未暂存/未跟踪三组文件路径。
-         *
-         * <p>每项格式为两列状态 + 空格 + 路径，以 NUL 分隔；重命名/复制项是
-         * `XY new\0old\0`，取新路径并跳过紧随其后的旧路径；`??` 为未跟踪，
-         * X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有）。空项忽略。
-         */
-        @JvmStatic
-        fun parseChanges(porcelain: String?): GitDiff {
-            val staged = ArrayList<String>()
-            val unstaged = ArrayList<String>()
-            val untracked = ArrayList<String>()
-            if (porcelain.isNullOrEmpty()) return GitDiff()
+        private fun forEachStatusEntry(
+            porcelain: String?,
+            action: (x: Char, y: Char, path: String) -> Unit,
+        ) {
+            if (porcelain.isNullOrEmpty()) return
             val entries = porcelain.split("\u0000")
             var i = 0
             while (i < entries.size) {
@@ -82,19 +51,54 @@ class GitOps private constructor() {
                 if (entry.length < 4) continue
                 val x = entry[0]
                 val y = entry[1]
-                val path = entry.substring(3)
-                if (x == '?' && y == '?') {
-                    if (path.isNotEmpty()) untracked.add(path)
-                    continue
-                }
                 // -z 下重命名/复制的旧路径作为下一项单独出现，跳过它
                 if (x == 'R' || x == 'C' || y == 'R' || y == 'C') i++
-                if (path.isEmpty()) continue
-                if (x != ' ') staged.add(path)
-                if (y != ' ') unstaged.add(path)
+                val path = entry.substring(3)
+                if (path.isNotEmpty()) action(x, y, path)
             }
-            return GitDiff(staged, unstaged, untracked)
         }
+
+        /** 解析 `git status --porcelain -z` 输出为变更文件路径列表（保持 status 输出顺序）。 */
+        @JvmStatic
+        fun changedFiles(porcelain: String?): List<String> {
+            val files = ArrayList<String>()
+            forEachStatusEntry(porcelain) { _, _, path -> files.add(path) }
+            return files
+        }
+
+        /**
+         * 解析 `git status --porcelain -z -uall` 为已暂存/未暂存/未跟踪三组文件路径。
+         *
+         * <p>`??` 为未跟踪，X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有）。
+         */
+        @JvmStatic
+        fun parseChanges(porcelain: String?): GitChanges {
+            val staged = ArrayList<String>()
+            val unstaged = ArrayList<String>()
+            val untracked = ArrayList<String>()
+            forEachStatusEntry(porcelain) { x, y, path ->
+                if (x == '?' && y == '?') {
+                    untracked.add(path)
+                } else {
+                    if (x != ' ') staged.add(path)
+                    if (y != ' ') unstaged.add(path)
+                }
+            }
+            return GitChanges(staged, unstaged, untracked)
+        }
+
+        /**
+         * 差异弹窗展示用文本：超过 [DIFF_DISPLAY_LIMIT] 字符时截断并附 [marker]，
+         * 避免未跟踪的大文件整份塞进弹窗。
+         */
+        @JvmStatic
+        fun clipDiff(
+            text: String,
+            marker: String,
+        ): String = if (text.length <= DIFF_DISPLAY_LIMIT) text else text.substring(0, DIFF_DISPLAY_LIMIT) + "\n\n" + marker
+
+        /** 差异弹窗上限（字符）。 */
+        const val DIFF_DISPLAY_LIMIT = 100_000
 
         /**
          * 查看单个文件的差异：已暂存对索引（`--cached`），未暂存对工作区，未跟踪对空文件。
@@ -116,6 +120,26 @@ class GitOps private constructor() {
             val tolerate = if (kind == GitChangeKind.UNTRACKED) " || true" else ""
             return "cd " + Shell.quote(dir) + " && " + command + " " + Shell.quote(path) + tolerate
         }
+
+        /**
+         * 查询 origin 远端地址；未配置时输出为空。
+         *
+         * <p>`git remote get-url` 在远端不存在时退出码非 0，末尾 `|| true` 让其返回空串。
+         */
+        @JvmStatic
+        fun remoteUrlScript(dir: String): String = "cd " + Shell.quote(dir) + " && git remote get-url origin 2>/dev/null || true"
+
+        /** 添加 origin 远端并首次推送当前分支（`-u` 建立 upstream，否则无 upstream 时 `git push` 会失败）。 */
+        @JvmStatic
+        fun remoteAddPushScript(
+            dir: String,
+            url: String,
+        ): String =
+            "cd " +
+                Shell.quote(dir) +
+                " && git remote add origin " +
+                Shell.quote(url) +
+                " && git push -u origin HEAD"
 
         /**
          * 只暂存勾选的文件并提交：`git add -- <files…> && git commit -m <msg> -- <files…>`。
@@ -386,13 +410,16 @@ data class GitFileNode(
 )
 
 /** 工作区变动：已暂存、未暂存与未跟踪文件，均来自 git status。 */
-data class GitDiff(
+data class GitChanges(
     val staged: List<String> = emptyList(),
     val unstaged: List<String> = emptyList(),
     /** 未跟踪文件路径（相对仓库根，不含 .gitignore 忽略项）。 */
     val untracked: List<String> = emptyList(),
 ) {
     val isEmpty: Boolean get() = staged.isEmpty() && unstaged.isEmpty() && untracked.isEmpty()
+
+    /** 去重后的变动文件数：`MM` 同时出现在已暂存与未暂存，不能直接相加。 */
+    val fileCount: Int get() = (staged + unstaged + untracked).toSet().size
 }
 
 /** 变动分组：决定点击文件时用哪种 git diff 查看差异。 */

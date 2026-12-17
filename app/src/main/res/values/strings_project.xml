@@ -47,6 +47,11 @@
     <string name="project_action_delete_button">确认删除</string>
     <string name="project_action_pull_started">正在拉取…</string>
     <string name="project_action_push_started">正在推送…</string>
+    <string name="project_git_remote_title">配置远端仓库</string>
+    <string name="project_git_remote_message">当前仓库未配置远端地址，请输入后推送（如 https://github.com/user/repo.git）</string>
+    <string name="project_git_remote_label">远端地址</string>
+    <string name="project_git_remote_confirm">保存并推送</string>
+    <string name="project_git_remote_need_url">请输入远端地址</string>
     <string name="project_action_commit">提交（git commit）</string>
     <string name="project_action_log">历史记录（git log）</string>
     <string name="project_action_git_init">Git 初始化</string>

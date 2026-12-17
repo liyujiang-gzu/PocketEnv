@@ -12,19 +12,26 @@
  */
 package cn.qqtheme.pocketenv
 
+import android.os.Looper
+import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.function.Consumer
 
 /** TerminalViewModel 的单向数据流契约：状态不可变、事件驱动副作用。 */
 @RunWith(RobolectricTestRunner::class)
@@ -32,6 +39,50 @@ import org.robolectric.annotation.Config
 class TerminalViewModelTest {
     private val app = RuntimeEnvironment.getApplication()
     private val viewModel = TerminalViewModel(app)
+
+    @Before
+    fun clearSnackbar() {
+        SnackbarManager.clearQueue()
+    }
+
+    @Test
+    fun `终端推送已有远端时直接推送`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitRemoteUrlResult = "https://example.com/repo.git\n"
+        viewModel.repository = repo
+
+        viewModel.gitPush("/r")
+
+        await { repo.calls().contains("gitPush") }
+        assertEquals(listOf("gitInstalledStatus", "gitRemoteUrl", "gitPush"), repo.calls())
+        assertTrue(viewModel.ui.value.dialog is DialogState.Output)
+    }
+
+    @Test
+    fun `终端推送无远端时弹窗输入地址后添加远端并推送`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitRemoteUrlResult = ""
+        viewModel.repository = repo
+
+        viewModel.gitPush("/r")
+        await { viewModel.ui.value.dialog is DialogState.Form }
+
+        // 空地址保留弹窗并提示，不发起推送
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" ")))
+        assertEquals(listOf("gitInstalledStatus", "gitRemoteUrl"), repo.calls())
+        assertTrue("空地址应保留弹窗", viewModel.ui.value.dialog is DialogState.Form)
+        assertEquals(app.getString(R.string.project_git_remote_need_url), SnackbarManager.lastMessage?.message)
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" git@github.com:me/repo.git ")))
+        await { repo.calls().contains("gitPushToRemote:git@github.com:me/repo.git") }
+        assertEquals(
+            listOf("gitInstalledStatus", "gitRemoteUrl", "gitPushToRemote:git@github.com:me/repo.git"),
+            repo.calls(),
+        )
+        assertTrue("确认后应进入推送输出弹窗", viewModel.ui.value.dialog is DialogState.Output)
+    }
 
     @Test
     fun `showExitConfirm 产生纯数据退出确认弹窗`() =
@@ -80,4 +131,52 @@ class TerminalViewModelTest {
             assertEquals("标题可变更", "custom title", viewModel.ui.value.title)
             assertTrue("抽屉可打开", viewModel.ui.value.drawerOpen)
         }
+
+    private class FakeGitRepository(
+        context: android.content.Context,
+    ) : ProjectRepository(context) {
+        private val queue = ConcurrentLinkedQueue<String>()
+        var gitInstalledStatusResult: String = ""
+        var gitRemoteUrlResult: String = ""
+
+        fun calls(): List<String> = ArrayList(queue)
+
+        private fun record(
+            name: String,
+            result: String = "",
+        ): String {
+            queue.add(name)
+            return result
+        }
+
+        override fun gitInstalledStatus(): String = record("gitInstalledStatus", gitInstalledStatusResult)
+
+        override fun gitRemoteUrl(dir: String): String = record("gitRemoteUrl", gitRemoteUrlResult)
+
+        override fun gitPush(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = record("gitPush")
+
+        override fun gitPushToRemote(
+            dir: String,
+            url: String,
+            onLine: Consumer<String>?,
+        ): String = record("gitPushToRemote:$url")
+    }
+
+    private fun await(
+        timeoutMs: Long = 10_000,
+        condition: () -> Boolean,
+    ) {
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            looper.idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        looper.idle()
+        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
+    }
 }

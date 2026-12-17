@@ -19,10 +19,13 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitChanges
+import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.system.host.AppExit
@@ -56,7 +59,7 @@ class TerminalViewModel(
     private val app = getApplication<Application>()
 
     /** git 命令执行源：经 [GitApi] 接口复用项目页的 guest 脚本执行。 */
-    private val repository: GitApi = ProjectRepository(app)
+    internal var repository: GitApi = ProjectRepository(app)
 
     /** 宿主侧事件流：ViewModel 无法直接操作的副作用（进程/服务/会话）交由宿主执行。 */
     private val _hostEvents = MutableSharedFlow<TerminalHostEvent>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -104,24 +107,52 @@ class TerminalViewModel(
             }
             // 重新打开 Git 管理时清空上次搜索，与项目台重建抽屉状态保持一致
             mutate { it.copy(repoRoot = root, repoLoading = true, repoChanges = null, gitSearch = GitSearchState()) }
-            try {
-                val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
-                val changes = withContext(Dispatchers.IO) { GitOps.parseChanges(repository.gitStatus(root)) }
-                mutate {
-                    it.copy(
-                        repoFiles = GitOps.buildTree(files),
-                        repoChanges = changes,
-                        repoLoading = false,
-                    )
-                }
-            } catch (error: Exception) {
+            val files = readGitFiles(root)
+            if (files == null) {
                 mutate { it.copy(repoRoot = null, repoLoading = false) }
-                SnackbarManager.error(GitFailure.message(app, error))
                 return@launch
+            }
+            // 变动分组失败不阻断抽屉：文件树已可用，先展示抽屉再提示，与项目台一致
+            val changes = readGitChanges(root)
+            mutate {
+                it.copy(
+                    repoFiles = files,
+                    repoChanges = changes,
+                    repoLoading = false,
+                )
             }
             onReady()
         }
     }
+
+    /** 重新加载文件树与变动分组：提交/拉取/推送后调用；抽屉已关闭或无仓库根时忽略。 */
+    internal fun refreshGitDrawer() {
+        val root = _ui.value.repoRoot ?: return
+        viewModelScope.launch {
+            val files = readGitFiles(root) ?: return@launch
+            val changes = readGitChanges(root)
+            if (_ui.value.repoRoot != root) return@launch
+            _ui.value = _ui.value.copy(repoFiles = files, repoChanges = changes)
+        }
+    }
+
+    /** 读取并构建受版本管理文件树；失败提示并返回 null。 */
+    private suspend fun readGitFiles(root: String): List<GitFileNode>? =
+        try {
+            withContext(Dispatchers.IO) { GitOps.buildTree(GitOps.listFiles(repository.gitListFiles(root))) }
+        } catch (error: Exception) {
+            SnackbarManager.error(GitFailure.message(app, error))
+            null
+        }
+
+    /** 读取变动分组；失败提示并返回 null（隐藏分组，不阻断抽屉）。 */
+    private suspend fun readGitChanges(root: String): GitChanges? =
+        try {
+            withContext(Dispatchers.IO) { GitOps.parseChanges(repository.gitStatus(root)) }
+        } catch (error: Exception) {
+            SnackbarManager.error(GitFailure.message(app, error))
+            null
+        }
 
     /** 结束运行中会话的确认弹窗；确认后经宿主事件让宿主真正移除会话。 */
     fun confirmStopSession(
@@ -195,7 +226,29 @@ class TerminalViewModel(
                 runGitCommit(commit.dir, event.selected, event.text.trim())
             }
 
-            // 终端页不使用 Choose/MultiSelect/Form/Consent 变体；防御性关闭
+            is DialogEvent.FormConfirmed -> {
+                val push = intent as? DialogIntent.PushRemote
+                if (push == null) {
+                    clearDialog()
+                    return
+                }
+                // 校验失败保留弹窗（与原生一致），只投递提示
+                val url =
+                    event.values
+                        .firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                if (url.isEmpty()) {
+                    SnackbarManager.warning(app.getString(R.string.project_git_remote_need_url))
+                    return
+                }
+                clearDialog()
+                runGitCommand(app.getString(R.string.project_action_push_started)) { onLine ->
+                    repository.gitPushToRemote(push.dir, url, onLine)
+                }
+            }
+
+            // 终端页不使用 Choose/MultiSelect/Consent 变体；防御性关闭
             else -> clearDialog()
         }
     }
@@ -210,12 +263,27 @@ class TerminalViewModel(
 
     /** git 已装则拉取远端更新；未装则提示。 */
     internal fun gitPull(dir: String) {
-        launchGit { repository.gitPull(dir, it) }
+        launchGit(app.getString(R.string.project_action_pull_started)) { repository.gitPull(dir, it) }
     }
 
-    /** git 已装则推送本地提交；未装则提示。 */
+    /** git 已装则推送本地提交；未配置 origin 远端时先弹窗输入地址，确认后添加远端再推送。 */
     internal fun gitPush(dir: String) {
-        launchGit { repository.gitPush(dir, it) }
+        viewModelScope.launch {
+            if (!gitInstalled()) return@launch
+            val remote =
+                try {
+                    withContext(Dispatchers.IO) { repository.gitRemoteUrl(dir).trim() }
+                } catch (error: Exception) {
+                    SnackbarManager.error(GitFailure.message(app, error))
+                    return@launch
+                }
+            if (remote.isNotEmpty()) {
+                runGitCommand(app.getString(R.string.project_action_push_started)) { repository.gitPush(dir, it) }
+                return@launch
+            }
+            intent = DialogIntent.PushRemote(dir)
+            _ui.value = _ui.value.copy(dialog = gitRemoteDialog(app))
+        }
     }
 
     /**
@@ -315,14 +383,10 @@ class TerminalViewModel(
                     SnackbarManager.error(GitFailure.message(app, error))
                     return@launch
                 }
+            val text = if (output.isEmpty()) app.getString(R.string.terminal_git_diff_empty) else GitOps.clipDiff(output, app.getString(R.string.terminal_git_diff_truncated))
             _ui.value =
                 _ui.value.copy(
-                    dialog =
-                        DialogState.Output(
-                            path,
-                            if (output.isEmpty()) app.getString(R.string.terminal_git_diff_empty) else output,
-                            true,
-                        ),
+                    dialog = DialogState.Output(path, text, true),
                 )
         }
     }
@@ -337,13 +401,14 @@ class TerminalViewModel(
         return true
     }
 
-    /** 在 git 已装前提下异步执行拉取/推送，并弹窗逐行展示输出。 */
-    private fun launchGit(task: (Consumer<String>) -> String) {
+    /** 在 git 已装前提下异步执行 git 命令，并弹窗逐行展示输出。 */
+    private fun launchGit(
+        title: String,
+        task: (Consumer<String>) -> String,
+    ) {
         viewModelScope.launch {
             if (!gitInstalled()) return@launch
-            runGitCommand(app.getString(R.string.project_action_pull_started)) { onLine ->
-                task(onLine)
-            }
+            runGitCommand(title) { onLine -> task(onLine) }
         }
     }
 
@@ -374,6 +439,8 @@ class TerminalViewModel(
                             false,
                         ),
                 )
+            // 提交/拉取/推送改变工作区：抽屉开着时同步刷新文件树与「变动」分组
+            refreshGitDrawer()
         }
     }
 }
@@ -382,6 +449,11 @@ class TerminalViewModel(
 private sealed interface DialogIntent {
     /** 源码管理下的提交弹窗：勾选文件 + 提交说明。 */
     data class ChecklistCommit(
+        val dir: String,
+    ) : DialogIntent
+
+    /** 推送前输入远端地址：确认后 `git remote add` 再推送。 */
+    data class PushRemote(
         val dir: String,
     ) : DialogIntent
 

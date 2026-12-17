@@ -87,6 +87,44 @@ class GitOpsTest {
     }
 
     @Test
+    fun `变动文件数按去重统计`() {
+        val changes = GitOps.parseChanges("MM both.kt\u0000 M other.kt\u0000?? notes.md\u0000")
+        assertEquals(listOf("both.kt"), changes.staged)
+        assertEquals(listOf("both.kt", "other.kt"), changes.unstaged)
+        assertEquals(3, changes.fileCount)
+    }
+
+    @Test
+    fun `变更清单与变动分组共用同一份解析`() {
+        val porcelain = "A  new.ts\u0000 M src/App.vue\u0000R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000"
+        assertEquals(
+            listOf("new.ts", "src/App.vue", "renamed.ts", "notes.md"),
+            GitOps.changedFiles(porcelain),
+        )
+    }
+
+    @Test
+    fun `超大差异按上限截断并附提示`() {
+        val big = "x".repeat(GitOps.DIFF_DISPLAY_LIMIT + 10)
+        val clipped = GitOps.clipDiff(big, "TRUNCATED")
+        assertEquals(GitOps.DIFF_DISPLAY_LIMIT + "\n\nTRUNCATED".length, clipped.length)
+        assertTrue(clipped.endsWith("TRUNCATED"))
+        assertEquals("short", GitOps.clipDiff("short", "TRUNCATED"))
+    }
+
+    @Test
+    fun `未配置远端时查询为空，配置后先添加 origin 再首次推送`() {
+        assertEquals(
+            "cd '/root/work/web' && git remote get-url origin 2>/dev/null || true",
+            GitOps.remoteUrlScript("/root/work/web"),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git remote add origin 'git@github.com:me/repo.git' && git push -u origin HEAD",
+            GitOps.remoteAddPushScript("/root/work/web", "git@github.com:me/repo.git"),
+        )
+    }
+
+    @Test
     fun `文件差异按分组选择 diff 基准`() {
         assertEquals(
             "cd '/root/work/web' && git diff --cached -- 'a b.txt'",

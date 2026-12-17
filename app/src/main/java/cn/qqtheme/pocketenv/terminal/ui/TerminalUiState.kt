@@ -13,7 +13,7 @@
 package cn.qqtheme.pocketenv.terminal.ui
 
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitDiff
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -37,7 +37,7 @@ data class TerminalUiState(
     /** Git 管理：全仓库文件树（受版本管理的文件）。 */
     val repoFiles: List<GitFileNode> = emptyList(),
     /** Git 管理：已暂存/未暂存变动；null 表示尚未加载完成。 */
-    val repoChanges: GitDiff? = null,
+    val repoChanges: GitChanges? = null,
     /** Git 管理：正在加载文件清单。 */
     val repoLoading: Boolean = false,
     /** Git 管理：搜索框、已搜索关键字与命中。 */

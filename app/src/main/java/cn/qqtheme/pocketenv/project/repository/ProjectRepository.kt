@@ -89,6 +89,16 @@ open class ProjectRepository(
         onLine: Consumer<String>?,
     ): String = runScript("cd " + Shell.quote(dir) + " && git pull", 120, onLine)
 
+    /** 查询 origin 远端地址；未配置时为空串。 */
+    override fun gitRemoteUrl(dir: String): String = runScript(GitOps.remoteUrlScript(dir), 30)
+
+    /** 添加 origin 远端并首次推送当前分支。 */
+    override fun gitPushToRemote(
+        dir: String,
+        url: String,
+        onLine: Consumer<String>?,
+    ): String = runScript(GitOps.remoteAddPushScript(dir, url), 120, onLine)
+
     /** 推送本地提交到远端。 */
     override fun gitPush(
         dir: String,

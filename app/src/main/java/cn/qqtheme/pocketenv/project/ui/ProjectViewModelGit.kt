@@ -21,9 +21,11 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
+import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import java.util.LinkedHashSet
+import java.util.function.Consumer
 
 // 项目台 Git：提交/历史/拉取/推送/搜索/初始化、管理抽屉与 release 签名检测、git 安装检测。按域拆自 ProjectViewModel（扩展函数）。
 
@@ -122,21 +124,64 @@ fun ProjectViewModel.showSigningMissingDialog(detail: String) {
     }
 }
 
-/** 拉取远端更新，弹窗展示输出，完成刷新列表。 */
+/** 拉取远端更新，弹窗展示输出，完成刷新列表与变动分组。 */
 fun ProjectViewModel.gitPull(dir: String) {
     runCommandDialog(
         app.getString(R.string.project_action_pull_started),
         { onLine -> repository.gitPull(dir, onLine) },
-        Runnable { refreshProjects(workspace) },
+        Runnable {
+            refreshProjects(workspace)
+            refreshGitDrawer()
+        },
     )
 }
 
-/** 推送本地提交，弹窗展示输出，完成刷新列表。 */
+/** 推送本地提交；未配置 origin 远端时先弹窗输入地址，确认后添加远端再推送。 */
 fun ProjectViewModel.gitPush(dir: String) {
+    runTask(
+        "git-remote-$dir",
+        { repository.gitRemoteUrl(dir).trim() },
+        onDone = { remote ->
+            if (remote.isEmpty()) {
+                showGitRemoteDialog(dir)
+            } else {
+                runGitPush(dir) { onLine -> repository.gitPush(dir, onLine) }
+            }
+        },
+        onError = { error -> emitSnack(GitFailure.message(app, error), SnackbarType.ERROR) },
+    )
+}
+
+/** 远端地址输入弹窗：空地址保留弹窗并提示，确认后添加 origin 并首次推送。 */
+private fun ProjectViewModel.showGitRemoteDialog(dir: String) {
+    showDialog(gitRemoteDialog(app)) { event ->
+        if (event !is DialogEvent.FormConfirmed) return@showDialog
+        val url =
+            event.values
+                .firstOrNull()
+                ?.trim()
+                .orEmpty()
+        if (url.isEmpty()) {
+            emitSnack(app.getString(R.string.project_git_remote_need_url), SnackbarType.WARNING)
+            return@showDialog
+        }
+        clearDialog()
+        runGitPush(dir) { onLine -> repository.gitPushToRemote(dir, url, onLine) }
+    }
+}
+
+/** 执行推送并弹窗展示输出；完成后刷新项目列表、文件树与变动分组。 */
+private fun ProjectViewModel.runGitPush(
+    dir: String,
+    task: (Consumer<String>) -> String,
+) {
     runCommandDialog(
         app.getString(R.string.project_action_push_started),
-        { onLine -> repository.gitPush(dir, onLine) },
-        Runnable { refreshProjects(workspace) },
+        task,
+        Runnable {
+            refreshProjects(workspace)
+            refreshGitDrawer()
+        },
     )
 }
 
@@ -197,7 +242,7 @@ fun ProjectViewModel.startGitCommit(
     )
 }
 
-/** 只暂存勾选文件并提交，弹窗展示输出。 */
+/** 只暂存勾选文件并提交，弹窗展示输出；完成后刷新列表与变动分组。 */
 private fun ProjectViewModel.commitProject(
     dir: String,
     files: List<String>,
@@ -206,7 +251,10 @@ private fun ProjectViewModel.commitProject(
     runCommandDialog(
         app.getString(R.string.project_commit_running),
         { onLine -> repository.commit(dir, files, message, onLine) },
-        Runnable { refreshProjects(workspace) },
+        Runnable {
+            refreshProjects(workspace)
+            refreshGitDrawer()
+        },
     )
 }
 
@@ -278,22 +326,30 @@ fun ProjectViewModel.openGitManagement(dir: String) {
     )
 }
 
-/** 加载仓库根下的受版本管理文件树。 */
-private fun ProjectViewModel.loadGitFiles(root: String) {
+/**
+ * 加载仓库根下的受版本管理文件树，成功后再加载变动分组。
+ *
+ * @param closeOnError 初次打开失败收起抽屉；提交/拉取后刷新失败只提示，不打断已打开的抽屉
+ */
+private fun ProjectViewModel.loadGitFiles(
+    root: String,
+    closeOnError: Boolean = true,
+) {
     runTask(
         "git-files-$root",
         { repository.gitListFiles(root) },
         onDone = { output ->
+            if (ui.gitDrawer.repoRoot != root) return@runTask
             ui.gitDrawer =
-                GitDrawerState(
-                    repoRoot = root,
+                ui.gitDrawer.copy(
                     files = GitOps.buildTree(GitOps.listFiles(output)),
                     loading = false,
                 )
             loadGitChanges(root)
         },
         onError = { error ->
-            closeGitDrawer()
+            if (ui.gitDrawer.repoRoot != root) return@runTask
+            if (closeOnError) closeGitDrawer() else ui.gitDrawer = ui.gitDrawer.copy(loading = false)
             emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
@@ -315,6 +371,12 @@ private fun ProjectViewModel.loadGitChanges(root: String) {
     )
 }
 
+/** 重新加载文件树与变动分组：提交/拉取/推送后调用；抽屉已关闭时忽略，失败只提示。 */
+private fun ProjectViewModel.refreshGitDrawer() {
+    val root = ui.gitDrawer.repoRoot ?: return
+    loadGitFiles(root, closeOnError = false)
+}
+
 /** 查看变动文件差异：按分组执行 git diff，结果以等宽弹窗展示。 */
 fun ProjectViewModel.showGitDiff(
     root: String,
@@ -326,13 +388,13 @@ fun ProjectViewModel.showGitDiff(
         { repository.gitFileDiff(root, path, kind) },
         onDone = { output ->
             val text = output.trim()
-            showDialog(
-                DialogState.Output(
-                    path,
-                    if (text.isEmpty()) app.getString(R.string.terminal_git_diff_empty) else text,
-                    true,
-                ),
-            )
+            val body =
+                if (text.isEmpty()) {
+                    app.getString(R.string.terminal_git_diff_empty)
+                } else {
+                    GitOps.clipDiff(text, app.getString(R.string.terminal_git_diff_truncated))
+                }
+            showDialog(DialogState.Output(path, body, true))
         },
         onError = { error -> emitSnack(GitFailure.message(app, error), SnackbarType.ERROR) },
     )
