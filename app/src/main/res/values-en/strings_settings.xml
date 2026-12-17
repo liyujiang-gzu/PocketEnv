@@ -134,7 +134,7 @@
 
     <!-- 设置页：关于 -->
     <string name="settings_section_intro">About</string>
-    <string name="settings_about_intro">Mobile as a development machine, an agentic programming environment in your pocket: run a full Ubuntu system on Android without root, featuring out-of-the-box multi-language runtimes, databases, and mainstream coding agents.</string>
+    <string name="settings_about_intro">A complete agentic development environment in your pocket: run a full Ubuntu 24.04 on Android without root, with seven coding agents, three databases and multi-language runtimes ready out of the box.</string>
     <string name="settings_about_source_repos">Gitee: https://gitee.com/li_yu_jiang/PocketEnv\nGitHub: https://github.com/liyujiang-gzu/PocketEnv</string>
     <string name="settings_row_official">Official site</string>
     <string name="settings_official_desc">Visit the official site for features, downloads and guides</string>

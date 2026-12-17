@@ -134,7 +134,7 @@
 
     <!-- 设置页：关于 -->
     <string name="settings_section_intro">应用介绍</string>
-    <string name="settings_about_intro">手机就是开发机，把智能体编程环境放进口袋：在 Android 上免 root 运行完整的 Ubuntu 系统，内置开箱即用的多语言运行时、数据库与主流编程智能体。</string>
+    <string name="settings_about_intro">手机上完整的智能体开发环境：在 Android 上免 root 运行完整的 Ubuntu 24.04，内置开箱即用的七个编程智能体、三种数据库与多语言运行时。</string>
     <string name="settings_about_source_repos">码云：https://gitee.com/li_yu_jiang/PocketEnv\nGitHub：https://github.com/liyujiang-gzu/PocketEnv</string>
     <string name="settings_row_official">官方站点</string>
     <string name="settings_official_desc">访问官网了解功能特性、下载与使用指南</string>
