@@ -111,12 +111,18 @@ open class ProjectRepository(
         path: String,
     ): String = runScript(GitOps.stageScript(dir, path), 30)
 
+    /** 暂存全部变动。 */
+    override fun stageAll(dir: String): String = runScript(GitOps.stageAllScript(dir), 30)
+
     /** 取消暂存单个文件。 */
     override fun unstage(
         dir: String,
         path: String,
         originPath: String?,
     ): String = runScript(GitOps.unstageScript(dir, path, originPath), 30)
+
+    /** 取消暂存全部文件。 */
+    override fun unstageAll(dir: String): String = runScript(GitOps.unstageAllScript(dir), 30)
 
     /** 放弃单个文件的未提交改动。 */
     override fun discard(

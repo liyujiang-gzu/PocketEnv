@@ -115,6 +115,12 @@ class TerminalScreenTest {
             staged = path
         }
 
+        var stageAll = 0
+
+        override fun onGitStageAll() {
+            stageAll++
+        }
+
         var unstaged: String? = null
         var unstagedOrigin: String? = null
 
@@ -124,6 +130,12 @@ class TerminalScreenTest {
         ) {
             unstaged = path
             unstagedOrigin = originPath
+        }
+
+        var unstageAll = 0
+
+        override fun onGitUnstageAll() {
+            unstageAll++
         }
 
         var discarded: Pair<String, GitChangeKind>? = null
@@ -324,18 +336,22 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_changes_group_staged"))
         compose.onNodeWithText(app.getString(R.string.terminal_git_changes_staged) + " (1)").assertIsDisplayed()
-        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_group) + " (2)").assertIsDisplayed()
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_staged_src/main.kt"))
         compose.onNodeWithText("A").assertExists()
-        compose.onNodeWithText("M").assertExists()
-        compose.onNodeWithText("U").assertExists()
         compose.onNodeWithTag("git_change_staged_src/main.kt").performClick()
         assertEquals("src/main.kt", callbacks.diffPath)
         assertEquals(GitChangeKind.STAGED, callbacks.diffKind)
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_changes_group_changes"))
+        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_group) + " (2)").assertIsDisplayed()
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_unstaged_README.md"))
+        compose.onNodeWithText("M").assertExists()
         compose.onNodeWithTag("git_change_unstaged_README.md").performClick()
         assertEquals("README.md", callbacks.diffPath)
         assertEquals(GitChangeKind.UNSTAGED, callbacks.diffKind)
         compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_untracked_notes.md"))
+        compose.onNodeWithText("U").assertExists()
         compose.onNodeWithTag("git_change_untracked_notes.md").performClick()
         assertEquals("notes.md", callbacks.diffPath)
         assertEquals(GitChangeKind.UNTRACKED, callbacks.diffKind)
@@ -399,6 +415,50 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git变动分组标题提供批量暂存与取消暂存入口() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-batch",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoChanges =
+                    GitChanges(
+                        staged = listOf(GitChangeFile("src/main.kt", 'A')),
+                        unstaged = listOf(GitChangeFile("README.md", 'M')),
+                        untracked = listOf(GitChangeFile("notes.md", 'U')),
+                    ),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_changes_staged_batch").performClick()
+        assertEquals(1, callbacks.unstageAll)
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_changes_changes_batch"))
+        compose.onNodeWithTag("git_changes_changes_batch").performClick()
+        assertEquals(1, callbacks.stageAll)
+    }
+
+    @Test
+    fun Git未跟踪文件放弃按钮使用删除图标与危险语义() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-untracked",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoChanges = GitChanges(untracked = listOf(GitChangeFile("notes.md", 'U'))),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        val deleteLabel = RuntimeEnvironment.getApplication().getString(R.string.terminal_git_delete_untracked)
+        compose.onNodeWithContentDescription(deleteLabel + " · notes.md").assertExists()
+        compose.onNodeWithTag("git_discard_notes.md").performClick()
+        assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.discarded)
+    }
+
+    @Test
     fun Git变动行内操作触发暂存取消暂存与放弃回调() {
         val callbacks = RecordingCallbacks()
         val state =
@@ -419,11 +479,13 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_unstage_src/main.kt").performClick()
         assertEquals("src/main.kt", callbacks.unstaged)
         assertEquals("src/old.kt", callbacks.unstagedOrigin)
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_stage_README.md"))
         compose.onNodeWithTag("git_stage_README.md").performClick()
         assertEquals("README.md", callbacks.staged)
         compose.onNodeWithTag("git_discard_README.md").performClick()
         assertEquals("README.md" to GitChangeKind.UNSTAGED, callbacks.discarded)
         assertEquals("OLD.md", callbacks.discardedOrigin)
+        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_discard_notes.md"))
         compose.onNodeWithTag("git_discard_notes.md").performClick()
         assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.discarded)
         assertEquals(null, callbacks.discardedOrigin)

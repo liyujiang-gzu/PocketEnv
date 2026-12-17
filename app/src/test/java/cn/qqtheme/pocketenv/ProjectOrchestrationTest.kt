@@ -25,7 +25,9 @@ import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
 import cn.qqtheme.pocketenv.project.ui.showGitDiff
+import cn.qqtheme.pocketenv.project.ui.stageAllGit
 import cn.qqtheme.pocketenv.project.ui.stageGit
+import cn.qqtheme.pocketenv.project.ui.unstageAllGit
 import cn.qqtheme.pocketenv.project.ui.unstageGit
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
@@ -173,6 +175,34 @@ class ProjectOrchestrationTest {
                 ?.map { it.path } == listOf("README.md")
         }
         assertEquals(listOf("/home/ubuntu/work/stage:README.md"), repo.staged)
+    }
+
+    @Test
+    fun `stageAllGit 与 unstageAllGit 批量操作后刷新`() {
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/home/ubuntu/work/web",
+                changes =
+                    GitChanges(
+                        unstaged = listOf(GitChangeFile("a.txt", 'M')),
+                        untracked = listOf(GitChangeFile("b.txt", 'U')),
+                    ),
+            )
+
+        viewModel.stageAllGit("/home/ubuntu/work/web")
+        await { repo.calls().contains("stageAll") }
+        assertTrue(repo.calls().contains("stageAll"))
+        assertEquals(
+            "批量暂存应覆盖全部",
+            emptyList<GitChangeFile>(),
+            viewModel.ui.gitDrawer.changes
+                ?.staged
+                .orEmpty(),
+        )
+
+        viewModel.unstageAllGit("/home/ubuntu/work/web")
+        await { repo.calls().contains("unstageAll") }
+        assertTrue(repo.calls().contains("unstageAll"))
     }
 
     @Test
@@ -569,6 +599,8 @@ class ProjectOrchestrationTest {
             return record("stage", "")
         }
 
+        override fun stageAll(dir: String): String = record("stageAll", "")
+
         override fun unstage(
             dir: String,
             path: String,
@@ -578,6 +610,8 @@ class ProjectOrchestrationTest {
             unstageOrigins.add(originPath)
             return record("unstage", "")
         }
+
+        override fun unstageAll(dir: String): String = record("unstageAll", "")
 
         override fun discard(
             dir: String,

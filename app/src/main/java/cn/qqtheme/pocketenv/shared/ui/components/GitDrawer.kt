@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -51,6 +54,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -68,6 +72,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -115,7 +122,9 @@ private const val SEARCH_DEBOUNCE_MILLIS = 300L
  * @param onGitMessageChange 提交信息输入变化
  * @param onGitCommit 点击提交：只提交已暂存内容
  * @param onGitStage 暂存单个文件
+ * @param onGitStageAll 暂存全部变动文件（「更改」分组标题批量动作）
  * @param onGitUnstage 取消暂存单个文件
+ * @param onGitUnstageAll 取消暂存全部文件（「已暂存」分组标题批量动作）
  * @param onGitDiff 点击变动文件：按分组展示该文件的 git diff（只展示差异，不展示命令）
  */
 @Composable
@@ -126,7 +135,9 @@ fun GitDrawerContent(
     onGitMessageChange: (message: String) -> Unit,
     onGitCommit: () -> Unit,
     onGitStage: (path: String) -> Unit,
+    onGitStageAll: () -> Unit,
     onGitUnstage: (path: String, originPath: String?) -> Unit,
+    onGitUnstageAll: () -> Unit,
     onGitDiscard: (path: String, kind: GitChangeKind, originPath: String?) -> Unit,
     onGitQueryChange: (query: String) -> Unit,
     onGitSearch: (query: String) -> Unit,
@@ -143,7 +154,7 @@ fun GitDrawerContent(
         if (searched == query) return@LaunchedEffect
         onGitSearch(query)
     }
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().imePadding()) {
         GitDrawerHeader(state, onGitAction, onClose)
         if (state.loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -166,7 +177,9 @@ fun GitDrawerContent(
                 busy = state.busy,
                 onGitDiff = onGitDiff,
                 onGitStage = onGitStage,
+                onGitStageAll = onGitStageAll,
                 onGitUnstage = onGitUnstage,
+                onGitUnstageAll = onGitUnstageAll,
                 onGitDiscard = onGitDiscard,
             )
         }
@@ -185,8 +198,7 @@ private fun GitDrawerHeader(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .padding(start = 20.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+                .padding(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -194,7 +206,7 @@ private fun GitDrawerHeader(
             style = MaterialTheme.typography.titleLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).basicMarquee(),
         )
         IconButton(
             onClick = { onGitAction("refresh") },
@@ -238,12 +250,11 @@ private fun GitCommitBox(
                 Modifier
                     .weight(1f)
                     .testTag("git_commit_message"),
+            label = {
+                Text(stringResource(R.string.terminal_git_commit_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
             placeholder = {
-                Text(
-                    stringResource(R.string.terminal_git_commit_hint),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(stringResource(R.string.terminal_git_commit_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             singleLine = true,
             enabled = !state.busy,
@@ -318,13 +329,15 @@ private data class GitChangeItem(
  * <p>点击文件查看 diff；已暂存行可取消暂存，更改行可暂存或放弃更改。
  */
 @Composable
-private fun GitChangesSection(
+private fun ColumnScope.GitChangesSection(
     repoRoot: String,
     changes: GitChanges,
     busy: Boolean,
     onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
     onGitStage: (path: String) -> Unit,
+    onGitStageAll: () -> Unit,
     onGitUnstage: (path: String, originPath: String?) -> Unit,
+    onGitUnstageAll: () -> Unit,
     onGitDiscard: (path: String, kind: GitChangeKind, originPath: String?) -> Unit,
 ) {
     if (changes.isEmpty) {
@@ -341,6 +354,7 @@ private fun GitChangesSection(
     LazyColumn(
         Modifier
             .fillMaxWidth()
+            .weight(1f, fill = false)
             .heightIn(max = 240.dp)
             .testTag("git_changes_list"),
     ) {
@@ -351,6 +365,8 @@ private fun GitChangesSection(
             expanded = stagedExpanded.value,
             onToggle = { stagedExpanded.value = !stagedExpanded.value },
             busy = busy,
+            batchLabelRes = R.string.terminal_git_unstage_all,
+            onBatch = onGitUnstageAll,
             onGitDiff = onGitDiff,
             onGitStage = onGitStage,
             onGitUnstage = onGitUnstage,
@@ -363,6 +379,8 @@ private fun GitChangesSection(
             expanded = changesExpanded.value,
             onToggle = { changesExpanded.value = !changesExpanded.value },
             busy = busy,
+            batchLabelRes = R.string.terminal_git_stage_all,
+            onBatch = onGitStageAll,
             onGitDiff = onGitDiff,
             onGitStage = onGitStage,
             onGitUnstage = onGitUnstage,
@@ -373,7 +391,7 @@ private fun GitChangesSection(
 
 private fun expansionState(key: String): MutableState<Boolean> = gitChangesExpansion.getOrPut(key) { mutableStateOf(true) }
 
-/** 变动分组下的一段：可折叠标题 + 文件行，空段不显示。 */
+/** 变动分组下的一段：可折叠标题（右侧批量动作）+ 文件行，空段不显示。 */
 private fun LazyListScope.changeGroup(
     labelRes: Int,
     groupKey: String,
@@ -381,6 +399,8 @@ private fun LazyListScope.changeGroup(
     expanded: Boolean,
     onToggle: () -> Unit,
     busy: Boolean,
+    batchLabelRes: Int,
+    onBatch: () -> Unit,
     onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
     onGitStage: (path: String) -> Unit,
     onGitUnstage: (path: String, originPath: String?) -> Unit,
@@ -388,13 +408,15 @@ private fun LazyListScope.changeGroup(
 ) {
     if (items.isEmpty()) return
     item(key = "label_$groupKey") {
+        val toggleLabel = stringResource(if (expanded) R.string.terminal_git_expanded else R.string.terminal_git_collapsed)
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(start = 12.dp, end = 4.dp)
                     .clickable(onClick = onToggle)
-                    .heightIn(min = 36.dp)
-                    .padding(horizontal = 12.dp)
+                    .semantics { stateDescription = toggleLabel }
                     .testTag("git_changes_group_$groupKey"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -406,9 +428,21 @@ private fun LazyListScope.changeGroup(
             Text(
                 text = stringResource(labelRes) + " (${items.size})",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 4.dp),
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(start = 4.dp).weight(1f),
             )
+            TextButton(
+                onClick = onBatch,
+                enabled = !busy,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.testTag("git_changes_${groupKey}_batch"),
+            ) {
+                Text(
+                    text = stringResource(batchLabelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+            }
         }
     }
     if (!expanded) return
@@ -430,6 +464,7 @@ private fun GitChangeRow(
     val file = item.file
     val name = file.path.substringAfterLast('/')
     val dir = file.path.substringBeforeLast('/', "")
+    val statusLabel = changeStatusLabel(file.status)
     Row(
         modifier =
             Modifier
@@ -446,19 +481,22 @@ private fun GitChangeRow(
             color = changeStatusColor(file.status),
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(18.dp),
+            modifier =
+                Modifier
+                    .width(18.dp)
+                    .semantics { contentDescription = statusLabel },
         )
         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
             Text(
                 text = name,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (dir.isNotEmpty()) {
                 Text(
                     text = dir,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -469,49 +507,76 @@ private fun GitChangeRow(
             IconButton(
                 onClick = { onGitUnstage(file.path, file.originPath) },
                 enabled = !busy,
-                modifier = Modifier.size(40.dp).testTag("git_unstage_${file.path}"),
+                modifier = Modifier.testTag("git_unstage_${file.path}"),
             ) {
                 Icon(
                     Icons.Default.Remove,
-                    contentDescription = stringResource(R.string.terminal_git_unstage),
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = stringResource(R.string.terminal_git_unstage) + " · $name",
+                    modifier = Modifier.size(20.dp),
                 )
             }
         } else {
             IconButton(
                 onClick = { onGitStage(file.path) },
                 enabled = !busy,
-                modifier = Modifier.size(40.dp).testTag("git_stage_${file.path}"),
+                modifier = Modifier.testTag("git_stage_${file.path}"),
             ) {
                 Icon(
                     Icons.Default.Add,
-                    contentDescription = stringResource(R.string.terminal_git_stage),
-                    modifier = Modifier.size(18.dp),
+                    contentDescription = stringResource(R.string.terminal_git_stage) + " · $name",
+                    modifier = Modifier.size(20.dp),
                 )
             }
+            Spacer(Modifier.width(4.dp))
             IconButton(
                 onClick = { onGitDiscard(file.path, item.kind, file.originPath) },
                 enabled = !busy,
-                modifier = Modifier.size(40.dp).testTag("git_discard_${file.path}"),
+                modifier = Modifier.testTag("git_discard_${file.path}"),
             ) {
                 Icon(
-                    Icons.Default.Undo,
-                    contentDescription = stringResource(R.string.terminal_git_discard),
-                    modifier = Modifier.size(18.dp),
+                    imageVector = if (item.kind == GitChangeKind.UNTRACKED) Icons.Default.Delete else Icons.Default.Undo,
+                    contentDescription =
+                        if (item.kind == GitChangeKind.UNTRACKED) {
+                            stringResource(R.string.terminal_git_delete_untracked) + " · $name"
+                        } else {
+                            stringResource(R.string.terminal_git_discard) + " · $name"
+                        },
+                    tint =
+                        if (item.kind == GitChangeKind.UNTRACKED) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            LocalContentColor.current
+                        },
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
     }
 }
 
-/** VSCode 风格状态色：新增/未跟踪绿，删除红，重命名/复制靛，修改青。 */
+/** 状态字母的本地化语义，供读屏播报整行与状态图例。 */
+@Composable
+private fun changeStatusLabel(status: Char): String =
+    stringResource(
+        when (status) {
+            'A' -> R.string.terminal_git_status_added
+            'M' -> R.string.terminal_git_status_modified
+            'D' -> R.string.terminal_git_status_deleted
+            'R' -> R.string.terminal_git_status_renamed
+            'C' -> R.string.terminal_git_status_copied
+            'U' -> R.string.terminal_git_status_untracked
+            else -> R.string.terminal_git_status_other
+        },
+    )
+
+/** VSCode 风格状态色：新增/未跟踪绿，删除红，重命名/复制靛，修改中性灰（不占用主操作青蓝）。 */
 @Composable
 private fun changeStatusColor(status: Char): Color =
     when (status) {
         'A', 'U' -> MaterialTheme.colorScheme.tertiary
         'D' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
 /** 文件区展开集缓存（仓库根 → 是否展开）；默认展开，点击标题可收起给变动列表让出空间。 */
@@ -530,14 +595,16 @@ private fun ColumnScope.GitFilesSection(
     onOpenGitFile: (path: String) -> Unit,
 ) {
     val expanded = remember(state.repoRoot) { gitFilesExpansion.getOrPut(state.repoRoot.orEmpty()) { mutableStateOf(true) } }
+    val filesStateLabel = stringResource(if (expanded.value) R.string.terminal_git_expanded else R.string.terminal_git_collapsed)
     HorizontalDivider(Modifier.padding(top = 4.dp))
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable { expanded.value = !expanded.value }
-                .heightIn(min = 40.dp)
+                .heightIn(min = 48.dp)
                 .padding(horizontal = 12.dp)
+                .semantics { stateDescription = filesStateLabel }
                 .testTag("git_files_toggle"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -583,6 +650,9 @@ private fun GitSearchBar(
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
                 .testTag(TestTags.TERMINAL_GIT_SEARCH),
+        label = {
+            Text(stringResource(R.string.terminal_git_search_label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
         placeholder = {
             Text(stringResource(R.string.terminal_git_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
@@ -633,7 +703,7 @@ private fun ColumnScope.GitFilterList(
                     Modifier
                         .fillMaxWidth()
                         .clickable { onOpenGitFile(file.path) }
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                         .testTag("git_file_${file.path}"),
                 verticalAlignment = Alignment.CenterVertically,
@@ -664,7 +734,7 @@ private fun ColumnScope.GitHitList(
                     Modifier
                         .fillMaxWidth()
                         .clickable { onOpenGitFile(hit.path) }
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                         .testTag("git_hit_${hit.path}:${hit.line}"),
             ) {
@@ -736,7 +806,7 @@ private fun GitFileTreeRow(
                     } else {
                         onOpenGitFile(node.path)
                     }
-                }.heightIn(min = 40.dp)
+                }.heightIn(min = 48.dp)
                 .padding(start = (12 + row.depth * 16).dp, top = 6.dp, end = 12.dp, bottom = 6.dp)
                 .testTag("git_file_${node.path}"),
         verticalAlignment = Alignment.CenterVertically,

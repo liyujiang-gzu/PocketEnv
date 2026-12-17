@@ -156,6 +156,36 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端批量暂存与取消暂存全部并刷新`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = " M a.txt\u0000?? b.txt\u0000", files = "a.txt\u0000")
+        repo.gitStatusResult = "A  a.txt\u0000A  b.txt\u0000"
+
+        viewModel.stageAllGit("/repo")
+        await {
+            repo.calls().contains("stageAll:/repo") &&
+                viewModel.ui.value.repoChanges
+                    ?.staged
+                    ?.size == 2 &&
+                !viewModel.ui.value.repoBusy
+        }
+
+        repo.gitStatusResult = " M a.txt\u0000"
+        viewModel.unstageAllGit("/repo")
+        await {
+            repo.calls().contains("unstageAll:/repo") &&
+                viewModel.ui.value.repoChanges
+                    ?.unstaged
+                    ?.map { it.path } == listOf("a.txt") &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertEquals(
+            listOf("stageAll:/repo", "unstageAll:/repo"),
+            repo.calls().filter { it.startsWith("stageAll:") || it.startsWith("unstageAll:") },
+        )
+    }
+
+    @Test
     fun `终端行内暂存取消暂存携带旧路径并刷新`() {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
@@ -375,6 +405,8 @@ class TerminalViewModelTest {
             return ""
         }
 
+        override fun stageAll(dir: String): String = record("stageAll:$dir")
+
         override fun unstage(
             dir: String,
             path: String,
@@ -384,6 +416,8 @@ class TerminalViewModelTest {
             mutationError?.let { throw it }
             return ""
         }
+
+        override fun unstageAll(dir: String): String = record("unstageAll:$dir")
 
         override fun discard(
             dir: String,

@@ -442,12 +442,22 @@ class TerminalController(
         viewModel.stageGit(root, path)
     }
 
+    override fun onGitStageAll() {
+        val root = ui.repoRoot ?: return
+        viewModel.stageAllGit(root)
+    }
+
     override fun onGitUnstage(
         path: String,
         originPath: String?,
     ) {
         val root = ui.repoRoot ?: return
         viewModel.unstageGit(root, path, originPath)
+    }
+
+    override fun onGitUnstageAll() {
+        val root = ui.repoRoot ?: return
+        viewModel.unstageAllGit(root)
     }
 
     override fun onGitDiscard(

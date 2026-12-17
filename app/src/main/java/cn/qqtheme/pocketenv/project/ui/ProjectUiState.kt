@@ -109,11 +109,17 @@ interface ProjectHubCallbacks {
     /** 暂存单个变动文件。 */
     fun onGitStage(path: String)
 
+    /** 暂存全部变动文件（「更改」分组标题的批量动作）。 */
+    fun onGitStageAll()
+
     /** 取消暂存单个文件；重命名/复制同时带旧路径。 */
     fun onGitUnstage(
         path: String,
         originPath: String?,
     )
+
+    /** 取消暂存全部文件（「已暂存」分组标题的批量动作）。 */
+    fun onGitUnstageAll()
 
     /** 放弃单个文件的未提交改动（调用方先确认）；重命名/复制同时带旧路径。 */
     fun onGitDiscard(

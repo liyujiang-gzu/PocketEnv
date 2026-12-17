@@ -53,6 +53,19 @@ class GitOpsTest {
     }
 
     @Test
+    fun `批量暂存全部与取消暂存全部脚本`() {
+        assertEquals(
+            "cd '/root/work/web' && git add -A -- .",
+            GitOps.stageAllScript("/root/work/web"),
+        )
+        assertEquals(
+            "cd '/root/work/web' && (git restore --staged -- . 2>/dev/null" +
+                " || git rm --cached -q -r -- . 2>/dev/null || true)",
+            GitOps.unstageAllScript("/root/work/web"),
+        )
+    }
+
+    @Test
     fun `取消暂存空仓库回退 git rm cached`() {
         assertEquals(
             "cd '/root/work/web' && (git restore --staged -- 'a b.txt' 2>/dev/null" +

@@ -151,6 +151,12 @@ class ProjectHubScreenTest {
             gitStage = path
         }
 
+        var gitStageAll = 0
+
+        override fun onGitStageAll() {
+            gitStageAll++
+        }
+
         var gitUnstage: String? = null
         var gitUnstageOrigin: String? = null
 
@@ -160,6 +166,12 @@ class ProjectHubScreenTest {
         ) {
             gitUnstage = path
             gitUnstageOrigin = originPath
+        }
+
+        var gitUnstageAll = 0
+
+        override fun onGitUnstageAll() {
+            gitUnstageAll++
         }
 
         var gitDiscard: Pair<String, GitChangeKind>? = null

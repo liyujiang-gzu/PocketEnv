@@ -189,6 +189,26 @@ class GitOps private constructor() {
         }
 
         /**
+         * 暂存全部变动（含未跟踪与删除）：`git add -A` 覆盖整个仓库。
+         *
+         * <p>对应分组标题的「全部暂存」，避免多文件时逐行点击。
+         */
+        @JvmStatic
+        fun stageAllScript(dir: String): String = "cd " + Shell.quote(dir) + " && git add -A -- ."
+
+        /**
+         * 取消暂存全部文件：有 HEAD 时用 `git restore --staged`；
+         * 空仓库无 HEAD 或已无暂存内容时回退 `git rm --cached`，仍失败则静默成功由刷新兜底。
+         */
+        @JvmStatic
+        fun unstageAllScript(dir: String): String =
+            "cd " +
+                Shell.quote(dir) +
+                " && (git restore --staged -- . 2>/dev/null" +
+                " || git rm --cached -q -r -- . 2>/dev/null" +
+                " || true)"
+
+        /**
          * 放弃单个文件的未提交改动：未跟踪删除文件，未暂存恢复工作区，已暂存同时恢复索引与工作区。
          *
          * <p>重命名/复制条目传入 [originPath] 时同时恢复新旧路径，避免旧文件被误删。

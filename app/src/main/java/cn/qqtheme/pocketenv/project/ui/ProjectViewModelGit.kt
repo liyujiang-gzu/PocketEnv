@@ -221,6 +221,11 @@ fun ProjectViewModel.stageGit(
     runGitMutation(root) { repository.stage(root, path) }
 }
 
+/** 暂存全部变动文件（「更改」分组标题的批量动作）。 */
+fun ProjectViewModel.stageAllGit(root: String) {
+    runGitMutation(root) { repository.stageAll(root) }
+}
+
 /** 取消暂存单个文件；重命名/复制同时带旧路径，成功后刷新变动分组与文件树。 */
 fun ProjectViewModel.unstageGit(
     root: String,
@@ -228,6 +233,11 @@ fun ProjectViewModel.unstageGit(
     originPath: String? = null,
 ) {
     runGitMutation(root) { repository.unstage(root, path, originPath) }
+}
+
+/** 取消暂存全部文件（「已暂存」分组标题的批量动作）。 */
+fun ProjectViewModel.unstageAllGit(root: String) {
+    runGitMutation(root) { repository.unstageAll(root) }
 }
 
 /** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */

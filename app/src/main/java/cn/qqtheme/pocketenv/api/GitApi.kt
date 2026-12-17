@@ -76,12 +76,18 @@ interface GitApi {
         path: String,
     ): String
 
+    /** 暂存全部变动（`git add -A`）。 */
+    fun stageAll(dir: String): String
+
     /** 取消暂存单个文件（`git restore --staged`，空仓库回退 `git rm --cached`）；重命名/复制带旧路径。 */
     fun unstage(
         dir: String,
         path: String,
         originPath: String? = null,
     ): String
+
+    /** 取消暂存全部文件（`git restore --staged -- .`，空仓库回退 `git rm --cached`）。 */
+    fun unstageAll(dir: String): String
 
     /** 放弃单个文件的未提交改动（未跟踪删除文件，其余恢复工作区）；重命名/复制带旧路径。 */
     fun discard(

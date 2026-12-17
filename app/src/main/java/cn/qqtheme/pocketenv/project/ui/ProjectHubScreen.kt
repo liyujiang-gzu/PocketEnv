@@ -116,7 +116,9 @@ fun ProjectHubScreen(
                         onGitMessageChange = callbacks::onGitMessageChange,
                         onGitCommit = callbacks::onGitCommit,
                         onGitStage = callbacks::onGitStage,
+                        onGitStageAll = callbacks::onGitStageAll,
                         onGitUnstage = callbacks::onGitUnstage,
+                        onGitUnstageAll = callbacks::onGitUnstageAll,
                         onGitDiscard = callbacks::onGitDiscard,
                         onGitQueryChange = callbacks::onGitQueryChange,
                         onGitSearch = callbacks::onGitSearch,
@@ -408,10 +410,14 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
 
     override fun onGitStage(path: String) {}
 
+    override fun onGitStageAll() {}
+
     override fun onGitUnstage(
         path: String,
         originPath: String?,
     ) {}
+
+    override fun onGitUnstageAll() {}
 
     override fun onGitDiscard(
         path: String,
