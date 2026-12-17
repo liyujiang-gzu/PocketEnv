@@ -111,7 +111,7 @@ While SSH is on, the app holds a CPU wake lock and a Wi-Fi lock, so connections 
 
 - **PocketEnv's own code**: [MulanPSL-2.0](LICENSE), the Chinese-language license prevailing (see `LICENSE`).
 - **ubuntu-box baseline code**: MIT, as declared by the upstream repository (see `assets/licenses/DSHA-LICENSE.txt`).
-- **libproot.so / libprootloader.so / libprootloader32.so**: [proot](https://github.com/proot-me/proot) from the Termux fork, GPL-2.0 (see `assets/licenses/proot-COPYING.txt`). Distributing the APK requires providing the [corresponding source](https://github.com/termux/proot).
+- **libproot.so / libprootloader.so / libprootloader32.so**: [proot](https://github.com/proot-me/proot) from the Termux fork (`v5.1.107.105`), GPL-2.0 (see `assets/licenses/proot-COPYING.txt`). Distributing the APK requires providing the [corresponding source](https://github.com/termux/proot/archive/refs/tags/v5.1.107.105.zip).
 - **libtalloc.so**: same origin as DSHA; the upstream repository marked it "LGPL family; exact binary revision unverified", verified here as LGPL-3.0.
 - **libandroidshmem.so**: same origin as DSHA; marked "unknown origin/license for this original binary" upstream, verified here as BSD 3-Clause.
 - **Termux terminal-view and libtermux.so**: same origin as DSHA, Apache 2.0 (see `assets/licenses/Termux-terminal-Apache-2.0.txt`). Unmodified upstream v0.118.0.
