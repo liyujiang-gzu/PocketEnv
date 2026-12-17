@@ -33,12 +33,15 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
@@ -62,6 +65,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -273,15 +277,16 @@ private fun GitActionRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GitActionButton(R.string.terminal_git_pull, "pull", enabled, onGitAction)
-        GitActionButton(R.string.terminal_git_push, "push", enabled, onGitAction)
-        GitActionButton(R.string.terminal_git_log, "log", enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_pull, Icons.Default.ArrowDownward, "pull", enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_push, Icons.Default.ArrowUpward, "push", enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_log, Icons.Default.History, "log", enabled, onGitAction)
     }
 }
 
 @Composable
 private fun RowScope.GitActionButton(
     labelRes: Int,
+    icon: ImageVector,
     key: String,
     enabled: Boolean,
     onGitAction: (String) -> Unit,
@@ -292,6 +297,8 @@ private fun RowScope.GitActionButton(
         modifier = Modifier.weight(1f).testTag("git_action_$key"),
         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
     ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
         Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
