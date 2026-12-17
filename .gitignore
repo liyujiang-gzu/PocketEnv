@@ -39,7 +39,8 @@
 **/.worktrees/
 **/.agents/worktrees/
 **/docs/superpowers/
-**/docs/operations/
+**/docs/reports/
+**/docs/promo/
 **/.superpowers/
 **/.impeccable/
 **/.uploads/
