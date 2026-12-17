@@ -124,6 +124,35 @@ class ProjectOrchestrationTest {
     }
 
     @Test
+    fun `commitGit 提交失败时保留草稿并刷新分组`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/fail\n"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = "M  README.md\u0000"
+        viewModel.openGitManagement("/home/ubuntu/work/fail")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.staged
+                ?.isNotEmpty() == true
+        }
+        viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "feat: keep")
+        repo.commitError = IllegalStateException("boom")
+
+        viewModel.commitGit("/home/ubuntu/work/fail", viewModel.ui.gitDrawer.commitMessage)
+
+        await {
+            repo.calls().contains("commitStaged") &&
+                (viewModel.ui.dialog as? DialogState.Output)?.let { !it.busy && it.text.contains("boom") } == true &&
+                !viewModel.ui.gitDrawer.busy
+        }
+        assertEquals(listOf("feat: keep"), repo.commitMessages)
+        assertEquals("提交失败应保留草稿", "feat: keep", viewModel.ui.gitDrawer.commitMessage)
+        assertEquals(
+            app.getString(R.string.project_run_failed, "boom"),
+            (viewModel.ui.dialog as DialogState.Output).text,
+        )
+    }
+
+    @Test
     fun `stageGit 暂存单文件后刷新变动分组`() {
         repo.gitTopLevelResult = "/home/ubuntu/work/stage\n"
         repo.gitListFilesResult = ""
@@ -167,6 +196,40 @@ class ProjectOrchestrationTest {
                 ?.map { it.path } == listOf("README.md")
         }
         assertEquals(listOf("/home/ubuntu/work/unstage:README.md"), repo.unstaged)
+    }
+
+    @Test
+    fun `重命名条目解析与取消暂存放弃均携带旧路径`() {
+        val root = "/home/ubuntu/work/rename"
+        repo.gitTopLevelResult = "$root\n"
+        repo.gitListFilesResult = "new.txt\u0000old.txt\u0000"
+        repo.gitStatusResult = "R  new.txt\u0000old.txt\u0000"
+        viewModel.openGitManagement(root)
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.staged
+                ?.singleOrNull()
+                ?.originPath == "old.txt"
+        }
+
+        repo.gitStatusResult = " D old.txt\u0000?? new.txt\u0000"
+        viewModel.unstageGit(root, "new.txt", "old.txt")
+        await {
+            viewModel.ui.gitDrawer.changes
+                ?.untracked
+                ?.map { it.path } == listOf("new.txt")
+        }
+        assertEquals(listOf("old.txt"), repo.unstageOrigins)
+
+        repo.gitStatusResult = ""
+        viewModel.discardGit(root, "new.txt", GitChangeKind.STAGED, "old.txt")
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        await {
+            repo.calls().contains("discard") &&
+                viewModel.ui.gitDrawer.changes
+                    ?.isEmpty == true
+        }
+        assertEquals(listOf("old.txt"), repo.discardOrigins)
     }
 
     @Test
@@ -428,7 +491,10 @@ class ProjectOrchestrationTest {
         val staged = ArrayList<String>()
         val unstaged = ArrayList<String>()
         val discarded = ArrayList<Triple<String, String, GitChangeKind>>()
+        val unstageOrigins = ArrayList<String?>()
+        val discardOrigins = ArrayList<String?>()
         val commitMessages = ArrayList<String>()
+        var commitError: Exception? = null
 
         fun reset() {
             queue.clear()
@@ -436,7 +502,10 @@ class ProjectOrchestrationTest {
             staged.clear()
             unstaged.clear()
             discarded.clear()
+            unstageOrigins.clear()
+            discardOrigins.clear()
             commitMessages.clear()
+            commitError = null
             gitFileDiffResult = ""
         }
 
@@ -503,8 +572,10 @@ class ProjectOrchestrationTest {
         override fun unstage(
             dir: String,
             path: String,
+            originPath: String?,
         ): String {
             unstaged.add("$dir:$path")
+            unstageOrigins.add(originPath)
             return record("unstage", "")
         }
 
@@ -512,8 +583,10 @@ class ProjectOrchestrationTest {
             dir: String,
             path: String,
             kind: GitChangeKind,
+            originPath: String?,
         ): String {
             discarded.add(Triple(dir, path, kind))
+            discardOrigins.add(originPath)
             return record("discard", "")
         }
 
@@ -523,7 +596,9 @@ class ProjectOrchestrationTest {
             onLine: Consumer<String>?,
         ): String {
             commitMessages.add(message)
-            return record("commitStaged", "")
+            val result = record("commitStaged", "")
+            commitError?.let { throw it }
+            return result
         }
 
         override fun deleteProject(

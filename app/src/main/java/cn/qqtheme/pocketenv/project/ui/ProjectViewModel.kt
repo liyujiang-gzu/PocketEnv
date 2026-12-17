@@ -283,7 +283,7 @@ class ProjectViewModel(
         runCommandDialog(
             app.getString(R.string.project_action_delete_started),
             { onLine -> repository.deleteProject(dir, onLine) },
-            Runnable { refreshProjects(workspace) },
+            { refreshProjects(workspace) },
         )
     }
 
@@ -297,14 +297,14 @@ class ProjectViewModel(
 
     /**
      * 通用命令等待弹窗：任务通过 [Consumer] 逐行回传 CLI 输出，弹窗内实时滚动展示，
-     * 执行中禁止关闭；结束后替换为完整输出或带日志尾巴的失败信息，并回调 [onDone]。
+     * 执行中禁止关闭；结束后替换为完整输出或带日志尾巴的失败信息，并以是否成功回调 [onDone]。
      *
      * @param stoppable 执行中是否提供危险色「终止」按钮（发送 SIGINT 中断长任务）
      */
     fun runCommandDialog(
         title: String,
         task: (Consumer<String>) -> String,
-        onDone: Runnable?,
+        onDone: ((succeeded: Boolean) -> Unit)?,
         stoppable: Boolean = false,
     ) {
         val stopped = AtomicBoolean(false)
@@ -351,7 +351,7 @@ class ProjectViewModel(
                         false,
                     ),
                 )
-                onDone?.run()
+                onDone?.invoke(true)
             },
             onError = { error ->
                 val message =
@@ -370,7 +370,7 @@ class ProjectViewModel(
                     ),
                 )
                 // 用户主动终止时不再触发后续动作（如安装残留 APK / 刷新），失败路径照旧回调
-                if (!stopped.get()) onDone?.run()
+                if (!stopped.get()) onDone?.invoke(false)
             },
         )
     }

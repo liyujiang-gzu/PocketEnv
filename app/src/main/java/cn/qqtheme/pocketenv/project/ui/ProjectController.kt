@@ -633,17 +633,21 @@ class ProjectController(
         viewModel.stageGit(root, path)
     }
 
-    override fun onGitUnstage(path: String) {
+    override fun onGitUnstage(
+        path: String,
+        originPath: String?,
+    ) {
         val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.unstageGit(root, path)
+        viewModel.unstageGit(root, path, originPath)
     }
 
     override fun onGitDiscard(
         path: String,
         kind: GitChangeKind,
+        originPath: String?,
     ) {
         val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.discardGit(root, path, kind)
+        viewModel.discardGit(root, path, kind, originPath)
     }
 
     override fun onOpenGitFile(path: String) {

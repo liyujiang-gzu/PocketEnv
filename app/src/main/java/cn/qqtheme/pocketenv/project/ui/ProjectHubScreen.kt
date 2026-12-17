@@ -408,11 +408,15 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
 
     override fun onGitStage(path: String) {}
 
-    override fun onGitUnstage(path: String) {}
+    override fun onGitUnstage(
+        path: String,
+        originPath: String?,
+    ) {}
 
     override fun onGitDiscard(
         path: String,
         kind: GitChangeKind,
+        originPath: String?,
     ) {}
 
     override fun onOpenGitFile(path: String) {}

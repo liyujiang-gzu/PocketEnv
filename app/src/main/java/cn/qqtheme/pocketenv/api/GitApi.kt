@@ -76,17 +76,19 @@ interface GitApi {
         path: String,
     ): String
 
-    /** 取消暂存单个文件（`git restore --staged`，空仓库回退 `git rm --cached`）。 */
+    /** 取消暂存单个文件（`git restore --staged`，空仓库回退 `git rm --cached`）；重命名/复制带旧路径。 */
     fun unstage(
         dir: String,
         path: String,
+        originPath: String? = null,
     ): String
 
-    /** 放弃单个文件的未提交改动（未跟踪删除文件，其余恢复工作区）。 */
+    /** 放弃单个文件的未提交改动（未跟踪删除文件，其余恢复工作区）；重命名/复制带旧路径。 */
     fun discard(
         dir: String,
         path: String,
         kind: GitChangeKind,
+        originPath: String? = null,
     ): String
 
     /** 提交已暂存内容（不自动暂存其他文件）。 */

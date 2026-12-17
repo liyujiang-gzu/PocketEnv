@@ -83,13 +83,17 @@ interface TerminalCallbacks {
     /** 暂存单个变动文件。 */
     fun onGitStage(path: String)
 
-    /** 取消暂存单个文件。 */
-    fun onGitUnstage(path: String)
+    /** 取消暂存单个文件；重命名/复制同时带旧路径。 */
+    fun onGitUnstage(
+        path: String,
+        originPath: String?,
+    )
 
-    /** 放弃单个文件的未提交改动（调用方先确认）。 */
+    /** 放弃单个文件的未提交改动（调用方先确认）；重命名/复制同时带旧路径。 */
     fun onGitDiscard(
         path: String,
         kind: GitChangeKind,
+        originPath: String?,
     )
 
     /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */

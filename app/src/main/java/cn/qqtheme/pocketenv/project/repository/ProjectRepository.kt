@@ -115,14 +115,16 @@ open class ProjectRepository(
     override fun unstage(
         dir: String,
         path: String,
-    ): String = runScript(GitOps.unstageScript(dir, path), 30)
+        originPath: String?,
+    ): String = runScript(GitOps.unstageScript(dir, path, originPath), 30)
 
     /** 放弃单个文件的未提交改动。 */
     override fun discard(
         dir: String,
         path: String,
         kind: GitChangeKind,
-    ): String = runScript(GitOps.discardScript(dir, path, kind), 30)
+        originPath: String?,
+    ): String = runScript(GitOps.discardScript(dir, path, kind, originPath), 30)
 
     /** 提交已暂存内容。 */
     override fun commitStaged(

@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.project.ui
 import android.app.Application
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -93,7 +94,7 @@ fun ProjectViewModel.gitPull(dir: String) {
     runCommandDialog(
         app.getString(R.string.project_action_pull_started),
         { onLine -> repository.gitPull(dir, onLine) },
-        Runnable {
+        { _ ->
             refreshProjects(workspace)
             refreshGitDrawer()
         },
@@ -142,7 +143,7 @@ private fun ProjectViewModel.runGitPush(
     runCommandDialog(
         app.getString(R.string.project_action_push_started),
         task,
-        Runnable {
+        { _ ->
             refreshProjects(workspace)
             refreshGitDrawer()
         },
@@ -182,29 +183,34 @@ fun ProjectViewModel.searchGitContent(query: String) {
     )
 }
 
-/** 提交已暂存内容；消息为空或无暂存内容时提示，不发起提交。 */
+/** 提交已暂存内容；无暂存内容或消息为空白时提示，不发起提交。 */
 fun ProjectViewModel.commitGit(
     root: String,
     message: String,
 ) {
-    val changes = ui.gitDrawer.changes
-    if (changes == null || changes.staged.isEmpty()) {
-        emitSnack(app.getString(R.string.project_commit_empty))
-        return
+    when (val check = GitOps.checkCommit(ui.gitDrawer.changes, message)) {
+        GitCommitCheck.NothingStaged -> {
+            emitSnack(app.getString(R.string.project_commit_empty))
+            return
+        }
+
+        GitCommitCheck.BlankMessage -> {
+            emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
+            return
+        }
+
+        is GitCommitCheck.Ready -> {
+            runCommandDialog(
+                app.getString(R.string.project_commit_running),
+                { onLine -> repository.commitStaged(root, check.message, onLine) },
+                { succeeded ->
+                    refreshProjects(workspace)
+                    // 提交失败保留草稿，避免用户重新输入提交信息
+                    refreshGitDrawer(clearCommitMessage = succeeded)
+                },
+            )
+        }
     }
-    val text = message.trim()
-    if (text.isEmpty()) {
-        emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
-        return
-    }
-    runCommandDialog(
-        app.getString(R.string.project_commit_running),
-        { onLine -> repository.commitStaged(root, text, onLine) },
-        Runnable {
-            refreshProjects(workspace)
-            refreshGitDrawer(clearCommitMessage = true)
-        },
-    )
 }
 
 /** 暂存单个变动文件；成功后刷新变动分组与文件树。 */
@@ -215,19 +221,21 @@ fun ProjectViewModel.stageGit(
     runGitMutation(root) { repository.stage(root, path) }
 }
 
-/** 取消暂存单个文件；成功后刷新变动分组与文件树。 */
+/** 取消暂存单个文件；重命名/复制同时带旧路径，成功后刷新变动分组与文件树。 */
 fun ProjectViewModel.unstageGit(
     root: String,
     path: String,
+    originPath: String? = null,
 ) {
-    runGitMutation(root) { repository.unstage(root, path) }
+    runGitMutation(root) { repository.unstage(root, path, originPath) }
 }
 
-/** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新。 */
+/** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */
 fun ProjectViewModel.discardGit(
     root: String,
     path: String,
     kind: GitChangeKind,
+    originPath: String? = null,
 ) {
     showDialog(
         DialogState.Confirm(
@@ -240,7 +248,7 @@ fun ProjectViewModel.discardGit(
     ) { event ->
         if (event is DialogEvent.ConfirmPressed) {
             clearDialog()
-            runGitMutation(root) { repository.discard(root, path, kind) }
+            runGitMutation(root) { repository.discard(root, path, kind, originPath) }
         }
     }
 }
@@ -304,7 +312,7 @@ fun ProjectViewModel.gitInit(dir: String) {
     runCommandDialog(
         app.getString(R.string.project_git_init_started),
         { onLine -> repository.gitInit(dir, onLine) },
-        Runnable { refreshProjects(workspace) },
+        { refreshProjects(workspace) },
     )
 }
 

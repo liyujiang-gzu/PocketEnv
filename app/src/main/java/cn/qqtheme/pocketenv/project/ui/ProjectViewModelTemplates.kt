@@ -107,7 +107,7 @@ fun ProjectViewModel.cloneProject(
     runCommandDialog(
         app.getString(R.string.project_clone_started),
         { onLine -> repository.clone(dir, url, onLine) },
-        Runnable { refreshProjects(workspace) },
+        { refreshProjects(workspace) },
     )
 }
 
@@ -135,6 +135,6 @@ private fun ProjectViewModel.createProject(
     runCommandDialog(
         app.getString(R.string.project_create_started, name),
         task,
-        Runnable { refreshProjects(workspace) },
+        { refreshProjects(workspace) },
     )
 }

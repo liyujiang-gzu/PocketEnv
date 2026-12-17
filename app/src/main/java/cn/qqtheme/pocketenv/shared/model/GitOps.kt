@@ -33,14 +33,14 @@ class GitOps private constructor() {
         fun statusScript(dir: String): String = "cd " + Shell.quote(dir) + " && git status --porcelain -z -uall"
 
         /**
-         * 逐个产出 porcelain 状态项：`(x, y, path)`。
+         * 逐个产出 porcelain 状态项：`(x, y, path, originPath)`。
          *
          * <p>每项格式为两列状态 + 空格 + 路径，以 NUL 分隔；重命名/复制项是
-         * `XY new\0old\0`，产出新路径并跳过紧随其后的旧路径。空项忽略。
+         * `XY new\0old\0`，产出新路径与旧路径并跳过紧随其后的旧路径。空项忽略。
          */
         private fun forEachStatusEntry(
             porcelain: String?,
-            action: (x: Char, y: Char, path: String) -> Unit,
+            action: (x: Char, y: Char, path: String, originPath: String?) -> Unit,
         ) {
             if (porcelain.isNullOrEmpty()) return
             val entries = porcelain.split("\u0000")
@@ -51,10 +51,14 @@ class GitOps private constructor() {
                 if (entry.length < 4) continue
                 val x = entry[0]
                 val y = entry[1]
-                // -z 下重命名/复制的旧路径作为下一项单独出现，跳过它
-                if (x == 'R' || x == 'C' || y == 'R' || y == 'C') i++
+                // -z 下重命名/复制的旧路径作为下一项单独出现，取出后跳过它
+                var originPath: String? = null
+                if (x == 'R' || x == 'C' || y == 'R' || y == 'C') {
+                    originPath = entries.getOrNull(i)?.takeIf { it.isNotEmpty() }
+                    i++
+                }
                 val path = entry.substring(3)
-                if (path.isNotEmpty()) action(x, y, path)
+                if (path.isNotEmpty()) action(x, y, path, originPath)
             }
         }
 
@@ -62,7 +66,7 @@ class GitOps private constructor() {
         @JvmStatic
         fun changedFiles(porcelain: String?): List<String> {
             val files = ArrayList<String>()
-            forEachStatusEntry(porcelain) { _, _, path -> files.add(path) }
+            forEachStatusEntry(porcelain) { _, _, path, _ -> files.add(path) }
             return files
         }
 
@@ -70,19 +74,23 @@ class GitOps private constructor() {
          * 解析 `git status --porcelain -z -uall` 为已暂存/未暂存/未跟踪三组文件条目。
          *
          * <p>`??` 为未跟踪并标为 `U`；其余项 X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有），
-         * 状态字母取对应列（如暂存新增为 `A`，未暂存修改为 `M`）。
+         * 状态字母取对应列（如暂存新增为 `A`，未暂存修改为 `M`）；`R`/`C` 条目携带旧路径。
          */
         @JvmStatic
         fun parseChanges(porcelain: String?): GitChanges {
             val staged = ArrayList<GitChangeFile>()
             val unstaged = ArrayList<GitChangeFile>()
             val untracked = ArrayList<GitChangeFile>()
-            forEachStatusEntry(porcelain) { x, y, path ->
+            forEachStatusEntry(porcelain) { x, y, path, originPath ->
                 if (x == '?' && y == '?') {
                     untracked.add(GitChangeFile(path, 'U'))
                 } else {
-                    if (x != ' ') staged.add(GitChangeFile(path, statusOf(x)))
-                    if (y != ' ') unstaged.add(GitChangeFile(path, statusOf(y)))
+                    if (x != ' ') {
+                        staged.add(GitChangeFile(path, statusOf(x), originPath.takeIf { x == 'R' || x == 'C' }))
+                    }
+                    if (y != ' ') {
+                        unstaged.add(GitChangeFile(path, statusOf(y), originPath.takeIf { y == 'R' || y == 'C' }))
+                    }
                 }
             }
             return GitChanges(staged, unstaged, untracked)
@@ -152,40 +160,69 @@ class GitOps private constructor() {
             path: String,
         ): String = "cd " + Shell.quote(dir) + " && git add -- " + Shell.quote(path)
 
+        /** 拼接一个或两个路径（重命名/复制同时带新路径与旧路径），逐项 shell 转义。 */
+        private fun pathArgs(
+            path: String,
+            originPath: String?,
+        ): String = if (originPath.isNullOrEmpty()) Shell.quote(path) else Shell.quote(path) + " " + Shell.quote(originPath)
+
         /**
          * 取消暂存单个文件：有 HEAD 时用 `git restore --staged`；
          * 空仓库无 HEAD 时回退 `git rm --cached`，否则 restore 报 could not resolve HEAD。
+         *
+         * <p>重命名/复制条目传入 [originPath] 时同时取消新旧路径，避免旧路径删除仍留在暂存区。
          */
         @JvmStatic
         fun unstageScript(
             dir: String,
             path: String,
+            originPath: String? = null,
         ): String {
-            val quoted = Shell.quote(path)
+            val paths = pathArgs(path, originPath)
             return "cd " +
                 Shell.quote(dir) +
                 " && (git restore --staged -- " +
-                quoted +
+                paths +
                 " 2>/dev/null || git rm --cached -q -- " +
-                quoted +
+                paths +
                 ")"
         }
 
-        /** 放弃单个文件的未提交改动：未跟踪删除文件，未暂存恢复工作区，已暂存同时恢复索引与工作区。 */
+        /**
+         * 放弃单个文件的未提交改动：未跟踪删除文件，未暂存恢复工作区，已暂存同时恢复索引与工作区。
+         *
+         * <p>重命名/复制条目传入 [originPath] 时同时恢复新旧路径，避免旧文件被误删。
+         */
         @JvmStatic
         fun discardScript(
             dir: String,
             path: String,
             kind: GitChangeKind,
+            originPath: String? = null,
         ): String {
-            val quoted = Shell.quote(path)
+            val paths = pathArgs(path, originPath)
             val command =
                 when (kind) {
-                    GitChangeKind.UNTRACKED -> "rm -f -- $quoted"
-                    GitChangeKind.UNSTAGED -> "git restore -- $quoted"
-                    GitChangeKind.STAGED -> "git restore --staged --worktree -- $quoted"
+                    GitChangeKind.UNTRACKED -> "rm -f -- " + Shell.quote(path)
+                    GitChangeKind.UNSTAGED -> "git restore -- $paths"
+                    GitChangeKind.STAGED -> "git restore --staged --worktree -- $paths"
                 }
             return "cd " + Shell.quote(dir) + " && " + command
+        }
+
+        /**
+         * 校验能否提交已暂存内容：无暂存内容、提交信息为空白时分别拒绝；
+         * 通过时返回修剪后的提交信息，供项目台与终端页共用同一判定。
+         */
+        @JvmStatic
+        fun checkCommit(
+            changes: GitChanges?,
+            message: String,
+        ): GitCommitCheck {
+            if (changes == null || changes.staged.isEmpty()) return GitCommitCheck.NothingStaged
+            val text = message.trim()
+            if (text.isEmpty()) return GitCommitCheck.BlankMessage
+            return GitCommitCheck.Ready(text)
         }
 
         /** 提交已暂存内容（不自动 add 工作区其余文件）。 */
@@ -438,11 +475,27 @@ data class GitFileNode(
     val children: List<GitFileNode> = emptyList(),
 )
 
-/** 单个变动文件：相对仓库根的路径与 VSCode 风格状态字母（M/A/D/R/C/U）。 */
+/** 单个变动文件：相对仓库根的路径、VSCode 风格状态字母（M/A/D/R/C/U）与重命名/复制前的旧路径。 */
 data class GitChangeFile(
     val path: String,
     val status: Char,
+    /** 重命名/复制来源路径；仅状态列为 `R`/`C` 时非空，用于行内取消暂存/放弃同时操作新旧路径。 */
+    val originPath: String? = null,
 )
+
+/** 提交校验结果：通过时带修剪后的提交信息；两端 ViewModel 共用 [GitOps.checkCommit]。 */
+sealed interface GitCommitCheck {
+    /** 可以提交。 */
+    data class Ready(
+        val message: String,
+    ) : GitCommitCheck
+
+    /** 没有已暂存内容。 */
+    data object NothingStaged : GitCommitCheck
+
+    /** 提交信息为空白。 */
+    data object BlankMessage : GitCommitCheck
+}
 
 /** 工作区变动：已暂存、未暂存与未跟踪文件，均来自 git status。 */
 data class GitChanges(

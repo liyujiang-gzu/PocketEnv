@@ -20,6 +20,7 @@ import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
+import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
@@ -234,7 +235,7 @@ class TerminalViewModel(
                     is DialogIntent.DiscardChange -> {
                         clearDialog()
                         runGitMutation(pending.dir) {
-                            repository.discard(pending.dir, pending.path, pending.kind)
+                            repository.discard(pending.dir, pending.path, pending.kind, pending.originPath)
                         }
                     }
 
@@ -334,23 +335,27 @@ class TerminalViewModel(
         _ui.value = _ui.value.copy(repoCommitMessage = message)
     }
 
-    /** 提交已暂存内容：消息为空或无暂存内容时提示，不发起提交。 */
+    /** 提交已暂存内容；无暂存内容或消息为空白时提示，不发起提交。 */
     internal fun commitGit(
         dir: String,
         message: String,
     ) {
-        val changes = _ui.value.repoChanges
-        if (changes == null || changes.staged.isEmpty()) {
-            SnackbarManager.info(app.getString(R.string.project_commit_empty))
-            return
-        }
-        val text = message.trim()
-        if (text.isEmpty()) {
-            SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
-            return
-        }
-        launchGit(app.getString(R.string.project_commit_running), clearCommitMessage = true) { onLine ->
-            repository.commitStaged(dir, text, onLine)
+        when (val check = GitOps.checkCommit(_ui.value.repoChanges, message)) {
+            GitCommitCheck.NothingStaged -> {
+                SnackbarManager.info(app.getString(R.string.project_commit_empty))
+                return
+            }
+
+            GitCommitCheck.BlankMessage -> {
+                SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
+                return
+            }
+
+            is GitCommitCheck.Ready -> {
+                launchGit(app.getString(R.string.project_commit_running), clearCommitMessage = true) { onLine ->
+                    repository.commitStaged(dir, check.message, onLine)
+                }
+            }
         }
     }
 
@@ -362,21 +367,23 @@ class TerminalViewModel(
         runGitMutation(dir) { repository.stage(dir, path) }
     }
 
-    /** 取消暂存单个文件；成功后刷新变动分组与文件树。 */
+    /** 取消暂存单个文件；重命名/复制同时带旧路径，成功后刷新变动分组与文件树。 */
     internal fun unstageGit(
         dir: String,
         path: String,
+        originPath: String? = null,
     ) {
-        runGitMutation(dir) { repository.unstage(dir, path) }
+        runGitMutation(dir) { repository.unstage(dir, path, originPath) }
     }
 
-    /** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新。 */
+    /** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */
     internal fun discardGit(
         dir: String,
         path: String,
         kind: GitChangeKind,
+        originPath: String? = null,
     ) {
-        intent = DialogIntent.DiscardChange(dir, path, kind)
+        intent = DialogIntent.DiscardChange(dir, path, kind, originPath)
         _ui.value =
             _ui.value.copy(
                 dialog =
@@ -513,6 +520,7 @@ private sealed interface DialogIntent {
         val dir: String,
         val path: String,
         val kind: GitChangeKind,
+        val originPath: String? = null,
     ) : DialogIntent
 
     /** 推送前输入远端地址：确认后 `git remote add` 再推送。 */

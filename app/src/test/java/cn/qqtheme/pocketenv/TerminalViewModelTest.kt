@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv
 
 import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -85,6 +86,173 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端提交无暂存内容时提示且不提交`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "")
+        viewModel.setGitCommitMessage("feat: x")
+
+        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+
+        assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
+        assertTrue(repo.calls().none { it.startsWith("commitStaged") })
+        assertEquals("feat: x", viewModel.ui.value.repoCommitMessage)
+    }
+
+    @Test
+    fun `终端提交信息为空时提示且不提交`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "A  a.txt\u0000")
+        viewModel.setGitCommitMessage("   ")
+
+        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+
+        assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
+        assertTrue(repo.calls().none { it.startsWith("commitStaged") })
+    }
+
+    @Test
+    fun `终端提交成功清空草稿并刷新分组`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
+        viewModel.setGitCommitMessage("  feat: x  ")
+        repo.gitStatusResult = ""
+        val statusCallsBefore = repo.calls().count { it == "gitStatus" }
+
+        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+
+        await {
+            repo.calls().contains("commitStaged:feat: x") &&
+                repo.calls().count { it == "gitStatus" } > statusCallsBefore &&
+                viewModel.ui.value.repoChanges
+                    ?.isEmpty == true &&
+                (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertEquals("", viewModel.ui.value.repoCommitMessage)
+        assertEquals("committed", (viewModel.ui.value.dialog as DialogState.Output).text)
+    }
+
+    @Test
+    fun `终端提交失败保留草稿并恢复忙碌标记`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
+        viewModel.setGitCommitMessage("feat: keep")
+        repo.commitError = IllegalStateException("boom")
+        val statusCallsBefore = repo.calls().count { it == "gitStatus" }
+
+        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+
+        await {
+            repo.calls().contains("commitStaged:feat: keep") &&
+                repo.calls().count { it == "gitStatus" } > statusCallsBefore &&
+                (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertEquals("提交失败应保留草稿", "feat: keep", viewModel.ui.value.repoCommitMessage)
+        assertEquals(
+            app.getString(R.string.project_run_failed, "boom"),
+            (viewModel.ui.value.dialog as DialogState.Output).text,
+        )
+    }
+
+    @Test
+    fun `终端行内暂存取消暂存携带旧路径并刷新`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
+        repo.gitStatusResult = "M  a.txt\u0000"
+
+        viewModel.stageGit("/repo", "a.txt")
+        await {
+            repo.calls().contains("stage:/repo:a.txt") &&
+                viewModel.ui.value.repoChanges
+                    ?.staged
+                    ?.map { it.path } == listOf("a.txt") &&
+                !viewModel.ui.value.repoBusy
+        }
+
+        repo.gitStatusResult = " D old.txt\u0000?? new.txt\u0000"
+        viewModel.unstageGit("/repo", "new.txt", "old.txt")
+        await {
+            repo.calls().contains("unstage:/repo:new.txt:old.txt") &&
+                viewModel.ui.value.repoChanges
+                    ?.untracked
+                    ?.map { it.path } == listOf("new.txt") &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertEquals(
+            listOf("unstage:/repo:new.txt:old.txt"),
+            repo.calls().filter { it.startsWith("unstage:") },
+        )
+    }
+
+    @Test
+    fun `终端行内操作失败恢复忙碌标记并提示`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
+        repo.mutationError = IllegalStateException("denied")
+
+        viewModel.stageGit("/repo", "a.txt")
+
+        await {
+            repo.calls().contains("stage:/repo:a.txt") &&
+                SnackbarManager.lastMessage?.message ==
+                app.getString(R.string.project_run_failed, "denied") &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertEquals(
+            "失败不应清空当前分组",
+            listOf("a.txt"),
+            viewModel.ui.value.repoChanges
+                ?.unstaged
+                ?.map { it.path },
+        )
+    }
+
+    @Test
+    fun `终端放弃更改取消不调用仓库且确认后刷新`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
+
+        viewModel.discardGit("/repo", "a.txt", GitChangeKind.UNSTAGED, "old.txt")
+        val confirm = viewModel.ui.value.dialog as DialogState.Confirm
+        assertTrue("放弃更改应为危险确认", confirm.danger)
+        assertTrue("确认文案应包含文件路径", confirm.message.contains("a.txt"))
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+        assertTrue(repo.calls().none { it.startsWith("discard:") })
+
+        repo.gitStatusResult = ""
+        viewModel.discardGit("/repo", "a.txt", GitChangeKind.UNSTAGED, "old.txt")
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await {
+            repo.calls().contains("discard:/repo:a.txt:UNSTAGED:old.txt") &&
+                viewModel.ui.value.repoChanges
+                    ?.isEmpty == true &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertNull("确认后应关闭弹窗", viewModel.ui.value.dialog)
+    }
+
+    @Test
+    fun `终端查看差异只展示差异内容不展示命令`() {
+        val repo = FakeGitRepository(app)
+        repo.gitFileDiffResult = "@@ -1 +1 @@\n-old\n+new\n"
+        viewModel.repository = repo
+
+        viewModel.showGitDiff("/repo", "src/A.kt", GitChangeKind.UNSTAGED)
+
+        await { viewModel.ui.value.dialog is DialogState.Output }
+        val output = viewModel.ui.value.dialog as DialogState.Output
+        assertEquals("src/A.kt", output.title)
+        assertEquals("@@ -1 +1 @@\n-old\n+new", output.text)
+        assertTrue("差异应以等宽展示", output.monospace)
+        assertFalse("差异弹窗不应处于执行中", output.busy)
+        assertTrue("标题不应展示命令", !output.title.contains("git diff"))
+        assertTrue("正文不应展示命令", !output.text.contains("git diff"))
+        assertTrue(repo.calls().contains("gitFileDiff:src/A.kt:UNSTAGED"))
+    }
+
+    @Test
     fun `showExitConfirm 产生纯数据退出确认弹窗`() =
         runBlocking {
             viewModel.showExitConfirm()
@@ -132,12 +300,34 @@ class TerminalViewModelTest {
             assertTrue("抽屉可打开", viewModel.ui.value.drawerOpen)
         }
 
+    private fun openDrawer(
+        repo: FakeGitRepository,
+        root: String = "/repo",
+        status: String,
+        files: String = "",
+    ) {
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitTopLevelResult = "$root\n"
+        repo.gitListFilesResult = files
+        repo.gitStatusResult = status
+        viewModel.repository = repo
+        var opened = false
+        viewModel.openGitManagement(root) { opened = true }
+        await { opened }
+    }
+
     private class FakeGitRepository(
         context: android.content.Context,
     ) : ProjectRepository(context) {
         private val queue = ConcurrentLinkedQueue<String>()
         var gitInstalledStatusResult: String = ""
         var gitRemoteUrlResult: String = ""
+        var gitTopLevelResult: String = ""
+        var gitListFilesResult: String = ""
+        var gitStatusResult: String = ""
+        var gitFileDiffResult: String = ""
+        var commitError: Exception? = null
+        var mutationError: Exception? = null
 
         fun calls(): List<String> = ArrayList(queue)
 
@@ -163,6 +353,58 @@ class TerminalViewModelTest {
             url: String,
             onLine: Consumer<String>?,
         ): String = record("gitPushToRemote:$url")
+
+        override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelResult)
+
+        override fun gitListFiles(dir: String): String = record("gitListFiles", gitListFilesResult)
+
+        override fun gitStatus(dir: String): String = record("gitStatus", gitStatusResult)
+
+        override fun gitFileDiff(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+        ): String = record("gitFileDiff:$path:$kind", gitFileDiffResult)
+
+        override fun stage(
+            dir: String,
+            path: String,
+        ): String {
+            queue.add("stage:$dir:$path")
+            mutationError?.let { throw it }
+            return ""
+        }
+
+        override fun unstage(
+            dir: String,
+            path: String,
+            originPath: String?,
+        ): String {
+            queue.add("unstage:$dir:$path:${originPath.orEmpty()}")
+            mutationError?.let { throw it }
+            return ""
+        }
+
+        override fun discard(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+            originPath: String?,
+        ): String {
+            queue.add("discard:$dir:$path:$kind:${originPath.orEmpty()}")
+            mutationError?.let { throw it }
+            return ""
+        }
+
+        override fun commitStaged(
+            dir: String,
+            message: String,
+            onLine: Consumer<String>?,
+        ): String {
+            queue.add("commitStaged:$message")
+            commitError?.let { throw it }
+            return "committed"
+        }
     }
 
     private fun await(

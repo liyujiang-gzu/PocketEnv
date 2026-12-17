@@ -37,6 +37,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * 项目页三个弹窗下沉到 ViewModel 后的编排语义：
@@ -154,7 +155,7 @@ class ProjectDialogTest {
                 release.await(5, TimeUnit.SECONDS)
                 "ok"
             },
-            Runnable { calls.incrementAndGet() },
+            { _ -> calls.incrementAndGet() },
         )
 
         val dialog = viewModel.ui.dialog as DialogState.Output
@@ -214,11 +215,20 @@ class ProjectDialogTest {
     fun `任务完成后展示输出并回调`() {
         val viewModel = ProjectViewModel(app)
         val calls = AtomicInteger()
-        viewModel.runCommandDialog("执行测试", { "hello" }, Runnable { calls.incrementAndGet() })
+        val succeeded = AtomicReference<Boolean?>()
+        viewModel.runCommandDialog(
+            "执行测试",
+            { "hello" },
+            { ok ->
+                calls.incrementAndGet()
+                succeeded.set(ok)
+            },
+        )
 
         await { calls.get() > 0 }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertEquals("onDone 应恰好执行一次", 1, calls.get())
+        assertEquals("成功完成应回调 succeeded=true", true, succeeded.get())
 
         val dialog = viewModel.ui.dialog as DialogState.Output
         assertEquals("执行测试", dialog.title)
@@ -239,7 +249,7 @@ class ProjectDialogTest {
                 release.await(5, TimeUnit.SECONDS)
                 "Cloning into 'app'...\ndone\n"
             },
-            Runnable { calls.incrementAndGet() },
+            { _ -> calls.incrementAndGet() },
         )
 
         await { (viewModel.ui.dialog as? DialogState.Output)?.text?.contains("Cloning into") == true }
@@ -259,7 +269,7 @@ class ProjectDialogTest {
     fun `任务空输出时展示完成文案`() {
         val viewModel = ProjectViewModel(app)
         val calls = AtomicInteger()
-        viewModel.runCommandDialog("执行测试", { "" }, Runnable { calls.incrementAndGet() })
+        viewModel.runCommandDialog("执行测试", { "" }, { _ -> calls.incrementAndGet() })
 
         await { calls.get() > 0 }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
@@ -272,11 +282,20 @@ class ProjectDialogTest {
     fun `任务失败时展示错误并回调`() {
         val viewModel = ProjectViewModel(app)
         val calls = AtomicInteger()
-        viewModel.runCommandDialog("执行测试", { throw IllegalStateException("boom") }, Runnable { calls.incrementAndGet() })
+        val succeeded = AtomicReference<Boolean?>()
+        viewModel.runCommandDialog(
+            "执行测试",
+            { throw IllegalStateException("boom") },
+            { ok ->
+                calls.incrementAndGet()
+                succeeded.set(ok)
+            },
+        )
 
         await { calls.get() > 0 }
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertEquals("onDone 应恰好执行一次", 1, calls.get())
+        assertEquals("失败也应回调且 succeeded=false", false, succeeded.get())
 
         val dialog = viewModel.ui.dialog as DialogState.Output
         assertEquals(app.getString(R.string.project_run_failed, "boom"), dialog.text)

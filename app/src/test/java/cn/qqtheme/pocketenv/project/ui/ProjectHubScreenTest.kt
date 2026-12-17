@@ -152,18 +152,26 @@ class ProjectHubScreenTest {
         }
 
         var gitUnstage: String? = null
+        var gitUnstageOrigin: String? = null
 
-        override fun onGitUnstage(path: String) {
+        override fun onGitUnstage(
+            path: String,
+            originPath: String?,
+        ) {
             gitUnstage = path
+            gitUnstageOrigin = originPath
         }
 
         var gitDiscard: Pair<String, GitChangeKind>? = null
+        var gitDiscardOrigin: String? = null
 
         override fun onGitDiscard(
             path: String,
             kind: GitChangeKind,
+            originPath: String?,
         ) {
             gitDiscard = path to kind
+            gitDiscardOrigin = originPath
         }
 
         override fun onOpenGitFile(path: String) {
@@ -391,8 +399,8 @@ class ProjectHubScreenTest {
                         files = GitOps.buildTree(listOf("src/main.kt")),
                         changes =
                             GitChanges(
-                                staged = listOf(GitChangeFile("src/main.kt", 'A')),
-                                unstaged = listOf(GitChangeFile("README.md", 'M')),
+                                staged = listOf(GitChangeFile("src/main.kt", 'A', "src/old.kt")),
+                                unstaged = listOf(GitChangeFile("README.md", 'M', "OLD.md")),
                                 untracked = listOf(GitChangeFile("notes.md", 'U')),
                             ),
                     )
@@ -405,10 +413,15 @@ class ProjectHubScreenTest {
         assertEquals(1, callbacks.gitCommit)
         compose.onNodeWithTag("git_unstage_src/main.kt").performClick()
         assertEquals("src/main.kt", callbacks.gitUnstage)
+        assertEquals("src/old.kt", callbacks.gitUnstageOrigin)
         compose.onNodeWithTag("git_stage_README.md").performClick()
         assertEquals("README.md", callbacks.gitStage)
+        compose.onNodeWithTag("git_discard_README.md").performClick()
+        assertEquals("README.md" to GitChangeKind.UNSTAGED, callbacks.gitDiscard)
+        assertEquals("OLD.md", callbacks.gitDiscardOrigin)
         compose.onNodeWithTag("git_discard_notes.md").performClick()
         assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.gitDiscard)
+        assertEquals(null, callbacks.gitDiscardOrigin)
     }
 
     @Test

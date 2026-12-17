@@ -59,6 +59,11 @@ class GitOpsTest {
                 " || git rm --cached -q -- 'a b.txt')",
             GitOps.unstageScript("/root/work/web", "a b.txt"),
         )
+        assertEquals(
+            "cd '/root/work/web' && (git restore --staged -- 'a b.txt' 'old.txt' 2>/dev/null" +
+                " || git rm --cached -q -- 'a b.txt' 'old.txt')",
+            GitOps.unstageScript("/root/work/web", "a b.txt", "old.txt"),
+        )
     }
 
     @Test
@@ -74,6 +79,14 @@ class GitOpsTest {
         assertEquals(
             "cd '/root/work/web' && git restore --staged --worktree -- 'a b.txt'",
             GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git restore -- 'a b.txt' 'old.txt'",
+            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED, "old.txt"),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git restore --staged --worktree -- 'a b.txt' 'old.txt'",
+            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED, "old.txt"),
         )
     }
 
@@ -98,7 +111,12 @@ class GitOpsTest {
                 "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000D  gone.ts\u0000"
         val diff = GitOps.parseChanges(porcelain)
         assertEquals(
-            listOf(GitChangeFile("new.ts", 'A'), GitChangeFile("both.kt", 'M'), GitChangeFile("renamed.ts", 'R'), GitChangeFile("gone.ts", 'D')),
+            listOf(
+                GitChangeFile("new.ts", 'A'),
+                GitChangeFile("both.kt", 'M'),
+                GitChangeFile("renamed.ts", 'R', "old.ts"),
+                GitChangeFile("gone.ts", 'D'),
+            ),
             diff.staged,
         )
         assertEquals(
@@ -107,6 +125,17 @@ class GitOpsTest {
         )
         assertEquals(listOf(GitChangeFile("notes.md", 'U')), diff.untracked)
         assertEquals(6, diff.fileCount)
+    }
+
+    @Test
+    fun `重命名复制条目在暂存或未暂存分组均保留旧路径`() {
+        val diff =
+            GitOps.parseChanges(
+                "C  copy.ts\u0000origin.ts\u0000 R moved.ts\u0000before.ts\u0000",
+            )
+        assertEquals(listOf(GitChangeFile("copy.ts", 'C', "origin.ts")), diff.staged)
+        assertEquals(listOf(GitChangeFile("moved.ts", 'R', "before.ts")), diff.unstaged)
+        assertTrue(diff.untracked.isEmpty())
     }
 
     @Test

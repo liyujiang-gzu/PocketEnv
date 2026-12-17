@@ -122,8 +122,8 @@ fun GitDrawerContent(
     onGitMessageChange: (message: String) -> Unit,
     onGitCommit: () -> Unit,
     onGitStage: (path: String) -> Unit,
-    onGitUnstage: (path: String) -> Unit,
-    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
+    onGitUnstage: (path: String, originPath: String?) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind, originPath: String?) -> Unit,
     onGitQueryChange: (query: String) -> Unit,
     onGitSearch: (query: String) -> Unit,
     onOpenGitFile: (path: String) -> Unit,
@@ -317,8 +317,8 @@ private fun GitChangesSection(
     busy: Boolean,
     onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
     onGitStage: (path: String) -> Unit,
-    onGitUnstage: (path: String) -> Unit,
-    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
+    onGitUnstage: (path: String, originPath: String?) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind, originPath: String?) -> Unit,
 ) {
     if (changes.isEmpty) {
         DrawerHint(R.string.terminal_git_changes_empty)
@@ -376,8 +376,8 @@ private fun LazyListScope.changeGroup(
     busy: Boolean,
     onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
     onGitStage: (path: String) -> Unit,
-    onGitUnstage: (path: String) -> Unit,
-    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
+    onGitUnstage: (path: String, originPath: String?) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind, originPath: String?) -> Unit,
 ) {
     if (items.isEmpty()) return
     item(key = "label_$groupKey") {
@@ -417,8 +417,8 @@ private fun GitChangeRow(
     busy: Boolean,
     onGitDiff: (path: String, kind: GitChangeKind) -> Unit,
     onGitStage: (path: String) -> Unit,
-    onGitUnstage: (path: String) -> Unit,
-    onGitDiscard: (path: String, kind: GitChangeKind) -> Unit,
+    onGitUnstage: (path: String, originPath: String?) -> Unit,
+    onGitDiscard: (path: String, kind: GitChangeKind, originPath: String?) -> Unit,
 ) {
     val file = item.file
     val name = file.path.substringAfterLast('/')
@@ -460,7 +460,7 @@ private fun GitChangeRow(
         }
         if (item.kind == GitChangeKind.STAGED) {
             IconButton(
-                onClick = { onGitUnstage(file.path) },
+                onClick = { onGitUnstage(file.path, file.originPath) },
                 enabled = !busy,
                 modifier = Modifier.size(40.dp).testTag("git_unstage_${file.path}"),
             ) {
@@ -483,7 +483,7 @@ private fun GitChangeRow(
                 )
             }
             IconButton(
-                onClick = { onGitDiscard(file.path, item.kind) },
+                onClick = { onGitDiscard(file.path, item.kind, file.originPath) },
                 enabled = !busy,
                 modifier = Modifier.size(40.dp).testTag("git_discard_${file.path}"),
             ) {
