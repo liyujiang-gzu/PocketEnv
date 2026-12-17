@@ -1,0 +1,124 @@
+# PocketEnv
+
+> **A complete agentic development environment in your pocket.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — seven coding agents, three databases and the common language runtimes ready out of the box. No root, no Termux, no VM, no PC.
+
+[![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
+[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
+[![ARM64](https://img.shields.io/badge/CPU-ARM64-5B8DEF?style=flat-square)](#)
+[![APK 3 MB](https://img.shields.io/badge/APK-3%20MB-lightgrey?style=flat-square)](#)
+[![License](https://img.shields.io/badge/License-MulanPSL--2.0-8B7CF6?style=flat-square)](LICENSE)
+
+[简体中文](README.md) | English
+
+## Why PocketEnv
+
+There are several ways to code on a phone. Each has a price:
+
+- **Termux + proot-distro**: you install and configure everything yourself, and the package layout is not Ubuntu's, so coding agents usually need extra coaching.
+- **Single-agent launchers**: switching model vendor means switching app, and agents with free tiers in your region are out of reach.
+- **Remote PC or cloud host**: that machine has to stay on, or your code is not in your hands.
+- **Desktop-style distros**: once VNC/X11 is up, package size and memory jump a tier — and a coding agent does not need a desktop.
+
+PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.**
+
+- **A roughly 3MB APK**: The Ubuntu rootfs is downloaded on first launch. Comparable projects ship tens to hundreds of megabytes.
+- **Seven coding agents**: OpenCode, Claude Code, Codex, Copilot, Kilo Code, CodeBuddy, QwenCode — including those with free tiers in China.
+- **Databases on device**: MySQL, PostgreSQL and Redis run locally, so backend work does not need a second machine.
+- **Termux's official terminal-view** underneath, so full-screen programs such as vim, htop and agent TUIs render correctly.
+- **It builds itself.** Since 2026.0.0, every public release has been edited, tested, built, packaged and verified on a real phone inside PocketEnv.
+
+## Technical approach
+
+- Modern stack: OpenJDK 17, Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.09.00, SplashScreen API
+- Engineering discipline: dependency locking, signing v2/v3, R8 minify, Robolectric, JaCoCo, Spotless/ktlint
+- Google's recommended architecture: thin Activity, Compose with MutableState, ViewModel with StateFlow, viewModelScope, Repository, DataStore
+
+## Features
+
+- A complete Ubuntu 24.04 environment on Android
+- Android 8 (API 26) through Android 17 (API 37)
+- No root, no Termux, no virtual machine, no remote server
+- Ubuntu rootfs downloaded on demand from a configurable mirror
+- Android apps can browse the Ubuntu filesystem, and vice versa
+- Built-in SSH server for LAN access; sessions survive screen lock
+- I18N with Chinese as the default; one-tap switching to China-friendly mirrors (APT, NPM, PyPI and more)
+- Reset to a base system, plus incremental backup and restore
+- Quick commands and multiple sessions
+- Git operations on existing projects (clone/pull/commit/push/log) and template-based new projects
+- Built-in code editor with syntax highlighting, editing and suggestions
+- JavaScript/TypeScript, Python, Java/Kotlin, Go, PHP, Rust and C/C++ runtimes
+- OpenCode, Claude Code, Codex, Copilot, CodeBuddy, QwenCode and other coding agents
+- Engineering skill packs: superpowers, brooks-lint, jscpd, impeccable
+- MCP connectors such as gen-image and sculta-3d
+- MySQL, PostgreSQL and Redis databases
+
+## Screenshots
+
+> Screenshots may lag behind releases; the installed build is authoritative.
+
+<table>
+  <tr><td><img src="site/assets/img/screens/1.jpg" alt="Ubuntu rootfs download" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/2.jpg" alt="Projects" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/3.jpg" alt="Coding agent" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/4.jpg" alt="Settings" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/5.jpg" alt="Toolchain setup" /></td></tr>
+  <tr><td><img src="site/assets/img/screens/6.jpg" alt="Agent management" /></td></tr>
+</table>
+
+## Build
+
+```bash
+# Debug APK (the rootfs is downloaded at runtime, so no bundled assets are needed)
+./gradlew assembleDebug
+```
+
+**Requirements:**
+- OpenJDK 17+
+- Kotlin 2.x
+- Gradle 9.9.3 (AGP 9.5.3)
+- Android SDK 37 (buildTools 37.0.0)
+
+## Getting started
+
+### First launch
+
+1. Install the APK (Gitee releases and GitHub Releases) and open the app.
+2. Wait for the rootfs download and extraction to finish (about 1–10 minutes, depending on the device).
+3. Install curl, zip/unzip, git, opencode and anything else you need.
+4. Open the project screen and start a coding agent on a project.
+
+### Browsing Ubuntu from a file manager
+
+Enable filesystem access in Settings, then open any SAF-capable file manager (the system Files app, MT Manager, …). A storage entry named "PocketEnv" appears.
+
+- Everything except `/root/` is read-only
+- `/root/` supports create, edit, delete and rename — handy for moving files in and out
+- The rootfs must stay in app-internal storage: `/sdcard` is FUSE and supports neither symlinks nor the execute bit
+
+### SSH
+
+Enable SSH in Settings:
+
+- Password login
+- Public-key authentication
+- LAN address display
+
+While SSH is on, the app holds a CPU wake lock and a Wi-Fi lock, so connections survive screen lock. Also disable battery optimization for PocketEnv, or Android's Doze may suspend networking and drop the connection.
+
+## Licensing
+
+> Compliance note: this project links the GPL-licensed proot dynamic library, and the host app does not isolate processes, so it risks being treated as a derivative work rather than an aggregate. GPL is viral: even if you ship only the binary and copy no source, distributing it obliges you to provide the complete corresponding source.
+
+- **PocketEnv's own code**: [MulanPSL-2.0](LICENSE), the Chinese-language license prevailing (see `LICENSE`).
+- **ubuntu-box baseline code**: MIT, as declared by the upstream repository (see `assets/licenses/DSHA-LICENSE.txt`).
+- **libproot.so / libprootloader.so / libprootloader32.so**: [proot](https://github.com/proot-me/proot) from the Termux fork, GPL-2.0 (see `assets/licenses/proot-COPYING.txt`). Distributing the APK requires providing the [corresponding source](https://github.com/termux/proot).
+- **libtalloc.so**: same origin as DSHA; the upstream repository marked it "LGPL family; exact binary revision unverified", verified here as LGPL-3.0.
+- **libandroidshmem.so**: same origin as DSHA; marked "unknown origin/license for this original binary" upstream, verified here as BSD 3-Clause.
+- **Termux terminal-view and libtermux.so**: same origin as DSHA, Apache 2.0 (see `assets/licenses/Termux-terminal-Apache-2.0.txt`). Unmodified upstream v0.118.0.
+- **Other bundled components** keep their own licenses; the top-level MulanPSL-2.0 does not relicense them.
+
+Run `./gradlew generateLicenseReport` to enumerate every dependency (including transitive ones) and native library packaged into the APK. The output is written to [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and is also available in-app under Settings → Third-party licenses.
+
+## Copyright
+
+Copyright © 2026 PocketEnv (口袋环境), gzu-liyujiang (1032694760@qq.com), Licensed under [MulanPSL-2.0](LICENSE).

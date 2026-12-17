@@ -1,10 +1,31 @@
-# PocketEnv
+# PocketEnv 口袋环境
 
-> Development Environment in Your Pocket
+> **A complete agentic development environment in your pocket.** 手机上完整的智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，七个编程智能体、三种数据库、主流语言运行时开箱即用。免 root、免 Termux、免虚拟机、免远程电脑。
 
-手机就是开发机，把智能体编程环境放进口袋：在 Android 上运行一个完整的 Ubuntu 系统，免 root、免 Termux、免虚拟机、免远程电脑，内置开箱即用的 JavaScript/TypeScript、Python、Go、Java/Kotlin、PHP、Rust、C/C++ 等多语言运行时、MySQL、PostgreSQL、Redis 等数据库和 OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode 等编程智能体。
+[![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
+[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
+[![ARM64](https://img.shields.io/badge/CPU-ARM64-5B8DEF?style=flat-square)](#)
+[![APK 3 MB](https://img.shields.io/badge/APK-3%20MB-lightgrey?style=flat-square)](#)
+[![License](https://img.shields.io/badge/License-MulanPSL--2.0-8B7CF6?style=flat-square)](LICENSE)
 
-本项目从 2026.0.0 版本开始就已完成**自举**，通过自带的 OpenCode 2 + OpenJDK 17 + Gradle 9 + Android SDK 37 完成自身的「代码编辑 → 单元测试 → 编译构建 → 打包安装 → 真机运行」全流水线。
+简体中文 | [English](README.en.md)
+
+## 为什么是它
+
+同样想在手机上写代码，可选路线不少，各有各的代价：
+
+- **Termux + proot-distro**：得自己装、自己配，包管理和文件布局跟 Ubuntu 不是一回事，智能体常要额外调教。
+- **绑定单一智能体的启动器**：换一家模型就得换一个 App，国内有免费额度的智能体也用不上。
+- **远程连电脑或云主机**：那台机器得一直开着，或者代码不在你手里。
+- **带桌面的发行版**：VNC/X11 一开，装包和内存都上一个量级，而跑智能体并不需要桌面。
+
+PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死。**
+
+- **约 3 MB 安装包**，Ubuntu rootfs 首次启动按需下载，同类项目普遍在几十到上百 MB。
+- **七个智能体**：OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode，国内有免费额度的也在里面。
+- **数据库装在本机**：MySQL、PostgreSQL、Redis 直接跑，后端项目不用另找机器。
+- **终端是 Termux 官方 terminal-view**，vim、htop、智能体 TUI 这类全屏程序能正常显示。
+- **能自己编译自己**：2026.0.0 起，公开发布版本都是在 PocketEnv 里完成「编辑 → 测试 → 构建 → 打包 → 真机验证」的。
 
 ## 技术范式
 
