@@ -147,6 +147,7 @@ fun TerminalScreen(
                                     GitDrawerState(
                                         repoRoot = state.repoRoot,
                                         files = state.repoFiles,
+                                        changes = state.repoChanges,
                                         loading = state.repoLoading,
                                         search = state.gitSearch,
                                     ),
@@ -155,6 +156,7 @@ fun TerminalScreen(
                                 onGitQueryChange = callbacks::onGitQueryChange,
                                 onGitSearch = callbacks::onGitSearch,
                                 onOpenGitFile = callbacks::onOpenGitFile,
+                                onGitDiff = callbacks::onGitDiff,
                             )
                         } else {
                             SessionDrawerContent(

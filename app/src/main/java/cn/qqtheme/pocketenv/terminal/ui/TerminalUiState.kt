@@ -12,6 +12,8 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitDiff
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -34,6 +36,8 @@ data class TerminalUiState(
     val repoRoot: String? = null,
     /** Git 管理：全仓库文件树（受版本管理的文件）。 */
     val repoFiles: List<GitFileNode> = emptyList(),
+    /** Git 管理：已暂存/未暂存变动；null 表示尚未加载完成。 */
+    val repoChanges: GitDiff? = null,
     /** Git 管理：正在加载文件清单。 */
     val repoLoading: Boolean = false,
     /** Git 管理：搜索框、已搜索关键字与命中。 */
@@ -68,6 +72,12 @@ interface TerminalCallbacks {
 
     /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
     fun onOpenGitFile(path: String)
+
+    /** 点击变动文件：按分组查看该文件的 git diff。 */
+    fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    )
 
     /** Git 搜索框输入变化：同时用于文件名过滤。 */
     fun onGitQueryChange(query: String)

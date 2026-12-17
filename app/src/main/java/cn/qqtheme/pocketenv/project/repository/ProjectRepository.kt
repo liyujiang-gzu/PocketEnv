@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.TemplateImport
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Shell
@@ -57,6 +58,13 @@ open class ProjectRepository(
 
     /** git 变更文件清单（porcelain -z）。 */
     override fun gitStatus(dir: String): String = runScript(GitOps.statusScript(dir), 30)
+
+    /** 单个变动文件的差异内容。 */
+    override fun gitFileDiff(
+        dir: String,
+        path: String,
+        kind: GitChangeKind,
+    ): String = runScript(GitOps.fileDiffScript(dir, path, kind), 30)
 
     /** 最近提交流水。 */
     override fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)

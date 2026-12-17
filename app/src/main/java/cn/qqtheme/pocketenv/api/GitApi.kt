@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.api
 
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import java.util.function.Consumer
 
 /**
@@ -26,6 +27,13 @@ interface GitApi {
 
     /** git 变更文件清单（porcelain -z 原样输出）。 */
     fun gitStatus(dir: String): String
+
+    /** 单个变动文件的差异内容（按分组选择 `git diff` 的基准）。 */
+    fun gitFileDiff(
+        dir: String,
+        path: String,
+        kind: GitChangeKind,
+    ): String
 
     /** 最近提交流水。 */
     fun gitLog(dir: String): String

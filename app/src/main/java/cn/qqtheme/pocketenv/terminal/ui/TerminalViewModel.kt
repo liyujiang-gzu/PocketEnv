@@ -18,6 +18,7 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -102,10 +103,17 @@ class TerminalViewModel(
                 return@launch
             }
             // 重新打开 Git 管理时清空上次搜索，与项目台重建抽屉状态保持一致
-            mutate { it.copy(repoRoot = root, repoLoading = true, gitSearch = GitSearchState()) }
+            mutate { it.copy(repoRoot = root, repoLoading = true, repoChanges = null, gitSearch = GitSearchState()) }
             try {
                 val files = withContext(Dispatchers.IO) { GitOps.listFiles(repository.gitListFiles(root)) }
-                mutate { it.copy(repoFiles = GitOps.buildTree(files), repoLoading = false) }
+                val changes = withContext(Dispatchers.IO) { GitOps.parseChanges(repository.gitStatus(root)) }
+                mutate {
+                    it.copy(
+                        repoFiles = GitOps.buildTree(files),
+                        repoChanges = changes,
+                        repoLoading = false,
+                    )
+                }
             } catch (error: Exception) {
                 mutate { it.copy(repoRoot = null, repoLoading = false) }
                 SnackbarManager.error(GitFailure.message(app, error))
@@ -287,6 +295,32 @@ class TerminalViewModel(
                         DialogState.Output(
                             app.getString(R.string.project_action_log),
                             if (output.isEmpty()) app.getString(R.string.project_log_empty) else output,
+                            true,
+                        ),
+                )
+        }
+    }
+
+    /** 查看变动文件差异：按分组执行 git diff，结果以等宽弹窗展示。 */
+    internal fun showGitDiff(
+        root: String,
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        viewModelScope.launch {
+            val output =
+                try {
+                    withContext(Dispatchers.IO) { repository.gitFileDiff(root, path, kind) }.trim()
+                } catch (error: Exception) {
+                    SnackbarManager.error(GitFailure.message(app, error))
+                    return@launch
+                }
+            _ui.value =
+                _ui.value.copy(
+                    dialog =
+                        DialogState.Output(
+                            path,
+                            if (output.isEmpty()) app.getString(R.string.terminal_git_diff_empty) else output,
                             true,
                         ),
                 )

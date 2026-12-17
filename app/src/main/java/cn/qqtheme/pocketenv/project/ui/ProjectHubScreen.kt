@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -115,6 +116,7 @@ fun ProjectHubScreen(
                         onGitQueryChange = callbacks::onGitQueryChange,
                         onGitSearch = callbacks::onGitSearch,
                         onOpenGitFile = callbacks::onOpenGitFile,
+                        onGitDiff = callbacks::onGitDiff,
                     )
                 } else {
                     SessionDrawerContent(
@@ -396,6 +398,11 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onGitAction(key: String) {}
 
     override fun onOpenGitFile(path: String) {}
+
+    override fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    ) {}
 
     override fun onGitQueryChange(query: String) {}
 

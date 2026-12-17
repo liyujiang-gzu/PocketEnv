@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
@@ -133,6 +134,11 @@ class ProjectHubScreenTest {
         override fun onOpenGitFile(path: String) {
             gitFile = path
         }
+
+        override fun onGitDiff(
+            path: String,
+            kind: GitChangeKind,
+        ) {}
 
         var gitQuery: String? = null
 

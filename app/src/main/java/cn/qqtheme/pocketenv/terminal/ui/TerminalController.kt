@@ -29,6 +29,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -441,6 +442,15 @@ class TerminalController(
         val root = ui.repoRoot ?: return
         val guestPath = ToGuestPath.join(root, path)
         navigator.openEditor(guestPath, path)
+    }
+
+    /** 点击变动文件：按分组查看该文件的 git diff。 */
+    override fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        val root = ui.repoRoot ?: return
+        viewModel.showGitDiff(root, path, kind)
     }
 
     /** Git 管理定位目录：当前会话记录的项目目录优先；空会话/未记录时回退到路由目录，

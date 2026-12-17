@@ -56,8 +56,8 @@ class GitOpsTest {
     }
 
     @Test
-    fun `status 脚本使用 NUL 分隔的 porcelain`() {
-        assertEquals("cd '/root/work/web' && git status --porcelain -z", GitOps.statusScript("/root/work/web"))
+    fun `status 脚本使用 NUL 分隔并展开未跟踪文件`() {
+        assertEquals("cd '/root/work/web' && git status --porcelain -z -uall", GitOps.statusScript("/root/work/web"))
     }
 
     @Test
@@ -66,6 +66,39 @@ class GitOpsTest {
             "cd '/root/work/web' && git log -n 30" +
                 " --pretty=format:'%s %ad %an' --date=short 2>/dev/null || true",
             GitOps.logScript("/root/work/web"),
+        )
+    }
+
+    @Test
+    fun `变动解析按 status 分为已暂存未暂存未跟踪`() {
+        val porcelain =
+            "A  new.ts\u0000 M src/App.vue\u0000MM both.kt\u0000" +
+                "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000"
+        val diff = GitOps.parseChanges(porcelain)
+        assertEquals(listOf("new.ts", "both.kt", "renamed.ts"), diff.staged)
+        assertEquals(listOf("src/App.vue", "both.kt"), diff.unstaged)
+        assertEquals(listOf("notes.md"), diff.untracked)
+    }
+
+    @Test
+    fun `变动解析容忍空输入`() {
+        assertTrue(GitOps.parseChanges("").isEmpty)
+        assertTrue(GitOps.parseChanges(null).isEmpty)
+    }
+
+    @Test
+    fun `文件差异按分组选择 diff 基准`() {
+        assertEquals(
+            "cd '/root/work/web' && git diff --cached -- 'a b.txt'",
+            GitOps.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.STAGED),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git diff -- 'a b.txt'",
+            GitOps.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git diff --no-index -- /dev/null 'a b.txt' || true",
+            GitOps.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.UNTRACKED),
         )
     }
 

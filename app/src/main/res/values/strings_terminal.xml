@@ -15,6 +15,12 @@
     <string name="terminal_git_commit">提交</string>
     <string name="terminal_git_push">推送</string>
     <string name="terminal_git_log">历史</string>
+    <string name="terminal_git_changes">变动</string>
+    <string name="terminal_git_changes_staged">已暂存</string>
+    <string name="terminal_git_changes_unstaged">未暂存</string>
+    <string name="terminal_git_changes_untracked">未跟踪</string>
+    <string name="terminal_git_changes_empty">无变动</string>
+    <string name="terminal_git_diff_empty">无差异</string>
     <string name="terminal_git_loading">正在加载文件…</string>
     <string name="terminal_git_no_files">无受版本管理的文件</string>
     <string name="terminal_git_empty_hint">尚无受版本管理的文件，提交后即可开始版本控制</string>

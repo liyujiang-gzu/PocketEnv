@@ -32,6 +32,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitDiff
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
@@ -96,6 +98,17 @@ class TerminalScreenTest {
 
         override fun onOpenGitFile(path: String) {
             openedFile = path
+        }
+
+        var diffPath: String? = null
+        var diffKind: GitChangeKind? = null
+
+        override fun onGitDiff(
+            path: String,
+            kind: GitChangeKind,
+        ) {
+            diffPath = path
+            diffKind = kind
         }
 
         var gitQuery: String? = null
@@ -244,6 +257,34 @@ class TerminalScreenTest {
         }
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
         compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
+    }
+
+    @Test
+    fun Git抽屉顶部展示已暂存未暂存与未跟踪变动() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-changes",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoChanges =
+                    GitDiff(
+                        staged = listOf("src/main.kt"),
+                        unstaged = listOf("README.md"),
+                        untracked = listOf("notes.md"),
+                    ),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_staged) + " (1)").assertIsDisplayed()
+        compose.onNodeWithTag("git_change_staged_src/main.kt").assertIsDisplayed()
+        compose.onNodeWithTag("git_change_unstaged_README.md").performClick()
+        assertEquals("README.md", callbacks.diffPath)
+        assertEquals(GitChangeKind.UNSTAGED, callbacks.diffKind)
+        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_untracked) + " (1)").assertExists()
+        compose.onNodeWithTag("git_change_untracked_notes.md").assertExists()
     }
 
     @Test

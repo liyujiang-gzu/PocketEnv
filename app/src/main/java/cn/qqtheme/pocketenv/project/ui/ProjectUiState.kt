@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.project.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -101,6 +102,12 @@ interface ProjectHubCallbacks {
 
     /** 点击 Git 文件树中的文件：以仓库相对路径打开代码编辑器。 */
     fun onOpenGitFile(path: String)
+
+    /** 点击变动文件：按分组查看该文件的 git diff。 */
+    fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    )
 
     /** Git 搜索框输入变化：同时用于文件名过滤。 */
     fun onGitQueryChange(query: String)

@@ -120,11 +120,11 @@ class ProjectOrchestrationTest {
 
         await {
             viewModel.ui.gitDrawer.files
-                .isNotEmpty()
+                .isNotEmpty() && repo.calls().contains("gitStatus")
         }
         assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
         assertTrue("抽屉应打开", viewModel.ui.gitDrawerOpen)
-        assertEquals(listOf("gitTopLevel", "gitListFiles"), repo.calls())
+        assertEquals(listOf("gitTopLevel", "gitListFiles", "gitStatus"), repo.calls())
     }
 
     @Test

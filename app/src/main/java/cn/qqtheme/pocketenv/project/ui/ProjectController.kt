@@ -25,6 +25,7 @@ import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
 import cn.qqtheme.pocketenv.onboarding.ui.InstallCallbacks
 import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -629,6 +630,14 @@ class ProjectController(
     override fun onOpenGitFile(path: String) {
         val root = ui.gitDrawer.repoRoot ?: return
         navigator.openEditor(ToGuestPath.join(root, path), path)
+    }
+
+    override fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        viewModel.showGitDiff(root, path, kind)
     }
 
     override fun onGitQueryChange(query: String) {

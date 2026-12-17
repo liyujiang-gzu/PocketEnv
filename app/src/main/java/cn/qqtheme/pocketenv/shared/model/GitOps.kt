@@ -27,10 +27,10 @@ class GitOps private constructor() {
          *
          * <p>用 `-z` 而非按行输出：含换行/引号/反斜杠的路径在普通格式下会被 C 风格
          * 转义，回传给 `git add` 时无法还原；`-z` 直接给原始字节，原样回传即可。
-         * 默认不含被 .gitignore 忽略的文件。
+         * `-uall` 把未跟踪目录展开到具体文件，仍不含被 .gitignore 忽略的文件。
          */
         @JvmStatic
-        fun statusScript(dir: String): String = "cd " + Shell.quote(dir) + " && git status --porcelain -z"
+        fun statusScript(dir: String): String = "cd " + Shell.quote(dir) + " && git status --porcelain -z -uall"
 
         /**
          * 解析 `git status --porcelain -z` 输出为变更文件路径列表。
@@ -59,6 +59,62 @@ class GitOps private constructor() {
                 i++
             }
             return files
+        }
+
+        /**
+         * 解析 `git status --porcelain -z -uall` 为已暂存/未暂存/未跟踪三组文件路径。
+         *
+         * <p>每项格式为两列状态 + 空格 + 路径，以 NUL 分隔；重命名/复制项是
+         * `XY new\0old\0`，取新路径并跳过紧随其后的旧路径；`??` 为未跟踪，
+         * X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有）。空项忽略。
+         */
+        @JvmStatic
+        fun parseChanges(porcelain: String?): GitDiff {
+            val staged = ArrayList<String>()
+            val unstaged = ArrayList<String>()
+            val untracked = ArrayList<String>()
+            if (porcelain.isNullOrEmpty()) return GitDiff()
+            val entries = porcelain.split("\u0000")
+            var i = 0
+            while (i < entries.size) {
+                val entry = entries[i]
+                i++
+                if (entry.length < 4) continue
+                val x = entry[0]
+                val y = entry[1]
+                val path = entry.substring(3)
+                if (x == '?' && y == '?') {
+                    if (path.isNotEmpty()) untracked.add(path)
+                    continue
+                }
+                // -z 下重命名/复制的旧路径作为下一项单独出现，跳过它
+                if (x == 'R' || x == 'C' || y == 'R' || y == 'C') i++
+                if (path.isEmpty()) continue
+                if (x != ' ') staged.add(path)
+                if (y != ' ') unstaged.add(path)
+            }
+            return GitDiff(staged, unstaged, untracked)
+        }
+
+        /**
+         * 查看单个文件的差异：已暂存对索引（`--cached`），未暂存对工作区，未跟踪对空文件。
+         *
+         * <p>`--no-index` 在两文件不同时退出码为 1，末尾 `|| true` 避免被当作执行失败。
+         */
+        @JvmStatic
+        fun fileDiffScript(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+        ): String {
+            val command =
+                when (kind) {
+                    GitChangeKind.STAGED -> "git diff --cached --"
+                    GitChangeKind.UNSTAGED -> "git diff --"
+                    GitChangeKind.UNTRACKED -> "git diff --no-index -- /dev/null"
+                }
+            val tolerate = if (kind == GitChangeKind.UNTRACKED) " || true" else ""
+            return "cd " + Shell.quote(dir) + " && " + command + " " + Shell.quote(path) + tolerate
         }
 
         /**
@@ -328,6 +384,23 @@ data class GitFileNode(
     val isDir: Boolean,
     val children: List<GitFileNode> = emptyList(),
 )
+
+/** 工作区变动：已暂存、未暂存与未跟踪文件，均来自 git status。 */
+data class GitDiff(
+    val staged: List<String> = emptyList(),
+    val unstaged: List<String> = emptyList(),
+    /** 未跟踪文件路径（相对仓库根，不含 .gitignore 忽略项）。 */
+    val untracked: List<String> = emptyList(),
+) {
+    val isEmpty: Boolean get() = staged.isEmpty() && unstaged.isEmpty() && untracked.isEmpty()
+}
+
+/** 变动分组：决定点击文件时用哪种 git diff 查看差异。 */
+enum class GitChangeKind {
+    STAGED,
+    UNSTAGED,
+    UNTRACKED,
+}
 
 /** 建树过程中的可变节点；[freeze] 后转为不可变 [GitFileNode]。 */
 private class MutableNode(

@@ -15,6 +15,12 @@
     <string name="terminal_git_commit">Commit</string>
     <string name="terminal_git_push">Push</string>
     <string name="terminal_git_log">Log</string>
+    <string name="terminal_git_changes">Changes</string>
+    <string name="terminal_git_changes_staged">Staged</string>
+    <string name="terminal_git_changes_unstaged">Unstaged</string>
+    <string name="terminal_git_changes_untracked">Untracked</string>
+    <string name="terminal_git_changes_empty">No changes</string>
+    <string name="terminal_git_diff_empty">No differences</string>
     <string name="terminal_git_loading">Loading files…</string>
     <string name="terminal_git_no_files">No tracked files</string>
     <string name="terminal_git_empty_hint">No tracked files yet. Commit to start version control.</string>

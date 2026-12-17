@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.project.ui
 
 import android.app.Application
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -289,11 +290,51 @@ private fun ProjectViewModel.loadGitFiles(root: String) {
                     files = GitOps.buildTree(GitOps.listFiles(output)),
                     loading = false,
                 )
+            loadGitChanges(root)
         },
         onError = { error ->
             closeGitDrawer()
             emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
+    )
+}
+
+/** 加载已暂存/未暂存/未跟踪文件清单；抽屉已关闭或切到其他仓库时丢弃结果。 */
+private fun ProjectViewModel.loadGitChanges(root: String) {
+    runTask(
+        "git-changes-$root",
+        { repository.gitStatus(root) },
+        onDone = { output ->
+            if (ui.gitDrawer.repoRoot != root) return@runTask
+            ui.gitDrawer = ui.gitDrawer.copy(changes = GitOps.parseChanges(output))
+        },
+        onError = { error ->
+            if (ui.gitDrawer.repoRoot != root) return@runTask
+            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
+        },
+    )
+}
+
+/** 查看变动文件差异：按分组执行 git diff，结果以等宽弹窗展示。 */
+fun ProjectViewModel.showGitDiff(
+    root: String,
+    path: String,
+    kind: GitChangeKind,
+) {
+    runTask(
+        "git-file-diff-$root",
+        { repository.gitFileDiff(root, path, kind) },
+        onDone = { output ->
+            val text = output.trim()
+            showDialog(
+                DialogState.Output(
+                    path,
+                    if (text.isEmpty()) app.getString(R.string.terminal_git_diff_empty) else text,
+                    true,
+                ),
+            )
+        },
+        onError = { error -> emitSnack(GitFailure.message(app, error), SnackbarType.ERROR) },
     )
 }
 
