@@ -97,6 +97,12 @@ class ProjectHubScreenTest {
             settings = true
         }
 
+        var gitConfig = false
+
+        override fun onGitConfig() {
+            gitConfig = true
+        }
+
         override fun onRestartEnvironment() {
             restart = true
         }

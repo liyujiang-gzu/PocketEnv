@@ -155,6 +155,7 @@ fun TerminalScreen(
                                         busy = state.repoBusy,
                                     ),
                                 onClose = callbacks::onToggleDrawer,
+                                onGitConfig = callbacks::onGitConfig,
                                 onGitAction = callbacks::onGitAction,
                                 onGitMessageChange = callbacks::onGitMessageChange,
                                 onGitCommit = callbacks::onGitCommit,

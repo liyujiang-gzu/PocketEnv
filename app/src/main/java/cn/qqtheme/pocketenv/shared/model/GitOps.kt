@@ -393,6 +393,110 @@ class GitOps private constructor() {
             return ""
         }
 
+        /** 读取本机 `~/.git-credentials`；文件不存在时输出为空。 */
+        @JvmStatic
+        fun credentialListScript(): String = "cat ~/.git-credentials 2>/dev/null || true"
+
+        /**
+         * 解析 `~/.git-credentials` 文本（每行 `https://user:token@host`）。
+         *
+         * <p>用户名与令牌由 git 做百分号编码后写入，这里还原；坏行（缺协议、缺 `@`、
+         * 缺用户名或主机）直接跳过，避免一条脏数据拖垮整个列表。
+         */
+        @JvmStatic
+        fun parseCredentials(output: String?): List<GitCredential> {
+            if (output.isNullOrEmpty()) return emptyList()
+            val credentials = ArrayList<GitCredential>()
+            for (raw in output.split("\n")) {
+                val line = raw.trim()
+                if (line.isEmpty()) continue
+                val schemeEnd = line.indexOf("://")
+                if (schemeEnd <= 0) continue
+                val protocol = line.substring(0, schemeEnd).lowercase()
+                val rest = line.substring(schemeEnd + 3)
+                // 取最后一个 @：主机不含 @，令牌中的 @ 已被编码，但仍按最后一个分隔更稳
+                val at = rest.lastIndexOf('@')
+                if (at <= 0 || at == rest.length - 1) continue
+                val userInfo = rest.substring(0, at)
+                val colon = userInfo.indexOf(':')
+                if (colon <= 0) continue
+                val host = decodeComponent(rest.substring(at + 1))
+                val username = decodeComponent(userInfo.substring(0, colon))
+                if (host.isBlank() || username.isBlank()) continue
+                val password = decodeComponent(userInfo.substring(colon + 1))
+                credentials.add(GitCredential(protocol, host, username, password))
+            }
+            return credentials
+        }
+
+        /**
+         * 校验凭据表单：主机必填且不能带协议/路径/空白，用户名必填；
+         * 新增或原记录无令牌时令牌必填（编辑时留空表示沿用原令牌）。
+         */
+        @JvmStatic
+        fun credentialError(
+            host: String,
+            username: String,
+            token: String,
+            hasStoredToken: Boolean,
+        ): GitCredentialError? {
+            val trimmedHost = host.trim()
+            if (trimmedHost.isEmpty()) return GitCredentialError.BLANK_HOST
+            val invalidHost =
+                trimmedHost.any { it.isWhitespace() } ||
+                    trimmedHost.contains('/') ||
+                    trimmedHost.contains('@') ||
+                    trimmedHost.contains("://")
+            if (invalidHost) return GitCredentialError.INVALID_HOST
+            if (username.isBlank()) return GitCredentialError.BLANK_USER
+            if (token.isBlank() && !hasStoredToken) return GitCredentialError.BLANK_TOKEN
+            return null
+        }
+
+        /**
+         * 写入凭据：先确保 `credential.helper store`，编辑改主机/用户名时先删除旧记录，
+         * 再经 `git credential approve` 写回并修正文件权限；凭据载荷经 stdin 交给 git。
+         */
+        @JvmStatic
+        fun credentialApproveScript(
+            credential: GitCredential,
+            previous: GitCredential? = null,
+        ): String {
+            val commands = ArrayList<String>()
+            commands.add("git config --global credential.helper store")
+            if (previous != null && previous.key != credential.key) {
+                commands.add(credentialRejectCommand(previous))
+            }
+            commands.add("printf %s " + Shell.quote(credentialPayload(credential, true)) + " | git credential approve")
+            commands.add("chmod 600 ~/.git-credentials")
+            return commands.joinToString(" && ")
+        }
+
+        /** 删除凭据：`git credential reject` 按协议/主机/用户名擦除存储记录。 */
+        @JvmStatic
+        fun credentialRejectScript(credential: GitCredential): String = "git config --global credential.helper store && " + credentialRejectCommand(credential)
+
+        private fun credentialRejectCommand(credential: GitCredential): String = "printf %s " + Shell.quote(credentialPayload(credential, false)) + " | git credential reject"
+
+        /** 组装 `git credential` 的 stdin 格式；末尾空行是协议要求的记录结束标记。 */
+        private fun credentialPayload(
+            credential: GitCredential,
+            withPassword: Boolean,
+        ): String =
+            buildString {
+                append("protocol=").append(credential.protocol).append('\n')
+                append("host=").append(credential.host).append('\n')
+                append("username=").append(credential.username).append('\n')
+                if (withPassword) append("password=").append(credential.password).append('\n')
+                append('\n')
+            }
+
+        /** 还原 git 写入的百分号编码；`+` 在 URL userinfo 中是字面量，先转义再交给标准解码器。 */
+        private fun decodeComponent(value: String): String =
+            runCatching {
+                java.net.URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
+            }.getOrDefault(value)
+
         /**
          * 写入全局 user.name / user.email / init.defaultBranch；参数为 null 或空则跳过该项。
          *
@@ -756,3 +860,29 @@ data class GitTreeRow(
     val node: GitFileNode,
     val depth: Int,
 )
+
+/**
+ * 本机保存的 HTTPS Git 凭据（对应 `~/.git-credentials` 一行）。
+ *
+ * <p>[password] 为令牌/密码，仅用于写入与编辑时沿用，界面不回显。
+ */
+data class GitCredential(
+    val protocol: String = "https",
+    val host: String,
+    val username: String,
+    val password: String = "",
+) {
+    /** 展示用地址（不带用户名与令牌）。 */
+    val url: String get() = "$protocol://$host"
+
+    /** 去重/匹配键：协议 + 主机 + 用户名。 */
+    val key: String get() = "$protocol|$host|$username"
+}
+
+/** 凭据表单校验失败原因。 */
+enum class GitCredentialError {
+    BLANK_HOST,
+    INVALID_HOST,
+    BLANK_USER,
+    BLANK_TOKEN,
+}

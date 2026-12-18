@@ -1,0 +1,47 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.system.nav
+
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import cn.qqtheme.pocketenv.settings.ui.SettingsRoute
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** AppNavigator 导航单测：Git 配置深链只消费一次，不随路由持久携带。 */
+class AppNavigatorTest {
+    @Test
+    fun `openSettings 携带的 Git 配置入口只消费一次`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.openSettings(1, openGitConfig = true)
+        assertEquals(listOf<NavKey>(ProjectRoute, SettingsRoute(1)), stack.toList())
+        assertTrue(navigator.consumeGitConfigOpen())
+        assertFalse(navigator.consumeGitConfigOpen())
+        assertEquals("路由不应持久携带一次性标记", SettingsRoute(1), stack.last())
+    }
+
+    @Test
+    fun `普通进入设置页不触发 Git 配置菜单`() {
+        val navigator = AppNavigator()
+        navigator.backStack = NavBackStack<NavKey>(ProjectRoute)
+
+        navigator.openSettings(0)
+
+        assertFalse(navigator.consumeGitConfigOpen())
+    }
+}

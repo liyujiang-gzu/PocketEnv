@@ -291,6 +291,11 @@ class SettingsController(
         viewModel.confirmRemove(tool, ::runInTerminal)
     }
 
+    /** 深链入口：进入设置页后自动打开 Git 配置菜单（Git 抽屉标题栏齿轮）。 */
+    fun openGitConfig() {
+        viewModel.showGitConfigDialog()
+    }
+
     override fun onConfigureTool(toolId: String) {
         if (toolId == "gen-image") {
             viewModel.configureGenImage(::runInTerminal)

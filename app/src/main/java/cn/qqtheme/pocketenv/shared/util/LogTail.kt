@@ -39,3 +39,18 @@ internal class LogTail(
     /** 当前日志全文（去除末尾换行）。 */
     fun text(): String = synchronized(this) { buffer.toString().trimEnd() }
 }
+
+/**
+ * 合并失败信息与实时日志尾部：异常消息可能已包含命令完整输出，此时不再重复追加日志；
+ * 仅当尾部不在消息中时才补在消息后面，保留独立的执行输出。
+ */
+internal fun mergeLogTail(
+    message: String,
+    tail: String,
+): String {
+    val base = message.trimEnd()
+    val log = tail.trim()
+    if (log.isEmpty()) return base
+    if (base.contains(log)) return base
+    return if (base.isEmpty()) log else base + "\n\n" + log
+}

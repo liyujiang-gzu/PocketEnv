@@ -303,6 +303,29 @@ class ProjectDialogTest {
     }
 
     @Test
+    fun `任务失败信息已含实时日志时不重复追加`() {
+        val viewModel = ProjectViewModel(app)
+        val calls = AtomicInteger()
+        viewModel.runCommandDialog(
+            "执行测试",
+            { onLine ->
+                onLine.accept("remote: rejected")
+                throw IllegalStateException("exit 1\nremote: rejected")
+            },
+            { calls.incrementAndGet() },
+        )
+
+        await { calls.get() > 0 }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals(
+            app.getString(R.string.project_run_failed, "exit 1\nremote: rejected"),
+            dialog.text,
+        )
+        assertEquals("日志只出现一次", 1, Regex("remote: rejected").findAll(dialog.text).count())
+    }
+
+    @Test
     fun `hub 路径同意后关闭 ui 弹窗且不污染安装弹窗`() {
         val viewModel = ProjectViewModel(app)
         viewModel.showConsent(hub = true, Runnable {})

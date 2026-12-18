@@ -95,6 +95,12 @@ class TerminalScreenTest {
             settings = true
         }
 
+        var gitConfig = false
+
+        override fun onGitConfig() {
+            gitConfig = true
+        }
+
         var gitManagement = false
 
         override fun onGitManagement() {
@@ -251,6 +257,7 @@ class TerminalScreenTest {
                     GitDrawerContent(
                         state = state,
                         onClose = callbacks::onToggleDrawer,
+                        onGitConfig = callbacks::onGitConfig,
                         onGitAction = callbacks::onGitAction,
                         onGitMessageChange = callbacks::onGitMessageChange,
                         onGitCommit = callbacks::onGitCommit,
@@ -266,6 +273,17 @@ class TerminalScreenTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `Git 抽屉标题栏齿轮触发配置入口`() {
+        val callbacks = RecordingCallbacks()
+        renderGitDrawer(GitDrawerState(repoRoot = "/repo"), callbacks)
+
+        compose.onNodeWithTag("git_config").performClick()
+        compose.waitForIdle()
+
+        assertTrue("点击齿轮应跳转 Git 配置", callbacks.gitConfig)
     }
 
     @Test

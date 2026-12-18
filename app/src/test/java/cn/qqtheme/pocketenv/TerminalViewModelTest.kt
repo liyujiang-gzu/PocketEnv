@@ -138,6 +138,28 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端推送失败信息已含日志时不重复追加`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitRemoteUrlResult = "https://example.com/repo.git\n"
+        repo.gitPushHandler = { onLine ->
+            onLine.accept("remote: rejected")
+            throw IllegalStateException("exit 1\nremote: rejected")
+        }
+        viewModel.repository = repo
+
+        viewModel.gitPush("/repo")
+
+        await { (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false }
+        val done = viewModel.ui.value.dialog as DialogState.Output
+        assertEquals(
+            app.getString(R.string.project_run_failed, "exit 1\nremote: rejected"),
+            done.text,
+        )
+        assertEquals("日志只出现一次", 1, Regex("remote: rejected").findAll(done.text).count())
+    }
+
+    @Test
     fun `终端提交无暂存内容时提示且不提交`() {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = "")

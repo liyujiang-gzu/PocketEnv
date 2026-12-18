@@ -32,9 +32,25 @@ class AppNavigator : TerminalLauncherApi {
     /** 当前导航返回栈；由 MainNavHost 在组合期注入（进入设置/回根/返回用）。 */
     var backStack: NavBackStack<NavKey>? = null
 
-    /** 进入设置页并定位到分区 tab（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
-    fun openSettings(tab: Int) {
-        backStack?.add(SettingsRoute(tab))
+    /** 一次性标记：下次进入设置页时弹出 Git 配置菜单，不随路由持久化，避免返回设置页重复弹出。 */
+    private var pendingGitConfigOpen = false
+
+    /** 进入设置页并定位到分区 tab（0 系统 / 1 环境 / 2 智能 / 3 关于）；[openGitConfig] 时进入后弹一次 Git 配置菜单。 */
+    @JvmOverloads
+    fun openSettings(
+        tab: Int,
+        openGitConfig: Boolean = false,
+    ) {
+        val stack = backStack ?: return
+        if (openGitConfig) pendingGitConfigOpen = true
+        stack.add(SettingsRoute(tab))
+    }
+
+    /** 消费一次“进入设置页后打开 Git 配置菜单”的待办标记。 */
+    fun consumeGitConfigOpen(): Boolean {
+        val pending = pendingGitConfigOpen
+        pendingGitConfigOpen = false
+        return pending
     }
 
     /** 进终端页；终端为单例目的地，先清旧路由再入栈。

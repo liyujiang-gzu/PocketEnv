@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -266,5 +267,79 @@ class GitOpsTest {
         assertEquals("main", GitOps.configValue(output, "branch"))
         assertEquals("", GitOps.configValue(output, "missing"))
         assertEquals("", GitOps.configValue(null, "name"))
+    }
+
+    @Test
+    fun `凭据行解析并还原百分号编码`() {
+        val output =
+            "https://alice:tok%40en@gitee.com\n" +
+                "https://%E5%BC%A0%E4%B8%89:p%20w@github.com:8443\n"
+        val credentials = GitOps.parseCredentials(output)
+        assertEquals(2, credentials.size)
+        assertEquals(GitCredential("https", "gitee.com", "alice", "tok@en"), credentials[0])
+        assertEquals(GitCredential("https", "github.com:8443", "张三", "p w"), credentials[1])
+    }
+
+    @Test
+    fun `凭据坏行与空行跳过`() {
+        val output =
+            "\n" +
+                "gitee.com/alice\n" +
+                "https://gitee.com\n" +
+                "https://:tok@gitee.com\n" +
+                "https://alice:tok@\n" +
+                "  https://ok:tok@example.com  \n"
+        assertEquals(listOf(GitCredential("https", "example.com", "ok", "tok")), GitOps.parseCredentials(output))
+        assertTrue(GitOps.parseCredentials(null).isEmpty())
+    }
+
+    @Test
+    fun `凭据表单校验主机用户名与令牌`() {
+        assertEquals(GitCredentialError.BLANK_HOST, GitOps.credentialError("", "alice", "tok", false))
+        assertEquals(GitCredentialError.INVALID_HOST, GitOps.credentialError("https://gitee.com", "alice", "tok", false))
+        assertEquals(GitCredentialError.INVALID_HOST, GitOps.credentialError("gitee.com/a", "alice", "tok", false))
+        assertEquals(GitCredentialError.BLANK_USER, GitOps.credentialError("gitee.com", "", "tok", false))
+        assertEquals(GitCredentialError.BLANK_TOKEN, GitOps.credentialError("gitee.com", "alice", "", false))
+        assertNull("编辑时令牌留空沿用原值", GitOps.credentialError("gitee.com", "alice", "", true))
+        assertNull(GitOps.credentialError("gitee.com:8443", "alice", "tok", false))
+    }
+
+    @Test
+    fun `凭据写入先配置 helper 再 approve`() {
+        val credential = GitCredential("https", "gitee.com", "alice", "tok")
+        assertEquals(
+            "git config --global credential.helper store" +
+                " && printf %s 'protocol=https\nhost=gitee.com\nusername=alice\npassword=tok\n\n'" +
+                " | git credential approve" +
+                " && chmod 600 ~/.git-credentials",
+            GitOps.credentialApproveScript(credential),
+        )
+    }
+
+    @Test
+    fun `编辑改主机或用户名时先删除旧记录`() {
+        val old = GitCredential("https", "gitee.com", "alice", "old")
+        val changed = GitCredential("https", "github.com", "alice", "new")
+        val script = GitOps.credentialApproveScript(changed, old)
+        assertTrue("应先 reject 旧记录", script.indexOf("git credential reject") < script.indexOf("git credential approve"))
+        assertTrue("旧主机应出现在删除载荷", script.contains("host=gitee.com"))
+
+        val sameKey = GitCredential("https", "gitee.com", "alice", "new")
+        assertTrue(
+            "同主机同用户名无需删除",
+            !GitOps.credentialApproveScript(sameKey, old).contains("git credential reject"),
+        )
+    }
+
+    @Test
+    fun `凭据删除走 reject 且不携带令牌`() {
+        val script = GitOps.credentialRejectScript(GitCredential("https", "gitee.com", "alice", "secret"))
+        assertEquals(
+            "git config --global credential.helper store" +
+                " && printf %s 'protocol=https\nhost=gitee.com\nusername=alice\n\n'" +
+                " | git credential reject",
+            script,
+        )
+        assertTrue("删除载荷不应包含令牌", !script.contains("secret"))
     }
 }

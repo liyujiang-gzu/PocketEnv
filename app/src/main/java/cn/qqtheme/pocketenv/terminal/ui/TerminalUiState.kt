@@ -70,6 +70,9 @@ interface TerminalCallbacks {
 
     fun onOpenSettings()
 
+    /** 打开设置页 Git 配置（侧边栏标题栏齿轮）。 */
+    fun onGitConfig()
+
     /** 打开 Git 管理抽屉（定位仓库根并加载文件树）。 */
     fun onGitManagement()
 
