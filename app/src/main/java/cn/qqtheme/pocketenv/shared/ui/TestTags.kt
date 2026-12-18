@@ -80,6 +80,12 @@ object TestTags {
     /** 项目条目的「打开方式」菜单按钮（MoreVert），区别于顶栏 HUB_MENU。 */
     fun projectMenu(name: String) = "project_menu_$name"
 
+    /** 项目上下文菜单条目：按项目名与稳定 key 定位。 */
+    fun projectMenuItem(
+        project: String,
+        key: String,
+    ) = "project_menu_item_${project}_$key"
+
     fun license(index: Int) = "license_$index"
 
     fun tool(id: String) = "tool_$id"

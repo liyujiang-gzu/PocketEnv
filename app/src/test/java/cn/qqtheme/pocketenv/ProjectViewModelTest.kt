@@ -228,72 +228,109 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `showOpenWith agent 检测中弹输出窗`() {
+    fun `openProjectMenu agent 检测中菜单提示检测中`() {
         viewModel.agentLoadState = AgentLoadState.LOADING
-        val dialog = viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> }
-        assertTrue("检测中应弹 Output 弹窗", dialog is DialogState.Output)
-        assertEquals(app.getString(R.string.project_checking_agents), (dialog as DialogState.Output).text)
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _ -> }
+        val menu = viewModel.ui.projectMenu
+        assertTrue("检测中也应弹上下文菜单", menu != null)
+        assertEquals(app.getString(R.string.project_checking_agents), menu!!.message)
+        assertTrue("检测中不提供动作项", menu.items.isEmpty())
     }
 
     @Test
-    fun `showOpenWith agent 检测失败弹重试确认框`() {
+    fun `openProjectMenu agent 检测失败提供重试项`() {
         viewModel.agentLoadState = AgentLoadState.FAILED
         viewModel.lastAgentError = "boom"
-        val dialog = viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _, _ -> }
-        assertTrue("检测失败应弹 Confirm 弹窗", dialog is DialogState.Confirm)
-        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertEquals("确认后应重试 agent 检测", AgentLoadState.LOADING, viewModel.agentLoadState)
+        val actions = mutableListOf<String>()
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { key, _ ->
+            actions.add(key)
+        }
+        val menu = viewModel.ui.projectMenu!!
+        assertTrue(menu.message!!.contains("boom"))
+        assertTrue("检测失败应给出重试项", menu.items.any { it.key == "retry-agents" })
+        viewModel.onProjectMenuAction("retry-agents")
+        assertEquals("重试项应交由宿主执行", listOf("retry-agents"), actions)
+        assertNull("选择后菜单应关闭", viewModel.ui.projectMenu)
     }
 
     @Test
-    fun `showOpenWith 无 agent 且非 git android vite 弹去设置`() {
+    fun `openProjectMenu 检测失败无错误消息时不显示 null`() {
+        viewModel.agentLoadState = AgentLoadState.FAILED
+        viewModel.lastAgentError = null
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _ -> }
+        val message = viewModel.ui.projectMenu!!.message!!
+        assertFalse("空错误消息不应渲染成 null：$message", message.contains("null"))
+    }
+
+    @Test
+    fun `dismissProjectMenu 清空菜单并丢弃处理器`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        var actions = 0
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js")) { _, _ -> actions++ }
+        viewModel.dismissProjectMenu()
+        assertNull("关闭后不应保留菜单状态", viewModel.ui.projectMenu)
+        viewModel.onProjectMenuAction("git-init")
+        assertEquals("菜单关闭后不应再分发动作", 0, actions)
+    }
+
+    @Test
+    fun `openProjectMenu 无 agent 且非 git android vite 提供去设置`() {
         viewModel.agentLoadState = AgentLoadState.DONE
         viewModel.installedAgents.clear()
         var openedSettings = false
-        val dialog =
-            viewModel.showOpenWith(Projects.Project("doc", "Doc · 其他")) { key, _, _ ->
-                if (key == "settings") openedSettings = true
-            }
-        assertTrue("无 agent 应弹 Confirm", dialog is DialogState.Confirm)
-        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertTrue("确认后应触发打开设置", openedSettings)
+        viewModel.openProjectMenu(Projects.Project("doc", "Doc · 其他")) { key, _ ->
+            if (key == "settings") openedSettings = true
+        }
+        assertTrue(
+            "无 agent 应给出设置项",
+            viewModel.ui.projectMenu!!
+                .items
+                .any { it.key == "settings" },
+        )
+        viewModel.onProjectMenuAction("settings")
+        assertTrue("选择后应触发打开设置", openedSettings)
     }
 
     @Test
-    fun `showOpenWith 组装操作菜单并分发改动`() {
+    fun `openProjectMenu 组装操作菜单并分发改动`() {
         viewModel.agentLoadState = AgentLoadState.DONE
         viewModel.installedAgents.clear()
         viewModel.workspace = "~/work"
         val actions = mutableListOf<String>()
-        val menu =
-            viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js · Git 仓库")) { key, _, dir ->
-                actions.add(key)
-            }
-        val keys = (menu as DialogState.Menu).items.map { it.key }
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { key, _ ->
+            actions.add(key)
+        }
+        val keys =
+            viewModel.ui.projectMenu!!
+                .items
+                .map { it.key }
         // Vite+Git：run 在前，Git 管理一项，delete 末尾
         assertEquals(keys.first(), "run")
         assertTrue(keys.contains("git-manage"))
         assertFalse("Git 管理已合并，不应再出现独立 Git 动作", keys.any { it.startsWith("git-") && it != "git-manage" })
         assertEquals(keys.last(), "delete")
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("git-manage"))
+        viewModel.onProjectMenuAction("git-manage")
         assertEquals("git-manage", actions.single())
-        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+        assertNull("选择后菜单应关闭", viewModel.ui.projectMenu)
     }
 
     @Test
-    fun `showOpenWith 非 Git 项目提供 Git 初始化`() {
+    fun `openProjectMenu 非 Git 项目提供 Git 初始化`() {
         viewModel.agentLoadState = AgentLoadState.DONE
         viewModel.installedAgents.clear()
         viewModel.workspace = "~/work"
         val actions = mutableListOf<String>()
-        val menu =
-            viewModel.showOpenWith(Projects.Project("web", "Vite · Node.js")) { key, _, _ ->
-                actions.add(key)
-            }
-        val keys = (menu as DialogState.Menu).items.map { it.key }
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js")) { key, _ ->
+            actions.add(key)
+        }
+        val keys =
+            viewModel.ui.projectMenu!!
+                .items
+                .map { it.key }
         assertTrue(keys.contains("git-init"))
         assertFalse(keys.contains("git-manage"))
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("git-init"))
+        viewModel.onProjectMenuAction("git-init")
         assertEquals(listOf("git-init"), actions)
     }
 
