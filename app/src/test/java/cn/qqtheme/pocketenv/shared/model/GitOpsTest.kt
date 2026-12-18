@@ -104,8 +104,31 @@ class GitOpsTest {
     }
 
     @Test
-    fun `status 脚本使用 NUL 分隔并展开未跟踪文件`() {
-        assertEquals("cd '/root/work/web' && git status --porcelain -z -uall", GitOps.statusScript("/root/work/web"))
+    fun `status 脚本使用 NUL 分隔并展开未跟踪与忽略文件`() {
+        assertEquals(
+            "cd '/root/work/web' && git status --porcelain -z -uall --ignored",
+            GitOps.statusScript("/root/work/web"),
+        )
+    }
+
+    @Test
+    fun `忽略项不计入暂存或未暂存变动`() {
+        val changes = GitOps.parseChanges("!! ignored.log\u0000?? new.txt\u0000 M a.txt\u0000")
+        assertTrue(changes.staged.isEmpty())
+        assertEquals(listOf(GitChangeFile("a.txt", 'M')), changes.unstaged)
+        assertEquals(listOf(GitChangeFile("new.txt", 'U')), changes.untracked)
+    }
+
+    @Test
+    fun `重命名与删除脚本使用 git mv 与 git rm`() {
+        assertEquals(
+            "cd '/root/work/web' && mkdir -p -- \"$(dirname -- 'dir/new name.txt')\" && git mv -- 'old name.txt' 'dir/new name.txt'",
+            GitOps.renameScript("/root/work/web", "old name.txt", "dir/new name.txt"),
+        )
+        assertEquals(
+            "cd '/root/work/web' && git rm -f -- 'dir/old name.txt'",
+            GitOps.deleteScript("/root/work/web", "dir/old name.txt"),
+        )
     }
 
     @Test

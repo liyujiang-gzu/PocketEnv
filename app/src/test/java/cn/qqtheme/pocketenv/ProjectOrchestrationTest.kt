@@ -20,11 +20,13 @@ import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
 import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
 import cn.qqtheme.pocketenv.project.ui.commitGit
+import cn.qqtheme.pocketenv.project.ui.confirmGitDelete
 import cn.qqtheme.pocketenv.project.ui.discardGit
 import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
 import cn.qqtheme.pocketenv.project.ui.showGitDiff
+import cn.qqtheme.pocketenv.project.ui.showGitRename
 import cn.qqtheme.pocketenv.project.ui.stageAllGit
 import cn.qqtheme.pocketenv.project.ui.stageGit
 import cn.qqtheme.pocketenv.project.ui.unstageAllGit
@@ -32,6 +34,7 @@ import cn.qqtheme.pocketenv.project.ui.unstageGit
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
+import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -330,9 +333,10 @@ class ProjectOrchestrationTest {
     }
 
     @Test
-    fun `openGitManagement 定位仓库根并加载文件树`() {
+    fun `openGitManagement 定位仓库根并加载带状态的文件树`() {
         repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
-        repo.gitListFilesResult = "README.md\u0000src/main.kt\u0000"
+        repo.gitListFilesResult = "README.md\u0000src/main.kt\u0000ignored.log\u0000"
+        repo.gitStatusResult = "A  src/main.kt\u0000!! ignored.log\u0000"
 
         viewModel.openGitManagement("/home/ubuntu/work/web")
 
@@ -344,7 +348,98 @@ class ProjectOrchestrationTest {
         assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
         assertTrue("抽屉应打开", viewModel.ui.gitDrawerOpen)
         assertEquals(listOf("gitTopLevel", "gitListFiles", "gitStatus"), repo.calls())
+        val nodes =
+            viewModel.ui.gitDrawer.files
+                .flatten()
+                .associateBy { it.path }
+        assertEquals('A', nodes.getValue("src/main.kt").status?.marker)
+        assertEquals('I', nodes.getValue("ignored.log").status?.marker)
+        assertNull(nodes.getValue("README.md").status)
     }
+
+    @Test
+    fun `showGitRename 校验路径并执行后刷新文件树`() {
+        val root = "/home/ubuntu/work/web"
+        repo.gitTopLevelResult = "$root\n"
+        repo.gitListFilesResult = "a.txt\u0000"
+        repo.gitStatusResult = ""
+        viewModel.openGitManagement(root)
+        await {
+            viewModel.ui.gitDrawer.files
+                .any { it.path == "a.txt" }
+        }
+
+        viewModel.showGitRename(root, "a.txt")
+        val form = viewModel.ui.gitDrawer.let { viewModel.ui.dialog as? DialogState.Form }
+        assertTrue("应弹出重命名表单，实际：${viewModel.ui.dialog}", form != null)
+        assertEquals("a.txt", form?.fields?.single()?.initial)
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("")))
+        assertTrue("空路径应保留弹窗", viewModel.ui.dialog is DialogState.Form)
+        assertEquals(app.getString(R.string.terminal_git_rename_invalid), SnackbarManager.lastMessage?.message)
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("a.txt")))
+        assertTrue("未变化路径应保留弹窗", viewModel.ui.dialog is DialogState.Form)
+        assertEquals(app.getString(R.string.terminal_git_rename_unchanged), SnackbarManager.lastMessage?.message)
+        assertTrue(repo.calls().none { it.startsWith("renameFile") })
+
+        repo.gitListFilesResult = "dir/b.txt\u0000"
+        repo.gitStatusResult = "R  dir/b.txt\u0000a.txt\u0000"
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("dir/b.txt")))
+
+        await {
+            repo.calls().contains("renameFile:$root:a.txt:dir/b.txt") &&
+                viewModel.ui.gitDrawer.files
+                    .flatten()
+                    .any { it.path == "dir/b.txt" } &&
+                !viewModel.ui.gitDrawer.busy
+        }
+        assertNull(viewModel.ui.dialog)
+        assertEquals(
+            'R',
+            viewModel.ui.gitDrawer.files
+                .flatten()
+                .first { it.path == "dir/b.txt" }
+                .status
+                ?.marker,
+        )
+    }
+
+    @Test
+    fun `confirmGitDelete 需确认后执行并刷新`() {
+        val root = "/home/ubuntu/work/web"
+        repo.gitTopLevelResult = "$root\n"
+        repo.gitListFilesResult = "a.txt\u0000"
+        repo.gitStatusResult = ""
+        viewModel.openGitManagement(root)
+        await {
+            viewModel.ui.gitDrawer.files
+                .any { it.path == "a.txt" }
+        }
+
+        viewModel.confirmGitDelete(root, "a.txt")
+        val confirm = viewModel.ui.dialog as? DialogState.Confirm
+        assertTrue("删除应弹确认，实际：${viewModel.ui.dialog}", confirm != null)
+        assertTrue("删除应为危险确认", confirm!!.danger)
+        assertTrue("确认文案应包含路径", confirm.message.contains("a.txt"))
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+        assertTrue("取消不应删除", repo.calls().none { it.startsWith("deleteFile") })
+
+        repo.gitListFilesResult = ""
+        repo.gitStatusResult = "D  a.txt\u0000"
+        viewModel.confirmGitDelete(root, "a.txt")
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        await {
+            repo.calls().contains("deleteFile:$root:a.txt") &&
+                viewModel.ui.gitDrawer.changes
+                    ?.staged
+                    ?.map { it.path } == listOf("a.txt") &&
+                !viewModel.ui.gitDrawer.busy
+        }
+        assertNull(viewModel.ui.dialog)
+    }
+
+    private fun List<GitFileNode>.flatten(): List<GitFileNode> = flatMap { if (it.isDir) it.children.flatten() else listOf(it) }
 
     @Test
     fun `Git变动加载失败仍打开抽屉并提示`() {
@@ -560,6 +655,17 @@ class ProjectOrchestrationTest {
             gitStatusError?.let { throw it }
             return gitStatusResult
         }
+
+        override fun renameFile(
+            dir: String,
+            path: String,
+            newPath: String,
+        ): String = record("renameFile:$dir:$path:$newPath", "")
+
+        override fun deleteFile(
+            dir: String,
+            path: String,
+        ): String = record("deleteFile:$dir:$path", "")
 
         var gitRemoteUrlResult: String = ""
 

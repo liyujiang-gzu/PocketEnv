@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -213,7 +214,66 @@ fun ProjectViewModel.commitGit(
     }
 }
 
-/** 暂存单个变动文件；成功后刷新变动分组与文件树。 */
+/** 重命名弹窗：输入完整相对路径（预填当前路径），确认后校验并执行 `git mv`。 */
+fun ProjectViewModel.showGitRename(
+    root: String,
+    path: String,
+) {
+    if (ui.gitDrawer.repoRoot != root) return
+    showDialog(
+        DialogState.Form(
+            title = app.getString(R.string.terminal_git_rename_title),
+            fields = listOf(DialogState.Field(app.getString(R.string.terminal_git_rename_label), path)),
+            confirmLabel = app.getString(R.string.terminal_git_rename_confirm),
+        ),
+    ) { event ->
+        if (event !is DialogEvent.FormConfirmed) return@showDialog
+        val target =
+            event.values
+                .firstOrNull()
+                .orEmpty()
+                .trim()
+        when (GitOps.renamePathError(path, target)) {
+            GitRenameError.BLANK, GitRenameError.INVALID -> {
+                // 校验失败保留弹窗，只投递提示
+                emitSnack(app.getString(R.string.terminal_git_rename_invalid), SnackbarType.WARNING)
+            }
+
+            GitRenameError.UNCHANGED -> {
+                emitSnack(app.getString(R.string.terminal_git_rename_unchanged), SnackbarType.WARNING)
+            }
+
+            null -> {
+                clearDialog()
+                runGitMutation(root) { repository.renameFile(root, path, target) }
+            }
+        }
+    }
+}
+
+/** 删除已跟踪文件前的二次确认；确认后执行 `git rm -f` 并刷新。 */
+fun ProjectViewModel.confirmGitDelete(
+    root: String,
+    path: String,
+) {
+    if (ui.gitDrawer.repoRoot != root) return
+    showDialog(
+        DialogState.Confirm(
+            app.getString(R.string.terminal_git_delete_title),
+            app.getString(R.string.terminal_git_delete_message, path),
+            app.getString(R.string.terminal_git_delete_confirm),
+            danger = true,
+            dismissLabel = app.getString(R.string.dialog_cancel),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            runGitMutation(root) { repository.deleteFile(root, path) }
+        }
+    }
+}
+
+/** 暂存单个变动文件；成功后刷新文件树与状态。 */
 fun ProjectViewModel.stageGit(
     root: String,
     path: String,
@@ -378,14 +438,19 @@ private fun ProjectViewModel.loadGitFiles(
     )
 }
 
-/** 加载已暂存/未暂存/未跟踪文件清单；抽屉已关闭或切到其他仓库时丢弃结果。 */
+/** 加载 porcelain 状态，合并到文件树并刷新变动清单；抽屉已关闭或切到其他仓库时丢弃结果。 */
 private fun ProjectViewModel.loadGitChanges(root: String) {
     runTask(
         "git-changes-$root",
         { repository.gitStatus(root) },
         onDone = { output ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
-            ui.gitDrawer = ui.gitDrawer.copy(changes = GitOps.parseChanges(output), busy = false)
+            ui.gitDrawer =
+                ui.gitDrawer.copy(
+                    files = GitOps.withFileStatuses(ui.gitDrawer.files, GitOps.parseFileStatuses(output)),
+                    changes = GitOps.parseChanges(output),
+                    busy = false,
+                )
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask

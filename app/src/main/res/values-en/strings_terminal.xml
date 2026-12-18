@@ -14,9 +14,6 @@
     <string name="terminal_git_pull">Pull</string>
     <string name="terminal_git_push">Push</string>
     <string name="terminal_git_log">Log</string>
-    <string name="terminal_git_changes_staged">Staged</string>
-    <string name="terminal_git_changes_group">Changes</string>
-    <string name="terminal_git_changes_empty">Working tree clean</string>
     <string name="terminal_git_commit_hint">Commit message</string>
     <string name="terminal_git_commit_count">Commit (%1$d)</string>
     <string name="terminal_git_stage">Stage</string>
@@ -25,6 +22,17 @@
     <string name="terminal_git_discard_title">Discard changes?</string>
     <string name="terminal_git_discard_message">Uncommitted changes in %1$s will be discarded and cannot be recovered.</string>
     <string name="terminal_git_discard_confirm">Discard changes</string>
+    <string name="terminal_git_rename">Rename</string>
+    <string name="terminal_git_rename_title">Rename file</string>
+    <string name="terminal_git_rename_label">Repository-relative path</string>
+    <string name="terminal_git_rename_confirm">Rename</string>
+    <string name="terminal_git_rename_invalid">Enter a valid relative path inside the repository</string>
+    <string name="terminal_git_rename_unchanged">Path unchanged</string>
+    <string name="terminal_git_delete">Delete</string>
+    <string name="terminal_git_delete_title">Delete file?</string>
+    <string name="terminal_git_delete_message">"Delete %1$s and stage the deletion."</string>
+    <string name="terminal_git_delete_confirm">Delete</string>
+    <string name="terminal_git_file_open">Open file</string>
     <string name="terminal_git_refresh">Refresh</string>
     <string name="terminal_git_files">Files</string>
     <string name="terminal_git_diff_empty">No differences</string>
@@ -40,9 +48,6 @@
     <string name="terminal_git_search_no_file">No matching files</string>
     <string name="terminal_git_search_label">Search</string>
     <string name="terminal_git_commit_placeholder">e.g. feat: support batch staging</string>
-    <string name="terminal_git_stage_all">Stage all</string>
-    <string name="terminal_git_unstage_all">Unstage all</string>
-    <string name="terminal_git_delete_untracked">Delete untracked file</string>
     <string name="terminal_git_expanded">Expanded</string>
     <string name="terminal_git_collapsed">Collapsed</string>
     <string name="terminal_git_status_added">Added</string>
@@ -51,6 +56,7 @@
     <string name="terminal_git_status_renamed">Renamed</string>
     <string name="terminal_git_status_copied">Copied</string>
     <string name="terminal_git_status_untracked">Untracked</string>
+    <string name="terminal_git_status_ignored">Ignored</string>
     <string name="terminal_git_status_other">Changed</string>
     <string name="terminal_menu_exit">Exit</string>
     <string name="terminal_start_failed">Failed to start: %1$s</string>

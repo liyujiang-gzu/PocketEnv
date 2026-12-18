@@ -99,6 +99,43 @@ class GitOpsRenameGitTest {
         assertEquals(listOf("a.txt"), after.staged.map { it.path })
     }
 
+    @Test
+    fun `重命名脚本移动已跟踪文件`() {
+        val repo = basicRepo("rename-file")
+        runBash(repo, GitOps.renameScript(repo.absolutePath, "a.txt", "dir/b.txt"))
+
+        assertFalse(File(repo, "a.txt").exists())
+        assertEquals("a\n", File(repo, "dir/b.txt").readText())
+        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored"))
+        assertEquals(listOf(GitChangeFile("dir/b.txt", 'R', "a.txt")), changes.staged)
+    }
+
+    @Test
+    fun `删除脚本移除已跟踪文件并删除修改后的工作区版本`() {
+        val repo = basicRepo("delete-file")
+        File(repo, "a.txt").appendText("modified\n")
+
+        runBash(repo, GitOps.deleteScript(repo.absolutePath, "a.txt"))
+
+        assertFalse(File(repo, "a.txt").exists())
+        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored"))
+        assertEquals(listOf(GitChangeFile("a.txt", 'D')), changes.staged)
+        assertTrue(changes.unstaged.isEmpty())
+    }
+
+    @Test
+    fun `重命名不存在文件返回非零退出码`() {
+        val repo = basicRepo("rename-failure")
+        val process =
+            ProcessBuilder("bash", "-c", GitOps.renameScript(repo.absolutePath, "missing.txt", "b.txt"))
+                .directory(repo)
+                .redirectErrorStream(true)
+                .start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        assertTrue("命令超时", process.waitFor(30, TimeUnit.SECONDS))
+        assertTrue("重命名失败应返回非零退出码，实际 ${process.exitValue()}，输出：$output", process.exitValue() != 0)
+    }
+
     private fun basicRepo(name: String): File {
         val repo = tmp.newFolder(name)
         runGit(repo, "init", "-q")

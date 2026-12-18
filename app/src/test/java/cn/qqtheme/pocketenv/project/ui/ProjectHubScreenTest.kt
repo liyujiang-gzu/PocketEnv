@@ -151,12 +151,6 @@ class ProjectHubScreenTest {
             gitStage = path
         }
 
-        var gitStageAll = 0
-
-        override fun onGitStageAll() {
-            gitStageAll++
-        }
-
         var gitUnstage: String? = null
         var gitUnstageOrigin: String? = null
 
@@ -166,12 +160,6 @@ class ProjectHubScreenTest {
         ) {
             gitUnstage = path
             gitUnstageOrigin = originPath
-        }
-
-        var gitUnstageAll = 0
-
-        override fun onGitUnstageAll() {
-            gitUnstageAll++
         }
 
         var gitDiscard: Pair<String, GitChangeKind>? = null
@@ -190,10 +178,17 @@ class ProjectHubScreenTest {
             gitFile = path
         }
 
-        override fun onGitDiff(
-            path: String,
-            kind: GitChangeKind,
-        ) {}
+        var gitRenameRequested: String? = null
+
+        override fun onGitRename(path: String) {
+            gitRenameRequested = path
+        }
+
+        var gitDeleted: String? = null
+
+        override fun onGitDelete(path: String) {
+            gitDeleted = path
+        }
 
         var gitQuery: String? = null
 
@@ -400,38 +395,79 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun Git管理抽屉提交栏与行内操作触发回调() {
+    fun Git管理抽屉提交栏与长按菜单操作触发回调() {
         val callbacks = RecordingCallbacks()
+        val files =
+            GitOps.buildTree(
+                listOf("src/main.kt", "README.md", "notes.md"),
+                GitOps.parseFileStatuses(
+                    "R  src/main.kt\u0000src/old.kt\u0000 M README.md\u0000?? notes.md\u0000",
+                ),
+            )
         val state =
             ProjectUiState().apply {
                 gitDrawerOpen = true
                 gitDrawer =
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web-actions",
-                        files = GitOps.buildTree(listOf("src/main.kt")),
+                        files = files,
                         changes =
                             GitChanges(
-                                staged = listOf(GitChangeFile("src/main.kt", 'A', "src/old.kt")),
-                                unstaged = listOf(GitChangeFile("README.md", 'M', "OLD.md")),
+                                staged = listOf(GitChangeFile("src/main.kt", 'R', "src/old.kt")),
+                                unstaged = listOf(GitChangeFile("README.md", 'M')),
                                 untracked = listOf(GitChangeFile("notes.md", 'U')),
                             ),
                     )
             }
         render(state, callbacks)
+        compose.waitForIdle()
 
+        compose.onNodeWithTag("git_changes_list").assertDoesNotExist()
         compose.onNodeWithTag("git_commit_message").performTextInput("feat: x")
         assertEquals("feat: x", callbacks.gitMessage)
         compose.onNodeWithTag("git_commit_button").performClick()
         assertEquals(1, callbacks.gitCommit)
-        compose.onNodeWithTag("git_unstage_src/main.kt").performClick()
+
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_unstage_src/main.kt").performClick()
         assertEquals("src/main.kt", callbacks.gitUnstage)
         assertEquals("src/old.kt", callbacks.gitUnstageOrigin)
-        compose.onNodeWithTag("git_stage_README.md").performClick()
+
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_discard_src/main.kt").performClick()
+        assertEquals("src/main.kt" to GitChangeKind.STAGED, callbacks.gitDiscard)
+        assertEquals("src/old.kt", callbacks.gitDiscardOrigin)
+
+        compose.onNodeWithTag("git_file_README.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_stage_README.md").performClick()
         assertEquals("README.md", callbacks.gitStage)
-        compose.onNodeWithTag("git_discard_README.md").performClick()
+
+        compose.onNodeWithTag("git_file_README.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_discard_README.md").performClick()
         assertEquals("README.md" to GitChangeKind.UNSTAGED, callbacks.gitDiscard)
-        assertEquals("OLD.md", callbacks.gitDiscardOrigin)
-        compose.onNodeWithTag("git_discard_notes.md").performClick()
+        assertEquals(null, callbacks.gitDiscardOrigin)
+
+        compose.onNodeWithTag("git_file_README.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_rename_README.md").performClick()
+        assertEquals("README.md", callbacks.gitRenameRequested)
+
+        compose.onNodeWithTag("git_file_README.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_delete_README.md").performClick()
+        assertEquals("README.md", callbacks.gitDeleted)
+
+        compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_rename_notes.md").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_delete_notes.md").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_discard_notes.md").performClick()
         assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.gitDiscard)
         assertEquals(null, callbacks.gitDiscardOrigin)
     }

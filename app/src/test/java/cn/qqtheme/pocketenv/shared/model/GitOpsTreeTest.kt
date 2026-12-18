@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.shared.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -82,6 +83,63 @@ class GitOpsTreeTest {
     @Test
     fun `脚本生成包含目标命令`() {
         assertTrue(GitOps.topLevelScript("/root/work").contains("git rev-parse --show-toplevel"))
-        assertTrue(GitOps.listFilesScript("/root/work").contains("git ls-files -z"))
+        assertEquals(
+            "cd '/root/work' && git ls-files -z --cached --others",
+            GitOps.listFilesScript("/root/work"),
+        )
+    }
+
+    @Test
+    fun `解析文件状态标记包含忽略项与旧路径`() {
+        val porcelain =
+            "A  new.ts\u0000 M src/App.vue\u0000MM both.kt\u0000" +
+                "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000" +
+                "!! build/out.log\u0000 D gone.ts\u0000T  type.txt\u0000"
+        val statuses = GitOps.parseFileStatuses(porcelain)
+        assertEquals(GitFileStatus('A', staged = true), statuses["new.ts"])
+        assertEquals(GitFileStatus('M', unstaged = true), statuses["src/App.vue"])
+        assertEquals(GitFileStatus('M', staged = true, unstaged = true), statuses["both.kt"])
+        assertEquals(GitFileStatus('R', staged = true, originPath = "old.ts"), statuses["renamed.ts"])
+        assertEquals(GitFileStatus('U', untracked = true), statuses["notes.md"])
+        assertEquals(GitFileStatus('I', ignored = true), statuses["build/out.log"])
+        assertEquals(GitFileStatus('D', unstaged = true), statuses["gone.ts"])
+        assertEquals(GitFileStatus('M', staged = true), statuses["type.txt"])
+        assertFalse(statuses.containsKey("old.ts"))
+        assertTrue(GitOps.parseFileStatuses(null).isEmpty())
+    }
+
+    @Test
+    fun `建树时挂载文件状态且忽略文件为 I`() {
+        val statuses =
+            GitOps.parseFileStatuses(
+                "A  src/main.kt\u0000!! build/out.log\u0000?? notes.md\u0000",
+            )
+        val tree = GitOps.buildTree(listOf("README.md", "src/main.kt", "build/out.log", "notes.md"), statuses)
+        val readme = tree.first { it.name == "README.md" }
+        assertNull("干净已跟踪文件不应有状态", readme.status)
+        val main = tree.first { it.name == "src" }.children.single()
+        assertEquals('A', main.status?.marker)
+        val ignored = tree.first { it.name == "build" }.children.single()
+        assertEquals('I', ignored.status?.marker)
+        assertTrue(ignored.status?.ignored == true)
+        val notes = tree.first { it.name == "notes.md" }
+        assertEquals('U', notes.status?.marker)
+
+        val merged = GitOps.withFileStatuses(tree, GitOps.parseFileStatuses(" M src/main.kt\u0000"))
+        val updated = merged.first { it.name == "src" }.children.single()
+        assertEquals('M', updated.status?.marker)
+        assertTrue(updated.status?.unstaged == true)
+        assertNull(merged.first { it.name == "notes.md" }.status)
+    }
+
+    @Test
+    fun `重命名路径校验拒绝空值绝对路径越界与未变化`() {
+        assertEquals(GitRenameError.BLANK, GitOps.renamePathError("a.txt", "   "))
+        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "/abs.txt"))
+        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "../up.txt"))
+        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "dir//b.txt"))
+        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "dir/./b.txt"))
+        assertEquals(GitRenameError.UNCHANGED, GitOps.renamePathError("a.txt", "a.txt"))
+        assertNull(GitOps.renamePathError("a.txt", "dir/b.txt"))
     }
 }

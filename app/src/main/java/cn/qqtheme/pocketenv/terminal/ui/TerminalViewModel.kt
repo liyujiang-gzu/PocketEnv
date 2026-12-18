@@ -19,10 +19,10 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -122,12 +122,13 @@ class TerminalViewModel(
                 mutate { it.copy(repoRoot = null, repoLoading = false, repoBusy = false) }
                 return@launch
             }
-            // 变动分组失败不阻断抽屉：文件树已可用，先展示抽屉再提示，与项目台一致
-            val changes = readGitChanges(root)
+            // 状态读取失败不阻断抽屉：文件树已可用，先展示再提示，与项目台一致
+            val status = readGitStatus(root)
+            val statuses = status?.let { GitOps.parseFileStatuses(it) }
             mutate {
                 it.copy(
-                    repoFiles = files,
-                    repoChanges = changes,
+                    repoFiles = if (statuses == null) files else GitOps.withFileStatuses(files, statuses),
+                    repoChanges = status?.let { GitOps.parseChanges(it) },
                     repoLoading = false,
                     repoBusy = false,
                 )
@@ -154,9 +155,15 @@ class TerminalViewModel(
                 if (_ui.value.repoRoot == root) _ui.value = _ui.value.copy(repoBusy = false)
                 return@launch
             }
-            val changes = readGitChanges(root)
+            val status = readGitStatus(root)
             if (_ui.value.repoRoot != root) return@launch
-            _ui.value = _ui.value.copy(repoFiles = files, repoChanges = changes, repoBusy = false)
+            val statuses = status?.let { GitOps.parseFileStatuses(it) }
+            _ui.value =
+                _ui.value.copy(
+                    repoFiles = if (statuses == null) files else GitOps.withFileStatuses(files, statuses),
+                    repoChanges = status?.let { GitOps.parseChanges(it) },
+                    repoBusy = false,
+                )
         }
     }
 
@@ -169,10 +176,10 @@ class TerminalViewModel(
             null
         }
 
-    /** 读取变动分组；失败提示并返回 null（隐藏分组，不阻断抽屉）。 */
-    private suspend fun readGitChanges(root: String): GitChanges? =
+    /** 读取 porcelain 状态输出；失败提示并返回 null（不阻断文件树展示）。 */
+    private suspend fun readGitStatus(root: String): String? =
         try {
-            withContext(Dispatchers.IO) { GitOps.parseChanges(repository.gitStatus(root)) }
+            withContext(Dispatchers.IO) { repository.gitStatus(root) }
         } catch (error: Exception) {
             SnackbarManager.error(GitFailure.message(app, error))
             null
@@ -239,30 +246,60 @@ class TerminalViewModel(
                         }
                     }
 
+                    is DialogIntent.DeleteFile -> {
+                        clearDialog()
+                        runGitMutation(pending.dir) { repository.deleteFile(pending.dir, pending.path) }
+                    }
+
                     else -> clearDialog()
                 }
 
-            is DialogEvent.FormConfirmed -> {
-                val push = intent as? DialogIntent.PushRemote
-                if (push == null) {
-                    clearDialog()
-                    return
+            is DialogEvent.FormConfirmed ->
+                when (val pending = intent) {
+                    is DialogIntent.PushRemote -> {
+                        // 校验失败保留弹窗（与原生一致），只投递提示
+                        val url =
+                            event.values
+                                .firstOrNull()
+                                ?.trim()
+                                .orEmpty()
+                        if (url.isEmpty()) {
+                            SnackbarManager.warning(app.getString(R.string.project_git_remote_need_url))
+                            return
+                        }
+                        clearDialog()
+                        runGitCommand(app.getString(R.string.project_action_push_started)) { onLine ->
+                            repository.gitPushToRemote(pending.dir, url, onLine)
+                        }
+                    }
+
+                    is DialogIntent.RenameFile -> {
+                        val target =
+                            event.values
+                                .firstOrNull()
+                                .orEmpty()
+                                .trim()
+                        when (GitOps.renamePathError(pending.path, target)) {
+                            GitRenameError.BLANK, GitRenameError.INVALID -> {
+                                // 校验失败保留弹窗，只投递提示
+                                SnackbarManager.warning(app.getString(R.string.terminal_git_rename_invalid))
+                            }
+
+                            GitRenameError.UNCHANGED -> {
+                                SnackbarManager.warning(app.getString(R.string.terminal_git_rename_unchanged))
+                            }
+
+                            null -> {
+                                clearDialog()
+                                runGitMutation(pending.dir) {
+                                    repository.renameFile(pending.dir, pending.path, target)
+                                }
+                            }
+                        }
+                    }
+
+                    else -> clearDialog()
                 }
-                // 校验失败保留弹窗（与原生一致），只投递提示
-                val url =
-                    event.values
-                        .firstOrNull()
-                        ?.trim()
-                        .orEmpty()
-                if (url.isEmpty()) {
-                    SnackbarManager.warning(app.getString(R.string.project_git_remote_need_url))
-                    return
-                }
-                clearDialog()
-                runGitCommand(app.getString(R.string.project_action_push_started)) { onLine ->
-                    repository.gitPushToRemote(push.dir, url, onLine)
-                }
-            }
 
             // 终端页不使用 Choose/MultiSelect/Consent 变体；防御性关闭
             else -> clearDialog()
@@ -407,7 +444,45 @@ class TerminalViewModel(
             )
     }
 
-    /** 执行单文件暂存类动作：期间禁用行内按钮，完成后刷新，失败提示并恢复。 */
+    /** 重命名弹窗：预填当前完整相对路径，确认后校验并执行 `git mv`。 */
+    internal fun showGitRename(
+        dir: String,
+        path: String,
+    ) {
+        if (_ui.value.repoRoot != dir) return
+        intent = DialogIntent.RenameFile(dir, path)
+        _ui.value =
+            _ui.value.copy(
+                dialog =
+                    DialogState.Form(
+                        title = app.getString(R.string.terminal_git_rename_title),
+                        fields = listOf(DialogState.Field(app.getString(R.string.terminal_git_rename_label), path)),
+                        confirmLabel = app.getString(R.string.terminal_git_rename_confirm),
+                    ),
+            )
+    }
+
+    /** 删除已跟踪文件前的二次确认；确认后执行 `git rm -f` 并刷新。 */
+    internal fun confirmGitDelete(
+        dir: String,
+        path: String,
+    ) {
+        if (_ui.value.repoRoot != dir) return
+        intent = DialogIntent.DeleteFile(dir, path)
+        _ui.value =
+            _ui.value.copy(
+                dialog =
+                    DialogState.Confirm(
+                        app.getString(R.string.terminal_git_delete_title),
+                        app.getString(R.string.terminal_git_delete_message, path),
+                        app.getString(R.string.terminal_git_delete_confirm),
+                        danger = true,
+                        dismissLabel = app.getString(R.string.dialog_cancel),
+                    ),
+            )
+    }
+
+    /** 执行单文件暂存类动作：期间禁用操作，完成后刷新，失败提示并恢复。 */
     private fun runGitMutation(
         dir: String,
         task: () -> String,
@@ -531,6 +606,18 @@ private sealed interface DialogIntent {
         val path: String,
         val kind: GitChangeKind,
         val originPath: String? = null,
+    ) : DialogIntent
+
+    /** 重命名表单：确认后校验并执行 `git mv`。 */
+    data class RenameFile(
+        val dir: String,
+        val path: String,
+    ) : DialogIntent
+
+    /** 删除确认：确认后执行 `git rm -f`。 */
+    data class DeleteFile(
+        val dir: String,
+        val path: String,
     ) : DialogIntent
 
     /** 推送前输入远端地址：确认后 `git remote add` 再推送。 */

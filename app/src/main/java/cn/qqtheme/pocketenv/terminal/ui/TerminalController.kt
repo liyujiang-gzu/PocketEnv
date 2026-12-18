@@ -442,22 +442,12 @@ class TerminalController(
         viewModel.stageGit(root, path)
     }
 
-    override fun onGitStageAll() {
-        val root = ui.repoRoot ?: return
-        viewModel.stageAllGit(root)
-    }
-
     override fun onGitUnstage(
         path: String,
         originPath: String?,
     ) {
         val root = ui.repoRoot ?: return
         viewModel.unstageGit(root, path, originPath)
-    }
-
-    override fun onGitUnstageAll() {
-        val root = ui.repoRoot ?: return
-        viewModel.unstageAllGit(root)
     }
 
     override fun onGitDiscard(
@@ -485,13 +475,14 @@ class TerminalController(
         navigator.openEditor(guestPath, path)
     }
 
-    /** 点击变动文件：按分组查看该文件的 git diff。 */
-    override fun onGitDiff(
-        path: String,
-        kind: GitChangeKind,
-    ) {
+    override fun onGitRename(path: String) {
         val root = ui.repoRoot ?: return
-        viewModel.showGitDiff(root, path, kind)
+        viewModel.showGitRename(root, path)
+    }
+
+    override fun onGitDelete(path: String) {
+        val root = ui.repoRoot ?: return
+        viewModel.confirmGitDelete(root, path)
     }
 
     /** Git 管理定位目录：当前会话记录的项目目录优先；空会话/未记录时回退到路由目录，

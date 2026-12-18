@@ -158,14 +158,13 @@ fun TerminalScreen(
                                 onGitMessageChange = callbacks::onGitMessageChange,
                                 onGitCommit = callbacks::onGitCommit,
                                 onGitStage = callbacks::onGitStage,
-                                onGitStageAll = callbacks::onGitStageAll,
                                 onGitUnstage = callbacks::onGitUnstage,
-                                onGitUnstageAll = callbacks::onGitUnstageAll,
                                 onGitDiscard = callbacks::onGitDiscard,
+                                onGitRename = callbacks::onGitRename,
+                                onGitDelete = callbacks::onGitDelete,
                                 onGitQueryChange = callbacks::onGitQueryChange,
                                 onGitSearch = callbacks::onGitSearch,
                                 onOpenGitFile = callbacks::onOpenGitFile,
-                                onGitDiff = callbacks::onGitDiff,
                             )
                         } else {
                             SessionDrawerContent(

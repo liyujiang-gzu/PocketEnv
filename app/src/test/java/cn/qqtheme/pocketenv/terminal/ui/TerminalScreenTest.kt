@@ -28,6 +28,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -43,6 +44,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
+import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
@@ -123,12 +125,6 @@ class TerminalScreenTest {
             staged = path
         }
 
-        var stageAll = 0
-
-        override fun onGitStageAll() {
-            stageAll++
-        }
-
         var unstaged: String? = null
         var unstagedOrigin: String? = null
 
@@ -138,12 +134,6 @@ class TerminalScreenTest {
         ) {
             unstaged = path
             unstagedOrigin = originPath
-        }
-
-        var unstageAll = 0
-
-        override fun onGitUnstageAll() {
-            unstageAll++
         }
 
         var discarded: Pair<String, GitChangeKind>? = null
@@ -164,15 +154,16 @@ class TerminalScreenTest {
             openedFile = path
         }
 
-        var diffPath: String? = null
-        var diffKind: GitChangeKind? = null
+        var renameRequested: String? = null
 
-        override fun onGitDiff(
-            path: String,
-            kind: GitChangeKind,
-        ) {
-            diffPath = path
-            diffKind = kind
+        override fun onGitRename(path: String) {
+            renameRequested = path
+        }
+
+        var deleted: String? = null
+
+        override fun onGitDelete(path: String) {
+            deleted = path
         }
 
         var gitQuery: String? = null
@@ -243,6 +234,11 @@ class TerminalScreenTest {
         }
     }
 
+    private fun statusTree(
+        paths: List<String>,
+        porcelain: String,
+    ): List<GitFileNode> = GitOps.buildTree(paths, GitOps.parseFileStatuses(porcelain))
+
     /** 直接渲染 Git 抽屉内容，便于按需约束可用高度模拟短屏或 IME 收缩。 */
     private fun renderGitDrawer(
         state: GitDrawerState,
@@ -259,14 +255,13 @@ class TerminalScreenTest {
                         onGitMessageChange = callbacks::onGitMessageChange,
                         onGitCommit = callbacks::onGitCommit,
                         onGitStage = callbacks::onGitStage,
-                        onGitStageAll = callbacks::onGitStageAll,
                         onGitUnstage = callbacks::onGitUnstage,
-                        onGitUnstageAll = callbacks::onGitUnstageAll,
                         onGitDiscard = callbacks::onGitDiscard,
+                        onGitRename = callbacks::onGitRename,
+                        onGitDelete = callbacks::onGitDelete,
                         onGitQueryChange = callbacks::onGitQueryChange,
                         onGitSearch = callbacks::onGitSearch,
                         onOpenGitFile = callbacks::onOpenGitFile,
-                        onGitDiff = callbacks::onGitDiff,
                     )
                 }
             }
@@ -356,81 +351,194 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git抽屉顶部展示已暂存与更改两组变动及状态字母() {
+    fun Git文件树展示完整路径状态且不显示分组列表() {
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-status",
+                repoFiles =
+                    statusTree(
+                        listOf("src/main.kt", "README.md", "notes.md", "build/out.log", "clean.txt"),
+                        "A  src/main.kt\u0000D  README.md\u0000?? notes.md\u0000!! build/out.log\u0000",
+                    ),
+                repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_changes_list").assertDoesNotExist()
+        compose.onNodeWithTag("git_changes_group_staged").assertDoesNotExist()
+
+        val app = RuntimeEnvironment.getApplication()
+
+        fun scrollTo(path: String) {
+            compose.onNodeWithTag("git_file_tree").performScrollToNode(hasTestTag("git_file_$path"))
+            compose.waitForIdle()
+        }
+
+        fun rowText(path: String): String {
+            scrollTo(path)
+            return compose
+                .onNodeWithTag("git_file_$path")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.ContentDescription]
+                .joinToString()
+        }
+
+        scrollTo("src")
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.waitForIdle()
+        assertTrue(rowText("src/main.kt").contains(app.getString(R.string.terminal_git_status_added)))
+        assertTrue(rowText("src/main.kt").contains("src/main.kt"))
+        scrollTo("src")
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.waitForIdle()
+
+        scrollTo("build")
+        compose.onNodeWithTag("git_file_build").performClick()
+        compose.waitForIdle()
+        assertTrue(rowText("build/out.log").contains(app.getString(R.string.terminal_git_status_ignored)))
+        scrollTo("build")
+        compose.onNodeWithTag("git_file_build").performClick()
+        compose.waitForIdle()
+
+        assertTrue(rowText("README.md").contains(app.getString(R.string.terminal_git_status_deleted)))
+        assertTrue(rowText("notes.md").contains(app.getString(R.string.terminal_git_status_untracked)))
+        assertEquals("clean.txt", rowText("clean.txt"))
+    }
+
+    @Test
+    fun Git改动文件长按菜单提供暂存取消暂存放弃并携带旧路径() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
                 gitDrawerOpen = true,
-                repoRoot = "/root/work/demo-changes",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges =
-                    GitChanges(
-                        staged = listOf(GitChangeFile("src/main.kt", 'A')),
-                        unstaged = listOf(GitChangeFile("README.md", 'M')),
-                        untracked = listOf(GitChangeFile("notes.md", 'U')),
+                repoRoot = "/root/work/demo-menu-actions",
+                repoFiles =
+                    statusTree(
+                        listOf("README.md", "src/main.kt"),
+                        " M README.md\u0000R  src/main.kt\u0000src/old.kt\u0000",
                     ),
             )
         render(state, callbacks)
         compose.waitForIdle()
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.waitForIdle()
 
-        val app = RuntimeEnvironment.getApplication()
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_changes_group_staged"))
-        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_staged) + " (1)").assertIsDisplayed()
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_staged_src/main.kt"))
-        compose.onNodeWithText("A").assertExists()
-        compose.onNodeWithTag("git_change_staged_src/main.kt").performClick()
-        assertEquals("src/main.kt", callbacks.diffPath)
-        assertEquals(GitChangeKind.STAGED, callbacks.diffKind)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_changes_group_changes"))
-        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_group) + " (2)").assertIsDisplayed()
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_unstaged_README.md"))
-        compose.onNodeWithText("M").assertExists()
-        compose.onNodeWithTag("git_change_unstaged_README.md").performClick()
-        assertEquals("README.md", callbacks.diffPath)
-        assertEquals(GitChangeKind.UNSTAGED, callbacks.diffKind)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_untracked_notes.md"))
-        compose.onNodeWithText("U").assertExists()
-        compose.onNodeWithTag("git_change_untracked_notes.md").performClick()
-        assertEquals("notes.md", callbacks.diffPath)
-        assertEquals(GitChangeKind.UNTRACKED, callbacks.diffKind)
+        compose.onNodeWithTag("git_file_README.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_stage_README.md").assertExists()
+        compose.onNodeWithTag("git_menu_unstage_README.md").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_discard_README.md").assertExists()
+        compose.onNodeWithTag("git_menu_rename_README.md").assertExists()
+        compose.onNodeWithTag("git_menu_delete_README.md").assertExists()
+        compose.onNodeWithTag("git_menu_stage_README.md").performClick()
+        compose.waitForIdle()
+        assertEquals("README.md", callbacks.staged)
+
+        compose.onNodeWithTag("git_file_README.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_discard_README.md").performClick()
+        compose.waitForIdle()
+        assertEquals("README.md" to GitChangeKind.UNSTAGED, callbacks.discarded)
+        assertEquals(null, callbacks.discardedOrigin)
+
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_unstage_src/main.kt").assertExists()
+        compose.onNodeWithTag("git_menu_stage_src/main.kt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_discard_src/main.kt").assertExists()
+        compose.onNodeWithTag("git_menu_rename_src/main.kt").assertExists()
+        compose.onNodeWithTag("git_menu_delete_src/main.kt").assertExists()
+        compose.onNodeWithTag("git_menu_unstage_src/main.kt").performClick()
+        compose.waitForIdle()
+        assertEquals("src/main.kt", callbacks.unstaged)
+        assertEquals("src/old.kt", callbacks.unstagedOrigin)
+
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_discard_src/main.kt").performClick()
+        compose.waitForIdle()
+        assertEquals("src/main.kt" to GitChangeKind.STAGED, callbacks.discarded)
+        assertEquals("src/old.kt", callbacks.discardedOrigin)
+
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_rename_src/main.kt").performClick()
+        compose.waitForIdle()
+        assertEquals("src/main.kt", callbacks.renameRequested)
+
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_delete_src/main.kt").performClick()
+        compose.waitForIdle()
+        assertEquals("src/main.kt", callbacks.deleted)
     }
 
     @Test
-    fun Git变动分组为空时提示无变动() {
+    fun Git未跟踪与忽略文件长按菜单限制() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
                 gitDrawerOpen = true,
-                repoRoot = "/root/work/demo-empty-changes",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges = GitChanges(),
+                repoRoot = "/root/work/demo-menu-untracked",
+                repoFiles =
+                    statusTree(
+                        listOf("notes.md", "build/out.log"),
+                        "?? notes.md\u0000!! build/out.log\u0000",
+                    ),
             )
         render(state, callbacks)
         compose.waitForIdle()
+        compose.onNodeWithTag("git_file_build").performClick()
+        compose.waitForIdle()
 
-        val app = RuntimeEnvironment.getApplication()
-        compose.onNodeWithText(app.getString(R.string.terminal_git_changes_empty)).assertIsDisplayed()
+        compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_stage_notes.md").assertExists()
+        compose.onNodeWithTag("git_menu_discard_notes.md").assertExists()
+        compose.onNodeWithTag("git_menu_rename_notes.md").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_delete_notes.md").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_discard_notes.md").performClick()
+        compose.waitForIdle()
+        assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.discarded)
+        assertEquals(null, callbacks.discardedOrigin)
+
+        compose.onNodeWithTag("git_file_build/out.log").performTouchInput { longClick() }
+        compose.waitForIdle()
+        for (action in listOf("stage", "unstage", "discard", "rename", "delete")) {
+            compose.onNodeWithTag("git_menu_${action}_build/out.log").assertDoesNotExist()
+        }
     }
 
     @Test
-    fun Git变动分组可折叠并保持展开缓存() {
+    fun Git干净已跟踪文件长按菜单提供重命名删除() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
                 gitDrawerOpen = true,
-                repoRoot = "/root/work/demo-collapse-changes",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
+                repoRoot = "/root/work/demo-menu-clean",
+                repoFiles = statusTree(listOf("clean.txt"), ""),
             )
         render(state, callbacks)
         compose.waitForIdle()
 
-        compose.onNodeWithTag("git_changes_group_staged").performClick()
+        compose.onNodeWithTag("git_file_clean.txt").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithTag("git_change_staged_src/main.kt").assertDoesNotExist()
-        compose.onNodeWithTag("git_changes_group_staged").performClick()
+        compose.onNodeWithTag("git_menu_rename_clean.txt").assertExists()
+        compose.onNodeWithTag("git_menu_delete_clean.txt").assertExists()
+        compose.onNodeWithTag("git_menu_stage_clean.txt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_unstage_clean.txt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_discard_clean.txt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_clean.txt").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("git_change_staged_src/main.kt").assertExists()
+        assertEquals("clean.txt", callbacks.renameRequested)
+
+        compose.onNodeWithTag("git_file_clean.txt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_delete_clean.txt").performClick()
+        compose.waitForIdle()
+        assertEquals("clean.txt", callbacks.deleted)
     }
 
     @Test
@@ -450,114 +558,6 @@ class TerminalScreenTest {
         assertEquals("feat: x", callbacks.commitMessage)
         compose.onNodeWithTag("git_commit_button").assertIsDisplayed().performClick()
         assertEquals(1, callbacks.commit)
-    }
-
-    @Test
-    fun Git变动分组标题提供批量暂存与取消暂存入口() {
-        val callbacks = RecordingCallbacks()
-        val state =
-            TerminalUiState(
-                gitDrawerOpen = true,
-                repoRoot = "/root/work/demo-batch",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges =
-                    GitChanges(
-                        staged = listOf(GitChangeFile("src/main.kt", 'A')),
-                        unstaged = listOf(GitChangeFile("README.md", 'M')),
-                        untracked = listOf(GitChangeFile("notes.md", 'U')),
-                    ),
-            )
-        render(state, callbacks)
-        compose.waitForIdle()
-
-        compose.onNodeWithTag("git_changes_staged_batch").performClick()
-        assertEquals(1, callbacks.unstageAll)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_changes_changes_batch"))
-        compose.onNodeWithTag("git_changes_changes_batch").performClick()
-        assertEquals(1, callbacks.stageAll)
-    }
-
-    @Test
-    fun Git未跟踪文件放弃按钮使用删除文案并触发放弃() {
-        val callbacks = RecordingCallbacks()
-        val state =
-            TerminalUiState(
-                gitDrawerOpen = true,
-                repoRoot = "/root/work/demo-untracked",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges = GitChanges(untracked = listOf(GitChangeFile("notes.md", 'U'))),
-            )
-        render(state, callbacks)
-        compose.waitForIdle()
-
-        val deleteLabel = RuntimeEnvironment.getApplication().getString(R.string.terminal_git_delete_untracked)
-        compose.onNodeWithContentDescription(deleteLabel + " · notes.md").assertExists()
-        compose.onNodeWithTag("git_discard_notes.md").performClick()
-        assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.discarded)
-    }
-
-    @Test
-    fun Git变动行内操作触发暂存取消暂存与放弃回调() {
-        val callbacks = RecordingCallbacks()
-        val state =
-            TerminalUiState(
-                gitDrawerOpen = true,
-                repoRoot = "/root/work/demo-inline-actions",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges =
-                    GitChanges(
-                        staged = listOf(GitChangeFile("src/main.kt", 'A', "src/old.kt")),
-                        unstaged = listOf(GitChangeFile("README.md", 'M', "OLD.md")),
-                        untracked = listOf(GitChangeFile("notes.md", 'U')),
-                    ),
-            )
-        render(state, callbacks)
-        compose.waitForIdle()
-
-        compose.onNodeWithTag("git_unstage_src/main.kt").performClick()
-        assertEquals("src/main.kt", callbacks.unstaged)
-        assertEquals("src/old.kt", callbacks.unstagedOrigin)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_stage_README.md"))
-        compose.onNodeWithTag("git_stage_README.md").performClick()
-        assertEquals("README.md", callbacks.staged)
-        compose.onNodeWithTag("git_discard_README.md").performClick()
-        assertEquals("README.md" to GitChangeKind.UNSTAGED, callbacks.discarded)
-        assertEquals("OLD.md", callbacks.discardedOrigin)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_discard_notes.md"))
-        compose.onNodeWithTag("git_discard_notes.md").performClick()
-        assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.discarded)
-        assertEquals(null, callbacks.discardedOrigin)
-    }
-
-    @Test
-    fun Git变动行读屏包含本地化状态与完整路径() {
-        val state =
-            TerminalUiState(
-                gitDrawerOpen = true,
-                repoRoot = "/root/work/demo-a11y",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges =
-                    GitChanges(
-                        staged = listOf(GitChangeFile("src/main.kt", 'A')),
-                        unstaged = listOf(GitChangeFile("a/Main.kt", 'M'), GitChangeFile("b/Main.kt", 'M')),
-                    ),
-            )
-        render(state, RecordingCallbacks())
-        compose.waitForIdle()
-
-        val app = RuntimeEnvironment.getApplication()
-        val rowNode = compose.onNodeWithTag("git_change_staged_src/main.kt").fetchSemanticsNode()
-        val rowDesc = rowNode.config[SemanticsProperties.ContentDescription]
-        assertTrue(
-            rowDesc.any {
-                it.contains(app.getString(R.string.terminal_git_status_added)) && it.contains("src/main.kt")
-            },
-        )
-        compose.onNodeWithContentDescription(app.getString(R.string.terminal_git_unstage) + " · src/main.kt").assertExists()
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_unstaged_a/Main.kt"))
-        compose.onNodeWithContentDescription(app.getString(R.string.terminal_git_stage) + " · a/Main.kt").assertExists()
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_change_unstaged_b/Main.kt"))
-        compose.onNodeWithContentDescription(app.getString(R.string.terminal_git_stage) + " · b/Main.kt").assertExists()
     }
 
     @Test
@@ -599,16 +599,16 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git短屏300dp聚焦提交信息时保留提交框与变动列表高度() = assertShortScreenCommitLayout(300.dp)
+    fun Git短屏300dp聚焦提交信息时保留提交框与文件树高度() = assertShortScreenCommitLayout(300.dp)
 
     @Test
-    fun Git短屏340dp聚焦提交信息时保留提交框与变动列表高度() = assertShortScreenCommitLayout(340.dp)
+    fun Git短屏340dp聚焦提交信息时保留提交框与文件树高度() = assertShortScreenCommitLayout(340.dp)
 
     private fun assertShortScreenCommitLayout(height: Dp) {
         val state =
             GitDrawerState(
                 repoRoot = "/root/work/demo-short-commit",
-                files = GitOps.buildTree(listOf("src/main.kt")),
+                files = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
                 changes = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         renderGitDrawer(state, RecordingCallbacks(), height = height)
@@ -627,13 +627,14 @@ class TerminalScreenTest {
                 .fetchSemanticsNode()
                 .boundsInRoot.height
         assertTrue("$height 提交框高度应不小于 56dp，实际 $commitHeight", commitHeight >= 56f * density)
-        val listHeight =
+        val treeHeight =
             compose
-                .onNodeWithTag("git_changes_list")
+                .onNodeWithTag("git_file_src")
                 .fetchSemanticsNode()
                 .boundsInRoot.height
-        assertTrue("$height 变动列表应保留至少 48dp，实际 $listHeight", listHeight >= 48f * density)
+        assertTrue("$height 文件树应保留至少 48dp，实际 $treeHeight", treeHeight >= 48f * density)
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
+        compose.onNodeWithTag("git_changes_list").assertDoesNotExist()
     }
 
     @Test
@@ -651,17 +652,20 @@ class TerminalScreenTest {
         val app = RuntimeEnvironment.getApplication()
         val expanded = app.getString(R.string.terminal_git_expanded)
         val collapsed = app.getString(R.string.terminal_git_collapsed)
-        compose
-            .onNodeWithTag("git_changes_group_staged")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expanded))
+        compose.onNodeWithTag("git_changes_group_staged").assertDoesNotExist()
         compose
             .onNodeWithTag("git_files_toggle")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expanded))
-        compose.onNodeWithTag("git_changes_group_staged").performClick()
+        compose.onNodeWithTag("git_files_toggle").performClick()
         compose.waitForIdle()
         compose
-            .onNodeWithTag("git_changes_group_staged")
+            .onNodeWithTag("git_files_toggle")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, collapsed))
+        compose.onNodeWithTag("git_files_toggle").performClick()
+        compose.waitForIdle()
+        compose
+            .onNodeWithTag("git_files_toggle")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expanded))
         compose.onNodeWithText(app.getString(R.string.terminal_git_commit_hint)).assertExists()
         compose.onNodeWithText(app.getString(R.string.terminal_git_search_label)).assertExists()
         compose.onNodeWithTag("git_commit_message").performClick()
@@ -673,20 +677,17 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git行内操作满足最小触控目标() {
+    fun Git长按菜单操作满足最小触控目标() {
         val state =
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-touch",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges =
-                    GitChanges(
-                        staged = listOf(GitChangeFile("src/main.kt", 'A')),
-                        unstaged = listOf(GitChangeFile("README.md", 'M')),
-                        untracked = listOf(GitChangeFile("notes.md", 'U')),
-                    ),
+                repoFiles = statusTree(listOf("README.md"), " M README.md"),
             )
         render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_README.md").performTouchInput { longClick() }
         compose.waitForIdle()
 
         val density =
@@ -694,40 +695,36 @@ class TerminalScreenTest {
                 .getApplication()
                 .resources.displayMetrics.density
         val minTouch = 48f * density
-        val stagedTouch = compose.onNodeWithTag("git_unstage_src/main.kt").fetchSemanticsNode().touchBoundsInRoot
-        assertTrue("取消暂存触控目标不足：${stagedTouch.width}×${stagedTouch.height}", stagedTouch.width >= minTouch && stagedTouch.height >= minTouch)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_stage_README.md"))
-        val stageTouch = compose.onNodeWithTag("git_stage_README.md").fetchSemanticsNode().touchBoundsInRoot
-        assertTrue("暂存触控目标不足：${stageTouch.width}×${stageTouch.height}", stageTouch.width >= minTouch && stageTouch.height >= minTouch)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_discard_README.md"))
-        val discardTouch = compose.onNodeWithTag("git_discard_README.md").fetchSemanticsNode().touchBoundsInRoot
-        assertTrue("放弃触控目标不足：${discardTouch.width}×${discardTouch.height}", discardTouch.width >= minTouch && discardTouch.height >= minTouch)
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_discard_notes.md"))
-        val deleteTouch = compose.onNodeWithTag("git_discard_notes.md").fetchSemanticsNode().touchBoundsInRoot
-        assertTrue("删除触控目标不足：${deleteTouch.width}×${deleteTouch.height}", deleteTouch.width >= minTouch && deleteTouch.height >= minTouch)
+        for (action in listOf("stage", "discard", "rename", "delete")) {
+            val touch =
+                compose
+                    .onNodeWithTag("git_menu_${action}_README.md")
+                    .fetchSemanticsNode()
+                    .touchBoundsInRoot
+            assertTrue("$action 触控目标不足：${touch.width}×${touch.height}", touch.width >= minTouch && touch.height >= minTouch)
+        }
     }
 
     @Test
-    fun Git忙碌时批量入口与提交按钮禁用() {
+    fun Git忙碌时菜单操作与提交按钮禁用() {
         val state =
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-busy",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges =
-                    GitChanges(
-                        staged = listOf(GitChangeFile("src/main.kt", 'A')),
-                        unstaged = listOf(GitChangeFile("README.md", 'M')),
-                    ),
+                repoFiles = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
                 repoBusy = true,
             )
         render(state, RecordingCallbacks())
         compose.waitForIdle()
 
         compose.onNodeWithTag("git_commit_button").assertIsNotEnabled()
-        compose.onNodeWithTag("git_changes_staged_batch").assertIsNotEnabled()
-        compose.onNodeWithTag("git_changes_list").performScrollToNode(hasTestTag("git_changes_changes_batch"))
-        compose.onNodeWithTag("git_changes_changes_batch").assertIsNotEnabled()
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        for (action in listOf("unstage", "discard", "rename", "delete")) {
+            compose.onNodeWithTag("git_menu_${action}_src/main.kt").assertIsNotEnabled()
+        }
     }
 
     @Test
@@ -744,6 +741,40 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag("git_file_README.md").performClick()
         assertEquals("README.md", callbacks.openedFile)
+    }
+
+    @Test
+    fun 点击Git文件树右侧箭头同样打开文件() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-arrow",
+                repoFiles = GitOps.buildTree(listOf("README.md")),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_open_README.md").performClick()
+        assertEquals("README.md", callbacks.openedFile)
+    }
+
+    @Test
+    fun 长按Git文件树目录不弹菜单() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-dir-menu",
+                repoFiles = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_src").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_rename_src").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_delete_src").assertDoesNotExist()
     }
 
     @Test

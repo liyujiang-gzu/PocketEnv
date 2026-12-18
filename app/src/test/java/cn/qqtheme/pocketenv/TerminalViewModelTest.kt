@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -22,6 +23,7 @@ import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -153,6 +155,127 @@ class TerminalViewModelTest {
             app.getString(R.string.project_run_failed, "boom"),
             (viewModel.ui.value.dialog as DialogState.Output).text,
         )
+    }
+
+    @Test
+    fun `终端文件树合并忽略与变动状态`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(
+            repo,
+            status = " M tracked.txt\u0000?? new.txt\u0000!! ignored.log\u0000",
+            files = "tracked.txt\u0000new.txt\u0000ignored.log\u0000",
+        )
+
+        val nodes =
+            viewModel.ui.value.repoFiles
+                .associateBy { it.path }
+        assertEquals('M', nodes.getValue("tracked.txt").status?.marker)
+        assertEquals('U', nodes.getValue("new.txt").status?.marker)
+        assertEquals('I', nodes.getValue("ignored.log").status?.marker)
+        assertTrue(nodes.getValue("ignored.log").status?.ignored == true)
+        assertTrue(
+            "忽略项不计入提交计数",
+            viewModel.ui.value.repoChanges
+                ?.staged
+                .isNullOrEmpty(),
+        )
+    }
+
+    @Test
+    fun `终端重命名弹窗预填路径校验后执行 git mv 并刷新`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "", files = "a.txt\u0000")
+
+        viewModel.showGitRename("/repo", "a.txt")
+        val form = viewModel.ui.value.dialog as? DialogState.Form
+        assertNotNull("应弹出重命名表单", form)
+        assertEquals("a.txt", form?.fields?.single()?.initial)
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("   ")))
+        assertTrue("空路径应保留弹窗", viewModel.ui.value.dialog is DialogState.Form)
+        assertEquals(app.getString(R.string.terminal_git_rename_invalid), SnackbarManager.lastMessage?.message)
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("a.txt")))
+        assertTrue("未变化路径应保留弹窗", viewModel.ui.value.dialog is DialogState.Form)
+        assertEquals(app.getString(R.string.terminal_git_rename_unchanged), SnackbarManager.lastMessage?.message)
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("../escape.txt")))
+        assertTrue("越界路径应保留弹窗", viewModel.ui.value.dialog is DialogState.Form)
+        assertEquals(app.getString(R.string.terminal_git_rename_invalid), SnackbarManager.lastMessage?.message)
+        assertTrue(repo.calls().none { it.startsWith("renameFile") })
+
+        repo.gitListFilesResult = "dir/b.txt\u0000"
+        repo.gitStatusResult = "R  dir/b.txt\u0000a.txt\u0000"
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" dir/b.txt ")))
+
+        await {
+            repo.calls().contains("renameFile:/repo:a.txt:dir/b.txt") &&
+                viewModel.ui.value.repoFiles
+                    .flatten()
+                    .any { it.path == "dir/b.txt" } &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertNull("确认后应关闭弹窗", viewModel.ui.value.dialog)
+        assertEquals(
+            'R',
+            viewModel.ui.value.repoFiles
+                .flatten()
+                .first { it.path == "dir/b.txt" }
+                .status
+                ?.marker,
+        )
+    }
+
+    @Test
+    fun `终端重命名取消不执行且失败提示恢复忙碌标记`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "", files = "a.txt\u0000")
+
+        viewModel.showGitRename("/repo", "a.txt")
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+        assertNull(viewModel.ui.value.dialog)
+        assertTrue(repo.calls().none { it.startsWith("renameFile") })
+
+        repo.mutationError = IllegalStateException("denied")
+        viewModel.showGitRename("/repo", "a.txt")
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("b.txt")))
+
+        await {
+            repo.calls().contains("renameFile:/repo:a.txt:b.txt") &&
+                SnackbarManager.lastMessage?.message == app.getString(R.string.project_run_failed, "denied") &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertNull(viewModel.ui.value.dialog)
+    }
+
+    @Test
+    fun `终端删除文件需确认后执行 git rm 并刷新`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "", files = "a.txt\u0000")
+
+        viewModel.confirmGitDelete("/repo", "a.txt")
+        val confirm = viewModel.ui.value.dialog as? DialogState.Confirm
+        assertNotNull("应弹出删除确认", confirm)
+        assertTrue("删除应为危险确认", confirm!!.danger)
+        assertTrue("确认文案应包含路径", confirm.message.contains("a.txt"))
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+        assertNull(viewModel.ui.value.dialog)
+        assertTrue(repo.calls().none { it.startsWith("deleteFile") })
+
+        repo.gitListFilesResult = ""
+        repo.gitStatusResult = "D  a.txt\u0000"
+        viewModel.confirmGitDelete("/repo", "a.txt")
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await {
+            repo.calls().contains("deleteFile:/repo:a.txt") &&
+                viewModel.ui.value.repoChanges
+                    ?.staged
+                    ?.map { it.path } == listOf("a.txt") &&
+                !viewModel.ui.value.repoBusy
+        }
+        assertNull("确认后应关闭弹窗", viewModel.ui.value.dialog)
     }
 
     @Test
@@ -390,6 +513,25 @@ class TerminalViewModelTest {
 
         override fun gitStatus(dir: String): String = record("gitStatus", gitStatusResult)
 
+        override fun renameFile(
+            dir: String,
+            path: String,
+            newPath: String,
+        ): String {
+            queue.add("renameFile:$dir:$path:$newPath")
+            mutationError?.let { throw it }
+            return ""
+        }
+
+        override fun deleteFile(
+            dir: String,
+            path: String,
+        ): String {
+            queue.add("deleteFile:$dir:$path")
+            mutationError?.let { throw it }
+            return ""
+        }
+
         override fun gitFileDiff(
             dir: String,
             path: String,
@@ -440,6 +582,8 @@ class TerminalViewModelTest {
             return "committed"
         }
     }
+
+    private fun List<GitFileNode>.flatten(): List<GitFileNode> = flatMap { if (it.isDir) it.children.flatten() else listOf(it) }
 
     private fun await(
         timeoutMs: Long = 10_000,

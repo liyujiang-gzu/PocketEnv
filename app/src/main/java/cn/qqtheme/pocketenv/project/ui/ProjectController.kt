@@ -633,22 +633,12 @@ class ProjectController(
         viewModel.stageGit(root, path)
     }
 
-    override fun onGitStageAll() {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.stageAllGit(root)
-    }
-
     override fun onGitUnstage(
         path: String,
         originPath: String?,
     ) {
         val root = ui.gitDrawer.repoRoot ?: return
         viewModel.unstageGit(root, path, originPath)
-    }
-
-    override fun onGitUnstageAll() {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.unstageAllGit(root)
     }
 
     override fun onGitDiscard(
@@ -665,12 +655,14 @@ class ProjectController(
         navigator.openEditor(ToGuestPath.join(root, path), path)
     }
 
-    override fun onGitDiff(
-        path: String,
-        kind: GitChangeKind,
-    ) {
+    override fun onGitRename(path: String) {
         val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.showGitDiff(root, path, kind)
+        viewModel.showGitRename(root, path)
+    }
+
+    override fun onGitDelete(path: String) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        viewModel.confirmGitDelete(root, path)
     }
 
     override fun onGitQueryChange(query: String) {

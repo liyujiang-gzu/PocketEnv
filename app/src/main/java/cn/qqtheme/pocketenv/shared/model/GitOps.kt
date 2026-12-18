@@ -30,7 +30,7 @@ class GitOps private constructor() {
          * `-uall` 把未跟踪目录展开到具体文件，仍不含被 .gitignore 忽略的文件。
          */
         @JvmStatic
-        fun statusScript(dir: String): String = "cd " + Shell.quote(dir) + " && git status --porcelain -z -uall"
+        fun statusScript(dir: String): String = "cd " + Shell.quote(dir) + " && git status --porcelain -z -uall --ignored"
 
         /**
          * 逐个产出 porcelain 状态项：`(x, y, path, originPath)`。
@@ -82,22 +82,64 @@ class GitOps private constructor() {
             val unstaged = ArrayList<GitChangeFile>()
             val untracked = ArrayList<GitChangeFile>()
             forEachStatusEntry(porcelain) { x, y, path, originPath ->
-                if (x == '?' && y == '?') {
-                    untracked.add(GitChangeFile(path, 'U'))
-                } else {
-                    if (x != ' ') {
-                        staged.add(GitChangeFile(path, statusOf(x), originPath.takeIf { x == 'R' || x == 'C' }))
-                    }
-                    if (y != ' ') {
-                        unstaged.add(GitChangeFile(path, statusOf(y), originPath.takeIf { y == 'R' || y == 'C' }))
+                when {
+                    // 忽略项由文件树单独标 I，不进入暂存/未暂存分组
+                    x == '!' && y == '!' -> Unit
+                    x == '?' && y == '?' -> untracked.add(GitChangeFile(path, 'U'))
+                    else -> {
+                        if (x != ' ') {
+                            staged.add(GitChangeFile(path, statusOf(x), originPath.takeIf { x == 'R' || x == 'C' }))
+                        }
+                        if (y != ' ') {
+                            unstaged.add(GitChangeFile(path, statusOf(y), originPath.takeIf { y == 'R' || y == 'C' }))
+                        }
                     }
                 }
             }
             return GitChanges(staged, unstaged, untracked)
         }
 
-        /** porcelain 状态列转为界面状态字母；异常状态兜底为 `?`。 */
-        private fun statusOf(column: Char): Char = if (column in "AMDRCTU") column else '?'
+        /**
+         * 解析 `git status --porcelain -z -uall --ignored` 为文件路径 → 状态标记。
+         *
+         * <p>干净已跟踪文件不出现；`??` 记未跟踪 `U`，`!!` 记忽略 `I`；其余按暂存/未暂存列
+         * 记录标志，状态字母优先取暂存列（`T` 类型变更归为 `M`），重命名/复制保留旧路径。
+         */
+        @JvmStatic
+        fun parseFileStatuses(porcelain: String?): Map<String, GitFileStatus> {
+            val statuses = LinkedHashMap<String, GitFileStatus>()
+            forEachStatusEntry(porcelain) { x, y, path, originPath ->
+                val status =
+                    when {
+                        x == '!' && y == '!' -> GitFileStatus('I', ignored = true)
+                        x == '?' && y == '?' -> GitFileStatus('U', untracked = true)
+                        x == ' ' && y == ' ' -> null
+                        else -> {
+                            val marker = statusOf(if (x != ' ') x else y)
+                            val staged = x != ' '
+                            val unstaged = y != ' '
+                            val origin =
+                                originPath.takeIf { x == 'R' || x == 'C' || y == 'R' || y == 'C' }
+                            GitFileStatus(
+                                marker = marker,
+                                staged = staged,
+                                unstaged = unstaged,
+                                originPath = origin,
+                            )
+                        }
+                    }
+                if (status != null) statuses[path] = status
+            }
+            return statuses
+        }
+
+        /** porcelain 状态列转为界面状态字母；类型变更 `T` 归入修改 `M`，异常兜底为 `?`。 */
+        private fun statusOf(column: Char): Char =
+            when (column) {
+                'A', 'M', 'D', 'R', 'C', 'U' -> column
+                'T' -> 'M'
+                else -> '?'
+            }
 
         /**
          * 差异弹窗展示用文本：超过 [DIFF_DISPLAY_LIMIT] 字符时截断并附 [marker]，
@@ -159,6 +201,51 @@ class GitOps private constructor() {
             dir: String,
             path: String,
         ): String = "cd " + Shell.quote(dir) + " && git add -- " + Shell.quote(path)
+
+        /** 重命名/移动已跟踪文件到新的相对路径。 */
+        @JvmStatic
+        fun renameScript(
+            dir: String,
+            path: String,
+            newPath: String,
+        ): String =
+            "cd " +
+                Shell.quote(dir) +
+                " && mkdir -p -- \"$(dirname -- " +
+                Shell.quote(newPath) +
+                ")\" && git mv -- " +
+                Shell.quote(path) +
+                " " +
+                Shell.quote(newPath)
+
+        /** 删除已跟踪文件（`-f` 同时删除已修改的工作区版本并暂存删除）。 */
+        @JvmStatic
+        fun deleteScript(
+            dir: String,
+            path: String,
+        ): String = "cd " + Shell.quote(dir) + " && git rm -f -- " + Shell.quote(path)
+
+        /**
+         * 校验重命名目标相对路径：空值、绝对路径或含空段/`.`/`..` 拒绝；
+         * 与来源相同时提示未变化；通过返回 null。
+         */
+        @JvmStatic
+        fun renamePathError(
+            from: String,
+            to: String,
+        ): GitRenameError? {
+            val source = from.trim()
+            val target = to.trim()
+            if (target.isEmpty()) return GitRenameError.BLANK
+            val valid =
+                !target.startsWith("/") &&
+                    !target.contains('\\') &&
+                    !target.contains('\u0000') &&
+                    target.split("/").all { it.isNotEmpty() && it != "." && it != ".." }
+            if (!valid) return GitRenameError.INVALID
+            if (target == source) return GitRenameError.UNCHANGED
+            return null
+        }
 
         /** 拼接一个或两个路径（重命名/复制同时带新路径与旧路径），逐项 shell 转义。 */
         private fun pathArgs(
@@ -344,7 +431,7 @@ class GitOps private constructor() {
 
         /** 列出受版本管理的文件（`-z` NUL 分隔，相对仓库根路径）脚本。 */
         @JvmStatic
-        fun listFilesScript(dir: String): String = "cd " + Shell.quote(dir) + " && git ls-files -z"
+        fun listFilesScript(dir: String): String = "cd " + Shell.quote(dir) + " && git ls-files -z --cached --others"
 
         /**
          * 在受版本管理文件中搜内容：字面量、跳过二进制、`-z` NUL 分隔路径与行号
@@ -433,14 +520,36 @@ class GitOps private constructor() {
 
         /** 由相对仓库根的路径列表构建目录树（目录在前、同层按名称排序）。 */
         @JvmStatic
-        fun buildTree(paths: List<String>): List<GitFileNode> {
+        fun buildTree(paths: List<String>): List<GitFileNode> = buildTree(paths, emptyMap())
+
+        /** 由文件清单与状态映射构建目录树，文件节点挂载对应状态（干净已跟踪文件无状态）。 */
+        @JvmStatic
+        fun buildTree(
+            paths: List<String>,
+            statuses: Map<String, GitFileStatus>,
+        ): List<GitFileNode> {
             val roots = ArrayList<MutableNode>()
             for (path in paths) {
                 if (path.isBlank()) continue
                 insert(roots, path.split("/"), 0)
             }
-            return sortNodes(roots.map { it.freeze() })
+            val tree = sortNodes(roots.map { it.freeze() })
+            return if (statuses.isEmpty()) tree else withFileStatuses(tree, statuses)
         }
+
+        /** 用最新状态映射覆写文件节点状态（用于刷新状态而不重建树）。 */
+        @JvmStatic
+        fun withFileStatuses(
+            nodes: List<GitFileNode>,
+            statuses: Map<String, GitFileStatus>,
+        ): List<GitFileNode> =
+            nodes.map { node ->
+                if (node.isDir) {
+                    node.copy(children = withFileStatuses(node.children, statuses), status = null)
+                } else {
+                    node.copy(status = statuses[node.path])
+                }
+            }
 
         private fun insert(
             siblings: MutableList<MutableNode>,
@@ -460,9 +569,7 @@ class GitOps private constructor() {
         private fun sortNodes(nodes: List<GitFileNode>): List<GitFileNode> =
             nodes
                 .sortedWith(compareByDescending<GitFileNode> { it.isDir }.thenBy { it.name })
-                .map { node ->
-                    GitFileNode(node.name, node.path, node.isDir, sortNodes(node.children))
-                }
+                .map { node -> node.copy(children = sortNodes(node.children)) }
 
         /** 展平可见树节点（含深度）；目录在 [expanded]（其 path 集合）中时展开子级。 */
         @JvmStatic
@@ -487,13 +594,31 @@ class GitOps private constructor() {
     }
 }
 
-/** Git 文件树节点；[path] 为相对仓库根的完整路径。 */
+/** Git 文件树节点；[path] 为相对仓库根的完整路径，[status] 为 null 表示干净已跟踪文件或目录。 */
 data class GitFileNode(
     val name: String,
     val path: String,
     val isDir: Boolean,
     val children: List<GitFileNode> = emptyList(),
+    val status: GitFileStatus? = null,
 )
+
+/** 文件树状态标记与操作元数据：`A/M/D/R/C/U/I`、暂存/未暂存/未跟踪/忽略及重命名旧路径。 */
+data class GitFileStatus(
+    val marker: Char,
+    val staged: Boolean = false,
+    val unstaged: Boolean = false,
+    val untracked: Boolean = false,
+    val ignored: Boolean = false,
+    val originPath: String? = null,
+)
+
+/** 重命名目标路径校验失败原因。 */
+enum class GitRenameError {
+    BLANK,
+    INVALID,
+    UNCHANGED,
+}
 
 /** 单个变动文件：相对仓库根的路径、VSCode 风格状态字母（M/A/D/R/C/U）与重命名/复制前的旧路径。 */
 data class GitChangeFile(

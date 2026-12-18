@@ -116,14 +116,13 @@ fun ProjectHubScreen(
                         onGitMessageChange = callbacks::onGitMessageChange,
                         onGitCommit = callbacks::onGitCommit,
                         onGitStage = callbacks::onGitStage,
-                        onGitStageAll = callbacks::onGitStageAll,
                         onGitUnstage = callbacks::onGitUnstage,
-                        onGitUnstageAll = callbacks::onGitUnstageAll,
                         onGitDiscard = callbacks::onGitDiscard,
+                        onGitRename = callbacks::onGitRename,
+                        onGitDelete = callbacks::onGitDelete,
                         onGitQueryChange = callbacks::onGitQueryChange,
                         onGitSearch = callbacks::onGitSearch,
                         onOpenGitFile = callbacks::onOpenGitFile,
-                        onGitDiff = callbacks::onGitDiff,
                     )
                 } else {
                     SessionDrawerContent(
@@ -410,14 +409,10 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
 
     override fun onGitStage(path: String) {}
 
-    override fun onGitStageAll() {}
-
     override fun onGitUnstage(
         path: String,
         originPath: String?,
     ) {}
-
-    override fun onGitUnstageAll() {}
 
     override fun onGitDiscard(
         path: String,
@@ -425,12 +420,11 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
         originPath: String?,
     ) {}
 
-    override fun onOpenGitFile(path: String) {}
+    override fun onGitRename(path: String) {}
 
-    override fun onGitDiff(
-        path: String,
-        kind: GitChangeKind,
-    ) {}
+    override fun onGitDelete(path: String) {}
+
+    override fun onOpenGitFile(path: String) {}
 
     override fun onGitQueryChange(query: String) {}
 

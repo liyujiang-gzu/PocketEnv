@@ -132,6 +132,19 @@ open class ProjectRepository(
         originPath: String?,
     ): String = runScript(GitOps.discardScript(dir, path, kind, originPath), 30)
 
+    /** 重命名/移动已跟踪文件。 */
+    override fun renameFile(
+        dir: String,
+        path: String,
+        newPath: String,
+    ): String = runScript(GitOps.renameScript(dir, path, newPath), 30)
+
+    /** 删除已跟踪文件并暂存删除。 */
+    override fun deleteFile(
+        dir: String,
+        path: String,
+    ): String = runScript(GitOps.deleteScript(dir, path), 30)
+
     /** 提交已暂存内容。 */
     override fun commitStaged(
         dir: String,

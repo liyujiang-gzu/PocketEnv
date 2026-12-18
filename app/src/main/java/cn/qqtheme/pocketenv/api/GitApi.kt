@@ -97,6 +97,19 @@ interface GitApi {
         originPath: String? = null,
     ): String
 
+    /** 重命名/移动已跟踪文件到同一仓库内的新相对路径（`git mv`）。 */
+    fun renameFile(
+        dir: String,
+        path: String,
+        newPath: String,
+    ): String
+
+    /** 删除已跟踪文件并暂存删除（`git rm -f -- <path>`）。 */
+    fun deleteFile(
+        dir: String,
+        path: String,
+    ): String
+
     /** 提交已暂存内容（不自动暂存其他文件）。 */
     fun commitStaged(
         dir: String,
