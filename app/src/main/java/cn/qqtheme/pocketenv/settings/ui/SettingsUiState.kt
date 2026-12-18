@@ -94,10 +94,10 @@ interface SettingsCallbacks {
     fun onConfigureTool(toolId: String)
 
     /** 关闭 Git 配置上下文菜单（点击外部或返回键）。 */
-    fun onGitConfigMenuDismiss()
+    fun onGitConfigMenuDismiss() = Unit
 
     /** 选中 Git 配置上下文菜单项；key 为稳定标识。 */
-    fun onGitConfigMenuAction(key: String)
+    fun onGitConfigMenuAction(key: String) = Unit
 
     fun onSkillInstall(
         packId: String,
