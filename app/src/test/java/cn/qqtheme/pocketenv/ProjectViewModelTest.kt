@@ -254,6 +254,27 @@ class ProjectViewModelTest {
     }
 
     @Test
+    fun `openProjectMenu 检测失败无错误消息时不显示 null`() {
+        viewModel.agentLoadState = AgentLoadState.FAILED
+        viewModel.lastAgentError = null
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _ -> }
+        val message = viewModel.ui.projectMenu!!.message!!
+        assertFalse("空错误消息不应渲染成 null：$message", message.contains("null"))
+    }
+
+    @Test
+    fun `dismissProjectMenu 清空菜单并丢弃处理器`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        var actions = 0
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js")) { _, _ -> actions++ }
+        viewModel.dismissProjectMenu()
+        assertNull("关闭后不应保留菜单状态", viewModel.ui.projectMenu)
+        viewModel.onProjectMenuAction("git-init")
+        assertEquals("菜单关闭后不应再分发动作", 0, actions)
+    }
+
+    @Test
     fun `openProjectMenu 无 agent 且非 git android vite 提供去设置`() {
         viewModel.agentLoadState = AgentLoadState.DONE
         viewModel.installedAgents.clear()

@@ -431,8 +431,8 @@ class ProjectViewModel(
                 message = app.getString(R.string.project_checking_agents)
             }
             AgentLoadState.FAILED -> {
-                message = app.getString(R.string.project_agents_check_failed, lastAgentError)
-                items.add(DialogState.MenuItem("retry-agents", app.getString(R.string.project_retry)))
+                message = app.getString(R.string.project_agents_check_failed, lastAgentError.orEmpty())
+                items.add(DialogState.MenuItem(ProjectMenuKeys.RETRY_AGENTS, app.getString(R.string.project_retry)))
             }
             AgentLoadState.DONE -> {
                 val isGit = Projects.isGitType(project.type())
@@ -441,32 +441,37 @@ class ProjectViewModel(
                 // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
                 if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
                     message = app.getString(R.string.project_no_agent)
-                    items.add(DialogState.MenuItem("settings", app.getString(R.string.menu_settings)))
+                    items.add(DialogState.MenuItem(ProjectMenuKeys.SETTINGS, app.getString(R.string.menu_settings)))
                 } else {
                     message = project.name()
                     if (isAndroid || isVite) {
-                        items.add(DialogState.MenuItem("run", app.getString(R.string.project_action_run)))
-                        items.add(DialogState.MenuItem("generate-release", app.getString(R.string.project_action_generate_release)))
+                        items.add(DialogState.MenuItem(ProjectMenuKeys.RUN, app.getString(R.string.project_action_run)))
+                        items.add(
+                            DialogState.MenuItem(
+                                ProjectMenuKeys.GENERATE_RELEASE,
+                                app.getString(R.string.project_action_generate_release),
+                            ),
+                        )
                     }
                     if (isGit) {
-                        items.add(DialogState.MenuItem("git-manage", app.getString(R.string.terminal_menu_git)))
+                        items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_MANAGE, app.getString(R.string.terminal_menu_git)))
                     } else {
-                        items.add(DialogState.MenuItem("git-init", app.getString(R.string.project_action_git_init)))
+                        items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_INIT, app.getString(R.string.project_action_git_init)))
                     }
                     for (agent in installedAgents.values) {
                         items.add(
                             DialogState.MenuItem(
-                                "agent:${agent.id()}",
+                                ProjectMenuKeys.agent(agent.id()),
                                 app.getString(R.string.project_open_with_format, agent.title(app)),
                             ),
                         )
                     }
-                    items.add(DialogState.MenuItem("delete", app.getString(R.string.project_action_delete_menu)))
+                    items.add(DialogState.MenuItem(ProjectMenuKeys.DELETE, app.getString(R.string.project_action_delete_menu)))
                 }
             }
         }
         projectMenuHandler = onAction
-        ui.projectMenu = ProjectContextMenu(project, items, "delete", message)
+        ui.projectMenu = ProjectContextMenu(project, items, ProjectMenuKeys.DELETE, message)
     }
 
     /** 选中菜单项：先关闭菜单，再交宿主执行对应动作。 */

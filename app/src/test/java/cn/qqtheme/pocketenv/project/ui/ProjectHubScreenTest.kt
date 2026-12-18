@@ -321,6 +321,31 @@ class ProjectHubScreenTest {
     }
 
     @Test
+    fun 项目上下文菜单随状态关闭() {
+        val callbacks = RecordingCallbacks()
+        val project = Projects.Project("web", "Git 仓库 · Node.js")
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                loading = false
+                projects = listOf(project)
+                projectMenu =
+                    ProjectContextMenu(
+                        project = project,
+                        items = listOf(DialogState.MenuItem("run", "运行")),
+                        message = project.name(),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", "run")).assertIsDisplayed()
+        // 关闭由状态驱动：ViewModel 清空 projectMenu 后菜单立即消失
+        state.projectMenu = null
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", "run")).assertDoesNotExist()
+    }
+
+    @Test
     fun 空列表展示空态并可打开终端() {
         val callbacks = RecordingCallbacks()
         val state =

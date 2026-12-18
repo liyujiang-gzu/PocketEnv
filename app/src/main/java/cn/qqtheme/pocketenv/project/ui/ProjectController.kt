@@ -358,18 +358,18 @@ class ProjectController(
         dir: String,
     ) {
         when {
-            key == "run" -> onProjectRun(project)
-            key == "generate-release" -> onGenerateRelease(project)
-            key == "retry-agents" -> refreshAgents()
-            key == "git-manage" -> ensureGit(Runnable { viewModel.openGitManagement(dir) })
-            key == "git-init" ->
+            key == ProjectMenuKeys.RUN -> onProjectRun(project)
+            key == ProjectMenuKeys.GENERATE_RELEASE -> onGenerateRelease(project)
+            key == ProjectMenuKeys.RETRY_AGENTS -> refreshAgents()
+            key == ProjectMenuKeys.GIT_MANAGE -> ensureGit(Runnable { viewModel.openGitManagement(dir) })
+            key == ProjectMenuKeys.GIT_INIT ->
                 ensureGit(Runnable { viewModel.showGitInitConfirm(project.name()) { viewModel.gitInit(dir) } })
-            key == "settings" -> onOpenSettings()
-            key.startsWith("agent:") -> {
-                val agent = viewModel.installedAgents[key.removePrefix("agent:")]
+            key == ProjectMenuKeys.SETTINGS -> onOpenSettings()
+            key.startsWith(ProjectMenuKeys.AGENT_PREFIX) -> {
+                val agent = viewModel.installedAgents[key.removePrefix(ProjectMenuKeys.AGENT_PREFIX)]
                 if (agent != null) launchAgent(project, agent)
             }
-            key == "delete" -> viewModel.confirmDeleteProject(project.name(), dir) { name, d -> doDelete(name, d) }
+            key == ProjectMenuKeys.DELETE -> viewModel.confirmDeleteProject(project.name(), dir) { name, d -> doDelete(name, d) }
         }
     }
 

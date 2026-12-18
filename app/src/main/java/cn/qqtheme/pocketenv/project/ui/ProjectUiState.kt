@@ -36,6 +36,21 @@ data class ProjectContextMenu(
     val message: String? = null,
 )
 
+/** 项目上下文菜单动作 key：生产（ViewModel）与消费（Controller）共用，避免字面量漂移。 */
+internal object ProjectMenuKeys {
+    const val RUN = "run"
+    const val GENERATE_RELEASE = "generate-release"
+    const val RETRY_AGENTS = "retry-agents"
+    const val GIT_MANAGE = "git-manage"
+    const val GIT_INIT = "git-init"
+    const val SETTINGS = "settings"
+    const val DELETE = "delete"
+    const val AGENT_PREFIX = "agent:"
+
+    /** Agent 打开项：id 为工具标识。 */
+    fun agent(id: String) = AGENT_PREFIX + id
+}
+
 /**
  * 项目台的可观察状态。Activity 负责业务与异步，Compose 只读取这里的状态渲染；
  * 两边都在主线程更新，无需额外同步。
