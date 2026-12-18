@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -1191,11 +1192,12 @@ class TerminalScreenTest {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
-        compose.onNodeWithText("2. node").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithText("2. node").assertIsDisplayed().assertHasClickAction()
         val app = RuntimeEnvironment.getApplication()
         compose
             .onNodeWithText("1. bash")
             .assertIsDisplayed()
+            .assertHasNoClickAction()
             .assert(
                 SemanticsMatcher.expectValue(
                     SemanticsProperties.StateDescription,
@@ -1204,23 +1206,17 @@ class TerminalScreenTest {
             )
         val current = app.getString(R.string.terminal_current)
         compose.onNodeWithText(current).assertIsDisplayed()
+        // 行尾为结束按钮；点击非当前会话整行即切换
         compose
-            .onNodeWithContentDescription(app.getString(R.string.terminal_more_named, "2. node"))
+            .onNodeWithContentDescription(app.getString(R.string.terminal_stop_named, "2. node"))
             .assertIsDisplayed()
-        // 切换已收进 ⋮：当前会话菜单无「切换」，其他会话展开菜单后首项为「切换」
-        compose.onNodeWithTag(TestTags.sessionSwitch(0)).assertDoesNotExist()
-        compose.onNodeWithTag(TestTags.sessionMenu(1)).performClick()
+        compose.onNodeWithText("2. node").performClick()
         compose.waitForIdle()
-        val switch = RuntimeEnvironment.getApplication().getString(R.string.terminal_switch)
-        compose.onNodeWithText(switch).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.sessionSwitch(1)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithTag(TestTags.sessionSwitch(1)).assertDoesNotExist()
         assertEquals(1, callbacks.switched)
     }
 
     @Test
-    fun 会话更多菜单可结束会话() {
+    fun 会话行结束按钮触发回调() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -1232,13 +1228,7 @@ class TerminalScreenTest {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
-        compose.onNodeWithTag(TestTags.sessionMenu(0)).performClick()
-        compose.waitForIdle()
-        val stop =
-            RuntimeEnvironment
-                .getApplication()
-                .getString(R.string.terminal_stop)
-        compose.onNodeWithText(stop).performClick()
+        compose.onNodeWithTag(TestTags.sessionStop(0)).performClick()
         assertEquals(0, callbacks.stopped)
     }
 

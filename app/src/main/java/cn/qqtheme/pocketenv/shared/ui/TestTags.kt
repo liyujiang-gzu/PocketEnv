@@ -102,9 +102,7 @@ object TestTags {
 
     fun extraKey(key: String) = "extra_key_${key.trim()}"
 
-    fun sessionSwitch(index: Int) = "session_switch_$index"
-
-    fun sessionMenu(index: Int) = "session_menu_$index"
+    fun sessionStop(index: Int) = "session_stop_$index"
 
     fun dialogItem(index: Int) = "dialog_item_$index"
 
