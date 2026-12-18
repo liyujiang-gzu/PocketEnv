@@ -40,7 +40,6 @@
     <string name="project_open_terminal">打开终端</string>
     <string name="project_empty">工作目录下暂无项目，可点击上方的克隆或新建</string>
     <string name="project_loading">正在扫描项目…</string>
-    <string name="project_actions">操作</string>
     <string name="project_open_with_format">使用 %1$s 打开</string>
     <string name="project_action_delete">删除项目</string>
     <string name="project_action_delete_menu">删除</string>

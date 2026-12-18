@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -230,25 +232,35 @@ fun ProjectHubScreen(
                             }
                         else ->
                             items(state.projects, key = { it.name() }) { project ->
-                                ItemCard(
-                                    title = project.name(),
-                                    subtitle = project.type(),
-                                    trailing = {
-                                        IconButton(
-                                            onClick = { callbacks.onProjectLongClick(project) },
-                                            modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
-                                        ) {
-                                            Icon(
-                                                Icons.Default.MoreVert,
-                                                contentDescription = stringResource(R.string.menu_more),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.testTag(TestTags.project(project.name())),
-                                    onClick = { callbacks.onProjectClick(project) },
-                                    onLongClick = { callbacks.onProjectLongClick(project) },
-                                )
+                                val menu = state.projectMenu?.takeIf { it.project.name() == project.name() }
+                                Box {
+                                    ItemCard(
+                                        title = project.name(),
+                                        subtitle = project.type(),
+                                        trailing = {
+                                            IconButton(
+                                                onClick = { callbacks.onProjectLongClick(project) },
+                                                modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.MoreVert,
+                                                    contentDescription = stringResource(R.string.menu_more),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        },
+                                        modifier = Modifier.testTag(TestTags.project(project.name())),
+                                        onClick = { callbacks.onProjectClick(project) },
+                                        onLongClick = { callbacks.onProjectLongClick(project) },
+                                    )
+                                    if (menu != null) {
+                                        ProjectMenuPopup(
+                                            menu = menu,
+                                            onDismiss = callbacks::onProjectMenuDismiss,
+                                            onSelect = callbacks::onProjectMenuAction,
+                                        )
+                                    }
+                                }
                             }
                     }
                 }
@@ -289,6 +301,44 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
                     expanded = false
                     callbacks.onExit()
                 },
+            )
+        }
+    }
+}
+
+/** 项目上下文菜单：锚定卡片弹出；删除项用错误色并以分隔线与普通项隔开。 */
+@Composable
+private fun ProjectMenuPopup(
+    menu: ProjectContextMenu,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    DropdownMenu(
+        expanded = true,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.widthIn(min = 200.dp, max = 320.dp),
+    ) {
+        menu.message?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            HorizontalDivider()
+        }
+        menu.items.forEachIndexed { index, item ->
+            val danger = item.key == menu.dangerKey
+            if (danger && index > 0) HorizontalDivider()
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = item.label,
+                        color = if (danger) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                    )
+                },
+                onClick = { onSelect(item.key) },
+                modifier = Modifier.testTag(TestTags.projectMenuItem(menu.project.name(), item.key)),
             )
         }
     }
@@ -381,6 +431,10 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onProjectClick(project: Projects.Project) {}
 
     override fun onProjectLongClick(project: Projects.Project) {}
+
+    override fun onProjectMenuAction(key: String) {}
+
+    override fun onProjectMenuDismiss() {}
 
     override fun onOpenTerminal() {}
 

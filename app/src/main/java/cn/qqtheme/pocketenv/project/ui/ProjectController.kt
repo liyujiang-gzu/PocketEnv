@@ -232,7 +232,17 @@ class ProjectController(
     }
 
     override fun onProjectLongClick(project: Projects.Project) {
-        viewModel.showOpenWith(project, ::handleOpenWithAction)
+        viewModel.openProjectMenu(project) { key, target ->
+            handleOpenWithAction(key, target, projectDir(target))
+        }
+    }
+
+    override fun onProjectMenuAction(key: String) {
+        viewModel.onProjectMenuAction(key)
+    }
+
+    override fun onProjectMenuDismiss() {
+        viewModel.dismissProjectMenu()
     }
 
     /** 项目目录（guest 绝对路径）：工作区 + 项目名。 */
@@ -341,7 +351,7 @@ class ProjectController(
     /** 扫描工作区下的项目并刷新 Compose 列表。 */
     fun refreshProjects() = viewModel.refreshProjects(workspace)
 
-    /** 长按操作菜单的动作分发：把 viewModel.showOpenWith 的 key 映射到具体执行动作。 */
+    /** 项目上下文菜单的动作分发：把菜单项 key 映射到具体执行动作。 */
     private fun handleOpenWithAction(
         key: String,
         project: Projects.Project,
@@ -350,6 +360,7 @@ class ProjectController(
         when {
             key == "run" -> onProjectRun(project)
             key == "generate-release" -> onGenerateRelease(project)
+            key == "retry-agents" -> refreshAgents()
             key == "git-manage" -> ensureGit(Runnable { viewModel.openGitManagement(dir) })
             key == "git-init" ->
                 ensureGit(Runnable { viewModel.showGitInitConfirm(project.name()) { viewModel.gitInit(dir) } })

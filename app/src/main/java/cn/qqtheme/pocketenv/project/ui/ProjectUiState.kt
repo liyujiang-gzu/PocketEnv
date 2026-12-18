@@ -26,6 +26,16 @@ import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
 enum class AgentLoadState { LOADING, DONE, FAILED }
 
+/** 项目上下文菜单：锚定在项目卡片上的下拉菜单内容；纯数据，动作由宿主路由。 */
+data class ProjectContextMenu(
+    val project: Projects.Project,
+    val items: List<DialogState.MenuItem>,
+    /** 破坏性操作条目 key（删除），用错误色并加分隔线；null 表示没有。 */
+    val dangerKey: String? = null,
+    /** 菜单顶部说明（项目名或智能体检测状态提示）；null 表示无。 */
+    val message: String? = null,
+)
+
 /**
  * 项目台的可观察状态。Activity 负责业务与异步，Compose 只读取这里的状态渲染；
  * 两边都在主线程更新，无需额外同步。
@@ -44,6 +54,9 @@ class ProjectUiState {
 
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
+
+    /** 当前项目上下文菜单；null 表示关闭。 */
+    var projectMenu by mutableStateOf<ProjectContextMenu?>(null)
 
     /** Git 管理抽屉是否展开。 */
     var gitDrawerOpen by mutableStateOf(false)
@@ -69,7 +82,14 @@ interface ProjectHubCallbacks {
     /** 单击项目：直接以 Agent 打开，多 Agent 时退化为操作菜单。 */
     fun onProjectClick(project: Projects.Project)
 
+    /** 长按卡片或点 MoreVert：打开锚定该卡片的上下文菜单。 */
     fun onProjectLongClick(project: Projects.Project)
+
+    /** 选中项目上下文菜单项；key 为菜单项稳定标识。 */
+    fun onProjectMenuAction(key: String)
+
+    /** 关闭项目上下文菜单（点击外部或返回键）。 */
+    fun onProjectMenuDismiss()
 
     fun onOpenTerminal()
 

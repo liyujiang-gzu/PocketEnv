@@ -31,6 +31,7 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
@@ -88,6 +89,14 @@ class ProjectHubScreenTest {
         override fun onProjectLongClick(project: Projects.Project) {
             longClicked = project
         }
+
+        var menuAction: String? = null
+
+        override fun onProjectMenuAction(key: String) {
+            menuAction = key
+        }
+
+        override fun onProjectMenuDismiss() {}
 
         override fun onOpenTerminal() {
             terminal = true
@@ -280,6 +289,35 @@ class ProjectHubScreenTest {
         callbacks.longClicked = null
         compose.onNodeWithTag(TestTags.projectMenu("web")).performClick()
         assertEquals(project, callbacks.longClicked)
+    }
+
+    @Test
+    fun 项目上下文菜单锚定卡片并分发选择() {
+        val callbacks = RecordingCallbacks()
+        val project = Projects.Project("web", "Git 仓库 · Node.js")
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                loading = false
+                projects = listOf(project)
+                projectMenu =
+                    ProjectContextMenu(
+                        project = project,
+                        items =
+                            listOf(
+                                DialogState.MenuItem("run", "运行"),
+                                DialogState.MenuItem("delete", "删除"),
+                            ),
+                        dangerKey = "delete",
+                        message = project.name(),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", "run")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", "delete")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", "run")).performClick()
+        assertEquals("run", callbacks.menuAction)
     }
 
     @Test
