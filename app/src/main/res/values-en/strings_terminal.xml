@@ -69,8 +69,7 @@
     <string name="terminal_exit_message">Ends all sessions, exits, and stops the app process.\n\nRunning commands (e.g. installs or builds) are terminated; unsaved output is lost.</string>
     <string name="terminal_exit">Exit</string>
     <string name="terminal_ok">OK</string>
-    <string name="terminal_switch">Switch</string>
-    <string name="terminal_more_named">More actions for %1$s</string>
+    <string name="terminal_stop_named">Stop %1$s</string>
     <string name="terminal_session_running">Running</string>
     <string name="terminal_session_exited_state">Exited</string>
     <string name="terminal_stop">Stop</string>

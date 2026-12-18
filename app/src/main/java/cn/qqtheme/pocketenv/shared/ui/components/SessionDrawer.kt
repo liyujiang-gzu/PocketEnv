@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,21 +31,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,14 +61,14 @@ data class SessionItem(
 )
 
 /**
- * 会话列表抽屉：标题栏（新建 + 关闭）+ 会话列表（可切换/结束）。
+ * 会话列表抽屉：标题栏（新建 + 关闭）+ 会话列表（点行切换、行尾结束）。
  *
  * <p>终端页与项目台共用本组件，差异只在上层的抽屉容器与回调实现；
  * 项目台没有挂载 TerminalView，会话快照的 [SessionItem.current] 恒为 false。
  *
  * @param onClose 点击标题栏关闭按钮
- * @param onSwitchSession 点击会话行「切换」
- * @param onStopSession 点击会话行「结束」
+ * @param onSwitchSession 点击会话行切换
+ * @param onStopSession 点击会话行尾「结束」
  * @param onNewSession 点击标题栏「新建会话」
  */
 @Composable
@@ -183,6 +176,8 @@ private fun SessionRow(
             modifier =
                 Modifier
                     .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .then(if (session.current) Modifier else Modifier.clickable { onSwitchSession(index) })
                     .semantics(mergeDescendants = true) { stateDescription = state }
                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -216,32 +211,12 @@ private fun SessionRow(
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
-            SessionMoreMenu(
-                label = session.label,
-                tint = if (session.current) foreground else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag(TestTags.sessionMenu(index)),
-            ) { dismiss ->
-                if (!session.current) {
-                    SessionMenuItem(
-                        R.string.terminal_switch,
-                        Icons.Default.SwapHoriz,
-                        color = MaterialTheme.colorScheme.primary,
-                        onClick = {
-                            dismiss()
-                            onSwitchSession(index)
-                        },
-                        modifier = Modifier.testTag(TestTags.sessionSwitch(index)),
-                    )
-                }
-                SessionMenuItem(
-                    R.string.terminal_stop,
-                    Icons.Default.Stop,
-                    color = LocalPocketWarning.current,
-                ) {
-                    dismiss()
-                    onStopSession(index)
-                }
-            }
+            SessionIconAction(
+                icon = Icons.Default.Stop,
+                label = stringResource(R.string.terminal_stop_named, session.label),
+                tint = LocalPocketWarning.current,
+                modifier = Modifier.testTag(TestTags.sessionStop(index)),
+            ) { onStopSession(index) }
         }
     }
 }
@@ -262,41 +237,4 @@ private fun SessionIconAction(
             modifier = Modifier.size(22.dp),
         )
     }
-}
-
-@Composable
-private fun SessionMoreMenu(
-    label: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable (dismiss: () -> Unit) -> Unit,
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Box {
-        SessionIconAction(
-            icon = Icons.Default.MoreVert,
-            label = stringResource(R.string.terminal_more_named, label),
-            tint = tint,
-            modifier = modifier,
-        ) { menuOpen = true }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            content { menuOpen = false }
-        }
-    }
-}
-
-@Composable
-private fun SessionMenuItem(
-    labelRes: Int,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.onSurface,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = { Text(stringResource(labelRes), color = color) },
-        leadingIcon = { Icon(icon, contentDescription = null, tint = color) },
-        onClick = onClick,
-        modifier = modifier,
-    )
 }

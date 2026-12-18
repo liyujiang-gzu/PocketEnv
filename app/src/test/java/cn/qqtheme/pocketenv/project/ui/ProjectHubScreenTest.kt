@@ -499,15 +499,10 @@ class ProjectHubScreenTest {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
-        compose.onNodeWithText("2. node").assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.sessionMenu(1)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(context.getString(R.string.terminal_switch)).performClick()
+        compose.onNodeWithText("2. node").assertIsDisplayed().performClick()
         assertEquals(1, callbacks.switched)
 
-        compose.onNodeWithTag(TestTags.sessionMenu(0)).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(context.getString(R.string.terminal_stop)).performClick()
+        compose.onNodeWithTag(TestTags.sessionStop(0)).performClick()
         assertEquals(0, callbacks.stopped)
     }
 
