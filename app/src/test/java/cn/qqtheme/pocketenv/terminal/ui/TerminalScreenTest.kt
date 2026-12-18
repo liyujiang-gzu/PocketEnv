@@ -1225,7 +1225,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 会话抽屉底部新建会话触发回调() {
+    fun 会话抽屉标题新建会话触发回调() {
         val callbacks = RecordingCallbacks()
         render(TerminalUiState(drawerOpen = true), callbacks)
         compose.waitForIdle()

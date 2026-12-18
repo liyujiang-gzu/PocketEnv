@@ -3,7 +3,6 @@
     <!-- 终端界面：抽屉、会话、菜单 -->
     <string name="terminal_drawer_title">会话列表</string>
     <string name="terminal_drawer_close">关闭</string>
-    <string name="terminal_section_sessions">活跃会话</string>
     <string name="terminal_current">当前</string>
     <string name="terminal_no_sessions">暂无活跃会话</string>
     <string name="terminal_action_new_session">新建会话</string>
