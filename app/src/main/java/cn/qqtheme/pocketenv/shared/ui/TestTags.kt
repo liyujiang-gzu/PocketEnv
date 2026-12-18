@@ -60,8 +60,7 @@ object TestTags {
     const val TERMINAL_MENU = "terminal_menu"
     const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
     const val TERMINAL_DRAWER_CLOSE = "terminal_drawer_close"
-    const val DRAWER_TAB_SESSIONS = "drawer_tab_sessions"
-    const val DRAWER_TAB_GIT = "drawer_tab_git"
+    const val DRAWER_LIST = "drawer_list"
     const val SESSION_NEW = "session_new"
     const val TERMINAL_GIT_SEARCH = "terminal_git_search"
     const val EDITOR_SAVE = "editor_save"
@@ -111,8 +110,6 @@ object TestTags {
     fun settingsRow(name: String) = "settings_row_$name"
 
     fun extraKey(key: String) = "extra_key_${key.trim()}"
-
-    fun sessionStop(index: Int) = "session_stop_$index"
 
     fun dialogItem(index: Int) = "dialog_item_$index"
 

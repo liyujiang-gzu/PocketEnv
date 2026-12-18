@@ -34,7 +34,6 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
@@ -359,10 +358,9 @@ class TerminalController(
         navigator.openSettings(0)
     }
 
-    /** 抽屉齿轮：收起抽屉，带环境 Tab 进入设置页并自动打开 Git 配置菜单。 */
-    override fun onGitConfig() {
-        closeDrawers()
-        navigator.openSettings(1, openGitConfig = true)
+    override fun onStopCurrentSession() {
+        val session = terminalView.currentSession ?: return
+        deleteSession(session)
     }
 
     override fun onBack() {
@@ -374,8 +372,13 @@ class TerminalController(
     }
 
     override fun onDrawerChanged(open: Boolean) {
-        // 抽屉物理关闭（点 scrim / 系统返回）时同步收起状态。
-        if (!open) closeDrawers()
+        // 物理打开/关闭与状态对齐；打开时按当前会话目录加载 Git 分组
+        if (open) {
+            viewModel.mutate { it.copy(drawerOpen = true) }
+            viewModel.openGitManagement(gitWorkingDir()) {}
+        } else {
+            closeDrawers()
+        }
     }
 
     override fun onToggleDrawer() {
@@ -386,30 +389,12 @@ class TerminalController(
         }
     }
 
-    override fun onDrawerTabSelected(tab: SideDrawerTab) {
-        if (tab == SideDrawerTab.SESSIONS) {
-            viewModel.mutate { it.copy(drawerOpen = true, drawerTab = tab) }
-            return
-        }
-        // 立即切到 Git 页签展示加载态；失败时回退会话页签，避免停留在空 Git 页。
-        viewModel.mutate { it.copy(drawerOpen = true, drawerTab = SideDrawerTab.GIT) }
-        viewModel.openGitManagement(
-            gitWorkingDir(),
-            onError = {
-                viewModel.mutate {
-                    if (it.drawerTab == SideDrawerTab.GIT) it.copy(drawerTab = SideDrawerTab.SESSIONS) else it
-                }
-            },
-        ) {}
-    }
-
-    /** 打开/收起抽屉；每次新打开（以及关闭）都回到默认会话页签。 */
     private fun setDrawerOpen(open: Boolean) {
-        viewModel.mutate { it.copy(drawerOpen = open, drawerTab = SideDrawerTab.SESSIONS) }
+        viewModel.mutate { it.copy(drawerOpen = open) }
     }
 
     private fun closeDrawers() {
-        viewModel.mutate { it.copy(drawerOpen = false, drawerTab = SideDrawerTab.SESSIONS) }
+        viewModel.mutate { it.copy(drawerOpen = false) }
     }
 
     override fun onShowKeyboard() {
@@ -432,7 +417,6 @@ class TerminalController(
     override fun onGitAction(key: String) {
         val root = ui.repoRoot ?: return
         when (key) {
-            "refresh" -> viewModel.refreshGitDrawer()
             "pull" -> viewModel.gitPull(root)
             "push" -> viewModel.gitPush(root)
             "log" -> viewModel.startGitLog(root)

@@ -40,7 +40,6 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.ConsentSection
@@ -349,7 +348,6 @@ class ProjectOrchestrationTest {
         }
         assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
         assertTrue("抽屉应打开", viewModel.ui.drawerOpen)
-        assertEquals("应定位 Git 页签", SideDrawerTab.GIT, viewModel.ui.drawerTab)
         assertEquals(listOf("gitTopLevel", "gitListFiles", "gitStatus"), repo.calls())
         val nodes =
             viewModel.ui.gitDrawer.files
@@ -362,15 +360,14 @@ class ProjectOrchestrationTest {
     }
 
     @Test
-    fun `openGitManagement 非仓库目录提示并关闭抽屉`() {
+    fun `openGitManagement 非仓库目录提示并保留抽屉`() {
         repo.gitTopLevelResult = ""
 
         viewModel.openGitManagement("/home/ubuntu/work/plain")
 
         await { SnackbarManager.lastMessage != null }
         assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
-        assertFalse("非仓库不应保持抽屉打开", viewModel.ui.drawerOpen)
-        assertEquals(SideDrawerTab.SESSIONS, viewModel.ui.drawerTab)
+        assertTrue("非仓库仍保留统一抽屉", viewModel.ui.drawerOpen)
         assertNull(viewModel.ui.gitDrawer.repoRoot)
     }
 
@@ -474,7 +471,6 @@ class ProjectOrchestrationTest {
 
         await { SnackbarManager.lastMessage != null }
         assertTrue("抽屉应打开", viewModel.ui.drawerOpen)
-        assertEquals("应定位 Git 页签", SideDrawerTab.GIT, viewModel.ui.drawerTab)
         assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
         assertTrue(
             "文件树应已加载",

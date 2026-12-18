@@ -2,6 +2,7 @@
 <resources>
     <!-- 终端界面：抽屉、会话、菜单 -->
     <string name="terminal_drawer_title">会话列表</string>
+    <string name="terminal_drawer_title_combined">会话与源码管理</string>
     <string name="terminal_drawer_close">关闭</string>
     <string name="terminal_current">当前</string>
     <string name="terminal_no_sessions">暂无活跃会话</string>
@@ -10,6 +11,7 @@
     <string name="terminal_menu_keep_awake">CPU 唤醒</string>
     <string name="terminal_menu_restart">重启</string>
     <string name="terminal_menu_git">Git 源码管理</string>
+    <string name="terminal_menu_stop_session">结束会话</string>
     <string name="terminal_git_pull">拉取</string>
     <string name="terminal_git_push">推送</string>
     <string name="terminal_git_log">历史</string>
@@ -32,7 +34,6 @@
     <string name="terminal_git_delete_message">将删除「%1$s」并暂存该删除。</string>
     <string name="terminal_git_delete_confirm">删除</string>
     <string name="terminal_git_file_open">打开文件</string>
-    <string name="terminal_git_refresh">刷新</string>
     <string name="terminal_git_diff_empty">无差异</string>
     <string name="terminal_git_diff_truncated">差异过大，仅显示前 100 KB</string>
     <string name="terminal_git_loading">正在加载文件…</string>
@@ -67,7 +68,6 @@
     <string name="terminal_exit">退出</string>
     <string name="terminal_ok">确定</string>
     <string name="terminal_switch">切换</string>
-    <string name="terminal_stop_named">结束 %1$s</string>
     <string name="terminal_session_running">运行中</string>
     <string name="terminal_session_exited_state">已退出</string>
     <string name="terminal_stop">结束</string>

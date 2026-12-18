@@ -19,7 +19,6 @@ import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 
 /**
  * 终端页可观察状态（不可变快照，经 [TerminalViewModel.ui] 的 StateFlow 单向流出）。
@@ -31,8 +30,6 @@ data class TerminalUiState(
     val installStatus: String = "",
     val installProgress: Int = 0,
     val drawerOpen: Boolean = false,
-    /** 当前抽屉页签；每次新打开抽屉默认会话列表。 */
-    val drawerTab: SideDrawerTab = SideDrawerTab.SESSIONS,
     /** Git 管理：仓库根（guest 绝对路径）。 */
     val repoRoot: String? = null,
     /** Git 管理：全仓库文件树（受版本管理的文件）。 */
@@ -71,11 +68,8 @@ interface TerminalCallbacks {
 
     fun onOpenSettings()
 
-    /** 打开设置页 Git 配置（侧边栏标题栏齿轮）。 */
-    fun onGitConfig()
-
-    /** 切换抽屉页签；切到 Git 时按当前会话工作目录加载仓库。 */
-    fun onDrawerTabSelected(tab: SideDrawerTab)
+    /** 结束当前会话（终端页顶栏菜单）；运行中先弹确认。 */
+    fun onStopCurrentSession()
 
     /** Git 管理抽屉操作：refresh / pull / push / log。 */
     fun onGitAction(key: String)

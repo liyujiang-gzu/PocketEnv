@@ -32,7 +32,6 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
@@ -550,14 +549,6 @@ class ProjectController(
 
     override fun onDrawerChanged(open: Boolean) {
         ui.drawerOpen = open
-        if (!open) ui.drawerTab = SideDrawerTab.SESSIONS
-    }
-
-    /** 抽屉齿轮：收起抽屉，带环境 Tab 进入设置页并自动打开 Git 配置菜单。 */
-    override fun onGitConfig() {
-        ui.drawerOpen = false
-        ui.drawerTab = SideDrawerTab.SESSIONS
-        navigator.openSettings(1, openGitConfig = true)
     }
 
     override fun onOpenDrawer() {
@@ -568,7 +559,6 @@ class ProjectController(
     override fun onToggleDrawer() {
         if (ui.drawerOpen) {
             ui.drawerOpen = false
-            ui.drawerTab = SideDrawerTab.SESSIONS
             return
         }
         refreshSessions()
@@ -581,24 +571,15 @@ class ProjectController(
     }
 
     private fun openDrawerOnSessions() {
-        ui.drawerTab = SideDrawerTab.SESSIONS
         ui.drawerOpen = true
-    }
-
-    override fun onDrawerTabSelected(tab: SideDrawerTab) {
-        ui.drawerOpen = true
-        ui.drawerTab = tab
-        if (tab == SideDrawerTab.GIT) {
-            // 从会话页签手动切到 Git：按当前工作区目录解析仓库，非仓库由 ViewModel 提示
-            viewModel.openGitManagement(Projects.resolveWorkspace(workspace))
-        }
+        // 统一抽屉同时展示会话与 Git 分组：打开即按当前工作区目录加载仓库
+        viewModel.openGitManagement(Projects.resolveWorkspace(workspace))
     }
 
     override fun onSwitchSession(index: Int) {
         val sessions = host.terminalSessionApi?.sessions() ?: return
         if (index !in sessions.indices) return
         ui.drawerOpen = false
-        ui.drawerTab = SideDrawerTab.SESSIONS
         enterTerminal(null, null, null, index)
     }
 
@@ -616,7 +597,6 @@ class ProjectController(
 
     override fun onNewSession() {
         ui.drawerOpen = false
-        ui.drawerTab = SideDrawerTab.SESSIONS
         // 路由携带 newSession：进入终端后无论现有会话多少都新建并附加
         enterTerminal(null, null, Projects.resolveWorkspace(workspace), newSession = true)
     }
@@ -649,7 +629,6 @@ class ProjectController(
         // 任务名/日志用仓库目录名，便于区分同页多个项目
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
-            "refresh" -> viewModel.refreshGitDrawer()
             "pull" -> gitPull(root)
             "push" -> gitPush(root)
             "log" -> startGitLog(name, root)

@@ -22,7 +22,6 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 
 /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
 enum class AgentLoadState { LOADING, DONE, FAILED }
@@ -77,9 +76,6 @@ class ProjectUiState {
     /** 侧边栏抽屉是否展开。 */
     var drawerOpen by mutableStateOf(false)
 
-    /** 当前抽屉页签；每次新打开抽屉默认会话列表。 */
-    var drawerTab by mutableStateOf(SideDrawerTab.SESSIONS)
-
     /** Git 管理抽屉内容：仓库根与受版本管理的文件树。 */
     var gitDrawer by mutableStateOf(GitDrawerState())
 
@@ -111,9 +107,6 @@ interface ProjectHubCallbacks {
 
     fun onOpenSettings()
 
-    /** 打开设置页 Git 配置（侧边栏标题栏齿轮）。 */
-    fun onGitConfig()
-
     fun onRestartEnvironment()
 
     fun onExit()
@@ -123,9 +116,6 @@ interface ProjectHubCallbacks {
 
     /** 侧滑等纯打开入口：即使无会话也打开会话页签展示空态，不跳转终端。 */
     fun onOpenDrawer()
-
-    /** 切换抽屉页签；从会话页签切到 Git 时按当前工作区目录解析仓库。 */
-    fun onDrawerTabSelected(tab: SideDrawerTab)
 
     /** 抽屉物理关闭（外侧点击/返回键/关闭按钮）时同步状态。 */
     fun onDrawerChanged(open: Boolean)

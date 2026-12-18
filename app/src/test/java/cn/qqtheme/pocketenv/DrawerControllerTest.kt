@@ -18,7 +18,6 @@ import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.ConsentSection
@@ -76,14 +75,14 @@ class DrawerControllerTest {
     }
 
     @Test
-    fun `项目台手动切 Git 页签按解析后的工作区目录加载仓库`() {
+    fun `项目台打开抽屉按解析后的工作区目录加载仓库`() {
         projectRepo.topLevel = "/root/drawer-work\n"
         projectRepo.listFiles = "README.md\u0000"
         val activity = buildActivity()
         val controller = activity.projectController
         projectRepo.clear()
 
-        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+        controller.onOpenDrawer()
 
         await {
             projectRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
@@ -91,27 +90,25 @@ class DrawerControllerTest {
                     .any { it.path == "README.md" }
         }
         assertTrue(controller.ui.drawerOpen)
-        assertEquals(SideDrawerTab.GIT, controller.ui.drawerTab)
         assertEquals("/root/drawer-work", controller.ui.gitDrawer.repoRoot)
     }
 
     @Test
-    fun `项目台手动切 Git 页签非仓库时提示并关闭抽屉`() {
+    fun `项目台打开抽屉非仓库时提示并保留抽屉`() {
         projectRepo.topLevel = ""
         val activity = buildActivity()
         val controller = activity.projectController
         projectRepo.clear()
         SnackbarManager.clearQueue()
 
-        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+        controller.onOpenDrawer()
 
         await {
             projectRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
-                !controller.ui.drawerOpen &&
                 SnackbarManager.lastMessage?.message == app.getString(R.string.terminal_git_not_repo)
         }
         assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
-        assertEquals(SideDrawerTab.SESSIONS, controller.ui.drawerTab)
+        assertTrue("非仓库仍保留统一抽屉", controller.ui.drawerOpen)
         assertNull(controller.ui.gitDrawer.repoRoot)
     }
 
@@ -123,12 +120,11 @@ class DrawerControllerTest {
         controller.onOpenDrawer()
 
         assertTrue("无会话侧滑也应打开抽屉", controller.ui.drawerOpen)
-        assertEquals(SideDrawerTab.SESSIONS, controller.ui.drawerTab)
         assertTrue(controller.ui.sessions.isEmpty())
     }
 
     @Test
-    fun `终端切 Git 页签按当前会话路由目录加载仓库`() {
+    fun `终端打开抽屉按当前会话路由目录加载仓库`() {
         terminalRepo.topLevel = "/root/work/route-project\n"
         terminalRepo.listFiles = "src/main.kt\u0000"
         val activity = buildActivity()
@@ -140,14 +136,13 @@ class DrawerControllerTest {
             .shadowOf(app)
             .declareComponentUnbindable(ComponentName(app, TerminalService::class.java))
         controller.onAttach(TerminalRoute(dir = "/root/work/route-project"))
-        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+        controller.onDrawerChanged(true)
 
         await {
             terminalRepo.calls().contains("gitTopLevel:/root/work/route-project") &&
                 controller.ui.repoFiles.isNotEmpty()
         }
         assertTrue(controller.ui.drawerOpen)
-        assertEquals(SideDrawerTab.GIT, controller.ui.drawerTab)
         assertEquals("/root/work/route-project", controller.ui.repoRoot)
         controller.onDetach()
     }
@@ -160,17 +155,17 @@ class DrawerControllerTest {
         val controller = activity.terminalController
         terminalRepo.clear()
 
-        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+        controller.onDrawerChanged(true)
 
         await {
             terminalRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
                 controller.ui.repoFiles.isNotEmpty()
         }
-        assertEquals(SideDrawerTab.GIT, controller.ui.drawerTab)
+        assertEquals("/root/drawer-work", controller.ui.repoRoot)
     }
 
     @Test
-    fun `终端切 Git 页签非仓库时回退会话页签`() {
+    fun `终端打开抽屉非仓库时提示并保留抽屉`() {
         terminalRepo.topLevel = ""
         val activity = buildActivity()
         val controller = activity.terminalController
@@ -181,15 +176,15 @@ class DrawerControllerTest {
             .shadowOf(app)
             .declareComponentUnbindable(ComponentName(app, TerminalService::class.java))
         controller.onAttach(TerminalRoute(dir = "/root/work/not-repo"))
-        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+        controller.onDrawerChanged(true)
 
         await {
             terminalRepo.calls().contains("gitTopLevel:/root/work/not-repo") &&
-                controller.ui.drawerTab == SideDrawerTab.SESSIONS &&
-                !controller.ui.repoLoading
+                !controller.ui.repoLoading &&
+                SnackbarManager.lastMessage?.message == app.getString(R.string.terminal_git_not_repo)
         }
         assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
-        assertTrue("失败回退会话页签但抽屉保持打开", controller.ui.drawerOpen)
+        assertTrue("非仓库仍保留统一抽屉", controller.ui.drawerOpen)
         assertNull(controller.ui.repoRoot)
         assertFalse(controller.ui.repoLoading)
         controller.onDetach()

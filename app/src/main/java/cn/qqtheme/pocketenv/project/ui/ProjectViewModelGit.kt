@@ -24,7 +24,6 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.GitFailure
@@ -392,13 +391,12 @@ fun ProjectViewModel.gitInit(dir: String) {
 fun ProjectViewModel.openGitManagement(dir: String) {
     ui.gitDrawer = GitDrawerState(loading = true)
     ui.drawerOpen = true
-    ui.drawerTab = SideDrawerTab.GIT
     runTask(
         "git-root-$dir",
         { repository.gitTopLevel(dir).trim() },
         onDone = { root ->
             if (root.isEmpty()) {
-                closeGitDrawer()
+                clearGitDrawer()
                 emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
                 return@runTask
             }
@@ -406,7 +404,7 @@ fun ProjectViewModel.openGitManagement(dir: String) {
             loadGitFiles(root)
         },
         onError = { error ->
-            closeGitDrawer()
+            clearGitDrawer()
             emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
@@ -431,7 +429,7 @@ private fun ProjectViewModel.loadGitFiles(
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
-            if (closeOnError) closeGitDrawer() else ui.gitDrawer = ui.gitDrawer.copy(loading = false, busy = false)
+            if (closeOnError) clearGitDrawer() else ui.gitDrawer = ui.gitDrawer.copy(loading = false, busy = false)
             emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
@@ -510,10 +508,8 @@ fun ProjectViewModel.showGitDiff(
     )
 }
 
-/** 收起抽屉并清空 Git 内容，回到默认会话页签，避免下次打开闪现旧仓库。 */
-private fun ProjectViewModel.closeGitDrawer() {
-    ui.drawerOpen = false
-    ui.drawerTab = SideDrawerTab.SESSIONS
+/** 清空 Git 分组内容；抽屉保持打开，Git 分组回落到空态而非收起整个抽屉。 */
+private fun ProjectViewModel.clearGitDrawer() {
     ui.gitDrawer = GitDrawerState()
 }
 
