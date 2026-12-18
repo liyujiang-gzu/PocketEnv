@@ -34,6 +34,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 
 /** TerminalViewModel 的单向数据流契约：状态不可变、事件驱动副作用。 */
@@ -85,6 +87,54 @@ class TerminalViewModelTest {
             repo.calls(),
         )
         assertTrue("确认后应进入推送输出弹窗", viewModel.ui.value.dialog is DialogState.Output)
+    }
+
+    @Test
+    fun `终端拉取执行中实时展示日志并在完成后保留全文`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        val release = CountDownLatch(1)
+        repo.gitPullHandler = { onLine ->
+            onLine.accept("From origin/main")
+            release.await(5, TimeUnit.SECONDS)
+            onLine.accept("Fast-forward")
+            "From origin/main\nFast-forward\n"
+        }
+        viewModel.repository = repo
+
+        viewModel.gitPull("/repo")
+
+        await { (viewModel.ui.value.dialog as? DialogState.Output)?.text?.contains("From origin/main") == true }
+        val running = viewModel.ui.value.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_action_pull_started), running.title)
+        assertTrue("拉取执行中弹窗应保持忙碌", running.busy)
+        assertTrue("拉取日志应以等宽展示", running.monospace)
+        release.countDown()
+        await { (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false }
+        assertEquals("From origin/main\nFast-forward\n", (viewModel.ui.value.dialog as DialogState.Output).text)
+        assertTrue(repo.calls().contains("gitPull"))
+    }
+
+    @Test
+    fun `终端推送失败展示错误并保留日志尾巴`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitRemoteUrlResult = "https://example.com/repo.git\n"
+        repo.gitPushHandler = { onLine ->
+            onLine.accept("remote: rejected")
+            throw IllegalStateException("exit 1")
+        }
+        viewModel.repository = repo
+
+        viewModel.gitPush("/repo")
+
+        await { (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false }
+        val done = viewModel.ui.value.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_action_push_started), done.title)
+        assertEquals(
+            app.getString(R.string.project_run_failed, "exit 1") + "\n\nremote: rejected",
+            done.text,
+        )
     }
 
     @Test
@@ -530,6 +580,8 @@ class TerminalViewModelTest {
         var gitFileDiffResult: String = ""
         var commitError: Exception? = null
         var mutationError: Exception? = null
+        var gitPullHandler: ((Consumer<String>) -> String)? = null
+        var gitPushHandler: ((Consumer<String>) -> String)? = null
 
         fun calls(): List<String> = ArrayList(queue)
 
@@ -545,10 +597,21 @@ class TerminalViewModelTest {
 
         override fun gitRemoteUrl(dir: String): String = record("gitRemoteUrl", gitRemoteUrlResult)
 
+        override fun gitPull(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String {
+            queue.add("gitPull")
+            return gitPullHandler?.invoke(onLine!!) ?: ""
+        }
+
         override fun gitPush(
             dir: String,
             onLine: Consumer<String>?,
-        ): String = record("gitPush")
+        ): String {
+            queue.add("gitPush")
+            return gitPushHandler?.invoke(onLine!!) ?: ""
+        }
 
         override fun gitPushToRemote(
             dir: String,

@@ -29,6 +29,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
@@ -308,27 +309,17 @@ class ProjectViewModel(
         stoppable: Boolean = false,
     ) {
         val stopped = AtomicBoolean(false)
-        val tail = StringBuilder()
-        val lastUpdate = longArrayOf(0L)
+        val tail = LogTail()
         // 回调来自 IO 线程：只累积日志，按 100ms 节流后切主线程刷新弹窗，避免每行都触发重组
         val onLine =
             Consumer<String> { line ->
-                val snapshot: String?
-                var post = false
-                synchronized(tail) {
-                    tail.append(line).append('\n')
-                    while (tail.length > 4000) tail.delete(0, 2000)
-                    val now = System.currentTimeMillis()
-                    post = now - lastUpdate[0] >= 100
-                    if (post) lastUpdate[0] = now
-                    snapshot = if (post) tail.toString() else null
-                }
-                if (post) {
+                val snapshot = tail.append(line)
+                if (snapshot != null) {
                     viewModelScope.launch {
                         val current = ui.dialog
                         // 任务已结束（busy=false）或弹窗被替换时，丢弃迟到的刷新
                         if (current is DialogState.Output && current.busy) {
-                            ui.dialog = current.copy(text = snapshot!!)
+                            ui.dialog = current.copy(text = snapshot)
                         }
                     }
                 }
@@ -360,7 +351,7 @@ class ProjectViewModel(
                     } else {
                         app.getString(R.string.project_run_failed, error.message)
                     }
-                val log = synchronized(tail) { tail.toString().trimEnd() }
+                val log = tail.text()
                 showDialog(
                     DialogState.Output(
                         title,
