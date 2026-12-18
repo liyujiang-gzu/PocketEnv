@@ -37,7 +37,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Power
@@ -80,13 +79,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import cn.qqtheme.pocketenv.shared.ui.components.EnvironmentMenuItems
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import com.termux.view.TerminalView
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -103,27 +102,15 @@ fun TerminalScreen(
     callbacks: TerminalCallbacks,
     terminalView: TerminalView,
 ) {
-    // 命令/会话抽屉与 Git 管理抽屉共用一个面板：按当前打开者切换内容。
-    val anyDrawerOpen = state.drawerOpen || state.gitDrawerOpen
     // drawerState 为唯一真源：状态驱动 open/close 动画，返回键由官方抽屉重载处理
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    LaunchedEffect(anyDrawerOpen) {
-        if (anyDrawerOpen) drawerState.open() else drawerState.close()
+    LaunchedEffect(state.drawerOpen) {
+        if (state.drawerOpen) drawerState.open() else drawerState.close()
     }
     LaunchedEffect(drawerState) {
         // 丢弃新建抽屉的初始 false：它只是抽屉默认值而非用户关闭，否则返回本页会误关抽屉
         snapshotFlow { drawerState.isOpen }.drop(1).collectLatest { open ->
             callbacks.onDrawerChanged(open)
-        }
-    }
-    // 关闭动画期间保持最后展示的面板，避免抽屉滑出时内容闪回会话列表
-    var showGitPanel by remember { mutableStateOf(state.gitDrawerOpen) }
-    LaunchedEffect(state.gitDrawerOpen) {
-        if (state.gitDrawerOpen) showGitPanel = true
-    }
-    LaunchedEffect(drawerState) {
-        snapshotFlow { drawerState.isOpen }.drop(1).collectLatest { open ->
-            if (!open) showGitPanel = false
         }
     }
 
@@ -141,42 +128,46 @@ fun TerminalScreen(
                 gesturesEnabled = false,
                 drawerContent = {
                     ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(DRAWER_WIDTH)) {
-                        if (showGitPanel) {
-                            GitDrawerContent(
-                                state =
-                                    GitDrawerState(
-                                        repoRoot = state.repoRoot,
-                                        files = state.repoFiles,
-                                        changes = state.repoChanges,
-                                        statusKnown = state.repoStatusKnown,
-                                        loading = state.repoLoading,
-                                        search = state.gitSearch,
-                                        commitMessage = state.repoCommitMessage,
-                                        busy = state.repoBusy,
-                                    ),
-                                onClose = callbacks::onToggleDrawer,
-                                onGitConfig = callbacks::onGitConfig,
-                                onGitAction = callbacks::onGitAction,
-                                onGitMessageChange = callbacks::onGitMessageChange,
-                                onGitCommit = callbacks::onGitCommit,
-                                onGitStage = callbacks::onGitStage,
-                                onGitUnstage = callbacks::onGitUnstage,
-                                onGitDiscard = callbacks::onGitDiscard,
-                                onGitRename = callbacks::onGitRename,
-                                onGitDelete = callbacks::onGitDelete,
-                                onGitQueryChange = callbacks::onGitQueryChange,
-                                onGitSearch = callbacks::onGitSearch,
-                                onOpenGitFile = callbacks::onOpenGitFile,
-                            )
-                        } else {
-                            SessionDrawerContent(
-                                sessions = state.sessions,
-                                onClose = callbacks::onToggleDrawer,
-                                onSwitchSession = callbacks::onSwitchSession,
-                                onStopSession = callbacks::onStopSession,
-                                onNewSession = callbacks::onNewSession,
-                            )
-                        }
+                        SideDrawerContent(
+                            selectedTab = state.drawerTab,
+                            onSelectTab = callbacks::onDrawerTabSelected,
+                            onClose = callbacks::onToggleDrawer,
+                            sessions = {
+                                SessionDrawerContent(
+                                    sessions = state.sessions,
+                                    onSwitchSession = callbacks::onSwitchSession,
+                                    onStopSession = callbacks::onStopSession,
+                                    onNewSession = callbacks::onNewSession,
+                                )
+                            },
+                            git = {
+                                GitDrawerContent(
+                                    state =
+                                        GitDrawerState(
+                                            repoRoot = state.repoRoot,
+                                            files = state.repoFiles,
+                                            changes = state.repoChanges,
+                                            statusKnown = state.repoStatusKnown,
+                                            loading = state.repoLoading,
+                                            search = state.gitSearch,
+                                            commitMessage = state.repoCommitMessage,
+                                            busy = state.repoBusy,
+                                        ),
+                                    onGitConfig = callbacks::onGitConfig,
+                                    onGitAction = callbacks::onGitAction,
+                                    onGitMessageChange = callbacks::onGitMessageChange,
+                                    onGitCommit = callbacks::onGitCommit,
+                                    onGitStage = callbacks::onGitStage,
+                                    onGitUnstage = callbacks::onGitUnstage,
+                                    onGitDiscard = callbacks::onGitDiscard,
+                                    onGitRename = callbacks::onGitRename,
+                                    onGitDelete = callbacks::onGitDelete,
+                                    onGitQueryChange = callbacks::onGitQueryChange,
+                                    onGitSearch = callbacks::onGitSearch,
+                                    onOpenGitFile = callbacks::onOpenGitFile,
+                                )
+                            },
+                        )
                     }
                 },
             ) {
@@ -265,14 +256,6 @@ private fun OverflowMenu(
                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_git)) },
-                onClick = {
-                    expanded = false
-                    callbacks.onGitManagement()
-                },
-                leadingIcon = { Icon(Icons.Default.Code, contentDescription = stringResource(R.string.terminal_menu_git)) },
-            )
-            DropdownMenuItem(
                 text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
                 onClick = {
                     expanded = false
@@ -293,16 +276,6 @@ private fun OverflowMenu(
                     callbacks.onToggleWakeLock()
                 },
                 modifier = Modifier.semantics { selected = state.wakeLock },
-            )
-            EnvironmentMenuItems(
-                onRestart = {
-                    expanded = false
-                    callbacks.onRestartEnvironment()
-                },
-                onExit = {
-                    expanded = false
-                    callbacks.onExit()
-                },
             )
         }
     }

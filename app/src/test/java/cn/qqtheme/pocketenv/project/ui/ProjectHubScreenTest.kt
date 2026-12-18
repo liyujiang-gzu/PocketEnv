@@ -14,6 +14,8 @@ package cn.qqtheme.pocketenv.project.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
@@ -34,6 +37,7 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,9 +64,9 @@ class ProjectHubScreenTest {
         var exit = false
         var longClicked: Projects.Project? = null
         var clicked: Projects.Project? = null
-        var gitDrawerOpen: Boolean? = null
-        var sessionDrawerOpen: Boolean? = null
-        var sessionToggles = 0
+        var drawerOpen: Boolean? = null
+        var drawerToggles = 0
+        var selectedTab: SideDrawerTab? = null
         var switched = -1
         var stopped = -1
         var newSession = 0
@@ -111,16 +115,16 @@ class ProjectHubScreenTest {
             exit = true
         }
 
-        override fun onGitDrawerChanged(open: Boolean) {
-            gitDrawerOpen = open
+        override fun onToggleDrawer() {
+            drawerToggles++
         }
 
-        override fun onToggleSessions() {
-            sessionToggles++
+        override fun onDrawerTabSelected(tab: SideDrawerTab) {
+            selectedTab = tab
         }
 
-        override fun onSessionDrawerChanged(open: Boolean) {
-            sessionDrawerOpen = open
+        override fun onDrawerChanged(open: Boolean) {
+            drawerOpen = open
         }
 
         override fun onSwitchSession(index: Int) {
@@ -337,7 +341,8 @@ class ProjectHubScreenTest {
         val callbacks = RecordingCallbacks()
         val state =
             ProjectUiState().apply {
-                gitDrawerOpen = true
+                drawerOpen = true
+                drawerTab = SideDrawerTab.GIT
                 gitDrawer =
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web",
@@ -352,8 +357,8 @@ class ProjectHubScreenTest {
         }
         compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
 
-        compose.onNodeWithTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE).performClick()
-        assertEquals(false, callbacks.gitDrawerOpen)
+        compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).performClick()
+        assertEquals(false, callbacks.drawerOpen)
     }
 
     @Test
@@ -361,7 +366,8 @@ class ProjectHubScreenTest {
         val callbacks = RecordingCallbacks()
         val state =
             ProjectUiState().apply {
-                gitDrawerOpen = true
+                drawerOpen = true
+                drawerTab = SideDrawerTab.GIT
                 gitDrawer =
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web",
@@ -390,7 +396,8 @@ class ProjectHubScreenTest {
         val callbacks = RecordingCallbacks()
         val state =
             ProjectUiState().apply {
-                gitDrawerOpen = true
+                drawerOpen = true
+                drawerTab = SideDrawerTab.GIT
                 gitDrawer = GitDrawerState(repoRoot = "/home/ubuntu/work/web", files = emptyList())
             }
         render(state, callbacks)
@@ -412,7 +419,8 @@ class ProjectHubScreenTest {
             )
         val state =
             ProjectUiState().apply {
-                gitDrawerOpen = true
+                drawerOpen = true
+                drawerTab = SideDrawerTab.GIT
                 gitDrawer =
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web-actions",
@@ -485,7 +493,7 @@ class ProjectHubScreenTest {
         render(ProjectUiState(), callbacks)
 
         compose.onNodeWithTag(TestTags.HUB_SESSIONS).assertIsDisplayed().performClick()
-        assertEquals(1, callbacks.sessionToggles)
+        assertEquals(1, callbacks.drawerToggles)
     }
 
     @Test
@@ -493,7 +501,7 @@ class ProjectHubScreenTest {
         val callbacks = RecordingCallbacks()
         val state =
             ProjectUiState().apply {
-                sessionDrawerOpen = true
+                drawerOpen = true
                 sessions =
                     listOf(
                         SessionItem("1. bash", running = true, current = false),
@@ -515,19 +523,19 @@ class ProjectHubScreenTest {
     @Test
     fun 会话抽屉关闭按钮同步状态() {
         val callbacks = RecordingCallbacks()
-        render(ProjectUiState().apply { sessionDrawerOpen = true }, callbacks)
+        render(ProjectUiState().apply { drawerOpen = true }, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
         compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).performClick()
-        assertEquals(false, callbacks.sessionDrawerOpen)
+        assertEquals(false, callbacks.drawerOpen)
     }
 
     @Test
     fun 会话抽屉标题新建会话触发回调() {
         val callbacks = RecordingCallbacks()
-        render(ProjectUiState().apply { sessionDrawerOpen = true }, callbacks)
+        render(ProjectUiState().apply { drawerOpen = true }, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
@@ -538,7 +546,7 @@ class ProjectHubScreenTest {
 
     @Test
     fun 会话抽屉空态展示提示() {
-        render(ProjectUiState().apply { sessionDrawerOpen = true }, RecordingCallbacks())
+        render(ProjectUiState().apply { drawerOpen = true }, RecordingCallbacks())
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
@@ -549,11 +557,66 @@ class ProjectHubScreenTest {
     @Test
     fun Git管理抽屉外侧点击关闭() {
         val callbacks = RecordingCallbacks()
-        render(ProjectUiState().apply { gitDrawerOpen = true }, callbacks)
+        render(
+            ProjectUiState().apply {
+                drawerOpen = true
+                drawerTab = SideDrawerTab.GIT
+            },
+            callbacks,
+        )
 
         // 点击抽屉面板外的遮罩（scrim）即关闭
         compose.onRoot().performTouchInput { click(Offset(width * 0.9f, height * 0.5f)) }
         compose.waitForIdle()
-        assertEquals(false, callbacks.gitDrawerOpen)
+        assertEquals(false, callbacks.drawerOpen)
+    }
+
+    @Test
+    fun 抽屉顶部展示会话与Git页签且默认选中会话列表() {
+        val state =
+            ProjectUiState().apply {
+                drawerOpen = true
+                sessions = listOf(SessionItem("1. bash", running = true, current = false))
+            }
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("drawer_tab_sessions").assertIsDisplayed().assertIsSelected()
+        compose.onNodeWithTag("drawer_tab_git").assertIsDisplayed().assertIsNotSelected()
+        compose.onNodeWithText("1. bash").assertIsDisplayed()
+    }
+
+    @Test
+    fun 点击Git页签触发页签切换回调() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { drawerOpen = true }, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.DRAWER_TAB_GIT).performClick()
+        assertEquals(SideDrawerTab.GIT, callbacks.selectedTab)
+    }
+
+    @Test
+    fun 右滑可打开项目台抽屉() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                sessions = listOf(SessionItem("1. bash", running = true, current = false))
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onRoot().performTouchInput {
+            swipe(
+                start = Offset(width * 0.05f, height * 0.5f),
+                end = Offset(width * 0.8f, height * 0.5f),
+            )
+        }
+        compose.waitForIdle()
+        assertEquals(1, callbacks.drawerToggles)
     }
 }

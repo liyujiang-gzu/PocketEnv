@@ -12,9 +12,9 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -39,7 +39,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -125,13 +124,12 @@ private val GIT_COMPACT_HEIGHT = 420.dp
 private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
 
 /**
- * Git 管理抽屉：VSCode 风格源码管理面板。
+ * Git 管理页签内容：VSCode 风格源码管理面板；顶部页签与关闭由外层抽屉提供。
  *
  * <p>顶部提交信息 + 紧凑操作栏，下方为含 A/M/D/R/C/U/I 状态的仓库文件树；
  * 点击文件或右侧箭头打开编辑器，长按文件按状态弹出暂存/取消暂存/放弃/重命名/删除菜单。
  * 终端页与项目台共用本组件。
  *
- * @param onClose 点击标题栏关闭按钮
  * @param onGitConfig 点击标题栏齿轮：跳转设置页并打开 Git 配置菜单
  * @param onGitAction 操作 key：refresh / pull / push / log
  * @param onGitMessageChange 提交信息输入变化
@@ -145,7 +143,6 @@ private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
 @Composable
 fun GitDrawerContent(
     state: GitDrawerState,
-    onClose: () -> Unit,
     onGitConfig: () -> Unit,
     onGitAction: (key: String) -> Unit,
     onGitMessageChange: (message: String) -> Unit,
@@ -191,7 +188,7 @@ fun GitDrawerContent(
                 else -> GitCompactFocus.NONE
             }
         Column(Modifier.fillMaxSize()) {
-            GitDrawerHeader(state, onGitConfig, onGitAction, onClose)
+            GitDrawerHeader(state, onGitConfig, onGitAction)
             if (state.loading) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 DrawerHint(R.string.terminal_git_loading)
@@ -232,28 +229,21 @@ private class GitFileActions(
     val delete: (String) -> Unit,
 )
 
-/** 标题栏：标题 + 配置 + 刷新 + 关闭。 */
+/** 页签内操作栏：配置 + 刷新（标题与关闭由外层共用抽屉提供）。 */
 @Composable
 private fun GitDrawerHeader(
     state: GitDrawerState,
     onGitConfig: () -> Unit,
     onGitAction: (String) -> Unit,
-    onClose: () -> Unit,
 ) {
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+                .padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(R.string.terminal_menu_git),
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).basicMarquee(),
-        )
         IconButton(
             onClick = onGitConfig,
             modifier = Modifier.testTag("git_config"),
@@ -274,12 +264,6 @@ private fun GitDrawerHeader(
                 contentDescription = stringResource(R.string.terminal_git_refresh),
                 modifier = Modifier.size(20.dp),
             )
-        }
-        IconButton(
-            onClick = onClose,
-            modifier = Modifier.testTag(TestTags.TERMINAL_GIT_DRAWER_CLOSE),
-        ) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.terminal_drawer_close))
         }
     }
 }
@@ -344,9 +328,7 @@ private fun GitActionRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        horizontalArrangement =
-            androidx.compose.foundation.layout.Arrangement
-                .spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         GitActionButton(R.string.terminal_git_pull, Icons.Default.ArrowDownward, "pull", enabled, onGitAction)
         GitActionButton(R.string.terminal_git_push, Icons.Default.ArrowUpward, "push", enabled, onGitAction)

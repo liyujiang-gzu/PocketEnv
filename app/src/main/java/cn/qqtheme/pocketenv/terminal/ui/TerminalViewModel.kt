@@ -83,18 +83,43 @@ class TerminalViewModel(
 
     // --------------------------------------------------------------- 弹窗（纯数据）
 
-    /** Git 管理抽屉：定位仓库根并加载全仓库文件树，完成后回调 [onReady] 打开抽屉。 */
+    /**
+     * Git 管理页签：定位仓库根并加载全仓库文件树，完成后回调 [onReady]；
+     * 加载期间立即置 loading，失败提示后回调 [onError] 供调用方回退页签。
+     */
     fun openGitManagement(
         dir: String?,
+        onError: (() -> Unit)? = null,
         onReady: () -> Unit,
     ) {
+        fun failed() {
+            mutate { it.copy(repoLoading = false, repoBusy = false) }
+            onError?.invoke()
+        }
         if (dir.isNullOrBlank()) {
             // 无活跃会话则无 cwd 可定位，提示而非静默无响应。
             SnackbarManager.info(app.getString(R.string.terminal_no_sessions))
+            onError?.invoke()
             return
         }
+        // 切到 Git 页签即进入加载态并清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
+        mutate {
+            it.copy(
+                repoRoot = null,
+                repoFiles = emptyList(),
+                repoChanges = null,
+                repoStatusKnown = false,
+                repoLoading = true,
+                gitSearch = GitSearchState(),
+                repoCommitMessage = "",
+                repoBusy = false,
+            )
+        }
         viewModelScope.launch {
-            if (!gitInstalled()) return@launch
+            if (!gitInstalled()) {
+                failed()
+                return@launch
+            }
             // 非仓库目录时 git rev-parse 退出码非 0，Proot.ensureSuccess 抛异常而非返回空串，
             // 故必须捕获，否则异常从协程逃逸导致未处理崩溃。
             val root =
@@ -102,27 +127,19 @@ class TerminalViewModel(
                     withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
                 } catch (error: Exception) {
                     SnackbarManager.error(GitFailure.message(app, error))
+                    failed()
                     return@launch
                 }
             if (root.isEmpty()) {
                 SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
+                failed()
                 return@launch
             }
-            // 重新打开 Git 管理时清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
-            mutate {
-                it.copy(
-                    repoRoot = root,
-                    repoLoading = true,
-                    repoChanges = null,
-                    repoStatusKnown = false,
-                    gitSearch = GitSearchState(),
-                    repoCommitMessage = "",
-                    repoBusy = false,
-                )
-            }
+            mutate { it.copy(repoRoot = root, repoLoading = true) }
             val files = readGitFiles(root)
             if (files == null) {
                 mutate { it.copy(repoRoot = null, repoLoading = false, repoBusy = false) }
+                onError?.invoke()
                 return@launch
             }
             // 状态读取失败不阻断抽屉：文件树已可用，先展示再提示，与项目台一致

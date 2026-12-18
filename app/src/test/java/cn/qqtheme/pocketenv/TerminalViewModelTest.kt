@@ -357,6 +357,24 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端打开 Git 管理非仓库时回调失败并清理加载态`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitTopLevelResult = ""
+        viewModel.repository = repo
+        var failed = false
+        var opened = false
+
+        viewModel.openGitManagement("/plain", onError = { failed = true }) { opened = true }
+
+        await { failed }
+        assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
+        assertFalse("非仓库不应回调打开成功", opened)
+        assertFalse("失败后不应残留加载态", viewModel.ui.value.repoLoading)
+        assertNull(viewModel.ui.value.repoRoot)
+    }
+
+    @Test
     fun `终端状态读取失败时清空变动并标记状态未知`() {
         val repo = FakeGitRepository(app)
         repo.gitInstalledStatusResult = "git=1"

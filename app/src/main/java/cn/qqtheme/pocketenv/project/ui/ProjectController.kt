@@ -32,6 +32,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
@@ -536,19 +537,22 @@ class ProjectController(
         onboardingViewModel.onSkipOpencode()
     }
 
-    override fun onGitDrawerChanged(open: Boolean) {
-        ui.gitDrawerOpen = open
+    override fun onDrawerChanged(open: Boolean) {
+        ui.drawerOpen = open
+        if (!open) ui.drawerTab = SideDrawerTab.SESSIONS
     }
 
     /** 抽屉齿轮：收起抽屉，带环境 Tab 进入设置页并自动打开 Git 配置菜单。 */
     override fun onGitConfig() {
-        ui.gitDrawerOpen = false
+        ui.drawerOpen = false
+        ui.drawerTab = SideDrawerTab.SESSIONS
         navigator.openSettings(1, openGitConfig = true)
     }
 
-    override fun onToggleSessions() {
-        if (ui.sessionDrawerOpen) {
-            ui.sessionDrawerOpen = false
+    override fun onToggleDrawer() {
+        if (ui.drawerOpen) {
+            ui.drawerOpen = false
+            ui.drawerTab = SideDrawerTab.SESSIONS
             return
         }
         refreshSessions()
@@ -557,18 +561,24 @@ class ProjectController(
             enterTerminal(null, null, Projects.resolveWorkspace(workspace))
             return
         }
-        ui.gitDrawerOpen = false
-        ui.sessionDrawerOpen = true
+        ui.drawerTab = SideDrawerTab.SESSIONS
+        ui.drawerOpen = true
     }
 
-    override fun onSessionDrawerChanged(open: Boolean) {
-        ui.sessionDrawerOpen = open
+    override fun onDrawerTabSelected(tab: SideDrawerTab) {
+        ui.drawerOpen = true
+        ui.drawerTab = tab
+        if (tab == SideDrawerTab.GIT) {
+            // 从会话页签手动切到 Git：按当前工作区目录解析仓库，非仓库由 ViewModel 提示
+            viewModel.openGitManagement(Projects.resolveWorkspace(workspace))
+        }
     }
 
     override fun onSwitchSession(index: Int) {
         val sessions = host.terminalSessionApi?.sessions() ?: return
         if (index !in sessions.indices) return
-        ui.sessionDrawerOpen = false
+        ui.drawerOpen = false
+        ui.drawerTab = SideDrawerTab.SESSIONS
         enterTerminal(null, null, null, index)
     }
 
@@ -585,7 +595,8 @@ class ProjectController(
     }
 
     override fun onNewSession() {
-        ui.sessionDrawerOpen = false
+        ui.drawerOpen = false
+        ui.drawerTab = SideDrawerTab.SESSIONS
         // 路由携带 newSession：进入终端后无论现有会话多少都新建并附加
         enterTerminal(null, null, Projects.resolveWorkspace(workspace), newSession = true)
     }

@@ -34,6 +34,7 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
@@ -365,7 +366,7 @@ class TerminalController(
     }
 
     override fun onBack() {
-        if (ui.drawerOpen || ui.gitDrawerOpen) {
+        if (ui.drawerOpen) {
             closeDrawers()
         } else {
             navigator.back()
@@ -373,26 +374,42 @@ class TerminalController(
     }
 
     override fun onDrawerChanged(open: Boolean) {
-        // 抽屉物理关闭（点 scrim / 系统返回）时两个抽屉面板一并收；打开方向由各入口显式设定。
+        // 抽屉物理关闭（点 scrim / 系统返回）时同步收起状态。
         if (!open) closeDrawers()
     }
 
     override fun onToggleDrawer() {
-        if (ui.drawerOpen || ui.gitDrawerOpen) {
+        if (ui.drawerOpen) {
             closeDrawers()
         } else {
-            viewModel.mutate { it.copy(gitDrawerOpen = false) }
             manageSessions()
         }
     }
 
-    private fun setDrawerOpen(open: Boolean) {
-        viewModel.mutate { it.copy(drawerOpen = open) }
+    override fun onDrawerTabSelected(tab: SideDrawerTab) {
+        if (tab == SideDrawerTab.SESSIONS) {
+            viewModel.mutate { it.copy(drawerOpen = true, drawerTab = tab) }
+            return
+        }
+        // 立即切到 Git 页签展示加载态；失败时回退会话页签，避免停留在空 Git 页。
+        viewModel.mutate { it.copy(drawerOpen = true, drawerTab = SideDrawerTab.GIT) }
+        viewModel.openGitManagement(
+            gitWorkingDir(),
+            onError = {
+                viewModel.mutate {
+                    if (it.drawerTab == SideDrawerTab.GIT) it.copy(drawerTab = SideDrawerTab.SESSIONS) else it
+                }
+            },
+        ) {}
     }
 
-    /** 两个抽屉面板共用一个 ModalNavigationDrawer，关闭时一并收起。 */
+    /** 打开/收起抽屉；每次新打开（以及关闭）都回到默认会话页签。 */
+    private fun setDrawerOpen(open: Boolean) {
+        viewModel.mutate { it.copy(drawerOpen = open, drawerTab = SideDrawerTab.SESSIONS) }
+    }
+
     private fun closeDrawers() {
-        viewModel.mutate { it.copy(drawerOpen = false, gitDrawerOpen = false) }
+        viewModel.mutate { it.copy(drawerOpen = false, drawerTab = SideDrawerTab.SESSIONS) }
     }
 
     override fun onShowKeyboard() {
@@ -405,25 +422,10 @@ class TerminalController(
         viewModel.mutate { it.copy(wakeLock = svc.isWakeLockHeld()) }
     }
 
-    override fun onRestartEnvironment() {
-        if (service != null) viewModel.showRestartConfirm()
-    }
-
-    override fun onExit() {
-        viewModel.showExitConfirm()
-    }
-
     /** 依据 Git 工作目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
         val dir = gitWorkingDir()
         viewModel.mutate { it.copy(isGitProject = GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)) }
-    }
-
-    /** 打开 Git 管理抽屉：以路由携带的项目目录定位仓库根，加载全仓库文件树后展开抽屉。 */
-    override fun onGitManagement() {
-        val dir = gitWorkingDir()
-        viewModel.mutate { it.copy(drawerOpen = false) }
-        viewModel.openGitManagement(dir) { viewModel.mutate { it.copy(gitDrawerOpen = true) } }
     }
 
     /** Git 管理抽屉操作：刷新/拉取/推送/历史，动作在仓库根执行。 */
