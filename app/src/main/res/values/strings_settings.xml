@@ -56,6 +56,7 @@
     <string name="settings_gen_image_models_failed">获取模型列表失败：%1$s</string>
     <string name="settings_gen_image_missing_credentials">请先填写服务地址和 API Key</string>
     <string name="settings_section_sources">内核与发行版</string>
+    <string name="settings_section_version_control">源码控制</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>
     <string name="settings_row_apt">软件源</string>
@@ -179,6 +180,8 @@
     <string name="settings_git_config_author">提交署名</string>
     <string name="settings_git_config_branch">默认分支</string>
     <string name="settings_git_config_credentials">凭据管理</string>
+    <string name="settings_git_installed">已安装</string>
+    <string name="settings_git_not_installed">未安装</string>
     <string name="settings_git_author_title">提交署名</string>
     <string name="settings_git_author_message">设置用于 Git 提交署名的全局用户名与邮箱。</string>
     <string name="settings_git_branch_title">默认分支</string>
