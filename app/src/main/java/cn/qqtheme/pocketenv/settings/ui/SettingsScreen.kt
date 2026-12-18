@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +56,7 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
@@ -170,6 +170,9 @@ private fun SystemTab(
 
     SectionHeader(stringResource(R.string.ssh_section_title))
     SshRows(state, callbacks)
+
+    SectionHeader(stringResource(R.string.settings_section_version_control))
+    GitRows(state, callbacks)
 
     SectionHeader(stringResource(R.string.settings_section_permissions))
     PermissionCard(
@@ -329,6 +332,77 @@ private fun SshRows(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
+    }
+}
+
+@Composable
+private fun GitRows(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    var gitExpanded by rememberSaveable { mutableStateOf(false) }
+    val installed = state.installed["git"] == true
+    val subtitle = if (installed) stringResource(R.string.settings_git_installed) else stringResource(R.string.settings_git_not_installed)
+    ItemCard(
+        title = stringResource(R.string.tool_git_title),
+        subtitle = subtitle,
+        leading = {
+            Icon(
+                imageVector = if (gitExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        trailing = {
+            if (installed) {
+                GitConfigMenuAction(expanded = state.gitConfigMenuOpen, callbacks = callbacks)
+            } else {
+                ToolAction(R.string.settings_install, TestTags.toolInstall("git")) {
+                    callbacks.onInstallTool(Toolbox.find("git")!!)
+                }
+            }
+        },
+        modifier = Modifier.testTag(TestTags.settingsRow("git")),
+        onClick = { gitExpanded = !gitExpanded },
+    )
+    if (gitExpanded && installed) {
+        ContentCard {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(
+                        onClick = {
+                            callbacks.onGitConfigMenuDismiss()
+                            callbacks.onGitConfigMenuAction(GitConfigMenuKeys.AUTHOR)
+                        },
+                        modifier = Modifier.weight(1f).testTag(TestTags.settingsRow("git_author")),
+                    ) {
+                        Text(stringResource(R.string.settings_git_config_author))
+                    }
+                    TextButton(
+                        onClick = {
+                            callbacks.onGitConfigMenuDismiss()
+                            callbacks.onGitConfigMenuAction(GitConfigMenuKeys.BRANCH)
+                        },
+                        modifier = Modifier.weight(1f).testTag(TestTags.settingsRow("git_branch")),
+                    ) {
+                        Text(stringResource(R.string.settings_git_config_branch))
+                    }
+                    TextButton(
+                        onClick = {
+                            callbacks.onGitConfigMenuDismiss()
+                            callbacks.onGitConfigMenuAction(GitConfigMenuKeys.CREDENTIALS)
+                        },
+                        modifier = Modifier.weight(1f).testTag(TestTags.settingsRow("git_credentials")),
+                    ) {
+                        Text(stringResource(R.string.settings_git_config_credentials))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -512,24 +586,24 @@ private fun GitConfigMenuAction(
     expanded: Boolean,
     callbacks: SettingsCallbacks,
 ) {
-    Box {
-        ToolAction(
-            R.string.settings_git_config,
-            TestTags.toolConfig("git"),
-        ) {
-            callbacks.onConfigureTool("git")
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = callbacks::onGitConfigMenuDismiss,
-        ) {
-            GIT_CONFIG_MENU_ITEMS.forEach { (key, labelRes) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(labelRes)) },
-                    onClick = { callbacks.onGitConfigMenuAction(key) },
-                    modifier = Modifier.testTag(TestTags.gitConfigMenuItem(key)),
-                )
+    AnchoredDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = callbacks::onGitConfigMenuDismiss,
+        anchor = {
+            ToolAction(
+                R.string.settings_git_config,
+                TestTags.toolConfig("git"),
+            ) {
+                callbacks.onConfigureTool("git")
             }
+        },
+    ) {
+        GIT_CONFIG_MENU_ITEMS.forEach { (key, labelRes) ->
+            DropdownMenuItem(
+                text = { Text(stringResource(labelRes)) },
+                onClick = { callbacks.onGitConfigMenuAction(key) },
+                modifier = Modifier.testTag(TestTags.gitConfigMenuItem(key)),
+            )
         }
     }
 }
