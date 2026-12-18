@@ -12,9 +12,11 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -54,7 +57,8 @@ fun AnchoredDropdownMenu(
                     shape = MenuDefaults.shape,
                     color = MenuDefaults.containerColor,
                     tonalElevation = MenuDefaults.TonalElevation,
-                    shadowElevation = MenuDefaults.ShadowElevation,
+                    shadowElevation = ContextMenuShadowElevation,
+                    border = contextMenuBorder(),
                 ) {
                     Column(content = content)
                 }
@@ -62,6 +66,13 @@ fun AnchoredDropdownMenu(
         }
     }
 }
+
+/** 上下文菜单统一描边：深色终端画布上给出明确边界，取低对比边界色（outlineVariant）。 */
+@Composable
+internal fun contextMenuBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+
+/** 上下文菜单统一投影：tonal 之上叠加真实投影，避免菜单与底层内容粘连。 */
+internal val ContextMenuShadowElevation = 8.dp
 
 /** 锚点右边缘优先：x 基准 = 锚点右边缘，放不下回退左侧；y 沿用 M3 向下优先、放不下向上。 */
 internal object AnchorRightPositionProvider : PopupPositionProvider {

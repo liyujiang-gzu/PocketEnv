@@ -596,6 +596,8 @@ private fun GitFileMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = Modifier.widthIn(min = 180.dp),
+        shadowElevation = ContextMenuShadowElevation,
+        border = contextMenuBorder(),
     ) {
         val current = status
         // 纯未跟踪：可暂存或放弃（删除未跟踪文件），不提供重命名/删除；
