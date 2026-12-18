@@ -162,6 +162,7 @@ private fun SessionRow(
         stringResource(
             if (session.running) R.string.terminal_session_running else R.string.terminal_session_exited_state,
         )
+    val switchLabel = stringResource(R.string.terminal_switch)
     Surface(
         color =
             if (session.current) {
@@ -176,8 +177,7 @@ private fun SessionRow(
             modifier =
                 Modifier
                     .heightIn(min = 56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .then(if (session.current) Modifier else Modifier.clickable { onSwitchSession(index) })
+                    .then(if (session.current) Modifier else Modifier.clickable(onClickLabel = switchLabel) { onSwitchSession(index) })
                     .semantics(mergeDescendants = true) { stateDescription = state }
                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
