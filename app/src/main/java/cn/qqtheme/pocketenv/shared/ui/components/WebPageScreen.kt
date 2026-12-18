@@ -24,7 +24,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -274,26 +272,29 @@ private fun WebPageMenu(
     onOpenExternal: () -> Unit,
     onCopyUrl: () -> Unit,
 ) {
-    Box {
-        IconButton(onClick = { onExpandedChange(true) }, modifier = Modifier.testTag(TestTags.WEB_MENU)) {
-            Icon(Icons.Default.MoreVert, contentDescription = menuLabel)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
-            DropdownMenuItem(
-                text = { Text(reloadLabel) },
-                onClick = onReload,
-            )
-            DropdownMenuItem(
-                text = { Text(openExternalLabel) },
-                enabled = currentUrl.isNotBlank(),
-                onClick = onOpenExternal,
-            )
-            DropdownMenuItem(
-                text = { Text(copyUrlLabel) },
-                enabled = currentUrl.isNotBlank(),
-                onClick = onCopyUrl,
-            )
-        }
+    AnchoredDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { onExpandedChange(false) },
+        anchor = {
+            IconButton(onClick = { onExpandedChange(true) }, modifier = Modifier.testTag(TestTags.WEB_MENU)) {
+                Icon(Icons.Default.MoreVert, contentDescription = menuLabel)
+            }
+        },
+    ) {
+        DropdownMenuItem(
+            text = { Text(reloadLabel) },
+            onClick = onReload,
+        )
+        DropdownMenuItem(
+            text = { Text(openExternalLabel) },
+            enabled = currentUrl.isNotBlank(),
+            onClick = onOpenExternal,
+        )
+        DropdownMenuItem(
+            text = { Text(copyUrlLabel) },
+            enabled = currentUrl.isNotBlank(),
+            onClick = onCopyUrl,
+        )
     }
 }
 
