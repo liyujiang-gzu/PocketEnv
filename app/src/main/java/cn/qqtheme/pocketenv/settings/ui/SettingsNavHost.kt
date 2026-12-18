@@ -35,10 +35,14 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
-/** 设置页（Navigation 3 路由）；tab 为打开时定位到的分区（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
+/**
+ * 设置页（Navigation 3 路由）；tab 为打开时定位到的分区（0 系统 / 1 环境 / 2 智能 / 3 关于），
+ * [openGitConfig] 为 true 时进入后自动打开 Git 配置菜单（Git 抽屉齿轮深链）。
+ */
 @Serializable
 data class SettingsRoute(
     val tab: Int = 0,
+    val openGitConfig: Boolean = false,
 ) : NavKey
 
 /** 第三方开源许可列表。 */

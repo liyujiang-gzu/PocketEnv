@@ -32,9 +32,13 @@ class AppNavigator : TerminalLauncherApi {
     /** 当前导航返回栈；由 MainNavHost 在组合期注入（进入设置/回根/返回用）。 */
     var backStack: NavBackStack<NavKey>? = null
 
-    /** 进入设置页并定位到分区 tab（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
-    fun openSettings(tab: Int) {
-        backStack?.add(SettingsRoute(tab))
+    /** 进入设置页并定位到分区 tab（0 系统 / 1 环境 / 2 智能 / 3 关于）；[openGitConfig] 时自动弹出 Git 配置菜单。 */
+    @JvmOverloads
+    fun openSettings(
+        tab: Int,
+        openGitConfig: Boolean = false,
+    ) {
+        backStack?.add(SettingsRoute(tab, openGitConfig))
     }
 
     /** 进终端页；终端为单例目的地，先清旧路由再入栈。

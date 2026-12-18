@@ -112,6 +112,7 @@ fun ProjectHubScreen(
                     GitDrawerContent(
                         state = state.gitDrawer,
                         onClose = { callbacks.onGitDrawerChanged(false) },
+                        onGitConfig = callbacks::onGitConfig,
                         onGitAction = callbacks::onGitAction,
                         onGitMessageChange = callbacks::onGitMessageChange,
                         onGitCommit = callbacks::onGitCommit,
@@ -384,6 +385,8 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onOpenTerminal() {}
 
     override fun onOpenSettings() {}
+
+    override fun onGitConfig() {}
 
     override fun onRestartEnvironment() {}
 

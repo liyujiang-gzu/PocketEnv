@@ -24,6 +24,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.model.GenImageModels
+import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Shell
@@ -111,6 +112,28 @@ class SettingsRepository(
         val script = GitOps.configWriteScript(name, email, branch)
         return UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(15))
     }
+
+    /** 读取本机 `~/.git-credentials` 文本。 */
+    fun gitCredentialRead(): String = UbuntuProcess.runScript(context, GitOps.credentialListScript(), UbuntuProcess.timeoutMs(15))
+
+    /** 写入单条 HTTPS 凭据；编辑改主机/用户名时一并清除旧记录。 */
+    fun gitCredentialSave(
+        credential: GitCredential,
+        previous: GitCredential? = null,
+    ): String =
+        UbuntuProcess.runScript(
+            context,
+            GitOps.credentialApproveScript(credential, previous),
+            UbuntuProcess.timeoutMs(15),
+        )
+
+    /** 删除单条 HTTPS 凭据。 */
+    fun gitCredentialDelete(credential: GitCredential): String =
+        UbuntuProcess.runScript(
+            context,
+            GitOps.credentialRejectScript(credential),
+            UbuntuProcess.timeoutMs(15),
+        )
 
     // ---------------- 数据库工具 ----------------
 

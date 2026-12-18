@@ -355,6 +355,12 @@ class TerminalController(
         navigator.openSettings(0)
     }
 
+    /** 抽屉齿轮：收起抽屉，带环境 Tab 进入设置页并自动打开 Git 配置菜单。 */
+    override fun onGitConfig() {
+        closeDrawers()
+        navigator.openSettings(1, openGitConfig = true)
+    }
+
     override fun onBack() {
         if (ui.drawerOpen || ui.gitDrawerOpen) {
             closeDrawers()

@@ -15,6 +15,8 @@ package cn.qqtheme.pocketenv.settings.ui
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.shared.model.GitCredential
+import cn.qqtheme.pocketenv.shared.model.GitCredentialError
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -137,38 +139,272 @@ fun SettingsViewModel.startSsh(
     }
 }
 
-/** Git 配置：读取现有用户名/邮箱/分支后弹窗修改（经 [readGitConfig] 异步回调组装）。 */
+/** 点击设置页「配置」：弹出 Git 配置上下文菜单（提交署名 / 默认分支 / HTTPS 凭据）。 */
 fun SettingsViewModel.showGitConfigDialog() {
-    readGitConfig { output -> showGitConfigInput(output) }
+    showGitConfigMenu()
 }
 
-/**
- * Git 配置三输入框表单（用户名/邮箱/默认分支），预填现有值，保存写回全局配置。
- * internal 供单测直接验证同步组装（showGitConfigDialog 只做异步 readGitConfig 转发）。
- */
-internal fun SettingsViewModel.showGitConfigInput(output: String) {
+/** Git 配置上下文菜单；各入口复用同一菜单，也供 Git 抽屉齿轮深链自动打开。 */
+internal fun SettingsViewModel.showGitConfigMenu() {
+    showDialog(
+        DialogState.Menu(
+            context.getString(R.string.settings_git_config_title),
+            listOf(
+                DialogState.MenuItem("author", context.getString(R.string.settings_git_config_author)),
+                DialogState.MenuItem("branch", context.getString(R.string.settings_git_config_branch)),
+                DialogState.MenuItem("credentials", context.getString(R.string.settings_git_config_credentials)),
+            ),
+            context.getString(R.string.settings_git_config_menu_message),
+        ),
+    ) { event ->
+        if (event is DialogEvent.MenuSelected) {
+            clearDialog()
+            when (event.key) {
+                "author" -> readGitConfig { output -> showGitAuthorForm(output) }
+                "branch" -> readGitConfig { output -> showGitBranchInput(output) }
+                "credentials" -> showGitCredentials()
+            }
+        }
+    }
+}
+
+/** 提交署名表单（用户名/邮箱），预填现有值，保存写回全局配置。 */
+internal fun SettingsViewModel.showGitAuthorForm(output: String) {
     val name = GitOps.configValue(output, "name")
     val email = GitOps.configValue(output, "email")
-    val branch = GitOps.configValue(output, "branch")
     showDialog(
         DialogState.Form(
-            context.getString(R.string.settings_git_config_title),
-            context.getString(R.string.settings_git_config_message),
+            context.getString(R.string.settings_git_author_title),
+            context.getString(R.string.settings_git_author_message),
             listOf(
                 DialogState.Field(context.getString(R.string.settings_git_config_name_label), name),
                 DialogState.Field(context.getString(R.string.settings_git_config_email_label), email),
-                DialogState.Field(
-                    context.getString(R.string.settings_git_config_branch_label),
-                    if (branch.isEmpty()) "main" else branch,
-                ),
             ),
             context.getString(R.string.settings_git_config_save),
         ),
     ) { event ->
         if (event is DialogEvent.FormConfirmed) {
             clearDialog()
-            saveGitConfig(event.values[0].trim(), event.values[1].trim(), event.values[2].trim())
+            saveGitConfig(event.values[0].trim(), event.values[1].trim(), "")
         }
+    }
+}
+
+/** 默认分支输入弹窗，预填现有值（未配置时 main）。 */
+internal fun SettingsViewModel.showGitBranchInput(output: String) {
+    val branch = GitOps.configValue(output, "branch").ifEmpty { "main" }
+    showDialog(
+        DialogState.Input(
+            context.getString(R.string.settings_git_branch_title),
+            context.getString(R.string.settings_git_branch_hint),
+            branch,
+            context.getString(R.string.settings_git_config_save),
+            null,
+            context.getString(R.string.settings_git_config_branch_label),
+        ),
+    ) { event ->
+        if (event is DialogEvent.InputSubmitted) {
+            clearDialog()
+            saveGitConfig("", "", event.value.trim())
+        }
+    }
+}
+
+/** 读取 ~/.git-credentials 并展示凭据管理菜单；读取失败提示且不弹空菜单。 */
+private fun SettingsViewModel.showGitCredentials() {
+    viewModelScope.launch {
+        val output =
+            try {
+                withContext(Dispatchers.IO) { repository.gitCredentialRead() }
+            } catch (error: Exception) {
+                SnackbarManager.error(
+                    context.getString(
+                        R.string.settings_git_credentials_read_failed,
+                        error.message ?: error.toString(),
+                    ),
+                )
+                return@launch
+            }
+        showGitCredentialsMenu(output)
+    }
+}
+
+/** 解析并展示凭据列表（internal 供单测直接注入文本）；列表底部固定提供「新增凭据」。 */
+internal fun SettingsViewModel.showGitCredentialsMenu(output: String) {
+    val credentials = GitOps.parseCredentials(output)
+    val items = ArrayList<DialogState.MenuItem>()
+    for (credential in credentials) {
+        items.add(
+            DialogState.MenuItem(
+                "credential:" + credential.key,
+                credential.url + " · " + credential.username,
+            ),
+        )
+    }
+    items.add(DialogState.MenuItem("add", context.getString(R.string.settings_git_credentials_add)))
+    showDialog(
+        DialogState.Menu(
+            context.getString(R.string.settings_git_credentials_title),
+            items,
+            context.getString(R.string.settings_git_credentials_notice),
+        ),
+    ) { event ->
+        if (event is DialogEvent.MenuSelected) {
+            clearDialog()
+            if (event.key == "add") {
+                showGitCredentialForm(null)
+            } else {
+                credentials
+                    .firstOrNull { "credential:" + it.key == event.key }
+                    ?.let { showGitCredentialActions(it) }
+            }
+        }
+    }
+}
+
+/** 单条凭据操作菜单：编辑 / 删除（删除为危险色）。 */
+internal fun SettingsViewModel.showGitCredentialActions(credential: GitCredential) {
+    showDialog(
+        DialogState.Menu(
+            context.getString(R.string.settings_git_credential_action_title),
+            listOf(
+                DialogState.MenuItem("edit", context.getString(R.string.settings_git_credential_edit)),
+                DialogState.MenuItem("delete", context.getString(R.string.settings_git_credential_delete)),
+            ),
+            credential.url + " · " + credential.username,
+            dangerKey = "delete",
+        ),
+    ) { event ->
+        if (event is DialogEvent.MenuSelected) {
+            clearDialog()
+            when (event.key) {
+                "edit" -> showGitCredentialForm(credential)
+                "delete" -> confirmDeleteGitCredential(credential)
+            }
+        }
+    }
+}
+
+/**
+ * 新增/编辑 HTTPS 凭据表单：主机 + 用户名 + 令牌（密码框不回显，编辑留空沿用原令牌）。
+ * 校验失败时带错误重弹并保留已输入内容。
+ */
+internal fun SettingsViewModel.showGitCredentialForm(
+    existing: GitCredential?,
+    host: String = existing?.host.orEmpty(),
+    username: String = existing?.username.orEmpty(),
+    token: String = "",
+    error: String? = null,
+) {
+    val editing = existing != null
+    showDialog(
+        DialogState.Form(
+            context.getString(
+                if (editing) R.string.settings_git_credential_edit_title else R.string.settings_git_credential_add_title,
+            ),
+            context.getString(
+                if (editing) R.string.settings_git_credential_edit_message else R.string.settings_git_credentials_notice,
+            ),
+            listOf(
+                DialogState.Field(context.getString(R.string.settings_git_credential_host_label), host),
+                DialogState.Field(context.getString(R.string.settings_git_credential_user_label), username),
+                DialogState.Field(context.getString(R.string.settings_git_credential_token_label), token, true),
+            ),
+            context.getString(R.string.settings_git_config_save),
+            error,
+        ),
+    ) { event ->
+        if (event is DialogEvent.FormConfirmed) {
+            onGitCredentialSubmitted(existing, event.values)
+        }
+    }
+}
+
+/** 校验凭据表单：不通过则带错误回显；通过则保留旧令牌（若留空）并写回本机。 */
+private fun SettingsViewModel.onGitCredentialSubmitted(
+    existing: GitCredential?,
+    values: List<String>,
+) {
+    val host = values[0].trim()
+    val username = values[1].trim()
+    val token = values[2]
+    val hasStoredToken = !existing?.password.isNullOrEmpty()
+    val error =
+        when (GitOps.credentialError(host, username, token, hasStoredToken)) {
+            GitCredentialError.BLANK_HOST -> context.getString(R.string.settings_git_credential_host_required)
+            GitCredentialError.INVALID_HOST -> context.getString(R.string.settings_git_credential_host_invalid)
+            GitCredentialError.BLANK_USER -> context.getString(R.string.settings_git_credential_user_required)
+            GitCredentialError.BLANK_TOKEN -> context.getString(R.string.settings_git_credential_token_required)
+            null -> null
+        }
+    if (error != null) {
+        showGitCredentialForm(existing, host, username, token, error)
+        return
+    }
+    clearDialog()
+    val credential =
+        GitCredential(
+            protocol = existing?.protocol ?: "https",
+            host = host,
+            username = username,
+            password = token.ifEmpty { existing?.password.orEmpty() },
+        )
+    saveGitCredential(credential, existing)
+}
+
+/** 后台写入凭据，成功后回到凭据列表。 */
+private fun SettingsViewModel.saveGitCredential(
+    credential: GitCredential,
+    previous: GitCredential?,
+) {
+    viewModelScope.launch {
+        try {
+            withContext(Dispatchers.IO) { repository.gitCredentialSave(credential, previous) }
+            SnackbarManager.success(context.getString(R.string.settings_git_credential_saved))
+        } catch (error: Exception) {
+            SnackbarManager.error(
+                context.getString(
+                    R.string.settings_git_credential_save_failed,
+                    error.message ?: error.toString(),
+                ),
+            )
+        }
+        showGitCredentials()
+    }
+}
+
+/** 删除凭据前的二次确认。 */
+internal fun SettingsViewModel.confirmDeleteGitCredential(credential: GitCredential) {
+    showDialog(
+        DialogState.Confirm(
+            context.getString(R.string.settings_git_credential_delete_title),
+            context.getString(R.string.settings_git_credential_delete_message, credential.url, credential.username),
+            context.getString(R.string.settings_git_credential_delete_confirm),
+            danger = true,
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            deleteGitCredential(credential)
+        }
+    }
+}
+
+/** 后台删除凭据，成功后回到凭据列表。 */
+private fun SettingsViewModel.deleteGitCredential(credential: GitCredential) {
+    viewModelScope.launch {
+        try {
+            withContext(Dispatchers.IO) { repository.gitCredentialDelete(credential) }
+            SnackbarManager.success(context.getString(R.string.settings_git_credential_deleted))
+        } catch (error: Exception) {
+            SnackbarManager.error(
+                context.getString(
+                    R.string.settings_git_credential_delete_failed,
+                    error.message ?: error.toString(),
+                ),
+            )
+        }
+        showGitCredentials()
     }
 }
 

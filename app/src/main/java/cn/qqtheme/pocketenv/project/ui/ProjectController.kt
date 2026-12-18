@@ -540,6 +540,12 @@ class ProjectController(
         ui.gitDrawerOpen = open
     }
 
+    /** 抽屉齿轮：收起抽屉，带环境 Tab 进入设置页并自动打开 Git 配置菜单。 */
+    override fun onGitConfig() {
+        ui.gitDrawerOpen = false
+        navigator.openSettings(1, openGitConfig = true)
+    }
+
     override fun onToggleSessions() {
         if (ui.sessionDrawerOpen) {
             ui.sessionDrawerOpen = false

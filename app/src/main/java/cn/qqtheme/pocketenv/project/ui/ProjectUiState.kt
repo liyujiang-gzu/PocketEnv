@@ -75,6 +75,9 @@ interface ProjectHubCallbacks {
 
     fun onOpenSettings()
 
+    /** 打开设置页 Git 配置（侧边栏标题栏齿轮）。 */
+    fun onGitConfig()
+
     fun onRestartEnvironment()
 
     fun onExit()

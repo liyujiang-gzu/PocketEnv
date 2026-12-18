@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -131,6 +132,7 @@ private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
  * 终端页与项目台共用本组件。
  *
  * @param onClose 点击标题栏关闭按钮
+ * @param onGitConfig 点击标题栏齿轮：跳转设置页并打开 Git 配置菜单
  * @param onGitAction 操作 key：refresh / pull / push / log
  * @param onGitMessageChange 提交信息输入变化
  * @param onGitCommit 点击提交：只提交已暂存内容
@@ -144,6 +146,7 @@ private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
 fun GitDrawerContent(
     state: GitDrawerState,
     onClose: () -> Unit,
+    onGitConfig: () -> Unit,
     onGitAction: (key: String) -> Unit,
     onGitMessageChange: (message: String) -> Unit,
     onGitCommit: () -> Unit,
@@ -188,7 +191,7 @@ fun GitDrawerContent(
                 else -> GitCompactFocus.NONE
             }
         Column(Modifier.fillMaxSize()) {
-            GitDrawerHeader(state, onGitAction, onClose)
+            GitDrawerHeader(state, onGitConfig, onGitAction, onClose)
             if (state.loading) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
                 DrawerHint(R.string.terminal_git_loading)
@@ -229,10 +232,11 @@ private class GitFileActions(
     val delete: (String) -> Unit,
 )
 
-/** 标题栏：标题 + 刷新 + 关闭。 */
+/** 标题栏：标题 + 配置 + 刷新 + 关闭。 */
 @Composable
 private fun GitDrawerHeader(
     state: GitDrawerState,
+    onGitConfig: () -> Unit,
     onGitAction: (String) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -250,6 +254,16 @@ private fun GitDrawerHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).basicMarquee(),
         )
+        IconButton(
+            onClick = onGitConfig,
+            modifier = Modifier.testTag("git_config"),
+        ) {
+            Icon(
+                Icons.Default.Settings,
+                contentDescription = stringResource(R.string.settings_git_config),
+                modifier = Modifier.size(20.dp),
+            )
+        }
         IconButton(
             onClick = { onGitAction("refresh") },
             enabled = !state.busy && !state.loading,
