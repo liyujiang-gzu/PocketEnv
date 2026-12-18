@@ -221,9 +221,10 @@ class SettingsController(
         host.bindTerminalService(connection)
     }
 
-    /** 由宿主在离开设置目的地时调用：解绑服务。 */
+    /** 由宿主在离开设置目的地时调用：解绑服务并清理上下文菜单状态。 */
     fun onDetach() {
         host.unbindTerminalService(connection)
+        viewModel.dismissGitConfigMenu()
     }
 
     // ---------------------------------------------------------------- 回调
@@ -244,6 +245,7 @@ class SettingsController(
 
     override fun onSelectTab(index: Int) {
         ui.tab = maxOf(0, minOf(3, index))
+        viewModel.dismissGitConfigMenu()
     }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
@@ -291,9 +293,17 @@ class SettingsController(
         viewModel.confirmRemove(tool, ::runInTerminal)
     }
 
-    /** 深链入口：进入设置页后自动打开 Git 配置菜单（Git 抽屉标题栏齿轮）。 */
+    /** 深链入口：进入设置页后自动展开 Git 配置上下文菜单（Git 抽屉标题栏齿轮）。 */
     fun openGitConfig() {
-        viewModel.showGitConfigDialog()
+        viewModel.showGitConfigMenu()
+    }
+
+    override fun onGitConfigMenuDismiss() {
+        viewModel.dismissGitConfigMenu()
+    }
+
+    override fun onGitConfigMenuAction(key: String) {
+        viewModel.onGitConfigMenuAction(key)
     }
 
     override fun onConfigureTool(toolId: String) {
@@ -307,7 +317,7 @@ class SettingsController(
             return
         }
         when (toolId) {
-            "git" -> viewModel.showGitConfigDialog()
+            "git" -> viewModel.showGitConfigMenu()
             "node" -> chooseNpmRegistry()
             "python" -> choosePypiMirror()
             "golang" -> chooseGoProxy()

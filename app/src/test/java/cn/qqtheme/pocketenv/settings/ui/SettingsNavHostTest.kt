@@ -53,6 +53,10 @@ class SettingsNavHostTest {
 
             override fun onConfigureTool(toolId: String) {}
 
+            override fun onGitConfigMenuDismiss() {}
+
+            override fun onGitConfigMenuAction(key: String) {}
+
             override fun onSkillInstall(
                 packId: String,
                 title: String,

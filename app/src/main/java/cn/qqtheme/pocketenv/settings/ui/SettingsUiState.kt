@@ -62,9 +62,19 @@ class SettingsUiState {
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
 
+    /** Git 配置上下文菜单是否展开（锚定在环境页 Git 卡片的「配置」按钮）。 */
+    var gitConfigMenuOpen by mutableStateOf(false)
+
     /** 关于页展示文案，由 Activity 按资源与 BuildConfig 组装。 */
     var appVersion by mutableStateOf("")
     var copyright by mutableStateOf("")
+}
+
+/** Git 配置上下文菜单动作 key：ViewModel 与 Compose 共用，避免字面量漂移。 */
+internal object GitConfigMenuKeys {
+    const val AUTHOR = "author"
+    const val BRANCH = "branch"
+    const val CREDENTIALS = "credentials"
 }
 
 /** 设置页全部交互入口，由 Activity 实现。 */
@@ -82,6 +92,12 @@ interface SettingsCallbacks {
     fun onUninstallTool(tool: Toolbox.Tool)
 
     fun onConfigureTool(toolId: String)
+
+    /** 关闭 Git 配置上下文菜单（点击外部或返回键）。 */
+    fun onGitConfigMenuDismiss()
+
+    /** 选中 Git 配置上下文菜单项；key 为稳定标识。 */
+    fun onGitConfigMenuAction(key: String)
 
     fun onSkillInstall(
         packId: String,

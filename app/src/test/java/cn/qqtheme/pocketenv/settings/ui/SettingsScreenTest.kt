@@ -76,6 +76,17 @@ class SettingsScreenTest {
             configuredTool = toolId
         }
 
+        var gitConfigMenuAction: String? = null
+        var gitConfigMenuDismissed = false
+
+        override fun onGitConfigMenuDismiss() {
+            gitConfigMenuDismissed = true
+        }
+
+        override fun onGitConfigMenuAction(key: String) {
+            gitConfigMenuAction = key
+        }
+
         override fun onSkillInstall(
             packId: String,
             title: String,
@@ -218,6 +229,34 @@ class SettingsScreenTest {
         assertEquals("git", callbacks.reinstallTool?.id())
         assertEquals("git", callbacks.uninstallTool?.id())
         assertEquals("git", callbacks.configuredTool)
+    }
+
+    @Test
+    fun Git配置菜单随状态锚定展示三项并分发选择() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("git" to true)
+            }
+        render(state, callbacks)
+        val context = RuntimeEnvironment.getApplication()
+
+        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
+        compose.runOnIdle { state.gitConfigMenuOpen = true }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_author)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_branch)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_credentials)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.DIALOG_CANCEL).assertDoesNotExist()
+
+        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).performClick()
+        assertEquals(GitConfigMenuKeys.AUTHOR, callbacks.gitConfigMenuAction)
+
+        compose.runOnIdle { state.gitConfigMenuOpen = false }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
     }
 
     @Test

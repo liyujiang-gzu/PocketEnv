@@ -21,7 +21,9 @@ import cn.qqtheme.pocketenv.settings.ui.confirmRemove
 import cn.qqtheme.pocketenv.settings.ui.confirmReset
 import cn.qqtheme.pocketenv.settings.ui.confirmRestore
 import cn.qqtheme.pocketenv.settings.ui.confirmSkillUninstall
+import cn.qqtheme.pocketenv.settings.ui.dismissGitConfigMenu
 import cn.qqtheme.pocketenv.settings.ui.maybeShowBatteryWarning
+import cn.qqtheme.pocketenv.settings.ui.onGitConfigMenuAction
 import cn.qqtheme.pocketenv.settings.ui.saveMcpAgents
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
@@ -168,11 +170,24 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `showGitConfigMenu 列出署名分支与凭据三项`() {
+    fun `showGitConfigMenu 打开锚定菜单而非列表弹窗`() {
         viewModel.showGitConfigMenu()
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        assertEquals(app.getString(R.string.settings_git_config_title), dialog.title)
-        assertEquals(listOf("author", "branch", "credentials"), dialog.items.map { it.key })
+        assertTrue("应展开锚定菜单", viewModel.ui.gitConfigMenuOpen)
+        assertNull("不应再弹列表弹窗", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `dismissGitConfigMenu 关闭上下文菜单`() {
+        viewModel.showGitConfigMenu()
+        viewModel.dismissGitConfigMenu()
+        assertFalse(viewModel.ui.gitConfigMenuOpen)
+    }
+
+    @Test
+    fun `onGitConfigMenuAction 先关闭上下文菜单`() {
+        viewModel.showGitConfigMenu()
+        viewModel.onGitConfigMenuAction("unknown")
+        assertFalse(viewModel.ui.gitConfigMenuOpen)
     }
 
     @Test

@@ -99,6 +99,9 @@ object TestTags {
 
     fun toolConfig(id: String) = "tool_config_$id"
 
+    /** 设置页 Git 配置上下文菜单项：按稳定 key 定位。 */
+    fun gitConfigMenuItem(key: String) = "git_config_menu_$key"
+
     fun skill(id: String) = "skill_$id"
 
     fun skillUninstall(id: String) = "skill_uninstall_$id"
