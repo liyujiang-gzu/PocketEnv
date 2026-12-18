@@ -14,26 +14,19 @@ package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,17 +34,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.shared.ui.TestTags
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 
 /** 抽屉里的一条会话快照；索引对应点击时的服务会话列表。 */
 data class SessionItem(
@@ -61,65 +49,15 @@ data class SessionItem(
 )
 
 /**
- * 会话列表页签内容：新建会话按钮 + 会话列表（点行切换、行尾结束）；顶部页签与关闭由外层抽屉提供。
+ * 单条会话行：运行状态圆点 + 名称，非当前会话整行可点切换并在行尾给出箭头。
  *
- * <p>终端页与项目台共用本组件，差异只在上层的抽屉容器与回调实现；
- * 项目台没有挂载 TerminalView，会话快照的 [SessionItem.current] 恒为 false。
- *
- * @param onSwitchSession 点击会话行切换
- * @param onStopSession 点击会话行尾「结束」
- * @param onNewSession 点击标题栏「新建会话」
+ * <p>终端页与项目台共用；项目台没有挂载 TerminalView，[SessionItem.current] 恒为 false。
  */
 @Composable
-fun SessionDrawerContent(
-    sessions: List<SessionItem>,
-    onSwitchSession: (index: Int) -> Unit,
-    onStopSession: (index: Int) -> Unit,
-    onNewSession: () -> Unit,
-) {
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End,
-        ) {
-            IconButton(
-                onClick = onNewSession,
-                modifier = Modifier.testTag(TestTags.SESSION_NEW),
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = stringResource(R.string.terminal_action_new_session),
-                )
-            }
-        }
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = 12.dp),
-        ) {
-            if (sessions.isEmpty()) {
-                DrawerHint(R.string.terminal_no_sessions)
-            } else {
-                sessions.forEachIndexed { index, session ->
-                    SessionRow(index, session, onSwitchSession, onStopSession)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionRow(
+internal fun SessionRow(
     index: Int,
     session: SessionItem,
     onSwitchSession: (index: Int) -> Unit,
-    onStopSession: (index: Int) -> Unit,
 ) {
     val foreground =
         if (session.current) {
@@ -185,31 +123,15 @@ private fun SessionRow(
                     color = foreground,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
+            } else {
+                // 行尾箭头提示整行可点切换
+                Icon(
+                    Icons.Default.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp).size(20.dp),
+                )
             }
-            SessionIconAction(
-                icon = Icons.Default.Stop,
-                label = stringResource(R.string.terminal_stop_named, session.label),
-                tint = LocalPocketWarning.current,
-                modifier = Modifier.testTag(TestTags.sessionStop(index)),
-            ) { onStopSession(index) }
         }
-    }
-}
-
-@Composable
-private fun SessionIconAction(
-    icon: ImageVector,
-    label: String,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = tint,
-            modifier = Modifier.size(22.dp),
-        )
     }
 }

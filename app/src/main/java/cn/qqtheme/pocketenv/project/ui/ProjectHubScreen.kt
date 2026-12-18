@@ -64,13 +64,12 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
 import cn.qqtheme.pocketenv.shared.ui.components.EnvironmentMenuItems
-import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
-import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.drawerSwipe
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -111,34 +110,25 @@ fun ProjectHubScreen(
             drawerContent = {
                 ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(GitDrawerWidth)) {
                     SideDrawerContent(
-                        selectedTab = state.drawerTab,
-                        onSelectTab = callbacks::onDrawerTabSelected,
+                        sessions = state.sessions,
+                        git = state.gitDrawer,
+                        gitCallbacks =
+                            GitDrawerCallbacks(
+                                onAction = callbacks::onGitAction,
+                                onMessageChange = callbacks::onGitMessageChange,
+                                onCommit = callbacks::onGitCommit,
+                                onStage = callbacks::onGitStage,
+                                onUnstage = callbacks::onGitUnstage,
+                                onDiscard = callbacks::onGitDiscard,
+                                onRename = callbacks::onGitRename,
+                                onDelete = callbacks::onGitDelete,
+                                onQueryChange = callbacks::onGitQueryChange,
+                                onSearch = callbacks::onGitSearch,
+                                onOpenFile = callbacks::onOpenGitFile,
+                            ),
                         onClose = { callbacks.onDrawerChanged(false) },
-                        sessions = {
-                            SessionDrawerContent(
-                                sessions = state.sessions,
-                                onSwitchSession = callbacks::onSwitchSession,
-                                onStopSession = callbacks::onStopSession,
-                                onNewSession = callbacks::onNewSession,
-                            )
-                        },
-                        git = {
-                            GitDrawerContent(
-                                state = state.gitDrawer,
-                                onGitConfig = callbacks::onGitConfig,
-                                onGitAction = callbacks::onGitAction,
-                                onGitMessageChange = callbacks::onGitMessageChange,
-                                onGitCommit = callbacks::onGitCommit,
-                                onGitStage = callbacks::onGitStage,
-                                onGitUnstage = callbacks::onGitUnstage,
-                                onGitDiscard = callbacks::onGitDiscard,
-                                onGitRename = callbacks::onGitRename,
-                                onGitDelete = callbacks::onGitDelete,
-                                onGitQueryChange = callbacks::onGitQueryChange,
-                                onGitSearch = callbacks::onGitSearch,
-                                onOpenGitFile = callbacks::onOpenGitFile,
-                            )
-                        },
+                        onNewSession = callbacks::onNewSession,
+                        onSwitchSession = callbacks::onSwitchSession,
                     )
                 }
             },
@@ -445,8 +435,6 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
 
     override fun onOpenSettings() {}
 
-    override fun onGitConfig() {}
-
     override fun onRestartEnvironment() {}
 
     override fun onExit() {}
@@ -455,13 +443,9 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
 
     override fun onOpenDrawer() {}
 
-    override fun onDrawerTabSelected(tab: cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab) {}
-
     override fun onDrawerChanged(open: Boolean) {}
 
     override fun onSwitchSession(index: Int) {}
-
-    override fun onStopSession(index: Int) {}
 
     override fun onNewSession() {}
 

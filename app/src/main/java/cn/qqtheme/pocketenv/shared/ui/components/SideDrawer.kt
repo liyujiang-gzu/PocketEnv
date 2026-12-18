@@ -14,108 +14,272 @@ package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-/** 侧边栏抽屉的页签：会话列表与 Git 源码管理共用同一抽屉面板。 */
-enum class SideDrawerTab { SESSIONS, GIT }
+/** 内容搜索防抖：输入停顿该时长后自动执行 git grep。 */
+private const val SEARCH_DEBOUNCE_MILLIS = 300L
+
+/** 可用高度低于该阈值时视为紧凑高度（IME 弹出或横屏矮屏），只保留当前输入相关区域。 */
+private val GIT_COMPACT_HEIGHT = 420.dp
+
+/** 紧凑高度下的聚焦模式：搜索优先保留搜索与结果，提交优先保留提交框与文件树。 */
+private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
 
 /**
- * 侧边栏统一抽屉：顶部页签（会话列表 / Git 源码管理）+ 关闭按钮，下方为当前页签内容。
+ * 侧边栏统一抽屉：顶部标题 + 关闭按钮，下方为一个整体滚动的列表。
  *
- * @param selectedTab 当前选中的页签
- * @param onSelectTab 点击页签切换
+ * <p>列表按「会话列表 → Git 源码管理」两个分组排列，共用同一条 LazyColumn，
+ * 终端页与项目台共用本组件；项目台没有挂载 TerminalView，会话快照的
+ * [SessionItem.current] 恒为 false。
+ *
+ * @param sessions 会话快照
+ * @param git Git 分组状态
+ * @param gitCallbacks Git 分组交互入口
  * @param onClose 点击关闭按钮
- * @param sessions 会话列表页签内容
- * @param git Git 源码管理页签内容
+ * @param onNewSession 点击「会话列表」分组标题右侧的新建按钮
+ * @param onSwitchSession 点击会话行切换
  */
 @Composable
 fun SideDrawerContent(
-    selectedTab: SideDrawerTab,
-    onSelectTab: (SideDrawerTab) -> Unit,
+    sessions: List<SessionItem>,
+    git: GitDrawerState,
+    gitCallbacks: GitDrawerCallbacks,
     onClose: () -> Unit,
-    sessions: @Composable () -> Unit,
-    git: @Composable () -> Unit,
+    onNewSession: () -> Unit,
+    onSwitchSession: (index: Int) -> Unit,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PrimaryTabRow(
-                selectedTabIndex = selectedTab.ordinal,
-                modifier = Modifier.weight(1f),
-                containerColor = Color.Transparent,
-            ) {
-                Tab(
-                    selected = selectedTab == SideDrawerTab.SESSIONS,
-                    onClick = { onSelectTab(SideDrawerTab.SESSIONS) },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.terminal_drawer_title),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    modifier = Modifier.testTag(TestTags.DRAWER_TAB_SESSIONS),
-                )
-                Tab(
-                    selected = selectedTab == SideDrawerTab.GIT,
-                    onClick = { onSelectTab(SideDrawerTab.GIT) },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.terminal_menu_git),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    modifier = Modifier.testTag(TestTags.DRAWER_TAB_GIT),
-                )
-            }
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.testTag(TestTags.TERMINAL_DRAWER_CLOSE),
-            ) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = stringResource(R.string.terminal_drawer_close),
-                )
-            }
+    val fileActions =
+        remember(gitCallbacks) {
+            GitFileActions(
+                open = gitCallbacks.onOpenFile,
+                stage = gitCallbacks.onStage,
+                unstage = gitCallbacks.onUnstage,
+                discard = gitCallbacks.onDiscard,
+                rename = gitCallbacks.onRename,
+                delete = gitCallbacks.onDelete,
+            )
         }
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            when (selectedTab) {
-                SideDrawerTab.SESSIONS -> sessions()
-                SideDrawerTab.GIT -> git()
+    val searched by rememberUpdatedState(git.search.searched)
+    LaunchedEffect(git.search.query) {
+        val query = git.search.query
+        if (query.isBlank() || searched == query) return@LaunchedEffect
+        delay(SEARCH_DEBOUNCE_MILLIS)
+        if (searched == query) return@LaunchedEffect
+        gitCallbacks.onSearch(query)
+    }
+    var searchFocused by remember { mutableStateOf(false) }
+    var commitFocused by remember { mutableStateOf(false) }
+    val expanded = remember(git.repoRoot) { gitExpansionState(git.repoRoot.orEmpty()) }
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+        val compact = maxHeight < GIT_COMPACT_HEIGHT
+        // 只有已暂存内容才能提交：没有可提交项时整块提交栏隐藏
+        val hasStagedChanges =
+            git.changes
+                ?.staged
+                .orEmpty()
+                .isNotEmpty()
+        val focusMode =
+            when {
+                compact && searchFocused -> GitCompactFocus.SEARCH
+                compact && commitFocused && hasStagedChanges -> GitCompactFocus.COMMIT
+                else -> GitCompactFocus.NONE
+            }
+        Column(Modifier.fillMaxSize()) {
+            DrawerHeader(onClose)
+            LazyColumn(Modifier.fillMaxSize().testTag(TestTags.DRAWER_LIST)) {
+                // 紧凑高度下聚焦 Git 输入（搜索/提交）时收起会话分组，把空间让给当前输入与结果
+                if (focusMode == GitCompactFocus.NONE) {
+                    sessionGroup(sessions, onNewSession, onSwitchSession)
+                }
+                gitGroup(
+                    state = git,
+                    callbacks = gitCallbacks,
+                    actions = fileActions,
+                    expanded = expanded,
+                    focusMode = focusMode,
+                    hasStagedChanges = hasStagedChanges,
+                    onSearchFocusChanged = { searchFocused = it },
+                    onCommitFocusChanged = { commitFocused = it },
+                )
             }
         }
     }
 }
 
+/** 会话分组：分组标题（含「＋ 新建会话」）+ 空态提示 + 会话行。 */
+private fun LazyListScope.sessionGroup(
+    sessions: List<SessionItem>,
+    onNewSession: () -> Unit,
+    onSwitchSession: (index: Int) -> Unit,
+) {
+    item(key = "drawer-sessions-header") {
+        DrawerGroupHeader(R.string.terminal_drawer_title) {
+            IconButton(
+                onClick = onNewSession,
+                modifier = Modifier.testTag(TestTags.SESSION_NEW),
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = stringResource(R.string.terminal_action_new_session),
+                )
+            }
+        }
+    }
+    if (sessions.isEmpty()) {
+        item(key = "drawer-sessions-empty") { DrawerHint(R.string.terminal_no_sessions) }
+    }
+    itemsIndexed(sessions, key = { index, _ -> "drawer-session-$index" }) { index, session ->
+        SessionRow(index, session, onSwitchSession)
+    }
+}
+
+/**
+ * Git 分组：分组标题 + 加载态/空态，或（提交栏 + 操作栏 + 搜索框 + 文件树/命中）。
+ *
+ * <p>显隐由 [focusMode] 决定：紧凑高度下聚焦搜索只保留搜索与结果，聚焦提交只保留提交框与文件树。
+ */
+private fun LazyListScope.gitGroup(
+    state: GitDrawerState,
+    callbacks: GitDrawerCallbacks,
+    actions: GitFileActions,
+    expanded: MutableState<Set<String>>,
+    focusMode: GitCompactFocus,
+    hasStagedChanges: Boolean,
+    onSearchFocusChanged: (Boolean) -> Unit,
+    onCommitFocusChanged: (Boolean) -> Unit,
+) {
+    item(key = "drawer-git-header") {
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        DrawerGroupHeader(R.string.terminal_menu_git)
+    }
+    when {
+        state.loading -> item(key = "drawer-git-loading") { GitLoadingHint(R.string.terminal_git_loading) }
+
+        state.repoRoot.isNullOrBlank() -> item(key = "drawer-git-empty") { DrawerHint(R.string.terminal_git_no_files) }
+
+        else -> {
+            if (focusMode != GitCompactFocus.SEARCH && hasStagedChanges) {
+                item(key = "drawer-git-commit") {
+                    GitCommitBox(state, callbacks.onMessageChange, callbacks.onCommit, onCommitFocusChanged)
+                }
+            }
+            if (state.busy) {
+                item(key = "drawer-git-busy") { GitBusyIndicator() }
+            }
+            if (focusMode == GitCompactFocus.NONE) {
+                item(key = "drawer-git-actions") {
+                    GitActionRow(callbacks.onAction, enabled = !state.busy)
+                }
+            }
+            if (focusMode != GitCompactFocus.COMMIT) {
+                item(key = "drawer-git-search") {
+                    GitSearchBar(
+                        query = state.search.query,
+                        onQueryChange = callbacks.onQueryChange,
+                        onFocusChanged = onSearchFocusChanged,
+                        onSearch = { callbacks.onSearch(state.search.query) },
+                    )
+                }
+            }
+            gitContentItems(state = state, actions = actions, expanded = expanded)
+        }
+    }
+}
+
+/** 抽屉标题栏：总标题 + 关闭按钮。 */
+@Composable
+private fun DrawerHeader(onClose: () -> Unit) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(start = 24.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.terminal_drawer_title_combined),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier.testTag(TestTags.TERMINAL_DRAWER_CLOSE),
+        ) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = stringResource(R.string.terminal_drawer_close),
+            )
+        }
+    }
+}
+
+/** 分组标题：标题 + 可选右侧动作。 */
+@Composable
+private fun DrawerGroupHeader(
+    titleRes: Int,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(titleRes),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        action?.invoke()
+    }
+}
+
 /**
  * 只识别水平侧滑的抽屉手势：纵向或明显斜向的滑动交给内容处理，避免误触抽屉。
- * 在 Initial 阶段判断，能在终端视图消费事件前决定是否接管。
+ * 在 Initial 阶段判断，能在 TerminalView 消费事件前决定是否接管。
  */
 fun Modifier.drawerSwipe(
     open: Boolean,
@@ -135,7 +299,7 @@ fun Modifier.drawerSwipe(
                 totalX = change.position.x - down.position.x
                 totalY = change.position.y - down.position.y
                 if (!horizontal) {
-                    // 纵向或斜向先越界：放弃本次手势，不拦截内容滚动/选择。
+                    // 纵向或斜向先越界：放弃本次手势，不拦截终端滚动/选择。
                     if (abs(totalY) > slop && abs(totalY) >= abs(totalX)) break
                     if (abs(totalX) > slop) {
                         if (abs(totalX) <= abs(totalY) * 1.5f) break

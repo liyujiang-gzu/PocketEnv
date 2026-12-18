@@ -32,7 +32,6 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
@@ -43,7 +42,6 @@ import cn.qqtheme.pocketenv.system.host.ConsentSection
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import cn.qqtheme.pocketenv.terminal.ui.TerminalSupport
-import com.termux.terminal.TerminalSession
 import kotlinx.coroutines.launch
 import java.util.function.Consumer
 
@@ -115,6 +113,9 @@ class ProjectController(
 
     /** 首次 onResume 由 showHub 完成首扫，跳过以免重复扫描；后续返回时刷新列表。 */
     private var firstResume = true
+
+    /** 最近一次自动加载 Git 分组的目录：目录未变时跳过重复加载，避免打开抽屉即刷新。 */
+    private var gitDrawerDir: String? = null
 
     /** 由宿主在根目的地组合时调用（替代 onCreate）：判断状态并挂载对应 Compose 页。 */
     fun onCreate() {
@@ -550,14 +551,6 @@ class ProjectController(
 
     override fun onDrawerChanged(open: Boolean) {
         ui.drawerOpen = open
-        if (!open) ui.drawerTab = SideDrawerTab.SESSIONS
-    }
-
-    /** 抽屉齿轮：收起抽屉，带环境 Tab 进入设置页并自动打开 Git 配置菜单。 */
-    override fun onGitConfig() {
-        ui.drawerOpen = false
-        ui.drawerTab = SideDrawerTab.SESSIONS
-        navigator.openSettings(1, openGitConfig = true)
     }
 
     override fun onOpenDrawer() {
@@ -568,7 +561,6 @@ class ProjectController(
     override fun onToggleDrawer() {
         if (ui.drawerOpen) {
             ui.drawerOpen = false
-            ui.drawerTab = SideDrawerTab.SESSIONS
             return
         }
         refreshSessions()
@@ -581,16 +573,13 @@ class ProjectController(
     }
 
     private fun openDrawerOnSessions() {
-        ui.drawerTab = SideDrawerTab.SESSIONS
         ui.drawerOpen = true
-    }
-
-    override fun onDrawerTabSelected(tab: SideDrawerTab) {
-        ui.drawerOpen = true
-        ui.drawerTab = tab
-        if (tab == SideDrawerTab.GIT) {
-            // 从会话页签手动切到 Git：按当前工作区目录解析仓库，非仓库由 ViewModel 提示
-            viewModel.openGitManagement(Projects.resolveWorkspace(workspace))
+        // 统一抽屉同时展示会话与 Git 分组：打开时按当前工作区目录静默加载仓库，
+        // 目录未变则跳过重复加载，避免每次打开抽屉都刷新并弹「非仓库」警告
+        val dir = Projects.resolveWorkspace(workspace)
+        if (dir != gitDrawerDir) {
+            gitDrawerDir = dir
+            viewModel.openGitManagement(dir, silent = true)
         }
     }
 
@@ -598,32 +587,13 @@ class ProjectController(
         val sessions = host.terminalSessionApi?.sessions() ?: return
         if (index !in sessions.indices) return
         ui.drawerOpen = false
-        ui.drawerTab = SideDrawerTab.SESSIONS
         enterTerminal(null, null, null, index)
-    }
-
-    override fun onStopSession(index: Int) {
-        val service = host.terminalSessionApi ?: return
-        val session = service.sessions().getOrNull(index) ?: return
-        val label = TerminalSupport.sessionLabel(activity, index + 1, session.mSessionName, session.title)
-        if (!session.isRunning()) {
-            removeSession(session)
-            return
-        }
-        // 运行中的会话先确认，避免误点终止正在执行的安装或编译
-        viewModel.showStopSessionConfirm(label) { removeSession(session) }
     }
 
     override fun onNewSession() {
         ui.drawerOpen = false
-        ui.drawerTab = SideDrawerTab.SESSIONS
         // 路由携带 newSession：进入终端后无论现有会话多少都新建并附加
         enterTerminal(null, null, Projects.resolveWorkspace(workspace), newSession = true)
-    }
-
-    private fun removeSession(session: TerminalSession) {
-        host.terminalSessionApi?.removeSession(session)
-        refreshSessions()
     }
 
     /** 刷新会话列表抽屉快照：经 [cn.qqtheme.pocketenv.api.TerminalSessionApi] 读取同进程会话（项目台不绑定服务）。 */
@@ -649,7 +619,6 @@ class ProjectController(
         // 任务名/日志用仓库目录名，便于区分同页多个项目
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
-            "refresh" -> viewModel.refreshGitDrawer()
             "pull" -> gitPull(root)
             "push" -> gitPush(root)
             "log" -> startGitLog(name, root)

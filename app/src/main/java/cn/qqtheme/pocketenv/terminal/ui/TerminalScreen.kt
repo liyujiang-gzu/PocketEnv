@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -79,13 +80,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
-import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -129,44 +130,35 @@ fun TerminalScreen(
                 drawerContent = {
                     ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(DRAWER_WIDTH)) {
                         SideDrawerContent(
-                            selectedTab = state.drawerTab,
-                            onSelectTab = callbacks::onDrawerTabSelected,
+                            sessions = state.sessions,
+                            git =
+                                GitDrawerState(
+                                    repoRoot = state.repoRoot,
+                                    files = state.repoFiles,
+                                    changes = state.repoChanges,
+                                    statusKnown = state.repoStatusKnown,
+                                    loading = state.repoLoading,
+                                    search = state.gitSearch,
+                                    commitMessage = state.repoCommitMessage,
+                                    busy = state.repoBusy,
+                                ),
+                            gitCallbacks =
+                                GitDrawerCallbacks(
+                                    onAction = callbacks::onGitAction,
+                                    onMessageChange = callbacks::onGitMessageChange,
+                                    onCommit = callbacks::onGitCommit,
+                                    onStage = callbacks::onGitStage,
+                                    onUnstage = callbacks::onGitUnstage,
+                                    onDiscard = callbacks::onGitDiscard,
+                                    onRename = callbacks::onGitRename,
+                                    onDelete = callbacks::onGitDelete,
+                                    onQueryChange = callbacks::onGitQueryChange,
+                                    onSearch = callbacks::onGitSearch,
+                                    onOpenFile = callbacks::onOpenGitFile,
+                                ),
                             onClose = callbacks::onToggleDrawer,
-                            sessions = {
-                                SessionDrawerContent(
-                                    sessions = state.sessions,
-                                    onSwitchSession = callbacks::onSwitchSession,
-                                    onStopSession = callbacks::onStopSession,
-                                    onNewSession = callbacks::onNewSession,
-                                )
-                            },
-                            git = {
-                                GitDrawerContent(
-                                    state =
-                                        GitDrawerState(
-                                            repoRoot = state.repoRoot,
-                                            files = state.repoFiles,
-                                            changes = state.repoChanges,
-                                            statusKnown = state.repoStatusKnown,
-                                            loading = state.repoLoading,
-                                            search = state.gitSearch,
-                                            commitMessage = state.repoCommitMessage,
-                                            busy = state.repoBusy,
-                                        ),
-                                    onGitConfig = callbacks::onGitConfig,
-                                    onGitAction = callbacks::onGitAction,
-                                    onGitMessageChange = callbacks::onGitMessageChange,
-                                    onGitCommit = callbacks::onGitCommit,
-                                    onGitStage = callbacks::onGitStage,
-                                    onGitUnstage = callbacks::onGitUnstage,
-                                    onGitDiscard = callbacks::onGitDiscard,
-                                    onGitRename = callbacks::onGitRename,
-                                    onGitDelete = callbacks::onGitDelete,
-                                    onGitQueryChange = callbacks::onGitQueryChange,
-                                    onGitSearch = callbacks::onGitSearch,
-                                    onOpenGitFile = callbacks::onOpenGitFile,
-                                )
-                            },
+                            onNewSession = callbacks::onNewSession,
+                            onSwitchSession = callbacks::onSwitchSession,
                         )
                     }
                 },
@@ -276,6 +268,21 @@ private fun OverflowMenu(
                     callbacks.onToggleWakeLock()
                 },
                 modifier = Modifier.semantics { selected = state.wakeLock },
+            )
+            // 结束会话：中断当前会话执行（运行中先弹确认），警告色与重启等破坏性操作一致
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.terminal_menu_stop_session), color = LocalPocketWarning.current) },
+                onClick = {
+                    expanded = false
+                    callbacks.onStopCurrentSession()
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Stop,
+                        contentDescription = stringResource(R.string.terminal_menu_stop_session),
+                        tint = LocalPocketWarning.current,
+                    )
+                },
             )
         }
     }

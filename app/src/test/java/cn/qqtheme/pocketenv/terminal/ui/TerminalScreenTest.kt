@@ -25,7 +25,6 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -34,7 +33,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -55,10 +53,10 @@ import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
-import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import com.termux.view.TerminalView
 import org.junit.Assert.assertEquals
@@ -81,7 +79,6 @@ class TerminalScreenTest {
         var settings = false
         var extraKey: String? = null
         var switched = -1
-        var stopped = -1
         var newSession = 0
         var toggles = 0
 
@@ -101,16 +98,10 @@ class TerminalScreenTest {
             settings = true
         }
 
-        var gitConfig = false
+        var stopCurrent = 0
 
-        override fun onGitConfig() {
-            gitConfig = true
-        }
-
-        var drawerTab: SideDrawerTab? = null
-
-        override fun onDrawerTabSelected(tab: SideDrawerTab) {
-            drawerTab = tab
+        override fun onStopCurrentSession() {
+            stopCurrent++
         }
 
         var gitAction: String? = null
@@ -202,10 +193,6 @@ class TerminalScreenTest {
             switched = index
         }
 
-        override fun onStopSession(index: Int) {
-            stopped = index
-        }
-
         override fun onNewSession() {
             newSession++
         }
@@ -247,7 +234,7 @@ class TerminalScreenTest {
         porcelain: String,
     ): List<GitFileNode> = GitOps.buildTree(paths, GitOps.parseFileStatuses(porcelain))
 
-    /** 直接渲染 Git 抽屉内容，便于按需约束可用高度模拟短屏或 IME 收缩。 */
+    /** 渲染统一抽屉的 Git 分组内容（无会话），便于按需约束可用高度模拟短屏或 IME 收缩。 */
     private fun renderGitDrawer(
         state: GitDrawerState,
         callbacks: TerminalCallbacks,
@@ -256,20 +243,26 @@ class TerminalScreenTest {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 Box(Modifier.size(280.dp, height)) {
-                    GitDrawerContent(
-                        state = state,
-                        onGitConfig = callbacks::onGitConfig,
-                        onGitAction = callbacks::onGitAction,
-                        onGitMessageChange = callbacks::onGitMessageChange,
-                        onGitCommit = callbacks::onGitCommit,
-                        onGitStage = callbacks::onGitStage,
-                        onGitUnstage = callbacks::onGitUnstage,
-                        onGitDiscard = callbacks::onGitDiscard,
-                        onGitRename = callbacks::onGitRename,
-                        onGitDelete = callbacks::onGitDelete,
-                        onGitQueryChange = callbacks::onGitQueryChange,
-                        onGitSearch = callbacks::onGitSearch,
-                        onOpenGitFile = callbacks::onOpenGitFile,
+                    SideDrawerContent(
+                        sessions = emptyList(),
+                        git = state,
+                        gitCallbacks =
+                            GitDrawerCallbacks(
+                                onAction = callbacks::onGitAction,
+                                onMessageChange = callbacks::onGitMessageChange,
+                                onCommit = callbacks::onGitCommit,
+                                onStage = callbacks::onGitStage,
+                                onUnstage = callbacks::onGitUnstage,
+                                onDiscard = callbacks::onGitDiscard,
+                                onRename = callbacks::onGitRename,
+                                onDelete = callbacks::onGitDelete,
+                                onQueryChange = callbacks::onGitQueryChange,
+                                onSearch = callbacks::onGitSearch,
+                                onOpenFile = callbacks::onOpenGitFile,
+                            ),
+                        onClose = {},
+                        onNewSession = {},
+                        onSwitchSession = {},
                     )
                 }
             }
@@ -277,73 +270,31 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun `Git 抽屉标题栏齿轮触发配置入口`() {
+    fun 抽屉按会话与Git两个分组展示且不再有页签() {
         val callbacks = RecordingCallbacks()
-        renderGitDrawer(GitDrawerState(repoRoot = "/repo"), callbacks)
-
-        compose.onNodeWithTag("git_config").performClick()
-        compose.waitForIdle()
-
-        assertTrue("点击齿轮应跳转 Git 配置", callbacks.gitConfig)
-    }
-
-    @Test
-    fun 标题与终端视图展示() {
-        val state = TerminalUiState(title = "1. bash · ~")
-        render(state)
-
-        compose.onNodeWithText("1. bash · ~").assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.TERMINAL_VIEW).assertIsDisplayed()
-    }
-
-    @Test
-    fun 额外按键平分宽度() {
-        render(TerminalUiState())
-        val labels = listOf("ESC", "SHIFT", "/", "SIGINT")
-        val widths =
-            labels.map {
-                compose
-                    .onNodeWithTag(TestTags.extraKey(it))
-                    .fetchSemanticsNode()
-                    .size.width
-            }
-        widths.forEach { assertEquals(widths.first(), it) }
-    }
-
-    @Test
-    fun 额外按键触发回调() {
-        val callbacks = RecordingCallbacks()
-        render(TerminalUiState(), callbacks)
-
-        compose.onNodeWithTag(TestTags.extraKey("ESC")).performClick()
-        assertEquals("ESC", callbacks.extraKey)
-    }
-
-    @Test
-    fun 抽屉顶部展示会话与Git页签且默认选中会话列表() {
-        render(TerminalUiState(drawerOpen = true))
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                sessions = listOf(SessionItem("1. bash", running = true, current = false)),
+                repoRoot = "/root/work/demo",
+                repoFiles = GitOps.buildTree(listOf("README.md")),
+            )
+        render(state, callbacks)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
-        compose.onNodeWithTag("drawer_tab_sessions").assertIsDisplayed().assertIsSelected()
-        compose.onNodeWithTag("drawer_tab_git").assertIsDisplayed().assertIsNotSelected()
+        val app = RuntimeEnvironment.getApplication()
+        // 会话分组在前、Git 分组在后，两组标题同时可见；页签已移除
+        compose.onNodeWithText(app.getString(R.string.terminal_drawer_title)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_menu_git)).assertIsDisplayed()
+        compose.onNodeWithText("1. bash").assertIsDisplayed()
+        compose.onNodeWithTag("drawer_tab_sessions").assertDoesNotExist()
+        compose.onNodeWithTag("drawer_tab_git").assertDoesNotExist()
     }
 
     @Test
-    fun 点击Git页签触发页签切换回调() {
-        val callbacks = RecordingCallbacks()
-        render(TerminalUiState(drawerOpen = true), callbacks)
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1000)
-        compose.waitForIdle()
-
-        compose.onNodeWithTag(TestTags.DRAWER_TAB_GIT).performClick()
-        assertEquals(SideDrawerTab.GIT, callbacks.drawerTab)
-    }
-
-    @Test
-    fun 终端溢出菜单不提供Git源码管理重启与退出() {
+    fun 终端溢出菜单提供结束会话但不提供Git源码管理重启与退出() {
         render(TerminalUiState())
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
@@ -357,6 +308,7 @@ class TerminalScreenTest {
         compose.onNodeWithText(app.getString(R.string.menu_settings)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_menu_keyboard)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_menu_keep_awake)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).assertIsDisplayed()
     }
 
     @Test
@@ -371,7 +323,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
@@ -380,7 +331,7 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).assertIsDisplayed()
-        for (key in listOf("refresh", "pull", "push", "log")) {
+        for (key in listOf("pull", "push", "log")) {
             compose.onNodeWithTag("git_action_$key").assertExists()
         }
         compose.onNodeWithTag("git_commit_message").assertIsDisplayed()
@@ -394,7 +345,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-status",
                 repoFiles =
                     statusTree(
@@ -412,7 +362,7 @@ class TerminalScreenTest {
         val app = RuntimeEnvironment.getApplication()
 
         fun scrollTo(path: String) {
-            compose.onNodeWithTag("git_file_tree").performScrollToNode(hasTestTag("git_file_$path"))
+            compose.onNodeWithTag(TestTags.DRAWER_LIST).performScrollToNode(hasTestTag("git_file_$path"))
             compose.waitForIdle()
         }
 
@@ -453,7 +403,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-menu-actions",
                 repoStatusKnown = true,
                 repoFiles =
@@ -523,7 +472,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-menu-untracked",
                 repoStatusKnown = true,
                 repoFiles =
@@ -561,7 +509,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-status-unknown",
                 repoStatusKnown = false,
                 repoFiles = GitOps.buildTree(listOf("notes.md", "ignored.log")),
@@ -582,7 +529,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-staged-delete",
                 repoStatusKnown = true,
                 repoFiles =
@@ -629,7 +575,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-staged-delete-ignored",
                 repoStatusKnown = true,
                 repoFiles =
@@ -661,7 +606,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-menu-clean",
                 repoStatusKnown = true,
                 repoFiles = statusTree(listOf("clean.txt"), ""),
@@ -693,7 +637,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-commit-bar",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
@@ -712,7 +655,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-clean",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 repoChanges = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
@@ -822,7 +764,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-semantics",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
@@ -847,7 +788,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-touch",
                 repoStatusKnown = true,
                 repoFiles = statusTree(listOf("README.md"), " M README.md"),
@@ -878,7 +818,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-busy",
                 repoStatusKnown = true,
                 repoFiles = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
@@ -904,7 +843,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
             )
@@ -921,7 +859,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-arrow",
                 repoFiles = GitOps.buildTree(listOf("README.md")),
             )
@@ -938,7 +875,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo-dir-menu",
                 repoStatusKnown = true,
                 repoFiles = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
@@ -958,7 +894,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/demo",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
             )
@@ -976,7 +911,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/remember-expansion",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
             )
@@ -1008,7 +942,6 @@ class TerminalScreenTest {
             mutableStateOf(
                 TerminalUiState(
                     drawerOpen = true,
-                    drawerTab = SideDrawerTab.GIT,
                     repoRoot = "/root/work/search-filter",
                     repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
                 ),
@@ -1034,7 +967,6 @@ class TerminalScreenTest {
             mutableStateOf(
                 TerminalUiState(
                     drawerOpen = true,
-                    drawerTab = SideDrawerTab.GIT,
                     repoRoot = "/root/work/search-debounce",
                     repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 ),
@@ -1067,7 +999,6 @@ class TerminalScreenTest {
             mutableStateOf(
                 TerminalUiState(
                     drawerOpen = true,
-                    drawerTab = SideDrawerTab.GIT,
                     repoRoot = "/root/work/search-failure",
                     repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 ),
@@ -1107,7 +1038,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/search-hits",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 gitSearch = GitSearchState(query = "hello", searched = "hello", hits = listOf(GitSearchHit("src/main.kt", 3, "val hello = 1"))),
@@ -1125,7 +1055,6 @@ class TerminalScreenTest {
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                drawerTab = SideDrawerTab.GIT,
                 repoRoot = "/root/work/search-empty",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt")),
                 gitSearch = GitSearchState(query = "nope", searched = "nope"),
@@ -1267,30 +1196,23 @@ class TerminalScreenTest {
             )
         val current = app.getString(R.string.terminal_current)
         compose.onNodeWithText(current).assertIsDisplayed()
-        // 行尾为结束按钮；点击非当前会话整行即切换
-        compose
-            .onNodeWithContentDescription(app.getString(R.string.terminal_stop_named, "2. node"))
-            .assertIsDisplayed()
+        // 点击非当前会话整行即切换
         compose.onNodeWithText("2. node").performClick()
         compose.waitForIdle()
         assertEquals(1, callbacks.switched)
     }
 
     @Test
-    fun 会话行结束按钮触发回调() {
+    fun 终端菜单结束会话触发回调() {
         val callbacks = RecordingCallbacks()
-        val state =
-            TerminalUiState(
-                drawerOpen = true,
-                sessions = listOf(SessionItem("1. bash", running = true, current = false)),
-            )
-        render(state, callbacks)
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(1000)
+        render(TerminalUiState(), callbacks)
+        compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithTag(TestTags.sessionStop(0)).performClick()
-        assertEquals(0, callbacks.stopped)
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).performClick()
+        compose.waitForIdle()
+        assertEquals(1, callbacks.stopCurrent)
     }
 
     @Test

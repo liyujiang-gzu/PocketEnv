@@ -2,6 +2,7 @@
 <resources>
     <!-- 终端界面：抽屉、会话、菜单 -->
     <string name="terminal_drawer_title">Sessions</string>
+    <string name="terminal_drawer_title_combined">Sessions &amp; Source Control</string>
     <string name="terminal_drawer_close">Close</string>
     <string name="terminal_current">Current</string>
     <string name="terminal_no_sessions">No active sessions</string>
@@ -10,6 +11,7 @@
     <string name="terminal_menu_keep_awake">CPU awake</string>
     <string name="terminal_menu_restart">Restart</string>
     <string name="terminal_menu_git">Git source control</string>
+    <string name="terminal_menu_stop_session">Stop session</string>
     <string name="terminal_git_pull">Pull</string>
     <string name="terminal_git_push">Push</string>
     <string name="terminal_git_log">Log</string>
@@ -32,7 +34,6 @@
     <string name="terminal_git_delete_message">"Delete %1$s and stage the deletion."</string>
     <string name="terminal_git_delete_confirm">Delete</string>
     <string name="terminal_git_file_open">Open file</string>
-    <string name="terminal_git_refresh">Refresh</string>
     <string name="terminal_git_diff_empty">No differences</string>
     <string name="terminal_git_diff_truncated">Diff too large; showing the first 100 KB</string>
     <string name="terminal_git_loading">Loading files…</string>
@@ -67,7 +68,6 @@
     <string name="terminal_exit">Exit</string>
     <string name="terminal_ok">OK</string>
     <string name="terminal_switch">Switch</string>
-    <string name="terminal_stop_named">Stop %1$s</string>
     <string name="terminal_session_running">Running</string>
     <string name="terminal_session_exited_state">Exited</string>
     <string name="terminal_stop">Stop</string>
