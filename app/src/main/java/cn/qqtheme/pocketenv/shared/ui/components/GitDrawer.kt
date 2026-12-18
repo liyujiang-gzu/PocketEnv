@@ -89,6 +89,7 @@ import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitTreeRow
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 
 /** Git 管理抽屉宽度；终端页与项目台保持一致。 */
 val GitDrawerWidth = 280.dp
@@ -446,6 +447,11 @@ private fun GitDirectoryRow(
 ) {
     val node = row.node
     val open = expanded.value.contains(node.path)
+    // 目录携带子树聚合状态：字母槽与文件行一致，文件夹图标同色便于扫读
+    val status = node.status
+    val statusLabel = status?.let { fileStatusLabel(it.marker) }
+    val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
+    val statusColor = status?.let { fileStatusColor(it.marker) }
     Row(
         modifier =
             Modifier
@@ -454,13 +460,26 @@ private fun GitDirectoryRow(
                     expanded.value = if (open) expanded.value - node.path else expanded.value + node.path
                 }.heightIn(min = 48.dp)
                 .padding(start = (12 + row.depth * 16).dp, top = 6.dp, end = 12.dp, bottom = 6.dp)
+                .semantics { contentDescription = description }
                 .testTag("git_file_${node.path}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.width(18.dp))
+        if (status != null) {
+            Text(
+                text = status.marker.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = statusColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(18.dp),
+            )
+        } else {
+            Spacer(Modifier.width(18.dp))
+        }
         Icon(
             Icons.Default.Folder,
             contentDescription = null,
+            tint = statusColor ?: LocalContentColor.current,
             modifier = Modifier.padding(start = 4.dp).size(18.dp),
         )
         Text(
@@ -592,7 +611,7 @@ private fun GitFileMenu(
             }
             return@DropdownMenu
         }
-        if (current != null) {
+        if (current != null && (current.staged || current.unstaged)) {
             if (current.unstaged) {
                 GitMenuItem("stage", path, R.string.terminal_git_stage, busy) {
                     onAction()
@@ -668,14 +687,16 @@ private fun fileStatusLabel(status: Char): String =
             'C' -> R.string.terminal_git_status_copied
             'U' -> R.string.terminal_git_status_untracked
             'I' -> R.string.terminal_git_status_ignored
+            'H' -> R.string.terminal_git_status_clean
             else -> R.string.terminal_git_status_other
         },
     )
 
-/** VSCode 风格状态色：新增/未跟踪绿，删除红，重命名/复制靛，修改/忽略中性灰（不占用主操作青蓝）。 */
+/** VSCode 风格状态色：修改琥珀，新增/未跟踪绿，删除红，重命名/复制靛，忽略/无变动中性灰（不占用主操作青蓝）。 */
 @Composable
 private fun fileStatusColor(status: Char): Color =
     when (status) {
+        'M' -> LocalPocketWarning.current
         'A', 'U' -> MaterialTheme.colorScheme.tertiary
         'D' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary

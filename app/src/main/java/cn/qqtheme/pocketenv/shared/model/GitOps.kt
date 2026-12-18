@@ -651,10 +651,11 @@ class GitOps private constructor() {
 
         /** 由相对仓库根的路径列表构建目录树（目录在前、同层按名称排序）。 */
         @JvmStatic
-        fun buildTree(paths: List<String>): List<GitFileNode> = buildTree(paths, emptyMap())
+        fun buildTree(paths: List<String>): List<GitFileNode> = buildTreeNodes(paths, null)
 
         /**
-         * 由文件清单与状态映射构建目录树，文件节点挂载对应状态（干净已跟踪文件无状态）。
+         * 由文件清单与状态映射构建目录树：文件节点挂载对应状态，干净已跟踪文件记为 `H`，
+         * 目录聚合子树内最强状态（`D > M > A > R > C > U > I > H`）。
          *
          * <p>状态映射里存在而清单中缺失的路径（如暂存删除后已不在 `ls-files` 输出）
          * 也一并纳入树，避免暂存删除项不可见。
@@ -663,9 +664,14 @@ class GitOps private constructor() {
         fun buildTree(
             paths: List<String>,
             statuses: Map<String, GitFileStatus>,
+        ): List<GitFileNode> = buildTreeNodes(paths, statuses)
+
+        private fun buildTreeNodes(
+            paths: List<String>,
+            statuses: Map<String, GitFileStatus>?,
         ): List<GitFileNode> {
             val allPaths = LinkedHashSet<String>(paths)
-            allPaths.addAll(statuses.keys)
+            statuses?.keys?.let { allPaths.addAll(it) }
             val roots = ArrayList<MutableNode>()
             for (path in allPaths) {
                 if (path.isBlank()) continue
@@ -695,17 +701,50 @@ class GitOps private constructor() {
             return buildTree(paths, statuses)
         }
 
-        /** 将状态映射挂载到已有文件节点（不新增路径）。 */
+        /**
+         * 将状态映射挂载到已有文件节点（不新增路径）；`statuses` 为 null 表示状态尚未加载，
+         * 所有节点保持无状态；否则干净已跟踪文件记为 `H`，目录聚合子树最强状态。
+         */
         private fun attachFileStatuses(
             nodes: List<GitFileNode>,
-            statuses: Map<String, GitFileStatus>,
+            statuses: Map<String, GitFileStatus>?,
         ): List<GitFileNode> =
             nodes.map { node ->
                 if (node.isDir) {
-                    node.copy(children = attachFileStatuses(node.children, statuses), status = null)
+                    val children = attachFileStatuses(node.children, statuses)
+                    node.copy(children = children, status = statuses?.let { strongestStatus(children) })
                 } else {
-                    node.copy(status = statuses[node.path])
+                    node.copy(status = statuses?.let { it[node.path] ?: GitFileStatus('H') })
                 }
+            }
+
+        /** 目录聚合状态：取子树内最强状态字母，优先级见 [statusPriority]；无子节点时为 null。 */
+        private fun strongestStatus(nodes: List<GitFileNode>): GitFileStatus? {
+            var best: GitFileStatus? = null
+            var bestPriority = Int.MIN_VALUE
+            for (node in nodes) {
+                val candidate = if (node.isDir) strongestStatus(node.children) else node.status
+                if (candidate == null) continue
+                val priority = statusPriority(candidate.marker)
+                if (priority > bestPriority) {
+                    best = candidate
+                    bestPriority = priority
+                }
+            }
+            return best
+        }
+
+        /** 状态字母的聚合优先级：数值越大越优先在目录上展示。 */
+        private fun statusPriority(marker: Char): Int =
+            when (marker) {
+                'D' -> 7
+                'M' -> 6
+                'A' -> 5
+                'R' -> 4
+                'C' -> 3
+                'U' -> 2
+                'I' -> 1
+                else -> 0
             }
 
         private fun insert(
@@ -752,8 +791,8 @@ class GitOps private constructor() {
 }
 
 /**
- * Git 文件树节点；[path] 为相对仓库根的完整路径，[status] 为 null 表示干净已跟踪文件、目录
- * 或状态尚未成功加载（由界面的状态已知标记区分）。
+ * Git 文件树节点；[path] 为相对仓库根的完整路径，[status] 为 null 表示状态尚未成功加载
+ * （由界面的状态已知标记区分），`H` 表示无变动，目录节点携带子树聚合状态。
  */
 data class GitFileNode(
     val name: String,

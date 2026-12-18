@@ -54,6 +54,7 @@
     <string name="terminal_git_status_copied">Copied</string>
     <string name="terminal_git_status_untracked">Untracked</string>
     <string name="terminal_git_status_ignored">Ignored</string>
+    <string name="terminal_git_status_clean">Unmodified</string>
     <string name="terminal_git_status_other">Changed</string>
     <string name="terminal_menu_exit">Exit</string>
     <string name="terminal_start_failed">Failed to start: %1$s</string>

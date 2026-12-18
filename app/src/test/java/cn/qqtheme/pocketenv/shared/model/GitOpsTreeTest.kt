@@ -141,7 +141,7 @@ class GitOpsTreeTest {
         val inserted = merged.first { it.name == "gone.txt" }
         assertEquals('D', inserted.status?.marker)
         assertTrue(inserted.status?.staged == true)
-        assertNull(merged.first { it.name == "README.md" }.status)
+        assertEquals('H', merged.first { it.name == "README.md" }.status?.marker)
     }
 
     @Test
@@ -152,7 +152,7 @@ class GitOpsTreeTest {
             )
         val tree = GitOps.buildTree(listOf("README.md", "src/main.kt", "build/out.log", "notes.md"), statuses)
         val readme = tree.first { it.name == "README.md" }
-        assertNull("干净已跟踪文件不应有状态", readme.status)
+        assertEquals("干净已跟踪文件应标记为 H", 'H', readme.status?.marker)
         val main = tree.first { it.name == "src" }.children.single()
         assertEquals('A', main.status?.marker)
         val ignored = tree.first { it.name == "build" }.children.single()
@@ -161,11 +161,83 @@ class GitOpsTreeTest {
         val notes = tree.first { it.name == "notes.md" }
         assertEquals('U', notes.status?.marker)
 
-        val merged = GitOps.withFileStatuses(tree, GitOps.parseFileStatuses(" M src/main.kt\u0000"))
+        val merged =
+            GitOps.withFileStatuses(tree, GitOps.parseFileStatuses(" M src/main.kt\u0000?? notes.md\u0000"))
         val updated = merged.first { it.name == "src" }.children.single()
         assertEquals('M', updated.status?.marker)
         assertTrue(updated.status?.unstaged == true)
-        assertNull(merged.first { it.name == "notes.md" }.status)
+        assertEquals('U', merged.first { it.name == "notes.md" }.status?.marker)
+        assertEquals('H', merged.first { it.name == "README.md" }.status?.marker)
+    }
+
+    @Test
+    fun `目录聚合子树最强状态且全干净为 H`() {
+        val statuses =
+            GitOps.parseFileStatuses(
+                "D  lib/old.kt\u0000 M src/app.kt\u0000A  src/ui/Home.kt\u0000!! build/out.log\u0000?? mix/new.txt\u0000!! mix/skip.log\u0000 M n/x/inner.txt\u0000",
+            )
+        val tree =
+            GitOps.buildTree(
+                listOf(
+                    "src/app.kt",
+                    "src/ui/Home.kt",
+                    "lib/old.kt",
+                    "build/out.log",
+                    "mix/new.txt",
+                    "mix/skip.log",
+                    "docs/readme.md",
+                    "a/b/deep.txt",
+                    "n/x/inner.txt",
+                ),
+                statuses,
+            )
+        // 修改 > 新增：src 同时含工作区修改与新增，聚合为 M
+        assertEquals('M', tree.first { it.name == "src" }.status?.marker)
+        // 删除最需关注
+        assertEquals('D', tree.first { it.name == "lib" }.status?.marker)
+        // 未跟踪 > 忽略
+        assertEquals('U', tree.first { it.name == "mix" }.status?.marker)
+        // 纯忽略目录聚合为 I
+        assertEquals('I', tree.first { it.name == "build" }.status?.marker)
+        // 全干净目录与文件均为 H
+        assertEquals('H', tree.first { it.name == "docs" }.status?.marker)
+        assertEquals(
+            'H',
+            tree
+                .first { it.name == "docs" }
+                .children
+                .single()
+                .status
+                ?.marker,
+        )
+        // 嵌套目录逐层向上聚合：修改从深层冒泡到各级父目录
+        assertEquals('M', tree.first { it.name == "n" }.status?.marker)
+        assertEquals(
+            'M',
+            tree
+                .first { it.name == "n" }
+                .children
+                .single()
+                .status
+                ?.marker,
+        )
+        assertEquals('H', tree.first { it.name == "a" }.status?.marker)
+        assertEquals(
+            'H',
+            tree
+                .first { it.name == "a" }
+                .children
+                .single()
+                .status
+                ?.marker,
+        )
+    }
+
+    @Test
+    fun `未加载状态时不产生 H`() {
+        val tree = GitOps.buildTree(listOf("README.md", "src/main.kt"))
+        assertNull("状态未加载时不应有字母", tree.first { it.name == "README.md" }.status)
+        assertNull(tree.first { it.name == "src" }.status)
     }
 
     @Test

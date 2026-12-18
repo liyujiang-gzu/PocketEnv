@@ -54,6 +54,7 @@
     <string name="terminal_git_status_copied">已复制</string>
     <string name="terminal_git_status_untracked">未跟踪</string>
     <string name="terminal_git_status_ignored">忽略</string>
+    <string name="terminal_git_status_clean">无变动</string>
     <string name="terminal_git_status_other">已变更</string>
     <string name="terminal_menu_exit">退出</string>
     <string name="terminal_start_failed">启动失败：%1$s</string>

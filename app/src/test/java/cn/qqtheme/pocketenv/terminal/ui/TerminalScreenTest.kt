@@ -394,7 +394,12 @@ class TerminalScreenTest {
 
         assertTrue(rowText("README.md").contains(app.getString(R.string.terminal_git_status_deleted)))
         assertTrue(rowText("notes.md").contains(app.getString(R.string.terminal_git_status_untracked)))
-        assertEquals("clean.txt", rowText("clean.txt"))
+        // 干净文件显示 H（无变动），目录聚合子树最强状态
+        assertTrue(rowText("clean.txt").contains(app.getString(R.string.terminal_git_status_clean)))
+        assertTrue(rowText("clean.txt").contains("clean.txt"))
+        assertTrue(rowText("src").contains(app.getString(R.string.terminal_git_status_added)))
+        assertTrue(rowText("src").contains("src"))
+        assertTrue(rowText("build").contains(app.getString(R.string.terminal_git_status_ignored)))
     }
 
     @Test
