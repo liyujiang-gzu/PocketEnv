@@ -580,6 +580,37 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git暂存删除与同名忽略合并后仅保留取消暂存与放弃() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-staged-delete-ignored",
+                repoStatusKnown = true,
+                repoFiles =
+                    statusTree(
+                        listOf("build/out.log"),
+                        "D  build/out.log\u0000!! build/out.log\u0000",
+                    ),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_file_build").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_build/out.log").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_unstage_build/out.log").assertExists()
+        compose.onNodeWithTag("git_menu_discard_build/out.log").assertExists()
+        compose.onNodeWithTag("git_menu_stage_build/out.log").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_build/out.log").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_delete_build/out.log").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_unstage_build/out.log").performClick()
+        compose.waitForIdle()
+        assertEquals("build/out.log", callbacks.unstaged)
+    }
+
+    @Test
     fun Git干净已跟踪文件长按菜单提供重命名删除() {
         val callbacks = RecordingCallbacks()
         val state =

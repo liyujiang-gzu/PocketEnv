@@ -634,7 +634,9 @@ private fun GitFileRow(
 ) {
     var menuOpen by remember(node.path, statusKnown) { mutableStateOf(false) }
     val status = node.status
-    val menuEnabled = statusKnown && status?.ignored != true
+    // 纯忽略文件不提供菜单；暂存删除与工作区忽略并存的合并态仍允许取消暂存/放弃
+    val ignoredOnly = status?.ignored == true && !status.staged && !status.unstaged
+    val menuEnabled = statusKnown && !ignoredOnly
     val statusLabel = status?.let { fileStatusLabel(it.marker) }
     val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
     Box {

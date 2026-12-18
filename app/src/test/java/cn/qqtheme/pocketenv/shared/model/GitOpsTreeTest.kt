@@ -117,7 +117,16 @@ class GitOpsTreeTest {
         assertEquals(GitFileStatus('D', staged = true, untracked = true), reversed["b.txt"])
 
         val ignoredDuplicate = GitOps.parseFileStatuses("D  build/out.log\u0000!! build/out.log\u0000")
-        assertEquals(GitFileStatus('D', staged = true), ignoredDuplicate["build/out.log"])
+        assertEquals(
+            GitFileStatus('D', staged = true, ignored = true),
+            ignoredDuplicate["build/out.log"],
+        )
+
+        val ignoredReversed = GitOps.parseFileStatuses("!! build/out.log\u0000D  build/out.log\u0000")
+        assertEquals(
+            GitFileStatus('D', staged = true, ignored = true),
+            ignoredReversed["build/out.log"],
+        )
     }
 
     @Test

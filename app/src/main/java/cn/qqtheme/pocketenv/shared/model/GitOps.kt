@@ -140,7 +140,7 @@ class GitOps private constructor() {
 
         /**
          * 合并同一路径的状态记录：已跟踪变动优先决定展示字母，各列标志取并集；
-         * 已存在已跟踪变动时保留该状态而不再当作忽略项，工作区未跟踪标志保留用于限制菜单操作。
+         * 已跟踪变动与忽略/未跟踪同名状态并存时仍保留忽略/未跟踪事实，供菜单限制操作。
          */
         private fun mergeFileStatus(
             first: GitFileStatus,
@@ -150,14 +150,12 @@ class GitOps private constructor() {
             val secondTracked = second.staged || second.unstaged
             val primary = if (!firstTracked && secondTracked) second else first
             val other = if (primary === first) second else first
-            val staged = first.staged || second.staged
-            val unstaged = first.unstaged || second.unstaged
             return GitFileStatus(
                 marker = primary.marker,
-                staged = staged,
-                unstaged = unstaged,
+                staged = first.staged || second.staged,
+                unstaged = first.unstaged || second.unstaged,
                 untracked = first.untracked || second.untracked,
-                ignored = (first.ignored || second.ignored) && !staged && !unstaged,
+                ignored = first.ignored || second.ignored,
                 originPath = primary.originPath ?: other.originPath,
             )
         }
