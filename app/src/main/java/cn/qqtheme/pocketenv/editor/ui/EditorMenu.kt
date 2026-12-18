@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -20,7 +19,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +37,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
 
@@ -55,104 +54,108 @@ internal fun EditorMenu(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
-        IconButton(
-            onClick = { expanded = true },
-            modifier = Modifier.testTag(TestTags.EDITOR_MENU),
-        ) {
-            Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.editor_menu))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.editor_menu_undo)) },
-                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null) },
-                enabled = codeState.canUndo(),
-                onClick = {
-                    expanded = false
-                    codeState.undo()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.editor_menu_redo)) },
-                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = null) },
-                enabled = codeState.canRedo(),
-                onClick = {
-                    expanded = false
-                    codeState.redo()
-                },
-            )
-            HorizontalDivider()
-            ToggleItem(
-                label = stringResource(R.string.editor_menu_line_numbers),
-                checked = settings.showLineNumbersState.value,
-                onToggle = {
-                    settings.toggleLinesNumber()
-                    expanded = false
-                },
-            )
-            ToggleItem(
-                label = stringResource(R.string.editor_menu_indent_guides),
-                checked = settings.showIndentGuidesState.value,
-                onToggle = {
-                    settings.toggleIndentGuides()
-                    expanded = false
-                },
-            )
-            ToggleItem(
-                label = stringResource(R.string.editor_menu_autocomplete),
-                checked = settings.enableAutocompleteState.value,
-                onToggle = {
-                    settings.enableAutocompleteState.value = !settings.enableAutocompleteState.value
-                    expanded = false
-                },
-            )
-            ToggleItem(
-                label = stringResource(R.string.editor_menu_spaces),
-                checked = !settings.useTabsState.value,
-                onToggle = {
-                    settings.useTabsState.value = !settings.useTabsState.value
-                    expanded = false
-                },
-            )
-            ToggleItem(
-                label = stringResource(R.string.editor_menu_read_only),
-                checked = settings.readOnlyState.value,
-                onToggle = {
-                    settings.toggleReadOnly()
-                    expanded = false
-                },
-            )
-            HorizontalDivider()
-            // 数值调节保持菜单展开：连点加减时不必每次重开，标签实时显示当前值。
-            StepItem(
-                label = stringResource(R.string.editor_menu_font_increase, settings.fontSizeState.value),
-                icon = Icons.Default.Add,
-                onClick = {
-                    settings.zoomIn(1)
-                },
-            )
-            StepItem(
-                label = stringResource(R.string.editor_menu_font_decrease, settings.fontSizeState.value),
-                icon = Icons.Default.Remove,
-                onClick = {
-                    settings.zoomOut(1)
-                },
-            )
-            StepItem(
-                label = stringResource(R.string.editor_menu_tab_increase, settings.tabSizeState.value),
-                icon = Icons.Default.Add,
-                onClick = {
-                    settings.increaseTabSize()
-                },
-            )
-            StepItem(
-                label = stringResource(R.string.editor_menu_tab_decrease, settings.tabSizeState.value),
-                icon = Icons.Default.Remove,
-                onClick = {
-                    settings.decreaseTabSize()
-                },
-            )
-        }
+    AnchoredDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { expanded = false },
+        modifier = modifier,
+        anchor = {
+            IconButton(
+                onClick = { expanded = true },
+                modifier = Modifier.testTag(TestTags.EDITOR_MENU),
+            ) {
+                Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.editor_menu))
+            }
+        },
+    ) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.editor_menu_undo)) },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null) },
+            enabled = codeState.canUndo(),
+            onClick = {
+                expanded = false
+                codeState.undo()
+            },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.editor_menu_redo)) },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = null) },
+            enabled = codeState.canRedo(),
+            onClick = {
+                expanded = false
+                codeState.redo()
+            },
+        )
+        HorizontalDivider()
+        ToggleItem(
+            label = stringResource(R.string.editor_menu_line_numbers),
+            checked = settings.showLineNumbersState.value,
+            onToggle = {
+                settings.toggleLinesNumber()
+                expanded = false
+            },
+        )
+        ToggleItem(
+            label = stringResource(R.string.editor_menu_indent_guides),
+            checked = settings.showIndentGuidesState.value,
+            onToggle = {
+                settings.toggleIndentGuides()
+                expanded = false
+            },
+        )
+        ToggleItem(
+            label = stringResource(R.string.editor_menu_autocomplete),
+            checked = settings.enableAutocompleteState.value,
+            onToggle = {
+                settings.enableAutocompleteState.value = !settings.enableAutocompleteState.value
+                expanded = false
+            },
+        )
+        ToggleItem(
+            label = stringResource(R.string.editor_menu_spaces),
+            checked = !settings.useTabsState.value,
+            onToggle = {
+                settings.useTabsState.value = !settings.useTabsState.value
+                expanded = false
+            },
+        )
+        ToggleItem(
+            label = stringResource(R.string.editor_menu_read_only),
+            checked = settings.readOnlyState.value,
+            onToggle = {
+                settings.toggleReadOnly()
+                expanded = false
+            },
+        )
+        HorizontalDivider()
+        // 数值调节保持菜单展开：连点加减时不必每次重开，标签实时显示当前值。
+        StepItem(
+            label = stringResource(R.string.editor_menu_font_increase, settings.fontSizeState.value),
+            icon = Icons.Default.Add,
+            onClick = {
+                settings.zoomIn(1)
+            },
+        )
+        StepItem(
+            label = stringResource(R.string.editor_menu_font_decrease, settings.fontSizeState.value),
+            icon = Icons.Default.Remove,
+            onClick = {
+                settings.zoomOut(1)
+            },
+        )
+        StepItem(
+            label = stringResource(R.string.editor_menu_tab_increase, settings.tabSizeState.value),
+            icon = Icons.Default.Add,
+            onClick = {
+                settings.increaseTabSize()
+            },
+        )
+        StepItem(
+            label = stringResource(R.string.editor_menu_tab_decrease, settings.tabSizeState.value),
+            icon = Icons.Default.Remove,
+            onClick = {
+                settings.decreaseTabSize()
+            },
+        )
     }
 }
 

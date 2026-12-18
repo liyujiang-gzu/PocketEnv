@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -79,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
@@ -242,42 +242,45 @@ private fun OverflowMenu(
     callbacks: TerminalCallbacks,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.testTag(TestTags.TERMINAL_MENU)) {
-            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_settings)) },
-                onClick = {
-                    expanded = false
-                    callbacks.onOpenSettings()
-                },
-                leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
-                onClick = {
-                    expanded = false
-                    callbacks.onShowKeyboard()
-                },
-                leadingIcon = { Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.terminal_menu_keyboard)) },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.terminal_menu_keep_awake)) },
-                trailingIcon = {
-                    if (state.wakeLock) {
-                        Icon(Icons.Default.Check, contentDescription = null)
-                    }
-                },
-                leadingIcon = { Icon(Icons.Default.Power, contentDescription = stringResource(R.string.terminal_menu_keep_awake)) },
-                onClick = {
-                    expanded = false
-                    callbacks.onToggleWakeLock()
-                },
-                modifier = Modifier.semantics { selected = state.wakeLock },
-            )
-        }
+    AnchoredDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = { expanded = false },
+        anchor = {
+            IconButton(onClick = { expanded = true }, modifier = Modifier.testTag(TestTags.TERMINAL_MENU)) {
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+            }
+        },
+    ) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.menu_settings)) },
+            onClick = {
+                expanded = false
+                callbacks.onOpenSettings()
+            },
+            leadingIcon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.menu_settings)) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.terminal_menu_keyboard)) },
+            onClick = {
+                expanded = false
+                callbacks.onShowKeyboard()
+            },
+            leadingIcon = { Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.terminal_menu_keyboard)) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.terminal_menu_keep_awake)) },
+            trailingIcon = {
+                if (state.wakeLock) {
+                    Icon(Icons.Default.Check, contentDescription = null)
+                }
+            },
+            leadingIcon = { Icon(Icons.Default.Power, contentDescription = stringResource(R.string.terminal_menu_keep_awake)) },
+            onClick = {
+                expanded = false
+                callbacks.onToggleWakeLock()
+            },
+            modifier = Modifier.semantics { selected = state.wakeLock },
+        )
     }
 }
 

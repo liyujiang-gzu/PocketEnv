@@ -1,0 +1,139 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.shared.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** 锚定触发元素的上下文菜单：展开/折叠、分发选择、锚点右边缘定位。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp")
+class AnchoredDropdownMenuTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun render(
+        expanded: Boolean,
+        onDismiss: () -> Unit,
+        onSelect: (String) -> Unit,
+    ) {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = onDismiss,
+                    anchor = {
+                        Box(
+                            Modifier
+                                .size(48.dp)
+                                .testTag("anchor_box"),
+                        )
+                    },
+                ) {
+                    DropdownMenuItem(text = { Text("项甲") }, onClick = { onSelect("a") })
+                    DropdownMenuItem(text = { Text("项乙") }, onClick = { onSelect("b") })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun 折叠时不显示菜单项() {
+        var dismissed = false
+        render(expanded = false, onDismiss = { dismissed = true }, onSelect = {})
+        compose.onNodeWithText("项甲").assertDoesNotExist()
+        compose.onNodeWithText("项乙").assertDoesNotExist()
+        assertFalse(dismissed)
+    }
+
+    @Test
+    fun 展开时显示菜单项并分发选择() {
+        var selected: String? = null
+        var dismissed = false
+        render(expanded = true, onDismiss = { dismissed = true }, onSelect = { selected = it })
+
+        compose.onNodeWithText("项甲").assertIsDisplayed()
+        compose.onNodeWithText("项乙").assertIsDisplayed()
+        compose.onNodeWithText("项甲").performClick()
+        assertEquals("a", selected)
+    }
+
+    @Test
+    fun 锚点右边缘优先且放不下回退左侧() {
+        val window = IntSize(400, 800)
+        val popup = IntSize(100, 50)
+
+        // 锚点右侧放得下：x = 锚点右边缘
+        var anchor = IntRect(200, 100, 260, 148)
+        var pos = AnchorRightPositionProvider.calculatePosition(anchor, window, LayoutDirection.Ltr, popup)
+        assertEquals(IntOffset(260, 100), pos)
+
+        // 锚点右侧放不下：回退左侧，x = 锚点左边缘 - 菜单宽
+        anchor = IntRect(330, 100, 390, 148)
+        pos = AnchorRightPositionProvider.calculatePosition(anchor, window, LayoutDirection.Ltr, popup)
+        assertEquals(IntOffset(230, 100), pos)
+
+        // 下方放不下：y 上移贴底
+        anchor = IntRect(50, 780, 120, 828)
+        pos = AnchorRightPositionProvider.calculatePosition(anchor, window, LayoutDirection.Ltr, popup)
+        assertEquals(IntOffset(120, 750), pos)
+    }
+
+    @Test
+    fun 展开后置折叠时菜单消失() {
+        var dismissed = false
+        val expandedState = mutableStateOf(true)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredDropdownMenu(
+                    expanded = expandedState.value,
+                    onDismissRequest = { dismissed = true },
+                    anchor = {
+                        Box(
+                            Modifier
+                                .size(48.dp)
+                                .testTag("anchor_box"),
+                        )
+                    },
+                ) {
+                    DropdownMenuItem(text = { Text("项甲") }, onClick = {})
+                }
+            }
+        }
+        compose.onNodeWithText("项甲").assertIsDisplayed()
+        compose.runOnIdle { expandedState.value = false }
+        compose.waitForIdle()
+        compose.onNodeWithText("项甲").assertDoesNotExist()
+    }
+}

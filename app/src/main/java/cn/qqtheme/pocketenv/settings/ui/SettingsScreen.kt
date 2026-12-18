@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +56,7 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
@@ -512,24 +512,24 @@ private fun GitConfigMenuAction(
     expanded: Boolean,
     callbacks: SettingsCallbacks,
 ) {
-    Box {
-        ToolAction(
-            R.string.settings_git_config,
-            TestTags.toolConfig("git"),
-        ) {
-            callbacks.onConfigureTool("git")
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = callbacks::onGitConfigMenuDismiss,
-        ) {
-            GIT_CONFIG_MENU_ITEMS.forEach { (key, labelRes) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(labelRes)) },
-                    onClick = { callbacks.onGitConfigMenuAction(key) },
-                    modifier = Modifier.testTag(TestTags.gitConfigMenuItem(key)),
-                )
+    AnchoredDropdownMenu(
+        expanded = expanded,
+        onDismissRequest = callbacks::onGitConfigMenuDismiss,
+        anchor = {
+            ToolAction(
+                R.string.settings_git_config,
+                TestTags.toolConfig("git"),
+            ) {
+                callbacks.onConfigureTool("git")
             }
+        },
+    ) {
+        GIT_CONFIG_MENU_ITEMS.forEach { (key, labelRes) ->
+            DropdownMenuItem(
+                text = { Text(stringResource(labelRes)) },
+                onClick = { callbacks.onGitConfigMenuAction(key) },
+                modifier = Modifier.testTag(TestTags.gitConfigMenuItem(key)),
+            )
         }
     }
 }
