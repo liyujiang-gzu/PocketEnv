@@ -86,6 +86,9 @@ interface ProjectHubCallbacks {
     /** 打开/关闭抽屉；打开时默认会话页签，无会话时直接进入终端。 */
     fun onToggleDrawer()
 
+    /** 侧滑等纯打开入口：即使无会话也打开会话页签展示空态，不跳转终端。 */
+    fun onOpenDrawer()
+
     /** 切换抽屉页签；从会话页签切到 Git 时按当前工作区目录解析仓库。 */
     fun onDrawerTabSelected(tab: SideDrawerTab)
 

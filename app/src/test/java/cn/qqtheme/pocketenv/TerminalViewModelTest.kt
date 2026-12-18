@@ -375,6 +375,95 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端重复打开 Git 管理时较早慢请求不覆盖新仓库`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = ""
+        val oldStarted = CountDownLatch(1)
+        val oldReturned = CountDownLatch(1)
+        val releaseOld = CountDownLatch(1)
+        repo.gitTopLevelHandler = { dir ->
+            if (dir == "/old") {
+                oldStarted.countDown()
+                try {
+                    releaseOld.await(5, TimeUnit.SECONDS)
+                    "/old-root\n"
+                } finally {
+                    oldReturned.countDown()
+                }
+            } else {
+                "/new-root\n"
+            }
+        }
+        viewModel.repository = repo
+        var oldOpened = false
+        viewModel.openGitManagement("/old") { oldOpened = true }
+        await { oldStarted.count == 0L }
+        var newOpened = false
+        viewModel.openGitManagement("/new") { newOpened = true }
+        await { newOpened }
+
+        releaseOld.countDown()
+        assertTrue("旧请求应已返回", oldReturned.await(5, TimeUnit.SECONDS))
+        repeat(5) {
+            Thread.sleep(20)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        assertFalse("较早慢请求完成不应覆盖新仓库", oldOpened)
+        assertEquals("/new-root", viewModel.ui.value.repoRoot)
+        assertTrue(
+            viewModel.ui.value.repoFiles
+                .isNotEmpty(),
+        )
+        assertFalse(viewModel.ui.value.repoLoading)
+    }
+
+    @Test
+    fun `终端较早 Git 加载失败不覆盖新仓库也不触发失败回退`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = ""
+        val oldStarted = CountDownLatch(1)
+        val oldReturned = CountDownLatch(1)
+        val releaseOld = CountDownLatch(1)
+        repo.gitTopLevelHandler = { dir ->
+            if (dir == "/old") {
+                oldStarted.countDown()
+                try {
+                    releaseOld.await(5, TimeUnit.SECONDS)
+                    throw IllegalStateException("old failed")
+                } finally {
+                    oldReturned.countDown()
+                }
+            } else {
+                "/new-root\n"
+            }
+        }
+        viewModel.repository = repo
+        var oldFailed = false
+        viewModel.openGitManagement("/old", onError = { oldFailed = true }) {}
+        await { oldStarted.count == 0L }
+        var newOpened = false
+        viewModel.openGitManagement("/new") { newOpened = true }
+        await { newOpened }
+
+        releaseOld.countDown()
+        assertTrue("旧请求应已返回", oldReturned.await(5, TimeUnit.SECONDS))
+        repeat(5) {
+            Thread.sleep(20)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+
+        assertFalse("过期请求失败不应触发页签回退", oldFailed)
+        assertNull("过期请求失败不应投递提示", SnackbarManager.lastMessage)
+        assertEquals("/new-root", viewModel.ui.value.repoRoot)
+        assertFalse(viewModel.ui.value.repoLoading)
+    }
+
+    @Test
     fun `终端状态读取失败时清空变动并标记状态未知`() {
         val repo = FakeGitRepository(app)
         repo.gitInstalledStatusResult = "git=1"
@@ -614,6 +703,7 @@ class TerminalViewModelTest {
         var gitInstalledStatusResult: String = ""
         var gitRemoteUrlResult: String = ""
         var gitTopLevelResult: String = ""
+        var gitTopLevelHandler: ((String) -> String)? = null
         var gitListFilesResult: String = ""
         var gitStatusResult: String = ""
         var gitStatusError: Exception? = null
@@ -659,7 +749,7 @@ class TerminalViewModelTest {
             onLine: Consumer<String>?,
         ): String = record("gitPushToRemote:$url")
 
-        override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelResult)
+        override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelHandler?.invoke(dir) ?: gitTopLevelResult)
 
         override fun gitListFiles(dir: String): String = record("gitListFiles", gitListFilesResult)
 

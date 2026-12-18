@@ -204,7 +204,8 @@ fun GitDrawerContent(
             if (state.busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().heightIn(max = 2.dp))
             }
-            if (focusMode == GitCompactFocus.NONE && !compact) {
+            if (focusMode == GitCompactFocus.NONE) {
+                // 紧凑高度也必须能拉取/推送/查看历史，不能被顶部页签压缩后静默消失
                 GitActionRow(onGitAction, enabled = !state.busy)
             }
             GitFilesSection(

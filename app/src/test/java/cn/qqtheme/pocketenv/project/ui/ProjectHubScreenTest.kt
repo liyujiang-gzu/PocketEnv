@@ -66,6 +66,7 @@ class ProjectHubScreenTest {
         var clicked: Projects.Project? = null
         var drawerOpen: Boolean? = null
         var drawerToggles = 0
+        var drawerOpens = 0
         var selectedTab: SideDrawerTab? = null
         var switched = -1
         var stopped = -1
@@ -117,6 +118,10 @@ class ProjectHubScreenTest {
 
         override fun onToggleDrawer() {
             drawerToggles++
+        }
+
+        override fun onOpenDrawer() {
+            drawerOpens++
         }
 
         override fun onDrawerTabSelected(tab: SideDrawerTab) {
@@ -617,6 +622,7 @@ class ProjectHubScreenTest {
             )
         }
         compose.waitForIdle()
-        assertEquals(1, callbacks.drawerToggles)
+        assertEquals(0, callbacks.drawerToggles)
+        assertEquals(1, callbacks.drawerOpens)
     }
 }

@@ -94,8 +94,14 @@ fun ProjectHubScreen(
     }
 
     // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：关闭态从左侧右滑可打开抽屉，
-    // 打开态从面板左滑可关闭；纵向/斜向/点击仍交给内容与抽屉列表。
-    Box(Modifier.fillMaxSize().drawerSwipe(drawerState.isOpen, callbacks::onToggleDrawer)) {
+    // 打开态从面板左滑可关闭；打开入口独立于顶栏图标，无会话时也展示空态而非跳转终端。
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawerSwipe(drawerState.isOpen) {
+                if (drawerState.isOpen) callbacks.onDrawerChanged(false) else callbacks.onOpenDrawer()
+            },
+    ) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             // 打开态保留官方遮罩/返回关闭手势；关闭态由祖先 drawerSwipe 接管右滑打开
@@ -392,6 +398,8 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onExit() {}
 
     override fun onToggleDrawer() {}
+
+    override fun onOpenDrawer() {}
 
     override fun onDrawerTabSelected(tab: cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab) {}
 

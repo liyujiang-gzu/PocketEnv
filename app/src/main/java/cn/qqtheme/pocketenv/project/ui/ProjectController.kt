@@ -549,6 +549,11 @@ class ProjectController(
         navigator.openSettings(1, openGitConfig = true)
     }
 
+    override fun onOpenDrawer() {
+        refreshSessions()
+        openDrawerOnSessions()
+    }
+
     override fun onToggleDrawer() {
         if (ui.drawerOpen) {
             ui.drawerOpen = false
@@ -561,6 +566,10 @@ class ProjectController(
             enterTerminal(null, null, Projects.resolveWorkspace(workspace))
             return
         }
+        openDrawerOnSessions()
+    }
+
+    private fun openDrawerOnSessions() {
         ui.drawerTab = SideDrawerTab.SESSIONS
         ui.drawerOpen = true
     }

@@ -748,6 +748,21 @@ class TerminalScreenTest {
     fun Git短屏300dp聚焦提交信息时保留提交框与文件树高度() = assertShortScreenCommitLayout(300.dp)
 
     @Test
+    fun Git紧凑高度仍展示拉取推送与历史操作() {
+        val state =
+            GitDrawerState(
+                repoRoot = "/root/work/demo-short-actions",
+                files = GitOps.buildTree(listOf("src/main.kt")),
+            )
+        renderGitDrawer(state, RecordingCallbacks(), height = 300.dp)
+        compose.waitForIdle()
+
+        for (key in listOf("pull", "push", "log")) {
+            compose.onNodeWithTag("git_action_$key").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun Git短屏340dp聚焦提交信息时保留提交框与文件树高度() = assertShortScreenCommitLayout(340.dp)
 
     private fun assertShortScreenCommitLayout(height: Dp) {
