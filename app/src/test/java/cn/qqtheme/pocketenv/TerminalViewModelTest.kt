@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -372,6 +373,40 @@ class TerminalViewModelTest {
         assertFalse("非仓库不应回调打开成功", opened)
         assertFalse("失败后不应残留加载态", viewModel.ui.value.repoLoading)
         assertNull(viewModel.ui.value.repoRoot)
+    }
+
+    @Test
+    fun `终端自动加载 Git 读取失败时静默不提示`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitTopLevelResult = "/web\n"
+        repo.gitListFilesError = IllegalStateException("boom")
+        viewModel.repository = repo
+        var failed = false
+
+        viewModel.openGitManagement("/web", silent = true, onError = { failed = true }) {}
+
+        await { failed }
+        assertNull("自动加载失败不应弹提示", SnackbarManager.lastMessage)
+        assertFalse(viewModel.ui.value.repoLoading)
+    }
+
+    @Test
+    fun `终端显式打开 Git 管理读取失败时提示`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitTopLevelResult = "/web\n"
+        repo.gitListFilesError = IllegalStateException("boom")
+        viewModel.repository = repo
+        var failed = false
+
+        viewModel.openGitManagement("/web", onError = { failed = true }) {}
+
+        await { failed }
+        assertEquals(
+            GitFailure.message(app, IllegalStateException("boom")),
+            SnackbarManager.lastMessage?.message,
+        )
     }
 
     @Test
@@ -736,6 +771,7 @@ class TerminalViewModelTest {
         var gitTopLevelResult: String = ""
         var gitTopLevelHandler: ((String) -> String)? = null
         var gitListFilesResult: String = ""
+        var gitListFilesError: Exception? = null
         var gitStatusResult: String = ""
         var gitStatusError: Exception? = null
         var gitFileDiffResult: String = ""
@@ -782,7 +818,10 @@ class TerminalViewModelTest {
 
         override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelHandler?.invoke(dir) ?: gitTopLevelResult)
 
-        override fun gitListFiles(dir: String): String = record("gitListFiles", gitListFilesResult)
+        override fun gitListFiles(dir: String): String {
+            gitListFilesError?.let { throw it }
+            return record("gitListFiles", gitListFilesResult)
+        }
 
         override fun gitStatus(dir: String): String {
             queue.add("gitStatus")

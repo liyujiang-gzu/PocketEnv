@@ -174,14 +174,14 @@ class TerminalViewModel(
                 } else {
                     mutate { it.copy(repoRoot = root, repoLoading = true) }
                 }
-                val files = readGitFiles(root) { isCurrent() }
+                val files = readGitFiles(root, silent = silent) { isCurrent() }
                 if (!isCurrent()) return@launch
                 if (files == null) {
                     failed()
                     return@launch
                 }
                 // 状态读取失败不阻断抽屉：文件树已可用，先展示再提示，与项目台一致
-                val status = readGitStatus(root) { isCurrent() }
+                val status = readGitStatus(root, silent = silent) { isCurrent() }
                 if (!isCurrent()) return@launch
                 val statuses = status?.let { GitOps.parseFileStatuses(it) }
                 mutate {
@@ -231,6 +231,7 @@ class TerminalViewModel(
     /** 读取并构建受版本管理文件树；失败提示并返回 null；过期请求丢弃提示。 */
     private suspend fun readGitFiles(
         root: String,
+        silent: Boolean = false,
         isCurrent: () -> Boolean = { true },
     ): List<GitFileNode>? =
         try {
@@ -238,13 +239,15 @@ class TerminalViewModel(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            if (isCurrent()) SnackbarManager.error(GitFailure.message(app, error))
+            // 静默（抽屉自动加载）时不弹提示，与项目台 loadGitFiles 的处理对齐
+            if (isCurrent() && !silent) SnackbarManager.error(GitFailure.message(app, error))
             null
         }
 
     /** 读取 porcelain 状态输出；失败提示并返回 null（不阻断文件树展示）；过期请求丢弃提示。 */
     private suspend fun readGitStatus(
         root: String,
+        silent: Boolean = false,
         isCurrent: () -> Boolean = { true },
     ): String? =
         try {
@@ -252,7 +255,8 @@ class TerminalViewModel(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            if (isCurrent()) SnackbarManager.error(GitFailure.message(app, error))
+            // 静默（抽屉自动加载）时不弹提示，与项目台 loadGitChanges 的处理对齐
+            if (isCurrent() && !silent) SnackbarManager.error(GitFailure.message(app, error))
             null
         }
 
