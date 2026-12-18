@@ -139,32 +139,23 @@ fun SettingsViewModel.startSsh(
     }
 }
 
-/** 点击设置页「配置」：弹出 Git 配置上下文菜单（提交署名 / 默认分支 / HTTPS 凭据）。 */
-fun SettingsViewModel.showGitConfigDialog() {
-    showGitConfigMenu()
+/** 展开设置页 Git 配置上下文菜单（锚定在环境页 Git 卡片的「配置」按钮）。 */
+internal fun SettingsViewModel.showGitConfigMenu() {
+    ui.gitConfigMenuOpen = true
 }
 
-/** Git 配置上下文菜单；各入口复用同一菜单，也供 Git 抽屉齿轮深链自动打开。 */
-internal fun SettingsViewModel.showGitConfigMenu() {
-    showDialog(
-        DialogState.Menu(
-            context.getString(R.string.settings_git_config_title),
-            listOf(
-                DialogState.MenuItem("author", context.getString(R.string.settings_git_config_author)),
-                DialogState.MenuItem("branch", context.getString(R.string.settings_git_config_branch)),
-                DialogState.MenuItem("credentials", context.getString(R.string.settings_git_config_credentials)),
-            ),
-            context.getString(R.string.settings_git_config_menu_message),
-        ),
-    ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            when (event.key) {
-                "author" -> readGitConfig { output -> showGitAuthorForm(output) }
-                "branch" -> readGitConfig { output -> showGitBranchInput(output) }
-                "credentials" -> showGitCredentials()
-            }
-        }
+/** 关闭 Git 配置上下文菜单。 */
+internal fun SettingsViewModel.dismissGitConfigMenu() {
+    ui.gitConfigMenuOpen = false
+}
+
+/** 选中 Git 配置上下文菜单项：先关闭菜单，再进入现有表单或凭据列表。 */
+internal fun SettingsViewModel.onGitConfigMenuAction(key: String) {
+    ui.gitConfigMenuOpen = false
+    when (key) {
+        GitConfigMenuKeys.AUTHOR -> readGitConfig { output -> showGitAuthorForm(output) }
+        GitConfigMenuKeys.BRANCH -> readGitConfig { output -> showGitBranchInput(output) }
+        GitConfigMenuKeys.CREDENTIALS -> showGitCredentials()
     }
 }
 

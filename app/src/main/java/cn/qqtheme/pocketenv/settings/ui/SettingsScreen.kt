@@ -28,6 +28,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -342,6 +344,7 @@ private fun EnvTab(
             ToolCard(
                 tool = tool,
                 installed = state.installed[tool.id()] == true,
+                state = state,
                 callbacks = callbacks,
             )
         }
@@ -362,6 +365,7 @@ private fun SmartTab(
         ToolCard(
             tool = tool,
             installed = state.installed[tool.id()] == true,
+            state = state,
             callbacks = callbacks,
         )
     }
@@ -403,6 +407,7 @@ private fun SmartTab(
         ToolCard(
             tool = tool,
             installed = state.installed[tool.id()] == true,
+            state = state,
             callbacks = callbacks,
         )
     }
@@ -451,6 +456,7 @@ private fun skillSummary(id: String): String = stringResource((SKILL_TEXTS[id] ?
 private fun ToolCard(
     tool: Toolbox.Tool,
     installed: Boolean,
+    state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
@@ -478,15 +484,15 @@ private fun ToolCard(
                         callbacks.onUninstallTool(tool)
                     }
                     if (isConfigurable(tool)) {
-                        ToolAction(
-                            if (tool.id() == "git") {
-                                R.string.settings_git_config
-                            } else {
-                                R.string.settings_tool_config
-                            },
-                            TestTags.toolConfig(tool.id()),
-                        ) {
-                            callbacks.onConfigureTool(tool.id())
+                        if (tool.id() == "git") {
+                            GitConfigMenuAction(expanded = state.gitConfigMenuOpen, callbacks = callbacks)
+                        } else {
+                            ToolAction(
+                                R.string.settings_tool_config,
+                                TestTags.toolConfig(tool.id()),
+                            ) {
+                                callbacks.onConfigureTool(tool.id())
+                            }
                         }
                     }
                 } else {
@@ -499,6 +505,41 @@ private fun ToolCard(
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
     )
 }
+
+/** Git「配置」操作：点击展开锚定按钮的上下文菜单，选中后进入现有表单或凭据列表。 */
+@Composable
+private fun GitConfigMenuAction(
+    expanded: Boolean,
+    callbacks: SettingsCallbacks,
+) {
+    Box {
+        ToolAction(
+            R.string.settings_git_config,
+            TestTags.toolConfig("git"),
+        ) {
+            callbacks.onConfigureTool("git")
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = callbacks::onGitConfigMenuDismiss,
+        ) {
+            GIT_CONFIG_MENU_ITEMS.forEach { (key, labelRes) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(labelRes)) },
+                    onClick = { callbacks.onGitConfigMenuAction(key) },
+                    modifier = Modifier.testTag(TestTags.gitConfigMenuItem(key)),
+                )
+            }
+        }
+    }
+}
+
+private val GIT_CONFIG_MENU_ITEMS =
+    listOf(
+        GitConfigMenuKeys.AUTHOR to R.string.settings_git_config_author,
+        GitConfigMenuKeys.BRANCH to R.string.settings_git_config_branch,
+        GitConfigMenuKeys.CREDENTIALS to R.string.settings_git_config_credentials,
+    )
 
 /** 工具卡内的文字操作：统一内边距与测试标签，卸载等危险操作由调用方指定颜色。 */
 @Composable

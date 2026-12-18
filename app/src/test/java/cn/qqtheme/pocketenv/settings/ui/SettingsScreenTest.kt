@@ -76,6 +76,17 @@ class SettingsScreenTest {
             configuredTool = toolId
         }
 
+        var gitConfigMenuAction: String? = null
+        var gitConfigMenuDismissed = false
+
+        override fun onGitConfigMenuDismiss() {
+            gitConfigMenuDismissed = true
+        }
+
+        override fun onGitConfigMenuAction(key: String) {
+            gitConfigMenuAction = key
+        }
+
         override fun onSkillInstall(
             packId: String,
             title: String,
@@ -218,6 +229,62 @@ class SettingsScreenTest {
         assertEquals("git", callbacks.reinstallTool?.id())
         assertEquals("git", callbacks.uninstallTool?.id())
         assertEquals("git", callbacks.configuredTool)
+    }
+
+    @Test
+    fun Git配置菜单随状态锚定展示三项并分发选择() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("git" to true)
+            }
+        render(state, callbacks)
+        val context = RuntimeEnvironment.getApplication()
+
+        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
+        compose.runOnIdle { state.gitConfigMenuOpen = true }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_author)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_branch)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_credentials)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.DIALOG_CANCEL).assertDoesNotExist()
+
+        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).performClick()
+        assertEquals(GitConfigMenuKeys.AUTHOR, callbacks.gitConfigMenuAction)
+
+        compose.runOnIdle { state.gitConfigMenuOpen = false }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
+    }
+
+    @Test
+    fun 点击Git配置按钮经路由展开锚定菜单() {
+        // 用忠实复刻 SettingsController 布线的回调，验证「点击配置 → 菜单展开」端到端链路
+        val state =
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("git" to true)
+            }
+        val callbacks =
+            object : SettingsCallbacks by RecordingCallbacks() {
+                override fun onConfigureTool(toolId: String) {
+                    if (toolId == "git") state.gitConfigMenuOpen = true
+                }
+            }
+
+        render(state, callbacks)
+        val context = RuntimeEnvironment.getApplication()
+
+        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.toolConfig("git")).performClick()
+        compose.waitForIdle()
+
+        assertTrue("点击配置应展开菜单", state.gitConfigMenuOpen)
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_author)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_branch)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_git_config_credentials)).assertIsDisplayed()
     }
 
     @Test
