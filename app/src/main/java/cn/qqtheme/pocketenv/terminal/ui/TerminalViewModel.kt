@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.shared.util.LogTail
+import cn.qqtheme.pocketenv.shared.util.mergeLogTail
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import kotlinx.coroutines.Dispatchers
@@ -598,9 +599,8 @@ class TerminalViewModel(
                     withContext(Dispatchers.IO) { task(onLine) }
                 } catch (error: Exception) {
                     failed = true
-                    val message = app.getString(R.string.project_run_failed, error.message)
-                    val log = tail.text()
-                    if (log.isEmpty()) message else message + "\n\n" + log
+                    val message = app.getString(R.string.project_run_failed, error.message ?: error.toString())
+                    mergeLogTail(message, tail.text())
                 }
             _ui.value =
                 _ui.value.copy(

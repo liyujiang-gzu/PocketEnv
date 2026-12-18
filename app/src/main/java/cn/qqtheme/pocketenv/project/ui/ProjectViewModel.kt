@@ -31,6 +31,7 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.Prefs
+import cn.qqtheme.pocketenv.shared.util.mergeLogTail
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
 import cn.qqtheme.pocketenv.system.host.ConsentSection
@@ -349,13 +350,12 @@ class ProjectViewModel(
                     if (stopped.get()) {
                         app.getString(R.string.project_stopped)
                     } else {
-                        app.getString(R.string.project_run_failed, error.message)
+                        app.getString(R.string.project_run_failed, error.message ?: error.toString())
                     }
-                val log = tail.text()
                 showDialog(
                     DialogState.Output(
                         title,
-                        if (log.isEmpty()) message else message + "\n\n" + log,
+                        mergeLogTail(message, tail.text()),
                         true,
                         false,
                     ),
