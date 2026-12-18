@@ -40,6 +40,7 @@
 **/.agents/worktrees/
 **/docs/superpowers/
 **/docs/reports/
+**/docs/ccopyright/
 **/docs/promo/
 **/.superpowers/
 **/.impeccable/
@@ -54,9 +55,8 @@
 **/cp.txt
 **/wget-log*
 **/__pycache__/
-**/*.py
-!**/src/**/*.py
-!**/coverage.py
+**/*.pyc
+**/_work/
 **/.agentscope/
 **/io/
 !**/src/**/io/

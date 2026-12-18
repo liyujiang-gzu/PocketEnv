@@ -86,6 +86,7 @@
 - Windows：PowerShell。用 `;` 并显式检查 `$LASTEXITCODE`（`;` 不短路）。
 - Linux / WSL / macOS：Bash，用 `&&`。
 - 多语言仓库：按**改动涉及的子项目**选择对应命令，涉及多个子项目时逐一跑各自校验。
+- 临时脚本（如 .py、.sh）**必须**放到仓库根目录的 `tmp` 下
 - 代码仓库具体指令见 `docs/RID.md`。
 
 ## Git Commit
