@@ -69,4 +69,19 @@ object TerminalSupport {
             "END" -> KeyEvent.KEYCODE_MOVE_END
             else -> -1
         }
+
+    /**
+     * 返回终端目的地重新附加的会话下标：优先沿用离开前的当前会话（[previousIndex] 有效），
+     * 它已被移除时回退到最后一个；没有会话返回 -1。用于从设置/编辑器等二级页返回时保持当前会话。
+     */
+    @JvmStatic
+    fun restoreSessionIndex(
+        count: Int,
+        previousIndex: Int,
+    ): Int =
+        when {
+            count <= 0 -> -1
+            previousIndex in 0 until count -> previousIndex
+            else -> count - 1
+        }
 }
