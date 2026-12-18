@@ -22,6 +22,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
 
 /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
 enum class AgentLoadState { LOADING, DONE, FAILED }
@@ -73,14 +74,14 @@ class ProjectUiState {
     /** 当前项目上下文菜单；null 表示关闭。 */
     var projectMenu by mutableStateOf<ProjectContextMenu?>(null)
 
-    /** Git 管理抽屉是否展开。 */
-    var gitDrawerOpen by mutableStateOf(false)
+    /** 侧边栏抽屉是否展开。 */
+    var drawerOpen by mutableStateOf(false)
+
+    /** 当前抽屉页签；每次新打开抽屉默认会话列表。 */
+    var drawerTab by mutableStateOf(SideDrawerTab.SESSIONS)
 
     /** Git 管理抽屉内容：仓库根与受版本管理的文件树。 */
     var gitDrawer by mutableStateOf(GitDrawerState())
-
-    /** 会话列表抽屉是否展开（与 Git 抽屉互斥，共用同一抽屉面板）。 */
-    var sessionDrawerOpen by mutableStateOf(false)
 
     /** 会话快照；由 TerminalService 的会话列表生成，项目台没有挂载终端视图，故无「当前」会话。 */
     var sessions by mutableStateOf<List<SessionItem>>(emptyList())
@@ -117,14 +118,17 @@ interface ProjectHubCallbacks {
 
     fun onExit()
 
-    /** 打开/关闭 Git 管理抽屉；false 由外侧点击、返回键或关闭按钮触发。 */
-    fun onGitDrawerChanged(open: Boolean)
+    /** 打开/关闭抽屉；打开时默认会话页签，无会话时直接进入终端。 */
+    fun onToggleDrawer()
 
-    /** 打开/关闭会话列表抽屉；无会话时直接进入终端。 */
-    fun onToggleSessions()
+    /** 侧滑等纯打开入口：即使无会话也打开会话页签展示空态，不跳转终端。 */
+    fun onOpenDrawer()
 
-    /** 会话列表抽屉物理关闭（外侧点击/关闭按钮）时同步状态。 */
-    fun onSessionDrawerChanged(open: Boolean)
+    /** 切换抽屉页签；从会话页签切到 Git 时按当前工作区目录解析仓库。 */
+    fun onDrawerTabSelected(tab: SideDrawerTab)
+
+    /** 抽屉物理关闭（外侧点击/返回键/关闭按钮）时同步状态。 */
+    fun onDrawerChanged(open: Boolean)
 
     /** 从会话列表切换到指定会话：关闭抽屉并进入终端页。 */
     fun onSwitchSession(index: Int)

@@ -1,0 +1,360 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv
+
+import android.content.ComponentName
+import android.content.Context
+import android.os.Looper
+import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.util.Prefs
+import cn.qqtheme.pocketenv.system.host.ConsentSection
+import cn.qqtheme.pocketenv.system.host.MainActivity
+import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.function.Consumer
+
+/** 抽屉控制器级行为：工作区/路由目录解析、非仓库回退与无会话侧滑打开空态。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class DrawerControllerTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val projectRepo = FakeRepository(app)
+    private val terminalRepo = FakeRepository(app)
+    private var activityController: ActivityController<MainActivity>? = null
+
+    @Before
+    fun setUp() =
+        runBlocking {
+            SnackbarManager.clearQueue()
+            TestRootfs.reset(app)
+            TestRootfs.fakeInstalled(app)
+            val prefs = Prefs(app)
+            prefs.clear()
+            ConsentSection.setConsentGranted(app, true)
+            prefs.putString(prefs.workspace, "~/drawer-work/")
+            projectRepo.clear()
+            terminalRepo.clear()
+        }
+
+    @After
+    fun tearDown() {
+        // 活动内的 SnackbarOverlay 会消费全局提示，先收起并销毁，避免污染后续用例的去重判断
+        SnackbarManager.dismissCurrent()
+        SnackbarManager.clearQueue()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        activityController?.destroy()
+        activityController = null
+    }
+
+    @Test
+    fun `项目台手动切 Git 页签按解析后的工作区目录加载仓库`() {
+        projectRepo.topLevel = "/root/drawer-work\n"
+        projectRepo.listFiles = "README.md\u0000"
+        val activity = buildActivity()
+        val controller = activity.projectController
+        projectRepo.clear()
+
+        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+
+        await {
+            projectRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
+                controller.ui.gitDrawer.files
+                    .any { it.path == "README.md" }
+        }
+        assertTrue(controller.ui.drawerOpen)
+        assertEquals(SideDrawerTab.GIT, controller.ui.drawerTab)
+        assertEquals("/root/drawer-work", controller.ui.gitDrawer.repoRoot)
+    }
+
+    @Test
+    fun `项目台手动切 Git 页签非仓库时提示并关闭抽屉`() {
+        projectRepo.topLevel = ""
+        val activity = buildActivity()
+        val controller = activity.projectController
+        projectRepo.clear()
+        SnackbarManager.clearQueue()
+
+        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+
+        await {
+            projectRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
+                !controller.ui.drawerOpen &&
+                SnackbarManager.lastMessage?.message == app.getString(R.string.terminal_git_not_repo)
+        }
+        assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
+        assertEquals(SideDrawerTab.SESSIONS, controller.ui.drawerTab)
+        assertNull(controller.ui.gitDrawer.repoRoot)
+    }
+
+    @Test
+    fun `项目台无会话时侧滑打开会话空态抽屉`() {
+        val activity = buildActivity()
+        val controller = activity.projectController
+
+        controller.onOpenDrawer()
+
+        assertTrue("无会话侧滑也应打开抽屉", controller.ui.drawerOpen)
+        assertEquals(SideDrawerTab.SESSIONS, controller.ui.drawerTab)
+        assertTrue(controller.ui.sessions.isEmpty())
+    }
+
+    @Test
+    fun `终端切 Git 页签按当前会话路由目录加载仓库`() {
+        terminalRepo.topLevel = "/root/work/route-project\n"
+        terminalRepo.listFiles = "src/main.kt\u0000"
+        val activity = buildActivity()
+        val controller = activity.terminalController
+        terminalRepo.clear()
+
+        // 绑定返回 false 时不触发 onServiceConnected，保持无当前会话以验证路由目录回退
+        Shadows
+            .shadowOf(app)
+            .declareComponentUnbindable(ComponentName(app, TerminalService::class.java))
+        controller.onAttach(TerminalRoute(dir = "/root/work/route-project"))
+        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+
+        await {
+            terminalRepo.calls().contains("gitTopLevel:/root/work/route-project") &&
+                controller.ui.repoFiles.isNotEmpty()
+        }
+        assertTrue(controller.ui.drawerOpen)
+        assertEquals(SideDrawerTab.GIT, controller.ui.drawerTab)
+        assertEquals("/root/work/route-project", controller.ui.repoRoot)
+        controller.onDetach()
+    }
+
+    @Test
+    fun `终端未进入会话时按工作区目录加载 Git`() {
+        terminalRepo.topLevel = "/root/drawer-work\n"
+        terminalRepo.listFiles = "README.md\u0000"
+        val activity = buildActivity()
+        val controller = activity.terminalController
+        terminalRepo.clear()
+
+        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+
+        await {
+            terminalRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
+                controller.ui.repoFiles.isNotEmpty()
+        }
+        assertEquals(SideDrawerTab.GIT, controller.ui.drawerTab)
+    }
+
+    @Test
+    fun `终端切 Git 页签非仓库时回退会话页签`() {
+        terminalRepo.topLevel = ""
+        val activity = buildActivity()
+        val controller = activity.terminalController
+        terminalRepo.clear()
+        SnackbarManager.clearQueue()
+
+        Shadows
+            .shadowOf(app)
+            .declareComponentUnbindable(ComponentName(app, TerminalService::class.java))
+        controller.onAttach(TerminalRoute(dir = "/root/work/not-repo"))
+        controller.onDrawerTabSelected(SideDrawerTab.GIT)
+
+        await {
+            terminalRepo.calls().contains("gitTopLevel:/root/work/not-repo") &&
+                controller.ui.drawerTab == SideDrawerTab.SESSIONS &&
+                !controller.ui.repoLoading
+        }
+        assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
+        assertTrue("失败回退会话页签但抽屉保持打开", controller.ui.drawerOpen)
+        assertNull(controller.ui.repoRoot)
+        assertFalse(controller.ui.repoLoading)
+        controller.onDetach()
+    }
+
+    private fun buildActivity(): MainActivity {
+        val controller =
+            Robolectric
+                .buildActivity(MainActivity::class.java)
+        activityController = controller
+        val activity = controller.get()
+        activity.projectViewModel.repository = projectRepo
+        activity.terminalViewModel.repository = terminalRepo
+        controller.setup()
+        // Robolectric 下 Compose LaunchedEffect 未必在暂停主循环里自动执行，显式初始化控制器
+        activity.projectController.onCreate()
+
+        await {
+            activity.projectViewModel.workspace != null &&
+                projectRepo
+                    .calls()
+                    .any { it.startsWith("scanProjects") }
+        }
+        repeat(5) {
+            Thread.sleep(20)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+        SnackbarManager.clearQueue()
+        return activity
+    }
+
+    private fun await(
+        timeoutMs: Long = 10_000,
+        condition: () -> Boolean,
+    ) {
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            looper.idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        looper.idle()
+        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
+    }
+
+    /** 记录关键调用并支持按用例配置仓库根/文件清单的 fake；未覆盖方法返回空串避免真实 IO。 */
+    private class FakeRepository(
+        context: Context,
+    ) : ProjectRepository(context) {
+        private val queue = ConcurrentLinkedQueue<String>()
+        var topLevel: String = ""
+        var listFiles: String = ""
+        var status: String = ""
+
+        fun calls(): List<String> = ArrayList(queue)
+
+        fun clear() = queue.clear()
+
+        private fun record(
+            name: String,
+            result: String = "",
+        ): String {
+            queue.add(name)
+            return result
+        }
+
+        override fun scanProjects(workspace: String?): String = record("scanProjects:$workspace")
+
+        override fun agentsStatus(): String = ""
+
+        override fun releaseSigningCheck(dir: String): String = "SIGNING=1"
+
+        override fun gitInstalledStatus(): String = "git=1"
+
+        override fun gitStatus(dir: String): String = record("gitStatus:$dir", status)
+
+        override fun gitFileDiff(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+        ): String = ""
+
+        override fun gitLog(dir: String): String = ""
+
+        override fun gitTopLevel(dir: String): String = record("gitTopLevel:$dir", topLevel)
+
+        override fun gitListFiles(dir: String): String = record("gitListFiles:$dir", listFiles)
+
+        override fun gitGrep(
+            dir: String,
+            keyword: String,
+        ): String = ""
+
+        override fun gitPull(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = ""
+
+        override fun gitRemoteUrl(dir: String): String = ""
+
+        override fun gitPushToRemote(
+            dir: String,
+            url: String,
+            onLine: Consumer<String>?,
+        ): String = ""
+
+        override fun gitPush(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = ""
+
+        override fun stage(
+            dir: String,
+            path: String,
+        ): String = ""
+
+        override fun stageAll(dir: String): String = ""
+
+        override fun unstage(
+            dir: String,
+            path: String,
+            originPath: String?,
+        ): String = ""
+
+        override fun unstageAll(dir: String): String = ""
+
+        override fun discard(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+            originPath: String?,
+        ): String = ""
+
+        override fun renameFile(
+            dir: String,
+            path: String,
+            newPath: String,
+        ): String = ""
+
+        override fun deleteFile(
+            dir: String,
+            path: String,
+        ): String = ""
+
+        override fun commitStaged(
+            dir: String,
+            message: String,
+            onLine: Consumer<String>?,
+        ): String = ""
+
+        override fun gitInit(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = ""
+
+        override fun clone(
+            dir: String,
+            url: String,
+            onLine: Consumer<String>?,
+        ): String = ""
+
+        override fun deleteProject(
+            dir: String,
+            onLine: Consumer<String>?,
+        ): String = ""
+    }
+}

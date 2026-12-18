@@ -33,7 +33,9 @@ import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.mergeLogTail
 import cn.qqtheme.pocketenv.system.host.AppExit
 import cn.qqtheme.pocketenv.system.host.AppRestart
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,6 +73,10 @@ class TerminalViewModel(
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
     private var intent: DialogIntent? = null
 
+    /** 当前 Git 页签加载任务与代次：重复点击时取消旧任务并丢弃过期结果/回调。 */
+    private var gitOpenJob: Job? = null
+    private var gitOpenGeneration = 0L
+
     // --------------------------------------------------------------- 状态写入
 
     /**
@@ -83,62 +89,94 @@ class TerminalViewModel(
 
     // --------------------------------------------------------------- 弹窗（纯数据）
 
-    /** Git 管理抽屉：定位仓库根并加载全仓库文件树，完成后回调 [onReady] 打开抽屉。 */
+    /**
+     * Git 管理页签：定位仓库根并加载全仓库文件树，完成后回调 [onReady]；
+     * 加载期间立即置 loading，失败提示后回调 [onError] 供调用方回退页签。
+     */
     fun openGitManagement(
         dir: String?,
+        onError: (() -> Unit)? = null,
         onReady: () -> Unit,
     ) {
+        val generation = ++gitOpenGeneration
+        gitOpenJob?.cancel()
+        gitOpenJob = null
+
+        fun isCurrent() = generation == gitOpenGeneration
+
+        fun failed() {
+            if (!isCurrent()) return
+            mutate { it.copy(repoLoading = false, repoBusy = false) }
+            onError?.invoke()
+        }
         if (dir.isNullOrBlank()) {
             // 无活跃会话则无 cwd 可定位，提示而非静默无响应。
+            mutate { it.copy(repoLoading = false, repoBusy = false) }
             SnackbarManager.info(app.getString(R.string.terminal_no_sessions))
+            onError?.invoke()
             return
         }
-        viewModelScope.launch {
-            if (!gitInstalled()) return@launch
-            // 非仓库目录时 git rev-parse 退出码非 0，Proot.ensureSuccess 抛异常而非返回空串，
-            // 故必须捕获，否则异常从协程逃逸导致未处理崩溃。
-            val root =
-                try {
-                    withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
-                } catch (error: Exception) {
-                    SnackbarManager.error(GitFailure.message(app, error))
+        // 切到 Git 页签即进入加载态并清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
+        mutate {
+            it.copy(
+                repoRoot = null,
+                repoFiles = emptyList(),
+                repoChanges = null,
+                repoStatusKnown = false,
+                repoLoading = true,
+                gitSearch = GitSearchState(),
+                repoCommitMessage = "",
+                repoBusy = false,
+            )
+        }
+        gitOpenJob =
+            viewModelScope.launch {
+                if (!isCurrent()) return@launch
+                if (!gitInstalled { isCurrent() }) {
+                    failed()
                     return@launch
                 }
-            if (root.isEmpty()) {
-                SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
-                return@launch
+                // 非仓库目录时 git rev-parse 退出码非 0，Proot.ensureSuccess 抛异常而非返回空串，
+                // 故必须捕获，否则异常从协程逃逸导致未处理崩溃。
+                val root =
+                    try {
+                        withContext(Dispatchers.IO) { repository.gitTopLevel(dir) }.trim()
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        if (!isCurrent()) return@launch
+                        SnackbarManager.error(GitFailure.message(app, error))
+                        failed()
+                        return@launch
+                    }
+                if (!isCurrent()) return@launch
+                if (root.isEmpty()) {
+                    SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
+                    failed()
+                    return@launch
+                }
+                mutate { it.copy(repoRoot = root, repoLoading = true) }
+                val files = readGitFiles(root) { isCurrent() }
+                if (!isCurrent()) return@launch
+                if (files == null) {
+                    failed()
+                    return@launch
+                }
+                // 状态读取失败不阻断抽屉：文件树已可用，先展示再提示，与项目台一致
+                val status = readGitStatus(root) { isCurrent() }
+                if (!isCurrent()) return@launch
+                val statuses = status?.let { GitOps.parseFileStatuses(it) }
+                mutate {
+                    it.copy(
+                        repoFiles = if (statuses == null) files else GitOps.withFileStatuses(files, statuses),
+                        repoChanges = status?.let { GitOps.parseChanges(it) },
+                        repoStatusKnown = status != null,
+                        repoLoading = false,
+                        repoBusy = false,
+                    )
+                }
+                onReady()
             }
-            // 重新打开 Git 管理时清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
-            mutate {
-                it.copy(
-                    repoRoot = root,
-                    repoLoading = true,
-                    repoChanges = null,
-                    repoStatusKnown = false,
-                    gitSearch = GitSearchState(),
-                    repoCommitMessage = "",
-                    repoBusy = false,
-                )
-            }
-            val files = readGitFiles(root)
-            if (files == null) {
-                mutate { it.copy(repoRoot = null, repoLoading = false, repoBusy = false) }
-                return@launch
-            }
-            // 状态读取失败不阻断抽屉：文件树已可用，先展示再提示，与项目台一致
-            val status = readGitStatus(root)
-            val statuses = status?.let { GitOps.parseFileStatuses(it) }
-            mutate {
-                it.copy(
-                    repoFiles = if (statuses == null) files else GitOps.withFileStatuses(files, statuses),
-                    repoChanges = status?.let { GitOps.parseChanges(it) },
-                    repoStatusKnown = status != null,
-                    repoLoading = false,
-                    repoBusy = false,
-                )
-            }
-            onReady()
-        }
     }
 
     /**
@@ -172,21 +210,31 @@ class TerminalViewModel(
         }
     }
 
-    /** 读取并构建受版本管理文件树；失败提示并返回 null。 */
-    private suspend fun readGitFiles(root: String): List<GitFileNode>? =
+    /** 读取并构建受版本管理文件树；失败提示并返回 null；过期请求丢弃提示。 */
+    private suspend fun readGitFiles(
+        root: String,
+        isCurrent: () -> Boolean = { true },
+    ): List<GitFileNode>? =
         try {
             withContext(Dispatchers.IO) { GitOps.buildTree(GitOps.listFiles(repository.gitListFiles(root))) }
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
-            SnackbarManager.error(GitFailure.message(app, error))
+            if (isCurrent()) SnackbarManager.error(GitFailure.message(app, error))
             null
         }
 
-    /** 读取 porcelain 状态输出；失败提示并返回 null（不阻断文件树展示）。 */
-    private suspend fun readGitStatus(root: String): String? =
+    /** 读取 porcelain 状态输出；失败提示并返回 null（不阻断文件树展示）；过期请求丢弃提示。 */
+    private suspend fun readGitStatus(
+        root: String,
+        isCurrent: () -> Boolean = { true },
+    ): String? =
         try {
             withContext(Dispatchers.IO) { repository.gitStatus(root) }
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
-            SnackbarManager.error(GitFailure.message(app, error))
+            if (isCurrent()) SnackbarManager.error(GitFailure.message(app, error))
             null
         }
 
@@ -545,11 +593,11 @@ class TerminalViewModel(
         }
     }
 
-    /** git 已装则继续；未装则投递提示。返回 true 表示 git 已装。 */
-    private suspend fun gitInstalled(): Boolean {
+    /** git 已装则继续；未装或检测失败则仅对当前请求投递提示。返回 true 表示 git 已装。 */
+    private suspend fun gitInstalled(canNotify: () -> Boolean = { true }): Boolean {
         val installed = withContext(Dispatchers.IO) { repository.gitInstalledStatus() }
         if (installed.isBlank()) {
-            SnackbarManager.error(app.getString(R.string.project_action_git_failed, "git", "not installed"))
+            if (canNotify()) SnackbarManager.error(app.getString(R.string.project_action_git_failed, "git", "not installed"))
             return false
         }
         return true

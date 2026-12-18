@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -70,6 +71,8 @@ import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.SessionDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.drawerSwipe
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -80,194 +83,196 @@ fun ProjectHubScreen(
     state: ProjectUiState,
     callbacks: ProjectHubCallbacks,
 ) {
-    // Git / 会话抽屉共用一个面板：按当前打开者切换内容。
-    val anyDrawerOpen = state.gitDrawerOpen || state.sessionDrawerOpen
     // drawerState 为唯一真源：状态驱动 open/close 动画，返回键由官方抽屉重载处理
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    LaunchedEffect(anyDrawerOpen) {
-        if (anyDrawerOpen) drawerState.open() else drawerState.close()
+    LaunchedEffect(state.drawerOpen) {
+        if (state.drawerOpen) drawerState.open() else drawerState.close()
     }
     LaunchedEffect(drawerState) {
-        // 丢弃新建抽屉的初始 false：它只是抽屉默认值而非用户关闭，否则返回本页会误关抽屉；
-        // 物理关闭（点 scrim / 系统返回 / 关闭按钮）时两个面板一并收，打开方向由各入口显式设定。
+        // 丢弃新建抽屉的初始 false：它只是抽屉默认值而非用户关闭，否则返回本页会误关抽屉
         snapshotFlow { drawerState.isOpen }.drop(1).collectLatest { open ->
-            if (!open) {
-                callbacks.onGitDrawerChanged(false)
-                callbacks.onSessionDrawerChanged(false)
-            }
+            if (!open) callbacks.onDrawerChanged(false)
         }
     }
-    // 关闭动画期间保持最后展示的面板，避免抽屉滑出时内容闪回会话列表
-    var showGitPanel by remember { mutableStateOf(state.gitDrawerOpen) }
-    LaunchedEffect(state.gitDrawerOpen, state.sessionDrawerOpen) {
-        if (state.gitDrawerOpen) showGitPanel = true
-        if (state.sessionDrawerOpen) showGitPanel = false
-    }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        // 仅在已打开时允许手势：关闭态禁止侧滑，避免误滑出空抽屉；打开态支持点击遮罩/侧滑关闭
-        gesturesEnabled = anyDrawerOpen,
-        drawerContent = {
-            ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(GitDrawerWidth)) {
-                if (showGitPanel) {
-                    GitDrawerContent(
-                        state = state.gitDrawer,
-                        onClose = { callbacks.onGitDrawerChanged(false) },
-                        onGitConfig = callbacks::onGitConfig,
-                        onGitAction = callbacks::onGitAction,
-                        onGitMessageChange = callbacks::onGitMessageChange,
-                        onGitCommit = callbacks::onGitCommit,
-                        onGitStage = callbacks::onGitStage,
-                        onGitUnstage = callbacks::onGitUnstage,
-                        onGitDiscard = callbacks::onGitDiscard,
-                        onGitRename = callbacks::onGitRename,
-                        onGitDelete = callbacks::onGitDelete,
-                        onGitQueryChange = callbacks::onGitQueryChange,
-                        onGitSearch = callbacks::onGitSearch,
-                        onOpenGitFile = callbacks::onOpenGitFile,
-                    )
-                } else {
-                    SessionDrawerContent(
-                        sessions = state.sessions,
-                        onClose = { callbacks.onSessionDrawerChanged(false) },
-                        onSwitchSession = callbacks::onSwitchSession,
-                        onStopSession = callbacks::onStopSession,
-                        onNewSession = callbacks::onNewSession,
+    // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：关闭态从左侧右滑可打开抽屉，
+    // 打开态从面板左滑可关闭；打开入口独立于顶栏图标，无会话时也展示空态而非跳转终端。
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawerSwipe(drawerState.isOpen) {
+                if (drawerState.isOpen) callbacks.onDrawerChanged(false) else callbacks.onOpenDrawer()
+            },
+    ) {
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            // 打开态保留官方遮罩/返回关闭手势；关闭态由祖先 drawerSwipe 接管右滑打开
+            gesturesEnabled = state.drawerOpen,
+            drawerContent = {
+                ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(GitDrawerWidth)) {
+                    SideDrawerContent(
+                        selectedTab = state.drawerTab,
+                        onSelectTab = callbacks::onDrawerTabSelected,
+                        onClose = { callbacks.onDrawerChanged(false) },
+                        sessions = {
+                            SessionDrawerContent(
+                                sessions = state.sessions,
+                                onSwitchSession = callbacks::onSwitchSession,
+                                onStopSession = callbacks::onStopSession,
+                                onNewSession = callbacks::onNewSession,
+                            )
+                        },
+                        git = {
+                            GitDrawerContent(
+                                state = state.gitDrawer,
+                                onGitConfig = callbacks::onGitConfig,
+                                onGitAction = callbacks::onGitAction,
+                                onGitMessageChange = callbacks::onGitMessageChange,
+                                onGitCommit = callbacks::onGitCommit,
+                                onGitStage = callbacks::onGitStage,
+                                onGitUnstage = callbacks::onGitUnstage,
+                                onGitDiscard = callbacks::onGitDiscard,
+                                onGitRename = callbacks::onGitRename,
+                                onGitDelete = callbacks::onGitDelete,
+                                onGitQueryChange = callbacks::onGitQueryChange,
+                                onGitSearch = callbacks::onGitSearch,
+                                onOpenGitFile = callbacks::onOpenGitFile,
+                            )
+                        },
                     )
                 }
-            }
-        },
-    ) {
-        Box {
-            PageScaffold(
-                title = stringResource(R.string.project_title),
-                actions = {
-                    IconButton(
-                        onClick = callbacks::onToggleSessions,
-                        modifier = Modifier.testTag(TestTags.HUB_SESSIONS),
+            },
+        ) {
+            Box {
+                PageScaffold(
+                    title = stringResource(R.string.project_title),
+                    actions = {
+                        IconButton(
+                            onClick = callbacks::onToggleDrawer,
+                            modifier = Modifier.testTag(TestTags.HUB_SESSIONS),
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_sessions),
+                                contentDescription = stringResource(R.string.terminal_drawer_title),
+                                tint = LocalContentColor.current,
+                            )
+                        }
+                        HubOverflowMenu(callbacks)
+                    },
+                ) { padding ->
+                    LazyColumn(
+                        modifier = Modifier.padding(padding),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            painterResource(R.drawable.ic_sessions),
-                            contentDescription = stringResource(R.string.terminal_drawer_title),
-                            tint = LocalContentColor.current,
-                        )
-                    }
-                    HubOverflowMenu(callbacks)
-                },
-            ) { padding ->
-                LazyColumn(
-                    modifier = Modifier.padding(padding),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH 运行状态
-                    item {
-                        EnvironmentStatusBar(
-                            agentState = state.agentState,
-                            installedAgents = state.installedAgents.size,
-                            sshRunning = state.sshRunning,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                        )
-                    }
+                        // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH 运行状态
+                        item {
+                            EnvironmentStatusBar(
+                                agentState = state.agentState,
+                                installedAgents = state.installedAgents.size,
+                                sshRunning = state.sshRunning,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                            )
+                        }
 
-                    item { SectionHeader(stringResource(R.string.project_workspace_label)) }
-                    item {
-                        ItemCard(
-                            title = state.workspace,
-                            subtitle = stringResource(R.string.project_workspace_hint),
-                            modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
-                            onClick = callbacks::onEditWorkspace,
-                        )
-                    }
+                        item { SectionHeader(stringResource(R.string.project_workspace_label)) }
+                        item {
+                            ItemCard(
+                                title = state.workspace,
+                                subtitle = stringResource(R.string.project_workspace_hint),
+                                modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
+                                onClick = callbacks::onEditWorkspace,
+                            )
+                        }
 
-                    item {
-                        SectionHeader(
-                            title = stringResource(R.string.project_section_projects),
-                            action = {
-                                Row {
-                                    TextButton(
-                                        onClick = callbacks::onCloneProject,
-                                        modifier = Modifier.testTag(TestTags.HUB_CLONE),
-                                    ) { Text(stringResource(R.string.project_clone)) }
-                                    TextButton(
-                                        onClick = callbacks::onNewProject,
-                                        modifier = Modifier.testTag(TestTags.HUB_NEW),
-                                    ) { Text(stringResource(R.string.project_new)) }
-                                }
-                            },
-                        )
-                    }
-                    when {
-                        state.loading ->
-                            item {
-                                ContentCard {
-                                    Text(
-                                        text = stringResource(R.string.project_loading),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        state.scanError != null ->
-                            item {
-                                ContentCard {
-                                    Text(
-                                        text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
-                                }
-                            }
-                        state.projects.isEmpty() ->
-                            item {
-                                ContentCard(contentPadding = PaddingValues()) {
-                                    EmptyState(
-                                        text = stringResource(R.string.project_empty),
-                                        actionLabel = stringResource(R.string.project_open_terminal),
-                                        onAction = callbacks::onOpenTerminal,
-                                        modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
-                                    )
-                                }
-                            }
-                        else ->
-                            items(state.projects, key = { it.name() }) { project ->
-                                val menu = state.projectMenu?.takeIf { it.project.name() == project.name() }
-                                Box {
-                                    ItemCard(
-                                        title = project.name(),
-                                        subtitle = project.type(),
-                                        trailing = {
-                                            IconButton(
-                                                onClick = { callbacks.onProjectLongClick(project) },
-                                                modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.MoreVert,
-                                                    contentDescription = stringResource(R.string.menu_more),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.testTag(TestTags.project(project.name())),
-                                        onClick = { callbacks.onProjectClick(project) },
-                                        onLongClick = { callbacks.onProjectLongClick(project) },
-                                    )
-                                    if (menu != null) {
-                                        ProjectMenuPopup(
-                                            menu = menu,
-                                            onDismiss = callbacks::onProjectMenuDismiss,
-                                            onSelect = callbacks::onProjectMenuAction,
+                        item {
+                            SectionHeader(
+                                title = stringResource(R.string.project_section_projects),
+                                action = {
+                                    Row {
+                                        TextButton(
+                                            onClick = callbacks::onCloneProject,
+                                            modifier = Modifier.testTag(TestTags.HUB_CLONE),
+                                        ) { Text(stringResource(R.string.project_clone)) }
+                                        TextButton(
+                                            onClick = callbacks::onNewProject,
+                                            modifier = Modifier.testTag(TestTags.HUB_NEW),
+                                        ) { Text(stringResource(R.string.project_new)) }
+                                    }
+                                },
+                            )
+                        }
+                        when {
+                            state.loading ->
+                                item {
+                                    ContentCard {
+                                        Text(
+                                            text = stringResource(R.string.project_loading),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
-                            }
+                            state.scanError != null ->
+                                item {
+                                    ContentCard {
+                                        Text(
+                                            text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                }
+                            state.projects.isEmpty() ->
+                                item {
+                                    ContentCard(contentPadding = PaddingValues()) {
+                                        EmptyState(
+                                            text = stringResource(R.string.project_empty),
+                                            actionLabel = stringResource(R.string.project_open_terminal),
+                                            onAction = callbacks::onOpenTerminal,
+                                            modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
+                                        )
+                                    }
+                                }
+                            else ->
+                                items(state.projects, key = { it.name() }) { project ->
+                                    val menu = state.projectMenu?.takeIf { it.project.name() == project.name() }
+                                    Box {
+                                        ItemCard(
+                                            title = project.name(),
+                                            subtitle = project.type(),
+                                            trailing = {
+                                                IconButton(
+                                                    onClick = { callbacks.onProjectLongClick(project) },
+                                                    modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.MoreVert,
+                                                        contentDescription = stringResource(R.string.menu_more),
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.testTag(TestTags.project(project.name())),
+                                            onClick = { callbacks.onProjectClick(project) },
+                                            onLongClick = { callbacks.onProjectLongClick(project) },
+                                        )
+                                        if (menu != null) {
+                                            ProjectMenuPopup(
+                                                menu = menu,
+                                                onDismiss = callbacks::onProjectMenuDismiss,
+                                                onSelect = callbacks::onProjectMenuAction,
+                                            )
+                                        }
+                                    }
+                                }
+                        }
                     }
                 }
-            }
 
-            state.dialog?.let {
-                PocketDialog(it, onEvent = callbacks::onDialogEvent)
+                state.dialog?.let {
+                    PocketDialog(it, onEvent = callbacks::onDialogEvent)
+                }
             }
         }
     }
@@ -446,11 +451,13 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
 
     override fun onExit() {}
 
-    override fun onGitDrawerChanged(open: Boolean) {}
+    override fun onToggleDrawer() {}
 
-    override fun onToggleSessions() {}
+    override fun onOpenDrawer() {}
 
-    override fun onSessionDrawerChanged(open: Boolean) {}
+    override fun onDrawerTabSelected(tab: cn.qqtheme.pocketenv.shared.ui.components.SideDrawerTab) {}
+
+    override fun onDrawerChanged(open: Boolean) {}
 
     override fun onSwitchSession(index: Int) {}
 

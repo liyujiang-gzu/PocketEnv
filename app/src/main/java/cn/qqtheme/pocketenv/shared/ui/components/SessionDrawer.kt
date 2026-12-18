@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,12 +61,11 @@ data class SessionItem(
 )
 
 /**
- * 会话列表抽屉：标题栏（新建 + 关闭）+ 会话列表（点行切换、行尾结束）。
+ * 会话列表页签内容：新建会话按钮 + 会话列表（点行切换、行尾结束）；顶部页签与关闭由外层抽屉提供。
  *
  * <p>终端页与项目台共用本组件，差异只在上层的抽屉容器与回调实现；
  * 项目台没有挂载 TerminalView，会话快照的 [SessionItem.current] 恒为 false。
  *
- * @param onClose 点击标题栏关闭按钮
  * @param onSwitchSession 点击会话行切换
  * @param onStopSession 点击会话行尾「结束」
  * @param onNewSession 点击标题栏「新建会话」
@@ -74,13 +73,29 @@ data class SessionItem(
 @Composable
 fun SessionDrawerContent(
     sessions: List<SessionItem>,
-    onClose: () -> Unit,
     onSwitchSession: (index: Int) -> Unit,
     onStopSession: (index: Int) -> Unit,
     onNewSession: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        SessionDrawerHeader(onNewSession, onClose)
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+        ) {
+            IconButton(
+                onClick = onNewSession,
+                modifier = Modifier.testTag(TestTags.SESSION_NEW),
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = stringResource(R.string.terminal_action_new_session),
+                )
+            }
+        }
         Column(
             modifier =
                 Modifier
@@ -95,46 +110,6 @@ fun SessionDrawerContent(
                     SessionRow(index, session, onSwitchSession, onStopSession)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SessionDrawerHeader(
-    onNewSession: () -> Unit,
-    onClose: () -> Unit,
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 24.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.terminal_drawer_title),
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(
-            onClick = onNewSession,
-            modifier = Modifier.testTag(TestTags.SESSION_NEW),
-        ) {
-            Icon(
-                Icons.Default.Add,
-                contentDescription = stringResource(R.string.terminal_action_new_session),
-            )
-        }
-        IconButton(
-            onClick = onClose,
-            modifier = Modifier.testTag(TestTags.TERMINAL_DRAWER_CLOSE),
-        ) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = stringResource(R.string.terminal_drawer_close),
-            )
         }
     }
 }
