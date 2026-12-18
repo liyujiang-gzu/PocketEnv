@@ -178,7 +178,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 - **Soft Steel** (#CAC4D0): 次要文字、说明、元信息与未选中标签。
 - **Dark Outline** (#49454F): 分隔线与低对比边界。
 - **Error** (#EF5350) / **On-Error** (#FFFFFF): 危险橙红，用于删除等破坏性操作；仅文字与图标使用 error 色，不整块铺红。
-- **Warning** (#FFB74D): 警告琥珀，用于跳过、关闭、暂停/停止、重启等会中断当前流程但不破坏数据的操作；Material3 无 warning 槽位，经 `LocalPocketWarning` 下发，组件不得直接引用常量。
+- **Warning** (#FFB74D): 警告琥珀，用于跳过、关闭、暂停/停止、重启等会中断当前流程但不破坏数据的操作，以及 Git 状态「修改 M」的标记色；Material3 无 warning 槽位，经 `LocalPocketWarning` 下发，组件不得直接引用常量。
 
 ### Named Rules
 **The One Cyan Rule.** 品牌青蓝只用于「可操作」或「已选中」的信号：主按钮、选中卡片高亮、进度条与激活的修饰键。分区标题使用中性色（`onSurfaceVariant` 或 `secondary` 淡靛蓝）保持结构感而不暗示可点击。不要将青蓝用作大面积背景或纯装饰。
