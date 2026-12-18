@@ -191,11 +191,16 @@ private fun LazyListScope.gitGroup(
         DrawerGroupHeader(R.string.terminal_menu_git)
     }
     when {
-        state.loading -> item(key = "drawer-git-loading") { GitLoadingHint(R.string.terminal_git_loading) }
+        // 首次加载无数据时显示完整加载提示；已有数据的原地刷新仅显示细进度条，避免文件树闪烁
+        state.loading && state.repoRoot.isNullOrBlank() ->
+            item(key = "drawer-git-loading") { GitLoadingHint(R.string.terminal_git_loading) }
 
         state.repoRoot.isNullOrBlank() -> item(key = "drawer-git-empty") { DrawerHint(R.string.terminal_git_no_files) }
 
         else -> {
+            if (state.loading) {
+                item(key = "drawer-git-refreshing") { GitBusyIndicator() }
+            }
             if (focusMode != GitCompactFocus.SEARCH && hasStagedChanges) {
                 item(key = "drawer-git-commit") {
                     GitCommitBox(state, callbacks.onMessageChange, callbacks.onCommit, onCommitFocusChanged)

@@ -114,9 +114,6 @@ class ProjectController(
     /** 首次 onResume 由 showHub 完成首扫，跳过以免重复扫描；后续返回时刷新列表。 */
     private var firstResume = true
 
-    /** 最近一次自动加载 Git 分组的目录：目录未变时跳过重复加载，避免打开抽屉即刷新。 */
-    private var gitDrawerDir: String? = null
-
     /** 由宿主在根目的地组合时调用（替代 onCreate）：判断状态并挂载对应 Compose 页。 */
     fun onCreate() {
         viewModel.installUi = onboardingViewModel.installUi
@@ -574,13 +571,9 @@ class ProjectController(
 
     private fun openDrawerOnSessions() {
         ui.drawerOpen = true
-        // 统一抽屉同时展示会话与 Git 分组：打开时按当前工作区目录静默加载仓库，
-        // 目录未变则跳过重复加载，避免每次打开抽屉都刷新并弹「非仓库」警告
-        val dir = Projects.resolveWorkspace(workspace)
-        if (dir != gitDrawerDir) {
-            gitDrawerDir = dir
-            viewModel.openGitManagement(dir, silent = true)
-        }
+        // 统一抽屉同时展示会话与 Git 分组：打开时按当前工作区目录静默重载仓库
+        // （原地刷新，保留文件树与提交信息），保证工作区改动后抽屉里看到的是最新状态
+        viewModel.openGitManagement(Projects.resolveWorkspace(workspace), silent = true)
     }
 
     override fun onSwitchSession(index: Int) {

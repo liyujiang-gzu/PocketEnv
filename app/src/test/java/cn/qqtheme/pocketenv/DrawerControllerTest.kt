@@ -112,14 +112,11 @@ class DrawerControllerTest {
         assertTrue("非仓库仍保留统一抽屉", controller.ui.drawerOpen)
         assertNull(controller.ui.gitDrawer.repoRoot)
 
-        // 目录未变时再次打开不重复加载
+        // 每次打开都重试加载：之后若在工作区执行 git init，下次打开抽屉即可被识别
         val before = projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" }
         controller.onOpenDrawer()
-        repeat(5) {
-            Thread.sleep(20)
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
-        assertEquals(before, projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" })
+        await { projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" } > before }
+        assertNull("自动加载始终静默", SnackbarManager.lastMessage)
     }
 
     @Test
@@ -198,14 +195,12 @@ class DrawerControllerTest {
         assertNull(controller.ui.repoRoot)
         assertFalse(controller.ui.repoLoading)
 
-        // 目录未变时再次打开不重复加载
+        // 每次打开都重试加载：之后若在目录里执行 git init，下次打开抽屉即可被识别
         val before = terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" }
         controller.onDrawerChanged(true)
-        repeat(5) {
-            Thread.sleep(20)
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
-        assertEquals(before, terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" })
+        await { terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" } > before }
+        assertNull("自动加载始终静默", SnackbarManager.lastMessage)
+        assertFalse(controller.ui.repoLoading)
         controller.onDetach()
     }
 

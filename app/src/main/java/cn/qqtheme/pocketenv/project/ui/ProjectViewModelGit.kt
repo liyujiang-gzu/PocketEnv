@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
+import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -397,7 +398,9 @@ fun ProjectViewModel.openGitManagement(
     dir: String,
     silent: Boolean = false,
 ) {
-    ui.gitDrawer = GitDrawerState(loading = true)
+    val previousRoot = ui.gitDrawer.repoRoot
+    // 打开 Git 分组即重新加载；已有文件树原地保留，仓库变化时才清空旧树与提交信息，避免打开抽屉闪烁并丢失输入
+    ui.gitDrawer = ui.gitDrawer.copy(loading = true, busy = false, search = GitSearchState())
     ui.drawerOpen = true
     runTask(
         "git-root-$dir",
@@ -408,8 +411,12 @@ fun ProjectViewModel.openGitManagement(
                 if (!silent) emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
                 return@runTask
             }
-            ui.gitDrawer = GitDrawerState(repoRoot = root, loading = true)
-            loadGitFiles(root)
+            if (root != previousRoot) {
+                ui.gitDrawer = GitDrawerState(repoRoot = root, loading = true)
+            } else {
+                ui.gitDrawer = ui.gitDrawer.copy(repoRoot = root, loading = true)
+            }
+            loadGitFiles(root, silent = silent)
         },
         onError = { error ->
             clearGitDrawer()
@@ -426,6 +433,7 @@ fun ProjectViewModel.openGitManagement(
 private fun ProjectViewModel.loadGitFiles(
     root: String,
     closeOnError: Boolean = true,
+    silent: Boolean = false,
 ) {
     runTask(
         "git-files-$root",
@@ -433,12 +441,12 @@ private fun ProjectViewModel.loadGitFiles(
         onDone = { output ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
             // 与状态一起原子更新，避免刷新期间先清空状态造成闪烁；初次打开保持 loading 直到状态返回
-            loadGitChanges(root, GitOps.buildTree(GitOps.listFiles(output)))
+            loadGitChanges(root, GitOps.buildTree(GitOps.listFiles(output)), silent)
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
             if (closeOnError) clearGitDrawer() else ui.gitDrawer = ui.gitDrawer.copy(loading = false, busy = false)
-            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
+            if (!silent) emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
 }
@@ -447,6 +455,7 @@ private fun ProjectViewModel.loadGitFiles(
 private fun ProjectViewModel.loadGitChanges(
     root: String,
     files: List<GitFileNode>,
+    silent: Boolean = false,
 ) {
     runTask(
         "git-changes-$root",
@@ -473,7 +482,7 @@ private fun ProjectViewModel.loadGitChanges(
                     loading = false,
                     busy = false,
                 )
-            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
+            if (!silent) emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
 }

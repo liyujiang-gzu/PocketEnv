@@ -375,6 +375,37 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端原地刷新保留提交草稿且仓库变化时清空`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = ""
+        repo.gitTopLevelResult = "/web\n"
+        viewModel.repository = repo
+
+        var opened = false
+        viewModel.openGitManagement("/web") { opened = true }
+        await { opened }
+        assertEquals("/web", viewModel.ui.value.repoRoot)
+        viewModel.mutate { it.copy(repoCommitMessage = "feat: x") }
+
+        // 同仓库重开抽屉：原地刷新保留提交草稿
+        var reloaded = false
+        viewModel.openGitManagement("/web") { reloaded = true }
+        await { reloaded }
+        assertEquals("同仓库重开应保留提交草稿", "feat: x", viewModel.ui.value.repoCommitMessage)
+        assertEquals("/web", viewModel.ui.value.repoRoot)
+
+        // 切到其他仓库：清空草稿，避免串仓库
+        repo.gitTopLevelResult = "/other\n"
+        var switched = false
+        viewModel.openGitManagement("/other") { switched = true }
+        await { switched }
+        assertEquals("/other", viewModel.ui.value.repoRoot)
+        assertEquals("仓库变化应清空提交草稿", "", viewModel.ui.value.repoCommitMessage)
+    }
+
+    @Test
     fun `终端重复打开 Git 管理时较早慢请求不覆盖新仓库`() {
         val repo = FakeGitRepository(app)
         repo.gitInstalledStatusResult = "git=1"

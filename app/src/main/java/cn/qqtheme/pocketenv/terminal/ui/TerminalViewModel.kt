@@ -117,18 +117,11 @@ class TerminalViewModel(
             onError?.invoke()
             return
         }
-        // 打开 Git 分组即进入加载态并清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
+        val previousRoot = _ui.value.repoRoot
+        // 打开 Git 分组即重新加载；已有文件树原地保留（仅显示细进度条），仓库变化时才清空旧树与提交信息，
+        // 避免每次打开抽屉闪烁并丢失输入；搜索属临时状态，随加载重置
         mutate {
-            it.copy(
-                repoRoot = null,
-                repoFiles = emptyList(),
-                repoChanges = null,
-                repoStatusKnown = false,
-                repoLoading = true,
-                gitSearch = GitSearchState(),
-                repoCommitMessage = "",
-                repoBusy = false,
-            )
+            it.copy(repoLoading = true, gitSearch = GitSearchState(), repoBusy = false)
         }
         gitOpenJob =
             viewModelScope.launch {
@@ -152,11 +145,35 @@ class TerminalViewModel(
                     }
                 if (!isCurrent()) return@launch
                 if (root.isEmpty()) {
+                    // 目录已不是仓库：清空 Git 分组回落空态
+                    mutate {
+                        it.copy(
+                            repoRoot = null,
+                            repoFiles = emptyList(),
+                            repoChanges = null,
+                            repoStatusKnown = false,
+                            repoCommitMessage = "",
+                        )
+                    }
                     if (!silent) SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
                     failed()
                     return@launch
                 }
-                mutate { it.copy(repoRoot = root, repoLoading = true) }
+                if (root != previousRoot) {
+                    // 仓库变化：清空旧树与提交信息，避免串仓库
+                    mutate {
+                        it.copy(
+                            repoRoot = root,
+                            repoFiles = emptyList(),
+                            repoChanges = null,
+                            repoStatusKnown = false,
+                            repoCommitMessage = "",
+                            repoLoading = true,
+                        )
+                    }
+                } else {
+                    mutate { it.copy(repoRoot = root, repoLoading = true) }
+                }
                 val files = readGitFiles(root) { isCurrent() }
                 if (!isCurrent()) return@launch
                 if (files == null) {
