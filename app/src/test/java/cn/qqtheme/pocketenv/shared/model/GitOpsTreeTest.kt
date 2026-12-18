@@ -109,6 +109,33 @@ class GitOpsTreeTest {
     }
 
     @Test
+    fun `同一路径多条记录合并时保留暂存删除状态`() {
+        val ordered = GitOps.parseFileStatuses("D  b.txt\u0000?? b.txt\u0000")
+        assertEquals(GitFileStatus('D', staged = true, untracked = true), ordered["b.txt"])
+
+        val reversed = GitOps.parseFileStatuses("?? b.txt\u0000D  b.txt\u0000")
+        assertEquals(GitFileStatus('D', staged = true, untracked = true), reversed["b.txt"])
+
+        val ignoredDuplicate = GitOps.parseFileStatuses("D  build/out.log\u0000!! build/out.log\u0000")
+        assertEquals(GitFileStatus('D', staged = true), ignoredDuplicate["build/out.log"])
+    }
+
+    @Test
+    fun `暂存删除等状态缺失路径也会补入文件树`() {
+        val statuses = GitOps.parseFileStatuses("D  gone.txt\u0000")
+
+        val built = GitOps.buildTree(listOf("README.md"), statuses).first { it.name == "gone.txt" }
+        assertEquals('D', built.status?.marker)
+        assertTrue(built.status?.staged == true)
+
+        val merged = GitOps.withFileStatuses(GitOps.buildTree(listOf("README.md")), statuses)
+        val inserted = merged.first { it.name == "gone.txt" }
+        assertEquals('D', inserted.status?.marker)
+        assertTrue(inserted.status?.staged == true)
+        assertNull(merged.first { it.name == "README.md" }.status)
+    }
+
+    @Test
     fun `建树时挂载文件状态且忽略文件为 I`() {
         val statuses =
             GitOps.parseFileStatuses(

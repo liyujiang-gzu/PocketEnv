@@ -411,6 +411,7 @@ class ProjectHubScreenTest {
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web-actions",
                         files = files,
+                        statusKnown = true,
                         changes =
                             GitChanges(
                                 staged = listOf(GitChangeFile("src/main.kt", 'R', "src/old.kt")),

@@ -105,6 +105,8 @@ data class GitDrawerState(
     val files: List<GitFileNode> = emptyList(),
     /** 已暂存/未暂存/未跟踪变动；null 表示尚未加载完成或加载失败。 */
     val changes: GitChanges? = null,
+    /** 文件树状态是否已成功加载；false 时 null 状态不代表干净已跟踪文件，隐藏长按菜单。 */
+    val statusKnown: Boolean = false,
     val loading: Boolean = false,
     val search: GitSearchState = GitSearchState(),
     val commitMessage: String = "",
@@ -417,8 +419,8 @@ private fun ColumnScope.GitFilesSection(
                 else -> GitHitList(search.hits, actions)
             }
         }
-        showSearch && search.query.isNotBlank() -> GitFilterList(state.files, search.query, state.busy, actions)
-        else -> GitFileTree(state.repoRoot.orEmpty(), state.files, state.busy, actions)
+        showSearch && search.query.isNotBlank() -> GitFilterList(state.files, search.query, state.statusKnown, state.busy, actions)
+        else -> GitFileTree(state.repoRoot.orEmpty(), state.files, state.statusKnown, state.busy, actions)
     }
 }
 
@@ -478,6 +480,7 @@ private val gitTreeExpansion = mutableMapOf<String, MutableState<Set<String>>>()
 private fun ColumnScope.GitFilterList(
     files: List<GitFileNode>,
     query: String,
+    statusKnown: Boolean,
     busy: Boolean,
     actions: GitFileActions,
 ) {
@@ -491,6 +494,7 @@ private fun ColumnScope.GitFilterList(
             GitFileRow(
                 node = file,
                 startPadding = 12.dp,
+                statusKnown = statusKnown,
                 busy = busy,
                 actions = actions,
                 displayPath = true,
@@ -552,6 +556,7 @@ private fun flatFiles(nodes: List<GitFileNode>): List<GitFileNode> {
 private fun ColumnScope.GitFileTree(
     repoRoot: String,
     nodes: List<GitFileNode>,
+    statusKnown: Boolean,
     busy: Boolean,
     actions: GitFileActions,
 ) {
@@ -568,6 +573,7 @@ private fun ColumnScope.GitFileTree(
                 GitFileRow(
                     node = row.node,
                     startPadding = (12 + row.depth * 16).dp,
+                    statusKnown = statusKnown,
                     busy = busy,
                     actions = actions,
                     displayPath = false,
@@ -621,12 +627,14 @@ private fun GitDirectoryRow(
 private fun GitFileRow(
     node: GitFileNode,
     startPadding: Dp,
+    statusKnown: Boolean,
     busy: Boolean,
     actions: GitFileActions,
     displayPath: Boolean,
 ) {
-    var menuOpen by remember(node.path) { mutableStateOf(false) }
+    var menuOpen by remember(node.path, statusKnown) { mutableStateOf(false) }
     val status = node.status
+    val menuEnabled = statusKnown && status?.ignored != true
     val statusLabel = status?.let { fileStatusLabel(it.marker) }
     val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
     Box {
@@ -637,8 +645,8 @@ private fun GitFileRow(
                     .combinedClickable(
                         onClick = { actions.open(node.path) },
                         onLongClick = {
-                            // 忽略文件不提供长按菜单
-                            if (status?.ignored != true) menuOpen = true
+                            // 状态未知或忽略文件不提供长按菜单
+                            if (menuEnabled) menuOpen = true
                         },
                     ).heightIn(min = 48.dp)
                     .padding(start = startPadding, top = 6.dp, end = 4.dp, bottom = 6.dp)
@@ -681,7 +689,7 @@ private fun GitFileRow(
                 )
             }
         }
-        if (status?.ignored != true) {
+        if (menuEnabled) {
             GitFileMenu(
                 expanded = menuOpen,
                 onDismiss = { menuOpen = false },
@@ -712,8 +720,9 @@ private fun GitFileMenu(
         modifier = Modifier.widthIn(min = 180.dp),
     ) {
         val current = status
-        // 未跟踪：可暂存或放弃（删除未跟踪文件），不提供重命名/删除
-        if (current?.untracked == true) {
+        // 纯未跟踪：可暂存或放弃（删除未跟踪文件），不提供重命名/删除；
+        // 若同一路径同时有暂存删除，则继续按已跟踪变动提供取消暂存/放弃
+        if (current != null && current.untracked && !current.staged && !current.unstaged) {
             GitMenuItem("stage", path, R.string.terminal_git_stage, busy) {
                 onAction()
                 actions.stage(path)
@@ -737,14 +746,19 @@ private fun GitFileMenu(
                     actions.unstage(path, current.originPath)
                 }
             }
-            val kind = if (current.staged) GitChangeKind.STAGED else GitChangeKind.UNSTAGED
+            val kind =
+                when {
+                    current.staged -> GitChangeKind.STAGED
+                    current.unstaged -> GitChangeKind.UNSTAGED
+                    else -> GitChangeKind.UNTRACKED
+                }
             GitMenuItem("discard", path, R.string.terminal_git_discard, busy, danger = true) {
                 onAction()
                 actions.discard(path, kind, current.originPath)
             }
         }
-        // 已跟踪文件（干净或变动）支持重命名/删除；忽略文件在上层不弹菜单
-        if (current?.ignored != true) {
+        // 已确认的已跟踪文件（干净或变动，且非未跟踪/忽略）支持重命名/删除
+        if (current == null || (!current.untracked && !current.ignored)) {
             GitMenuItem("rename", path, R.string.terminal_git_rename, busy) {
                 onAction()
                 actions.rename(path)

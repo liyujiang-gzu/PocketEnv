@@ -414,6 +414,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-menu-actions",
+                repoStatusKnown = true,
                 repoFiles =
                     statusTree(
                         listOf("README.md", "src/main.kt"),
@@ -482,6 +483,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-menu-untracked",
+                repoStatusKnown = true,
                 repoFiles =
                     statusTree(
                         listOf("notes.md", "build/out.log"),
@@ -512,12 +514,79 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git状态未知时不弹出长按菜单() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-status-unknown",
+                repoStatusKnown = false,
+                repoFiles = GitOps.buildTree(listOf("notes.md", "ignored.log")),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        for (action in listOf("stage", "unstage", "discard", "rename", "delete")) {
+            compose.onNodeWithTag("git_menu_${action}_notes.md").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun Git暂存删除与同名未跟踪合并后提供取消暂存与放弃() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-staged-delete",
+                repoStatusKnown = true,
+                repoFiles =
+                    statusTree(
+                        listOf("gone.txt", "both.txt"),
+                        "D  gone.txt\u0000D  both.txt\u0000?? both.txt\u0000",
+                    ),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        val app = RuntimeEnvironment.getApplication()
+        val both =
+            compose
+                .onNodeWithTag("git_file_both.txt")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.ContentDescription]
+                .joinToString()
+        assertTrue(both.contains(app.getString(R.string.terminal_git_status_deleted)))
+
+        compose.onNodeWithTag("git_file_gone.txt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_unstage_gone.txt").assertExists()
+        compose.onNodeWithTag("git_menu_discard_gone.txt").assertExists()
+        compose.onNodeWithTag("git_menu_unstage_gone.txt").performClick()
+        compose.waitForIdle()
+        assertEquals("gone.txt", callbacks.unstaged)
+
+        compose.onNodeWithTag("git_file_both.txt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_unstage_both.txt").assertExists()
+        compose.onNodeWithTag("git_menu_discard_both.txt").assertExists()
+        compose.onNodeWithTag("git_menu_stage_both.txt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_both.txt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_delete_both.txt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_discard_both.txt").performClick()
+        compose.waitForIdle()
+        assertEquals("both.txt" to GitChangeKind.STAGED, callbacks.discarded)
+    }
+
+    @Test
     fun Git干净已跟踪文件长按菜单提供重命名删除() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-menu-clean",
+                repoStatusKnown = true,
                 repoFiles = statusTree(listOf("clean.txt"), ""),
             )
         render(state, callbacks)
@@ -682,6 +751,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-touch",
+                repoStatusKnown = true,
                 repoFiles = statusTree(listOf("README.md"), " M README.md"),
             )
         render(state, RecordingCallbacks())
@@ -711,6 +781,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-busy",
+                repoStatusKnown = true,
                 repoFiles = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
                 repoBusy = true,
             )
@@ -766,6 +837,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo-dir-menu",
+                repoStatusKnown = true,
                 repoFiles = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
             )
         render(state, callbacks)

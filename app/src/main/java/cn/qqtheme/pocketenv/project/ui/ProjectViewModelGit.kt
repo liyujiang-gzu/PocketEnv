@@ -16,6 +16,7 @@ import android.app.Application
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
+import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -423,12 +424,8 @@ private fun ProjectViewModel.loadGitFiles(
         { repository.gitListFiles(root) },
         onDone = { output ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
-            ui.gitDrawer =
-                ui.gitDrawer.copy(
-                    files = GitOps.buildTree(GitOps.listFiles(output)),
-                    loading = false,
-                )
-            loadGitChanges(root)
+            // 与状态一起原子更新，避免刷新期间先清空状态造成闪烁；初次打开保持 loading 直到状态返回
+            loadGitChanges(root, GitOps.buildTree(GitOps.listFiles(output)))
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
@@ -439,7 +436,10 @@ private fun ProjectViewModel.loadGitFiles(
 }
 
 /** 加载 porcelain 状态，合并到文件树并刷新变动清单；抽屉已关闭或切到其他仓库时丢弃结果。 */
-private fun ProjectViewModel.loadGitChanges(root: String) {
+private fun ProjectViewModel.loadGitChanges(
+    root: String,
+    files: List<GitFileNode>,
+) {
     runTask(
         "git-changes-$root",
         { repository.gitStatus(root) },
@@ -447,14 +447,24 @@ private fun ProjectViewModel.loadGitChanges(root: String) {
             if (ui.gitDrawer.repoRoot != root) return@runTask
             ui.gitDrawer =
                 ui.gitDrawer.copy(
-                    files = GitOps.withFileStatuses(ui.gitDrawer.files, GitOps.parseFileStatuses(output)),
+                    files = GitOps.withFileStatuses(files, GitOps.parseFileStatuses(output)),
                     changes = GitOps.parseChanges(output),
+                    statusKnown = true,
+                    loading = false,
                     busy = false,
                 )
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
-            ui.gitDrawer = ui.gitDrawer.copy(busy = false)
+            // 状态未知时保留无状态文件清单并清空变动，避免把未跟踪/忽略文件误当干净已跟踪文件
+            ui.gitDrawer =
+                ui.gitDrawer.copy(
+                    files = files,
+                    changes = null,
+                    statusKnown = false,
+                    loading = false,
+                    busy = false,
+                )
             emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )

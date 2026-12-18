@@ -275,7 +275,55 @@ class TerminalViewModelTest {
                     ?.map { it.path } == listOf("a.txt") &&
                 !viewModel.ui.value.repoBusy
         }
+        val deleted =
+            viewModel.ui.value.repoFiles
+                .flatten()
+                .single { it.path == "a.txt" }
+        assertEquals('D', deleted.status?.marker)
+        assertTrue(viewModel.ui.value.repoStatusKnown)
         assertNull("确认后应关闭弹窗", viewModel.ui.value.dialog)
+    }
+
+    @Test
+    fun `终端状态读取失败时清空变动并标记状态未知`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitTopLevelResult = "/repo\n"
+        repo.gitListFilesResult = "notes.md\u0000ignored.log\u0000"
+        repo.gitStatusError = IllegalStateException("boom")
+        viewModel.repository = repo
+        var opened = false
+        viewModel.openGitManagement("/repo") { opened = true }
+
+        await { opened }
+
+        assertFalse(viewModel.ui.value.repoStatusKnown)
+        assertNull(viewModel.ui.value.repoChanges)
+        assertEquals(
+            listOf("ignored.log", "notes.md"),
+            viewModel.ui.value.repoFiles
+                .map { it.name },
+        )
+        assertTrue(
+            viewModel.ui.value.repoFiles
+                .all { it.status == null },
+        )
+    }
+
+    @Test
+    fun `终端刷新时状态读取失败清理旧状态并标记状态未知`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
+        repo.gitStatusError = IllegalStateException("boom")
+
+        viewModel.refreshGitDrawer()
+
+        await { !viewModel.ui.value.repoBusy && !viewModel.ui.value.repoStatusKnown }
+        assertNull(viewModel.ui.value.repoChanges)
+        val file =
+            viewModel.ui.value.repoFiles
+                .single { it.path == "a.txt" }
+        assertNull(file.status)
     }
 
     @Test
@@ -478,6 +526,7 @@ class TerminalViewModelTest {
         var gitTopLevelResult: String = ""
         var gitListFilesResult: String = ""
         var gitStatusResult: String = ""
+        var gitStatusError: Exception? = null
         var gitFileDiffResult: String = ""
         var commitError: Exception? = null
         var mutationError: Exception? = null
@@ -511,7 +560,11 @@ class TerminalViewModelTest {
 
         override fun gitListFiles(dir: String): String = record("gitListFiles", gitListFilesResult)
 
-        override fun gitStatus(dir: String): String = record("gitStatus", gitStatusResult)
+        override fun gitStatus(dir: String): String {
+            queue.add("gitStatus")
+            gitStatusError?.let { throw it }
+            return gitStatusResult
+        }
 
         override fun renameFile(
             dir: String,

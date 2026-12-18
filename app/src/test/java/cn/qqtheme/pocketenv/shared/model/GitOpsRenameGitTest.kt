@@ -118,9 +118,32 @@ class GitOpsRenameGitTest {
         runBash(repo, GitOps.deleteScript(repo.absolutePath, "a.txt"))
 
         assertFalse(File(repo, "a.txt").exists())
-        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored"))
+        val output = runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored")
+        val changes = GitOps.parseChanges(output)
         assertEquals(listOf(GitChangeFile("a.txt", 'D')), changes.staged)
         assertTrue(changes.unstaged.isEmpty())
+
+        val paths = GitOps.listFiles(runGit(repo, "ls-files", "-z", "--cached", "--others"))
+        val statuses = GitOps.parseFileStatuses(output)
+        val tree = GitOps.withFileStatuses(GitOps.buildTree(paths), statuses)
+        val deleted = tree.flatten().single { it.path == "a.txt" }
+        assertEquals('D', deleted.status?.marker)
+        assertTrue(deleted.status?.staged == true)
+    }
+
+    @Test
+    fun `取消索引后同名未跟踪文件不覆盖暂存删除状态`() {
+        val repo = basicRepo("delete-cached")
+        runGit(repo, "rm", "--cached", "a.txt")
+
+        val statuses =
+            GitOps.parseFileStatuses(
+                runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored"),
+            )
+        val status = statuses.getValue("a.txt")
+        assertEquals('D', status.marker)
+        assertTrue(status.staged)
+        assertTrue(status.untracked)
     }
 
     @Test
@@ -146,6 +169,8 @@ class GitOpsRenameGitTest {
         runGit(repo, "commit", "-qm", "init")
         return repo
     }
+
+    private fun List<GitFileNode>.flatten(): List<GitFileNode> = flatMap { if (it.isDir) it.children.flatten() else listOf(it) }
 
     private fun renamedRepo(name: String): File {
         val repo = tmp.newFolder(name)

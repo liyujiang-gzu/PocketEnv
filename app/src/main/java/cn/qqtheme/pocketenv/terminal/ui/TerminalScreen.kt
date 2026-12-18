@@ -148,6 +148,7 @@ fun TerminalScreen(
                                         repoRoot = state.repoRoot,
                                         files = state.repoFiles,
                                         changes = state.repoChanges,
+                                        statusKnown = state.repoStatusKnown,
                                         loading = state.repoLoading,
                                         search = state.gitSearch,
                                         commitMessage = state.repoCommitMessage,

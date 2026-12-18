@@ -104,6 +104,8 @@ class GitOps private constructor() {
          *
          * <p>干净已跟踪文件不出现；`??` 记未跟踪 `U`，`!!` 记忽略 `I`；其余按暂存/未暂存列
          * 记录标志，状态字母优先取暂存列（`T` 类型变更归为 `M`），重命名/复制保留旧路径。
+         * 同一路径可能有多条记录（如暂存删除后工作区又出现同名未跟踪/忽略文件），
+         * 按 [mergeFileStatus] 合并，不能后写覆盖前写。
          */
         @JvmStatic
         fun parseFileStatuses(porcelain: String?): Map<String, GitFileStatus> {
@@ -128,9 +130,36 @@ class GitOps private constructor() {
                             )
                         }
                     }
-                if (status != null) statuses[path] = status
+                if (status != null) {
+                    val existing = statuses[path]
+                    statuses[path] = if (existing == null) status else mergeFileStatus(existing, status)
+                }
             }
             return statuses
+        }
+
+        /**
+         * 合并同一路径的状态记录：已跟踪变动优先决定展示字母，各列标志取并集；
+         * 已存在已跟踪变动时保留该状态而不再当作忽略项，工作区未跟踪标志保留用于限制菜单操作。
+         */
+        private fun mergeFileStatus(
+            first: GitFileStatus,
+            second: GitFileStatus,
+        ): GitFileStatus {
+            val firstTracked = first.staged || first.unstaged
+            val secondTracked = second.staged || second.unstaged
+            val primary = if (!firstTracked && secondTracked) second else first
+            val other = if (primary === first) second else first
+            val staged = first.staged || second.staged
+            val unstaged = first.unstaged || second.unstaged
+            return GitFileStatus(
+                marker = primary.marker,
+                staged = staged,
+                unstaged = unstaged,
+                untracked = first.untracked || second.untracked,
+                ignored = (first.ignored || second.ignored) && !staged && !unstaged,
+                originPath = primary.originPath ?: other.originPath,
+            )
         }
 
         /** porcelain 状态列转为界面状态字母；类型变更 `T` 归入修改 `M`，异常兜底为 `?`。 */
@@ -522,30 +551,56 @@ class GitOps private constructor() {
         @JvmStatic
         fun buildTree(paths: List<String>): List<GitFileNode> = buildTree(paths, emptyMap())
 
-        /** 由文件清单与状态映射构建目录树，文件节点挂载对应状态（干净已跟踪文件无状态）。 */
+        /**
+         * 由文件清单与状态映射构建目录树，文件节点挂载对应状态（干净已跟踪文件无状态）。
+         *
+         * <p>状态映射里存在而清单中缺失的路径（如暂存删除后已不在 `ls-files` 输出）
+         * 也一并纳入树，避免暂存删除项不可见。
+         */
         @JvmStatic
         fun buildTree(
             paths: List<String>,
             statuses: Map<String, GitFileStatus>,
         ): List<GitFileNode> {
+            val allPaths = LinkedHashSet<String>(paths)
+            allPaths.addAll(statuses.keys)
             val roots = ArrayList<MutableNode>()
-            for (path in paths) {
+            for (path in allPaths) {
                 if (path.isBlank()) continue
                 insert(roots, path.split("/"), 0)
             }
             val tree = sortNodes(roots.map { it.freeze() })
-            return if (statuses.isEmpty()) tree else withFileStatuses(tree, statuses)
+            return attachFileStatuses(tree, statuses)
         }
 
-        /** 用最新状态映射覆写文件节点状态（用于刷新状态而不重建树）。 */
+        /**
+         * 用最新状态映射覆写文件节点状态并补入缺失路径（用于刷新状态而不预先重建树）。
+         */
         @JvmStatic
         fun withFileStatuses(
+            nodes: List<GitFileNode>,
+            statuses: Map<String, GitFileStatus>,
+        ): List<GitFileNode> {
+            val paths = ArrayList<String>()
+
+            fun collect(items: List<GitFileNode>) {
+                for (item in items) {
+                    if (item.isDir) collect(item.children) else paths.add(item.path)
+                }
+            }
+            collect(nodes)
+            paths.addAll(statuses.keys)
+            return buildTree(paths, statuses)
+        }
+
+        /** 将状态映射挂载到已有文件节点（不新增路径）。 */
+        private fun attachFileStatuses(
             nodes: List<GitFileNode>,
             statuses: Map<String, GitFileStatus>,
         ): List<GitFileNode> =
             nodes.map { node ->
                 if (node.isDir) {
-                    node.copy(children = withFileStatuses(node.children, statuses), status = null)
+                    node.copy(children = attachFileStatuses(node.children, statuses), status = null)
                 } else {
                     node.copy(status = statuses[node.path])
                 }
@@ -594,7 +649,10 @@ class GitOps private constructor() {
     }
 }
 
-/** Git 文件树节点；[path] 为相对仓库根的完整路径，[status] 为 null 表示干净已跟踪文件或目录。 */
+/**
+ * Git 文件树节点；[path] 为相对仓库根的完整路径，[status] 为 null 表示干净已跟踪文件、目录
+ * 或状态尚未成功加载（由界面的状态已知标记区分）。
+ */
 data class GitFileNode(
     val name: String,
     val path: String,

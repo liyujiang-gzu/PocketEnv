@@ -112,6 +112,7 @@ class TerminalViewModel(
                     repoRoot = root,
                     repoLoading = true,
                     repoChanges = null,
+                    repoStatusKnown = false,
                     gitSearch = GitSearchState(),
                     repoCommitMessage = "",
                     repoBusy = false,
@@ -129,6 +130,7 @@ class TerminalViewModel(
                 it.copy(
                     repoFiles = if (statuses == null) files else GitOps.withFileStatuses(files, statuses),
                     repoChanges = status?.let { GitOps.parseChanges(it) },
+                    repoStatusKnown = status != null,
                     repoLoading = false,
                     repoBusy = false,
                 )
@@ -162,6 +164,7 @@ class TerminalViewModel(
                 _ui.value.copy(
                     repoFiles = if (statuses == null) files else GitOps.withFileStatuses(files, statuses),
                     repoChanges = status?.let { GitOps.parseChanges(it) },
+                    repoStatusKnown = status != null,
                     repoBusy = false,
                 )
         }

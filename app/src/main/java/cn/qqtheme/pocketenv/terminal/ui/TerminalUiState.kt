@@ -38,6 +38,8 @@ data class TerminalUiState(
     val repoFiles: List<GitFileNode> = emptyList(),
     /** Git 管理：已暂存/未暂存变动；null 表示尚未加载完成。 */
     val repoChanges: GitChanges? = null,
+    /** Git 管理：文件树状态（porcelain）是否成功加载；false 时隐藏长按菜单。 */
+    val repoStatusKnown: Boolean = false,
     /** Git 管理：正在加载文件清单。 */
     val repoLoading: Boolean = false,
     /** Git 管理：顶部提交信息输入。 */

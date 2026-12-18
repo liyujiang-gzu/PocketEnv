@@ -25,6 +25,7 @@ import cn.qqtheme.pocketenv.project.ui.discardGit
 import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
+import cn.qqtheme.pocketenv.project.ui.refreshGitDrawer
 import cn.qqtheme.pocketenv.project.ui.showGitDiff
 import cn.qqtheme.pocketenv.project.ui.showGitRename
 import cn.qqtheme.pocketenv.project.ui.stageAllGit
@@ -355,6 +356,7 @@ class ProjectOrchestrationTest {
         assertEquals('A', nodes.getValue("src/main.kt").status?.marker)
         assertEquals('I', nodes.getValue("ignored.log").status?.marker)
         assertNull(nodes.getValue("README.md").status)
+        assertTrue(viewModel.ui.gitDrawer.statusKnown)
     }
 
     @Test
@@ -436,6 +438,12 @@ class ProjectOrchestrationTest {
                     ?.map { it.path } == listOf("a.txt") &&
                 !viewModel.ui.gitDrawer.busy
         }
+        val deleted =
+            viewModel.ui.gitDrawer.files
+                .flatten()
+                .single { it.path == "a.txt" }
+        assertEquals('D', deleted.status?.marker)
+        assertTrue(viewModel.ui.gitDrawer.statusKnown)
         assertNull(viewModel.ui.dialog)
     }
 
@@ -458,6 +466,49 @@ class ProjectOrchestrationTest {
                 .isNotEmpty(),
         )
         assertNull("变动失败时保持未加载", viewModel.ui.gitDrawer.changes)
+        assertFalse("状态失败后应标记为未知", viewModel.ui.gitDrawer.statusKnown)
+        assertTrue("状态失败不应残留加载中", !viewModel.ui.gitDrawer.loading && !viewModel.ui.gitDrawer.busy)
+        assertNull(
+            "状态未知时文件不应挂状态",
+            viewModel.ui.gitDrawer.files
+                .single()
+                .status,
+        )
+    }
+
+    @Test
+    fun `刷新时状态读取失败清理旧变动并标记状态未知`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
+        repo.gitListFilesResult = "README.md\u0000"
+        repo.gitStatusResult = "M  README.md\u0000"
+        viewModel.openGitManagement("/home/ubuntu/work/web")
+        await {
+            viewModel.ui.gitDrawer.statusKnown &&
+                viewModel.ui.gitDrawer.changes
+                    ?.staged
+                    ?.isNotEmpty() == true
+        }
+
+        repo.gitStatusError = IllegalStateException("boom")
+        viewModel.refreshGitDrawer()
+
+        await {
+            !viewModel.ui.gitDrawer.busy &&
+                !viewModel.ui.gitDrawer.loading &&
+                !viewModel.ui.gitDrawer.statusKnown
+        }
+        assertNull("状态失败应清理旧变动", viewModel.ui.gitDrawer.changes)
+        assertEquals(
+            listOf("README.md"),
+            viewModel.ui.gitDrawer.files
+                .map { it.path },
+        )
+        assertNull(
+            "状态未知时文件不应挂状态",
+            viewModel.ui.gitDrawer.files
+                .single()
+                .status,
+        )
     }
 
     @Test
@@ -471,11 +522,12 @@ class ProjectOrchestrationTest {
                 ?.untracked
                 ?.map { it.path } == listOf("README.md")
         }
-        assertTrue(
-            "初始无受版本管理文件",
+        val initial =
             viewModel.ui.gitDrawer.files
-                .isEmpty(),
-        )
+                .single()
+        assertEquals("README.md", initial.path)
+        assertEquals('U', initial.status?.marker)
+        assertTrue(viewModel.ui.gitDrawer.statusKnown)
 
         repo.gitStatusResult = "A  README.md\u0000"
         viewModel.stageGit("/home/ubuntu/work/web", "README.md")
