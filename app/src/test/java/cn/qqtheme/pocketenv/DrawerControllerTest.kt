@@ -94,7 +94,7 @@ class DrawerControllerTest {
     }
 
     @Test
-    fun `项目台打开抽屉非仓库时提示并保留抽屉`() {
+    fun `项目台打开抽屉非仓库时静默保留抽屉`() {
         projectRepo.topLevel = ""
         val activity = buildActivity()
         val controller = activity.projectController
@@ -105,11 +105,21 @@ class DrawerControllerTest {
 
         await {
             projectRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
-                SnackbarManager.lastMessage?.message == app.getString(R.string.terminal_git_not_repo)
+                !controller.ui.gitDrawer.loading
         }
-        assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
+        // 自动加载静默：非仓库不弹警告，仅 Git 分组回落空态
+        assertNull(SnackbarManager.lastMessage)
         assertTrue("非仓库仍保留统一抽屉", controller.ui.drawerOpen)
         assertNull(controller.ui.gitDrawer.repoRoot)
+
+        // 目录未变时再次打开不重复加载
+        val before = projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" }
+        controller.onOpenDrawer()
+        repeat(5) {
+            Thread.sleep(20)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(before, projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" })
     }
 
     @Test
@@ -165,7 +175,7 @@ class DrawerControllerTest {
     }
 
     @Test
-    fun `终端打开抽屉非仓库时提示并保留抽屉`() {
+    fun `终端打开抽屉非仓库时静默保留抽屉`() {
         terminalRepo.topLevel = ""
         val activity = buildActivity()
         val controller = activity.terminalController
@@ -180,13 +190,22 @@ class DrawerControllerTest {
 
         await {
             terminalRepo.calls().contains("gitTopLevel:/root/work/not-repo") &&
-                !controller.ui.repoLoading &&
-                SnackbarManager.lastMessage?.message == app.getString(R.string.terminal_git_not_repo)
+                !controller.ui.repoLoading
         }
-        assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
+        // 自动加载静默：非仓库不弹警告，仅 Git 分组回落空态
+        assertNull(SnackbarManager.lastMessage)
         assertTrue("非仓库仍保留统一抽屉", controller.ui.drawerOpen)
         assertNull(controller.ui.repoRoot)
         assertFalse(controller.ui.repoLoading)
+
+        // 目录未变时再次打开不重复加载
+        val before = terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" }
+        controller.onDrawerChanged(true)
+        repeat(5) {
+            Thread.sleep(20)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+        }
+        assertEquals(before, terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" })
         controller.onDetach()
     }
 

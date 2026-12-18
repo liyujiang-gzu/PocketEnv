@@ -79,7 +79,6 @@ class TerminalScreenTest {
         var settings = false
         var extraKey: String? = null
         var switched = -1
-        var stopped = -1
         var newSession = 0
         var toggles = 0
 
@@ -192,10 +191,6 @@ class TerminalScreenTest {
 
         override fun onSwitchSession(index: Int) {
             switched = index
-        }
-
-        override fun onStopSession(index: Int) {
-            stopped = index
         }
 
         override fun onNewSession() {

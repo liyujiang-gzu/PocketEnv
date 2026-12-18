@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -34,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,73 +127,99 @@ fun SideDrawerContent(
             LazyColumn(Modifier.fillMaxSize().testTag(TestTags.DRAWER_LIST)) {
                 // 紧凑高度下聚焦 Git 输入（搜索/提交）时收起会话分组，把空间让给当前输入与结果
                 if (focusMode == GitCompactFocus.NONE) {
-                    item(key = "drawer-sessions-header") {
-                        DrawerGroupHeader(R.string.terminal_drawer_title) {
-                            IconButton(
-                                onClick = onNewSession,
-                                modifier = Modifier.testTag(TestTags.SESSION_NEW),
-                            ) {
-                                Icon(
-                                    Icons.Default.Add,
-                                    contentDescription = stringResource(R.string.terminal_action_new_session),
-                                )
-                            }
-                        }
-                    }
-                    if (sessions.isEmpty()) {
-                        item(key = "drawer-sessions-empty") { DrawerHint(R.string.terminal_no_sessions) }
-                    }
-                    itemsIndexed(sessions, key = { index, _ -> "drawer-session-$index" }) { index, session ->
-                        SessionRow(index, session, onSwitchSession)
-                    }
+                    sessionGroup(sessions, onNewSession, onSwitchSession)
                 }
-                item(key = "drawer-git-header") {
-                    HorizontalDivider(Modifier.padding(top = 8.dp))
-                    DrawerGroupHeader(R.string.terminal_menu_git)
-                }
-                when {
-                    git.loading -> {
-                        item(key = "drawer-git-loading") {
-                            GitLoadingHint(R.string.terminal_git_loading)
-                        }
-                    }
+                gitGroup(
+                    state = git,
+                    callbacks = gitCallbacks,
+                    actions = fileActions,
+                    expanded = expanded,
+                    focusMode = focusMode,
+                    hasStagedChanges = hasStagedChanges,
+                    onSearchFocusChanged = { searchFocused = it },
+                    onCommitFocusChanged = { commitFocused = it },
+                )
+            }
+        }
+    }
+}
 
-                    git.repoRoot.isNullOrBlank() -> {
-                        item(key = "drawer-git-empty") { DrawerHint(R.string.terminal_git_no_files) }
-                    }
+/** 会话分组：分组标题（含「＋ 新建会话」）+ 空态提示 + 会话行。 */
+private fun LazyListScope.sessionGroup(
+    sessions: List<SessionItem>,
+    onNewSession: () -> Unit,
+    onSwitchSession: (index: Int) -> Unit,
+) {
+    item(key = "drawer-sessions-header") {
+        DrawerGroupHeader(R.string.terminal_drawer_title) {
+            IconButton(
+                onClick = onNewSession,
+                modifier = Modifier.testTag(TestTags.SESSION_NEW),
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = stringResource(R.string.terminal_action_new_session),
+                )
+            }
+        }
+    }
+    if (sessions.isEmpty()) {
+        item(key = "drawer-sessions-empty") { DrawerHint(R.string.terminal_no_sessions) }
+    }
+    itemsIndexed(sessions, key = { index, _ -> "drawer-session-$index" }) { index, session ->
+        SessionRow(index, session, onSwitchSession)
+    }
+}
 
-                    else -> {
-                        if (focusMode != GitCompactFocus.SEARCH && hasStagedChanges) {
-                            item(key = "drawer-git-commit") {
-                                GitCommitBox(git, gitCallbacks.onMessageChange, gitCallbacks.onCommit) { commitFocused = it }
-                            }
-                        }
-                        if (git.busy) {
-                            item(key = "drawer-git-busy") { GitBusyIndicator() }
-                        }
-                        if (focusMode == GitCompactFocus.NONE) {
-                            item(key = "drawer-git-actions") {
-                                GitActionRow(gitCallbacks.onAction, enabled = !git.busy)
-                            }
-                        }
-                        if (focusMode != GitCompactFocus.COMMIT) {
-                            item(key = "drawer-git-search") {
-                                GitSearchBar(
-                                    query = git.search.query,
-                                    onQueryChange = gitCallbacks.onQueryChange,
-                                    onFocusChanged = { searchFocused = it },
-                                    onSearch = { gitCallbacks.onSearch(git.search.query) },
-                                )
-                            }
-                        }
-                        gitContentItems(
-                            state = git,
-                            actions = fileActions,
-                            expanded = expanded,
-                        )
-                    }
+/**
+ * Git 分组：分组标题 + 加载态/空态，或（提交栏 + 操作栏 + 搜索框 + 文件树/命中）。
+ *
+ * <p>显隐由 [focusMode] 决定：紧凑高度下聚焦搜索只保留搜索与结果，聚焦提交只保留提交框与文件树。
+ */
+private fun LazyListScope.gitGroup(
+    state: GitDrawerState,
+    callbacks: GitDrawerCallbacks,
+    actions: GitFileActions,
+    expanded: MutableState<Set<String>>,
+    focusMode: GitCompactFocus,
+    hasStagedChanges: Boolean,
+    onSearchFocusChanged: (Boolean) -> Unit,
+    onCommitFocusChanged: (Boolean) -> Unit,
+) {
+    item(key = "drawer-git-header") {
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        DrawerGroupHeader(R.string.terminal_menu_git)
+    }
+    when {
+        state.loading -> item(key = "drawer-git-loading") { GitLoadingHint(R.string.terminal_git_loading) }
+
+        state.repoRoot.isNullOrBlank() -> item(key = "drawer-git-empty") { DrawerHint(R.string.terminal_git_no_files) }
+
+        else -> {
+            if (focusMode != GitCompactFocus.SEARCH && hasStagedChanges) {
+                item(key = "drawer-git-commit") {
+                    GitCommitBox(state, callbacks.onMessageChange, callbacks.onCommit, onCommitFocusChanged)
                 }
             }
+            if (state.busy) {
+                item(key = "drawer-git-busy") { GitBusyIndicator() }
+            }
+            if (focusMode == GitCompactFocus.NONE) {
+                item(key = "drawer-git-actions") {
+                    GitActionRow(callbacks.onAction, enabled = !state.busy)
+                }
+            }
+            if (focusMode != GitCompactFocus.COMMIT) {
+                item(key = "drawer-git-search") {
+                    GitSearchBar(
+                        query = state.search.query,
+                        onQueryChange = callbacks.onQueryChange,
+                        onFocusChanged = onSearchFocusChanged,
+                        onSearch = { callbacks.onSearch(state.search.query) },
+                    )
+                }
+            }
+            gitContentItems(state = state, actions = actions, expanded = expanded)
         }
     }
 }

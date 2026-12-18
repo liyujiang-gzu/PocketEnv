@@ -115,6 +115,9 @@ class TerminalController(
 
     /** 最近一次挂载的路由实例；用于区分「首次进入」与「从二级页返回」，后者不重放启动命令。 */
     private var attachedRoute: TerminalRoute? = null
+
+    /** 最近一次自动加载 Git 分组的目录：目录未变时跳过重复加载，避免打开抽屉即刷新。 */
+    private var gitDrawerDir: String? = null
     private var service: TerminalService? = null
     private var bound: Boolean = false
     private var textSize: Int =
@@ -372,10 +375,15 @@ class TerminalController(
     }
 
     override fun onDrawerChanged(open: Boolean) {
-        // 物理打开/关闭与状态对齐；打开时按当前会话目录加载 Git 分组
+        // 物理打开/关闭与状态对齐；打开时按当前会话目录静默加载 Git 分组，
+        // 目录未变则跳过重复加载，避免每次打开抽屉都刷新并清空提交信息
         if (open) {
             viewModel.mutate { it.copy(drawerOpen = true) }
-            viewModel.openGitManagement(gitWorkingDir()) {}
+            val dir = gitWorkingDir()
+            if (dir != gitDrawerDir) {
+                gitDrawerDir = dir
+                viewModel.openGitManagement(dir, silent = true) {}
+            }
         } else {
             closeDrawers()
         }
@@ -548,13 +556,6 @@ class TerminalController(
         if (index < 0 || index >= sessions.size) return
         attach(sessions[index])
         setDrawerOpen(false)
-    }
-
-    override fun onStopSession(index: Int) {
-        val svc = service ?: return
-        val sessions = svc.sessions()
-        if (index < 0 || index >= sessions.size) return
-        deleteSession(sessions[index])
     }
 
     override fun onNewSession() {

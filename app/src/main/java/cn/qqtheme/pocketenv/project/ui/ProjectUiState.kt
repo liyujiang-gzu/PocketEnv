@@ -123,9 +123,6 @@ interface ProjectHubCallbacks {
     /** 从会话列表切换到指定会话：关闭抽屉并进入终端页。 */
     fun onSwitchSession(index: Int)
 
-    /** 结束指定会话；运行中的会话先弹确认。 */
-    fun onStopSession(index: Int)
-
     /** 新建会话：进入终端页并新建一个会话。 */
     fun onNewSession()
 

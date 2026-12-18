@@ -387,8 +387,16 @@ fun ProjectViewModel.gitInit(dir: String) {
     )
 }
 
-/** 打开 Git 管理抽屉：定位仓库根并加载全仓库文件树；失败时收起抽屉并提示。 */
-fun ProjectViewModel.openGitManagement(dir: String) {
+/**
+ * 打开 Git 管理抽屉：定位仓库根并加载全仓库文件树。
+ *
+ * <p>失败时清空 Git 分组但保持抽屉打开；[silent] 为 true（抽屉自动加载）时不弹提示，
+ * 避免非仓库工作区每次打开抽屉都刷警告。
+ */
+fun ProjectViewModel.openGitManagement(
+    dir: String,
+    silent: Boolean = false,
+) {
     ui.gitDrawer = GitDrawerState(loading = true)
     ui.drawerOpen = true
     runTask(
@@ -397,7 +405,7 @@ fun ProjectViewModel.openGitManagement(dir: String) {
         onDone = { root ->
             if (root.isEmpty()) {
                 clearGitDrawer()
-                emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
+                if (!silent) emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
                 return@runTask
             }
             ui.gitDrawer = GitDrawerState(repoRoot = root, loading = true)
@@ -405,7 +413,7 @@ fun ProjectViewModel.openGitManagement(dir: String) {
         },
         onError = { error ->
             clearGitDrawer()
-            emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
+            if (!silent) emitSnack(GitFailure.message(app, error), SnackbarType.ERROR)
         },
     )
 }

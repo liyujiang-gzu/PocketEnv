@@ -66,7 +66,6 @@ class ProjectHubScreenTest {
         var drawerToggles = 0
         var drawerOpens = 0
         var switched = -1
-        var stopped = -1
         var newSession = 0
         var gitAction: String? = null
         var gitFile: String? = null
@@ -129,10 +128,6 @@ class ProjectHubScreenTest {
 
         override fun onSwitchSession(index: Int) {
             switched = index
-        }
-
-        override fun onStopSession(index: Int) {
-            stopped = index
         }
 
         override fun onNewSession() {

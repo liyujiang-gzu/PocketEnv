@@ -95,6 +95,7 @@ class TerminalViewModel(
      */
     fun openGitManagement(
         dir: String?,
+        silent: Boolean = false,
         onError: (() -> Unit)? = null,
         onReady: () -> Unit,
     ) {
@@ -112,11 +113,11 @@ class TerminalViewModel(
         if (dir.isNullOrBlank()) {
             // 无活跃会话则无 cwd 可定位，提示而非静默无响应。
             mutate { it.copy(repoLoading = false, repoBusy = false) }
-            SnackbarManager.info(app.getString(R.string.terminal_no_sessions))
+            if (!silent) SnackbarManager.info(app.getString(R.string.terminal_no_sessions))
             onError?.invoke()
             return
         }
-        // 切到 Git 页签即进入加载态并清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
+        // 打开 Git 分组即进入加载态并清空上次搜索与提交信息，与项目台重建抽屉状态保持一致
         mutate {
             it.copy(
                 repoRoot = null,
@@ -132,7 +133,7 @@ class TerminalViewModel(
         gitOpenJob =
             viewModelScope.launch {
                 if (!isCurrent()) return@launch
-                if (!gitInstalled { isCurrent() }) {
+                if (!gitInstalled { isCurrent() && !silent }) {
                     failed()
                     return@launch
                 }
@@ -145,13 +146,13 @@ class TerminalViewModel(
                         throw error
                     } catch (error: Exception) {
                         if (!isCurrent()) return@launch
-                        SnackbarManager.error(GitFailure.message(app, error))
+                        if (!silent) SnackbarManager.error(GitFailure.message(app, error))
                         failed()
                         return@launch
                     }
                 if (!isCurrent()) return@launch
                 if (root.isEmpty()) {
-                    SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
+                    if (!silent) SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
                     failed()
                     return@launch
                 }

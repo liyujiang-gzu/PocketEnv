@@ -119,8 +119,6 @@ interface TerminalCallbacks {
 
     fun onSwitchSession(index: Int)
 
-    fun onStopSession(index: Int)
-
     /** 新建会话：关闭抽屉并在终端页新建一个会话。 */
     fun onNewSession()
 
