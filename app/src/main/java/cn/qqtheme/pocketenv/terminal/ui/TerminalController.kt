@@ -261,7 +261,15 @@ class TerminalController(
                 if (sessions.isEmpty()) {
                     newSession()
                 } else {
-                    attach(sessions[sessions.size - 1])
+                    // 从设置/编辑器等二级页返回时沿用离开前的当前会话；它已被移除才回退到最后一个
+                    val previous = terminalView.currentSession
+                    if (previous != null && previous in sessions) {
+                        terminalView.requestFocus()
+                        terminalView.onScreenUpdated()
+                        updateTitle()
+                    } else {
+                        attach(sessions[sessions.size - 1])
+                    }
                 }
                 refreshSessions()
             }
