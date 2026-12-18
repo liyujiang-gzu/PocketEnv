@@ -133,7 +133,7 @@ fun MainNavHost(
                             settingsController.onAttach()
                             settingsController.onResume()
                             settingsController.onSelectTab(route.tab)
-                            if (route.openGitConfig) settingsController.openGitConfig()
+                            if (navigator.consumeGitConfigOpen()) settingsController.openGitConfig()
                         }
                         DisposableEffect(Unit) {
                             onDispose { settingsController.onDetach() }

@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import android.net.Uri
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.settings.ui.applyStatus
+import cn.qqtheme.pocketenv.settings.ui.buildGitCredential
 import cn.qqtheme.pocketenv.settings.ui.configureGenImage
 import cn.qqtheme.pocketenv.settings.ui.confirmRemove
 import cn.qqtheme.pocketenv.settings.ui.confirmReset
@@ -35,6 +36,7 @@ import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
 import cn.qqtheme.pocketenv.settings.ui.showMirrorMenu
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
 import cn.qqtheme.pocketenv.settings.ui.showToolSourcePicker
+import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
@@ -232,6 +234,28 @@ class SettingsViewModelTest {
         val errorForm = viewModel.ui.dialog as DialogState.Form
         assertEquals(app.getString(R.string.settings_git_credential_host_required), errorForm.error)
         assertEquals("alice", errorForm.fields[1].initial)
+    }
+
+    @Test
+    fun `buildGitCredential 空白令牌沿用旧令牌并保留协议`() {
+        val existing = GitCredential("http", "gitee.com", "alice", "old-token")
+        assertEquals(existing, buildGitCredential(existing, "gitee.com", "alice", ""))
+        assertEquals("纯空白令牌也沿用旧令牌", existing, buildGitCredential(existing, "gitee.com", "alice", "   "))
+        assertEquals(
+            "修改主机时沿用旧令牌",
+            GitCredential("http", "github.com", "alice", "old-token"),
+            buildGitCredential(existing, "github.com", "alice", ""),
+        )
+        assertEquals(
+            "新令牌应覆盖旧值",
+            GitCredential("http", "gitee.com", "alice", "new-token"),
+            buildGitCredential(existing, "gitee.com", "alice", "new-token"),
+        )
+        assertEquals(
+            "新增凭据默认 https",
+            GitCredential("https", "github.com", "bob", "tok"),
+            buildGitCredential(null, "github.com", "bob", "tok"),
+        )
     }
 
     @Test

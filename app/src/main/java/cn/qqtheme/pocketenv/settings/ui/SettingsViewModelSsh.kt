@@ -342,15 +342,22 @@ private fun SettingsViewModel.onGitCredentialSubmitted(
         return
     }
     clearDialog()
-    val credential =
-        GitCredential(
-            protocol = existing?.protocol ?: "https",
-            host = host,
-            username = username,
-            password = token.ifEmpty { existing?.password.orEmpty() },
-        )
-    saveGitCredential(credential, existing)
+    saveGitCredential(buildGitCredential(existing, host, username, token), existing)
 }
+
+/** 用表单输入组装凭据：协议沿用旧记录（新增默认 https），空白令牌沿用旧令牌，非空白原样保留。 */
+internal fun buildGitCredential(
+    existing: GitCredential?,
+    host: String,
+    username: String,
+    token: String,
+): GitCredential =
+    GitCredential(
+        protocol = existing?.protocol ?: "https",
+        host = host,
+        username = username,
+        password = token.ifBlank { existing?.password.orEmpty() },
+    )
 
 /** 后台写入凭据，成功后回到凭据列表。 */
 private fun SettingsViewModel.saveGitCredential(
