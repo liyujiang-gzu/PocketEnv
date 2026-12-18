@@ -59,8 +59,8 @@ class GitOpsTest {
             GitOps.stageAllScript("/root/work/web"),
         )
         assertEquals(
-            "cd '/root/work/web' && (git restore --staged -- . 2>/dev/null" +
-                " || git rm --cached -q -r -- . 2>/dev/null || true)",
+            "cd '/root/work/web' && if git rev-parse --verify -q HEAD >/dev/null 2>&1;" +
+                " then git restore --staged -- .; else git rm --cached -q -r -- .; fi",
             GitOps.unstageAllScript("/root/work/web"),
         )
     }

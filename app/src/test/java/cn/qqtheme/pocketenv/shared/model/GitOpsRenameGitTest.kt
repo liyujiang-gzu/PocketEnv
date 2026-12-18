@@ -23,7 +23,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** 真实 git 临时仓库回归：重命名条目的取消暂存/放弃必须同时处理新旧路径。 */
+/** 真实 git 临时仓库回归：重命名条目的取消暂存/放弃、批量取消暂存与失败退出码。 */
 class GitOpsRenameGitTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -58,6 +58,56 @@ class GitOpsRenameGitTest {
         assertTrue("放弃后工作区应干净，实际：$after", after.isEmpty)
         assertEquals("hello\n", File(repo, "old.txt").readText())
         assertFalse("新路径应被移除", File(repo, "new.txt").exists())
+    }
+
+    @Test
+    fun `批量取消暂存在空仓库与有提交仓库均清空暂存`() {
+        val emptyRepo = tmp.newFolder("unstage-all-empty")
+        runGit(emptyRepo, "init", "-q")
+        File(emptyRepo, "a.txt").writeText("a\n")
+        runGit(emptyRepo, "add", "a.txt")
+        runBash(emptyRepo, GitOps.unstageAllScript(emptyRepo.absolutePath))
+        assertTrue(GitOps.parseChanges(runGit(emptyRepo, "status", "--porcelain", "-z", "-uall")).staged.isEmpty())
+
+        val repo = basicRepo("unstage-all-committed")
+        File(repo, "a.txt").appendText("changed\n")
+        runGit(repo, "add", "a.txt")
+        runBash(repo, GitOps.unstageAllScript(repo.absolutePath))
+        val after = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        assertTrue("批量取消暂存后不应留在已暂存分组，实际：${after.staged}", after.staged.isEmpty())
+        assertEquals(listOf("a.txt"), after.unstaged.map { it.path })
+    }
+
+    @Test
+    fun `批量取消暂存失败时返回非零退出码且保留暂存状态`() {
+        val repo = basicRepo("unstage-all-failure")
+        File(repo, "a.txt").appendText("changed\n")
+        runGit(repo, "add", "a.txt")
+        val lock = File(repo, ".git/index.lock")
+        assertTrue("应能创建索引锁模拟并发 git", lock.createNewFile())
+
+        val process =
+            ProcessBuilder("bash", "-c", GitOps.unstageAllScript(repo.absolutePath))
+                .directory(repo)
+                .redirectErrorStream(true)
+                .start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        assertTrue("命令超时", process.waitFor(30, TimeUnit.SECONDS))
+        assertTrue("索引锁定应返回非零退出码，实际 ${process.exitValue()}，输出：$output", process.exitValue() != 0)
+        lock.delete()
+        val after = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        assertEquals(listOf("a.txt"), after.staged.map { it.path })
+    }
+
+    private fun basicRepo(name: String): File {
+        val repo = tmp.newFolder(name)
+        runGit(repo, "init", "-q")
+        runGit(repo, "config", "user.email", "test@example.com")
+        runGit(repo, "config", "user.name", "test")
+        File(repo, "a.txt").writeText("a\n")
+        runGit(repo, "add", "a.txt")
+        runGit(repo, "commit", "-qm", "init")
+        return repo
     }
 
     private fun renamedRepo(name: String): File {

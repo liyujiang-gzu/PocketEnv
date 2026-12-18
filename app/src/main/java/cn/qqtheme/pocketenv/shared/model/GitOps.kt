@@ -197,16 +197,16 @@ class GitOps private constructor() {
         fun stageAllScript(dir: String): String = "cd " + Shell.quote(dir) + " && git add -A -- ."
 
         /**
-         * 取消暂存全部文件：有 HEAD 时用 `git restore --staged`；
-         * 空仓库无 HEAD 或已无暂存内容时回退 `git rm --cached`，仍失败则静默成功由刷新兜底。
+         * 取消暂存全部文件：有 HEAD 时用 `git restore --staged`，
+         * 空仓库无 HEAD 时回退 `git rm --cached`；不吞掉有效失败，便于上层提示错误。
          */
         @JvmStatic
         fun unstageAllScript(dir: String): String =
             "cd " +
                 Shell.quote(dir) +
-                " && (git restore --staged -- . 2>/dev/null" +
-                " || git rm --cached -q -r -- . 2>/dev/null" +
-                " || true)"
+                " && if git rev-parse --verify -q HEAD >/dev/null 2>&1;" +
+                " then git restore --staged -- .;" +
+                " else git rm --cached -q -r -- .; fi"
 
         /**
          * 放弃单个文件的未提交改动：未跟踪删除文件，未暂存恢复工作区，已暂存同时恢复索引与工作区。

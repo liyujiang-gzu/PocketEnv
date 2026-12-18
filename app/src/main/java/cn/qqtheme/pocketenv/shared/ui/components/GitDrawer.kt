@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.shared.ui.components
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -66,8 +67,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -110,6 +113,12 @@ data class GitDrawerState(
 
 /** 内容搜索防抖：输入停顿该时长后自动执行 git grep。 */
 private const val SEARCH_DEBOUNCE_MILLIS = 300L
+
+/** 可用高度低于该阈值时视为紧凑高度（IME 弹出或横屏矮屏），只保留当前输入相关区域。 */
+private val GIT_COMPACT_HEIGHT = 420.dp
+
+/** 紧凑高度下的聚焦模式：搜索优先保留搜索与结果，提交优先保留提交框与变动列表。 */
+private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
 
 /**
  * Git 管理抽屉：VSCode 风格源码管理面板。
@@ -154,36 +163,61 @@ fun GitDrawerContent(
         if (searched == query) return@LaunchedEffect
         onGitSearch(query)
     }
-    Column(Modifier.fillMaxSize().imePadding()) {
-        GitDrawerHeader(state, onGitAction, onClose)
-        if (state.loading) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
-            DrawerHint(R.string.terminal_git_loading)
-            return@Column
+    var searchFocused by remember { mutableStateOf(false) }
+    var commitFocused by remember { mutableStateOf(false) }
+    BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
+        val compact = maxHeight < GIT_COMPACT_HEIGHT
+        val focusMode =
+            when {
+                compact && searchFocused -> GitCompactFocus.SEARCH
+                compact && commitFocused -> GitCompactFocus.COMMIT
+                else -> GitCompactFocus.NONE
+            }
+        Column(Modifier.fillMaxSize()) {
+            GitDrawerHeader(state, onGitAction, onClose)
+            if (state.loading) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                DrawerHint(R.string.terminal_git_loading)
+                return@Column
+            }
+            if (state.repoRoot.isNullOrBlank()) {
+                DrawerHint(R.string.terminal_git_no_files)
+                return@Column
+            }
+            if (focusMode != GitCompactFocus.SEARCH) {
+                GitCommitBox(state, onGitMessageChange, onGitCommit) { commitFocused = it }
+            }
+            if (state.busy) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().heightIn(max = 2.dp))
+            }
+            if (focusMode == GitCompactFocus.NONE && !compact) {
+                GitActionRow(onGitAction, enabled = !state.busy)
+            }
+            if (focusMode != GitCompactFocus.SEARCH) {
+                state.changes?.let { changes ->
+                    GitChangesSection(
+                        repoRoot = state.repoRoot,
+                        changes = changes,
+                        busy = state.busy,
+                        onGitDiff = onGitDiff,
+                        onGitStage = onGitStage,
+                        onGitStageAll = onGitStageAll,
+                        onGitUnstage = onGitUnstage,
+                        onGitUnstageAll = onGitUnstageAll,
+                        onGitDiscard = onGitDiscard,
+                    )
+                }
+            }
+            if (focusMode != GitCompactFocus.COMMIT) {
+                GitFilesSection(
+                    state = state,
+                    showToggle = focusMode != GitCompactFocus.SEARCH,
+                    onGitQueryChange = onGitQueryChange,
+                    onGitSearch = onGitSearch,
+                    onOpenGitFile = onOpenGitFile,
+                ) { searchFocused = it }
+            }
         }
-        if (state.repoRoot.isNullOrBlank()) {
-            DrawerHint(R.string.terminal_git_no_files)
-            return@Column
-        }
-        GitCommitBox(state, onGitMessageChange, onGitCommit)
-        if (state.busy) {
-            LinearProgressIndicator(Modifier.fillMaxWidth().heightIn(max = 2.dp))
-        }
-        GitActionRow(onGitAction, enabled = !state.busy)
-        state.changes?.let { changes ->
-            GitChangesSection(
-                repoRoot = state.repoRoot,
-                changes = changes,
-                busy = state.busy,
-                onGitDiff = onGitDiff,
-                onGitStage = onGitStage,
-                onGitStageAll = onGitStageAll,
-                onGitUnstage = onGitUnstage,
-                onGitUnstageAll = onGitUnstageAll,
-                onGitDiscard = onGitDiscard,
-            )
-        }
-        GitFilesSection(state, onGitQueryChange, onGitSearch, onOpenGitFile)
     }
 }
 
@@ -234,6 +268,7 @@ private fun GitCommitBox(
     state: GitDrawerState,
     onMessageChange: (String) -> Unit,
     onCommit: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
 ) {
     val stagedCount = state.changes?.staged?.size ?: 0
     Row(
@@ -249,6 +284,7 @@ private fun GitCommitBox(
             modifier =
                 Modifier
                     .weight(1f)
+                    .onFocusChanged { onFocusChanged(it.isFocused) }
                     .testTag("git_commit_message"),
             label = {
                 Text(stringResource(R.string.terminal_git_commit_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -470,6 +506,7 @@ private fun GitChangeRow(
             Modifier
                 .fillMaxWidth()
                 .clickable { onGitDiff(file.path, item.kind) }
+                .semantics { contentDescription = "$statusLabel · ${file.path}" }
                 .heightIn(min = 48.dp)
                 .padding(start = 10.dp, end = 4.dp)
                 .testTag("git_change_${item.kind.name.lowercase()}_${file.path}"),
@@ -481,10 +518,7 @@ private fun GitChangeRow(
             color = changeStatusColor(file.status),
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier =
-                Modifier
-                    .width(18.dp)
-                    .semantics { contentDescription = statusLabel },
+            modifier = Modifier.width(18.dp),
         )
         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
             Text(
@@ -511,7 +545,7 @@ private fun GitChangeRow(
             ) {
                 Icon(
                     Icons.Default.Remove,
-                    contentDescription = stringResource(R.string.terminal_git_unstage) + " · $name",
+                    contentDescription = stringResource(R.string.terminal_git_unstage) + " · ${file.path}",
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -523,7 +557,7 @@ private fun GitChangeRow(
             ) {
                 Icon(
                     Icons.Default.Add,
-                    contentDescription = stringResource(R.string.terminal_git_stage) + " · $name",
+                    contentDescription = stringResource(R.string.terminal_git_stage) + " · ${file.path}",
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -537,9 +571,9 @@ private fun GitChangeRow(
                     imageVector = if (item.kind == GitChangeKind.UNTRACKED) Icons.Default.Delete else Icons.Default.Undo,
                     contentDescription =
                         if (item.kind == GitChangeKind.UNTRACKED) {
-                            stringResource(R.string.terminal_git_delete_untracked) + " · $name"
+                            stringResource(R.string.terminal_git_delete_untracked) + " · ${file.path}"
                         } else {
-                            stringResource(R.string.terminal_git_discard) + " · $name"
+                            stringResource(R.string.terminal_git_discard) + " · ${file.path}"
                         },
                     tint =
                         if (item.kind == GitChangeKind.UNTRACKED) {
@@ -590,37 +624,41 @@ private val gitFilesExpansion = mutableMapOf<String, MutableState<Boolean>>()
 @Composable
 private fun ColumnScope.GitFilesSection(
     state: GitDrawerState,
+    showToggle: Boolean,
     onGitQueryChange: (query: String) -> Unit,
     onGitSearch: (query: String) -> Unit,
     onOpenGitFile: (path: String) -> Unit,
+    onSearchFocusChanged: (Boolean) -> Unit,
 ) {
     val expanded = remember(state.repoRoot) { gitFilesExpansion.getOrPut(state.repoRoot.orEmpty()) { mutableStateOf(true) } }
     val filesStateLabel = stringResource(if (expanded.value) R.string.terminal_git_expanded else R.string.terminal_git_collapsed)
-    HorizontalDivider(Modifier.padding(top = 4.dp))
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable { expanded.value = !expanded.value }
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp)
-                .semantics { stateDescription = filesStateLabel }
-                .testTag("git_files_toggle"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = if (expanded.value) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = stringResource(R.string.terminal_git_files),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(start = 4.dp),
-        )
+    if (showToggle) {
+        HorizontalDivider(Modifier.padding(top = 4.dp))
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded.value = !expanded.value }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp)
+                    .semantics { stateDescription = filesStateLabel }
+                    .testTag("git_files_toggle"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (expanded.value) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(R.string.terminal_git_files),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
     }
-    if (!expanded.value) return
-    GitSearchBar(state.search.query, onGitQueryChange) { onGitSearch(state.search.query) }
+    if (showToggle && !expanded.value) return
+    GitSearchBar(state.search.query, onGitQueryChange, onSearchFocusChanged) { onGitSearch(state.search.query) }
     when {
         state.files.isEmpty() -> DrawerHint(R.string.terminal_git_empty_hint)
         state.search.searched != null && state.search.searched == state.search.query -> {
@@ -640,6 +678,7 @@ private fun ColumnScope.GitFilesSection(
 private fun GitSearchBar(
     query: String,
     onQueryChange: (query: String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
     onSearch: () -> Unit,
 ) {
     OutlinedTextField(
@@ -649,6 +688,7 @@ private fun GitSearchBar(
             Modifier
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                .onFocusChanged { onFocusChanged(it.isFocused) }
                 .testTag(TestTags.TERMINAL_GIT_SEARCH),
         label = {
             Text(stringResource(R.string.terminal_git_search_label), maxLines = 1, overflow = TextOverflow.Ellipsis)
