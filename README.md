@@ -45,7 +45,8 @@ PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死�
 - 支持 I18N 国际化（默认中文），可切换中国大陆友好的软件源（APT、NPM、PyPI 等）
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
 - 支持快捷命令与多会话切换
-- 支持对已有项目进行 Git 操作（clone/pull/commit/push/log）及按模板新建项目
+- 类 VS Code 的 Git 源码管理侧边栏：文件树标记新增 / 修改 / 删除 / 重命名状态，逐文件 diff，长按按状态暂存、取消暂存、放弃更改、重命名或删除，顶部填写提交信息只提交已暂存内容，支持按文件名或内容搜索，方便人工审查智能体写的代码
+- 支持项目 Git 操作（clone/pull/commit/push/log）及按模板新建项目
 - 内置代码编辑器，支持语法高亮、编辑、提示等常用功能
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
 - 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体

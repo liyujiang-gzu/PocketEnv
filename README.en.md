@@ -44,7 +44,8 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 - I18N with Chinese as the default; one-tap switching to China-friendly mirrors (APT, NPM, PyPI and more)
 - Reset to a base system, plus incremental backup and restore
 - Quick commands and multiple sessions
-- Git operations on existing projects (clone/pull/commit/push/log) and template-based new projects
+- VS Code-style Git source control: a file tree marked added / modified / deleted / renamed, per-file diffs, long-press to stage, unstage, discard, rename or delete by status, and an inline commit box that commits only staged changes — plus file/content search, making agent-written code easy to review
+- Git operations (clone/pull/commit/push/log) and template-based new projects
 - Built-in code editor with syntax highlighting, editing and suggestions
 - JavaScript/TypeScript, Python, Java/Kotlin, Go, PHP, Rust and C/C++ runtimes
 - OpenCode, Claude Code, Codex, Copilot, CodeBuddy, QwenCode and other coding agents
