@@ -33,7 +33,6 @@
     <string name="terminal_git_delete_confirm">Delete</string>
     <string name="terminal_git_file_open">Open file</string>
     <string name="terminal_git_refresh">Refresh</string>
-    <string name="terminal_git_files">Files</string>
     <string name="terminal_git_diff_empty">No differences</string>
     <string name="terminal_git_diff_truncated">Diff too large; showing the first 100 KB</string>
     <string name="terminal_git_loading">Loading files…</string>
@@ -47,8 +46,6 @@
     <string name="terminal_git_search_no_file">No matching files</string>
     <string name="terminal_git_search_label">Search</string>
     <string name="terminal_git_commit_placeholder">e.g. feat: support batch staging</string>
-    <string name="terminal_git_expanded">Expanded</string>
-    <string name="terminal_git_collapsed">Collapsed</string>
     <string name="terminal_git_status_added">Added</string>
     <string name="terminal_git_status_modified">Modified</string>
     <string name="terminal_git_status_deleted">Deleted</string>

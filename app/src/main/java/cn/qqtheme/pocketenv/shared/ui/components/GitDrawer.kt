@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.shared.ui.components
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -33,6 +35,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -41,10 +45,9 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -52,13 +55,12 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -73,14 +75,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -127,7 +130,7 @@ private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
 /**
  * Git 管理抽屉：VSCode 风格源码管理面板。
  *
- * <p>顶部提交信息 + 紧凑操作栏，下方为含 A/M/D/R/C/U/I 状态的仓库文件树；
+ * <p>顶部有暂存变动时显示提交信息 + 紧凑操作栏，下方为含 A/M/D/R/C/U/I 状态的仓库文件树；
  * 点击文件或右侧箭头打开编辑器，长按文件按状态弹出暂存/取消暂存/放弃/重命名/删除菜单。
  * 终端页与项目台共用本组件。
  *
@@ -184,10 +187,16 @@ fun GitDrawerContent(
         }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         val compact = maxHeight < GIT_COMPACT_HEIGHT
+        // 只有已暂存内容才能提交：没有可提交项时整块提交栏隐藏
+        val hasStagedChanges =
+            state.changes
+                ?.staged
+                .orEmpty()
+                .isNotEmpty()
         val focusMode =
             when {
                 compact && searchFocused -> GitCompactFocus.SEARCH
-                compact && commitFocused -> GitCompactFocus.COMMIT
+                compact && commitFocused && hasStagedChanges -> GitCompactFocus.COMMIT
                 else -> GitCompactFocus.NONE
             }
         Column(Modifier.fillMaxSize()) {
@@ -201,7 +210,7 @@ fun GitDrawerContent(
                 DrawerHint(R.string.terminal_git_no_files)
                 return@Column
             }
-            if (focusMode != GitCompactFocus.SEARCH) {
+            if (focusMode != GitCompactFocus.SEARCH && hasStagedChanges) {
                 GitCommitBox(state, onGitMessageChange, onGitCommit) { commitFocused = it }
             }
             if (state.busy) {
@@ -213,7 +222,6 @@ fun GitDrawerContent(
             GitFilesSection(
                 state = state,
                 actions = actions,
-                showToggle = focusMode == GitCompactFocus.NONE,
                 showSearch = focusMode != GitCompactFocus.COMMIT,
                 onGitQueryChange = onGitQueryChange,
                 onGitSearch = onGitSearch,
@@ -284,7 +292,7 @@ private fun GitDrawerHeader(
     }
 }
 
-/** 顶部提交栏：提交信息输入 + 「提交 (n)」按钮；无暂存内容时按钮禁用。 */
+/** 顶部提交栏：胶囊输入框 + 右端内嵌「提交 (n)」按钮；由上层在存在暂存内容时展示。 */
 @Composable
 private fun GitCommitBox(
     state: GitDrawerState,
@@ -293,47 +301,102 @@ private fun GitCommitBox(
     onFocusChanged: (Boolean) -> Unit,
 ) {
     val stagedCount = state.changes?.staged?.size ?: 0
-    Row(
+    GitCompactTextField(
+        value = state.commitMessage,
+        onValueChange = onMessageChange,
+        label = stringResource(R.string.terminal_git_commit_hint),
+        placeholder = stringResource(R.string.terminal_git_commit_placeholder),
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OutlinedTextField(
-            value = state.commitMessage,
-            onValueChange = onMessageChange,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .onFocusChanged { onFocusChanged(it.isFocused) }
-                    .testTag("git_commit_message"),
-            label = {
-                Text(stringResource(R.string.terminal_git_commit_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            placeholder = {
-                Text(stringResource(R.string.terminal_git_commit_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
-            singleLine = true,
-            enabled = !state.busy,
-            textStyle = MaterialTheme.typography.bodyMedium,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { onCommit() }),
-        )
-        Spacer(Modifier.size(8.dp))
-        Button(
-            onClick = onCommit,
-            enabled = !state.busy && stagedCount > 0,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-            modifier = Modifier.testTag("git_commit_button"),
-        ) {
-            Text(
-                text = stringResource(R.string.terminal_git_commit_count, stagedCount),
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
+                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
+                .testTag("git_commit_message"),
+        enabled = !state.busy,
+        trailingIcon = {
+            Button(
+                onClick = onCommit,
+                enabled = !state.busy && stagedCount > 0,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                modifier = Modifier.height(36.dp).testTag("git_commit_button"),
+            ) {
+                Text(
+                    text = stringResource(R.string.terminal_git_commit_count, stagedCount),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onCommit() }),
+        onFocusChanged = onFocusChanged,
+    )
+}
+
+/**
+ * 抽屉内紧凑输入框：44dp 高、16dp 圆角的描边样式，替代默认 56dp 的 OutlinedTextField。
+ *
+ * <p>复用 M3 的 [OutlinedTextFieldDefaults.DecorationBox] 与 [OutlinedTextFieldDefaults.Container]，
+ * 保留浮动标签与前后图标槽，仅压缩内容内边距与容器形状。
+ */
+@Composable
+private fun GitCompactTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onFocusChanged: (Boolean) -> Unit = {},
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val colors = OutlinedTextFieldDefaults.colors()
+    val shape = RoundedCornerShape(16.dp)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.height(44.dp).onFocusChanged { onFocusChanged(it.isFocused) },
+        enabled = enabled,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        decorationBox = { inner ->
+            OutlinedTextFieldDefaults.DecorationBox(
+                value = value,
+                innerTextField = inner,
+                enabled = enabled,
+                singleLine = true,
+                visualTransformation = VisualTransformation.None,
+                interactionSource = interactionSource,
+                isError = false,
+                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+                prefix = null,
+                suffix = null,
+                supportingText = null,
+                colors = colors,
+                contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
+                container = {
+                    OutlinedTextFieldDefaults.Container(
+                        enabled = enabled,
+                        isError = false,
+                        interactionSource = interactionSource,
+                        modifier = Modifier,
+                        colors = colors,
+                        shape = shape,
+                    )
+                },
             )
-        }
-    }
+        },
+    )
 }
 
 /** 紧凑操作栏：拉取 / 推送 / 历史，替代原来占满一行的四个文字按钮。 */
@@ -374,11 +437,8 @@ private fun RowScope.GitActionButton(
     }
 }
 
-/** 文件区展开集缓存（仓库根 → 是否展开）；默认展开，点击标题可收起给文件树让出空间。 */
-private val gitFilesExpansion = mutableMapOf<String, MutableState<Boolean>>()
-
 /**
- * 底部文件区：可折叠标题 + 搜索框 + 文件树/过滤/内容命中。
+ * 底部文件区：搜索框 + 文件树/过滤/内容命中。
  *
  * <p>文件区吸收剩余高度；紧凑模式下提交聚焦只保留文件树，搜索聚焦保留搜索与结果。
  */
@@ -386,40 +446,11 @@ private val gitFilesExpansion = mutableMapOf<String, MutableState<Boolean>>()
 private fun ColumnScope.GitFilesSection(
     state: GitDrawerState,
     actions: GitFileActions,
-    showToggle: Boolean,
     showSearch: Boolean,
     onGitQueryChange: (query: String) -> Unit,
     onGitSearch: (query: String) -> Unit,
     onSearchFocusChanged: (Boolean) -> Unit,
 ) {
-    val expanded = remember(state.repoRoot) { gitFilesExpansion.getOrPut(state.repoRoot.orEmpty()) { mutableStateOf(true) } }
-    val filesStateLabel = stringResource(if (expanded.value) R.string.terminal_git_expanded else R.string.terminal_git_collapsed)
-    if (showToggle) {
-        HorizontalDivider(Modifier.padding(top = 4.dp))
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { expanded.value = !expanded.value }
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 12.dp)
-                    .semantics { stateDescription = filesStateLabel }
-                    .testTag("git_files_toggle"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = if (expanded.value) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = stringResource(R.string.terminal_git_files),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-        }
-    }
-    if (showToggle && !expanded.value) return
     if (showSearch) {
         GitSearchBar(state.search.query, onGitQueryChange, onSearchFocusChanged) { onGitSearch(state.search.query) }
     }
@@ -446,21 +477,16 @@ private fun GitSearchBar(
     onFocusChanged: (Boolean) -> Unit,
     onSearch: () -> Unit,
 ) {
-    OutlinedTextField(
+    GitCompactTextField(
         value = query,
         onValueChange = onQueryChange,
+        label = stringResource(R.string.terminal_git_search_label),
+        placeholder = stringResource(R.string.terminal_git_search_hint),
         modifier =
             Modifier
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
-                .onFocusChanged { onFocusChanged(it.isFocused) }
                 .testTag(TestTags.TERMINAL_GIT_SEARCH),
-        label = {
-            Text(stringResource(R.string.terminal_git_search_label), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        placeholder = {
-            Text(stringResource(R.string.terminal_git_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
         trailingIcon =
             if (query.isEmpty()) {
@@ -476,10 +502,9 @@ private fun GitSearchBar(
                     }
                 }
             },
-        singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        onFocusChanged = onFocusChanged,
     )
 }
 
@@ -617,11 +642,6 @@ private fun GitDirectoryRow(
     ) {
         Spacer(Modifier.width(18.dp))
         Icon(
-            imageVector = if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
-        Icon(
             Icons.Default.Folder,
             contentDescription = null,
             modifier = Modifier.padding(start = 4.dp).size(18.dp),
@@ -631,7 +651,13 @@ private fun GitDirectoryRow(
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 6.dp),
+            modifier = Modifier.weight(1f).padding(start = 6.dp),
+        )
+        // 折叠向右、展开向下；箭头固定在行尾，与文件行的打开箭头同侧
+        Icon(
+            imageVector = if (open) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
         )
     }
 }

@@ -386,7 +386,7 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun Git管理抽屉空仓库展示提示且提交按钮禁用() {
+    fun Git管理抽屉空仓库展示提示且隐藏提交栏() {
         val callbacks = RecordingCallbacks()
         val state =
             ProjectUiState().apply {
@@ -396,7 +396,7 @@ class ProjectHubScreenTest {
         render(state, callbacks)
 
         compose.onNodeWithText(context.getString(R.string.terminal_git_empty_hint)).assertIsDisplayed()
-        compose.onNodeWithTag("git_commit_button").performClick()
+        compose.onNodeWithTag("git_commit_button").assertDoesNotExist()
         assertEquals("无暂存内容时不应提交", 0, callbacks.gitCommit)
     }
 

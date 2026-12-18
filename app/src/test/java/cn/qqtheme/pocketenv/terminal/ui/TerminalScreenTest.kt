@@ -355,6 +355,7 @@ class TerminalScreenTest {
                 gitDrawerOpen = true,
                 repoRoot = "/root/work/demo",
                 repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
+                repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         render(state, RecordingCallbacks())
         compose.waitForIdle()
@@ -680,6 +681,23 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git无暂存内容时隐藏提交栏() {
+        val state =
+            TerminalUiState(
+                gitDrawerOpen = true,
+                repoRoot = "/root/work/demo-clean",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoChanges = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_commit_message").assertDoesNotExist()
+        compose.onNodeWithTag("git_commit_button").assertDoesNotExist()
+        compose.onNodeWithTag("git_file_src").assertIsDisplayed()
+    }
+
+    @Test
     fun Git短屏300dp聚焦搜索时保留搜索框与结果区高度() = assertShortScreenSearchLayout(300.dp)
 
     @Test
@@ -707,7 +725,7 @@ class TerminalScreenTest {
                 .onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH)
                 .fetchSemanticsNode()
                 .boundsInRoot.height
-        assertTrue("$height 搜索框高度应不小于 56dp，实际 $searchHeight", searchHeight >= 56f * density)
+        assertTrue("$height 搜索框高度应不小于 44dp，实际 $searchHeight", searchHeight >= 44f * density)
         val fileHeight =
             compose
                 .onNodeWithTag("git_file_src")
@@ -745,7 +763,7 @@ class TerminalScreenTest {
                 .onNodeWithTag("git_commit_message")
                 .fetchSemanticsNode()
                 .boundsInRoot.height
-        assertTrue("$height 提交框高度应不小于 56dp，实际 $commitHeight", commitHeight >= 56f * density)
+        assertTrue("$height 提交框高度应不小于 44dp，实际 $commitHeight", commitHeight >= 44f * density)
         val treeHeight =
             compose
                 .onNodeWithTag("git_file_src")
@@ -757,7 +775,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git折叠标题与输入框暴露本地化标签与状态() {
+    fun Git提交与搜索框暴露本地化标签() {
         val state =
             TerminalUiState(
                 gitDrawerOpen = true,
@@ -769,22 +787,7 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         val app = RuntimeEnvironment.getApplication()
-        val expanded = app.getString(R.string.terminal_git_expanded)
-        val collapsed = app.getString(R.string.terminal_git_collapsed)
         compose.onNodeWithTag("git_changes_group_staged").assertDoesNotExist()
-        compose
-            .onNodeWithTag("git_files_toggle")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expanded))
-        compose.onNodeWithTag("git_files_toggle").performClick()
-        compose.waitForIdle()
-        compose
-            .onNodeWithTag("git_files_toggle")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, collapsed))
-        compose.onNodeWithTag("git_files_toggle").performClick()
-        compose.waitForIdle()
-        compose
-            .onNodeWithTag("git_files_toggle")
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expanded))
         compose.onNodeWithText(app.getString(R.string.terminal_git_commit_hint)).assertExists()
         compose.onNodeWithText(app.getString(R.string.terminal_git_search_label)).assertExists()
         compose.onNodeWithTag("git_commit_message").performClick()
@@ -833,6 +836,7 @@ class TerminalScreenTest {
                 repoRoot = "/root/work/demo-busy",
                 repoStatusKnown = true,
                 repoFiles = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
+                repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
                 repoBusy = true,
             )
         render(state, RecordingCallbacks())
@@ -911,6 +915,7 @@ class TerminalScreenTest {
         render(state, callbacks)
         compose.waitForIdle()
 
+        compose.onNodeWithTag("git_file_src/main.kt").assertDoesNotExist()
         compose.onNodeWithTag("git_file_src").performClick()
         assertEquals(null, callbacks.openedFile)
         compose.onNodeWithTag("git_file_src/main.kt").assertIsDisplayed()

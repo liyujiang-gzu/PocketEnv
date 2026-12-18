@@ -33,7 +33,6 @@
     <string name="terminal_git_delete_confirm">删除</string>
     <string name="terminal_git_file_open">打开文件</string>
     <string name="terminal_git_refresh">刷新</string>
-    <string name="terminal_git_files">文件</string>
     <string name="terminal_git_diff_empty">无差异</string>
     <string name="terminal_git_diff_truncated">差异过大，仅显示前 100 KB</string>
     <string name="terminal_git_loading">正在加载文件…</string>
@@ -47,8 +46,6 @@
     <string name="terminal_git_search_no_file">无匹配文件</string>
     <string name="terminal_git_search_label">搜索</string>
     <string name="terminal_git_commit_placeholder">例如：feat: 支持批量暂存</string>
-    <string name="terminal_git_expanded">已展开</string>
-    <string name="terminal_git_collapsed">已折叠</string>
     <string name="terminal_git_status_added">新增</string>
     <string name="terminal_git_status_modified">已修改</string>
     <string name="terminal_git_status_deleted">已删除</string>
