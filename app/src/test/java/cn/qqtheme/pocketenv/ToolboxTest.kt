@@ -64,6 +64,7 @@ class ToolboxTest {
                 Toolbox.SECTION_CROSS_PLATFORM_KEY,
                 Toolbox.SECTION_WEB_SERVER_KEY,
                 Toolbox.SECTION_DB_KEY,
+                Toolbox.SECTION_MIDDLEWARE_KEY,
             ),
             Toolbox.SECTIONS.map { it.titleKey() },
         )
@@ -120,6 +121,20 @@ class ToolboxTest {
         val neo4j = Toolbox.find("neo4j")!!
         assertEquals(Toolbox.Kind.COMING_SOON, neo4j.kind())
         assertTrue("Neo4j 状态应为未安装", neo4j.statusCheck().contains("neo4j=0"))
+    }
+
+    @Test
+    fun `中间件分区含三个占位条目`() {
+        val middleware = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MIDDLEWARE_KEY }
+        assertEquals(
+            "中间件含 RustFS、OpenSearch、RabbitMQ",
+            listOf("rustfs", "opensearch", "rabbitmq"),
+            middleware.tools().map { it.id() },
+        )
+        middleware.tools().forEach { tool ->
+            assertEquals("${tool.id()} 应为占位条目", Toolbox.Kind.COMING_SOON, tool.kind())
+            assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
+        }
     }
 
     @Test

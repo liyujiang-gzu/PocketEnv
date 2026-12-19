@@ -408,6 +408,9 @@ class Toolbox private constructor() {
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
+        /** 中间件分区 key。 */
+        internal const val SECTION_MIDDLEWARE_KEY = "section_middleware"
+
         @JvmField
         val SECTIONS =
             arrayOf(
@@ -497,6 +500,12 @@ class Toolbox private constructor() {
                         "redis-server",
                     ),
                     Tool("neo4j", "tool_neo4j_title", "tool_neo4j_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                ),
+                Section(
+                    SECTION_MIDDLEWARE_KEY,
+                    Tool("rustfs", "tool_rustfs_title", "tool_rustfs_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("opensearch", "tool_opensearch_title", "tool_opensearch_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("rabbitmq", "tool_rabbitmq_title", "tool_rabbitmq_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
             )
 

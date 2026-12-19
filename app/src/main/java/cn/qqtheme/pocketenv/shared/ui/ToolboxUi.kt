@@ -33,6 +33,7 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_CROSS_PLATFORM_KEY -> R.string.section_cross_platform
             Toolbox.SECTION_WEB_SERVER_KEY -> R.string.section_web_server
             Toolbox.SECTION_DB_KEY -> R.string.section_db
+            Toolbox.SECTION_MIDDLEWARE_KEY -> R.string.section_middleware
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
             "tool_androidsdk37_summary" -> R.string.tool_androidsdk37_summary
@@ -95,6 +96,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_node_title" -> R.string.tool_node_title
             "tool_opencode_summary" -> R.string.tool_opencode_summary
             "tool_opencode_title" -> R.string.tool_opencode_title
+            "tool_opensearch_summary" -> R.string.tool_opensearch_summary
+            "tool_opensearch_title" -> R.string.tool_opensearch_title
             "tool_php_summary" -> R.string.tool_php_summary
             "tool_php_title" -> R.string.tool_php_title
             "tool_postgres_summary" -> R.string.tool_postgres_summary
@@ -103,10 +106,14 @@ private fun Context.toolboxString(key: String): String =
             "tool_python_title" -> R.string.tool_python_title
             "tool_qwen_summary" -> R.string.tool_qwen_summary
             "tool_qwen_title" -> R.string.tool_qwen_title
+            "tool_rabbitmq_summary" -> R.string.tool_rabbitmq_summary
+            "tool_rabbitmq_title" -> R.string.tool_rabbitmq_title
             "tool_redis_summary" -> R.string.tool_redis_summary
             "tool_redis_title" -> R.string.tool_redis_title
             "tool_rust_summary" -> R.string.tool_rust_summary
             "tool_rust_title" -> R.string.tool_rust_title
+            "tool_rustfs_summary" -> R.string.tool_rustfs_summary
+            "tool_rustfs_title" -> R.string.tool_rustfs_title
             "tool_sculta_3d_summary" -> R.string.tool_sculta_3d_summary
             "tool_sculta_3d_title" -> R.string.tool_sculta_3d_title
             "tool_uv_summary" -> R.string.tool_uv_summary
