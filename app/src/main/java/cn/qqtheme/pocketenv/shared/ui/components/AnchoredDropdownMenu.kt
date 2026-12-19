@@ -22,6 +22,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 
 /**
  * 锚定触发元素的上下文菜单：宽度收敛在 [ContextMenuMinWidth]–[ContextMenuMaxWidth]，
@@ -56,7 +58,7 @@ fun AnchoredDropdownMenu(
                 popupPositionProvider = AnchorRightPositionProvider,
             ) {
                 Surface(
-                    modifier = Modifier.widthIn(min = ContextMenuMinWidth, max = ContextMenuMaxWidth),
+                    modifier = Modifier.testTag(TestTags.CONTEXT_MENU).widthIn(min = ContextMenuMinWidth, max = ContextMenuMaxWidth),
                     shape = MenuDefaults.shape,
                     color = MenuDefaults.containerColor,
                     tonalElevation = MenuDefaults.TonalElevation,

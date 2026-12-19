@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.IntOffset
@@ -28,9 +29,11 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +69,21 @@ class AnchoredDropdownMenuTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun 菜单宽度收敛在固定档位内() {
+        render(expanded = true, onDismiss = {}, onSelect = {})
+        compose.waitForIdle()
+        val density = compose.density
+        val minWidth = with(density) { ContextMenuMinWidth.toPx() }
+        val maxWidth = with(density) { ContextMenuMaxWidth.toPx() }
+        val width =
+            compose
+                .onNodeWithTag(TestTags.CONTEXT_MENU)
+                .fetchSemanticsNode()
+                .size.width
+        assertTrue("菜单宽度 $width 应在 ${minWidth.toInt()}–${maxWidth.toInt()}px", width >= minWidth && width <= maxWidth)
     }
 
     @Test
