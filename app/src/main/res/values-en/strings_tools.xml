@@ -67,7 +67,7 @@
     <string name="tool_rust_title">Rust</string>
     <string name="tool_rust_summary">Latest stable via the rustup mirror script, includes cargo</string>
     <string name="tool_maketask_title">Make / Task</string>
-    <string name="tool_maketask_summary">GNU make and the Task runner (Task installed via go install; requires Go)</string>
+    <string name="tool_maketask_summary">GNU make and the Task runner (Task from the official apt repository)</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database (from apt); initialize and start the service after install</string>

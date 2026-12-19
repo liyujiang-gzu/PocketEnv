@@ -285,14 +285,19 @@ class ToolboxTest {
         val install = makeTask.installCommand()
         assertTrue("应先安装 make", install.contains("ubox-install apt make"))
         assertTrue(
-            "Task 走 go install 并装入系统 PATH",
-            install.contains("GOBIN=/usr/local/bin go install github.com/go-task/task/v3/cmd/task@latest"),
+            "Task 应通过官方 Cloudsmith apt 源安装",
+            install.contains("dl.cloudsmith.io/public/task/task/setup.deb.sh"),
         )
-        assertTrue("缺 Go 时应给出引导提示", install.contains("command -v go"))
-        assertTrue("状态应同时检查 make", makeTask.statusCheck().contains("command -v make"))
-        assertTrue("状态应同时检查 task", makeTask.statusCheck().contains("command -v task"))
-        assertTrue("卸载应移除 make", makeTask.removeCommand().contains("ubox-install apt-remove make"))
-        assertTrue("卸载应移除 task 二进制", makeTask.removeCommand().contains("rm -f /usr/local/bin/task"))
+        assertTrue("Task 走 apt 安装", install.contains("ubox-install apt task"))
+        assertFalse("不再走 go install", install.contains("go install"))
+        assertTrue("状态应检查 make", makeTask.statusCheck().contains("command -v make"))
+        assertTrue("状态应检查 task", makeTask.statusCheck().contains("command -v task"))
+        assertTrue("make 与 task 存在其一即视为已安装", makeTask.statusCheck().contains(" || "))
+        assertTrue(
+            "卸载应移除 apt 包",
+            makeTask.removeCommand().contains("ubox-install apt-remove task make"),
+        )
+        assertTrue("卸载应清理旧 go install 遗留二进制", makeTask.removeCommand().contains("rm -f /usr/local/bin/task"))
         val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
         assertTrue("Make / Task 应归入构建与包管理", makeTask in build.tools())
     }
