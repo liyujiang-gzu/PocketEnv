@@ -155,6 +155,7 @@ class SnackbarOverlayTest {
         }
         SnackbarManager.loading("加载中")
         compose.onNodeWithText("加载中").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SNACKBAR_LOADING).assertIsDisplayed()
         // 等待模式不可手动关闭：既没有关闭按钮，也没有可点的遮罩层
         compose.onNodeWithTag(TestTags.SNACKBAR_CLOSE).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.SNACKBAR_SCRIM).assertDoesNotExist()

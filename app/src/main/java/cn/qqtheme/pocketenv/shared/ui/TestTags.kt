@@ -55,6 +55,7 @@ object TestTags {
     const val SNACKBAR_CLOSE = "snackbar_close"
     const val CONTEXT_MENU = "context_menu"
     const val SNACKBAR_SCRIM = "snackbar_scrim"
+    const val SNACKBAR_LOADING = "snackbar_loading"
     const val DIALOG_OUTPUT_LOG = "dialog_output_log"
     const val LICENSE_EMPTY = "license_empty"
     const val SSH_TOGGLE = "ssh_toggle"

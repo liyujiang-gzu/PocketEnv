@@ -127,6 +127,24 @@ object SnackbarManager {
         snackbarHostState.currentSnackbarData?.dismiss()
     }
 
+    /**
+     * 等待模式作用域：展示等待提示、执行 [block]，无论成功、失败还是取消都在结束时收起。
+     *
+     * <p>成功/失败提示请在 [block] 返回后投递，让结果在等待收起后再展示。
+     * 等待提示同一时刻只有一条，不支持并发嵌套。
+     */
+    suspend fun <T> withLoading(
+        message: CharSequence,
+        block: suspend () -> T,
+    ): T {
+        loading(message)
+        return try {
+            block()
+        } finally {
+            hideLoading()
+        }
+    }
+
     /** 收起等待提示；当前没有等待提示时忽略。 */
     fun hideLoading() {
         loadingState.value = null

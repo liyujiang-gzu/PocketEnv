@@ -143,41 +143,18 @@ fun SnackbarOverlay() {
  */
 @Composable
 private fun LoadingDialog(snack: SnackbarMessage) {
-    Dialog(
+    SnackbarDialogShell(
+        dismissOnBackPress = false,
+        dismissOnClickOutside = false,
         onDismissRequest = {},
-        properties =
-            DialogProperties(
-                usePlatformDefaultWidth = false,
-                dismissOnBackPress = false,
-                dismissOnClickOutside = false,
-                decorFitsSystemWindows = false,
-            ),
     ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            window?.apply {
-                setDimAmount(SNACKBAR_SCRIM_ALPHA)
-                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            }
-        }
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .imePadding()
-                    .navigationBarsPadding()
-                    .padding(16.dp),
-            contentAlignment = Alignment.BottomCenter,
+        val visible = remember { MutableTransitionState(false) }
+        visible.targetState = true
+        AnimatedVisibility(
+            visibleState = visible,
+            enter = slideInVertically(animationSpec = tween(250)) { it } + fadeIn(tween(250)),
         ) {
-            val visible = remember { MutableTransitionState(false) }
-            visible.targetState = true
-            AnimatedVisibility(
-                visibleState = visible,
-                enter = slideInVertically(animationSpec = tween(250)) { it } + fadeIn(tween(250)),
-            ) {
-                LoadingRow(snack)
-            }
+            LoadingRow(snack)
         }
     }
 }
@@ -188,13 +165,51 @@ private fun SnackbarDialog(
     snack: SnackbarMessage,
     remainingSeconds: MutableIntState,
 ) {
-    Dialog(
+    SnackbarDialogShell(
+        dismissOnBackPress = true,
+        dismissOnClickOutside = true,
         onDismissRequest = { host.currentSnackbarData?.dismiss() },
+    ) {
+        // 遮罩点击层：点空白处即收起（按钮自身消费点击，不会误触）
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .testTag(TestTags.SNACKBAR_SCRIM)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { host.currentSnackbarData?.dismiss() },
+        )
+        // 每次新消息都是一次新建（Dialog 随消息挂载），故从 false 起播即入场动画。
+        val visible = remember { MutableTransitionState(false) }
+        visible.targetState = true
+        AnimatedVisibility(
+            visibleState = visible,
+            enter = slideInVertically(animationSpec = tween(250)) { it } + fadeIn(tween(250)),
+        ) {
+            SnackbarHost(hostState = host) { data ->
+                SnackbarRow(snack, data, remainingSeconds.intValue)
+            }
+        }
+    }
+}
+
+/** 两类浮层共用的 Dialog 壳：独立窗口 + 模态遮罩 + 底部对齐。 */
+@Composable
+private fun SnackbarDialogShell(
+    dismissOnBackPress: Boolean,
+    dismissOnClickOutside: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
         properties =
             DialogProperties(
                 usePlatformDefaultWidth = false,
-                dismissOnBackPress = true,
-                dismissOnClickOutside = true,
+                dismissOnBackPress = dismissOnBackPress,
+                dismissOnClickOutside = dismissOnClickOutside,
                 decorFitsSystemWindows = false,
             ),
     ) {
@@ -217,28 +232,7 @@ private fun SnackbarDialog(
                     .padding(16.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            // 遮罩点击层：点空白处即收起（按钮自身消费点击，不会误触）
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .testTag(TestTags.SNACKBAR_SCRIM)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { host.currentSnackbarData?.dismiss() },
-            )
-            // 每次新消息都是一次新建（Dialog 随消息挂载），故从 false 起播即入场动画。
-            val visible = remember { MutableTransitionState(false) }
-            visible.targetState = true
-            AnimatedVisibility(
-                visibleState = visible,
-                enter = slideInVertically(animationSpec = tween(250)) { it } + fadeIn(tween(250)),
-            ) {
-                SnackbarHost(hostState = host) { data ->
-                    SnackbarRow(snack, data, remainingSeconds.intValue)
-                }
-            }
+            content()
         }
     }
 }
@@ -302,7 +296,7 @@ private fun LoadingRow(snack: SnackbarMessage) {
     val colors = snackbarColors(snack.type)
     SnackbarSurface(snack) {
         CircularProgressIndicator(
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(20.dp).testTag(TestTags.SNACKBAR_LOADING),
             strokeWidth = 2.dp,
             color = colors.action,
         )

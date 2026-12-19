@@ -30,15 +30,14 @@ import kotlinx.coroutines.withContext
 
 /** 切换软件源：后台执行切换脚本，完成后刷新状态。 */
 fun SettingsViewModel.switchMirror(option: MirrorOption) {
-    SnackbarManager.loading(context.getString(R.string.settings_switching))
     viewModelScope.launch {
         try {
-            withContext(Dispatchers.IO) { repository.switchMirror(option) }
-            SnackbarManager.hideLoading()
+            SnackbarManager.withLoading(context.getString(R.string.settings_switching)) {
+                withContext(Dispatchers.IO) { repository.switchMirror(option) }
+            }
             SnackbarManager.success(context.getString(R.string.settings_mirror_switched, option.label(context)))
         } catch (error: Exception) {
             Log.e("Settings", "mirror switch failed", error)
-            SnackbarManager.hideLoading()
             SnackbarManager.error(context.getString(R.string.settings_mirror_switch_failed, error.message))
         }
         refreshStatus()
