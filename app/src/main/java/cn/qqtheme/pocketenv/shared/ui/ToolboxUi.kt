@@ -30,6 +30,7 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_LANGUAGE_KEY -> R.string.section_language
             Toolbox.SECTION_BUILD_KEY -> R.string.section_build
             Toolbox.SECTION_MOBILE_KEY -> R.string.section_mobile
+            Toolbox.SECTION_CROSS_PLATFORM_KEY -> R.string.section_cross_platform
             Toolbox.SECTION_DB_KEY -> R.string.section_db
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
@@ -55,6 +56,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_copilot_title" -> R.string.tool_copilot_title
             "tool_editor_summary" -> R.string.tool_editor_summary
             "tool_editor_title" -> R.string.tool_editor_title
+            "tool_flutter_summary" -> R.string.tool_flutter_summary
+            "tool_flutter_title" -> R.string.tool_flutter_title
             "tool_gemini_summary" -> R.string.tool_gemini_summary
             "tool_gemini_title" -> R.string.tool_gemini_title
             "tool_gen_image_summary" -> R.string.tool_gen_image_summary
@@ -71,6 +74,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_jdk21_title" -> R.string.tool_jdk21_title
             "tool_kilo_summary" -> R.string.tool_kilo_summary
             "tool_kilo_title" -> R.string.tool_kilo_title
+            "tool_kuikly_summary" -> R.string.tool_kuikly_summary
+            "tool_kuikly_title" -> R.string.tool_kuikly_title
             "tool_maven3_summary" -> R.string.tool_maven3_summary
             "tool_maven3_title" -> R.string.tool_maven3_title
             "tool_mysql_summary" -> R.string.tool_mysql_summary

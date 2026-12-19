@@ -77,6 +77,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             } else {
                 "curl -fsSL " + packages()[0] + " | bash"
             }
+        Toolbox.Kind.COMING_SOON -> throw IllegalStateException("工具尚未开放安装: " + id())
         else -> throw IllegalStateException("未处理的安装类型: " + kind())
     }
 }
@@ -210,6 +211,10 @@ fun Toolbox.Tool.dataPurgeCommand(): String? {
 }
 
 fun Toolbox.Tool.statusCheck(): String {
+    if (kind() == Toolbox.Kind.COMING_SOON) {
+        // 安装能力未开放，状态恒为未安装，避免向 guest 下发空命令
+        return "echo " + id() + "=0"
+    }
     if (kind() == Toolbox.Kind.APT) {
         return "n=\$(dpkg-query -W -f='\${db:Status-Status}\\n' " +
             packages().joinToString(" ") +

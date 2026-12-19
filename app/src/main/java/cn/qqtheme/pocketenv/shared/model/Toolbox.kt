@@ -38,6 +38,9 @@ class Toolbox private constructor() {
 
         /** 应用内置的脚本连接器：无 npm 包，服务脚本随 rootfs 常驻，安装仅校验运行时与脚本存在。 */
         SCRIPT,
+
+        /** 占位条目：安装能力尚未开放，点击安装只提示「开发中，敬请期待」。 */
+        COMING_SOON,
     }
 
     /** packages：apt/npm 包名；check：NODE/NPM 用来判断是否已安装的命令名。 */
@@ -396,6 +399,9 @@ class Toolbox private constructor() {
         /** 移动开发分区 key。 */
         internal const val SECTION_MOBILE_KEY = "section_mobile"
 
+        /** 跨平台开发分区 key。 */
+        internal const val SECTION_CROSS_PLATFORM_KEY = "section_cross_platform"
+
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
@@ -452,6 +458,11 @@ class Toolbox private constructor() {
                     SECTION_MOBILE_KEY,
                     androidSdk("androidsdk", "tool_androidsdk_title", "tool_androidsdk_summary"),
                     androidSdk("androidsdk37", "tool_androidsdk37_title", "tool_androidsdk37_summary"),
+                ),
+                Section(
+                    SECTION_CROSS_PLATFORM_KEY,
+                    Tool("flutter", "tool_flutter_title", "tool_flutter_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("kuikly", "tool_kuikly_title", "tool_kuikly_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
                     SECTION_DB_KEY,

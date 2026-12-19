@@ -61,6 +61,7 @@ class ToolboxTest {
                 Toolbox.SECTION_LANGUAGE_KEY,
                 Toolbox.SECTION_BUILD_KEY,
                 Toolbox.SECTION_MOBILE_KEY,
+                Toolbox.SECTION_CROSS_PLATFORM_KEY,
                 Toolbox.SECTION_DB_KEY,
             ),
             Toolbox.SECTIONS.map { it.titleKey() },
@@ -77,6 +78,24 @@ class ToolboxTest {
                 .map { it.id() }
                 .containsAll(listOf("androidsdk", "androidsdk37")),
         )
+    }
+
+    @Test
+    fun `跨平台开发分区含 Flutter 与 Kuikly 占位条目`() {
+        val mobile = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MOBILE_KEY }
+        assertEquals(
+            "移动开发只保留 Android SDK",
+            listOf("androidsdk", "androidsdk37"),
+            mobile.tools().map { it.id() },
+        )
+        val crossPlatform = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CROSS_PLATFORM_KEY }
+        assertEquals("跨平台开发含 Flutter 与 Kuikly", listOf("flutter", "kuikly"), crossPlatform.tools().map { it.id() })
+        val flutter = Toolbox.find("flutter")!!
+        val kuikly = Toolbox.find("kuikly")!!
+        assertEquals(Toolbox.Kind.COMING_SOON, flutter.kind())
+        assertEquals(Toolbox.Kind.COMING_SOON, kuikly.kind())
+        assertTrue("占位条目状态应为未安装", flutter.statusCheck().contains("flutter=0"))
+        assertTrue(kuikly.statusCheck().contains("kuikly=0"))
     }
 
     @Test

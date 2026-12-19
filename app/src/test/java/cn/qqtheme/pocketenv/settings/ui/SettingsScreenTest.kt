@@ -25,8 +25,10 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -502,6 +504,21 @@ class SettingsScreenTest {
         val backup = compose.onNodeWithTag(TestTags.settingsRow("backup")).getBoundsInRoot()
         val reset = compose.onNodeWithTag(TestTags.settingsRow("reset")).getBoundsInRoot()
         assertTrue("重置应排在备份之后", reset.top > backup.top)
+    }
+
+    @Test
+    fun 跨平台开发安装入口提示开发中() {
+        val callbacks = RecordingCallbacks()
+        SnackbarManager.clearQueue()
+        render(SettingsUiState().apply { tab = 1 }, callbacks)
+
+        compose.onNodeWithTag(TestTags.toolInstall("flutter")).performScrollTo().performClick()
+
+        assertEquals(
+            RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertNull("占位工具不应触发安装回调", callbacks.installTool)
     }
 
     @Test

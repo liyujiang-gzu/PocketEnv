@@ -68,6 +68,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketBackground
@@ -557,6 +558,7 @@ private fun ToolCard(
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
+    val comingSoonMessage = stringResource(R.string.tool_coming_soon)
     val actions: @Composable () -> Unit = {
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -587,7 +589,11 @@ private fun ToolCard(
                 }
             } else {
                 ToolAction(R.string.settings_install, TestTags.toolInstall(tool.id())) {
-                    callbacks.onInstallTool(tool)
+                    if (tool.kind() == Toolbox.Kind.COMING_SOON) {
+                        SnackbarManager.info(comingSoonMessage)
+                    } else {
+                        callbacks.onInstallTool(tool)
+                    }
                 }
             }
         }
