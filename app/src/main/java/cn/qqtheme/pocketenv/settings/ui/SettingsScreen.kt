@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
@@ -627,15 +630,6 @@ private fun AboutTab(
 ) {
     AboutIdentityCard(state, callbacks)
 
-    SectionHeader(stringResource(R.string.settings_section_intro))
-    ContentCard {
-        Text(
-            text = stringResource(R.string.settings_about_intro),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-
     SectionHeader(stringResource(R.string.settings_section_channels))
     ItemCard(
         title = stringResource(R.string.settings_row_official),
@@ -694,21 +688,25 @@ private fun AboutTab(
     }
 }
 
-/** 关于页顶部身份卡：应用图标 + 名称 + 版本，检查更新作为卡内动作。 */
+/** 关于页顶部身份卡：居中展示图标 + 名称 + 版本，检查更新作为卡内动作。 */
 @Composable
 private fun AboutIdentityCard(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    ItemCard(
-        title = stringResource(R.string.app_name),
-        subtitle = state.appVersion,
-        leading = {
+    ContentCard(
+        modifier = Modifier.testTag(TestTags.settingsRow("identity")),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             // 图标由「黑底 + 前景矢量」两层组成，与启动器图标一致；黑底取主题背景令牌
             Box(
                 modifier =
                     Modifier
-                        .size(56.dp)
+                        .size(64.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(PocketBackground),
                 contentAlignment = Alignment.Center,
@@ -719,16 +717,26 @@ private fun AboutIdentityCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-        },
-        actions = {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = state.appVersion,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
             TextButton(
                 onClick = callbacks::onCheckUpdate,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                 modifier = Modifier.testTag(TestTags.settingsRow("version")),
             ) { Text(stringResource(R.string.settings_check_update)) }
-        },
-        modifier = Modifier.testTag(TestTags.settingsRow("identity")),
-    )
+        }
+    }
 }
 
 @Composable
