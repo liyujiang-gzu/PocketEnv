@@ -46,6 +46,17 @@ class ProjectsTest {
     }
 
     @Test
+    fun `Makefile 识别为 Make 而非 C 加加`() {
+        assertEquals("Make", Projects.detectType(setOf("Makefile")))
+        assertEquals("C / C++ · Make", Projects.detectType(setOf("CMakeLists.txt", "Makefile")))
+    }
+
+    @Test
+    fun `Taskfile 识别为 Task`() {
+        assertEquals("Task", Projects.detectType(setOf("Taskfile.yml")))
+    }
+
+    @Test
     fun `仅 Git 仓库`() {
         assertEquals("Git 仓库", Projects.detectType(setOf(".git")))
     }
