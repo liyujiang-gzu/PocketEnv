@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -710,6 +711,49 @@ private fun fileStatusColor(status: Char): Color =
         'I' -> MaterialTheme.colorScheme.outlineVariant
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+
+/** 状态字母对照弹窗：列出文件树字母、含义与颜色，帮助不熟悉 porcelain 的用户读树。 */
+@Composable
+internal fun GitLegendDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.terminal_git_legend_title)) },
+        text = {
+            Column {
+                GitLegendRow('A')
+                GitLegendRow('M')
+                GitLegendRow('D')
+                GitLegendRow('R')
+                GitLegendRow('C')
+                GitLegendRow('U')
+                GitLegendRow('I')
+                GitLegendRow('H')
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_close)) }
+        },
+    )
+}
+
+@Composable
+private fun GitLegendRow(marker: Char) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = marker.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            color = fileStatusColor(marker),
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(24.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(text = fileStatusLabel(marker), style = MaterialTheme.typography.bodyMedium)
+    }
+}
 
 /** 抽屉内提示文本。 */
 @Composable

@@ -365,6 +365,24 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git分组标题信息图标弹出字母对照并可关闭() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-legend",
+                repoFiles = GitOps.buildTree(listOf("README.md")),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithTag("git_action_legend").assertIsDisplayed().performClick()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_legend_title)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_status_modified)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.dialog_close)).performClick()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_legend_title)).assertDoesNotExist()
+    }
+
+    @Test
     fun Git分组标题刷新图标触发刷新回调() {
         val callbacks = RecordingCallbacks()
         val state =

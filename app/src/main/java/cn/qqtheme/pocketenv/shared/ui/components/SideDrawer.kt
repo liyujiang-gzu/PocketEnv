@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -190,8 +191,18 @@ private fun LazyListScope.gitGroup(
     item(key = "drawer-git-header") {
         HorizontalDivider(Modifier.padding(top = 8.dp))
         DrawerGroupHeader(R.string.terminal_menu_git) {
-            // 仓库已加载时提供手动刷新；首次加载或忙碌期间禁用
+            // 仓库已加载时提供字母对照与手动刷新；首次加载或忙碌期间禁用刷新
             if (state.repoRoot != null) {
+                var legendOpen by remember { mutableStateOf(false) }
+                IconButton(
+                    onClick = { legendOpen = true },
+                    modifier = Modifier.testTag("git_action_legend"),
+                ) {
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = stringResource(R.string.terminal_git_legend_title),
+                    )
+                }
                 IconButton(
                     onClick = { callbacks.onAction("refresh") },
                     enabled = !state.busy && !state.loading,
@@ -202,6 +213,7 @@ private fun LazyListScope.gitGroup(
                         contentDescription = stringResource(R.string.terminal_git_refresh),
                     )
                 }
+                if (legendOpen) GitLegendDialog(onDismiss = { legendOpen = false })
             }
         }
     }
