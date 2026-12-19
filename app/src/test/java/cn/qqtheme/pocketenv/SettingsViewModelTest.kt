@@ -322,6 +322,7 @@ class SettingsViewModelTest {
         assertTrue("删除确认应为危险色", confirm.danger)
         assertTrue("确认文案应含主机", confirm.message.contains("https://gitee.com"))
         assertTrue("确认文案应含用户名", confirm.message.contains("alice"))
+        assertEquals("删除确认应有取消按钮", app.getString(R.string.dialog_cancel), confirm.dismissLabel)
     }
 
     @Test

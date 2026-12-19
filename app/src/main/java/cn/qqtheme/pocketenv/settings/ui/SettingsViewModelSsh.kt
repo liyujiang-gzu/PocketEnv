@@ -406,6 +406,7 @@ internal fun SettingsViewModel.confirmDeleteGitCredential(credential: GitCredent
             context.getString(R.string.settings_git_credential_delete_message, credential.url, credential.username),
             context.getString(R.string.settings_git_credential_delete_confirm),
             danger = true,
+            dismissLabel = context.getString(R.string.dialog_cancel),
         ),
     ) { event ->
         when (event) {
