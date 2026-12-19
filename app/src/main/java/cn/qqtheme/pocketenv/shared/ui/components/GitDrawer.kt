@@ -450,8 +450,8 @@ private fun GitDirectoryRow(
     // 目录携带子树聚合状态：字母槽与文件行一致，文件夹图标同色便于扫读
     val status = node.status
     val statusLabel = status?.let { fileStatusLabel(it.marker) }
-    val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
     val statusColor = status?.let { fileStatusColor(it.marker) }
+    val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
     Row(
         modifier =
             Modifier
@@ -514,6 +514,7 @@ private fun GitFileRow(
     val ignoredOnly = status?.ignored == true && !status.staged && !status.unstaged
     val menuEnabled = statusKnown && !ignoredOnly
     val statusLabel = status?.let { fileStatusLabel(it.marker) }
+    val statusColor = status?.let { fileStatusColor(it.marker) }
     val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
     Box {
         Row(
@@ -544,12 +545,12 @@ private fun GitFileRow(
             } else {
                 Spacer(Modifier.width(18.dp))
             }
-            // 纯忽略文件整行置灰：图标与文件名降为次要色
+            // 文件图标颜色跟随状态字母（与目录行一致）；纯忽略文件文件名降为次要色
             val dimmed = status?.marker == 'I'
             Icon(
                 Icons.Default.Description,
                 contentDescription = null,
-                tint = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current,
+                tint = statusColor ?: LocalContentColor.current,
                 modifier = Modifier.padding(start = 4.dp).size(18.dp),
             )
             Text(
