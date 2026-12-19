@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
-import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
 
 /**
@@ -43,7 +42,6 @@ import io.ma7moud3ly.nemo.model.EditorSettings
  */
 @Composable
 internal fun EditorMenu(
-    codeState: CodeState,
     settings: EditorSettings,
     modifier: Modifier = Modifier,
 ) {

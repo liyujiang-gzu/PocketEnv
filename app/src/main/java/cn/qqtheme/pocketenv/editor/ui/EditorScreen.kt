@@ -238,7 +238,7 @@ private fun EditorContent(
             ) {
                 Icon(Icons.Default.Save, contentDescription = stringResource(R.string.editor_save))
             }
-            EditorMenu(codeState = codeState, settings = settings)
+            EditorMenu(settings = settings)
         },
         maxContentWidth = null,
     ) {
