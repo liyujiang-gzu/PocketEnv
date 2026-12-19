@@ -206,13 +206,14 @@ class Projects private constructor() {
                 file(
                     "C / C++",
                     "CMakeLists.txt",
-                    "Makefile",
                     "configure.ac",
                     "CMakePresets.json",
                     "meson.build",
                     "main.c",
                     "main.cpp",
                 ),
+                file("Make", "Makefile"),
+                file("Task", "Taskfile.yml"),
                 file(
                     "Node.js",
                     "package.json",
