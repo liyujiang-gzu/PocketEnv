@@ -21,9 +21,7 @@ import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
-import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
-import io.ma7moud3ly.nemo.model.Language
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,12 +39,11 @@ class EditorMenuTest {
     val compose = createComposeRule()
 
     private val context = RuntimeEnvironment.getApplication()
-    private val state = CodeState(initialCode = "val a = 1", language = Language.KOTLIN)
 
     private fun render(settings: EditorSettings) {
         compose.setContent {
             PocketEnvTheme {
-                EditorMenu(codeState = state, settings = settings)
+                EditorMenu(settings = settings)
             }
         }
     }

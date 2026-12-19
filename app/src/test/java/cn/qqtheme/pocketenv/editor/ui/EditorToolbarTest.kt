@@ -108,6 +108,15 @@ class EditorToolbarTest {
     }
 
     @Test
+    fun 删空文档后撤销仍可用() {
+        // 全选删除后文档为空，但撤销栈仍有历史；可用性不得以「文档非空」为门
+        state.handleTextChange(TextFieldValue(""))
+        render(EditorSettings())
+
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_UNDO).assertIsEnabled()
+    }
+
+    @Test
     fun 撤销后可重做恢复编辑() {
         state.handleTextChange(TextFieldValue("val a = 12"))
         state.undo()
@@ -161,7 +170,9 @@ class EditorToolbarTest {
     }
 
     @Test
-    fun 七个动作均为图标加文字() {
+    fun 工具栏各动作文字标签齐全() {
+        // 图标带 contentDescription = null（避免 TalkBack 与文字重复播报），语义树不可断言，
+        // 属编译期保障；此处回归的是「图标+文字」需求里的文字半边与动作齐全性。
         render(EditorSettings(readOnly = true))
 
         // 文字标签全部存在（前四个在窄屏首屏内可见）

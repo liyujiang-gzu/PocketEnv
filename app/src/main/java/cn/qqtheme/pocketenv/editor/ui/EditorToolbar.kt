@@ -73,20 +73,22 @@ internal fun EditorToolbar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // nemo 的 canUndo/canRedo 基于普通列表而非快照状态，常驻工具栏不会因子身变化重组；
-        // 这里读取一次 code（快照状态）订阅文本变化，保证置灰随编辑与撤销/重做实时刷新。
+        // 组合期读取一次 code（快照状态）即订阅文本变化，编辑与撤销/重做后置灰才会实时刷新。
+        // 读取本身即目的，不参与可用性判定——空文档同样可能有可撤销历史（见回归用例）。
+        @Suppress("UNUSED_VARIABLE")
         val textRevision = codeState.code
         ToolAction(
             tag = TestTags.EDITOR_TOOL_UNDO,
             icon = Icons.AutoMirrored.Filled.Undo,
             label = stringResource(R.string.editor_tool_undo),
-            enabled = textRevision.isNotEmpty() && codeState.canUndo(),
+            enabled = codeState.canUndo(),
             onClick = { codeState.undo() },
         )
         ToolAction(
             tag = TestTags.EDITOR_TOOL_REDO,
             icon = Icons.AutoMirrored.Filled.Redo,
             label = stringResource(R.string.editor_tool_redo),
-            enabled = textRevision.isNotEmpty() && codeState.canRedo(),
+            enabled = codeState.canRedo(),
             onClick = { codeState.redo() },
         )
         ToolAction(
