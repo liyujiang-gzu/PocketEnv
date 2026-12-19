@@ -23,6 +23,9 @@ private fun Toolbox.Tool.androidSdkVersion(): String = if (id() == "androidsdk37
 /** Android SDK 平台目录名：36 为 `android-36`，37 起 API 号带小版本 `android-37.1`。 */
 private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion() == "37") "android-37.1" else "android-36"
 
+/** Android NDK 版本目录：与 guest 脚本 `ubox-android-ndk` 的 NDK_VER 保持一致（有单测交叉校验）。 */
+private const val ANDROID_NDK_VERSION = "31.0.16996043-beta1"
+
 /**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
  * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
@@ -68,6 +71,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
                 "GOBIN=/usr/local/bin go install " + packages()[0] + "@latest"
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
+        Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk" + source
         Toolbox.Kind.NODE -> "ubox-install node" + source
         Toolbox.Kind.SCRIPT ->
             "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「语言运行时」安装 Node.js' >&2; exit 1; }\n" +
@@ -135,6 +139,7 @@ fun Toolbox.Tool.removeCommand(): String =
         Toolbox.Kind.GO_INSTALL -> "rm -f /usr/local/bin/" + check() + " && echo 已卸载 Garble"
         Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + " remove"
+        Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk remove"
         Toolbox.Kind.CURL ->
             when (id()) {
                 "qwen" ->
@@ -267,6 +272,15 @@ fun Toolbox.Tool.statusCheck(): String {
         val bt = androidSdkVersion() + ".0.0"
         return "if [ -x /opt/android-sdk/build-tools/$bt/aapt2 ]" +
             " && [ -d /opt/android-sdk/platforms/${androidSdkPlatformDir()} ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.ANDROID_NDK) {
+        // NDK 装在 $ANDROID_HOME/ndk/<版本>，arm64 宿主工具链在 prebuilt/linux-arm64。
+        return "if [ -x /opt/android-sdk/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-arm64/bin/clang ]; " +
             "then echo " +
             id() +
             "=1; else echo " +

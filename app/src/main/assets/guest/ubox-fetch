@@ -1,26 +1,32 @@
 #!/bin/bash
-# 安装脚本共用的下载工具：按 SHA-256 校验，多源按顺序回退。
+# 安装脚本共用的下载工具：按 SHA-256（或上游只给 SHA-1 时按 SHA-1）校验，多源按顺序回退。
 # 用法（在安装脚本里）：
 #   . /usr/local/bin/ubox-fetch
 #   download_verified <目标文件> <期望 sha256 或空> <url...>
+#   download_verified_sha1 <目标文件> <期望 sha1> <url...>
 #   artifact_url <源地址或目录> <文件名> [版本子目录]
 #   source_base <源地址或完整文件地址>
 #   append_source <数组名> <url>
 set -uo pipefail
 
 # 下载到目标文件并按期望 sha256 校验；空 sha 表示只下载不校验（仅内置可信脚本）。
-download_verified() {
-  local dest="$1" want="$2"
-  shift 2
+download_verified() { download_checked sha256 "$@"; }
+
+# 同上，但按 sha1 校验：上游只发布 SHA-1 的包（如 Google NDK）用这个。
+download_verified_sha1() { download_checked sha1 "$@"; }
+
+download_checked() {
+  local algo="$1" dest="$2" want="$3"
+  shift 3
   local src
   for src in "$@"; do
     [ -n "$src" ] || continue
     echo "==> 下载 $(basename "$dest")（${src#https://}）"
     if curl -fL --connect-timeout 15 --retry 2 --retry-delay 1 -o "$dest" "$src"; then
-      if [ -z "$want" ] || echo "${want}  $dest" | sha256sum -c --quiet -; then
+      if [ -z "$want" ] || echo "${want}  $dest" | "${algo}sum" -c --quiet -; then
         return 0
       fi
-      echo "==> sha256 校验失败，换下一个源"
+      echo "==> ${algo} 校验失败，换下一个源"
     else
       echo "==> 下载失败，换下一个源"
     fi

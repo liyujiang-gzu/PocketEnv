@@ -292,6 +292,7 @@ class Rootfs(
         writeAsset(context, "guest/ubox-rust", File(local, "ubox-rust"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-install", File(local, "ubox-install"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-android-sdk", File(local, "ubox-android-sdk"), OWNER_RWX_GROUP_OTHER_RX)
+        writeAsset(context, "guest/ubox-android-ndk", File(local, "ubox-android-ndk"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-sshd", File(local, "ubox-sshd"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-backup", File(local, "ubox-backup"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-restore", File(local, "ubox-restore"), OWNER_RWX_GROUP_OTHER_RX)
