@@ -52,6 +52,7 @@ import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
@@ -202,6 +203,29 @@ class TerminalScreenTest {
         override fun onDialogEvent(event: DialogEvent) {
             dialogEvent = event
         }
+    }
+
+    @Test
+    fun 历史记录列表整行可点击并回传提交hash() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState().copy(
+                dialog =
+                    DialogState.GitLogList(
+                        title = "历史记录",
+                        items =
+                            listOf(
+                                DialogState.GitLogItem("abc1234", "修复登录", "abc1234 · 2026-12-18 · alice"),
+                            ),
+                        emptyLabel = "暂无提交历史",
+                    ),
+            )
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.gitLogItem("abc1234")).assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithText("修复登录").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.gitLogItem("abc1234")).performClick()
+        assertEquals(DialogEvent.GitLogItemClicked("abc1234"), callbacks.dialogEvent)
     }
 
     private fun render(

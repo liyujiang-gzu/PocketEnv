@@ -126,6 +126,9 @@ object TestTags {
 
     fun credentialDelete(key: String) = "credential_delete_$key"
 
+    /** 历史记录列表行：按提交短 hash 定位。 */
+    fun gitLogItem(hash: String) = "git_log_item_$hash"
+
     fun dialogFieldOption(
         index: Int,
         optionIndex: Int,

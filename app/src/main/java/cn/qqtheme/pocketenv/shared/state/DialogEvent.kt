@@ -88,4 +88,9 @@ sealed interface DialogEvent {
     data class CredentialDeleteClicked(
         val key: String,
     ) : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.GitLogList] 点击某条提交，查看其完整补丁。 */
+    data class GitLogItemClicked(
+        val hash: String,
+    ) : DialogEvent
 }

@@ -60,6 +60,8 @@
     <string name="project_git_init_started">Initializing Git repository…</string>
     <string name="project_commit_empty">Nothing to commit</string>
     <string name="project_log_empty">No commits yet</string>
+    <string name="project_log_detail_title">Commit details %1$s</string>
+    <string name="project_log_detail_empty">No diff to show for this commit</string>
     <string name="project_commit_need_message">Enter a commit message</string>
     <string name="project_commit_running">Committing…</string>
     <string name="git_missing_title">Git not installed</string>

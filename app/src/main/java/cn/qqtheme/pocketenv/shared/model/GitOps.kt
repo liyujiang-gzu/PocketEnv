@@ -517,9 +517,9 @@ class GitOps private constructor() {
         }
 
         /**
-         * 查询最近提交历史，每条一行：`<说明> <日期> <作者>`（不含 hash）。
+         * 查询最近提交历史，每条一行：`<短hash>\u001f<日期>\u001f<作者>\u001f<说明>`。
          *
-         * <p>用单行 `%s`（subject，git 已去掉换行）等单行占位符，输出可直接逐行展示。
+         * <p>字段用 `%x1f`（单元分隔符）连接，说明里即使含空格也能完整还原；解析见 [parseLog]。
          * 空仓库（尚无提交）时 git 退出码非 0，加 `2>/dev/null || true` 吞掉错误、
          * 返回空输出，由调用方判空给出「暂无提交」提示。
          */
@@ -528,7 +528,40 @@ class GitOps private constructor() {
             "cd " +
                 Shell.quote(dir) +
                 " && git log -n 30" +
-                " --pretty=format:'%s %ad %an' --date=short 2>/dev/null || true"
+                " --pretty=format:'%h%x1f%ad%x1f%an%x1f%s' --date=short 2>/dev/null || true"
+
+        /** 解析 [logScript] 输出；字段不足或空行跳过，避免坏行污染列表。 */
+        @JvmStatic
+        fun parseLog(output: String): List<GitCommit> =
+            output
+                .lineSequence()
+                .map { it.trimEnd('\r') }
+                .filter { it.isNotBlank() }
+                .mapNotNull { line ->
+                    val parts = line.split(LOG_FIELD_SEPARATOR)
+                    if (parts.size < 4) return@mapNotNull null
+                    GitCommit(
+                        shortHash = parts[0],
+                        date = parts[1],
+                        author = parts[2],
+                        subject = parts.subList(3, parts.size).joinToString(LOG_FIELD_SEPARATOR.toString()),
+                    )
+                }.toList()
+
+        /**
+         * 单个提交的完整补丁（提交信息 + 逐文件 diff）。
+         *
+         * <p>`--no-color` 去掉转义序列，便于等宽弹窗直接展示；hash 取自本应用解析的历史记录，
+         * 仍经 [Shell.quote] 防止注入。失败时抛出异常，由调用方提示，不吞成空差异。
+         */
+        @JvmStatic
+        fun commitDiffScript(
+            dir: String,
+            hash: String,
+        ): String = "cd " + Shell.quote(dir) + " && git show --no-color " + Shell.quote(hash)
+
+        /** 历史记录字段分隔符：ASCII 单元分隔符，说明文本中不会出现。 */
+        private const val LOG_FIELD_SEPARATOR = '\u001f'
 
         /**
          * 判断 guest 目录是否位于某个 Git 仓库内：目录自身或其任一上级含 `.git`。
@@ -876,6 +909,14 @@ data class GitSearchHit(
     val path: String,
     val line: Int,
     val text: String,
+)
+
+/** 一条提交历史：短 hash、日期、作者与说明，供历史列表展示与查 diff。 */
+data class GitCommit(
+    val shortHash: String,
+    val date: String,
+    val author: String,
+    val subject: String,
 )
 
 /**

@@ -133,11 +133,29 @@ class GitOpsTest {
     }
 
     @Test
-    fun `log 脚本使用单行格式并容忍空仓库`() {
+    fun `log 脚本使用单行字段并容忍空仓库`() {
         assertEquals(
             "cd '/root/work/web' && git log -n 30" +
-                " --pretty=format:'%s %ad %an' --date=short 2>/dev/null || true",
+                " --pretty=format:'%h%x1f%ad%x1f%an%x1f%s' --date=short 2>/dev/null || true",
             GitOps.logScript("/root/work/web"),
+        )
+    }
+
+    @Test
+    fun `历史解析按分隔符还原字段并跳过坏行`() {
+        val output = "abc1234\u001f2026-12-18\u001falice\u001f修复 登录\n坏行\n"
+        assertEquals(
+            listOf(GitCommit("abc1234", "2026-12-18", "alice", "修复 登录")),
+            GitOps.parseLog(output),
+        )
+        assertTrue(GitOps.parseLog("").isEmpty())
+    }
+
+    @Test
+    fun `提交补丁脚本按 hash 展示完整补丁`() {
+        assertEquals(
+            "cd '/root/work/web' && git show --no-color 'abc1234'",
+            GitOps.commitDiffScript("/root/work/web", "abc1234"),
         )
     }
 

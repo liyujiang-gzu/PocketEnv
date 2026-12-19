@@ -73,6 +73,9 @@ class TerminalViewModel(
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
     private var intent: DialogIntent? = null
 
+    /** 最近一次打开提交历史时的仓库根，供点击某条提交拉取补丁。 */
+    private var gitLogDir: String? = null
+
     /** 当前 Git 页签加载任务与代次：重复点击时取消旧任务并丢弃过期结果/回调。 */
     private var gitOpenJob: Job? = null
     private var gitOpenGeneration = 0L
@@ -329,6 +332,8 @@ class TerminalViewModel(
                     else -> clearDialog()
                 }
 
+            is DialogEvent.GitLogItemClicked -> showGitCommitDiff(event.hash)
+
             is DialogEvent.FormConfirmed ->
                 when (val pending = intent) {
                     is DialogIntent.PushRemote -> {
@@ -576,19 +581,45 @@ class TerminalViewModel(
         }
     }
 
-    /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
+    /** Git 历史记录：拉取最近提交日志，弹窗展示可点击列表；点击某条查看完整补丁。 */
     internal fun startGitLog(dir: String) {
         viewModelScope.launch {
             if (!gitInstalled()) return@launch
             val output = withContext(Dispatchers.IO) { repository.gitLog(dir) }.trim()
+            gitLogDir = dir
             _ui.value =
                 _ui.value.copy(
                     dialog =
-                        DialogState.Output(
+                        DialogState.GitLogList(
                             app.getString(R.string.project_action_log),
-                            if (output.isEmpty()) app.getString(R.string.project_log_empty) else output,
-                            true,
+                            GitOps.parseLog(output).map {
+                                DialogState.GitLogItem(
+                                    hash = it.shortHash,
+                                    subject = it.subject,
+                                    meta = "${it.shortHash} · ${it.date} · ${it.author}",
+                                )
+                            },
+                            app.getString(R.string.project_log_empty),
                         ),
+                )
+        }
+    }
+
+    /** 查看单个提交的完整补丁：目录取最近一次打开历史时的仓库根，失败提示且保留列表。 */
+    private fun showGitCommitDiff(hash: String) {
+        val dir = gitLogDir ?: return
+        viewModelScope.launch {
+            val output =
+                try {
+                    withContext(Dispatchers.IO) { repository.gitCommitDiff(dir, hash) }.trim()
+                } catch (error: Exception) {
+                    SnackbarManager.error(GitFailure.message(app, error))
+                    return@launch
+                }
+            val text = if (output.isEmpty()) app.getString(R.string.project_log_detail_empty) else GitOps.clipDiff(output, app.getString(R.string.terminal_git_diff_truncated))
+            _ui.value =
+                _ui.value.copy(
+                    dialog = DialogState.Output(app.getString(R.string.project_log_detail_title, hash), text, true),
                 )
         }
     }

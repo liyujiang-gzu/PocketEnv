@@ -69,6 +69,12 @@ open class ProjectRepository(
     /** 最近提交流水。 */
     override fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)
 
+    /** 单个提交的完整补丁。 */
+    override fun gitCommitDiff(
+        dir: String,
+        hash: String,
+    ): String = runScript(GitOps.commitDiffScript(dir, hash), 30)
+
     /** 仓库根目录（guest 绝对路径）。 */
     override fun gitTopLevel(dir: String): String = runScript(GitOps.topLevelScript(dir), 15)
 

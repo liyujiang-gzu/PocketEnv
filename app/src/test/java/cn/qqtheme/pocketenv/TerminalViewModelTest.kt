@@ -699,6 +699,33 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端历史记录列表点击提交查看完整补丁`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "abc1234\u001f2026-12-18\u001falice\u001f修复登录\n"
+        repo.gitCommitDiffResult = "commit abc1234\n\n    修复登录\n\ndiff --git a/a.kt b/a.kt\n"
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        val list = viewModel.ui.value.dialog as DialogState.GitLogList
+        assertEquals(1, list.items.size)
+        assertEquals("abc1234", list.items[0].hash)
+        assertEquals("修复登录", list.items[0].subject)
+        assertTrue("副文案应含作者", list.items[0].meta.contains("alice"))
+
+        viewModel.onDialogEvent(DialogEvent.GitLogItemClicked("abc1234"))
+
+        await { viewModel.ui.value.dialog is DialogState.Output }
+        val output = viewModel.ui.value.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_log_detail_title, "abc1234"), output.title)
+        assertTrue("详情应包含补丁内容", output.text.contains("diff --git"))
+        assertTrue("补丁应以等宽展示", output.monospace)
+        assertTrue(repo.calls().contains("gitCommitDiff:abc1234"))
+    }
+
+    @Test
     fun `showExitConfirm 产生纯数据退出确认弹窗`() =
         runBlocking {
             viewModel.showExitConfirm()
@@ -775,6 +802,9 @@ class TerminalViewModelTest {
         var gitStatusResult: String = ""
         var gitStatusError: Exception? = null
         var gitFileDiffResult: String = ""
+        var gitLogResult: String = ""
+        var gitCommitDiffResult: String = ""
+        var gitCommitDiffError: Exception? = null
         var commitError: Exception? = null
         var mutationError: Exception? = null
         var gitPullHandler: ((Consumer<String>) -> String)? = null
@@ -853,6 +883,17 @@ class TerminalViewModelTest {
             path: String,
             kind: GitChangeKind,
         ): String = record("gitFileDiff:$path:$kind", gitFileDiffResult)
+
+        override fun gitLog(dir: String): String = record("gitLog", gitLogResult)
+
+        override fun gitCommitDiff(
+            dir: String,
+            hash: String,
+        ): String {
+            queue.add("gitCommitDiff:$hash")
+            gitCommitDiffError?.let { throw it }
+            return gitCommitDiffResult
+        }
 
         override fun stage(
             dir: String,

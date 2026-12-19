@@ -190,4 +190,21 @@ sealed interface DialogState {
         val key: String,
         val display: String,
     )
+
+    /**
+     * 提交历史列表：整行可点击，右侧箭头提示可查看详情。
+     * - 主文案为提交说明，副文案为「短 hash · 日期 · 作者」
+     * - 点击经 [cn.qqtheme.pocketenv.shared.state.DialogEvent.GitLogItemClicked] 回传 hash
+     */
+    data class GitLogList(
+        val title: String,
+        val items: List<GitLogItem>,
+        val emptyLabel: String,
+    ) : DialogState
+
+    data class GitLogItem(
+        val hash: String,
+        val subject: String,
+        val meta: String,
+    )
 }

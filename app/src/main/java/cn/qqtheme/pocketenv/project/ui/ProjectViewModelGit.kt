@@ -32,16 +32,57 @@ import java.util.function.Consumer
 
 // 项目台 Git：提交/历史/拉取/推送/搜索/初始化、管理抽屉与 release 签名检测、git 安装检测。按域拆自 ProjectViewModel（扩展函数）。
 
-/** 弹窗展示提交历史；空仓库给「暂无提交」提示。 */
-fun ProjectViewModel.showGitLogDialog(output: String?) {
-    val text = output?.trim().orEmpty()
+/** 弹窗展示提交历史列表；空仓库给「暂无提交」提示，点击某条拉取完整补丁。 */
+fun ProjectViewModel.showGitLogDialog(
+    output: String?,
+    dir: String,
+) {
+    val commits = GitOps.parseLog(output.orEmpty())
     showDialog(
-        DialogState.Output(
-            app.getString(R.string.project_action_log),
-            if (text.isEmpty()) app.getString(R.string.project_log_empty) else text,
-            true,
-            false,
+        DialogState.GitLogList(
+            title = app.getString(R.string.project_action_log),
+            items =
+                commits.map {
+                    DialogState.GitLogItem(
+                        hash = it.shortHash,
+                        subject = it.subject,
+                        meta = "${it.shortHash} · ${it.date} · ${it.author}",
+                    )
+                },
+            emptyLabel = app.getString(R.string.project_log_empty),
         ),
+    ) { event ->
+        if (event is DialogEvent.GitLogItemClicked) showGitCommitDiff(dir, event.hash)
+    }
+}
+
+/** 拉取单个提交的完整补丁，以等宽弹窗展示；失败提示且不替换当前列表。 */
+private fun ProjectViewModel.showGitCommitDiff(
+    dir: String,
+    hash: String,
+) {
+    runTask(
+        "git-show-$hash",
+        { repository.gitCommitDiff(dir, hash) },
+        onDone = { output ->
+            val text = output.trim()
+            val body =
+                if (text.isEmpty()) {
+                    app.getString(R.string.project_log_detail_empty)
+                } else {
+                    GitOps.clipDiff(text, app.getString(R.string.terminal_git_diff_truncated))
+                }
+            showDialog(
+                DialogState.Output(
+                    app.getString(R.string.project_log_detail_title, hash),
+                    body,
+                    true,
+                ),
+            )
+        },
+        onError = { error ->
+            emitSnack(app.getString(R.string.project_action_git_failed, "git show", error.message), SnackbarType.ERROR)
+        },
     )
 }
 
@@ -351,7 +392,7 @@ fun ProjectViewModel.startGitLog(
     runTask(
         "git-log-$name",
         { repository.gitLog(dir) },
-        onDone = { output -> showGitLogDialog(output) },
+        onDone = { output -> showGitLogDialog(output, dir) },
         onError = { error ->
             emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), SnackbarType.ERROR)
         },

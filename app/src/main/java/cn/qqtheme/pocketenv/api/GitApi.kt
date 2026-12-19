@@ -38,6 +38,12 @@ interface GitApi {
     /** 最近提交流水。 */
     fun gitLog(dir: String): String
 
+    /** 单个提交的完整补丁（提交信息 + 逐文件 diff）。 */
+    fun gitCommitDiff(
+        dir: String,
+        hash: String,
+    ): String
+
     /** 仓库根目录（guest 绝对路径，末行 trim）。 */
     fun gitTopLevel(dir: String): String
 

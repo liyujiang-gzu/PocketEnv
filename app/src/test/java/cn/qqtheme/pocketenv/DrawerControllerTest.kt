@@ -284,6 +284,11 @@ class DrawerControllerTest {
 
         override fun gitLog(dir: String): String = ""
 
+        override fun gitCommitDiff(
+            dir: String,
+            hash: String,
+        ): String = ""
+
         override fun gitTopLevel(dir: String): String = record("gitTopLevel:$dir", topLevel)
 
         override fun gitListFiles(dir: String): String = record("gitListFiles:$dir", listFiles)

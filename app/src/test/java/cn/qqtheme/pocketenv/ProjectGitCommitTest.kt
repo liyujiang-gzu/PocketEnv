@@ -71,11 +71,11 @@ class ProjectGitCommitTest {
     @Test
     fun 空Git日志显示暂无提交提示() {
         val viewModel = ProjectViewModel(app)
-        viewModel.showGitLogDialog("")
+        viewModel.showGitLogDialog("", "/tmp/demo")
 
-        val output = viewModel.ui.dialog as? DialogState.Output
-        assertNotNull("git log 空输出应弹 Output 弹窗，实际：${viewModel.ui.dialog}", output)
-        val expected = app.getString(R.string.project_log_empty)
-        assertEquals("空日志应显示「暂无提交」，实际：${output?.text}", expected, output?.text)
+        val list = viewModel.ui.dialog as? DialogState.GitLogList
+        assertNotNull("git log 空输出应弹历史列表弹窗，实际：${viewModel.ui.dialog}", list)
+        assertEquals("空日志不应有提交项", 0, list?.items?.size)
+        assertEquals("空日志应显示「暂无提交」", app.getString(R.string.project_log_empty), list?.emptyLabel)
     }
 }
