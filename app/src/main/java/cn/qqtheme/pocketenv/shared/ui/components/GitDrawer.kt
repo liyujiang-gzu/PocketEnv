@@ -544,14 +544,18 @@ private fun GitFileRow(
             } else {
                 Spacer(Modifier.width(18.dp))
             }
+            // 纯忽略文件整行置灰：图标与文件名降为次要色
+            val dimmed = status?.marker == 'I'
             Icon(
                 Icons.Default.Description,
                 contentDescription = null,
+                tint = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else LocalContentColor.current,
                 modifier = Modifier.padding(start = 4.dp).size(18.dp),
             )
             Text(
                 text = if (displayPath) node.path else node.name,
                 style = MaterialTheme.typography.bodyMedium,
+                color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 6.dp),
@@ -694,12 +698,12 @@ private fun fileStatusLabel(status: Char): String =
         },
     )
 
-/** VSCode 风格状态色：修改琥珀，新增/未跟踪绿，删除红，重命名/复制靛，忽略/无变动中性灰（不占用主操作青蓝）。 */
+/** VSCode 风格状态色：修改琥珀，新增/未跟踪/无变动绿，删除红，重命名/复制靛，忽略中性灰（不占用主操作青蓝）。 */
 @Composable
 private fun fileStatusColor(status: Char): Color =
     when (status) {
         'M' -> LocalPocketWarning.current
-        'A', 'U' -> MaterialTheme.colorScheme.tertiary
+        'A', 'U', 'H' -> MaterialTheme.colorScheme.tertiary
         'D' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary
         else -> MaterialTheme.colorScheme.onSurfaceVariant

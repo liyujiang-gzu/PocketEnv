@@ -90,24 +90,29 @@ class AnchoredDropdownMenuTest {
     }
 
     @Test
-    fun 锚点右边缘优先且放不下回退左侧() {
+    fun 菜单右缘对齐锚点右缘并夹在窗口内() {
         val window = IntSize(400, 800)
         val popup = IntSize(100, 50)
 
-        // 锚点右侧放得下：x = 锚点右边缘
+        // 常规：菜单右缘 = 锚点右缘
         var anchor = IntRect(200, 100, 260, 148)
         var pos = AnchorRightPositionProvider.calculatePosition(anchor, window, LayoutDirection.Ltr, popup)
-        assertEquals(IntOffset(260, 100), pos)
+        assertEquals(IntOffset(160, 100), pos)
 
-        // 锚点右侧放不下：回退左侧，x = 锚点左边缘 - 菜单宽
+        // 锚点贴屏幕右缘：菜单右缘仍对齐锚点右缘（居屏幕右边）
         anchor = IntRect(330, 100, 390, 148)
         pos = AnchorRightPositionProvider.calculatePosition(anchor, window, LayoutDirection.Ltr, popup)
-        assertEquals(IntOffset(230, 100), pos)
+        assertEquals(IntOffset(290, 100), pos)
+
+        // 锚点靠左且菜单放不下：夹到窗口内（x ≥ 0）
+        anchor = IntRect(50, 100, 120, 148)
+        pos = AnchorRightPositionProvider.calculatePosition(anchor, window, LayoutDirection.Ltr, popup)
+        assertEquals(IntOffset(20, 100), pos)
 
         // 下方放不下：y 上移贴底
         anchor = IntRect(50, 780, 120, 828)
         pos = AnchorRightPositionProvider.calculatePosition(anchor, window, LayoutDirection.Ltr, popup)
-        assertEquals(IntOffset(120, 750), pos)
+        assertEquals(IntOffset(20, 750), pos)
     }
 
     @Test

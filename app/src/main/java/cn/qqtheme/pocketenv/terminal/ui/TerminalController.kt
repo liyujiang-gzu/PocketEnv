@@ -418,6 +418,7 @@ class TerminalController(
     override fun onGitAction(key: String) {
         val root = ui.repoRoot ?: return
         when (key) {
+            "refresh" -> viewModel.refreshGitDrawer()
             "pull" -> viewModel.gitPull(root)
             "push" -> viewModel.gitPush(root)
             "log" -> viewModel.startGitLog(root)

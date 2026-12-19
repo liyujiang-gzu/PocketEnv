@@ -16,6 +16,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
@@ -31,8 +32,9 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 
 /**
- * 锚定触发元素的上下文菜单：菜单水平基准取锚点**右边缘**，即从触发元素右侧向右展开；
- * 右侧放不下时回退到锚点左侧（菜单左边缘对准锚点左边缘）。垂直沿用 M3 默认（向下优先，放不下向上）。
+ * 锚定触发元素的上下文菜单：宽度收敛在 [ContextMenuMinWidth]–[ContextMenuMaxWidth]，
+ * 菜单**右缘对齐触发元素右缘**（触发元素多在屏幕右侧，视觉上即贴屏幕右缘展示），
+ * 超出窗口时夹回窗口内。垂直沿用 M3 默认（向下优先，放不下向上）。
  *
  * 因 M3 [DropdownMenu] 不暴露定位接口，这里用公开的 [Popup] + 自定义
  * [PopupPositionProvider] 复刻下拉外观，保留 `MenuDefaults` 样式与条目点击交互。
@@ -54,6 +56,7 @@ fun AnchoredDropdownMenu(
                 popupPositionProvider = AnchorRightPositionProvider,
             ) {
                 Surface(
+                    modifier = Modifier.widthIn(min = ContextMenuMinWidth, max = ContextMenuMaxWidth),
                     shape = MenuDefaults.shape,
                     color = MenuDefaults.containerColor,
                     tonalElevation = MenuDefaults.TonalElevation,
@@ -67,6 +70,10 @@ fun AnchoredDropdownMenu(
     }
 }
 
+/** 上下文菜单固定宽度档：窄保障可读，宽避免撑满屏幕。 */
+internal val ContextMenuMinWidth = 200.dp
+internal val ContextMenuMaxWidth = 280.dp
+
 /** 上下文菜单统一描边：深色终端画布上给出明确边界，取低对比边界色（outlineVariant）。 */
 @Composable
 internal fun contextMenuBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -74,7 +81,7 @@ internal fun contextMenuBorder(): BorderStroke = BorderStroke(1.dp, MaterialThem
 /** 上下文菜单统一投影：tonal 之上叠加真实投影，避免菜单与底层内容粘连。 */
 internal val ContextMenuShadowElevation = 8.dp
 
-/** 锚点右边缘优先：x 基准 = 锚点右边缘，放不下回退左侧；y 沿用 M3 向下优先、放不下向上。 */
+/** 菜单右缘对齐锚点右缘，并夹在窗口内：固定宽度下稳定贴屏幕右缘展示。 */
 internal object AnchorRightPositionProvider : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -88,13 +95,10 @@ internal object AnchorRightPositionProvider : PopupPositionProvider {
             } else {
                 (windowSize.height - popupContentSize.height).coerceAtLeast(0)
             }
-        val fitsRight = anchorBounds.right + popupContentSize.width <= windowSize.width
         val x =
-            if (fitsRight) {
-                anchorBounds.right
-            } else {
-                (anchorBounds.left - popupContentSize.width).coerceAtLeast(0)
-            }
+            (anchorBounds.right - popupContentSize.width)
+                .coerceAtLeast(0)
+                .coerceAtMost(windowSize.width - popupContentSize.width)
         return IntOffset(x, y)
     }
 }
