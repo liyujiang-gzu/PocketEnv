@@ -54,6 +54,7 @@ class ProjectsTest {
     @Test
     fun `Taskfile 识别为 Task`() {
         assertEquals("Task", Projects.detectType(setOf("Taskfile.yml")))
+        assertEquals("Task", Projects.detectType(setOf("Taskfile.yaml")))
     }
 
     @Test
