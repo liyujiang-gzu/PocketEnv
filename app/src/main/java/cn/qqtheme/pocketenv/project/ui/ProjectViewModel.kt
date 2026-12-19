@@ -19,11 +19,14 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.host.AppExit
+import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.onboarding.ui.InstallUiState
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -32,9 +35,6 @@ import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.shared.util.mergeLogTail
-import cn.qqtheme.pocketenv.system.host.AppExit
-import cn.qqtheme.pocketenv.system.host.AppRestart
-import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

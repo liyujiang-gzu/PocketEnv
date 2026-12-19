@@ -15,10 +15,10 @@ package cn.qqtheme.pocketenv
 import android.content.Context
 import android.content.Intent
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
-import cn.qqtheme.pocketenv.system.host.ConsentSection
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.system.host
+package cn.qqtheme.pocketenv.host
 
 import android.app.Activity
 import android.content.Context
@@ -23,10 +23,6 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.lifecycleScope
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
-import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
-import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
-import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
-import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
 
 /**
  * 单 Activity 宿主能力边界。
@@ -50,20 +46,6 @@ interface AppHost :
 
     /** 重启应用后落回的目标 Activity（[AppRestart] 用，业务层不直接依赖具体宿主类）。 */
     val restartTarget: Class<out Activity>
-
-    // ------------------------------------------------------------ ViewModel
-
-    /** 项目台/安装向导 ViewModel。 */
-    val projectViewModel: ProjectViewModel
-
-    /** 首次安装/初始化流程 ViewModel。 */
-    val onboardingViewModel: OnboardingViewModel
-
-    /** 设置页 ViewModel。 */
-    val settingsViewModel: SettingsViewModel
-
-    /** 终端页 ViewModel。 */
-    val terminalViewModel: TerminalViewModel
 
     // ------------------------------------------------------------ 结果启动器
 

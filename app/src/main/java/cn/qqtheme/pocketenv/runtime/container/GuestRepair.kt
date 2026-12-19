@@ -14,7 +14,7 @@ package cn.qqtheme.pocketenv.runtime.container
 
 import android.content.Context
 import android.util.Log
-import cn.qqtheme.pocketenv.system.host.ConsentSection
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
 
 /**
  * 应用启动时的 rootfs 自检：修复解压遗留的坏软链，补齐被删或装坏的基础软件，并修复 JVM 信任库。

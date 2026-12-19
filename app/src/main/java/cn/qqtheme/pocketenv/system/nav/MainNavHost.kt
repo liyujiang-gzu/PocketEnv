@@ -29,6 +29,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
 import cn.qqtheme.pocketenv.editor.ui.EditorRoute
 import cn.qqtheme.pocketenv.editor.ui.EditorScreen
+import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.onboarding.ui.InstallScreen
 import cn.qqtheme.pocketenv.project.ui.ProjectController
 import cn.qqtheme.pocketenv.project.ui.ProjectHubScreen
@@ -37,7 +38,6 @@ import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsNavHost
 import cn.qqtheme.pocketenv.settings.ui.SettingsRoute
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
-import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import cn.qqtheme.pocketenv.terminal.ui.TerminalScreen
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic

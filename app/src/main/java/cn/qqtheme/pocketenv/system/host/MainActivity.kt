@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
+import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.project.ui.ProjectController
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
@@ -37,6 +38,7 @@ import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarOverlay
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.enablePocketEdgeToEdge
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
@@ -55,9 +57,6 @@ class MainActivity :
     companion object {
         /** 打开设置页时定位到的分区 tab（通知/跨页经此拉起 MainActivity 进设置）。 */
         const val EXTRA_TAB = "extra_tab"
-
-        /** 会话通知点击进入终端页的标记。 */
-        const val EXTRA_TERMINAL = "extra_terminal"
     }
 
     /** 通知跳转终端的请求计数；递增即触发导航图切到终端目的地。 */
@@ -67,10 +66,11 @@ class MainActivity :
     val launchTab: Int?
         get() = intent?.getIntExtra(EXTRA_TAB, -1)?.takeIf { it >= 0 }
 
-    private val projectVm: ProjectViewModel by viewModels()
-    private val onboardingVm: OnboardingViewModel by viewModels()
-    private val settingsVm: SettingsViewModel by viewModels()
-    private val terminalVm: TerminalViewModel by viewModels()
+    /** 项目台/安装向导/设置/终端 ViewModel：构造控制器时注入；公开供测试替换仓库 seam。 */
+    val projectVm: ProjectViewModel by viewModels()
+    val onboardingVm: OnboardingViewModel by viewModels()
+    val settingsVm: SettingsViewModel by viewModels()
+    val terminalVm: TerminalViewModel by viewModels()
 
     override val activity: Activity
         get() = this
@@ -80,18 +80,6 @@ class MainActivity :
 
     override val restartTarget: Class<out Activity>
         get() = MainActivity::class.java
-
-    override val projectViewModel: ProjectViewModel
-        get() = projectVm
-
-    override val onboardingViewModel: OnboardingViewModel
-        get() = onboardingVm
-
-    override val settingsViewModel: SettingsViewModel
-        get() = settingsVm
-
-    override val terminalViewModel: TerminalViewModel
-        get() = terminalVm
 
     /** 系统文件选择器启动器（设置页备份恢复用）。 */
     private val backupResultLauncher: ActivityResultLauncher<Intent> =
@@ -155,13 +143,13 @@ class MainActivity :
     val navigator: AppNavigator by lazy { AppNavigator() }
 
     /** 项目台/安装向导控制器（根目的地业务）。 */
-    val projectController: ProjectController by lazy { ProjectController(this, navigator) }
+    val projectController: ProjectController by lazy { ProjectController(this, navigator, projectVm, onboardingVm) }
 
     /** 设置页控制器（设置目的地业务）。 */
-    val settingsController: SettingsController by lazy { SettingsController(this, navigator) }
+    val settingsController: SettingsController by lazy { SettingsController(this, navigator, settingsVm) }
 
     /** 终端页控制器（终端目的地业务）。 */
-    val terminalController: TerminalController by lazy { TerminalController(this, navigator) }
+    val terminalController: TerminalController by lazy { TerminalController(this, navigator, terminalVm, projectVm) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -194,8 +182,8 @@ class MainActivity :
 
     /** 会话通知点击（冷/温启动）携带终端标记时，递增请求计数触发导航。 */
     private fun consumeTerminalIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_TERMINAL, false) != true) return
-        intent.removeExtra(EXTRA_TERMINAL)
+        if (intent?.getBooleanExtra(TerminalService.EXTRA_TERMINAL, false) != true) return
+        intent.removeExtra(TerminalService.EXTRA_TERMINAL)
         terminalRequests.intValue++
     }
 

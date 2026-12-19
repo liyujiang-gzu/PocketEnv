@@ -10,10 +10,11 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.system.host
+package cn.qqtheme.pocketenv.host
 
 import android.app.Activity
 import android.content.Intent
+import cn.qqtheme.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

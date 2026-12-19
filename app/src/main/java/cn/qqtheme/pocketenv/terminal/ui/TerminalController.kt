@@ -27,6 +27,12 @@ import android.view.inputmethod.InputMethodManager
 import androidx.core.content.FileProvider
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
+import cn.qqtheme.pocketenv.host.AppExit
+import cn.qqtheme.pocketenv.host.AppHost
+import cn.qqtheme.pocketenv.host.AppRestart
+import cn.qqtheme.pocketenv.host.Navigator
+import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
@@ -37,12 +43,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import cn.qqtheme.pocketenv.system.host.AppExit
-import cn.qqtheme.pocketenv.system.host.AppHost
-import cn.qqtheme.pocketenv.system.host.AppRestart
-import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
-import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
@@ -59,20 +60,22 @@ import java.io.IOException
  *
  * <p>面向 [AppHost] 编排：TerminalView 创建、会话/服务绑定、IME/额外按键、Termux 回调
  * 与会话管理全部下沉到本类。Compose 挂载在 [MainNavHost] 的 Terminal 目的地，
- * 跨页导航经 [AppNavigator]（不再单独 Activity）。
+ * 跨页导航经 [Navigator]（不再单独 Activity）。
  *
  * <p>[onAttach]/[onDetach] 由宿主在进入/离开 Terminal 目的地时调用，管理服务绑定与
  * 会话客户端切换（离开时 `detachClient` 空实现，会话在服务内继续运行）。
  */
 class TerminalController(
     private val host: AppHost,
-    private val navigator: AppNavigator,
+    private val navigator: Navigator,
+    private val viewModel: TerminalViewModel,
+    /** 项目台 ViewModel：仅读工作区路径（构建后安装等场景与项目页共享状态）。 */
+    private val projectViewModel: ProjectViewModel,
 ) : TerminalCallbacks {
     companion object {
         private const val TAG = "PocketEnv"
     }
 
-    private val viewModel get() = host.terminalViewModel
     val ui: TerminalUiState get() = viewModel.ui.value
 
     /** 终端状态流：Compose 侧经 collectAsState 收集，[ui] 仅供同步读取。 */
@@ -490,7 +493,7 @@ class TerminalController(
             ?: workspaceDir()
 
     /** 项目台配置的工作区（未配置时为默认工作区）。 */
-    private fun workspaceDir(): String = Projects.resolveWorkspace(host.projectViewModel.workspace)
+    private fun workspaceDir(): String = Projects.resolveWorkspace(projectViewModel.workspace)
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     override fun onDialogEvent(event: DialogEvent) {

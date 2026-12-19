@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.system.host
+package cn.qqtheme.pocketenv.shared.state
 
 import android.content.Context
 import kotlinx.coroutines.runBlocking

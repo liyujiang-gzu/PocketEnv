@@ -14,10 +14,10 @@ package cn.qqtheme.pocketenv.system.nav
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
-import cn.qqtheme.pocketenv.api.TerminalLauncherApi
 import cn.qqtheme.pocketenv.editor.ui.EditorRoute
+import cn.qqtheme.pocketenv.host.Navigator
+import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.settings.ui.SettingsRoute
-import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 
 /**
  * 单 Activity 下的全局导航。
@@ -27,19 +27,18 @@ import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
  *
  * <p>在 `MainActivity` 中构造，由 `MainNavHost` 在组合期注入当前 `NavBackStack`；
  * Compose 外的逻辑（Controller）经构造入参持有本实例，导航即经 `backStack` 生效。
+ * 特征层面向 [Navigator] 契约，本实现持路由知识居于组合根。
  */
-class AppNavigator : TerminalLauncherApi {
+class AppNavigator : Navigator {
     /** 当前导航返回栈；由 MainNavHost 在组合期注入（进入设置/回根/返回用）。 */
     var backStack: NavBackStack<NavKey>? = null
 
     /** 一次性标记：下次进入设置页时展开「源码控制」分区，不随路由持久化，避免返回设置页重复展开。 */
     private var pendingGitConfigOpen = false
 
-    /** 进入设置页并定位到分区 tab（0 系统 / 1 环境 / 2 智能 / 3 关于）；[openGitConfig] 时进入后展开一次源码控制分区。 */
-    @JvmOverloads
-    fun openSettings(
+    override fun openSettings(
         tab: Int,
-        openGitConfig: Boolean = false,
+        openGitConfig: Boolean,
     ) {
         val stack = backStack ?: return
         if (openGitConfig) pendingGitConfigOpen = true
@@ -57,7 +56,7 @@ class AppNavigator : TerminalLauncherApi {
      *
      *  <p>整条路由一次传入，避免调用方按位置记忆「会话下标 / 新建 / 构建后安装」等多个参数。
      */
-    fun navigateToTerminal(route: TerminalRoute) {
+    override fun navigateToTerminal(route: TerminalRoute) {
         val stack = backStack ?: return
         stack.removeAll { it is TerminalRoute }
         stack.add(route)
@@ -70,7 +69,7 @@ class AppNavigator : TerminalLauncherApi {
     ) = navigateToTerminal(TerminalRoute(name = name, command = command))
 
     /** 打开代码编辑器：`guestPath` 为 rootfs 内绝对路径，`title` 为展示用相对路径。 */
-    fun openEditor(
+    override fun openEditor(
         guestPath: String,
         title: String,
     ) {
@@ -78,7 +77,7 @@ class AppNavigator : TerminalLauncherApi {
     }
 
     /** 重置环境：回到根项目页，由根目的地触发重装。 */
-    fun navigateToProjectReset() {
+    override fun navigateToProjectReset() {
         // 回到根：清空后重建 Project 根路由
         val stack = backStack ?: return
         stack.clear()
@@ -86,7 +85,7 @@ class AppNavigator : TerminalLauncherApi {
     }
 
     /** 返回上一目的地；已在根则无操作。 */
-    fun back() {
+    override fun back() {
         backStack?.removeLastOrNull()
     }
 }
