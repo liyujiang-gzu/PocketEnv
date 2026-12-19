@@ -110,6 +110,19 @@ class ToolboxTest {
     }
 
     @Test
+    fun `数据库分区含 Neo4j 占位条目`() {
+        val db = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DB_KEY }
+        assertEquals(
+            "数据库分区顺序",
+            listOf("mysql", "postgres", "redis", "neo4j"),
+            db.tools().map { it.id() },
+        )
+        val neo4j = Toolbox.find("neo4j")!!
+        assertEquals(Toolbox.Kind.COMING_SOON, neo4j.kind())
+        assertTrue("Neo4j 状态应为未安装", neo4j.statusCheck().contains("neo4j=0"))
+    }
+
+    @Test
     fun `AI 分区独立且 find 跨全部分区`() {
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())

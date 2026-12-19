@@ -65,6 +65,8 @@
     <string name="tool_postgres_summary">对象关系型数据库；apt 自带，装完需启动服务</string>
     <string name="tool_redis_title">Redis 7</string>
     <string name="tool_redis_summary">内存键值数据库；apt 自带，装完即作为服务运行</string>
+    <string name="tool_neo4j_title">Neo4j</string>
+    <string name="tool_neo4j_summary">原生图数据库，使用 Cypher 查询图关系；安装能力开发中</string>
     <!-- 智能体 -->
     <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · 官方脚本安装（含后台服务依赖）</string>

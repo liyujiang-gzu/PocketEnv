@@ -65,6 +65,8 @@
     <string name="tool_postgres_summary">Object-relational database (from apt); start the service after install</string>
     <string name="tool_redis_title">Redis 7</string>
     <string name="tool_redis_summary">In-memory key-value store (from apt); runs as a service right after install</string>
+    <string name="tool_neo4j_title">Neo4j</string>
+    <string name="tool_neo4j_summary">Native graph database with Cypher queries; installation is in development</string>
     <!-- 智能体 -->
     <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · official install script (bundles background service dependencies)</string>

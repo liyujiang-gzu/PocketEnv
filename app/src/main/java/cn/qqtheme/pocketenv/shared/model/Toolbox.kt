@@ -496,6 +496,7 @@ class Toolbox private constructor() {
                         arrayOf("/var/lib/redis"),
                         "redis-server",
                     ),
+                    Tool("neo4j", "tool_neo4j_title", "tool_neo4j_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
             )
 
