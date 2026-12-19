@@ -239,7 +239,7 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 - **Shape:** 胶囊形（Material 3 默认全圆角，约 9999dp），高度 40dp，触控目标扩展到 48dp。
 - **Primary:** 实心 `primary` 背景 + `onPrimary` 文字，水平 24dp / 垂直 8dp；用于屏幕级提交（安装、继续、重试）。
 - **Hover / Focus:** 使用 Material 3 默认 ripple 与焦点指示；不自定义发光或位移。
-- **Secondary / Ghost:** `TextButton` 承担行内动作、取消、跳过与配置；默认 `primary` 文字，危险动作（退出/拒绝/删除/放弃）用 `error`，取消/跳过/关闭/暂停/重启等用 `LocalPocketWarning`。卡片尾部的文字按钮使用 8dp 水平内边距，但依赖 Material 最小触控尺寸保证 48dp。
+- **Secondary / Ghost:** `TextButton` 承担行内动作、取消、跳过与配置；默认 `primary` 文字，危险动作（退出/拒绝/删除/放弃）用 `error`，取消/跳过/关闭/暂停/重启等用 `LocalPocketWarning`。卡片尾部的文字按钮使用 8dp 水平内边距，但依赖 Material 最小触控尺寸保证 48dp。设置页工具卡（环境页与智能页）的操作统一放在标题行右侧，与技能包卡一致。
 
 ### Cards / Containers
 - **Corner Style:** 16dp。

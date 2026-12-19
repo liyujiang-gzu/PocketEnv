@@ -195,7 +195,7 @@ class SettingsScreenTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
-    fun 已安装工具操作横排位于描述下方且右对齐() {
+    fun 已安装工具操作与标题同行居右() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -214,7 +214,6 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
         val card = compose.onNodeWithTag(TestTags.tool("node")).getBoundsInRoot()
         val title = compose.onNodeWithText("Node.js 22").getBoundsInRoot()
-        val summary = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_node_summary)).getBoundsInRoot()
         val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("node")).getBoundsInRoot()
         val uninstall = compose.onNodeWithTag(TestTags.toolUninstall("node")).getBoundsInRoot()
         val config = compose.onNodeWithTag(TestTags.toolConfig("node")).getBoundsInRoot()
@@ -224,8 +223,9 @@ class SettingsScreenTest {
         assertEquals(uninstall.top.value, config.top.value, 1f)
         assertTrue(reinstall.left < uninstall.left)
         assertTrue(uninstall.left < config.left)
-        // 位于文字描述下方
-        assertTrue(reinstall.top >= summary.bottom)
+        // 与标题同行：操作垂直区间与标题重叠，且位于标题右侧
+        assertTrue("操作应与标题同排", reinstall.top < title.bottom && reinstall.bottom > title.top)
+        assertTrue("操作应在标题右侧", reinstall.left > title.right)
         // 靠右对齐：操作区右留白与标题左留白一致（不绑定具体内边距数值）
         assertEquals(card.right.value - config.right.value, title.left.value - card.left.value, 1f)
 
@@ -461,6 +461,23 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.toolUninstall("gen-image")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.toolConfig("gen-image")).performScrollTo().performClick()
         assertEquals("gen-image", callbacks.configuredTool)
+    }
+
+    @Test
+    fun 智能页操作按钮与标题同行居右() {
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                installed = mapOf("opencode" to true)
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.tool("opencode")).performScrollTo()
+        val title = compose.onNodeWithText("OpenCode").getBoundsInRoot()
+        val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("opencode")).getBoundsInRoot()
+
+        assertTrue("操作应在标题右侧", reinstall.left > title.right)
+        assertTrue("操作应与标题同排", reinstall.top < title.bottom && reinstall.bottom > title.top)
     }
 
     @Test

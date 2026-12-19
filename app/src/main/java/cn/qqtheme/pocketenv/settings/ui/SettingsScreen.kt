@@ -551,44 +551,46 @@ private fun ToolCard(
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
+    val actions: @Composable () -> Unit = {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (isConfigOnly(tool)) {
+                ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
+                    callbacks.onConfigureTool(tool.id())
+                }
+            } else if (installed) {
+                ToolAction(R.string.settings_reinstall, TestTags.toolReinstall(tool.id())) {
+                    callbacks.onReinstallTool(tool)
+                }
+                ToolAction(
+                    R.string.settings_uninstall,
+                    TestTags.toolUninstall(tool.id()),
+                    MaterialTheme.colorScheme.error,
+                ) {
+                    callbacks.onUninstallTool(tool)
+                }
+                if (isConfigurable(tool)) {
+                    ToolAction(
+                        R.string.settings_tool_config,
+                        TestTags.toolConfig(tool.id()),
+                    ) {
+                        callbacks.onConfigureTool(tool.id())
+                    }
+                }
+            } else {
+                ToolAction(R.string.settings_install, TestTags.toolInstall(tool.id())) {
+                    callbacks.onInstallTool(tool)
+                }
+            }
+        }
+    }
     ItemCard(
         title = tool.title(context),
         subtitle = tool.summary(context),
-        actions = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isConfigOnly(tool)) {
-                    ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
-                        callbacks.onConfigureTool(tool.id())
-                    }
-                } else if (installed) {
-                    ToolAction(R.string.settings_reinstall, TestTags.toolReinstall(tool.id())) {
-                        callbacks.onReinstallTool(tool)
-                    }
-                    ToolAction(
-                        R.string.settings_uninstall,
-                        TestTags.toolUninstall(tool.id()),
-                        MaterialTheme.colorScheme.error,
-                    ) {
-                        callbacks.onUninstallTool(tool)
-                    }
-                    if (isConfigurable(tool)) {
-                        ToolAction(
-                            R.string.settings_tool_config,
-                            TestTags.toolConfig(tool.id()),
-                        ) {
-                            callbacks.onConfigureTool(tool.id())
-                        }
-                    }
-                } else {
-                    ToolAction(R.string.settings_install, TestTags.toolInstall(tool.id())) {
-                        callbacks.onInstallTool(tool)
-                    }
-                }
-            }
-        },
+        // 操作与标题同行居右，与技能包卡一致
+        trailing = actions,
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
     )
 }
