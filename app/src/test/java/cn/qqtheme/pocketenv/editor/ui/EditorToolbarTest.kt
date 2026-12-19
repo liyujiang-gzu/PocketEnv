@@ -108,6 +108,15 @@ class EditorToolbarTest {
     }
 
     @Test
+    fun 删空文档后撤销仍可用() {
+        // 全选删除后文档为空，但撤销栈仍有历史；可用性不得以「文档非空」为门
+        state.handleTextChange(TextFieldValue(""))
+        render(EditorSettings())
+
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_UNDO).assertIsEnabled()
+    }
+
+    @Test
     fun 撤销后可重做恢复编辑() {
         state.handleTextChange(TextFieldValue("val a = 12"))
         state.undo()
