@@ -143,7 +143,11 @@ fun Toolbox.Tool.removeCommand(): String =
                 " && echo 已卸载 Go"
         Toolbox.Kind.GO_INSTALL -> "rm -f /usr/local/bin/" + check() + " && echo 已卸载 Garble"
         Toolbox.Kind.MAKE_TASK ->
-            "ubox-install apt-remove task make ; rm -f /usr/local/bin/task" +
+            // 先卸 apt 包（此时还需要源），再删 Cloudsmith 源与 GPG key，避免留下外部源。
+            "ubox-install apt-remove task make ; " +
+                "rm -f /etc/apt/sources.list.d/task-task.list" +
+                " /usr/share/keyrings/task-task-archive-keyring.gpg" +
+                " /etc/apt/trusted.gpg.d/task-task.gpg" +
                 " && echo 已卸载 Make / Task"
         Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + " remove"

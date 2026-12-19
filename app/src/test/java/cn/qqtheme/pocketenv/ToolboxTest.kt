@@ -297,7 +297,27 @@ class ToolboxTest {
             "卸载应移除 apt 包",
             makeTask.removeCommand().contains("ubox-install apt-remove task make"),
         )
-        assertTrue("卸载应清理旧 go install 遗留二进制", makeTask.removeCommand().contains("rm -f /usr/local/bin/task"))
+        assertTrue(
+            "卸载应先移除 apt 包再清理源",
+            makeTask.removeCommand().indexOf("apt-remove") <
+                makeTask.removeCommand().indexOf("sources.list.d"),
+        )
+        assertTrue(
+            "卸载应清理 Cloudsmith 源",
+            makeTask.removeCommand().contains("/etc/apt/sources.list.d/task-task.list"),
+        )
+        assertTrue(
+            "卸载应清理源 GPG key",
+            makeTask.removeCommand().contains("/usr/share/keyrings/task-task-archive-keyring.gpg"),
+        )
+        assertTrue(
+            "卸载应清理 trusted.gpg.d 兜底 key",
+            makeTask.removeCommand().contains("/etc/apt/trusted.gpg.d/task-task.gpg"),
+        )
+        assertFalse(
+            "未发布过 go install 版本，无需清理其残留",
+            makeTask.removeCommand().contains("rm -f /usr/local/bin/task"),
+        )
         val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
         assertTrue("Make / Task 应归入构建与包管理", makeTask in build.tools())
     }
