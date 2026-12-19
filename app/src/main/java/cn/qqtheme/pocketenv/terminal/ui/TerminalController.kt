@@ -560,6 +560,12 @@ class TerminalController(
         newSession()
     }
 
+    override fun onStopSession(index: Int) {
+        val sessions = service?.sessions() ?: return
+        if (index !in sessions.indices) return
+        deleteSession(sessions[index])
+    }
+
     /** 结束会话；运行中的会话先经 ViewModel 确认弹窗，避免误点终止正在执行的安装或编译。 */
     private fun deleteSession(session: TerminalSession) {
         val svc = service ?: return

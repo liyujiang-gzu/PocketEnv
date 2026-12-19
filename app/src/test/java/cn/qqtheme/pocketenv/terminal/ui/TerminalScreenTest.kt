@@ -105,6 +105,12 @@ class TerminalScreenTest {
             stopCurrent++
         }
 
+        var stoppedSession = -1
+
+        override fun onStopSession(index: Int) {
+            stoppedSession = index
+        }
+
         var gitAction: String? = null
 
         override fun onGitAction(key: String) {
@@ -315,6 +321,57 @@ class TerminalScreenTest {
         compose.onNodeWithText("1. bash").assertIsDisplayed()
         compose.onNodeWithTag("drawer_tab_sessions").assertDoesNotExist()
         compose.onNodeWithTag("drawer_tab_git").assertDoesNotExist()
+    }
+
+    @Test
+    fun 会话条目长按弹出结束会话菜单并按行触发回调() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                sessions =
+                    listOf(
+                        SessionItem("1. bash", running = true, current = true),
+                        SessionItem("2. build", running = true, current = false),
+                    ),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+        val app = RuntimeEnvironment.getApplication()
+
+        // 非当前行：长按弹出菜单，确认菜单项并按行下发结束回调
+        compose.onNodeWithTag("session_row_1").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("session_menu_stop").assertExists()
+        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).performClick()
+        assertEquals(1, callbacks.stoppedSession)
+
+        // 当前行：同样支持长按结束自身
+        compose.onNodeWithTag("session_row_0").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("session_menu_stop").assertExists()
+        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).performClick()
+        assertEquals(0, callbacks.stoppedSession)
+    }
+
+    @Test
+    fun 会话分组信息图标弹长按提示() {
+        render(
+            TerminalUiState(
+                drawerOpen = true,
+                sessions = listOf(SessionItem("1. bash", running = true, current = false)),
+            ),
+            RecordingCallbacks(),
+        )
+        compose.waitForIdle()
+        val app = RuntimeEnvironment.getApplication()
+
+        compose.onNodeWithTag("session_action_hint").assertIsDisplayed().performClick()
+        compose.onNodeWithText(app.getString(R.string.terminal_hint_long_press_menu)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.dialog_close)).performClick()
+        compose.onNodeWithText(app.getString(R.string.terminal_hint_long_press_menu)).assertDoesNotExist()
     }
 
     @Test
