@@ -247,6 +247,23 @@ class ToolboxTest {
         assertTrue("旧脚本版落点应继续清理", remove.contains("\$HOME/.local/bin/uvx"))
     }
 
+    /** Garble：Go 模块装到系统 PATH，卸载删软链，状态检测走命令名。 */
+    @Test
+    fun `Garble 走 go install 并归入构建与包管理`() {
+        val garble = tool("garble")
+        assertEquals(Toolbox.Kind.GO_INSTALL, garble.kind())
+        assertEquals("mvdan.cc/garble", garble.packages().single())
+        assertTrue(
+            "安装命令应指定 GOBIN 并装最新版",
+            garble.installCommand().contains("GOBIN=/usr/local/bin go install mvdan.cc/garble@latest"),
+        )
+        assertTrue("缺 Go 时应给出引导提示", garble.installCommand().contains("command -v go"))
+        assertEquals("rm -f /usr/local/bin/garble && echo 已卸载 Garble", garble.removeCommand())
+        assertTrue("状态检测应查 garble 命令", garble.statusCheck().contains("command -v garble"))
+        val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
+        assertTrue("Garble 应归入构建与包管理", garble in build.tools())
+    }
+
     /** 36 / 37 两个 SDK 条目并存：id 唯一、装卸命令带各自版本、状态检测查各自目录。 */
     @Test
     fun `Android SDK 36 与 37 独立安装`() {

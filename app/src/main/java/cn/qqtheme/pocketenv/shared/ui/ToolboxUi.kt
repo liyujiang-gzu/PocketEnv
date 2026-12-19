@@ -64,6 +64,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_editor_title" -> R.string.tool_editor_title
             "tool_flutter_summary" -> R.string.tool_flutter_summary
             "tool_flutter_title" -> R.string.tool_flutter_title
+            "tool_garble_summary" -> R.string.tool_garble_summary
+            "tool_garble_title" -> R.string.tool_garble_title
             "tool_gemini_summary" -> R.string.tool_gemini_summary
             "tool_gemini_title" -> R.string.tool_gemini_title
             "tool_gen_image_summary" -> R.string.tool_gen_image_summary

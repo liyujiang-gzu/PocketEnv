@@ -55,6 +55,8 @@
     <string name="tool_maven3_summary">Java 项目构建与依赖管理（apt 自带 3.x）</string>
     <string name="tool_gradle9_title">Gradle 9</string>
     <string name="tool_gradle9_summary">官方 9.x 二进制包（哈希校验），缺 Java 时自动装 OpenJDK 17</string>
+    <string name="tool_garble_title">Garble</string>
+    <string name="tool_garble_summary">Go 代码混淆工具：重命名标识符并抹除构建信息，需先装 Go</string>
     <string name="tool_golang_title">Go 1.27</string>
     <string name="tool_golang_summary">官方 linux-arm64 二进制包（golang.google.cn 镜像），含 go、gofmt</string>
     <string name="tool_rust_title">Rust</string>
