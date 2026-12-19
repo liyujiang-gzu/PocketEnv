@@ -70,10 +70,10 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             "command -v go >/dev/null 2>&1 || { echo '未找到 Go，请先在设置页「语言运行时」安装 Go' >&2; exit 1; }\n" +
                 "GOBIN=/usr/local/bin go install " + packages()[0] + "@latest"
         Toolbox.Kind.MAKE_TASK ->
-            // make 走 apt；Task 是 Go 程序，走 go install 并使用 GOPROXY，产物落系统 PATH。
-            "ubox-install apt make && { " +
-                "command -v go >/dev/null 2>&1 || { echo '未找到 Go，请先在设置页「语言运行时」安装 Go' >&2; exit 1; }; " +
-                "GOBIN=/usr/local/bin go install github.com/go-task/task/v3/cmd/task@latest; }"
+            // make 走 apt；Task 用官方 Cloudsmith apt 源（Ubuntu 官方源的 task 是 taskwarrior）。
+            "ubox-install apt make && " +
+                "curl -1sLf 'https://dl.cloudsmith.io/public/task/task/setup.deb.sh' | bash && " +
+                "ubox-install apt task"
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk" + source
@@ -143,7 +143,7 @@ fun Toolbox.Tool.removeCommand(): String =
                 " && echo 已卸载 Go"
         Toolbox.Kind.GO_INSTALL -> "rm -f /usr/local/bin/" + check() + " && echo 已卸载 Garble"
         Toolbox.Kind.MAKE_TASK ->
-            "ubox-install apt-remove make ; rm -f /usr/local/bin/task" +
+            "ubox-install apt-remove task make ; rm -f /usr/local/bin/task" +
                 " && echo 已卸载 Make / Task"
         Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + " remove"
@@ -296,8 +296,8 @@ fun Toolbox.Tool.statusCheck(): String {
             "=0; fi"
     }
     if (kind() == Toolbox.Kind.MAKE_TASK) {
-        // make 与 Task 都在 PATH：apt 的 make、go install 到 /usr/local/bin 的 task。
-        return "if command -v make >/dev/null 2>&1 && command -v task >/dev/null 2>&1; " +
+        // make 与 task 存在其一即视为已安装（旧版可能只装了其中之一）。
+        return "if command -v make >/dev/null 2>&1 || command -v task >/dev/null 2>&1; " +
             "then echo " +
             id() +
             "=1; else echo " +
