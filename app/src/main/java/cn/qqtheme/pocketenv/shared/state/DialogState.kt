@@ -162,4 +162,32 @@ sealed interface DialogState {
             val confirmLabel: String,
             val dismissLabel: String,
         ) : DialogState
+
+    /**
+     * 凭据列表弹窗：专门用于 Git HTTPS 凭据管理。
+     * - 顶部显示说明文案
+     * - 中间列表：每行显示凭据信息，右侧固定「编辑」「删除」两个按钮，行本身不可点击
+     * - 底部固定「新增凭据」主按钮
+     * - 点击编辑/删除/新增后弹窗保持打开（不自动关闭）
+     *
+     * 设计模式备注：此为「列表+行内操作+底部新增」的通用交互模式。
+     * 若后续有 SSH 公钥列表、数据库账号列表等类似需求，可考虑抽象为通用的
+     * `ListWithActions<T>`（含 items、itemActions、footerAction），由单一渲染器复用。
+     * 当前仅用于 Git 凭据，暂不强制重构，记录于此供后续参考。
+     */
+    data class CredentialsList(
+        val title: String,
+        val message: String,
+        val items: List<CredentialItem>,
+        val addLabel: String,
+        val editLabel: String,
+        val deleteLabel: String,
+        /** 空列表提示；由调用方提供，避免共享渲染器引用具体功能的字符串资源。 */
+        val emptyLabel: String,
+    ) : DialogState
+
+    data class CredentialItem(
+        val key: String,
+        val display: String,
+    )
 }

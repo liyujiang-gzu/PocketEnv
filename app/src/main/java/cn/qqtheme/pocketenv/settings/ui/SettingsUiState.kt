@@ -62,16 +62,16 @@ class SettingsUiState {
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
 
-    /** Git 配置上下文菜单是否展开（锚定在环境页 Git 卡片的「配置」按钮）。 */
-    var gitConfigMenuOpen by mutableStateOf(false)
+    /** 环境页「源码控制」分区是否展开；深链进入设置页时自动展开。 */
+    var gitSectionExpanded by mutableStateOf(false)
 
     /** 关于页展示文案，由 Activity 按资源与 BuildConfig 组装。 */
     var appVersion by mutableStateOf("")
     var copyright by mutableStateOf("")
 }
 
-/** Git 配置上下文菜单动作 key：ViewModel 与 Compose 共用，避免字面量漂移。 */
-internal object GitConfigMenuKeys {
+/** Git 配置动作 key：ViewModel 与 Compose 共用，避免字面量漂移。 */
+internal object GitConfigKeys {
     const val AUTHOR = "author"
     const val BRANCH = "branch"
     const val CREDENTIALS = "credentials"
@@ -93,11 +93,11 @@ interface SettingsCallbacks {
 
     fun onConfigureTool(toolId: String)
 
-    /** 关闭 Git 配置上下文菜单（点击外部或返回键）。 */
-    fun onGitConfigMenuDismiss() = Unit
+    /** 展开/折叠环境页「源码控制」分区。 */
+    fun onGitSectionToggle() = Unit
 
-    /** 选中 Git 配置上下文菜单项；key 为稳定标识。 */
-    fun onGitConfigMenuAction(key: String) = Unit
+    /** 选中源码控制分区内的 Git 配置项；key 为稳定标识。 */
+    fun onGitConfigAction(key: String) = Unit
 
     fun onSkillInstall(
         packId: String,

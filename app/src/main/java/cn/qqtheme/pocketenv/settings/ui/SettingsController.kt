@@ -221,10 +221,10 @@ class SettingsController(
         host.bindTerminalService(connection)
     }
 
-    /** 由宿主在离开设置目的地时调用：解绑服务并清理上下文菜单状态。 */
+    /** 由宿主在离开设置目的地时调用：解绑服务并清理分区展开状态。 */
     fun onDetach() {
         host.unbindTerminalService(connection)
-        viewModel.dismissGitConfigMenu()
+        viewModel.collapseGitSection()
     }
 
     // ---------------------------------------------------------------- 回调
@@ -245,7 +245,6 @@ class SettingsController(
 
     override fun onSelectTab(index: Int) {
         ui.tab = maxOf(0, minOf(3, index))
-        viewModel.dismissGitConfigMenu()
     }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
@@ -293,17 +292,23 @@ class SettingsController(
         viewModel.confirmRemove(tool, ::runInTerminal)
     }
 
-    /** 深链入口：进入设置页后自动展开 Git 配置上下文菜单（Git 抽屉标题栏齿轮）。 */
+    /** 深链入口：进入设置页后自动展开「源码控制」分区（Git 抽屉标题栏齿轮）。 */
     fun openGitConfig() {
-        viewModel.showGitConfigMenu()
+        openSourceControl()
     }
 
-    override fun onGitConfigMenuDismiss() {
-        viewModel.dismissGitConfigMenu()
+    /** 定位到环境页并展开「源码控制」分区；分区只在环境页渲染，tab 与展开必须成对设置。 */
+    private fun openSourceControl() {
+        ui.tab = 1
+        viewModel.expandGitSection()
     }
 
-    override fun onGitConfigMenuAction(key: String) {
-        viewModel.onGitConfigMenuAction(key)
+    override fun onGitSectionToggle() {
+        viewModel.toggleGitSection()
+    }
+
+    override fun onGitConfigAction(key: String) {
+        viewModel.onGitConfigAction(key)
     }
 
     override fun onConfigureTool(toolId: String) {
@@ -317,7 +322,7 @@ class SettingsController(
             return
         }
         when (toolId) {
-            "git" -> viewModel.showGitConfigMenu()
+            "git" -> openSourceControl()
             "node" -> chooseNpmRegistry()
             "python" -> choosePypiMirror()
             "golang" -> chooseGoProxy()

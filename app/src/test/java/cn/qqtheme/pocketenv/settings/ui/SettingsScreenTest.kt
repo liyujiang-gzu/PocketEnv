@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -76,15 +77,15 @@ class SettingsScreenTest {
             configuredTool = toolId
         }
 
-        var gitConfigMenuAction: String? = null
-        var gitConfigMenuDismissed = false
+        val gitConfigActions = mutableListOf<String>()
+        var gitSectionToggled = false
 
-        override fun onGitConfigMenuDismiss() {
-            gitConfigMenuDismissed = true
+        override fun onGitSectionToggle() {
+            gitSectionToggled = true
         }
 
-        override fun onGitConfigMenuAction(key: String) {
-            gitConfigMenuAction = key
+        override fun onGitConfigAction(key: String) {
+            gitConfigActions.add(key)
         }
 
         override fun onSkillInstall(
@@ -184,9 +185,9 @@ class SettingsScreenTest {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { tab = 1 }, callbacks)
 
-        compose.onNodeWithTag(TestTags.tool("git")).assertHasNoClickAction()
-        compose.onNodeWithTag(TestTags.toolInstall("git")).performClick()
-        assertEquals("git", callbacks.installTool?.id())
+        compose.onNodeWithTag(TestTags.tool("net")).assertHasNoClickAction()
+        compose.onNodeWithTag(TestTags.toolInstall("net")).performClick()
+        assertEquals("net", callbacks.installTool?.id())
     }
 
     @Test
@@ -196,22 +197,24 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
-                installed = mapOf("git" to true)
+                installed = mapOf("node" to true)
             },
             callbacks,
         )
 
-        compose.onNodeWithTag(TestTags.tool("git")).assertHasNoClickAction()
-        compose.onNodeWithTag(TestTags.toolInstall("git")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.tool("node")).assertHasNoClickAction()
+        compose.onNodeWithTag(TestTags.toolInstall("node")).assertDoesNotExist()
         // 已安装不再显示状态标记，直接以「重装/更新」等操作呈现
         compose.onNodeWithText("已安装").assertDoesNotExist()
 
-        val card = compose.onNodeWithTag(TestTags.tool("git")).getBoundsInRoot()
-        val title = compose.onNodeWithText("Git").getBoundsInRoot()
-        val summary = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_git_summary)).getBoundsInRoot()
-        val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("git")).getBoundsInRoot()
-        val uninstall = compose.onNodeWithTag(TestTags.toolUninstall("git")).getBoundsInRoot()
-        val config = compose.onNodeWithTag(TestTags.toolConfig("git")).getBoundsInRoot()
+        // 源码控制分区插入后 node 卡片下移，测量前先滚动到可视区
+        compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
+        val card = compose.onNodeWithTag(TestTags.tool("node")).getBoundsInRoot()
+        val title = compose.onNodeWithText("Node.js 22").getBoundsInRoot()
+        val summary = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_node_summary)).getBoundsInRoot()
+        val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("node")).getBoundsInRoot()
+        val uninstall = compose.onNodeWithTag(TestTags.toolUninstall("node")).getBoundsInRoot()
+        val config = compose.onNodeWithTag(TestTags.toolConfig("node")).getBoundsInRoot()
 
         // 横排：三个操作同一行，从左到右依次排列
         assertEquals(reinstall.top.value, uninstall.top.value, 1f)
@@ -223,68 +226,140 @@ class SettingsScreenTest {
         // 靠右对齐：操作区右留白与标题左留白一致（不绑定具体内边距数值）
         assertEquals(card.right.value - config.right.value, title.left.value - card.left.value, 1f)
 
-        compose.onNodeWithTag(TestTags.toolReinstall("git")).performClick()
-        compose.onNodeWithTag(TestTags.toolUninstall("git")).performClick()
-        compose.onNodeWithTag(TestTags.toolConfig("git")).performClick()
-        assertEquals("git", callbacks.reinstallTool?.id())
-        assertEquals("git", callbacks.uninstallTool?.id())
-        assertEquals("git", callbacks.configuredTool)
+        compose.onNodeWithTag(TestTags.toolReinstall("node")).performClick()
+        compose.onNodeWithTag(TestTags.toolUninstall("node")).performClick()
+        compose.onNodeWithTag(TestTags.toolConfig("node")).performClick()
+        assertEquals("node", callbacks.reinstallTool?.id())
+        assertEquals("node", callbacks.uninstallTool?.id())
+        assertEquals("node", callbacks.configuredTool)
     }
 
     @Test
-    fun Git配置菜单随状态锚定展示三项并分发选择() {
+    fun 环境页不再重复展示Git卡片() {
+        render(SettingsUiState().apply { tab = 1 })
+
+        compose.onNodeWithTag(TestTags.tool("git")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 源码控制分区未安装时由安装按钮触发安装() {
         val callbacks = RecordingCallbacks()
-        val state =
-            SettingsUiState().apply {
-                tab = 1
-                installed = mapOf("git" to true)
-            }
-        render(state, callbacks)
-        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState().apply { tab = 1 }, callbacks)
 
-        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
-        compose.runOnIdle { state.gitConfigMenuOpen = true }
-        compose.waitForIdle()
-
-        compose.onNodeWithText(context.getString(R.string.settings_git_config_author)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.settings_git_config_branch)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.settings_git_config_credentials)).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.DIALOG_CANCEL).assertDoesNotExist()
-
-        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).performClick()
-        assertEquals(GitConfigMenuKeys.AUTHOR, callbacks.gitConfigMenuAction)
-
-        compose.runOnIdle { state.gitConfigMenuOpen = false }
-        compose.waitForIdle()
-        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("git")).performScrollTo().assertHasNoClickAction()
+        compose.onNodeWithTag(TestTags.toolInstall("git")).performClick()
+        assertEquals("git", callbacks.installTool?.id())
     }
 
     @Test
-    fun 点击Git配置按钮经路由展开锚定菜单() {
-        // 用忠实复刻 SettingsController 布线的回调，验证「点击配置 → 菜单展开」端到端链路
-        val state =
+    fun 源码控制分区已安装时可点击行切换展开() {
+        val callbacks = RecordingCallbacks()
+        render(
             SettingsUiState().apply {
                 tab = 1
                 installed = mapOf("git" to true)
-            }
-        val callbacks =
-            object : SettingsCallbacks by RecordingCallbacks() {
-                override fun onConfigureTool(toolId: String) {
-                    if (toolId == "git") state.gitConfigMenuOpen = true
-                }
-            }
+            },
+            callbacks,
+        )
 
-        render(state, callbacks)
+        compose.onNodeWithTag(TestTags.settingsRow("git")).performScrollTo().performClick()
+        assertTrue("点击行应切换分区展开状态", callbacks.gitSectionToggled)
+    }
+
+    @Test
+    fun 源码控制分区折叠时不显示配置项() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("git" to true)
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.settingsRow("git_author")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("git_branch")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("git_credentials")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 源码控制分区展开后展示三项配置并分发选择() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("git" to true)
+                gitSectionExpanded = true
+            },
+            callbacks,
+        )
+
+        compose.onNodeWithTag(TestTags.settingsRow("git_author")).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("git_branch")).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("git_credentials")).performScrollTo().performClick()
+        assertEquals(
+            listOf(GitConfigKeys.AUTHOR, GitConfigKeys.BRANCH, GitConfigKeys.CREDENTIALS),
+            callbacks.gitConfigActions,
+        )
+    }
+
+    @Test
+    fun 源码控制分区位于编辑器之后开发工具之前() {
+        render(SettingsUiState().apply { tab = 1 })
         val context = RuntimeEnvironment.getApplication()
+        // 同一滚动容器内一次测量，避免分别滚动后坐标不可比
+        val editor = compose.onNodeWithText(context.getString(R.string.tool_editor_title)).getBoundsInRoot()
+        val source = compose.onNodeWithText(context.getString(R.string.settings_section_version_control)).getBoundsInRoot()
+        val dev = compose.onNodeWithText(context.getString(R.string.section_dev)).getBoundsInRoot()
 
-        compose.onNodeWithTag(TestTags.gitConfigMenuItem(GitConfigMenuKeys.AUTHOR)).assertDoesNotExist()
-        compose.onNodeWithTag(TestTags.toolConfig("git")).performClick()
-        compose.waitForIdle()
+        assertTrue("源码控制应在编辑器之后", editor.top < source.top)
+        assertTrue("源码控制应在开发工具之前", source.top < dev.top)
+    }
 
-        assertTrue("点击配置应展开菜单", state.gitConfigMenuOpen)
-        compose.onNodeWithText(context.getString(R.string.settings_git_config_author)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.settings_git_config_branch)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.settings_git_config_credentials)).assertIsDisplayed()
+    @Test
+    fun 凭据列表每行的编辑删除按钮按凭据key唯一标记() {
+        val state =
+            SettingsUiState().apply {
+                dialog =
+                    DialogState.CredentialsList(
+                        title = "HTTPS 凭据管理",
+                        message = "",
+                        items =
+                            listOf(
+                                DialogState.CredentialItem("a", "https://a.com · alice"),
+                                DialogState.CredentialItem("b", "https://b.com · bob"),
+                            ),
+                        addLabel = "新增凭据",
+                        editLabel = "编辑",
+                        deleteLabel = "删除",
+                        emptyLabel = "暂无凭据",
+                    )
+            }
+        render(state)
+
+        // 两行各自的按钮可唯一定位，不会因共用 tag 而匹配到多个节点
+        compose.onNodeWithTag(TestTags.credentialEdit("a")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.credentialEdit("b")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.credentialDelete("a")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.credentialDelete("b")).assertIsDisplayed()
+    }
+
+    @Test
+    fun 凭据列表空态显示调用方文案() {
+        val state =
+            SettingsUiState().apply {
+                dialog =
+                    DialogState.CredentialsList(
+                        title = "HTTPS 凭据管理",
+                        message = "",
+                        items = emptyList(),
+                        addLabel = "新增凭据",
+                        editLabel = "编辑",
+                        deleteLabel = "删除",
+                        emptyLabel = "暂无凭据，点击下方按钮新增",
+                    )
+            }
+        render(state)
+
+        compose.onNodeWithText("暂无凭据，点击下方按钮新增").assertIsDisplayed()
     }
 
     @Test

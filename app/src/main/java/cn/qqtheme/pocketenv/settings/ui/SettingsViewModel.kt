@@ -40,6 +40,14 @@ class SettingsViewModel(
     internal val context = application
     internal val prefs = Prefs(application)
 
+    /**
+     * 凭据读取接缝：默认读本机 ~/.git-credentials；单测可替换为固定文本，
+     * 从而同步验证「重读凭据 → 打开表单/确认框」的完整链路。
+     */
+    internal var credentialReader: suspend () -> String = {
+        withContext(Dispatchers.IO) { repository.gitCredentialRead() }
+    }
+
     /** 设置页可观察状态。 */
     val ui = SettingsUiState()
 

@@ -170,7 +170,6 @@
     <string name="settings_update_later">稍后再说</string>
     <string name="settings_open_link_failed">无法打开链接：%1$s</string>
     <string name="settings_version_with_code">%1$s（内部版本号 %2$d）</string>
-    <string name="settings_git_config">配置</string>
     <string name="settings_git_config_name_label">署名的用户名</string>
     <string name="settings_git_config_email_label">署名的邮箱</string>
     <string name="settings_git_config_branch_label">默认分支名称</string>
@@ -189,6 +188,7 @@
     <string name="settings_git_credentials_title">HTTPS 凭据管理</string>
     <string name="settings_git_credentials_notice">凭据保存在本机 Ubuntu 沙箱的 ~/.git-credentials（权限 0600），不会上传到云端；仅在连接对应 Git 服务器时用于认证。</string>
     <string name="settings_git_credentials_add">新增凭据</string>
+    <string name="settings_git_credentials_empty">暂无凭据，点击下方按钮新增</string>
     <string name="settings_git_credential_add_title">新增 HTTPS 凭据</string>
     <string name="settings_git_credential_edit_title">编辑 HTTPS 凭据</string>
     <string name="settings_git_credential_edit_message">修改主机或用户名时会同步替换原凭据；令牌留空表示保持原令牌不变。</string>

@@ -98,9 +98,6 @@ object TestTags {
 
     fun toolConfig(id: String) = "tool_config_$id"
 
-    /** 设置页 Git 配置上下文菜单项：按稳定 key 定位。 */
-    fun gitConfigMenuItem(key: String) = "git_config_menu_$key"
-
     fun skill(id: String) = "skill_$id"
 
     fun skillUninstall(id: String) = "skill_uninstall_$id"
@@ -122,6 +119,11 @@ object TestTags {
     fun dialogField(index: Int) = "dialog_field_$index"
 
     fun dialogFieldAction(index: Int) = "dialog_field_action_$index"
+
+    /** 凭据列表行的「编辑」「删除」按钮：按凭据 key 唯一标识，避免多行共用同一 tag。 */
+    fun credentialEdit(key: String) = "credential_edit_$key"
+
+    fun credentialDelete(key: String) = "credential_delete_$key"
 
     fun dialogFieldOption(
         index: Int,

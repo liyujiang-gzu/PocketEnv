@@ -75,4 +75,17 @@ sealed interface DialogEvent {
         val fieldIndex: Int,
         val values: List<String>,
     ) : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.CredentialsList] 点击「新增凭据」按钮。 */
+    data object CredentialsAddClicked : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.CredentialsList] 点击某条凭据的「编辑」按钮。 */
+    data class CredentialEditClicked(
+        val key: String,
+    ) : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.CredentialsList] 点击某条凭据的「删除」按钮。 */
+    data class CredentialDeleteClicked(
+        val key: String,
+    ) : DialogEvent
 }

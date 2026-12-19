@@ -32,7 +32,7 @@ android
 - 内置 JavaScript/TypeScript、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 运行时，MySQL/PostgreSQL/Redis 数据库，以及 OpenCode、Claude Code、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体。
 - 终端支持多会话、快捷命令、额外按键（ESC/TAB/CTRL/ALT/SHIFT/ENTER、方向键、功能键、常用符号）。
 - 提供 SSH 服务（密码与公钥登录、局域网地址查看）、SAF 文件访问、APT/NPM/PyPI/GO 软件源切换、工具安装/卸载、备份恢复与重置。
-- 项目工作流包含模板新建、Git clone/pull/commit/push/log，以及从项目直接启动已安装的智能体；Git 源码管理侧边栏以文件树标记新增 / 修改 / 删除 / 重命名状态，支持逐文件 diff、长按按状态暂存/取消暂存/放弃更改/重命名/删除，顶部内联提交框只提交已暂存内容，便于人工审查智能体写的代码。
+- 项目工作流包含模板新建、Git clone/pull/commit/push/log，以及从项目直接启动已安装的智能体；源码控制侧边栏以文件树标记新增 / 修改 / 删除 / 重命名状态，支持逐文件 diff、长按按状态暂存/取消暂存/放弃更改/重命名/删除，顶部内联提交框只提交已暂存内容，便于人工审查智能体写的代码。
 - 已知取舍：proot 的 ptrace 机制带来性能开销，I/O 密集任务更明显；ABI 仅维护 arm64-v8a；部分 Android 版本与厂商策略需要真机持续验证。
 
 ## Brand Commitments

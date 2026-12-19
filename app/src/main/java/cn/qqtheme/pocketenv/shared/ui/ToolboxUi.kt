@@ -25,9 +25,9 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 private fun Context.toolboxString(key: String): String =
     getString(
         when (key) {
-            "section_common" -> R.string.section_common
-            "section_db" -> R.string.section_db
-            "section_dev" -> R.string.section_dev
+            Toolbox.SECTION_COMMON_KEY -> R.string.section_common
+            Toolbox.SECTION_DB_KEY -> R.string.section_db
+            Toolbox.SECTION_DEV_KEY -> R.string.section_dev
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
             "tool_androidsdk37_summary" -> R.string.tool_androidsdk37_summary

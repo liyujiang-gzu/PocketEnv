@@ -2,7 +2,7 @@
 <resources>
     <!-- 终端界面：抽屉、会话、菜单 -->
     <string name="terminal_drawer_title">会话列表</string>
-    <string name="terminal_drawer_title_combined">会话与源码管理</string>
+    <string name="terminal_drawer_title_combined">会话与源码控制</string>
     <string name="terminal_drawer_close">关闭</string>
     <string name="terminal_current">当前</string>
     <string name="terminal_no_sessions">暂无活跃会话</string>
@@ -10,7 +10,7 @@
     <string name="terminal_menu_keyboard">键盘</string>
     <string name="terminal_menu_keep_awake">CPU 唤醒</string>
     <string name="terminal_menu_restart">重启</string>
-    <string name="terminal_menu_git">Git 源码管理</string>
+    <string name="terminal_menu_git">源码控制</string>
     <string name="terminal_menu_stop_session">结束会话</string>
     <string name="terminal_git_pull">拉取</string>
     <string name="terminal_git_push">推送</string>

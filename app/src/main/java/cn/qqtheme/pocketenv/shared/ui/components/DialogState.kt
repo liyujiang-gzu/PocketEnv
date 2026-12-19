@@ -74,6 +74,7 @@ fun PocketDialog(
         is DialogState.Form -> FormDialog(state, onEvent)
         is DialogState.Output -> OutputDialog(state, onEvent)
         is DialogState.Consent -> ConsentDialog(state, onEvent)
+        is DialogState.CredentialsList -> CredentialsListDialog(state, onEvent)
     }
 }
 
@@ -644,4 +645,83 @@ private fun DialogDismissButton(
     TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
         Text(label, color = MaterialTheme.colorScheme.error)
     }
+}
+
+/** 凭据列表弹窗：顶部说明 + 中间列表（每行右侧编辑/删除） + 底部新增按钮。点击操作后弹窗保持打开。 */
+@Composable
+private fun CredentialsListDialog(
+    state: DialogState.CredentialsList,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.message.isNotEmpty()) {
+                    Text(
+                        state.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                // 凭据列表
+                if (state.items.isEmpty()) {
+                    Text(
+                        text = state.emptyLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        state.items.forEach { item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .testTag(TestTags.dialogItem(item.key)),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                // 凭据信息：不可点击
+                                Text(
+                                    text = item.display,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                )
+                                // 编辑按钮
+                                TextButton(
+                                    onClick = { onEvent(DialogEvent.CredentialEditClicked(item.key)) },
+                                    modifier = Modifier.testTag(TestTags.credentialEdit(item.key)),
+                                ) {
+                                    Text(state.editLabel, color = MaterialTheme.colorScheme.primary)
+                                }
+                                // 删除按钮（危险色）
+                                TextButton(
+                                    onClick = { onEvent(DialogEvent.CredentialDeleteClicked(item.key)) },
+                                    modifier = Modifier.testTag(TestTags.credentialDelete(item.key)),
+                                ) {
+                                    Text(state.deleteLabel, color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            // 底部「新增凭据」主按钮
+            Button(
+                onClick = { onEvent(DialogEvent.CredentialsAddClicked) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(TestTags.DIALOG_CONFIRM),
+            ) {
+                Text(state.addLabel)
+            }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
+    )
 }

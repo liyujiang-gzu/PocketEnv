@@ -294,7 +294,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 终端溢出菜单提供结束会话但不提供Git源码管理重启与退出() {
+    fun 终端溢出菜单提供结束会话但不提供源码控制重启与退出() {
         render(TerminalUiState())
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()

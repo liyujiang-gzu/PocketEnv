@@ -66,7 +66,7 @@ private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
 /**
  * 侧边栏统一抽屉：顶部标题 + 关闭按钮，下方为一个整体滚动的列表。
  *
- * <p>列表按「会话列表 → Git 源码管理」两个分组排列，共用同一条 LazyColumn，
+ * <p>列表按「会话列表 → 源码控制」两个分组排列，共用同一条 LazyColumn，
  * 终端页与项目台共用本组件；项目台没有挂载 TerminalView，会话快照的
  * [SessionItem.current] 恒为 false。
  *

@@ -139,23 +139,27 @@ fun SettingsViewModel.startSsh(
     }
 }
 
-/** 展开设置页 Git 配置上下文菜单（锚定在环境页 Git 卡片的「配置」按钮）。 */
-internal fun SettingsViewModel.showGitConfigMenu() {
-    ui.gitConfigMenuOpen = true
+/** 展开/折叠环境页「源码控制」分区。 */
+internal fun SettingsViewModel.toggleGitSection() {
+    ui.gitSectionExpanded = !ui.gitSectionExpanded
 }
 
-/** 关闭 Git 配置上下文菜单。 */
-internal fun SettingsViewModel.dismissGitConfigMenu() {
-    ui.gitConfigMenuOpen = false
+/** 展开环境页「源码控制」分区（Git 深链进入时使用）。 */
+internal fun SettingsViewModel.expandGitSection() {
+    ui.gitSectionExpanded = true
 }
 
-/** 选中 Git 配置上下文菜单项：先关闭菜单，再进入现有表单或凭据列表。 */
-internal fun SettingsViewModel.onGitConfigMenuAction(key: String) {
-    ui.gitConfigMenuOpen = false
+/** 折叠环境页「源码控制」分区（离开设置页时重置）。 */
+internal fun SettingsViewModel.collapseGitSection() {
+    ui.gitSectionExpanded = false
+}
+
+/** 选中源码控制分区的 Git 配置项：进入对应表单或凭据列表。 */
+internal fun SettingsViewModel.onGitConfigAction(key: String) {
     when (key) {
-        GitConfigMenuKeys.AUTHOR -> readGitConfig { output -> showGitAuthorForm(output) }
-        GitConfigMenuKeys.BRANCH -> readGitConfig { output -> showGitBranchInput(output) }
-        GitConfigMenuKeys.CREDENTIALS -> showGitCredentials()
+        GitConfigKeys.AUTHOR -> readGitConfig { output -> showGitAuthorForm(output) }
+        GitConfigKeys.BRANCH -> readGitConfig { output -> showGitBranchInput(output) }
+        GitConfigKeys.CREDENTIALS -> showGitCredentials()
     }
 }
 
@@ -201,7 +205,7 @@ internal fun SettingsViewModel.showGitBranchInput(output: String) {
     }
 }
 
-/** 读取 ~/.git-credentials 并展示凭据管理菜单；读取失败提示且不弹空菜单。 */
+/** 读取 ~/.git-credentials 并展示凭据管理列表；读取失败提示且不弹空列表。 */
 private fun SettingsViewModel.showGitCredentials() {
     viewModelScope.launch {
         val output =
@@ -216,69 +220,87 @@ private fun SettingsViewModel.showGitCredentials() {
                 )
                 return@launch
             }
-        showGitCredentialsMenu(output)
+        showGitCredentialsList(output)
     }
 }
 
-/** 解析并展示凭据列表（internal 供单测直接注入文本）；列表底部固定提供「新增凭据」。 */
-internal fun SettingsViewModel.showGitCredentialsMenu(output: String) {
+/** 解析并展示凭据列表（internal 供单测直接注入文本）；使用专用 CredentialsList 弹窗。 */
+internal fun SettingsViewModel.showGitCredentialsList(output: String) {
     val credentials = GitOps.parseCredentials(output)
-    val items = ArrayList<DialogState.MenuItem>()
-    for (credential in credentials) {
-        items.add(
-            DialogState.MenuItem(
-                "credential:" + credential.key,
-                credential.url + " · " + credential.username,
-            ),
+    val items = credentials.map { cred ->
+        DialogState.CredentialItem(
+            key = cred.key,
+            display = "${cred.url} · ${cred.username}",
         )
     }
-    items.add(DialogState.MenuItem("add", context.getString(R.string.settings_git_credentials_add)))
     showDialog(
-        DialogState.Menu(
-            context.getString(R.string.settings_git_credentials_title),
-            items,
-            context.getString(R.string.settings_git_credentials_notice),
+        DialogState.CredentialsList(
+            title = context.getString(R.string.settings_git_credentials_title),
+            message = context.getString(R.string.settings_git_credentials_notice),
+            items = items,
+            addLabel = context.getString(R.string.settings_git_credentials_add),
+            editLabel = context.getString(R.string.settings_git_credential_edit),
+            deleteLabel = context.getString(R.string.settings_git_credential_delete),
+            emptyLabel = context.getString(R.string.settings_git_credentials_empty),
         ),
     ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            if (event.key == "add") {
+        when (event) {
+            is DialogEvent.CredentialsAddClicked -> {
+                // 新增凭据：打开表单，不关闭列表弹窗
                 showGitCredentialForm(null)
-            } else {
-                credentials
-                    .firstOrNull { "credential:" + it.key == event.key }
-                    ?.let { showGitCredentialActions(it) }
+            }
+            is DialogEvent.CredentialEditClicked -> {
+                // 编辑凭据：重读最新凭据，避免列表打开期间文件被外部改动后操作到旧记录
+                withLatestCredential(event.key) { showGitCredentialForm(it) }
+            }
+            is DialogEvent.CredentialDeleteClicked -> {
+                // 删除凭据：同样重读，避免确认框展示已被外部修改的旧记录
+                withLatestCredential(event.key) { confirmDeleteGitCredential(it) }
+            }
+            is DialogEvent.Dismiss -> {
+                // 用户点击取消/遮罩关闭，正常关闭
+                clearDialog()
+            }
+            else -> {
+                // 其它事件类型仅在对应弹窗打开时产生，当前 CredentialsList handler 不会收到
             }
         }
     }
 }
 
-/** 单条凭据操作菜单：编辑 / 删除（删除为危险色）。 */
-internal fun SettingsViewModel.showGitCredentialActions(credential: GitCredential) {
-    showDialog(
-        DialogState.Menu(
-            context.getString(R.string.settings_git_credential_action_title),
-            listOf(
-                DialogState.MenuItem("edit", context.getString(R.string.settings_git_credential_edit)),
-                DialogState.MenuItem("delete", context.getString(R.string.settings_git_credential_delete)),
-            ),
-            credential.url + " · " + credential.username,
-            dangerKey = "delete",
-        ),
-    ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            when (event.key) {
-                "edit" -> showGitCredentialForm(credential)
-                "delete" -> confirmDeleteGitCredential(credential)
+/** 从 ~/.git-credentials 文本中取出指定 key 的凭据；纯函数，便于单测覆盖刷新链路。 */
+internal fun credentialFor(
+    output: String,
+    key: String,
+): GitCredential? = GitOps.parseCredentials(output).firstOrNull { it.key == key }
+
+/** 重读凭据并执行 [onFound]；读取失败提示且不继续。key 已不存在时刷新列表，避免死行点击无反馈。 */
+private fun SettingsViewModel.withLatestCredential(
+    key: String,
+    onFound: (GitCredential) -> Unit,
+) {
+    viewModelScope.launch {
+        val output =
+            try {
+                credentialReader()
+            } catch (error: Exception) {
+                SnackbarManager.error(
+                    context.getString(
+                        R.string.settings_git_credentials_read_failed,
+                        error.message ?: error.toString(),
+                    ),
+                )
+                return@launch
             }
-        }
+        val found = credentialFor(output, key)
+        if (found != null) onFound(found) else showGitCredentialsList(output)
     }
 }
 
 /**
  * 新增/编辑 HTTPS 凭据表单：主机 + 用户名 + 令牌（密码框不回显，编辑留空沿用原令牌）。
- * 校验失败时带错误重弹并保留已输入内容。
+ * 校验失败时带错误回显并保留已输入内容。
+ * 取消/关闭表单时，重新显示凭据列表（保持弹窗不消失的体验）。
  */
 internal fun SettingsViewModel.showGitCredentialForm(
     existing: GitCredential?,
@@ -305,8 +327,12 @@ internal fun SettingsViewModel.showGitCredentialForm(
             error,
         ),
     ) { event ->
-        if (event is DialogEvent.FormConfirmed) {
-            onGitCredentialSubmitted(existing, event.values)
+        when (event) {
+            is DialogEvent.FormConfirmed -> onGitCredentialSubmitted(existing, event.values)
+            is DialogEvent.Dismiss -> showGitCredentials() // 取消时重新显示列表
+            else -> {
+                // 其它事件类型仅在对应弹窗打开时产生，当前 Form handler 不会收到
+            }
         }
     }
 }
@@ -371,7 +397,7 @@ private fun SettingsViewModel.saveGitCredential(
     }
 }
 
-/** 删除凭据前的二次确认。 */
+/** 删除凭据前的二次确认。取消/关闭确认框时，重新显示凭据列表。 */
 internal fun SettingsViewModel.confirmDeleteGitCredential(credential: GitCredential) {
     showDialog(
         DialogState.Confirm(
@@ -381,9 +407,15 @@ internal fun SettingsViewModel.confirmDeleteGitCredential(credential: GitCredent
             danger = true,
         ),
     ) { event ->
-        if (event is DialogEvent.ConfirmPressed) {
-            clearDialog()
-            deleteGitCredential(credential)
+        when (event) {
+            is DialogEvent.ConfirmPressed -> {
+                clearDialog()
+                deleteGitCredential(credential)
+            }
+            is DialogEvent.Dismiss -> showGitCredentials() // 取消时重新显示列表
+            else -> {
+                // 其它事件类型仅在对应弹窗打开时产生，当前 Confirm handler 不会收到
+            }
         }
     }
 }

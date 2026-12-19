@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -56,7 +55,6 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
@@ -170,9 +168,6 @@ private fun SystemTab(
 
     SectionHeader(stringResource(R.string.ssh_section_title))
     SshRows(state, callbacks)
-
-    SectionHeader(stringResource(R.string.settings_section_version_control))
-    GitRows(state, callbacks)
 
     SectionHeader(stringResource(R.string.settings_section_permissions))
     PermissionCard(
@@ -335,17 +330,26 @@ private fun SshRows(
     }
 }
 
+/**
+ * 源码控制分区：Git 的可折叠卡片，交互与系统页「局域网访问」一致。
+ * 展开后展示提交署名 / 默认分支 / 凭据管理三个入口。
+ */
 @Composable
 private fun GitRows(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    var gitExpanded by rememberSaveable { mutableStateOf(false) }
-    val installed = state.installed["git"] == true
-    val subtitle = if (installed) stringResource(R.string.settings_git_installed) else stringResource(R.string.settings_git_not_installed)
+    val git = Toolbox.find("git")!!
+    val gitExpanded = state.gitSectionExpanded
+    val installed = state.installed[git.id()] == true
     ItemCard(
         title = stringResource(R.string.tool_git_title),
-        subtitle = subtitle,
+        subtitle =
+            if (installed) {
+                stringResource(R.string.settings_git_installed)
+            } else {
+                stringResource(R.string.settings_git_not_installed)
+            },
         leading = {
             Icon(
                 imageVector = if (gitExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
@@ -355,55 +359,60 @@ private fun GitRows(
             )
         },
         trailing = {
-            if (installed) {
-                GitConfigMenuAction(expanded = state.gitConfigMenuOpen, callbacks = callbacks)
-            } else {
-                ToolAction(R.string.settings_install, TestTags.toolInstall("git")) {
-                    callbacks.onInstallTool(Toolbox.find("git")!!)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (installed) {
+                    ToolAction(R.string.settings_reinstall, TestTags.toolReinstall(git.id())) {
+                        callbacks.onReinstallTool(git)
+                    }
+                    ToolAction(
+                        R.string.settings_uninstall,
+                        TestTags.toolUninstall(git.id()),
+                        MaterialTheme.colorScheme.error,
+                    ) {
+                        callbacks.onUninstallTool(git)
+                    }
+                } else {
+                    ToolAction(R.string.settings_install, TestTags.toolInstall(git.id())) {
+                        callbacks.onInstallTool(git)
+                    }
                 }
             }
         },
         modifier = Modifier.testTag(TestTags.settingsRow("git")),
-        onClick = { gitExpanded = !gitExpanded },
+        // 未安装时不可展开（展开内容仅含已安装后的配置项）
+        onClick = if (installed) callbacks::onGitSectionToggle else null,
     )
     if (gitExpanded && installed) {
-        ContentCard {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TextButton(
-                        onClick = {
-                            callbacks.onGitConfigMenuDismiss()
-                            callbacks.onGitConfigMenuAction(GitConfigMenuKeys.AUTHOR)
-                        },
-                        modifier = Modifier.weight(1f).testTag(TestTags.settingsRow("git_author")),
-                    ) {
-                        Text(stringResource(R.string.settings_git_config_author))
-                    }
-                    TextButton(
-                        onClick = {
-                            callbacks.onGitConfigMenuDismiss()
-                            callbacks.onGitConfigMenuAction(GitConfigMenuKeys.BRANCH)
-                        },
-                        modifier = Modifier.weight(1f).testTag(TestTags.settingsRow("git_branch")),
-                    ) {
-                        Text(stringResource(R.string.settings_git_config_branch))
-                    }
-                    TextButton(
-                        onClick = {
-                            callbacks.onGitConfigMenuDismiss()
-                            callbacks.onGitConfigMenuAction(GitConfigMenuKeys.CREDENTIALS)
-                        },
-                        modifier = Modifier.weight(1f).testTag(TestTags.settingsRow("git_credentials")),
-                    ) {
-                        Text(stringResource(R.string.settings_git_config_credentials))
-                    }
-                }
-            }
-        }
+        GitConfigRow(
+            R.string.settings_git_config_author,
+            TestTags.settingsRow("git_author"),
+        ) { callbacks.onGitConfigAction(GitConfigKeys.AUTHOR) }
+        GitConfigRow(
+            R.string.settings_git_config_branch,
+            TestTags.settingsRow("git_branch"),
+        ) { callbacks.onGitConfigAction(GitConfigKeys.BRANCH) }
+        GitConfigRow(
+            R.string.settings_git_config_credentials,
+            TestTags.settingsRow("git_credentials"),
+        ) { callbacks.onGitConfigAction(GitConfigKeys.CREDENTIALS) }
     }
+}
+
+/** 源码控制展开后的单个配置入口。 */
+@Composable
+private fun GitConfigRow(
+    labelRes: Int,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    ItemCard(
+        title = stringResource(labelRes),
+        modifier = Modifier.testTag(tag),
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -414,13 +423,18 @@ private fun EnvTab(
     val context = LocalContext.current
     Toolbox.SECTIONS.forEach { section ->
         SectionHeader(section.title(context))
-        section.tools().forEach { tool ->
+        // Git 独立到「源码控制」分区，不在开发工具里重复展示
+        section.tools().filter { it.id() != "git" }.forEach { tool ->
             ToolCard(
                 tool = tool,
                 installed = state.installed[tool.id()] == true,
-                state = state,
                 callbacks = callbacks,
             )
+        }
+        // 「源码控制」放在编辑器之后、开发工具之前
+        if (section.titleKey() == Toolbox.SECTION_COMMON_KEY) {
+            SectionHeader(stringResource(R.string.settings_section_version_control))
+            GitRows(state, callbacks)
         }
     }
 }
@@ -439,7 +453,6 @@ private fun SmartTab(
         ToolCard(
             tool = tool,
             installed = state.installed[tool.id()] == true,
-            state = state,
             callbacks = callbacks,
         )
     }
@@ -481,7 +494,6 @@ private fun SmartTab(
         ToolCard(
             tool = tool,
             installed = state.installed[tool.id()] == true,
-            state = state,
             callbacks = callbacks,
         )
     }
@@ -530,7 +542,6 @@ private fun skillSummary(id: String): String = stringResource((SKILL_TEXTS[id] ?
 private fun ToolCard(
     tool: Toolbox.Tool,
     installed: Boolean,
-    state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
@@ -558,15 +569,11 @@ private fun ToolCard(
                         callbacks.onUninstallTool(tool)
                     }
                     if (isConfigurable(tool)) {
-                        if (tool.id() == "git") {
-                            GitConfigMenuAction(expanded = state.gitConfigMenuOpen, callbacks = callbacks)
-                        } else {
-                            ToolAction(
-                                R.string.settings_tool_config,
-                                TestTags.toolConfig(tool.id()),
-                            ) {
-                                callbacks.onConfigureTool(tool.id())
-                            }
+                        ToolAction(
+                            R.string.settings_tool_config,
+                            TestTags.toolConfig(tool.id()),
+                        ) {
+                            callbacks.onConfigureTool(tool.id())
                         }
                     }
                 } else {
@@ -579,41 +586,6 @@ private fun ToolCard(
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
     )
 }
-
-/** Git「配置」操作：点击展开锚定按钮的上下文菜单，选中后进入现有表单或凭据列表。 */
-@Composable
-private fun GitConfigMenuAction(
-    expanded: Boolean,
-    callbacks: SettingsCallbacks,
-) {
-    AnchoredDropdownMenu(
-        expanded = expanded,
-        onDismissRequest = callbacks::onGitConfigMenuDismiss,
-        anchor = {
-            ToolAction(
-                R.string.settings_git_config,
-                TestTags.toolConfig("git"),
-            ) {
-                callbacks.onConfigureTool("git")
-            }
-        },
-    ) {
-        GIT_CONFIG_MENU_ITEMS.forEach { (key, labelRes) ->
-            DropdownMenuItem(
-                text = { Text(stringResource(labelRes)) },
-                onClick = { callbacks.onGitConfigMenuAction(key) },
-                modifier = Modifier.testTag(TestTags.gitConfigMenuItem(key)),
-            )
-        }
-    }
-}
-
-private val GIT_CONFIG_MENU_ITEMS =
-    listOf(
-        GitConfigMenuKeys.AUTHOR to R.string.settings_git_config_author,
-        GitConfigMenuKeys.BRANCH to R.string.settings_git_config_branch,
-        GitConfigMenuKeys.CREDENTIALS to R.string.settings_git_config_credentials,
-    )
 
 /** 工具卡内的文字操作：统一内边距与测试标签，卸载等危险操作由调用方指定颜色。 */
 @Composable

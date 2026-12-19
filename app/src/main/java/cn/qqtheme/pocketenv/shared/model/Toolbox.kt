@@ -381,17 +381,24 @@ class Toolbox private constructor() {
             userData: Array<String>?,
         ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData)
 
+        /** 常用工具分区 key：设置页据此把「源码控制」插到编辑器之后、开发工具之前。 */
+        internal const val SECTION_COMMON_KEY = "section_common"
+
+        internal const val SECTION_DEV_KEY = "section_dev"
+
+        internal const val SECTION_DB_KEY = "section_db"
+
         @JvmField
         val SECTIONS =
             arrayOf(
                 Section(
-                    "section_common",
+                    SECTION_COMMON_KEY,
                     apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
                     apt("cli", "tool_cli_title", "tool_cli_summary", "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file", "procps", "tmux"),
                     apt("editor", "tool_editor_title", "tool_editor_summary", "nano", "vim"),
                 ),
                 Section(
-                    "section_dev",
+                    SECTION_DEV_KEY,
                     apt("git", "tool_git_title", "tool_git_summary", "git", "ca-certificates"),
                     Tool("node", "tool_node_title", "tool_node_summary", Kind.NODE, emptyArray(), "node", null),
                     apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv"),
@@ -427,7 +434,7 @@ class Toolbox private constructor() {
                     curl(),
                 ),
                 Section(
-                    "section_db",
+                    SECTION_DB_KEY,
                     aptData(
                         "mysql",
                         "tool_mysql_title",

@@ -16,7 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Git 源码管理抽屉搜索：grep 命令拼装、-z 输出解析、文件树过滤。 */
+/** 源码控制抽屉搜索：grep 命令拼装、-z 输出解析、文件树过滤。 */
 class GitOpsSearchTest {
     @Test
     fun `grep 脚本按字面量搜索并限制条数`() {

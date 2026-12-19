@@ -17,13 +17,15 @@ import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.settings.ui.applyStatus
 import cn.qqtheme.pocketenv.settings.ui.buildGitCredential
 import cn.qqtheme.pocketenv.settings.ui.configureGenImage
+import cn.qqtheme.pocketenv.settings.ui.confirmDeleteGitCredential
 import cn.qqtheme.pocketenv.settings.ui.confirmRemove
 import cn.qqtheme.pocketenv.settings.ui.confirmReset
 import cn.qqtheme.pocketenv.settings.ui.confirmRestore
 import cn.qqtheme.pocketenv.settings.ui.confirmSkillUninstall
-import cn.qqtheme.pocketenv.settings.ui.dismissGitConfigMenu
+import cn.qqtheme.pocketenv.settings.ui.credentialFor
+import cn.qqtheme.pocketenv.settings.ui.expandGitSection
 import cn.qqtheme.pocketenv.settings.ui.maybeShowBatteryWarning
-import cn.qqtheme.pocketenv.settings.ui.onGitConfigMenuAction
+import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
 import cn.qqtheme.pocketenv.settings.ui.saveMcpAgents
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
@@ -31,13 +33,13 @@ import cn.qqtheme.pocketenv.settings.ui.showGenImageConfig
 import cn.qqtheme.pocketenv.settings.ui.showGenImageConfigForm
 import cn.qqtheme.pocketenv.settings.ui.showGitAuthorForm
 import cn.qqtheme.pocketenv.settings.ui.showGitBranchInput
-import cn.qqtheme.pocketenv.settings.ui.showGitConfigMenu
 import cn.qqtheme.pocketenv.settings.ui.showGitCredentialForm
-import cn.qqtheme.pocketenv.settings.ui.showGitCredentialsMenu
+import cn.qqtheme.pocketenv.settings.ui.showGitCredentialsList
 import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
 import cn.qqtheme.pocketenv.settings.ui.showMirrorMenu
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
 import cn.qqtheme.pocketenv.settings.ui.showToolSourcePicker
+import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -170,24 +172,26 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `showGitConfigMenu 打开锚定菜单而非列表弹窗`() {
-        viewModel.showGitConfigMenu()
-        assertTrue("应展开锚定菜单", viewModel.ui.gitConfigMenuOpen)
-        assertNull("不应再弹列表弹窗", viewModel.ui.dialog)
+    fun `toggleGitSection 切换源码控制分区展开状态`() {
+        assertFalse(viewModel.ui.gitSectionExpanded)
+        viewModel.toggleGitSection()
+        assertTrue("应展开源码控制分区", viewModel.ui.gitSectionExpanded)
+        viewModel.toggleGitSection()
+        assertFalse("再次切换应折叠", viewModel.ui.gitSectionExpanded)
     }
 
     @Test
-    fun `dismissGitConfigMenu 关闭上下文菜单`() {
-        viewModel.showGitConfigMenu()
-        viewModel.dismissGitConfigMenu()
-        assertFalse(viewModel.ui.gitConfigMenuOpen)
+    fun `expandGitSection 只展开不折叠`() {
+        viewModel.expandGitSection()
+        assertTrue(viewModel.ui.gitSectionExpanded)
+        viewModel.expandGitSection()
+        assertTrue("重复展开应保持展开", viewModel.ui.gitSectionExpanded)
     }
 
     @Test
-    fun `onGitConfigMenuAction 先关闭上下文菜单`() {
-        viewModel.showGitConfigMenu()
-        viewModel.onGitConfigMenuAction("unknown")
-        assertFalse(viewModel.ui.gitConfigMenuOpen)
+    fun `onGitConfigAction 未知 key 不弹窗`() {
+        viewModel.onGitConfigAction("unknown")
+        assertNull("未知 key 不应打开弹窗", viewModel.ui.dialog)
     }
 
     @Test
@@ -209,35 +213,61 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `凭据菜单列出主机用户名且不回显令牌`() {
-        viewModel.showGitCredentialsMenu(
+    fun `凭据列表展示主机用户名且不回显令牌`() {
+        viewModel.showGitCredentialsList(
             "https://alice:secret-token@gitee.com\nhttps://bob:pw@github.com\n",
         )
-        val dialog = viewModel.ui.dialog as DialogState.Menu
+        val dialog = viewModel.ui.dialog as DialogState.CredentialsList
         assertEquals(app.getString(R.string.settings_git_credentials_title), dialog.title)
         assertEquals(app.getString(R.string.settings_git_credentials_notice), dialog.message)
         assertEquals(
-            listOf("credential:https|gitee.com|alice", "credential:https|github.com|bob", "add"),
+            listOf("https|gitee.com|alice", "https|github.com|bob"),
             dialog.items.map { it.key },
         )
-        assertEquals("https://gitee.com · alice", dialog.items[0].label)
-        assertFalse("菜单不得出现令牌", dialog.items.any { it.label.contains("secret-token") })
+        assertEquals("https://gitee.com · alice", dialog.items[0].display)
+        assertFalse("列表不得出现令牌", dialog.items.any { it.display.contains("secret-token") })
     }
 
     @Test
-    fun `选择凭据可进入编辑表单且令牌不回显`() {
-        viewModel.showGitCredentialsMenu("https://alice:secret-token@gitee.com\n")
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("credential:https|gitee.com|alice"))
-        val actions = viewModel.ui.dialog as DialogState.Menu
-        assertEquals(listOf("edit", "delete"), actions.items.map { it.key })
-        assertEquals("delete", actions.dangerKey)
+    fun `点击编辑按钮重读凭据后打开编辑表单`() {
+        viewModel.credentialReader = { "https://alice:secret-token@gitee.com\n" }
+        viewModel.showGitCredentialsList("https://alice:secret-token@gitee.com\n")
+        viewModel.onDialogEvent(DialogEvent.CredentialEditClicked("https|gitee.com|alice"))
 
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("edit"))
+        val form = viewModel.ui.dialog as DialogState.Form
+        assertEquals(app.getString(R.string.settings_git_credential_edit_title), form.title)
+        assertEquals("gitee.com", form.fields[0].initial)
+    }
+
+    @Test
+    fun `编辑已不存在的凭据时刷新列表移除死行且保留有效行`() {
+        // 列表打开后 alice 被外部删除、bob 仍在：刷新应只移除死行
+        viewModel.credentialReader = { "https://bob:pw@github.com\n" }
+        viewModel.showGitCredentialsList("https://alice:secret-token@gitee.com\nhttps://bob:pw@github.com\n")
+        viewModel.onDialogEvent(DialogEvent.CredentialEditClicked("https|gitee.com|alice"))
+
+        val list = viewModel.ui.dialog as DialogState.CredentialsList
+        assertEquals("应只保留未删除的凭据", listOf("https|github.com|bob"), list.items.map { it.key })
+    }
+
+    @Test
+    fun `credentialFor 按 key 取出对应凭据`() {
+        val output = "https://alice:secret-token@gitee.com\nhttps://bob:pw@github.com\n"
+        val found = credentialFor(output, "https|github.com|bob")
+        assertEquals("github.com", found?.host)
+        assertEquals("bob", found?.username)
+        assertNull("不存在的 key 应返回 null", credentialFor(output, "https|missing|none"))
+    }
+
+    @Test
+    fun `编辑表单预填主机用户名且令牌留空掩码`() {
+        val existing = credentialFor("https://alice:secret-token@gitee.com\n", "https|gitee.com|alice")
+        viewModel.showGitCredentialForm(existing)
         val form = viewModel.ui.dialog as DialogState.Form
         assertEquals(app.getString(R.string.settings_git_credential_edit_title), form.title)
         assertEquals("gitee.com", form.fields[0].initial)
         assertEquals("alice", form.fields[1].initial)
-        assertEquals("", form.fields[2].initial)
+        assertEquals("令牌不回显，留空沿用原令牌", "", form.fields[2].initial)
         assertTrue("令牌字段应掩码", form.fields[2].password)
     }
 
@@ -274,14 +304,24 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `删除凭据弹出危险色确认`() {
-        viewModel.showGitCredentialsMenu("https://alice:secret-token@gitee.com\n")
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("credential:https|gitee.com|alice"))
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("delete"))
+    fun `点击删除按钮重读凭据后弹出确认框`() {
+        viewModel.credentialReader = { "https://alice:secret-token@gitee.com\n" }
+        viewModel.showGitCredentialsList("https://alice:secret-token@gitee.com\n")
+        viewModel.onDialogEvent(DialogEvent.CredentialDeleteClicked("https|gitee.com|alice"))
+
         val confirm = viewModel.ui.dialog as DialogState.Confirm
-        assertTrue(confirm.danger)
-        assertTrue(confirm.message.contains("https://gitee.com"))
-        assertTrue(confirm.message.contains("alice"))
+        assertTrue("删除确认应为危险色", confirm.danger)
+        assertTrue("确认文案应含主机", confirm.message.contains("https://gitee.com"))
+    }
+
+    @Test
+    fun `删除确认展示主机用户名且为危险色`() {
+        val existing = credentialFor("https://alice:secret-token@gitee.com\n", "https|gitee.com|alice")!!
+        viewModel.confirmDeleteGitCredential(existing)
+        val confirm = viewModel.ui.dialog as DialogState.Confirm
+        assertTrue("删除确认应为危险色", confirm.danger)
+        assertTrue("确认文案应含主机", confirm.message.contains("https://gitee.com"))
+        assertTrue("确认文案应含用户名", confirm.message.contains("alice"))
     }
 
     @Test

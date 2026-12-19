@@ -393,7 +393,7 @@ class ProjectViewModel(
 
     /**
      * 打开项目上下文菜单（长按卡片或 MoreVert）：Android/Vite 首列「运行」「生成发布包」，
-     * Git 仓库列「Git 源码管理」、非 Git 项目列「Git 初始化」，然后 Agent 打开，末尾删除。
+     * Git 仓库列「源码控制」、非 Git 项目列「Git 初始化」，然后 Agent 打开，末尾删除。
      * 智能体检测中/失败/未安装并入菜单顶部提示与重试/设置项，不再弹居中对话框；
      * 动作经 [onAction] 回调交给宿主执行。
      */

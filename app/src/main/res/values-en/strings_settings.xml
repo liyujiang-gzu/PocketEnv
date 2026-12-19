@@ -171,7 +171,6 @@
     <string name="settings_update_later">Later</string>
     <string name="settings_open_link_failed">Cannot open link: %1$s</string>
     <string name="settings_version_with_code">%1$s (build %2$d)</string>
-    <string name="settings_git_config">Configure</string>
     <string name="settings_git_config_name_label">User name (user.name)</string>
     <string name="settings_git_config_email_label">Email (user.email)</string>
     <string name="settings_git_config_branch_label">Default branch (init.defaultBranch)</string>
