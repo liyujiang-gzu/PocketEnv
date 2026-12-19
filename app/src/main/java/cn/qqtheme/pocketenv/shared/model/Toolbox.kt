@@ -32,6 +32,9 @@ class Toolbox private constructor() {
         NPM,
         UV,
         GO,
+
+        /** `go install` 安装的 Go 模块（如 Garble）：依赖已装 Go，产物落到 GOBIN。 */
+        GO_INSTALL,
         CURL,
         GRADLE,
         ANDROID_SDK,
@@ -336,6 +339,15 @@ class Toolbox private constructor() {
                 arrayOf("\$HOME/go", "\$HOME/.cache/go-build", "\$HOME/.config/go"),
             )
 
+        /** go install 安装的 Go 模块（packages[0] = 模块路径，check = 装完的命令名）。 */
+        private fun goInstall(
+            id: String,
+            titleKey: String,
+            summaryKey: String,
+            module: String,
+            bin: String,
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.GO_INSTALL, arrayOf(module), bin, null)
+
         private fun gradle(): Tool =
             Tool(
                 "gradle9",
@@ -459,6 +471,7 @@ class Toolbox private constructor() {
                     ),
                     aptData("maven3", "tool_maven3_title", "tool_maven3_summary", arrayOf("\$HOME/.m2"), "maven"),
                     gradle(),
+                    goInstall("garble", "tool_garble_title", "tool_garble_summary", "mvdan.cc/garble", "garble"),
                 ),
                 Section(
                     SECTION_MOBILE_KEY,
