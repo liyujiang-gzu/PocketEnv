@@ -144,6 +144,16 @@ internal fun SettingsViewModel.toggleGitSection() {
     ui.gitSectionExpanded = !ui.gitSectionExpanded
 }
 
+/** 展开/折叠环境页的多版本分组（JDK / Android SDK）。 */
+internal fun SettingsViewModel.toggleVersionGroup(key: String) {
+    ui.expandedVersionGroups =
+        if (key in ui.expandedVersionGroups) {
+            ui.expandedVersionGroups - key
+        } else {
+            ui.expandedVersionGroups + key
+        }
+}
+
 /** 展开环境页「源码控制」分区（Git 深链进入时使用）。 */
 internal fun SettingsViewModel.expandGitSection() {
     ui.gitSectionExpanded = true

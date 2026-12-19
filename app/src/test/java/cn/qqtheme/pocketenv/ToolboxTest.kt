@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.shared.model.statusCheck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -262,6 +263,22 @@ class ToolboxTest {
         assertTrue("状态检测应查 garble 命令", garble.statusCheck().contains("command -v garble"))
         val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
         assertTrue("Garble 应归入构建与包管理", garble in build.tools())
+    }
+
+    /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */
+    @Test
+    fun `多版本工具分组覆盖 JDK 与 Android SDK`() {
+        val groups = Toolbox.VERSION_GROUPS.associateBy { it.titleKey() }
+        assertEquals(listOf("jdk17", "jdk21"), groups["group_openjdk"]!!.toolIds().toList())
+        assertEquals(listOf("androidsdk", "androidsdk37"), groups["group_android_sdk"]!!.toolIds().toList())
+        for (group in Toolbox.VERSION_GROUPS) {
+            for (id in group.toolIds()) {
+                assertNotNull("分组 $id 应有对应工具", Toolbox.find(id))
+            }
+        }
+        assertEquals("group_openjdk", Toolbox.groupOf("jdk17")?.titleKey())
+        assertEquals("group_android_sdk", Toolbox.groupOf("androidsdk37")?.titleKey())
+        assertNull("NDK 保持独立，不并入 Android SDK 组", Toolbox.groupOf("androidndk"))
     }
 
     /** Android NDK 31：官方 r31 beta1 起提供 linux-arm64 宿主包，独立装卸。 */

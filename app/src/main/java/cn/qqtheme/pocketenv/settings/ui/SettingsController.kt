@@ -306,6 +306,10 @@ class SettingsController(
         viewModel.toggleGitSection()
     }
 
+    override fun onVersionGroupToggle(key: String) {
+        viewModel.toggleVersionGroup(key)
+    }
+
     override fun onGitConfigAction(key: String) {
         viewModel.onGitConfigAction(key)
     }

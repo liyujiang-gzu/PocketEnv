@@ -181,6 +181,9 @@
     <string name="settings_git_config_credentials">Credentials</string>
     <string name="settings_git_installed">Installed</string>
     <string name="settings_git_not_installed">Not installed</string>
+    <string name="settings_group_versions">%1$d versions</string>
+    <string name="settings_group_installed">Installed %1$s</string>
+    <string name="settings_group_separator">, </string>
     <string name="settings_git_author_title">Commit identity</string>
     <string name="settings_git_author_message">Set the global user name and email used for Git commit signatures.</string>
     <string name="settings_git_branch_title">Default branch</string>

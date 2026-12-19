@@ -10,6 +10,9 @@
     <string name="section_web_server">Web 服务器</string>
     <string name="section_middleware">中间件</string>
     <string name="section_db">数据库</string>
+    <!-- 多版本工具分组 -->
+    <string name="group_openjdk">OpenJDK</string>
+    <string name="group_android_sdk">Android SDK</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">网络工具</string>
     <string name="tool_net_summary">curl、wget、ifconfig、ping 和 HTTPS 根证书，AI Agent 常调用 curl 获取网页数据</string>

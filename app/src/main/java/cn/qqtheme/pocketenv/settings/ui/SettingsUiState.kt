@@ -64,6 +64,9 @@ class SettingsUiState {
     /** 环境页「源码控制」分区是否展开；深链进入设置页时自动展开。 */
     var gitSectionExpanded by mutableStateOf(false)
 
+    /** 环境页多版本分组（titleKey）的展开集合；默认全部折叠。 */
+    var expandedVersionGroups by mutableStateOf<Set<String>>(emptySet())
+
     /** 关于页展示文案，由 Activity 按资源与 BuildConfig 组装。 */
     var appVersion by mutableStateOf("")
     var copyright by mutableStateOf("")
@@ -94,6 +97,9 @@ interface SettingsCallbacks {
 
     /** 展开/折叠环境页「源码控制」分区。 */
     fun onGitSectionToggle() = Unit
+
+    /** 展开/折叠环境页多版本分组；key 为分组的 titleKey。 */
+    fun onVersionGroupToggle(key: String) = Unit
 
     /** 选中源码控制分区内的 Git 配置项；key 为稳定标识。 */
     fun onGitConfigAction(key: String) = Unit
