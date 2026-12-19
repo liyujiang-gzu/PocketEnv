@@ -139,7 +139,7 @@
     <string name="settings_section_terms">用户条款</string>
     <string name="settings_section_licenses">开源许可</string>
     <string name="settings_about_source_repos">码云 / GitHub 开源仓库，点按选择平台</string>
-    <string name="settings_row_official">官方网站</string>
+    <string name="settings_row_official">应用主页</string>
     <string name="settings_official_desc">访问官网了解功能特性、下载与使用指南</string>
     <string name="settings_row_source">项目源码</string>
     <string name="settings_row_feedback">意见反馈</string>

@@ -139,7 +139,7 @@
     <string name="settings_section_terms">User terms</string>
     <string name="settings_section_licenses">Open-source licenses</string>
     <string name="settings_about_source_repos">Gitee / GitHub repositories — tap to choose a host</string>
-    <string name="settings_row_official">Website</string>
+    <string name="settings_row_official">Homepage</string>
     <string name="settings_official_desc">Visit the official site for features, downloads and guides</string>
     <string name="settings_row_source">Source code</string>
     <string name="settings_row_feedback">Feedback</string>

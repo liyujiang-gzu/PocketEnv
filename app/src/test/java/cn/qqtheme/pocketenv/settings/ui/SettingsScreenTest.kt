@@ -570,7 +570,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 关于页官方网站入口触发回调() {
+    fun 关于页应用主页入口触发回调() {
         var official = false
         render(
             SettingsUiState().apply { tab = 3 },
