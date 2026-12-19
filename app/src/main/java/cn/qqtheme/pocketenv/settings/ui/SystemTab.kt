@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -257,7 +258,13 @@ private fun PermissionCard(
     ItemCard(
         title = stringResource(titleRes),
         subtitle = stringResource(descRes),
-        trailing = { Switch(checked = checked, onCheckedChange = { onClick() }) },
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = { onClick() },
+                modifier = Modifier.padding(start = 8.dp).scale(0.8f),
+            )
+        },
         modifier = Modifier.testTag(TestTags.settingsRow(tag)),
         onClick = onClick,
     )
