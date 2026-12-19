@@ -13,14 +13,9 @@
 package cn.qqtheme.pocketenv.editor.ui
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -30,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -42,10 +36,10 @@ import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
 
 /**
- * 编辑器顶栏菜单：撤销/重做与当前编辑器支持的显示、缩进选项。
+ * 编辑器顶栏菜单：只保留开关类选项（行号、缩进参考线、自动补全、空格缩进、只读模式）。
  *
- * <p>撤销/重做只作用于文档；其余选项直接改 [settings]，由调用方观察设置变化后落盘，
- * 因此双指缩放这类不走菜单的改动同样会被保存。
+ * <p>撤销/重做与字号/缩进调节已移至标题栏下方工具栏（[EditorToolbar]）；
+ * 开关直接改 [settings]，由调用方观察设置变化后落盘。
  */
 @Composable
 internal fun EditorMenu(
@@ -67,25 +61,6 @@ internal fun EditorMenu(
             }
         },
     ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.editor_menu_undo)) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null) },
-            enabled = codeState.canUndo(),
-            onClick = {
-                expanded = false
-                codeState.undo()
-            },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.editor_menu_redo)) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = null) },
-            enabled = codeState.canRedo(),
-            onClick = {
-                expanded = false
-                codeState.redo()
-            },
-        )
-        HorizontalDivider()
         ToggleItem(
             label = stringResource(R.string.editor_menu_line_numbers),
             checked = settings.showLineNumbersState.value,
@@ -126,36 +101,6 @@ internal fun EditorMenu(
                 expanded = false
             },
         )
-        HorizontalDivider()
-        // 数值调节保持菜单展开：连点加减时不必每次重开，标签实时显示当前值。
-        StepItem(
-            label = stringResource(R.string.editor_menu_font_increase, settings.fontSizeState.value),
-            icon = Icons.Default.Add,
-            onClick = {
-                settings.zoomIn(1)
-            },
-        )
-        StepItem(
-            label = stringResource(R.string.editor_menu_font_decrease, settings.fontSizeState.value),
-            icon = Icons.Default.Remove,
-            onClick = {
-                settings.zoomOut(1)
-            },
-        )
-        StepItem(
-            label = stringResource(R.string.editor_menu_tab_increase, settings.tabSizeState.value),
-            icon = Icons.Default.Add,
-            onClick = {
-                settings.increaseTabSize()
-            },
-        )
-        StepItem(
-            label = stringResource(R.string.editor_menu_tab_decrease, settings.tabSizeState.value),
-            icon = Icons.Default.Remove,
-            onClick = {
-                settings.decreaseTabSize()
-            },
-        )
     }
 }
 
@@ -171,19 +116,5 @@ private fun ToggleItem(
         trailingIcon = { if (checked) Icon(Icons.Default.Check, contentDescription = null) },
         onClick = onToggle,
         modifier = Modifier.semantics { selected = checked },
-    )
-}
-
-/** 数值加减项，当前值写在文案里，避免额外弹窗。 */
-@Composable
-private fun StepItem(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        leadingIcon = { Icon(icon, contentDescription = null) },
-        onClick = onClick,
     )
 }

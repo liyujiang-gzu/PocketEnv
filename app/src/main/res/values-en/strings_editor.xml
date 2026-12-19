@@ -18,16 +18,18 @@
     <string name="editor_error_unknown">Unknown error</string>
     <!-- Code editor top-bar menu: undo/redo and display, indentation options -->
     <string name="editor_menu">Editor menu</string>
-    <string name="editor_menu_undo">Undo</string>
-    <string name="editor_menu_redo">Redo</string>
     <string name="editor_menu_line_numbers">Line numbers</string>
     <string name="editor_menu_indent_guides">Indent guides</string>
     <string name="editor_menu_autocomplete">Autocomplete</string>
     <string name="editor_menu_spaces">Indent with spaces</string>
     <string name="editor_menu_read_only">Read-only</string>
-    <string name="editor_menu_font_increase">Increase font size (now %1$d)</string>
-    <string name="editor_menu_font_decrease">Decrease font size (now %1$d)</string>
-    <string name="editor_menu_tab_increase">Increase indent width (now %1$d)</string>
-    <string name="editor_menu_tab_decrease">Decrease indent width (now %1$d)</string>
     <string name="editor_menu_save_failed">Failed to save editor settings</string>
+    <string name="editor_tool_undo">Undo</string>
+    <string name="editor_tool_redo">Redo</string>
+    <string name="editor_tool_font_increase">Font+</string>
+    <string name="editor_tool_font_decrease">Font-</string>
+    <string name="editor_tool_tab_increase">Indent+</string>
+    <string name="editor_tool_tab_decrease">Indent-</string>
+    <string name="editor_tool_read_only">Read-only</string>
+    <string name="editor_tool_edit">Edit</string>
 </resources>

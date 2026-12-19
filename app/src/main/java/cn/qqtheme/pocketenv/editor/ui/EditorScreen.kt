@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -168,7 +169,8 @@ private fun EditorContent(
         remember(document) {
             CodeState(initialCode = document.text, language = document.language.toNemoLanguage())
         }
-    val settings = remember(preferences) { preferences.toSettings() }
+    // 只读是会话级临时态，刻意不持久化：每次打开文件默认只读，工具栏/菜单可切回编辑。
+    val settings = remember(preferences) { preferences.toSettings(readOnly = true) }
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
@@ -240,11 +242,15 @@ private fun EditorContent(
         },
         maxContentWidth = null,
     ) {
-        NemoCodeEditor(
-            state = codeState,
-            settings = settings,
-            modifier = Modifier.fillMaxSize().imePadding(),
-        )
+        // 标题栏下方一整条编辑工具栏，编辑器占余下全部高度（PageScaffold 已消费 padding）。
+        Column(Modifier.fillMaxSize()) {
+            EditorToolbar(codeState = codeState, settings = settings)
+            NemoCodeEditor(
+                state = codeState,
+                settings = settings,
+                modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
+            )
+        }
     }
 
     if (discard) {
