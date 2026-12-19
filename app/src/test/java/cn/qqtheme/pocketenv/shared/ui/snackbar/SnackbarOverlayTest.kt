@@ -120,6 +120,19 @@ class SnackbarOverlayTest {
     }
 
     @Test
+    fun 点击遮罩收起消息() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        SnackbarManager.info("消息")
+        compose.onNodeWithText("消息").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SNACKBAR_SCRIM).performClick()
+        compose.waitUntil(5_000) { SnackbarManager.snackbarHostState.currentSnackbarData == null }
+    }
+
+    @Test
     fun 点击右侧关闭按钮主动收起消息() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {

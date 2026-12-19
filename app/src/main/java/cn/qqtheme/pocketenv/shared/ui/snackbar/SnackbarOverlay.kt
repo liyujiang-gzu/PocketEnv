@@ -19,6 +19,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -71,11 +73,14 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Snackbar 模态遮罩透明度：与 M3 对话框 scrim 同级视觉。 */
+private const val SNACKBAR_SCRIM_ALPHA = 0.32f
+
 /**
  * 全局瞬时反馈覆盖层：挂在应用根节点一次，独占消费 [SnackbarManager] 的投递。
  *
- * <p>用 Dialog 承载（独立窗口，层级高于任何 AlertDialog 与页面），
- * 清除遮罩并置 `FLAG_NOT_TOUCH_MODAL`：点击穿透到下层页面，提示不阻塞交互。
+ * <p>用 Dialog 承载（独立窗口，层级高于任何 AlertDialog 与页面），与全部对话框一致：
+ * 模态遮罩期间下层不可交互，点遮罩或返回键即收起。
  * 停留时长由 [SnackbarDuration] 决定，倒计时归零或用户关闭/点击操作后收起。
  */
 @Composable
@@ -133,7 +138,7 @@ private fun SnackbarDialog(
             DialogProperties(
                 usePlatformDefaultWidth = false,
                 dismissOnBackPress = true,
-                dismissOnClickOutside = false,
+                dismissOnClickOutside = true,
                 decorFitsSystemWindows = false,
             ),
     ) {
@@ -141,10 +146,9 @@ private fun SnackbarDialog(
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
             window?.apply {
-                setDimAmount(0f)
-                clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-                addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+                // 模态遮罩：与全部对话框一致，遮罩期间下层不可交互
+                setDimAmount(SNACKBAR_SCRIM_ALPHA)
+                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             }
         }
@@ -157,6 +161,17 @@ private fun SnackbarDialog(
                     .padding(16.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
+            // 遮罩点击层：点空白处即收起（按钮自身消费点击，不会误触）
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .testTag(TestTags.SNACKBAR_SCRIM)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { host.currentSnackbarData?.dismiss() },
+            )
             // 每次新消息都是一次新建（Dialog 随消息挂载），故从 false 起播即入场动画。
             val visible = remember { MutableTransitionState(false) }
             visible.targetState = true
