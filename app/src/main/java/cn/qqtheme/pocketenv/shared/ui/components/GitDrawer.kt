@@ -699,14 +699,15 @@ private fun fileStatusLabel(status: Char): String =
         },
     )
 
-/** VSCode 风格状态色：修改琥珀，新增/未跟踪/无变动绿，删除红，重命名/复制靛，忽略中性灰（不占用主操作青蓝）。 */
+/** VSCode 风格状态色：修改/未跟踪琥珀，新增/无变动绿，删除红，重命名/复制靛，忽略深灰（不占用主操作青蓝）。 */
 @Composable
 private fun fileStatusColor(status: Char): Color =
     when (status) {
-        'M' -> LocalPocketWarning.current
-        'A', 'U', 'H' -> MaterialTheme.colorScheme.tertiary
+        'M', 'U' -> LocalPocketWarning.current
+        'A', 'H' -> MaterialTheme.colorScheme.tertiary
         'D' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary
+        'I' -> MaterialTheme.colorScheme.outlineVariant
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
