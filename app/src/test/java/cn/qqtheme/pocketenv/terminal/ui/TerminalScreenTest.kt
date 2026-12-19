@@ -341,6 +341,21 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git分组标题刷新图标触发刷新回调() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-refresh",
+                repoFiles = GitOps.buildTree(listOf("README.md")),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_action_refresh").assertIsDisplayed().performClick()
+        assertEquals("refresh", callbacks.gitAction)
+    }
+
+    @Test
     fun Git文件树展示完整路径状态且不显示分组列表() {
         val state =
             TerminalUiState(

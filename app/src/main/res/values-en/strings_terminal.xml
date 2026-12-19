@@ -11,6 +11,7 @@
     <string name="terminal_menu_keep_awake">CPU awake</string>
     <string name="terminal_menu_restart">Restart</string>
     <string name="terminal_menu_git">Source control</string>
+    <string name="terminal_git_refresh">Refresh</string>
     <string name="terminal_menu_stop_session">Stop session</string>
     <string name="terminal_git_pull">Pull</string>
     <string name="terminal_git_push">Push</string>
