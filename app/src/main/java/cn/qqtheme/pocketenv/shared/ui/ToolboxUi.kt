@@ -88,6 +88,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_kilo_title" -> R.string.tool_kilo_title
             "tool_kuikly_summary" -> R.string.tool_kuikly_summary
             "tool_kuikly_title" -> R.string.tool_kuikly_title
+            "tool_maketask_summary" -> R.string.tool_maketask_summary
+            "tool_maketask_title" -> R.string.tool_maketask_title
             "tool_maven3_summary" -> R.string.tool_maven3_summary
             "tool_maven3_title" -> R.string.tool_maven3_title
             "tool_mysql_summary" -> R.string.tool_mysql_summary

@@ -35,6 +35,9 @@ class Toolbox private constructor() {
 
         /** `go install` 安装的 Go 模块（如 Garble）：依赖已装 Go，产物落到 GOBIN。 */
         GO_INSTALL,
+
+        /** make 与 Task 合并安装：make 走 apt，Task 走 go install（需已装 Go）。 */
+        MAKE_TASK,
         CURL,
         GRADLE,
         ANDROID_SDK,
@@ -401,6 +404,18 @@ class Toolbox private constructor() {
                 null,
             )
 
+        /** make 与 Task 合并安装：make 走 apt，Task 走 go install（需已装 Go）。 */
+        private fun makeTask(): Tool =
+            Tool(
+                "maketask",
+                "tool_maketask_title",
+                "tool_maketask_summary",
+                Kind.MAKE_TASK,
+                emptyArray(),
+                null,
+                null,
+            )
+
         /** curl 官方脚本安装（packages[0] = 安装脚本 URL），check = 装完的命令名。 */
         private fun curl(): Tool =
             curlData(
@@ -466,6 +481,7 @@ class Toolbox private constructor() {
                     SECTION_LANGUAGE_KEY,
                     Tool("node", "tool_node_title", "tool_node_summary", Kind.NODE, emptyArray(), "node", null),
                     apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv"),
+                    apt("build", "tool_build_title", "tool_build_summary", "gcc", "g++", "libc6-dev"),
                     apt("jdk17", "tool_jdk17_title", "tool_jdk17_summary", "openjdk-17-jdk"),
                     apt("jdk21", "tool_jdk21_title", "tool_jdk21_summary", "openjdk-21-jdk"),
                     apt(
@@ -487,7 +503,7 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_BUILD_KEY,
                     Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
-                    apt("build", "tool_build_title", "tool_build_summary", "build-essential"),
+                    makeTask(),
                     aptData(
                         "composer",
                         "tool_composer_title",

@@ -30,7 +30,7 @@
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral\'s fast Python package manager (replaces pip/venv); requires Python 3</string>
     <string name="tool_build_title">C/C++</string>
-    <string name="tool_build_summary">gcc, g++, make; native module toolchain required by Go and Rust builds</string>
+    <string name="tool_build_summary">gcc, g++ and libc6-dev; the C/C++ native toolchain</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>
     <string name="tool_jdk17_summary">Java/Kotlin development kit; required to run Maven and Gradle projects</string>
     <string name="tool_jdk21_title">OpenJDK 21</string>
@@ -66,6 +66,8 @@
     <string name="tool_golang_summary">Official linux-arm64 binaries (golang.google.cn mirror), includes go and gofmt</string>
     <string name="tool_rust_title">Rust</string>
     <string name="tool_rust_summary">Latest stable via the rustup mirror script, includes cargo</string>
+    <string name="tool_maketask_title">Make / Task</string>
+    <string name="tool_maketask_summary">GNU make and the Task runner (Task installed via go install; requires Go)</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database (from apt); initialize and start the service after install</string>

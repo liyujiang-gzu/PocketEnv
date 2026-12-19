@@ -265,8 +265,39 @@ class ToolboxTest {
         assertTrue("Garble 应归入构建与包管理", garble in build.tools())
     }
 
-    /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */
+    /** C/C++ 与 make 拆分：gcc/g++ 归语言运行时，make 与 Task 合并到构建区。 */
     @Test
+    fun `C 加加 归入语言运行时且不含 make`() {
+        val c = tool("build")
+        assertEquals(Toolbox.Kind.APT, c.kind())
+        assertEquals(listOf("gcc", "g++", "libc6-dev"), c.packages().toList())
+        assertEquals("ubox-install apt gcc g++ libc6-dev", c.installCommand())
+        val language = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_LANGUAGE_KEY }
+        val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
+        assertTrue("C/C++ 应归入语言运行时", c in language.tools())
+        assertFalse("C/C++ 不应留在构建与包管理", c in build.tools())
+    }
+
+    @Test
+    fun `Make 与 Task 合并为构建区一个安装项`() {
+        val makeTask = tool("maketask")
+        assertEquals(Toolbox.Kind.MAKE_TASK, makeTask.kind())
+        val install = makeTask.installCommand()
+        assertTrue("应先安装 make", install.contains("ubox-install apt make"))
+        assertTrue(
+            "Task 走 go install 并装入系统 PATH",
+            install.contains("GOBIN=/usr/local/bin go install github.com/go-task/task/v3/cmd/task@latest"),
+        )
+        assertTrue("缺 Go 时应给出引导提示", install.contains("command -v go"))
+        assertTrue("状态应同时检查 make", makeTask.statusCheck().contains("command -v make"))
+        assertTrue("状态应同时检查 task", makeTask.statusCheck().contains("command -v task"))
+        assertTrue("卸载应移除 make", makeTask.removeCommand().contains("ubox-install apt-remove make"))
+        assertTrue("卸载应移除 task 二进制", makeTask.removeCommand().contains("rm -f /usr/local/bin/task"))
+        val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
+        assertTrue("Make / Task 应归入构建与包管理", makeTask in build.tools())
+    }
+
+    /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */    @Test
     fun `多版本工具分组覆盖 JDK 与 Android SDK`() {
         val groups = Toolbox.VERSION_GROUPS.associateBy { it.titleKey() }
         assertEquals(listOf("jdk17", "jdk21"), groups["group_openjdk"]!!.toolIds().toList())
