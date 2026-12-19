@@ -61,8 +61,13 @@ fun EditorSettings.toPreferences(): EditorPreferences =
         enableAutocomplete = enableAutocompleteState.value,
     ).normalized()
 
-/** 用偏好初始化编辑器设置；再次收敛，任何调用路径都构造不出非法 [EditorSettings]。 */
-fun EditorPreferences.toSettings(): EditorSettings {
+/**
+ * 用偏好初始化编辑器设置；再次收敛，任何调用路径都构造不出非法 [EditorSettings]。
+ *
+ * [readOnly] 是会话级临时态（刻意不进 [EditorPreferences]，见类注释）：
+ * 编辑器页每次打开默认只读，其余调用方保持可编辑。
+ */
+fun EditorPreferences.toSettings(readOnly: Boolean = false): EditorSettings {
     val safe = normalized()
     return EditorSettings(
         fontSize = safe.fontSize,
@@ -71,5 +76,6 @@ fun EditorPreferences.toSettings(): EditorSettings {
         showLineNumbers = safe.showLineNumbers,
         showIndentGuides = safe.showIndentGuides,
         enableAutocomplete = safe.enableAutocomplete,
+        readOnly = readOnly,
     )
 }

@@ -64,6 +64,13 @@ class EditorPreferencesTest {
     }
 
     @Test
+    fun 只读是会话级参数不进偏好() {
+        // 编辑器页每次打开默认只读；默认参数保持可编辑，其他调用方不受影响
+        assertTrue(EditorPreferences().toSettings(readOnly = true).readOnlyState.value)
+        assertFalse(EditorPreferences().toSettings().readOnlyState.value)
+    }
+
+    @Test
     fun 设置与偏好互相映射() {
         val preferences =
             EditorPreferences(
