@@ -69,6 +69,11 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             // 产物落 /usr/local/bin（已在 PATH），避免 ~/go/bin 未进 PATH 导致装完找不到命令。
             "command -v go >/dev/null 2>&1 || { echo '未找到 Go，请先在设置页「语言运行时」安装 Go' >&2; exit 1; }\n" +
                 "GOBIN=/usr/local/bin go install " + packages()[0] + "@latest"
+        Toolbox.Kind.MAKE_TASK ->
+            // make 走 apt；Task 是 Go 程序，走 go install 并使用 GOPROXY，产物落系统 PATH。
+            "ubox-install apt make && { " +
+                "command -v go >/dev/null 2>&1 || { echo '未找到 Go，请先在设置页「语言运行时」安装 Go' >&2; exit 1; }; " +
+                "GOBIN=/usr/local/bin go install github.com/go-task/task/v3/cmd/task@latest; }"
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk" + source
@@ -137,6 +142,9 @@ fun Toolbox.Tool.removeCommand(): String =
             "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt" +
                 " && echo 已卸载 Go"
         Toolbox.Kind.GO_INSTALL -> "rm -f /usr/local/bin/" + check() + " && echo 已卸载 Garble"
+        Toolbox.Kind.MAKE_TASK ->
+            "ubox-install apt-remove make ; rm -f /usr/local/bin/task" +
+                " && echo 已卸载 Make / Task"
         Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + " remove"
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk remove"
@@ -281,6 +289,15 @@ fun Toolbox.Tool.statusCheck(): String {
     if (kind() == Toolbox.Kind.ANDROID_NDK) {
         // NDK 装在 $ANDROID_HOME/ndk/<版本>，arm64 宿主工具链在 prebuilt/linux-arm64。
         return "if [ -x /opt/android-sdk/ndk/$ANDROID_NDK_VERSION/toolchains/llvm/prebuilt/linux-arm64/bin/clang ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.MAKE_TASK) {
+        // make 与 Task 都在 PATH：apt 的 make、go install 到 /usr/local/bin 的 task。
+        return "if command -v make >/dev/null 2>&1 && command -v task >/dev/null 2>&1; " +
             "then echo " +
             id() +
             "=1; else echo " +

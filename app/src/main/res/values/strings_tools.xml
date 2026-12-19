@@ -30,7 +30,7 @@
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral 出品的高速 Python 包管理器（替代 pip/venv），需先装 Python 3</string>
     <string name="tool_build_title">C/C++</string>
-    <string name="tool_build_summary">gcc、g++、make；原生模块编译工具链，Go、Rust 等原生编译需要</string>
+    <string name="tool_build_summary">gcc、g++ 与 libc6-dev；C/C++ 原生编译工具链</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>
     <string name="tool_jdk17_summary">Java/Kotlin 开发工具包；Maven 及 Gradle 项目构建需要</string>
     <string name="tool_jdk21_title">OpenJDK 21</string>
@@ -66,6 +66,8 @@
     <string name="tool_golang_summary">官方 linux-arm64 二进制包（golang.google.cn 镜像），含 go、gofmt</string>
     <string name="tool_rust_title">Rust</string>
     <string name="tool_rust_summary">rustup 镜像脚本装最新稳定版，含 cargo</string>
+    <string name="tool_maketask_title">Make / Task</string>
+    <string name="tool_maketask_summary">GNU make 与 Task 任务运行器（Task 走 go install，需先装 Go）</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">传统关系型数据库；apt 自带，装完需初始化并启动服务</string>
