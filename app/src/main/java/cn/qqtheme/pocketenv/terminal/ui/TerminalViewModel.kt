@@ -17,6 +17,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GitApi
+import cn.qqtheme.pocketenv.host.AppExit
+import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
@@ -32,8 +34,6 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.mergeLogTail
-import cn.qqtheme.pocketenv.system.host.AppExit
-import cn.qqtheme.pocketenv.system.host.AppRestart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

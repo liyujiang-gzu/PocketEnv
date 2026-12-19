@@ -30,7 +30,6 @@ import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.runtime.container.Proot
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import cn.qqtheme.pocketenv.system.host.MainActivity
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import java.io.File
@@ -212,12 +211,15 @@ class TerminalService :
     }
 
     private fun buildNotification(): Notification {
+        // runtime 层不依赖宿主 Activity 类：经包管理器解析 launcher 入口（单 Activity 应用即 MainActivity）
         val open =
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(this, MainActivity::class.java)
-                    .putExtra(MainActivity.EXTRA_TERMINAL, true)
+                (
+                    packageManager.getLaunchIntentForPackage(packageName)
+                        ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+                ).putExtra(EXTRA_TERMINAL, true)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
@@ -246,6 +248,9 @@ class TerminalService :
     companion object {
         @JvmField
         val ACTION_EXIT = "cn.qqtheme.pocketenv.EXIT"
+
+        /** 会话通知点击进入终端页的标记；消费方为宿主 [cn.qqtheme.pocketenv.system.host.MainActivity]。 */
+        const val EXTRA_TERMINAL = "extra_terminal"
 
         @JvmField
         val SSH_PORT = SshManager.SSH_PORT

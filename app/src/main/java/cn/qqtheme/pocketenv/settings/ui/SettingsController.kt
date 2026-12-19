@@ -26,6 +26,9 @@ import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.BuildConfig
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.host.AppHost
+import cn.qqtheme.pocketenv.host.Navigator
+import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Mirrors
@@ -39,9 +42,6 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import cn.qqtheme.pocketenv.system.host.AppHost
-import cn.qqtheme.pocketenv.system.nav.AppNavigator
-import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,14 +53,15 @@ import java.util.Locale
  * 设置页业务逻辑宿主（单 Activity 下承接原 SettingsActivity）。
  *
  * <p>面向 [AppHost] 编排：系统文件选择器、服务绑定、权限跳转等生命周期能力经
- * [AppHost] 委托，跨页回传改经 [AppNavigator]（不再 `setResult`）。Compose 挂载
+ * [AppHost] 委托，跨页回传改经 [Navigator]（不再 `setResult`）。Compose 挂载
  * 与 Snackbar 收集上移到 MainNavHost / MainActivity。
  *
  * <p>[onAttach]/[onDetach] 由宿主在进入/离开设置目的地时调用，管理服务绑定与 SSH。
  */
 class SettingsController(
     private val host: AppHost,
-    private val navigator: AppNavigator,
+    private val navigator: Navigator,
+    private val viewModel: SettingsViewModel,
 ) : SettingsCallbacks,
     SshHost {
     companion object {
@@ -182,7 +183,6 @@ class SettingsController(
             )
     }
 
-    private val viewModel get() = host.settingsViewModel
     val ui get() = viewModel.ui
 
     private var service: SshApi? = null

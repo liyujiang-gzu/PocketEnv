@@ -15,14 +15,14 @@ package cn.qqtheme.pocketenv
 import android.content.ComponentName
 import android.content.Context
 import android.os.Looper
+import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
-import cn.qqtheme.pocketenv.system.host.ConsentSection
 import cn.qqtheme.pocketenv.system.host.MainActivity
-import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -210,14 +210,14 @@ class DrawerControllerTest {
                 .buildActivity(MainActivity::class.java)
         activityController = controller
         val activity = controller.get()
-        activity.projectViewModel.repository = projectRepo
-        activity.terminalViewModel.repository = terminalRepo
+        activity.projectVm.repository = projectRepo
+        activity.terminalVm.repository = terminalRepo
         controller.setup()
         // Robolectric 下 Compose LaunchedEffect 未必在暂停主循环里自动执行，显式初始化控制器
         activity.projectController.onCreate()
 
         await {
-            activity.projectViewModel.workspace != null &&
+            activity.projectVm.workspace != null &&
                 projectRepo
                     .calls()
                     .any { it.startsWith("scanProjects") }

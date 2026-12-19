@@ -1,0 +1,264 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.settings.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
+import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
+import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
+import cn.qqtheme.pocketenv.shared.ui.title
+
+@Composable
+internal fun SystemTab(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    SectionHeader(stringResource(R.string.settings_section_sources))
+    InfoCard(R.string.settings_row_kernel, state.kernel)
+    InfoCard(R.string.settings_row_distro, state.distro)
+    ItemCard(
+        title = stringResource(R.string.settings_row_apt),
+        subtitle = state.mirror,
+        modifier = Modifier.testTag(TestTags.settingsRow("apt")),
+        onClick = callbacks::onChooseMirror,
+    )
+
+    SectionHeader(stringResource(R.string.ssh_section_title))
+    SshRows(state, callbacks)
+
+    SectionHeader(stringResource(R.string.settings_section_permissions))
+    PermissionCard(
+        titleRes = R.string.project_permissions_notification,
+        descRes = R.string.settings_notification_desc,
+        checked = state.notification,
+        tag = "notification",
+        onClick = callbacks::onNotification,
+    )
+    PermissionCard(
+        titleRes = R.string.project_permissions_battery,
+        descRes = R.string.settings_battery_desc,
+        checked = state.battery,
+        tag = "battery",
+        onClick = callbacks::onBattery,
+    )
+    PermissionCard(
+        titleRes = R.string.project_permissions_storage,
+        descRes = R.string.settings_storage_desc,
+        checked = state.storage,
+        tag = "storage",
+        onClick = callbacks::onStorage,
+    )
+    PermissionCard(
+        titleRes = R.string.project_permissions_ubuntu,
+        descRes = R.string.settings_ubuntu_desc,
+        checked = state.ubuntu,
+        tag = "ubuntu",
+        onClick = callbacks::onUbuntu,
+    )
+
+    SectionHeader(stringResource(R.string.settings_section_data))
+    ItemCard(
+        title = stringResource(R.string.settings_row_backup),
+        subtitle = stringResource(R.string.settings_backup_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("backup")),
+        onClick = callbacks::onBackup,
+    )
+    ItemCard(
+        title = stringResource(R.string.settings_row_restore),
+        subtitle = stringResource(R.string.settings_restore_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("restore")),
+        onClick = callbacks::onRestore,
+    )
+    // 破坏性操作压轴，error 色标题提示风险
+    ItemCard(
+        title = stringResource(R.string.settings_row_reset),
+        subtitle = stringResource(R.string.settings_reset_desc),
+        titleColor = MaterialTheme.colorScheme.error,
+        modifier = Modifier.testTag(TestTags.settingsRow("reset")),
+        onClick = callbacks::onReset,
+    )
+}
+
+@Composable
+private fun SshRows(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    var sshExpanded by rememberSaveable { mutableStateOf(false) }
+    val stateText =
+        when {
+            state.sshBusy && state.sshRunning -> stringResource(R.string.ssh_stopping)
+            state.sshBusy -> stringResource(R.string.ssh_starting)
+            !state.sshInstalled -> stringResource(R.string.ssh_not_installed)
+            state.sshRunning -> stringResource(R.string.ssh_running)
+            else -> stringResource(R.string.ssh_stopped)
+        }
+    val action =
+        when {
+            !state.sshInstalled -> stringResource(R.string.ssh_install)
+            state.sshRunning -> stringResource(R.string.ssh_stop)
+            else -> stringResource(R.string.ssh_start)
+        }
+    ItemCard(
+        title = stringResource(R.string.ssh_service_row, SshApi.SSH_PORT),
+        subtitle = stateText,
+        leading = {
+            Icon(
+                imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        trailing = {
+            TextButton(
+                onClick = callbacks::onSshToggle,
+                enabled = !state.sshBusy,
+                modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
+            ) { Text(action, color = if (state.sshRunning) LocalPocketWarning.current else MaterialTheme.colorScheme.primary) }
+        },
+        modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
+        onClick = { sshExpanded = !sshExpanded },
+    )
+    if (sshExpanded) {
+        ContentCard {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.settingsRow("ssh_command"))
+                        .clickable(onClick = callbacks::onSshCopy),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.ssh_command_row),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    SelectionContainer {
+                        Text(
+                            text =
+                                if (state.sshCommands.isEmpty()) {
+                                    stringResource(R.string.ssh_no_wifi)
+                                } else {
+                                    state.sshCommands.joinToString("\n")
+                                },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                TextButton(onClick = callbacks::onSshCopy) {
+                    Text(stringResource(R.string.ssh_copy))
+                }
+            }
+        }
+        ItemCard(
+            title = stringResource(R.string.ssh_add_key_row),
+            subtitle =
+                if (state.sshKeyCount > 0) {
+                    stringResource(R.string.ssh_keys_count, state.sshKeyCount)
+                } else {
+                    stringResource(R.string.ssh_keys_hint)
+                },
+            modifier = Modifier.testTag(TestTags.settingsRow("ssh_keys")),
+            onClick = callbacks::onSshAddKey,
+        )
+        ItemCard(
+            title = stringResource(R.string.ssh_password_row),
+            subtitle =
+                if (state.sshHasPassword) {
+                    stringResource(R.string.ssh_password_set)
+                } else {
+                    stringResource(R.string.ssh_password_unset)
+                },
+            modifier = Modifier.testTag(TestTags.settingsRow("ssh_password")),
+            onClick = callbacks::onSshSetPassword,
+        )
+        ItemCard(
+            title = stringResource(R.string.ssh_log_row),
+            subtitle = stringResource(R.string.ssh_log_desc),
+            modifier = Modifier.testTag(TestTags.settingsRow("ssh_log")),
+            onClick = callbacks::onSshLog,
+        )
+        Text(
+            text = stringResource(R.string.ssh_vpn_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
+/**
+ * 源码控制分区：Git 的可折叠卡片，交互与系统页「局域网访问」一致。
+ * 展开后展示提交署名 / 默认分支 / 凭据管理三个入口。
+ */
+
+@Composable
+private fun InfoCard(
+    titleRes: Int,
+    value: String,
+) {
+    ItemCard(
+        title = stringResource(titleRes),
+        subtitle = value.ifEmpty { stringResource(R.string.settings_reading) },
+    )
+}
+
+@Composable
+private fun PermissionCard(
+    titleRes: Int,
+    descRes: Int,
+    checked: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    ItemCard(
+        title = stringResource(titleRes),
+        subtitle = stringResource(descRes),
+        trailing = { Switch(checked = checked, onCheckedChange = { onClick() }) },
+        modifier = Modifier.testTag(TestTags.settingsRow(tag)),
+        onClick = onClick,
+    )
+}

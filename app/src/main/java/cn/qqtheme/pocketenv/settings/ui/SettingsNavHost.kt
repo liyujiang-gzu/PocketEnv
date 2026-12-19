@@ -28,8 +28,8 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.settings.ui.license.LicenseDetailScreen
 import cn.qqtheme.pocketenv.settings.ui.license.ThirdPartyScreen
 import cn.qqtheme.pocketenv.settings.ui.license.ThirdPartyViewModel
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.ui.components.WebPageScreen
-import cn.qqtheme.pocketenv.system.host.ConsentSection
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic

@@ -22,25 +22,26 @@ import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
+import cn.qqtheme.pocketenv.host.AppExit
+import cn.qqtheme.pocketenv.host.AppHost
+import cn.qqtheme.pocketenv.host.AppRestart
+import cn.qqtheme.pocketenv.host.Navigator
+import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.onboarding.ui.InstallCallbacks
 import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
+import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import cn.qqtheme.pocketenv.system.host.AppExit
-import cn.qqtheme.pocketenv.system.host.AppHost
-import cn.qqtheme.pocketenv.system.host.AppRestart
-import cn.qqtheme.pocketenv.system.host.ConsentSection
-import cn.qqtheme.pocketenv.system.nav.AppNavigator
-import cn.qqtheme.pocketenv.terminal.ui.TerminalRoute
 import cn.qqtheme.pocketenv.terminal.ui.TerminalSupport
 import kotlinx.coroutines.launch
 import java.util.function.Consumer
@@ -49,23 +50,22 @@ import java.util.function.Consumer
  * 项目台 + 首次安装/初始化流程的业务逻辑宿主（单 Activity 下承接原 ProjectActivity）。
  *
  * <p>根目的地由 [MainNavHost] 承载；splash 只在宿主首载时安装一次（OnboardingController）。
- * 系统意图（装 APK、权限页）与跨页导航经 [AppHost]/[AppNavigator] 编排。
+ * 系统意图（装 APK、权限页）与跨页导航经 [AppHost]/[Navigator] 编排。
  */
 class ProjectController(
     private val host: AppHost,
-    private val navigator: AppNavigator,
+    private val navigator: Navigator,
+    private val viewModel: ProjectViewModel,
+    /** 首次安装/初始化向导状态（由 OnboardingViewModel 持有，与 ProjectViewModel 共享）。 */
+    private val onboardingViewModel: OnboardingViewModel,
 ) : ProjectHubCallbacks,
     InstallCallbacks {
     companion object {
         private const val TAG = "PocketEnv"
     }
 
-    private val viewModel get() = host.projectViewModel
     private val activity get() = host.activity
     val ui get() = viewModel.ui
-
-    /** 首次安装/初始化向导状态（由 OnboardingViewModel 持有，与 ProjectViewModel 共享）。 */
-    private val onboardingViewModel get() = host.onboardingViewModel
     val installUi get() = onboardingViewModel.installUi
 
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */

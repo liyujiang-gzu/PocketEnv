@@ -18,9 +18,8 @@ import android.os.Process
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import cn.qqtheme.pocketenv.crash.handler.CrashHandler
+import cn.qqtheme.pocketenv.shared.ui.theme.enablePocketEdgeToEdge
 import cn.qqtheme.pocketenv.shared.util.Io
-import cn.qqtheme.pocketenv.system.host.MainActivity
-import cn.qqtheme.pocketenv.system.host.enablePocketEdgeToEdge
 import java.io.FileInputStream
 import java.io.IOException
 
@@ -56,9 +55,12 @@ class CrashActivity : ComponentActivity() {
     }
 
     private fun restart() {
-        val intent = Intent(this, MainActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        startActivity(intent)
+        // 独立 :crash 进程不依赖宿主 Activity 类：经包管理器解析 launcher 入口（单 Activity 应用即 MainActivity）
+        val launch =
+            packageManager.getLaunchIntentForPackage(packageName)
+                ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(launch)
         leave()
     }
 

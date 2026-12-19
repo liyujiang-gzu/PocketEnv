@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.terminal.ui
+package cn.qqtheme.pocketenv.host
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
