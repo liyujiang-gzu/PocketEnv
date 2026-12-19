@@ -647,7 +647,7 @@ private fun DialogDismissButton(
     }
 }
 
-/** 凭据列表弹窗：顶部说明 + 中间列表（每行右侧编辑/删除） + 底部新增按钮。点击操作后弹窗保持打开。 */
+/** 凭据列表弹窗：顶部说明 + 中间列表（每行右侧编辑/删除） + 底部「取消 + 新增凭据」。点击操作后弹窗保持打开。 */
 @Composable
 private fun CredentialsListDialog(
     state: DialogState.CredentialsList,
@@ -714,13 +714,10 @@ private fun CredentialsListDialog(
             }
         },
         confirmButton = {
-            // 底部「新增凭据」主按钮
+            // 与「取消」同排放在弹窗底部，不占满整行
             Button(
                 onClick = { onEvent(DialogEvent.CredentialsAddClicked) },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .testTag(TestTags.DIALOG_CONFIRM),
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) {
                 Text(state.addLabel)
             }

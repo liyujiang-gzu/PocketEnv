@@ -363,6 +363,29 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 凭据列表新增凭据与取消同排位于弹窗底部() {
+        val state =
+            SettingsUiState().apply {
+                dialog =
+                    DialogState.CredentialsList(
+                        title = "HTTPS 凭据管理",
+                        message = "",
+                        items = emptyList(),
+                        addLabel = "新增凭据",
+                        editLabel = "编辑",
+                        deleteLabel = "删除",
+                        emptyLabel = "暂无凭据",
+                    )
+            }
+        render(state)
+
+        val add = compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).getBoundsInRoot()
+        val cancel = compose.onNodeWithTag(TestTags.DIALOG_CANCEL).getBoundsInRoot()
+        assertEquals("新增凭据应与取消同排", cancel.top.value, add.top.value, 1f)
+        assertTrue("取消应在新增凭据左侧", cancel.left < add.left)
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
     fun 智能页展示智能体技能包与连接器分区() {
         val callbacks = RecordingCallbacks()
