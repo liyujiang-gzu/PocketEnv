@@ -12,7 +12,7 @@
     <string name="terminal_menu_restart">重启</string>
     <string name="terminal_menu_git">Git 源码控制</string>
     <string name="terminal_git_refresh">刷新</string>
-    <string name="terminal_git_legend_title">状态字母对照</string>
+    <string name="terminal_git_legend_title">文件列表说明</string>
     <string name="terminal_hint_long_press_menu">长按列表条目可弹出操作菜单</string>
     <string name="terminal_menu_stop_session">结束会话</string>
     <string name="terminal_git_pull">拉取</string>

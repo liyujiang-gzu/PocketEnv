@@ -49,6 +49,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -729,7 +730,7 @@ private fun fileStatusColor(status: Char): Color =
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-/** 状态字母对照弹窗：列出文件树字母、含义与颜色，帮助不熟悉 porcelain 的用户读树。 */
+/** 文件列表说明弹窗：列出文件树字母、含义与颜色，并告知长按可弹出操作菜单。 */
 @Composable
 internal fun GitLegendDialog(onDismiss: () -> Unit) {
     AlertDialog(
@@ -745,6 +746,12 @@ internal fun GitLegendDialog(onDismiss: () -> Unit) {
                 GitLegendRow('U')
                 GitLegendRow('I')
                 GitLegendRow('H')
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Text(
+                    text = stringResource(R.string.terminal_hint_long_press_menu),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         confirmButton = {

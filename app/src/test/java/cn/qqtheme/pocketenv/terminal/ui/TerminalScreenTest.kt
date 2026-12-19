@@ -436,6 +436,7 @@ class TerminalScreenTest {
         compose.onNodeWithText(app.getString(R.string.terminal_git_legend_title)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_git_word_modified)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_git_status_modified)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_hint_long_press_menu)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.dialog_close)).performClick()
         compose.onNodeWithText(app.getString(R.string.terminal_git_legend_title)).assertDoesNotExist()
     }
