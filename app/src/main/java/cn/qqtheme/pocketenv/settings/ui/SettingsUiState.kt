@@ -43,7 +43,7 @@ class SettingsUiState {
     /** Agent Skills：技能包 id -> 是否已安装。 */
     var skillInstalled by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
-    /** 权限与数据开关。 */
+    /** 权限开关。 */
     var notification by mutableStateOf(false)
     var battery by mutableStateOf(false)
     var storage by mutableStateOf(false)

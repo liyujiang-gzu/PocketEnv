@@ -204,6 +204,8 @@ private fun SystemTab(
         tag = "ubuntu",
         onClick = callbacks::onUbuntu,
     )
+
+    SectionHeader(stringResource(R.string.settings_section_data))
     ItemCard(
         title = stringResource(R.string.settings_row_backup),
         subtitle = stringResource(R.string.settings_backup_desc),
@@ -216,9 +218,11 @@ private fun SystemTab(
         modifier = Modifier.testTag(TestTags.settingsRow("restore")),
         onClick = callbacks::onRestore,
     )
+    // 破坏性操作压轴，error 色标题提示风险
     ItemCard(
         title = stringResource(R.string.settings_row_reset),
         subtitle = stringResource(R.string.settings_reset_desc),
+        titleColor = MaterialTheme.colorScheme.error,
         modifier = Modifier.testTag(TestTags.settingsRow("reset")),
         onClick = callbacks::onReset,
     )

@@ -383,7 +383,7 @@ class SettingsController(
         sshSection?.showLog()
     }
 
-    // ---------------------------------------------------------------- 权限与数据
+    // ---------------------------------------------------------------- 权限与数据管理
 
     override fun onNotification() {
         if (AndroidCompat.requestNotificationPermission(activity, 0xFF01)) return

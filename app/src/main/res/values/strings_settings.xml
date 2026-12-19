@@ -55,7 +55,7 @@
     <string name="settings_gen_image_models_empty">未获取到模型，请手动填写模型 ID</string>
     <string name="settings_gen_image_models_failed">获取模型列表失败：%1$s</string>
     <string name="settings_gen_image_missing_credentials">请先填写服务地址和 API Key</string>
-    <string name="settings_section_sources">内核与发行版</string>
+    <string name="settings_section_sources">基础系统</string>
     <string name="settings_section_version_control">源码控制</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>
@@ -93,8 +93,9 @@
     <string name="settings_install_extracting">正在解压 Ubuntu…</string>
     <string name="settings_install_configuring">正在配置环境…</string>
 
-    <!-- 设置页：权限与数据 -->
-    <string name="settings_section_permissions">权限与数据</string>
+    <!-- 设置页：权限与数据管理 -->
+    <string name="settings_section_permissions">应用权限</string>
+    <string name="settings_section_data">数据管理</string>
     <string name="settings_storage_desc">开启后新会话可读写 SD 卡文件，用于操作外部项目、保存 Ubuntu 数据备份；关闭即撤销授权</string>
     <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件，实现 Ubuntu 数据共享；关闭即隐藏</string>
     <string name="settings_notification_desc">允许应用在通知栏显示通知，包括会话状态、SSH 连接、下载进度等重要提醒；关闭即禁止弹出</string>

@@ -481,6 +481,30 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 系统页按基础系统应用权限数据管理分区排列() {
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState().apply { tab = 0 })
+
+        val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
+        val ssh = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
+        val permissions = compose.onNodeWithText(context.getString(R.string.settings_section_permissions)).getBoundsInRoot()
+        assertTrue("基础系统应在局域网访问之前", base.top < ssh.top)
+        assertTrue("局域网访问应在应用权限之前", ssh.top < permissions.top)
+
+        // 数据管理分区在首屏之外，滚动后重新测量相邻两项
+        val dataLabel = context.getString(R.string.settings_section_data)
+        compose.onNodeWithText(dataLabel).performScrollTo()
+        val ubuntu = compose.onNodeWithTag(TestTags.settingsRow("ubuntu")).getBoundsInRoot()
+        val data = compose.onNodeWithText(dataLabel).getBoundsInRoot()
+        assertTrue("应用权限应在数据管理之前（${ubuntu.top} / ${data.top}）", ubuntu.top < data.top)
+
+        compose.onNodeWithTag(TestTags.settingsRow("reset")).performScrollTo()
+        val backup = compose.onNodeWithTag(TestTags.settingsRow("backup")).getBoundsInRoot()
+        val reset = compose.onNodeWithTag(TestTags.settingsRow("reset")).getBoundsInRoot()
+        assertTrue("重置应排在备份之后", reset.top > backup.top)
+    }
+
+    @Test
     fun SSH开关触发回调() {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { sshInstalled = true }, callbacks)
