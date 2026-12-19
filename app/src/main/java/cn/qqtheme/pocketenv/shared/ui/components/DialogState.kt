@@ -677,19 +677,21 @@ private fun CredentialsListDialog(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.items.forEach { item ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .testTag(TestTags.dialogItem(item.key)),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp)
+                                        .testTag(TestTags.dialogItem(item.key)),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 // 凭据信息：不可点击
                                 Text(
                                     text = item.display,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(end = 8.dp),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .padding(end = 8.dp),
                                 )
                                 // 编辑按钮
                                 TextButton(
@@ -715,9 +717,10 @@ private fun CredentialsListDialog(
             // 底部「新增凭据」主按钮
             Button(
                 onClick = { onEvent(DialogEvent.CredentialsAddClicked) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(TestTags.DIALOG_CONFIRM),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.DIALOG_CONFIRM),
             ) {
                 Text(state.addLabel)
             }
