@@ -538,27 +538,40 @@ class GitOps private constructor() {
                 .map { it.trimEnd('\r') }
                 .filter { it.isNotBlank() }
                 .mapNotNull { line ->
-                    val parts = line.split(LOG_FIELD_SEPARATOR)
-                    if (parts.size < 4) return@mapNotNull null
+                    // limit = 4 保留空说明（行尾分隔符），说明里若含分隔符也并入末段
+                    val parts = line.split(LOG_FIELD_SEPARATOR, limit = 4)
+                    if (parts.size != 4) return@mapNotNull null
                     GitCommit(
                         shortHash = parts[0],
                         date = parts[1],
                         author = parts[2],
-                        subject = parts.subList(3, parts.size).joinToString(LOG_FIELD_SEPARATOR.toString()),
+                        subject = parts[3],
                     )
                 }.toList()
 
         /**
          * 单个提交的完整补丁（提交信息 + 逐文件 diff）。
          *
-         * <p>`--no-color` 去掉转义序列，便于等宽弹窗直接展示；hash 取自本应用解析的历史记录，
-         * 仍经 [Shell.quote] 防止注入。失败时抛出异常，由调用方提示，不吞成空差异。
+         * <p>`--first-parent` 让合并提交也能看到对第一父提交的改动；否则 `git show` 对合并提交
+         * 只输出提交信息、不产生补丁。`--no-color` 去掉转义序列；hash 取自本应用解析的
+         * 历史记录，仍经 [Shell.quote] 防止注入。失败时抛出异常，由调用方提示，不吞成空差异。
          */
         @JvmStatic
         fun commitDiffScript(
             dir: String,
             hash: String,
-        ): String = "cd " + Shell.quote(dir) + " && git show --no-color " + Shell.quote(hash)
+        ): String = "cd " + Shell.quote(dir) + " && git show --no-color --first-parent " + Shell.quote(hash)
+
+        /** 提交补丁正文：空补丁给统一提示，超长按 [clipDiff] 策略截断。 */
+        @JvmStatic
+        fun commitDiffBody(
+            output: String,
+            emptyLabel: String,
+            truncatedLabel: String,
+        ): String {
+            val text = output.trim()
+            return if (text.isEmpty()) emptyLabel else clipDiff(text, truncatedLabel)
+        }
 
         /** 历史记录字段分隔符：ASCII 单元分隔符，说明文本中不会出现。 */
         private const val LOG_FIELD_SEPARATOR = '\u001f'

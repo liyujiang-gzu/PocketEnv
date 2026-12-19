@@ -154,9 +154,26 @@ class GitOpsTest {
     @Test
     fun `提交补丁脚本按 hash 展示完整补丁`() {
         assertEquals(
-            "cd '/root/work/web' && git show --no-color 'abc1234'",
+            "cd '/root/work/web' && git show --no-color --first-parent 'abc1234'",
             GitOps.commitDiffScript("/root/work/web", "abc1234"),
         )
+    }
+
+    @Test
+    fun `历史解析保留空说明提交`() {
+        val output = "abc1234\u001f2026-12-18\u001falice\u001f\n"
+        assertEquals(
+            listOf(GitCommit("abc1234", "2026-12-18", "alice", "")),
+            GitOps.parseLog(output),
+        )
+    }
+
+    @Test
+    fun `提交补丁正文空时给提示且超长截断`() {
+        assertEquals("无差异", GitOps.commitDiffBody("  \n", "无差异", "已截断"))
+        assertEquals("diff", GitOps.commitDiffBody("diff", "无差异", "已截断"))
+        val long = "x".repeat(GitOps.DIFF_DISPLAY_LIMIT + 10)
+        assertTrue("超长补丁应截断", GitOps.commitDiffBody(long, "无差异", "已截断").endsWith("已截断"))
     }
 
     @Test

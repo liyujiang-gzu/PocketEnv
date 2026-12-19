@@ -26,6 +26,7 @@ import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.toLogItem
 import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.GitFailure
@@ -592,13 +593,7 @@ class TerminalViewModel(
                     dialog =
                         DialogState.GitLogList(
                             app.getString(R.string.project_action_log),
-                            GitOps.parseLog(output).map {
-                                DialogState.GitLogItem(
-                                    hash = it.shortHash,
-                                    subject = it.subject,
-                                    meta = "${it.shortHash} · ${it.date} · ${it.author}",
-                                )
-                            },
+                            GitOps.parseLog(output).map { it.toLogItem() },
                             app.getString(R.string.project_log_empty),
                         ),
                 )
@@ -616,7 +611,12 @@ class TerminalViewModel(
                     SnackbarManager.error(GitFailure.message(app, error))
                     return@launch
                 }
-            val text = if (output.isEmpty()) app.getString(R.string.project_log_detail_empty) else GitOps.clipDiff(output, app.getString(R.string.terminal_git_diff_truncated))
+            val text =
+                GitOps.commitDiffBody(
+                    output,
+                    app.getString(R.string.project_log_detail_empty),
+                    app.getString(R.string.terminal_git_diff_truncated),
+                )
             _ui.value =
                 _ui.value.copy(
                     dialog = DialogState.Output(app.getString(R.string.project_log_detail_title, hash), text, true),

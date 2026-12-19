@@ -12,6 +12,8 @@
  */
 package cn.qqtheme.pocketenv.shared.state
 
+import cn.qqtheme.pocketenv.shared.model.GitCommit
+
 /**
  * 全应用统一弹窗模型：纯数据，不携带任何回调（单向数据流）。
  *
@@ -208,3 +210,11 @@ sealed interface DialogState {
         val meta: String,
     )
 }
+
+/** 历史列表项：说明为主文案，「短 hash · 日期 · 作者」为副文案，项目台与终端共用同一格式。 */
+fun GitCommit.toLogItem(): DialogState.GitLogItem =
+    DialogState.GitLogItem(
+        hash = shortHash,
+        subject = subject,
+        meta = "$shortHash · $date · $author",
+    )

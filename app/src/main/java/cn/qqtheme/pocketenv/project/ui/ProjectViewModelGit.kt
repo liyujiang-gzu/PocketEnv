@@ -24,6 +24,7 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.toLogItem
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -41,14 +42,7 @@ fun ProjectViewModel.showGitLogDialog(
     showDialog(
         DialogState.GitLogList(
             title = app.getString(R.string.project_action_log),
-            items =
-                commits.map {
-                    DialogState.GitLogItem(
-                        hash = it.shortHash,
-                        subject = it.subject,
-                        meta = "${it.shortHash} · ${it.date} · ${it.author}",
-                    )
-                },
+            items = commits.map { it.toLogItem() },
             emptyLabel = app.getString(R.string.project_log_empty),
         ),
     ) { event ->
@@ -65,17 +59,14 @@ private fun ProjectViewModel.showGitCommitDiff(
         "git-show-$hash",
         { repository.gitCommitDiff(dir, hash) },
         onDone = { output ->
-            val text = output.trim()
-            val body =
-                if (text.isEmpty()) {
-                    app.getString(R.string.project_log_detail_empty)
-                } else {
-                    GitOps.clipDiff(text, app.getString(R.string.terminal_git_diff_truncated))
-                }
             showDialog(
                 DialogState.Output(
                     app.getString(R.string.project_log_detail_title, hash),
-                    body,
+                    GitOps.commitDiffBody(
+                        output,
+                        app.getString(R.string.project_log_detail_empty),
+                        app.getString(R.string.terminal_git_diff_truncated),
+                    ),
                     true,
                 ),
             )
