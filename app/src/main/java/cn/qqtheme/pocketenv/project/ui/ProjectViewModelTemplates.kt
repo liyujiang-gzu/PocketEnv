@@ -33,7 +33,7 @@ fun ProjectViewModel.showNewProjectMenu() {
             "goframe" to R.string.project_template_goframe,
             "react" to R.string.project_template_react,
             "php" to R.string.project_template_php,
-            "mygo" to R.string.project_template_mygo,
+            "wails" to R.string.project_template_wails,
             "kotlin" to R.string.project_template_kotlin,
             "rust" to R.string.project_template_rust,
             "python" to R.string.project_template_python,

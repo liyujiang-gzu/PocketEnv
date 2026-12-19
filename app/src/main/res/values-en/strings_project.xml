@@ -18,7 +18,7 @@
     <string name="project_template_react">React project</string>
     <string name="project_template_php">PHP project</string>
     <string name="project_template_android">Android project</string>
-    <string name="project_template_mygo">MyGo project</string>
+    <string name="project_template_wails">Wails project</string>
     <string name="project_template_kotlin">Kotlin project</string>
     <string name="project_template_rust">Rust project</string>
     <string name="project_template_python">Python project</string>

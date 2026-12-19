@@ -159,7 +159,7 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `showNewProjectMenu 顺序固定且含 Android 与 MyGo`() {
+    fun `showNewProjectMenu 顺序固定且含 Android 与 Wails`() {
         viewModel.showNewProjectMenu()
         val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
@@ -172,7 +172,7 @@ class ProjectViewModelTest {
                 "goframe",
                 "react",
                 "php",
-                "mygo",
+                "wails",
                 "kotlin",
                 "rust",
                 "python",
