@@ -717,12 +717,12 @@ private fun fileStatusWord(status: Char): String =
         },
     )
 
-/** VSCode 风格状态色：修改/未跟踪琥珀，新增/无变动绿，删除红，重命名/复制靛，忽略深灰（不占用主操作青蓝）。 */
+/** VSCode 风格状态色：修改/新增/未跟踪琥珀，无变动绿，删除红，重命名/复制靛，忽略深灰（不占用主操作青蓝）。 */
 @Composable
 private fun fileStatusColor(status: Char): Color =
     when (status) {
-        'M', 'U' -> LocalPocketWarning.current
-        'A', 'H' -> MaterialTheme.colorScheme.tertiary
+        'M', 'A', 'U' -> LocalPocketWarning.current
+        'H' -> MaterialTheme.colorScheme.tertiary
         'D' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary
         'I' -> MaterialTheme.colorScheme.outlineVariant
