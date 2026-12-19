@@ -106,6 +106,8 @@ object TestTags {
 
     fun tool(id: String) = "tool_$id"
 
+    fun versionGroup(key: String) = "version_group_$key"
+
     fun toolInstall(id: String) = "tool_install_$id"
 
     fun toolReinstall(id: String) = "tool_reinstall_$id"

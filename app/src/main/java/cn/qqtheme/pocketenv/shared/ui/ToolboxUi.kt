@@ -34,6 +34,8 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_WEB_SERVER_KEY -> R.string.section_web_server
             Toolbox.SECTION_DB_KEY -> R.string.section_db
             Toolbox.SECTION_MIDDLEWARE_KEY -> R.string.section_middleware
+            "group_android_sdk" -> R.string.group_android_sdk
+            "group_openjdk" -> R.string.group_openjdk
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
             "tool_androidndk_summary" -> R.string.tool_androidndk_summary
@@ -134,3 +136,6 @@ fun Toolbox.Tool.summary(context: Context): String = context.toolboxString(summa
 
 /** 分区标题。 */
 fun Toolbox.Section.title(context: Context): String = context.toolboxString(titleKey())
+
+/** 多版本分组的标题。 */
+fun Toolbox.VersionGroup.title(context: Context): String = context.toolboxString(titleKey())

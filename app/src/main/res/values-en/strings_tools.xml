@@ -10,6 +10,9 @@
     <string name="section_web_server">Web servers</string>
     <string name="section_middleware">Middleware</string>
     <string name="section_db">Databases</string>
+    <!-- 多版本工具分组 -->
+    <string name="group_openjdk">OpenJDK</string>
+    <string name="group_android_sdk">Android SDK</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">Network tools</string>
     <string name="tool_net_summary">curl, wget, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>

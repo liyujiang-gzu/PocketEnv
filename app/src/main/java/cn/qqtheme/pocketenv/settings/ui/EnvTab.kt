@@ -130,12 +130,70 @@ internal fun EnvTab(
             GitRows(state, callbacks)
         } else {
             section.tools().forEach { tool ->
-                ToolCard(
-                    tool = tool,
-                    installed = state.installed[tool.id()] == true,
-                    callbacks = callbacks,
-                )
+                val group = Toolbox.groupOf(tool.id())
+                if (group == null) {
+                    ToolCard(
+                        tool = tool,
+                        installed = state.installed[tool.id()] == true,
+                        callbacks = callbacks,
+                    )
+                } else if (group.toolIds().first() == tool.id()) {
+                    // 只在组内首个成员处渲染一张分组卡，其余成员收进展开区
+                    VersionGroupCard(
+                        group = group,
+                        tools = section.tools().filter { it.id() in group.toolIds() },
+                        state = state,
+                        callbacks = callbacks,
+                    )
+                }
             }
+        }
+    }
+}
+
+/** 多版本工具分组卡：默认折叠，标题下显示版本数与已安装摘要，展开后逐个显示版本卡。 */
+@Composable
+private fun VersionGroupCard(
+    group: Toolbox.VersionGroup,
+    tools: List<Toolbox.Tool>,
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    val context = LocalContext.current
+    val expanded = group.titleKey() in state.expandedVersionGroups
+    val installedNames = tools.filter { state.installed[it.id()] == true }.map { it.title(context) }
+    val separator = stringResource(R.string.settings_group_separator)
+    val summary =
+        stringResource(R.string.settings_group_versions, tools.size) +
+            " · " +
+            if (installedNames.isEmpty()) {
+                stringResource(R.string.settings_git_not_installed)
+            } else {
+                stringResource(R.string.settings_group_installed, installedNames.joinToString(separator))
+            }
+    ItemCard(
+        title = group.title(context),
+        subtitle = summary,
+        leading = {
+            Icon(
+                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        },
+        // 分组卡用左侧展开图标表达可点，空 trailing 阻止 ItemCard 再补右侧箭头
+        trailing = {},
+        modifier = Modifier.testTag(TestTags.versionGroup(group.titleKey())),
+        onClick = { callbacks.onVersionGroupToggle(group.titleKey()) },
+    )
+    if (expanded) {
+        tools.forEach { tool ->
+            ToolCard(
+                tool = tool,
+                installed = state.installed[tool.id()] == true,
+                callbacks = callbacks,
+            )
         }
     }
 }

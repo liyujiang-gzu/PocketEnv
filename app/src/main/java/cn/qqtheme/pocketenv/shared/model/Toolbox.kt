@@ -89,6 +89,17 @@ class Toolbox private constructor() {
         fun tools(): Array<out Tool> = tools
     }
 
+    /** 多版本工具分组：环境页把成员收进一张可折叠的分组卡，默认折叠。 */
+    class VersionGroup(
+        /** 组标题的 string 资源 key，由 UI 层映射到资源 id。 */
+        private val titleKey: String,
+        private val toolIds: Array<out String>,
+    ) {
+        fun titleKey(): String = titleKey
+
+        fun toolIds(): Array<out String> = toolIds
+    }
+
     companion object {
         /** userData 里标记散文件（非目录）的前缀，purge 时用 rm -f 而非 rm -rf。 */
         internal const val FILE_MARKER = ":file:"
@@ -540,6 +551,23 @@ class Toolbox private constructor() {
 
         /** 全部分区（含 AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
         internal val ALL_SECTIONS = arrayOf(*SECTIONS, AI_AGENT_SECTION, MCP_SECTION)
+
+        /** 多版本工具分组：组内工具在环境页折叠为一张卡，成员须存在于 [SECTIONS]。 */
+        @JvmField
+        val VERSION_GROUPS =
+            arrayOf(
+                VersionGroup("group_openjdk", arrayOf("jdk17", "jdk21")),
+                VersionGroup("group_android_sdk", arrayOf("androidsdk", "androidsdk37")),
+            )
+
+        /** 按工具 id 找所属版本分组；未分组返回 null。 */
+        @JvmStatic
+        fun groupOf(toolId: String): VersionGroup? {
+            for (group in VERSION_GROUPS) {
+                if (toolId in group.toolIds()) return group
+            }
+            return null
+        }
 
         /** 状态检测脚本里 SSH 相关的固定行。 */
         @JvmField

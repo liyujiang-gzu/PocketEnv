@@ -82,9 +82,14 @@ class SettingsScreenTest {
 
         val gitConfigActions = mutableListOf<String>()
         var gitSectionToggled = false
+        var toggledVersionGroup: String? = null
 
         override fun onGitSectionToggle() {
             gitSectionToggled = true
+        }
+
+        override fun onVersionGroupToggle(key: String) {
+            toggledVersionGroup = key
         }
 
         override fun onGitConfigAction(key: String) {
@@ -244,6 +249,34 @@ class SettingsScreenTest {
         render(SettingsUiState().apply { tab = 1 })
 
         compose.onNodeWithTag(TestTags.tool("git")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 多版本工具默认折叠_点击分组卡切换() {
+        val callbacks = RecordingCallbacks()
+        render(SettingsUiState().apply { tab = 1 }, callbacks)
+
+        compose.onNodeWithTag(TestTags.versionGroup("group_openjdk")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.tool("jdk17")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.tool("jdk21")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.versionGroup("group_openjdk")).performClick()
+        assertEquals("group_openjdk", callbacks.toggledVersionGroup)
+    }
+
+    @Test
+    fun 展开的版本组显示各版本卡且NDK独立() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedVersionGroups = setOf("group_android_sdk")
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.tool("androidsdk")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("androidsdk37")).assertExists()
+        // NDK 不属于 SDK 组，始终独立显示
+        compose.onNodeWithTag(TestTags.tool("androidndk")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("jdk17")).assertDoesNotExist()
     }
 
     @Test
