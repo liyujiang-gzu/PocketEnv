@@ -308,6 +308,13 @@ class ProjectViewModelTest {
         // Vite+Git：run 在前，Git 管理一项，delete 末尾
         assertEquals(keys.first(), "run")
         assertTrue(keys.contains("git-manage"))
+        assertEquals(
+            app.getString(R.string.project_menu_git_manage),
+            viewModel.ui.projectMenu!!
+                .items
+                .single { it.key == "git-manage" }
+                .label,
+        )
         assertFalse("Git 管理已合并，不应再出现独立 Git 动作", keys.any { it.startsWith("git-") && it != "git-manage" })
         assertEquals(keys.last(), "delete")
         viewModel.onProjectMenuAction("git-manage")

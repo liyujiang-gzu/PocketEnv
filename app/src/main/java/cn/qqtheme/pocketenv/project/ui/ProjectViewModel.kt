@@ -432,7 +432,7 @@ class ProjectViewModel(
                         )
                     }
                     if (isGit) {
-                        items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_MANAGE, app.getString(R.string.terminal_menu_git)))
+                        items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_MANAGE, app.getString(R.string.project_menu_git_manage)))
                     } else {
                         items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_INIT, app.getString(R.string.project_action_git_init)))
                     }
