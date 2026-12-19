@@ -51,6 +51,9 @@ class ProjectViewModelTest {
     private val app = RuntimeEnvironment.getApplication()
     private val viewModel = ProjectViewModel(app)
 
+    /** 已实现模板：生产环境由 ProjectController 的动作表提供，这里用等价集合。 */
+    private val implementedTemplates = setOf(ProjectTemplateKeys.VUE, ProjectTemplateKeys.ANDROID)
+
     // DataStore 文件在同测试类各方法间共享，逐方法清理以保证默认值断言稳定。
     @Before
     fun clearPrefs() {
@@ -143,8 +146,8 @@ class ProjectViewModelTest {
     @Test
     fun `selectNewProjectTemplate 点 vue 触发 Vue3 新建`() {
         var vue3 = false
-        viewModel.showNewProjectMenu()
-        viewModel.selectNewProjectTemplate(ProjectTemplateKeys.VUE, onNewVue3 = { vue3 = true }, onNewAndroid = {})
+        viewModel.showNewProjectMenu(implementedTemplates)
+        viewModel.selectNewProjectTemplate(ProjectTemplateKeys.VUE, mapOf(ProjectTemplateKeys.VUE to { vue3 = true }))
         assertTrue("点 vue 应触发 Vue3 新建", vue3)
         assertNull("选择后菜单应关闭", viewModel.ui.newProjectMenu)
     }
@@ -152,15 +155,15 @@ class ProjectViewModelTest {
     @Test
     fun `selectNewProjectTemplate 点 android 触发 Android 新建`() {
         var android = false
-        viewModel.showNewProjectMenu()
-        viewModel.selectNewProjectTemplate(ProjectTemplateKeys.ANDROID, onNewVue3 = {}, onNewAndroid = { android = true })
+        viewModel.showNewProjectMenu(implementedTemplates)
+        viewModel.selectNewProjectTemplate(ProjectTemplateKeys.ANDROID, mapOf(ProjectTemplateKeys.ANDROID to { android = true }))
         assertTrue("点 android 应触发 Android 新建", android)
         assertNull("选择后菜单应关闭", viewModel.ui.newProjectMenu)
     }
 
     @Test
     fun `showNewProjectMenu 顺序固定且含 Android 与 Wails`() {
-        viewModel.showNewProjectMenu()
+        viewModel.showNewProjectMenu(implementedTemplates)
         val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
             "模板顺序应为 Vue、Android、SpringBoot 及其余语言/框架",
@@ -186,7 +189,7 @@ class ProjectViewModelTest {
 
     @Test
     fun `showNewProjectMenu 未实现模板标记为警告色`() {
-        viewModel.showNewProjectMenu()
+        viewModel.showNewProjectMenu(implementedTemplates)
         val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
             "仅已实现的 Vue 3 与 Android 不带警告色",
@@ -203,16 +206,24 @@ class ProjectViewModelTest {
     @Test
     fun `selectNewProjectTemplate 非 Vue 模板提示开发中`() {
         var vue3 = false
-        viewModel.showNewProjectMenu()
-        viewModel.selectNewProjectTemplate("kotlin", onNewVue3 = { vue3 = true }, onNewAndroid = {})
+        viewModel.showNewProjectMenu(implementedTemplates)
+        viewModel.selectNewProjectTemplate("kotlin", mapOf(ProjectTemplateKeys.VUE to { vue3 = true }))
         assertFalse("非 Vue 模板不应触发 Vue 新建", vue3)
         assertEquals(app.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
         assertNull("选择后菜单应关闭", viewModel.ui.newProjectMenu)
     }
 
     @Test
+    fun `showNewProjectMenu 警告色跟随已实现集合`() {
+        viewModel.showNewProjectMenu(setOf(ProjectTemplateKeys.VUE))
+        val menu = viewModel.ui.newProjectMenu!!
+        assertFalse("已实现的 vue 不应带警告色", ProjectTemplateKeys.VUE in menu.warningKeys)
+        assertTrue("未实现的 android 应带警告色", ProjectTemplateKeys.ANDROID in menu.warningKeys)
+    }
+
+    @Test
     fun `dismissNewProjectMenu 关闭菜单`() {
-        viewModel.showNewProjectMenu()
+        viewModel.showNewProjectMenu(implementedTemplates)
         viewModel.dismissNewProjectMenu()
         assertNull("关闭后菜单应为空", viewModel.ui.newProjectMenu)
     }

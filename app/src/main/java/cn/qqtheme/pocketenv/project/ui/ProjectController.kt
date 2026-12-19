@@ -205,6 +205,13 @@ class ProjectController(
 
     // ================================================================ 顶栏菜单回调
 
+    /** 已实现模板的唯一来源：既决定菜单警告色（键集合），也决定点击后的动作。 */
+    private val templateActions: Map<String, () -> Unit> =
+        mapOf(
+            ProjectTemplateKeys.VUE to { showNewVue3NameDialog() },
+            ProjectTemplateKeys.ANDROID to { showNewAndroidNameDialog() },
+        )
+
     override fun onEditWorkspace() {
         editWorkspace()
     }
@@ -214,15 +221,11 @@ class ProjectController(
     }
 
     override fun onNewProject() {
-        viewModel.showNewProjectMenu()
+        viewModel.showNewProjectMenu(templateActions.keys)
     }
 
     override fun onNewProjectTemplate(key: String) {
-        viewModel.selectNewProjectTemplate(
-            key,
-            { showNewVue3NameDialog() },
-            { showNewAndroidNameDialog() },
-        )
+        viewModel.selectNewProjectTemplate(key, templateActions)
     }
 
     override fun onNewProjectMenuDismiss() {

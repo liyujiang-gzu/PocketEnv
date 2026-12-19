@@ -13,30 +13,54 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import kotlinx.coroutines.launch
 
 /**
  * 锚定触发元素的上下文菜单：宽度收敛在 [ContextMenuMinWidth]–[ContextMenuMaxWidth]，
  * 菜单**右缘对齐触发元素右缘**（触发元素多在屏幕右侧，视觉上即贴屏幕右缘展示），
  * 超出窗口时夹回窗口内。垂直沿用 M3 默认（向下优先，放不下向上）。
+ *
+ * 指定 [maxHeight] 时菜单限高滚动，并在上下边缘提供翻页箭头：内容多于一屏的菜单
+ * （如新建项目模板）不需要在每个屏幕里各自实现滚动与提示。
  *
  * 因 M3 [DropdownMenu] 不暴露定位接口，这里用公开的 [Popup] + 自定义
  * [PopupPositionProvider] 复刻下拉外观，保留 `MenuDefaults` 样式与条目点击交互。
@@ -46,6 +70,7 @@ fun AnchoredDropdownMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    maxHeight: Dp = Dp.Unspecified,
     anchor: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -65,12 +90,118 @@ fun AnchoredDropdownMenu(
                     shadowElevation = ContextMenuShadowElevation,
                     border = contextMenuBorder(),
                 ) {
-                    Column(content = content)
+                    if (maxHeight.isSpecified) {
+                        ScrollableMenuContent(maxHeight, content)
+                    } else {
+                        Column(content = content)
+                    }
                 }
             }
         }
     }
 }
+
+/** 超出一屏的菜单：限高滚动，上下边缘给翻页箭头（视觉条贴边，命中区更高）。 */
+@Composable
+private fun ScrollableMenuContent(
+    maxHeight: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    Box(Modifier.heightIn(max = maxHeight)) {
+        Column(Modifier.verticalScroll(scroll), content = content)
+        MenuScrollUpArrow(
+            visible = scroll.canScrollBackward,
+            onClick = { scope.launch { scroll.animateScrollBy(-scroll.viewportSize.toFloat()) } },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+        MenuScrollDownArrow(
+            visible = scroll.canScrollForward,
+            onClick = { scope.launch { scroll.animateScrollBy(scroll.viewportSize.toFloat()) } },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+/** 向上翻页箭头：还有内容在可视区上方时出现。 */
+@Composable
+private fun MenuScrollUpArrow(
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) = MenuScrollArrow(
+    icon = Icons.Default.KeyboardArrowUp,
+    descriptionRes = R.string.menu_scroll_up,
+    tag = TestTags.MENU_SCROLL_UP,
+    edge = Alignment.TopCenter,
+    visible = visible,
+    onClick = onClick,
+    modifier = modifier,
+)
+
+/** 向下翻页箭头：还有内容在可视区下方时出现。 */
+@Composable
+private fun MenuScrollDownArrow(
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) = MenuScrollArrow(
+    icon = Icons.Default.KeyboardArrowDown,
+    descriptionRes = R.string.menu_scroll_down,
+    tag = TestTags.MENU_SCROLL_DOWN,
+    edge = Alignment.BottomCenter,
+    visible = visible,
+    onClick = onClick,
+    modifier = modifier,
+)
+
+/**
+ * 翻页箭头：视觉条 [MenuScrollBandHeight] 贴边铺菜单底色，命中区 [MenuScrollHitHeight]，
+ * 多出的高度压在条目边缘上，保证触控目标不小于 48dp。
+ */
+@Composable
+private fun MenuScrollArrow(
+    icon: ImageVector,
+    descriptionRes: Int,
+    tag: String,
+    edge: Alignment,
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (!visible) return
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(MenuScrollHitHeight)
+            .clickable(onClick = onClick)
+            .testTag(tag),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(MenuScrollBandHeight)
+                    .align(edge)
+                    .background(MenuDefaults.containerColor),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = stringResource(descriptionRes),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(MenuScrollBandHeight),
+            )
+        }
+    }
+}
+
+/** 翻页箭头视觉条高度：只占一小条，不遮挡条目文字。 */
+private val MenuScrollBandHeight = 20.dp
+
+/** 翻页箭头命中区高度：视觉条之外向条目侧延伸，保证 48dp 触控目标。 */
+private val MenuScrollHitHeight = 48.dp
 
 /** 上下文菜单固定宽度档：窄保障可读，宽避免撑满屏幕。 */
 internal val ContextMenuMinWidth = 140.dp

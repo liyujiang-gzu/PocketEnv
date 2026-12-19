@@ -22,29 +22,32 @@ import java.util.function.Consumer
 
 // 项目台模板：新建菜单、项目名校验弹窗、克隆与模板创建。按域拆自 ProjectViewModel（扩展函数），状态与弹窗基础设施仍在该类。
 
-/** 新建项目模板菜单：锚定「新建」按钮展示，条目顺序固定，未实现模板用警告色。 */
-fun ProjectViewModel.showNewProjectMenu() {
-    val items =
-        listOf(
-            ProjectTemplateKeys.VUE to R.string.project_template_vue,
-            ProjectTemplateKeys.ANDROID to R.string.project_template_android,
-            "springboot" to R.string.project_template_springboot,
-            "uniappx" to R.string.project_template_uniappx,
-            "goframe" to R.string.project_template_goframe,
-            "react" to R.string.project_template_react,
-            "php" to R.string.project_template_php,
-            "wails" to R.string.project_template_wails,
-            "kotlin" to R.string.project_template_kotlin,
-            "rust" to R.string.project_template_rust,
-            "python" to R.string.project_template_python,
-            "java" to R.string.project_template_java,
-            "cpp" to R.string.project_template_cpp,
-            "flutter" to R.string.project_template_flutter,
-        ).map { (key, title) -> DialogState.MenuItem(key, app.getString(title)) }
+/** 新建项目模板标题：菜单顺序固定，是否已实现由宿主传入的动作集合决定。 */
+private val TEMPLATE_TITLES =
+    listOf(
+        ProjectTemplateKeys.VUE to R.string.project_template_vue,
+        ProjectTemplateKeys.ANDROID to R.string.project_template_android,
+        "springboot" to R.string.project_template_springboot,
+        "uniappx" to R.string.project_template_uniappx,
+        "goframe" to R.string.project_template_goframe,
+        "react" to R.string.project_template_react,
+        "php" to R.string.project_template_php,
+        "wails" to R.string.project_template_wails,
+        "kotlin" to R.string.project_template_kotlin,
+        "rust" to R.string.project_template_rust,
+        "python" to R.string.project_template_python,
+        "java" to R.string.project_template_java,
+        "cpp" to R.string.project_template_cpp,
+        "flutter" to R.string.project_template_flutter,
+    )
+
+/** 新建项目模板菜单：锚定「新建」按钮展示；不在 [implemented] 里的模板用警告色。 */
+fun ProjectViewModel.showNewProjectMenu(implemented: Set<String>) {
+    val items = TEMPLATE_TITLES.map { (key, title) -> DialogState.MenuItem(key, app.getString(title)) }
     ui.newProjectMenu =
         NewProjectMenu(
             items,
-            items.map { it.key }.toSet() - setOf(ProjectTemplateKeys.VUE, ProjectTemplateKeys.ANDROID),
+            items.map { it.key }.toSet() - implemented,
         )
 }
 
@@ -53,18 +56,13 @@ fun ProjectViewModel.dismissNewProjectMenu() {
     ui.newProjectMenu = null
 }
 
-/** 选中新建项目模板：关闭菜单后交给已实现模板的入口，其余提示「开发中，敬请期待」。 */
+/** 选中新建项目模板：关闭菜单后执行对应入口，[actions] 里没有的模板提示「开发中，敬请期待」。 */
 fun ProjectViewModel.selectNewProjectTemplate(
     key: String,
-    onNewVue3: () -> Unit,
-    onNewAndroid: () -> Unit,
+    actions: Map<String, () -> Unit>,
 ) {
     dismissNewProjectMenu()
-    when (key) {
-        ProjectTemplateKeys.VUE -> onNewVue3()
-        ProjectTemplateKeys.ANDROID -> onNewAndroid()
-        else -> emitSnack(app.getString(R.string.project_coming_soon))
-    }
+    actions[key]?.invoke() ?: emitSnack(app.getString(R.string.project_coming_soon))
 }
 
 /** 新建 Vue 3 项目名输入：非法名称提示且保留弹窗，合法则关弹窗后创建。 */

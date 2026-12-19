@@ -23,6 +23,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -203,6 +204,13 @@ class TerminalScreenTest {
         override fun onDialogEvent(event: DialogEvent) {
             dialogEvent = event
         }
+    }
+
+    @Test
+    fun 额外按键命中区不低于48dp() {
+        render(TerminalUiState())
+
+        compose.onNodeWithTag(TestTags.extraKey("ESC")).assertHeightIsAtLeast(48.dp)
     }
 
     @Test

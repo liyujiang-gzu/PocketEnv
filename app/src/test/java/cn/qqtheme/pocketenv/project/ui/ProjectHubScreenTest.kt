@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.project.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
@@ -297,7 +299,7 @@ class ProjectHubScreenTest {
             }
         render(state, callbacks)
 
-        compose.onNodeWithTag(TestTags.MENU_SCROLL_DOWN).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.MENU_SCROLL_DOWN).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         compose.onNodeWithTag(TestTags.MENU_SCROLL_UP).assertDoesNotExist()
 
         // 点底部箭头翻一屏：顶部箭头随之出现
