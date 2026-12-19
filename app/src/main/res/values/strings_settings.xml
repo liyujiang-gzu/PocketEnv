@@ -134,16 +134,17 @@
     <string name="settings_battery_warn_go">去设置</string>
 
     <!-- 设置页：关于 -->
-    <string name="settings_section_intro">应用介绍</string>
+    <string name="settings_section_intro">应用信息</string>
+    <string name="settings_section_channels">官方渠道</string>
+    <string name="settings_section_terms">用户条款</string>
+    <string name="settings_section_licenses">开源许可</string>
     <string name="settings_about_intro">手机上完整的智能体开发环境：在 Android 上免 root 运行完整的 Ubuntu 24.04，内置开箱即用的七个编程智能体、三种数据库与多语言运行时。</string>
-    <string name="settings_about_source_repos">码云：https://gitee.com/li_yu_jiang/PocketEnv\nGitHub：https://github.com/liyujiang-gzu/PocketEnv</string>
+    <string name="settings_about_source_repos">码云 / GitHub 开源仓库，点按选择平台</string>
     <string name="settings_row_official">官方站点</string>
     <string name="settings_official_desc">访问官网了解功能特性、下载与使用指南</string>
     <string name="settings_row_source">项目源码</string>
     <string name="settings_row_feedback">意见反馈</string>
     <string name="settings_feedback_desc">海纳百川，有容乃大：点此提交问题或建议，有任何需求都可以提。</string>
-    <string name="settings_row_version">版本更新</string>
-    <string name="settings_section_copyright">版权声明</string>
     <string name="settings_copyright_text">Copyright © %1$d 口袋环境（PocketEnv）, gzu-liyujiang (%2$s), Licensed under MulanPSL-2.0.</string>
     <string name="settings_row_privacy">隐私政策</string>
     <string name="settings_privacy_desc">查看本应用的隐私政策（收集范围、用途、存储、共享与撤回同意）</string>

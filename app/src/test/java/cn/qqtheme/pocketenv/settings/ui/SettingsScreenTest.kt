@@ -52,6 +52,7 @@ class SettingsScreenTest {
         var skillUninstallTitle: String? = null
         var sshToggle = false
         var notificationClicked = false
+        var checkUpdate = false
 
         override fun onBack() {
             back = true
@@ -136,7 +137,9 @@ class SettingsScreenTest {
 
         override fun onFeedback() {}
 
-        override fun onCheckUpdate() {}
+        override fun onCheckUpdate() {
+            checkUpdate = true
+        }
 
         override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
     }
@@ -485,7 +488,7 @@ class SettingsScreenTest {
             onThirdParty = { thirdParty = true },
         )
 
-        compose.onNodeWithText("© 2026 PocketEnv").assertIsDisplayed()
+        compose.onNodeWithText("© 2026 PocketEnv").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.settingsRow("license")).performScrollTo().performClick()
         assertTrue(license)
         compose.onNodeWithTag(TestTags.settingsRow("third_party")).performScrollTo().performClick()
@@ -518,6 +521,24 @@ class SettingsScreenTest {
         assertTrue(privacy)
         compose.onNodeWithTag(TestTags.settingsRow("agreement")).performScrollTo().performClick()
         assertTrue(agreement)
+    }
+
+    @Test
+    fun 关于页身份卡展示名称版本并触发检查更新() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 3
+                appVersion = "1.0 (1)"
+            },
+            callbacks,
+        )
+
+        val appName = RuntimeEnvironment.getApplication().getString(R.string.app_name)
+        compose.onNodeWithText(appName).assertIsDisplayed()
+        compose.onNodeWithText("1.0 (1)").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("version")).performClick()
+        assertTrue(callbacks.checkUpdate)
     }
 
     @Test

@@ -12,6 +12,8 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,9 +45,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
@@ -62,6 +67,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketBackground
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.title
 
@@ -614,6 +620,8 @@ private fun AboutTab(
     onAgreement: () -> Unit,
     onOfficialSite: () -> Unit,
 ) {
+    AboutIdentityCard(state, callbacks)
+
     SectionHeader(stringResource(R.string.settings_section_intro))
     ContentCard {
         Text(
@@ -622,6 +630,8 @@ private fun AboutTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+
+    SectionHeader(stringResource(R.string.settings_section_channels))
     ItemCard(
         title = stringResource(R.string.settings_row_official),
         subtitle = stringResource(R.string.settings_official_desc),
@@ -640,21 +650,8 @@ private fun AboutTab(
         modifier = Modifier.testTag(TestTags.settingsRow("feedback")),
         onClick = callbacks::onFeedback,
     )
-    ItemCard(
-        title = stringResource(R.string.settings_row_version),
-        subtitle = state.appVersion,
-        modifier = Modifier.testTag(TestTags.settingsRow("version")),
-        onClick = callbacks::onCheckUpdate,
-    )
 
-    SectionHeader(stringResource(R.string.settings_section_copyright))
-    ContentCard {
-        Text(
-            text = state.copyright,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    SectionHeader(stringResource(R.string.settings_section_terms))
     ItemCard(
         title = stringResource(R.string.settings_row_privacy),
         subtitle = stringResource(R.string.settings_privacy_desc),
@@ -667,6 +664,8 @@ private fun AboutTab(
         modifier = Modifier.testTag(TestTags.settingsRow("agreement")),
         onClick = onAgreement,
     )
+
+    SectionHeader(stringResource(R.string.settings_section_licenses))
     ItemCard(
         title = stringResource(R.string.settings_row_license),
         subtitle = stringResource(R.string.settings_license_desc),
@@ -678,6 +677,52 @@ private fun AboutTab(
         subtitle = stringResource(R.string.settings_third_party_desc),
         modifier = Modifier.testTag(TestTags.settingsRow("third_party")),
         onClick = onThirdParty,
+    )
+
+    // 版权小字收为页脚，不占独立分区头
+    ContentCard(modifier = Modifier.padding(top = 8.dp)) {
+        Text(
+            text = state.copyright,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** 关于页顶部身份卡：应用图标 + 名称 + 版本，检查更新作为卡内动作。 */
+@Composable
+private fun AboutIdentityCard(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    ItemCard(
+        title = stringResource(R.string.app_name),
+        subtitle = state.appVersion,
+        leading = {
+            // 图标由「黑底 + 前景矢量」两层组成，与启动器图标一致；黑底取主题背景令牌
+            Box(
+                modifier =
+                    Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(PocketBackground),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        },
+        actions = {
+            TextButton(
+                onClick = callbacks::onCheckUpdate,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.testTag(TestTags.settingsRow("version")),
+            ) { Text(stringResource(R.string.settings_check_update)) }
+        },
+        modifier = Modifier.testTag(TestTags.settingsRow("identity")),
     )
 }
 

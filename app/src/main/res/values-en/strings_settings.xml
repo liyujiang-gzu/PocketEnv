@@ -134,16 +134,17 @@
     <string name="settings_battery_warn_go">Settings</string>
 
     <!-- 设置页：关于 -->
-    <string name="settings_section_intro">About</string>
+    <string name="settings_section_intro">App info</string>
+    <string name="settings_section_channels">Official channels</string>
+    <string name="settings_section_terms">User terms</string>
+    <string name="settings_section_licenses">Open-source licenses</string>
     <string name="settings_about_intro">A complete agentic development environment in your pocket: run a full Ubuntu 24.04 on Android without root, with seven coding agents, three databases and multi-language runtimes ready out of the box.</string>
-    <string name="settings_about_source_repos">Gitee: https://gitee.com/li_yu_jiang/PocketEnv\nGitHub: https://github.com/liyujiang-gzu/PocketEnv</string>
+    <string name="settings_about_source_repos">Gitee / GitHub repositories — tap to choose a host</string>
     <string name="settings_row_official">Official site</string>
     <string name="settings_official_desc">Visit the official site for features, downloads and guides</string>
     <string name="settings_row_source">Source code</string>
     <string name="settings_row_feedback">Feedback</string>
     <string name="settings_feedback_desc">Tap to submit issues or suggestions</string>
-    <string name="settings_row_version">Updates</string>
-    <string name="settings_section_copyright">Copyright</string>
     <string name="settings_copyright_text">Copyright © %1$d PocketEnv, gzu-liyujiang (%2$s), Licensed under MulanPSL-2.0.</string>
     <string name="settings_row_privacy">Privacy Policy</string>
     <string name="settings_privacy_desc">View this app’s privacy policy (collection, purpose, storage, sharing and withdrawal)</string>
