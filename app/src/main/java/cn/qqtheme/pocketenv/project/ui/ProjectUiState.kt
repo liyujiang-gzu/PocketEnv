@@ -36,6 +36,13 @@ data class ProjectContextMenu(
     val message: String? = null,
 )
 
+/** 新建项目模板菜单：锚定「新建」按钮的下拉菜单内容；纯数据，动作由宿主路由。 */
+data class NewProjectMenu(
+    val items: List<DialogState.MenuItem>,
+    /** 尚未实现的模板 key：用警告色展示，并与已实现项之间加分隔线。 */
+    val warningKeys: Set<String>,
+)
+
 /** 项目上下文菜单动作 key：生产（ViewModel）与消费（Controller）共用，避免字面量漂移。 */
 internal object ProjectMenuKeys {
     const val RUN = "run"
@@ -49,6 +56,12 @@ internal object ProjectMenuKeys {
 
     /** Agent 打开项：id 为工具标识。 */
     fun agent(id: String) = AGENT_PREFIX + id
+}
+
+/** 新建项目模板 key：生产（ViewModel）与消费（Controller）共用，避免字面量漂移。 */
+internal object ProjectTemplateKeys {
+    const val VUE = "vue"
+    const val ANDROID = "android"
 }
 
 /**
@@ -73,6 +86,9 @@ class ProjectUiState {
     /** 当前项目上下文菜单；null 表示关闭。 */
     var projectMenu by mutableStateOf<ProjectContextMenu?>(null)
 
+    /** 当前新建项目模板菜单；null 表示关闭。 */
+    var newProjectMenu by mutableStateOf<NewProjectMenu?>(null)
+
     /** 侧边栏抽屉是否展开。 */
     var drawerOpen by mutableStateOf(false)
 
@@ -89,7 +105,14 @@ interface ProjectHubCallbacks {
 
     fun onCloneProject()
 
+    /** 打开锚定「新建」按钮的模板上下文菜单。 */
     fun onNewProject()
+
+    /** 选中新建项目模板菜单项；key 为模板稳定标识。 */
+    fun onNewProjectTemplate(key: String)
+
+    /** 关闭新建项目模板菜单（点击外部或返回键）。 */
+    fun onNewProjectMenuDismiss()
 
     /** 单击项目：直接以 Agent 打开，多 Agent 时退化为操作菜单。 */
     fun onProjectClick(project: Projects.Project)

@@ -214,10 +214,19 @@ class ProjectController(
     }
 
     override fun onNewProject() {
-        viewModel.showNewProjectMenu(
+        viewModel.showNewProjectMenu()
+    }
+
+    override fun onNewProjectTemplate(key: String) {
+        viewModel.selectNewProjectTemplate(
+            key,
             { showNewVue3NameDialog() },
             { showNewAndroidNameDialog() },
         )
+    }
+
+    override fun onNewProjectMenuDismiss() {
+        viewModel.dismissNewProjectMenu()
     }
 
     override fun onProjectClick(project: Projects.Project) {

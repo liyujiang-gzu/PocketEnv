@@ -97,6 +97,9 @@ object TestTags {
         key: String,
     ) = "project_menu_item_${project}_$key"
 
+    /** 新建项目模板菜单条目：key 为模板标识。 */
+    fun newProjectItem(key: String) = "new_project_item_$key"
+
     fun license(index: Int) = "license_$index"
 
     fun tool(id: String) = "tool_$id"

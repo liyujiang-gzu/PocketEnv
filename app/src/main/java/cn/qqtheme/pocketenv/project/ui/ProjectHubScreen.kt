@@ -14,14 +14,18 @@ package cn.qqtheme.pocketenv.project.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
@@ -71,6 +75,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.drawerSwipe
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -183,10 +188,7 @@ fun ProjectHubScreen(
                                             onClick = callbacks::onCloneProject,
                                             modifier = Modifier.testTag(TestTags.HUB_CLONE),
                                         ) { Text(stringResource(R.string.project_clone)) }
-                                        TextButton(
-                                            onClick = callbacks::onNewProject,
-                                            modifier = Modifier.testTag(TestTags.HUB_NEW),
-                                        ) { Text(stringResource(R.string.project_new)) }
+                                        NewProjectMenuButton(state.newProjectMenu, callbacks)
                                     }
                                 },
                             )
@@ -324,6 +326,54 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
     }
 }
 
+/** 新建项目：锚定「新建」按钮的模板上下文菜单；模板多于一屏，限高后纵向滚动。 */
+@Composable
+private fun NewProjectMenuButton(
+    menu: NewProjectMenu?,
+    callbacks: ProjectHubCallbacks,
+) {
+    AnchoredDropdownMenu(
+        expanded = menu != null,
+        onDismissRequest = callbacks::onNewProjectMenuDismiss,
+        anchor = {
+            TextButton(
+                onClick = callbacks::onNewProject,
+                modifier = Modifier.testTag(TestTags.HUB_NEW),
+            ) { Text(stringResource(R.string.project_new)) }
+        },
+    ) {
+        val current = menu
+        if (current != null) {
+            Column(
+                Modifier
+                    .heightIn(max = NewProjectMenuMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                current.items.forEachIndexed { index, item ->
+                    val warning = item.key in current.warningKeys
+                    // 已实现模板与「敬请期待」模板之间加分隔线，保留原弹窗的警告色分组
+                    if (warning && index > 0 && current.items[index - 1].key !in current.warningKeys) {
+                        HorizontalDivider()
+                    }
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = item.label,
+                                color = if (warning) LocalPocketWarning.current else LocalContentColor.current,
+                            )
+                        },
+                        onClick = { callbacks.onNewProjectTemplate(item.key) },
+                        modifier = Modifier.testTag(TestTags.newProjectItem(item.key)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 新建项目模板菜单高度上限：14 个模板超过一屏，限高后纵向滚动。 */
+private val NewProjectMenuMaxHeight = 360.dp
+
 /** 环境状态条：显示 Ubuntu 就绪状态、已装智能体数量、SSH 运行状态 */
 @Composable
 private fun EnvironmentStatusBar(
@@ -407,6 +457,10 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onCloneProject() {}
 
     override fun onNewProject() {}
+
+    override fun onNewProjectTemplate(key: String) {}
+
+    override fun onNewProjectMenuDismiss() {}
 
     override fun onProjectClick(project: Projects.Project) {}
 

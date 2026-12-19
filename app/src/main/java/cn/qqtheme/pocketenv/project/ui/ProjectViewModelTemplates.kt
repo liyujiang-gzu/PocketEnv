@@ -22,47 +22,48 @@ import java.util.function.Consumer
 
 // 项目台模板：新建菜单、项目名校验弹窗、克隆与模板创建。按域拆自 ProjectViewModel（扩展函数），状态与弹窗基础设施仍在该类。
 
-/** 新建项目菜单：Vue 3 / Android 已实现，其余模板用警告色标注「敬请期待」。 */
-fun ProjectViewModel.showNewProjectMenu(
-    onNewVue3: () -> Unit,
-    onNewAndroid: () -> Unit = {},
-) {
-    val templates =
+/** 新建项目模板菜单：锚定「新建」按钮展示，条目顺序固定，未实现模板用警告色。 */
+fun ProjectViewModel.showNewProjectMenu() {
+    val items =
         listOf(
-            DialogState.MenuItem("vue", app.getString(R.string.project_template_vue)),
-            DialogState.MenuItem("android", app.getString(R.string.project_template_android)),
-            DialogState.MenuItem("springboot", app.getString(R.string.project_template_springboot)),
-            DialogState.MenuItem("uniappx", app.getString(R.string.project_template_uniappx)),
-            DialogState.MenuItem("goframe", app.getString(R.string.project_template_goframe)),
-            DialogState.MenuItem("react", app.getString(R.string.project_template_react)),
-            DialogState.MenuItem("php", app.getString(R.string.project_template_php)),
-            DialogState.MenuItem("mygo", app.getString(R.string.project_template_mygo)),
-            DialogState.MenuItem("kotlin", app.getString(R.string.project_template_kotlin)),
-            DialogState.MenuItem("rust", app.getString(R.string.project_template_rust)),
-            DialogState.MenuItem("python", app.getString(R.string.project_template_python)),
-            DialogState.MenuItem("java", app.getString(R.string.project_template_java)),
-            DialogState.MenuItem("cpp", app.getString(R.string.project_template_cpp)),
-            DialogState.MenuItem("flutter", app.getString(R.string.project_template_flutter)),
+            ProjectTemplateKeys.VUE to R.string.project_template_vue,
+            ProjectTemplateKeys.ANDROID to R.string.project_template_android,
+            "springboot" to R.string.project_template_springboot,
+            "uniappx" to R.string.project_template_uniappx,
+            "goframe" to R.string.project_template_goframe,
+            "react" to R.string.project_template_react,
+            "php" to R.string.project_template_php,
+            "mygo" to R.string.project_template_mygo,
+            "kotlin" to R.string.project_template_kotlin,
+            "rust" to R.string.project_template_rust,
+            "python" to R.string.project_template_python,
+            "java" to R.string.project_template_java,
+            "cpp" to R.string.project_template_cpp,
+            "flutter" to R.string.project_template_flutter,
+        ).map { (key, title) -> DialogState.MenuItem(key, app.getString(title)) }
+    ui.newProjectMenu =
+        NewProjectMenu(
+            items,
+            items.map { it.key }.toSet() - setOf(ProjectTemplateKeys.VUE, ProjectTemplateKeys.ANDROID),
         )
-    val actions =
-        mapOf(
-            "vue" to onNewVue3,
-            "android" to onNewAndroid,
-        )
-    showDialog(
-        DialogState.Menu(
-            app.getString(R.string.project_new),
-            templates,
-            "",
-            null,
-            templates.map { it.key }.filterNot { it in actions }.toSet(),
-        ),
-    ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            actions[event.key]?.invoke()
-                ?: emitSnack(app.getString(R.string.project_coming_soon))
-        }
+}
+
+/** 关闭新建项目模板菜单。 */
+fun ProjectViewModel.dismissNewProjectMenu() {
+    ui.newProjectMenu = null
+}
+
+/** 选中新建项目模板：关闭菜单后交给已实现模板的入口，其余提示「开发中，敬请期待」。 */
+fun ProjectViewModel.selectNewProjectTemplate(
+    key: String,
+    onNewVue3: () -> Unit,
+    onNewAndroid: () -> Unit,
+) {
+    dismissNewProjectMenu()
+    when (key) {
+        ProjectTemplateKeys.VUE -> onNewVue3()
+        ProjectTemplateKeys.ANDROID -> onNewAndroid()
+        else -> emitSnack(app.getString(R.string.project_coming_soon))
     }
 }
 

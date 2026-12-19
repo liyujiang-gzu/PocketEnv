@@ -13,8 +13,11 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
+import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.dismissGitMissingDialog
+import cn.qqtheme.pocketenv.project.ui.dismissNewProjectMenu
+import cn.qqtheme.pocketenv.project.ui.selectNewProjectTemplate
 import cn.qqtheme.pocketenv.project.ui.showGitInitConfirm
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.project.ui.showGitMissingDialog
@@ -138,28 +141,27 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `showNewProjectMenu 点 vue 触发 Vue3 新建`() {
+    fun `selectNewProjectTemplate 点 vue 触发 Vue3 新建`() {
         var vue3 = false
-        viewModel.showNewProjectMenu(onNewVue3 = { vue3 = true })
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("vue"))
+        viewModel.showNewProjectMenu()
+        viewModel.selectNewProjectTemplate(ProjectTemplateKeys.VUE, onNewVue3 = { vue3 = true }, onNewAndroid = {})
         assertTrue("点 vue 应触发 Vue3 新建", vue3)
-        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+        assertNull("选择后菜单应关闭", viewModel.ui.newProjectMenu)
     }
 
     @Test
-    fun `showNewProjectMenu 点 android 触发 Android 新建`() {
+    fun `selectNewProjectTemplate 点 android 触发 Android 新建`() {
         var android = false
-        viewModel.showNewProjectMenu(onNewVue3 = {}, onNewAndroid = { android = true })
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("android"))
+        viewModel.showNewProjectMenu()
+        viewModel.selectNewProjectTemplate(ProjectTemplateKeys.ANDROID, onNewVue3 = {}, onNewAndroid = { android = true })
         assertTrue("点 android 应触发 Android 新建", android)
-        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+        assertNull("选择后菜单应关闭", viewModel.ui.newProjectMenu)
     }
 
     @Test
     fun `showNewProjectMenu 顺序固定且含 Android 与 MyGo`() {
-        viewModel.showNewProjectMenu(onNewVue3 = {})
-        val dialog = viewModel.ui.dialog as DialogState.Menu
+        viewModel.showNewProjectMenu()
+        val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
             "模板顺序应为 Vue、Android、SpringBoot 及其余语言/框架",
             listOf(
@@ -178,34 +180,41 @@ class ProjectViewModelTest {
                 "cpp",
                 "flutter",
             ),
-            dialog.items.map { it.key },
+            menu.items.map { it.key },
         )
     }
 
     @Test
     fun `showNewProjectMenu 未实现模板标记为警告色`() {
-        viewModel.showNewProjectMenu(onNewVue3 = {})
-        val dialog = viewModel.ui.dialog as DialogState.Menu
+        viewModel.showNewProjectMenu()
+        val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
             "仅已实现的 Vue 3 与 Android 不带警告色",
             setOf("vue", "android"),
-            dialog.items.map { it.key }.toSet() - dialog.warningKeys,
+            menu.items.map { it.key }.toSet() - menu.warningKeys,
         )
         assertEquals(
             "其余模板都应进入警告色集合",
-            dialog.items.map { it.key }.toSet() - setOf("vue", "android"),
-            dialog.warningKeys,
+            menu.items.map { it.key }.toSet() - setOf("vue", "android"),
+            menu.warningKeys,
         )
     }
 
     @Test
-    fun `showNewProjectMenu 非 Vue 模板提示开发中`() {
+    fun `selectNewProjectTemplate 非 Vue 模板提示开发中`() {
         var vue3 = false
-        viewModel.showNewProjectMenu(onNewVue3 = { vue3 = true })
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("kotlin"))
+        viewModel.showNewProjectMenu()
+        viewModel.selectNewProjectTemplate("kotlin", onNewVue3 = { vue3 = true }, onNewAndroid = {})
         assertFalse("非 Vue 模板不应触发 Vue 新建", vue3)
         assertEquals(app.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
-        assertNull("选择后弹窗应关闭", viewModel.ui.dialog)
+        assertNull("选择后菜单应关闭", viewModel.ui.newProjectMenu)
+    }
+
+    @Test
+    fun `dismissNewProjectMenu 关闭菜单`() {
+        viewModel.showNewProjectMenu()
+        viewModel.dismissNewProjectMenu()
+        assertNull("关闭后菜单应为空", viewModel.ui.newProjectMenu)
     }
 
     @Test

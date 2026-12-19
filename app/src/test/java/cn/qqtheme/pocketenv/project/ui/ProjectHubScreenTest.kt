@@ -38,6 +38,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +57,8 @@ class ProjectHubScreenTest {
         var edited = false
         var cloned = false
         var created = false
+        var newTemplate: String? = null
+        var newMenuDismissed = false
         var terminal = false
         var settings = false
         var restart = false
@@ -80,6 +83,14 @@ class ProjectHubScreenTest {
 
         override fun onNewProject() {
             created = true
+        }
+
+        override fun onNewProjectTemplate(key: String) {
+            newTemplate = key
+        }
+
+        override fun onNewProjectMenuDismiss() {
+            newMenuDismissed = true
         }
 
         override fun onProjectClick(project: Projects.Project) {
@@ -250,6 +261,29 @@ class ProjectHubScreenTest {
         assertTrue(callbacks.edited)
         assertTrue(callbacks.cloned)
         assertTrue(callbacks.created)
+    }
+
+    @Test
+    fun 新建菜单列出模板并路由选中项() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                newProjectMenu =
+                    NewProjectMenu(
+                        listOf(
+                            DialogState.MenuItem("vue", "Vue 3 项目"),
+                            DialogState.MenuItem("kotlin", "Kotlin 项目"),
+                        ),
+                        setOf("kotlin"),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.newProjectItem("vue")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.newProjectItem("kotlin")).performClick()
+        assertEquals("点模板项应把 key 交给宿主", "kotlin", callbacks.newTemplate)
+        assertFalse("选中模板后不应再触发打开菜单", callbacks.created)
     }
 
     @Test
