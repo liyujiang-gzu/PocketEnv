@@ -78,7 +78,7 @@ fun InstallScreen(
                 // 只有在 SOURCE 和 RUNNING 阶段显示取消按钮
                 if (state.phase == InstallPhase.SOURCE || state.phase == InstallPhase.RUNNING) {
                     TextButton(onClick = callbacks::onCancelInstall) {
-                        Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current)
                     }
                 }
             },
@@ -301,7 +301,7 @@ private fun SourcePicker(
                     callbacks.showCancelConfirm()
                 },
                 modifier = Modifier.testTag(TestTags.INSTALL_CANCEL),
-            ) { Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error) }
+            ) { Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current) }
         }
         Button(
             onClick = {

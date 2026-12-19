@@ -56,6 +56,7 @@ import cn.qqtheme.pocketenv.editor.repository.EditorRepository
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.Language
@@ -263,7 +264,7 @@ private fun EditorContent(
             },
             dismissButton = {
                 TextButton(onClick = { discard = false }) {
-                    Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current)
                 }
             },
         )

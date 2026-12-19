@@ -237,7 +237,7 @@ private fun MenuDialog(
         },
         confirmButton = {
             TextButton(onClick = { onEvent(DialogEvent.Dismiss) }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-                Text(stringResource(R.string.dialog_cancel), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current)
             }
         },
     )
@@ -648,7 +648,7 @@ private fun DialogDismissButton(
     label: String = stringResource(R.string.dialog_cancel),
 ) {
     TextButton(onClick = onDismiss, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-        Text(label, color = MaterialTheme.colorScheme.error)
+        Text(label, color = LocalPocketWarning.current)
     }
 }
 
