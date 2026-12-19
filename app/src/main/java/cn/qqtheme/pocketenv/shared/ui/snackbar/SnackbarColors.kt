@@ -44,5 +44,5 @@ fun snackbarColors(type: SnackbarType): SnackbarColors =
         SnackbarType.SUCCESS -> SnackbarColors(PocketSnackbarSuccess, PocketOnSnackbarSuccess, PocketOk)
         SnackbarType.WARNING -> SnackbarColors(PocketSnackbarWarning, PocketOnSnackbarWarning, PocketWarning)
         SnackbarType.ERROR -> SnackbarColors(PocketSnackbarError, PocketOnSnackbarError, PocketError)
-        SnackbarType.INFO -> SnackbarColors(PocketSnackbarSurface, PocketOnSurface, pocketCyan)
+        SnackbarType.INFO, SnackbarType.LOADING -> SnackbarColors(PocketSnackbarSurface, PocketOnSurface, pocketCyan)
     }

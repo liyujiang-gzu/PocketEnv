@@ -18,6 +18,9 @@ enum class SnackbarType {
     SUCCESS,
     WARNING,
     ERROR,
+
+    /** 等待模式：显示转圈，不自动消失、不可手动关闭，只能由代码收起。 */
+    LOADING,
 }
 
 /**

@@ -85,7 +85,6 @@ class SettingsViewModelTest {
         assertEquals("sshd 应同步为已安装", true, viewModel.ui.sshInstalled)
         assertEquals("ssh 公钥数应同步为 2", 2, viewModel.ui.sshKeyCount)
         assertEquals("ssh 密码未设应保持 false", false, viewModel.ui.sshHasPassword)
-        assertTrue(viewModel.ui.status.isEmpty())
     }
 
     @Test

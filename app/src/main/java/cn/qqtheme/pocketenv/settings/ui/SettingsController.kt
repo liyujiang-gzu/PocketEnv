@@ -201,7 +201,6 @@ class SettingsController(
     /** 由宿主在进入设置目的地时调用：初始化状态、绑定服务。 */
     fun onAttach() {
         host.lifecycleScope.launch { SafAccess.load(activity) }
-        ui.status = activity.getString(R.string.settings_checking_status)
         ui.kernel = activity.getString(R.string.settings_reading)
         ui.distro = activity.getString(R.string.settings_reading)
         ui.mirror = activity.getString(R.string.settings_reading)

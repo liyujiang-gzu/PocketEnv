@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.settings.ui
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,14 +25,13 @@ import java.util.HashMap
 
 /** 状态刷新：后台执行状态检测脚本，解析后更新 UI 状态。 */
 fun SettingsViewModel.refreshStatus() {
-    ui.status = context.getString(R.string.settings_checking_status)
     viewModelScope.launch {
         val output =
             try {
                 withContext(Dispatchers.IO) { repository.statusScriptOutput() }
             } catch (error: Exception) {
                 Log.e("Settings", "status check failed", error)
-                ui.status = context.getString(R.string.settings_status_check_failed, error.message)
+                SnackbarManager.error(context.getString(R.string.settings_status_check_failed, error.message))
                 return@launch
             }
         applyStatus(output)
@@ -114,7 +114,6 @@ fun SettingsViewModel.applyStatus(
     ui.sshInstalled = result["sshd"] == true
     ui.sshKeyCount = keys
     ui.sshHasPassword = result["sshpw"] == true
-    ui.status = ""
 }
 
 internal fun SettingsViewModel.isInstalled(id: String): Boolean = ui.installed[id] == true

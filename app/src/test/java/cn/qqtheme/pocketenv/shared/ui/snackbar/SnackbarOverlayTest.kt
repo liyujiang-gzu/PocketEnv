@@ -145,4 +145,38 @@ class SnackbarOverlayTest {
         // dismiss 后还有淡出动画，等 currentSnackbarData 真正清空
         compose.waitUntil(5_000) { SnackbarManager.snackbarHostState.currentSnackbarData == null }
     }
+
+    @Test
+    fun 等待模式显示文案且没有关闭入口() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        SnackbarManager.loading("加载中")
+        compose.onNodeWithText("加载中").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SNACKBAR_LOADING).assertIsDisplayed()
+        // 等待模式不可手动关闭：既没有关闭按钮，也没有可点的遮罩层
+        compose.onNodeWithTag(TestTags.SNACKBAR_CLOSE).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.SNACKBAR_SCRIM).assertDoesNotExist()
+        compose.runOnIdle { SnackbarManager.hideLoading() }
+        compose.waitUntil(5_000) { SnackbarManager.loadingState.value == null }
+        compose.onNodeWithText("加载中").assertDoesNotExist()
+    }
+
+    @Test
+    fun 等待模式期间普通提示排队到结束后展示() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        SnackbarManager.loading("加载中")
+        SnackbarManager.info("完成")
+        compose.onNodeWithText("加载中").assertIsDisplayed()
+        compose.onNodeWithText("完成").assertDoesNotExist()
+        compose.runOnIdle { SnackbarManager.hideLoading() }
+        compose.waitUntil(5_000) { SnackbarManager.loadingState.value == null }
+        compose.onNodeWithText("完成").assertIsDisplayed()
+    }
 }
