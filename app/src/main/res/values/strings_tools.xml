@@ -7,6 +7,7 @@
     <string name="section_build">构建与包管理</string>
     <string name="section_mobile">移动开发</string>
     <string name="section_cross_platform">跨平台开发</string>
+    <string name="section_web_server">Web 服务器</string>
     <string name="section_db">数据库</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">网络工具</string>
@@ -42,6 +43,12 @@
     <string name="tool_flutter_summary">Google 跨平台 UI 框架，一套 Dart 代码构建 Android / iOS / Web 应用；安装能力开发中</string>
     <string name="tool_kuikly_title">Kuikly</string>
     <string name="tool_kuikly_summary">腾讯开源跨端 UI 框架，基于 Kotlin Multiplatform 共享业务与 UI 代码；安装能力开发中</string>
+    <string name="tool_nginx_title">nginx</string>
+    <string name="tool_nginx_summary">高性能 HTTP 服务器与反向代理；安装能力开发中</string>
+    <string name="tool_apache_title">Apache</string>
+    <string name="tool_apache_summary">Apache HTTP Server（httpd），模块化 Web 服务器；安装能力开发中</string>
+    <string name="tool_caddy_title">Caddy</string>
+    <string name="tool_caddy_summary">内置自动 HTTPS 的现代 Web 服务器；安装能力开发中</string>
     <string name="tool_coming_soon">开发中，敬请期待</string>
     <string name="tool_maven3_title">Maven 3</string>
     <string name="tool_maven3_summary">Java 项目构建与依赖管理（apt 自带 3.x）</string>

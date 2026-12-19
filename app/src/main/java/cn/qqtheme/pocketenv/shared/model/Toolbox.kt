@@ -402,6 +402,9 @@ class Toolbox private constructor() {
         /** 跨平台开发分区 key。 */
         internal const val SECTION_CROSS_PLATFORM_KEY = "section_cross_platform"
 
+        /** Web 服务器分区 key。 */
+        internal const val SECTION_WEB_SERVER_KEY = "section_web_server"
+
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
@@ -463,6 +466,12 @@ class Toolbox private constructor() {
                     SECTION_CROSS_PLATFORM_KEY,
                     Tool("flutter", "tool_flutter_title", "tool_flutter_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("kuikly", "tool_kuikly_title", "tool_kuikly_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                ),
+                Section(
+                    SECTION_WEB_SERVER_KEY,
+                    Tool("nginx", "tool_nginx_title", "tool_nginx_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("apache", "tool_apache_title", "tool_apache_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("caddy", "tool_caddy_title", "tool_caddy_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
                     SECTION_DB_KEY,

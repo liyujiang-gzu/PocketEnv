@@ -7,6 +7,7 @@
     <string name="section_build">Build &amp; packages</string>
     <string name="section_mobile">Mobile development</string>
     <string name="section_cross_platform">Cross-platform development</string>
+    <string name="section_web_server">Web servers</string>
     <string name="section_db">Databases</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">Network tools</string>
@@ -42,6 +43,12 @@
     <string name="tool_flutter_summary">Google’s cross-platform UI toolkit: one Dart codebase for Android, iOS and web; installation is in development</string>
     <string name="tool_kuikly_title">Kuikly</string>
     <string name="tool_kuikly_summary">Tencent’s open-source cross-platform UI framework built on Kotlin Multiplatform; installation is in development</string>
+    <string name="tool_nginx_title">nginx</string>
+    <string name="tool_nginx_summary">High-performance HTTP server and reverse proxy; installation is in development</string>
+    <string name="tool_apache_title">Apache</string>
+    <string name="tool_apache_summary">Apache HTTP Server (httpd), a modular web server; installation is in development</string>
+    <string name="tool_caddy_title">Caddy</string>
+    <string name="tool_caddy_summary">Modern web server with automatic HTTPS; installation is in development</string>
     <string name="tool_coming_soon">In development — stay tuned</string>
     <string name="tool_maven3_title">Maven 3</string>
     <string name="tool_maven3_summary">Java build and dependency management (3.x from apt)</string>

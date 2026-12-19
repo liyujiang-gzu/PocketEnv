@@ -62,6 +62,7 @@ class ToolboxTest {
                 Toolbox.SECTION_BUILD_KEY,
                 Toolbox.SECTION_MOBILE_KEY,
                 Toolbox.SECTION_CROSS_PLATFORM_KEY,
+                Toolbox.SECTION_WEB_SERVER_KEY,
                 Toolbox.SECTION_DB_KEY,
             ),
             Toolbox.SECTIONS.map { it.titleKey() },
@@ -96,6 +97,16 @@ class ToolboxTest {
         assertEquals(Toolbox.Kind.COMING_SOON, kuikly.kind())
         assertTrue("占位条目状态应为未安装", flutter.statusCheck().contains("flutter=0"))
         assertTrue(kuikly.statusCheck().contains("kuikly=0"))
+    }
+
+    @Test
+    fun `Web服务器分区含三个占位条目`() {
+        val web = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_WEB_SERVER_KEY }
+        assertEquals("Web 服务器含 nginx、Apache、Caddy", listOf("nginx", "apache", "caddy"), web.tools().map { it.id() })
+        web.tools().forEach { tool ->
+            assertEquals("${tool.id()} 应为占位条目", Toolbox.Kind.COMING_SOON, tool.kind())
+            assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
+        }
     }
 
     @Test

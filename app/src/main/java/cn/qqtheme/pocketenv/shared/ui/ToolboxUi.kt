@@ -31,6 +31,7 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_BUILD_KEY -> R.string.section_build
             Toolbox.SECTION_MOBILE_KEY -> R.string.section_mobile
             Toolbox.SECTION_CROSS_PLATFORM_KEY -> R.string.section_cross_platform
+            Toolbox.SECTION_WEB_SERVER_KEY -> R.string.section_web_server
             Toolbox.SECTION_DB_KEY -> R.string.section_db
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
@@ -40,8 +41,12 @@ private fun Context.toolboxString(key: String): String =
             "tool_androidsdk_title" -> R.string.tool_androidsdk_title
             "tool_antigravity_summary" -> R.string.tool_antigravity_summary
             "tool_antigravity_title" -> R.string.tool_antigravity_title
+            "tool_apache_summary" -> R.string.tool_apache_summary
+            "tool_apache_title" -> R.string.tool_apache_title
             "tool_build_summary" -> R.string.tool_build_summary
             "tool_build_title" -> R.string.tool_build_title
+            "tool_caddy_summary" -> R.string.tool_caddy_summary
+            "tool_caddy_title" -> R.string.tool_caddy_title
             "tool_claude_summary" -> R.string.tool_claude_summary
             "tool_claude_title" -> R.string.tool_claude_title
             "tool_cli_summary" -> R.string.tool_cli_summary
@@ -82,6 +87,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_mysql_title" -> R.string.tool_mysql_title
             "tool_net_summary" -> R.string.tool_net_summary
             "tool_net_title" -> R.string.tool_net_title
+            "tool_nginx_summary" -> R.string.tool_nginx_summary
+            "tool_nginx_title" -> R.string.tool_nginx_title
             "tool_node_summary" -> R.string.tool_node_summary
             "tool_node_title" -> R.string.tool_node_title
             "tool_opencode_summary" -> R.string.tool_opencode_summary

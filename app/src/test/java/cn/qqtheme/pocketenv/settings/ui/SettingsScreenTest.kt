@@ -522,6 +522,22 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun Web服务器安装入口提示开发中() {
+        val callbacks = RecordingCallbacks()
+        SnackbarManager.clearQueue()
+        render(SettingsUiState().apply { tab = 1 }, callbacks)
+
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_web_server)).assertExists()
+        compose.onNodeWithTag(TestTags.toolInstall("nginx")).performScrollTo().performClick()
+
+        assertEquals(
+            RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertNull("占位工具不应触发安装回调", callbacks.installTool)
+    }
+
+    @Test
     fun SSH开关触发回调() {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { sshInstalled = true }, callbacks)
