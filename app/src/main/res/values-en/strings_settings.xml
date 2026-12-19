@@ -195,7 +195,6 @@
     <string name="settings_git_credential_host_label">Host (e.g. gitee.com)</string>
     <string name="settings_git_credential_user_label">User name</string>
     <string name="settings_git_credential_token_label">Token / password</string>
-    <string name="settings_git_credential_action_title">Credential actions</string>
     <string name="settings_git_credential_edit">Edit</string>
     <string name="settings_git_credential_delete">Delete</string>
     <string name="settings_git_credential_delete_title">Delete credential?</string>

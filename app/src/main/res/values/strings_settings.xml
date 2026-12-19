@@ -195,7 +195,6 @@
     <string name="settings_git_credential_host_label">主机（如 gitee.com）</string>
     <string name="settings_git_credential_user_label">用户名</string>
     <string name="settings_git_credential_token_label">令牌 / 密码</string>
-    <string name="settings_git_credential_action_title">凭据操作</string>
     <string name="settings_git_credential_edit">编辑</string>
     <string name="settings_git_credential_delete">删除</string>
     <string name="settings_git_credential_delete_title">删除凭据？</string>
