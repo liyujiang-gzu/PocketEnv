@@ -7,6 +7,8 @@
     <string name="dialog_stop">终止</string>
     <string name="menu_settings">设置</string>
     <string name="menu_more">更多</string>
+    <string name="menu_scroll_up">向上滚动</string>
+    <string name="menu_scroll_down">向下滚动</string>
 
     <!-- 隐私政策/用户服务协议条目（设置页跳转） -->
     <string name="consent_item_privacy">隐私政策</string>

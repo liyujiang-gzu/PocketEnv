@@ -12,6 +12,9 @@
  */
 package cn.qqtheme.pocketenv.project.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +22,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DrawerValue
@@ -36,6 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Surface
@@ -47,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -79,6 +88,7 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 
 /** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
@@ -344,28 +354,41 @@ private fun NewProjectMenuButton(
     ) {
         val current = menu
         if (current != null) {
-            Column(
-                Modifier
-                    .heightIn(max = NewProjectMenuMaxHeight)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                current.items.forEachIndexed { index, item ->
-                    val warning = item.key in current.warningKeys
-                    // 已实现模板与「敬请期待」模板之间加分隔线，保留原弹窗的警告色分组
-                    if (warning && index > 0 && current.items[index - 1].key !in current.warningKeys) {
-                        HorizontalDivider()
+            val scroll = rememberScrollState()
+            val scope = rememberCoroutineScope()
+            Box(Modifier.heightIn(max = NewProjectMenuMaxHeight)) {
+                Column(Modifier.verticalScroll(scroll)) {
+                    current.items.forEachIndexed { index, item ->
+                        val warning = item.key in current.warningKeys
+                        // 已实现模板与「敬请期待」模板之间加分隔线，保留原弹窗的警告色分组
+                        if (warning && index > 0 && current.items[index - 1].key !in current.warningKeys) {
+                            HorizontalDivider()
+                        }
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = item.label,
+                                    color = if (warning) LocalPocketWarning.current else LocalContentColor.current,
+                                )
+                            },
+                            onClick = { callbacks.onNewProjectTemplate(item.key) },
+                            modifier = Modifier.testTag(TestTags.newProjectItem(item.key)),
+                        )
                     }
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = item.label,
-                                color = if (warning) LocalPocketWarning.current else LocalContentColor.current,
-                            )
-                        },
-                        onClick = { callbacks.onNewProjectTemplate(item.key) },
-                        modifier = Modifier.testTag(TestTags.newProjectItem(item.key)),
-                    )
                 }
+                // 翻页箭头覆盖在上下边缘：只在对应方向还有内容时出现，滚到头自动消失
+                MenuScrollArrow(
+                    up = true,
+                    visible = scroll.canScrollBackward,
+                    onClick = { scope.launch { scroll.animateScrollBy(-scroll.viewportSize.toFloat()) } },
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+                MenuScrollArrow(
+                    up = false,
+                    visible = scroll.canScrollForward,
+                    onClick = { scope.launch { scroll.animateScrollBy(scroll.viewportSize.toFloat()) } },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
         }
     }
@@ -373,6 +396,37 @@ private fun NewProjectMenuButton(
 
 /** 新建项目模板菜单高度上限：14 个模板超过一屏，限高后纵向滚动。 */
 private val NewProjectMenuMaxHeight = 360.dp
+
+/** 滚动箭头条高度：只占一小条，覆盖在菜单内容边缘。 */
+private val MenuScrollArrowHeight = 20.dp
+
+/** 菜单滚动提示箭头：还有内容可滚时显示在上下边缘，点击滚动一屏（一屏 = 可视高度）。 */
+@Composable
+private fun MenuScrollArrow(
+    up: Boolean,
+    visible: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (!visible) return
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(MenuScrollArrowHeight)
+                .background(MenuDefaults.containerColor)
+                .clickable(onClick = onClick)
+                .testTag(if (up) TestTags.MENU_SCROLL_UP else TestTags.MENU_SCROLL_DOWN),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (up) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+            contentDescription = stringResource(if (up) R.string.menu_scroll_up else R.string.menu_scroll_down),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(MenuScrollArrowHeight),
+        )
+    }
+}
 
 /** 环境状态条：显示 Ubuntu 就绪状态、已装智能体数量、SSH 运行状态 */
 @Composable

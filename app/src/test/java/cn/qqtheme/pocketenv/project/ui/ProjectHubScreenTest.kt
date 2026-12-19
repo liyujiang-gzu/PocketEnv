@@ -287,6 +287,39 @@ class ProjectHubScreenTest {
     }
 
     @Test
+    fun 新建菜单内容超出高度时显示翻页箭头() {
+        val callbacks = RecordingCallbacks()
+        val items = (0 until 14).map { DialogState.MenuItem("t$it", "模板 $it") }
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                newProjectMenu = NewProjectMenu(items, emptySet())
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.MENU_SCROLL_DOWN).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.MENU_SCROLL_UP).assertDoesNotExist()
+
+        // 点底部箭头翻一屏：顶部箭头随之出现
+        compose.onNodeWithTag(TestTags.MENU_SCROLL_DOWN).performClick()
+        compose.onNodeWithTag(TestTags.MENU_SCROLL_UP).assertIsDisplayed()
+    }
+
+    @Test
+    fun 新建菜单内容不满一屏时不显示翻页箭头() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                newProjectMenu = NewProjectMenu(listOf(DialogState.MenuItem("vue", "Vue 3 项目")), emptySet())
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.MENU_SCROLL_DOWN).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.MENU_SCROLL_UP).assertDoesNotExist()
+    }
+
+    @Test
     fun 项目列表单击直接打开长按与菜单弹出操作() {
         val callbacks = RecordingCallbacks()
         val project = Projects.Project("web", "Git 仓库 · Node.js")
