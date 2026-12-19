@@ -66,7 +66,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
         Toolbox.Kind.NODE -> "ubox-install node" + source
         Toolbox.Kind.SCRIPT ->
-            "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「开发工具」安装 Node.js' >&2; exit 1; }\n" +
+            "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「语言运行时」安装 Node.js' >&2; exit 1; }\n" +
                 "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo '未找到 Gen Image 服务脚本，请重装应用'; exit 1; }\n" +
                 "echo 已安装 Gen Image（应用内置服务脚本）"
         Toolbox.Kind.CURL ->

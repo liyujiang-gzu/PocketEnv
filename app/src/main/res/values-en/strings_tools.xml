@@ -3,7 +3,9 @@
     <!-- Installable tools: section and tool titles/summaries (the model layer only stores keys) -->
     <!-- 分区 -->
     <string name="section_common">Common tools</string>
-    <string name="section_dev">Development tools</string>
+    <string name="section_language">Language runtimes</string>
+    <string name="section_build">Build &amp; packages</string>
+    <string name="section_mobile">Mobile development</string>
     <string name="section_db">Databases</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">Network tools</string>
@@ -12,7 +14,7 @@
     <string name="tool_cli_summary">tree, zip/unzip, ripgrep, file and more; AI agents often use zip/unzip to pack and unpack</string>
     <string name="tool_editor_title">Editor</string>
     <string name="tool_editor_summary">nano and vim, the hand-edit tools of the ancients</string>
-    <!-- 开发工具 -->
+    <!-- 源码控制与开发工具 -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">Source code version control; nearly every AI agent code change needs it</string>
     <string name="tool_node_title">Node.js 22</string>

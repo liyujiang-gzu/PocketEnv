@@ -305,16 +305,16 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 源码控制分区位于编辑器之后开发工具之前() {
+    fun 源码控制分区位于常用工具之后语言运行时之前() {
         render(SettingsUiState().apply { tab = 1 })
         val context = RuntimeEnvironment.getApplication()
         // 同一滚动容器内一次测量，避免分别滚动后坐标不可比
         val editor = compose.onNodeWithText(context.getString(R.string.tool_editor_title)).getBoundsInRoot()
         val source = compose.onNodeWithText(context.getString(R.string.settings_section_version_control)).getBoundsInRoot()
-        val dev = compose.onNodeWithText(context.getString(R.string.section_dev)).getBoundsInRoot()
+        val language = compose.onNodeWithText(context.getString(R.string.section_language)).getBoundsInRoot()
 
         assertTrue("源码控制应在编辑器之后", editor.top < source.top)
-        assertTrue("源码控制应在开发工具之前", source.top < dev.top)
+        assertTrue("源码控制应在语言运行时之前", source.top < language.top)
     }
 
     @Test

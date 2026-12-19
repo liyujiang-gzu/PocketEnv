@@ -433,18 +433,17 @@ private fun EnvTab(
     val context = LocalContext.current
     Toolbox.SECTIONS.forEach { section ->
         SectionHeader(section.title(context))
-        // Git 独立到「源码控制」分区，不在开发工具里重复展示
-        section.tools().filter { it.id() != "git" }.forEach { tool ->
-            ToolCard(
-                tool = tool,
-                installed = state.installed[tool.id()] == true,
-                callbacks = callbacks,
-            )
-        }
-        // 「源码控制」放在编辑器之后、开发工具之前
-        if (section.titleKey() == Toolbox.SECTION_COMMON_KEY) {
-            SectionHeader(stringResource(R.string.settings_section_version_control))
+        if (section.titleKey() == Toolbox.SECTION_SOURCE_KEY) {
+            // 源码控制分区：Git 的可展开配置卡，替代普通工具卡
             GitRows(state, callbacks)
+        } else {
+            section.tools().forEach { tool ->
+                ToolCard(
+                    tool = tool,
+                    installed = state.installed[tool.id()] == true,
+                    callbacks = callbacks,
+                )
+            }
         }
     }
 }

@@ -52,6 +52,34 @@ class ToolboxTest {
     }
 
     @Test
+    fun `环境页六分区顺序与工具归属`() {
+        assertEquals(
+            "环境页分区顺序",
+            listOf(
+                Toolbox.SECTION_COMMON_KEY,
+                Toolbox.SECTION_SOURCE_KEY,
+                Toolbox.SECTION_LANGUAGE_KEY,
+                Toolbox.SECTION_BUILD_KEY,
+                Toolbox.SECTION_MOBILE_KEY,
+                Toolbox.SECTION_DB_KEY,
+            ),
+            Toolbox.SECTIONS.map { it.titleKey() },
+        )
+        assertEquals("源码控制只放 Git", listOf("git"), Toolbox.SECTIONS[1].tools().map { it.id() })
+        val language = Toolbox.SECTIONS[2].tools().map { it.id() }
+        val build = Toolbox.SECTIONS[3].tools().map { it.id() }
+        assertTrue("uv 应归入构建与包管理", "uv" in build)
+        assertFalse("uv 不应留在语言运行时", "uv" in language)
+        assertTrue(
+            "Android SDK 应归入移动开发",
+            Toolbox.SECTIONS[4]
+                .tools()
+                .map { it.id() }
+                .containsAll(listOf("androidsdk", "androidsdk37")),
+        )
+    }
+
+    @Test
     fun `AI 分区独立且 find 跨全部分区`() {
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())

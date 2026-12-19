@@ -381,11 +381,22 @@ class Toolbox private constructor() {
             userData: Array<String>?,
         ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData)
 
-        /** 常用工具分区 key：设置页据此把「源码控制」插到编辑器之后、开发工具之前。 */
+        /** 常用工具分区 key。 */
         internal const val SECTION_COMMON_KEY = "section_common"
 
-        internal const val SECTION_DEV_KEY = "section_dev"
+        /** 源码控制分区 key：Git 与其配置入口。 */
+        internal const val SECTION_SOURCE_KEY = "section_source"
 
+        /** 语言运行时分区 key。 */
+        internal const val SECTION_LANGUAGE_KEY = "section_language"
+
+        /** 构建与包管理分区 key。 */
+        internal const val SECTION_BUILD_KEY = "section_build"
+
+        /** 移动开发分区 key。 */
+        internal const val SECTION_MOBILE_KEY = "section_mobile"
+
+        /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
         @JvmField
@@ -398,12 +409,13 @@ class Toolbox private constructor() {
                     apt("editor", "tool_editor_title", "tool_editor_summary", "nano", "vim"),
                 ),
                 Section(
-                    SECTION_DEV_KEY,
+                    SECTION_SOURCE_KEY,
                     apt("git", "tool_git_title", "tool_git_summary", "git", "ca-certificates"),
+                ),
+                Section(
+                    SECTION_LANGUAGE_KEY,
                     Tool("node", "tool_node_title", "tool_node_summary", Kind.NODE, emptyArray(), "node", null),
                     apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv"),
-                    Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
-                    apt("build", "tool_build_title", "tool_build_summary", "build-essential"),
                     apt("jdk17", "tool_jdk17_title", "tool_jdk17_summary", "openjdk-17-jdk"),
                     apt("jdk21", "tool_jdk21_title", "tool_jdk21_summary", "openjdk-21-jdk"),
                     apt(
@@ -419,6 +431,13 @@ class Toolbox private constructor() {
                         "php-gd",
                         "php-xml",
                     ),
+                    go(),
+                    curl(),
+                ),
+                Section(
+                    SECTION_BUILD_KEY,
+                    Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
+                    apt("build", "tool_build_title", "tool_build_summary", "build-essential"),
                     aptData(
                         "composer",
                         "tool_composer_title",
@@ -426,12 +445,13 @@ class Toolbox private constructor() {
                         arrayOf("\$HOME/.composer", "\$HOME/.config/composer", "\$HOME/.cache/composer"),
                         "composer",
                     ),
-                    androidSdk("androidsdk", "tool_androidsdk_title", "tool_androidsdk_summary"),
-                    androidSdk("androidsdk37", "tool_androidsdk37_title", "tool_androidsdk37_summary"),
                     aptData("maven3", "tool_maven3_title", "tool_maven3_summary", arrayOf("\$HOME/.m2"), "maven"),
                     gradle(),
-                    go(),
-                    curl(),
+                ),
+                Section(
+                    SECTION_MOBILE_KEY,
+                    androidSdk("androidsdk", "tool_androidsdk_title", "tool_androidsdk_summary"),
+                    androidSdk("androidsdk37", "tool_androidsdk37_title", "tool_androidsdk37_summary"),
                 ),
                 Section(
                     SECTION_DB_KEY,

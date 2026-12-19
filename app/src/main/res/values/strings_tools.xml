@@ -3,7 +3,9 @@
     <!-- 软件安装：工具与分区的标题/简介（model 层只存 key） -->
     <!-- 分区 -->
     <string name="section_common">常用工具</string>
-    <string name="section_dev">开发工具</string>
+    <string name="section_language">语言运行时</string>
+    <string name="section_build">构建与包管理</string>
+    <string name="section_mobile">移动开发</string>
     <string name="section_db">数据库</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">网络工具</string>
@@ -12,7 +14,7 @@
     <string name="tool_cli_summary">tree、zip/unzip、ripgrep、file 等，AI Agent 常调用 zip/unzip 打包/解压缩</string>
     <string name="tool_editor_title">编辑器</string>
     <string name="tool_editor_summary">nano、vim，上古时代的手工编辑神器</string>
-    <!-- 开发工具 -->
+    <!-- 源码控制与开发工具 -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">源代码版本控制，AI Agent 改代码基本都需要</string>
     <string name="tool_node_title">Node.js 22</string>

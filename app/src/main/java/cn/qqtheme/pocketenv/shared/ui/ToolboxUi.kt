@@ -26,8 +26,11 @@ private fun Context.toolboxString(key: String): String =
     getString(
         when (key) {
             Toolbox.SECTION_COMMON_KEY -> R.string.section_common
+            Toolbox.SECTION_SOURCE_KEY -> R.string.settings_section_version_control
+            Toolbox.SECTION_LANGUAGE_KEY -> R.string.section_language
+            Toolbox.SECTION_BUILD_KEY -> R.string.section_build
+            Toolbox.SECTION_MOBILE_KEY -> R.string.section_mobile
             Toolbox.SECTION_DB_KEY -> R.string.section_db
-            Toolbox.SECTION_DEV_KEY -> R.string.section_dev
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
             "tool_androidsdk37_summary" -> R.string.tool_androidsdk37_summary
