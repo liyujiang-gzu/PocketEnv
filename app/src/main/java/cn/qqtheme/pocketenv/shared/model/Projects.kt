@@ -213,7 +213,7 @@ class Projects private constructor() {
                     "main.cpp",
                 ),
                 file("Make", "Makefile"),
-                file("Task", "Taskfile.yml"),
+                file("Task", "Taskfile.yml", "Taskfile.yaml"),
                 file(
                     "Node.js",
                     "package.json",
