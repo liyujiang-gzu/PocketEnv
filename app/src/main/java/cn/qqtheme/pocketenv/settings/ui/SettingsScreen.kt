@@ -627,15 +627,6 @@ private fun AboutTab(
 ) {
     AboutIdentityCard(state, callbacks)
 
-    SectionHeader(stringResource(R.string.settings_section_intro))
-    ContentCard {
-        Text(
-            text = stringResource(R.string.settings_about_intro),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-
     SectionHeader(stringResource(R.string.settings_section_channels))
     ItemCard(
         title = stringResource(R.string.settings_row_official),
