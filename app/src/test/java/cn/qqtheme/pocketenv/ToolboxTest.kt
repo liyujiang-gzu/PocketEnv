@@ -86,8 +86,8 @@ class ToolboxTest {
     fun `跨平台开发分区含 Flutter 与 Kuikly 占位条目`() {
         val mobile = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MOBILE_KEY }
         assertEquals(
-            "移动开发只保留 Android SDK",
-            listOf("androidsdk", "androidsdk37"),
+            "移动开发含 Android SDK 与 NDK",
+            listOf("androidsdk", "androidsdk37", "androidndk"),
             mobile.tools().map { it.id() },
         )
         val crossPlatform = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CROSS_PLATFORM_KEY }
@@ -213,7 +213,7 @@ class ToolboxTest {
 
     @Test
     fun `直装工具提供下载源 apt 不需要选源`() {
-        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "androidsdk", "androidsdk37")) {
+        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "androidsdk", "androidsdk37", "androidndk")) {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
         assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
@@ -262,6 +262,31 @@ class ToolboxTest {
         assertTrue("状态检测应查 garble 命令", garble.statusCheck().contains("command -v garble"))
         val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
         assertTrue("Garble 应归入构建与包管理", garble in build.tools())
+    }
+
+    /** Android NDK 31：官方 r31 beta1 起提供 linux-arm64 宿主包，独立装卸。 */
+    @Test
+    fun `Android NDK 31 独立安装并归入移动开发`() {
+        val ndk = tool("androidndk")
+        assertEquals(Toolbox.Kind.ANDROID_NDK, ndk.kind())
+        assertEquals("ubox-install android-ndk", ndk.installCommand())
+        assertEquals("ubox-install android-ndk remove", ndk.removeCommand())
+        assertTrue(
+            "状态检测应查 arm64 宿主 clang",
+            ndk.statusCheck()
+                .contains("/opt/android-sdk/ndk/31.0.16996043-beta1/toolchains/llvm/prebuilt/linux-arm64/bin/clang"),
+        )
+        val mobile = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MOBILE_KEY }
+        assertTrue("NDK 应归入移动开发", ndk in mobile.tools())
+        // guest 脚本声明的版本/目录必须与状态检测一致
+        val script =
+            listOf("app/src/main/assets/guest/ubox-android-ndk", "src/main/assets/guest/ubox-android-ndk")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        assertTrue("脚本应声明 NDK 版本", script.contains("NDK_VER=31.0.16996043-beta1"))
+        assertTrue("脚本应使用 arm64 官方包", script.contains("android-ndk-r31-beta1-linux-arm64.zip"))
+        assertTrue("脚本应声明 arm64 宿主工具链目录", script.contains("prebuilt/linux-arm64/bin"))
     }
 
     /** 36 / 37 两个 SDK 条目并存：id 唯一、装卸命令带各自版本、状态检测查各自目录。 */

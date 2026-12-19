@@ -75,6 +75,11 @@ class GuestFetchTest {
                 "echo \"D=\$(cat \"\$tmp/out.txt\")\"",
                 "if download_verified \"\$tmp/out2.txt\" deadbeef file://\$tmp/good.txt; then echo MISMATCH_ACCEPTED; exit 4; fi",
                 "echo E=REJECTED",
+                "sha1=\$(sha1sum \"\$tmp/good.txt\" | cut -d' ' -f1)",
+                "download_verified_sha1 \"\$tmp/out3.txt\" \"\$sha1\" file://\$tmp/missing.txt file://\$tmp/good.txt || exit 5",
+                "echo \"F=\$(cat \"\$tmp/out3.txt\")\"",
+                "if download_verified_sha1 \"\$tmp/out4.txt\" deadbeef file://\$tmp/good.txt; then echo SHA1_MISMATCH_ACCEPTED; exit 6; fi",
+                "echo G=REJECTED",
             ).joinToString("\n")
         val (code, output) =
             runScript(mapOf("UBOX_FETCH" to File(dir, "ubox-fetch").absolutePath), script)
@@ -92,6 +97,8 @@ class GuestFetchTest {
         assertOutput("去重后应保留 b", output, "[1]=\"https://x.example/b\"")
         assertOutput("首个源下载失败后应回退到下一个源", output, "D=good")
         assertOutput("sha256 不匹配应拒绝并回退", output, "E=REJECTED")
+        assertOutput("sha1 校验通过后应落盘", output, "F=good")
+        assertOutput("sha1 不匹配应拒绝并回退", output, "G=REJECTED")
     }
 
     private fun bashAvailable(): Boolean = File("/bin/bash").exists()

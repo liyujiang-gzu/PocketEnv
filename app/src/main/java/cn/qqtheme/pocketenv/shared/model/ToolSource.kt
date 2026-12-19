@@ -91,6 +91,7 @@ class ToolSource(
                 kind == Toolbox.Kind.GRADLE -> GRADLE
                 kind == Toolbox.Kind.UV -> UV
                 kind == Toolbox.Kind.ANDROID_SDK -> ANDROID_SDK
+                kind == Toolbox.Kind.ANDROID_NDK -> ANDROID_SDK
                 kind == Toolbox.Kind.CURL && id == "rust" -> RUST
                 else -> emptyArray()
             }

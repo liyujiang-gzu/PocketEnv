@@ -7,6 +7,7 @@
 #   ubox-install go [下载源]
 #   ubox-install gradle [下载源]
 #   ubox-install android-sdk [36|37] [下载源|remove]
+#   ubox-install android-ndk [下载源|remove]
 #   ubox-install java-trust              校验并重建 JVM 信任库（cacerts）
 #   ubox-install repair                  应用启动自检：补齐缺失的基础包并修复信任库
 # 下载源可以是目录基地址或完整文件地址；缺省按内置国内源顺序，下载/校验失败自动回退。
@@ -206,6 +207,7 @@ case "$kind" in
   go)         install_go "${1:-}" ;;
   gradle)     install_gradle "${1:-}" ;;
   android-sdk) ubox-android-sdk "${1:-36}" "${2:-}" ;;
+  android-ndk) ubox-android-ndk "${1:-}" ;;
   java-trust) ensure_java_trust; exit $? ;;
   repair)     repair_rootfs ;;
   *) echo "未知类型: $kind"; exit 2 ;;

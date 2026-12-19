@@ -1,0 +1,60 @@
+#!/bin/bash
+# Android NDK 安装（设置页「Android NDK 31」项）。用法:
+#   ubox-android-ndk [下载源]   安装 NDK r31 beta1（linux-arm64）
+#   ubox-android-ndk remove     卸载
+#
+# r31 beta1 是 Google 首个提供 linux-arm64 宿主包的版本（r30 及更早只有
+# x86_64，在 arm64 设备上无法运行），故这里固定装 arm64 官方包。
+set -uo pipefail
+export DEBIAN_FRONTEND=noninteractive
+. /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
+
+SDK=/opt/android-sdk
+NDK_VER=31.0.16996043-beta1
+NDK_ZIP=android-ndk-r31-beta1-linux-arm64.zip
+# Google 只发布 SHA-1；大小 687475634 字节，见仓库 XML 的 ndk;31.0.16996043
+NDK_SHA1=be1d2d5505fcee614bb81e43b77abf06b8751be3
+NDK_ROOT="$SDK/ndk/$NDK_VER"
+PROFILE_SCRIPT=/etc/profile.d/ubox-android-ndk.sh
+TOOLCHAIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-arm64/bin"
+
+remove_ndk() {
+  rm -rf "$NDK_ROOT"
+  rm -f "$PROFILE_SCRIPT"
+  echo "已卸载 Android NDK 31"
+}
+
+if [ "${1:-}" = remove ]; then remove_ndk; exit 0; fi
+
+# 下载源：参数可为目录基地址或完整 zip 地址；缺省腾讯云优先、Google 兜底
+URLS=()
+append_source URLS "$(artifact_url "${1:-}" "$NDK_ZIP")"
+append_source URLS "https://mirrors.cloud.tencent.com/AndroidSDK/$NDK_ZIP"
+append_source URLS "https://dl.google.com/android/repository/$NDK_ZIP"
+
+command -v unzip >/dev/null 2>&1 || ubox-install apt unzip
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+echo "==> 下载 NDK r31 beta1（linux-arm64，约 690MB）"
+download_verified_sha1 "$tmp/$NDK_ZIP" "$NDK_SHA1" "${URLS[@]}" || exit 1
+
+mkdir -p "$SDK/ndk"
+rm -rf "$NDK_ROOT"
+unzip -q "$tmp/$NDK_ZIP" -d "$tmp/ndk" || exit 1
+mv "$tmp/ndk/android-ndk-r31-beta1" "$NDK_ROOT" || exit 1
+
+# 环境变量：交互式登录 shell 可直接用 ndk-build / clang；AGP 则通过
+# $ANDROID_HOME/ndk 下的版本目录自动发现，不依赖这两个变量。
+cat > "$PROFILE_SCRIPT" <<EOF
+export ANDROID_NDK_HOME=$NDK_ROOT
+export PATH="\$ANDROID_NDK_HOME:\$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-arm64/bin:\$PATH"
+EOF
+chmod 0644 "$PROFILE_SCRIPT"
+
+echo "==> 验证"
+"$TOOLCHAIN/clang" --version || exit 1
+echo
+echo "ANDROID_NDK_HOME=$NDK_ROOT"
+echo "toolchain: $TOOLCHAIN（linux-arm64 宿主）"

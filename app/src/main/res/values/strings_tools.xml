@@ -40,6 +40,8 @@
     <string name="tool_androidsdk_summary">platform-36 + build-tools 36.0.0（已适配 arm64）</string>
     <string name="tool_androidsdk37_title">Android SDK 37</string>
     <string name="tool_androidsdk37_summary">platform-37.1 + build-tools 37.0.0（已适配 arm64）</string>
+    <string name="tool_androidndk_title">Android NDK 31</string>
+    <string name="tool_androidndk_summary">官方 r31 beta1 linux-arm64 包（约 690MB），含 clang 交叉编译工具链</string>
     <string name="tool_flutter_title">Flutter</string>
     <string name="tool_flutter_summary">Google 跨平台 UI 框架，一套 Dart 代码构建 Android / iOS / Web 应用；安装能力开发中</string>
     <string name="tool_kuikly_title">Kuikly</string>

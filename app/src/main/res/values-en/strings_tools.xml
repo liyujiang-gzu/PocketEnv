@@ -40,6 +40,8 @@
     <string name="tool_androidsdk_summary">platform-36 + build-tools 36.0.0 (arm64 ready)</string>
     <string name="tool_androidsdk37_title">Android SDK 37</string>
     <string name="tool_androidsdk37_summary">platform-37.1 + build-tools 37.0.0 (arm64 ready)</string>
+    <string name="tool_androidndk_title">Android NDK 31</string>
+    <string name="tool_androidndk_summary">Official r31 beta1 linux-arm64 package (~690 MB) with the clang cross-compiler toolchain</string>
     <string name="tool_flutter_title">Flutter</string>
     <string name="tool_flutter_summary">Google’s cross-platform UI toolkit: one Dart codebase for Android, iOS and web; installation is in development</string>
     <string name="tool_kuikly_title">Kuikly</string>

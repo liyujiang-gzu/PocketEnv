@@ -39,6 +39,9 @@ class Toolbox private constructor() {
         GRADLE,
         ANDROID_SDK,
 
+        /** Android NDK 直装项：下载官方 arm64 宿主包并解到 `$ANDROID_HOME/ndk`。 */
+        ANDROID_NDK,
+
         /** 应用内置的脚本连接器：无 npm 包，服务脚本随 rootfs 常驻，安装仅校验运行时与脚本存在。 */
         SCRIPT,
 
@@ -375,6 +378,18 @@ class Toolbox private constructor() {
                 arrayOf("\$HOME/.android"),
             )
 
+        /** Android NDK 直装项：官方 r31 beta1 起提供 linux-arm64 宿主包，版本由 guest 脚本固定。 */
+        private fun androidNdk(): Tool =
+            Tool(
+                "androidndk",
+                "tool_androidndk_title",
+                "tool_androidndk_summary",
+                Kind.ANDROID_NDK,
+                emptyArray(),
+                null,
+                null,
+            )
+
         /** curl 官方脚本安装（packages[0] = 安装脚本 URL），check = 装完的命令名。 */
         private fun curl(): Tool =
             curlData(
@@ -477,6 +492,7 @@ class Toolbox private constructor() {
                     SECTION_MOBILE_KEY,
                     androidSdk("androidsdk", "tool_androidsdk_title", "tool_androidsdk_summary"),
                     androidSdk("androidsdk37", "tool_androidsdk37_title", "tool_androidsdk37_summary"),
+                    androidNdk(),
                 ),
                 Section(
                     SECTION_CROSS_PLATFORM_KEY,

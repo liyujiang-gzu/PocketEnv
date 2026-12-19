@@ -36,6 +36,8 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_MIDDLEWARE_KEY -> R.string.section_middleware
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
+            "tool_androidndk_summary" -> R.string.tool_androidndk_summary
+            "tool_androidndk_title" -> R.string.tool_androidndk_title
             "tool_androidsdk37_summary" -> R.string.tool_androidsdk37_summary
             "tool_androidsdk37_title" -> R.string.tool_androidsdk37_title
             "tool_androidsdk_summary" -> R.string.tool_androidsdk_summary
