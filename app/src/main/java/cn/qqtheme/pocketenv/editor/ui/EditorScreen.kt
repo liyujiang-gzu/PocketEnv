@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -240,11 +241,15 @@ private fun EditorContent(
         },
         maxContentWidth = null,
     ) {
-        NemoCodeEditor(
-            state = codeState,
-            settings = settings,
-            modifier = Modifier.fillMaxSize().imePadding(),
-        )
+        // 标题栏下方一整条编辑工具栏，编辑器占余下全部高度（PageScaffold 已消费 padding）。
+        Column(Modifier.fillMaxSize()) {
+            EditorToolbar(codeState = codeState, settings = settings)
+            NemoCodeEditor(
+                state = codeState,
+                settings = settings,
+                modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
+            )
+        }
     }
 
     if (discard) {

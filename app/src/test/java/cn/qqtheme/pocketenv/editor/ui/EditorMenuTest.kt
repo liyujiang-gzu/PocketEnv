@@ -12,22 +12,20 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.text.input.TextFieldValue
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
-import io.ma7moud3ly.nemo.InternalNemoApi
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
 import io.ma7moud3ly.nemo.model.Language
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,11 +33,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 编辑器顶栏菜单：开关、数值调节、撤销/重做效果。 */
+/** 编辑器顶栏菜单：开关类选项与只读切换（调节类已移至工具栏，见 [EditorToolbarTest]）。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
-// handleTextChange 是 nemo 的内部输入入口，测试用它模拟一次真实编辑以产生撤销记录。
-@OptIn(InternalNemoApi::class)
 class EditorMenuTest {
     @get:Rule
     val compose = createComposeRule()
@@ -67,46 +63,31 @@ class EditorMenuTest {
     }
 
     @Test
-    fun 未编辑时撤销与重做不可用() {
-        render(EditorSettings())
-
-        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_undo)).assertIsNotEnabled()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_redo)).assertIsNotEnabled()
-    }
-
-    @Test
-    fun 增大字号后菜单保持展开并显示当前值() {
-        val settings = EditorSettings(fontSize = 13)
+    fun 只读开关切换会话临时态() {
+        val settings = EditorSettings()
         render(settings)
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_font_increase, 13)).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_font_increase, 14)).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_read_only)).performClick()
 
-        assertEquals(15, settings.fontSizeState.value)
+        assertTrue(settings.readOnlyState.value)
     }
 
     @Test
-    fun 编辑后撤销恢复原文() {
-        state.handleTextChange(TextFieldValue("val a = 12"))
+    fun 菜单只保留开关类不重复工具栏动作() {
         render(EditorSettings())
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_undo)).assertIsEnabled().performClick()
 
-        assertEquals("val a = 1", state.code)
-    }
-
-    @Test
-    fun 撤销后可重做恢复编辑() {
-        state.handleTextChange(TextFieldValue("val a = 12"))
-        state.undo()
-        render(EditorSettings())
-
-        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_redo)).assertIsEnabled().performClick()
-
-        assertEquals("val a = 12", state.code)
+        // 撤销/重做/字号/缩进调节已移至工具栏，菜单里不应再出现
+        compose
+            .onAllNodesWithText(context.getString(R.string.editor_tool_undo))
+            .assertCountEquals(0)
+        compose
+            .onAllNodesWithText(context.getString(R.string.editor_tool_font_increase))
+            .assertCountEquals(0)
+        compose
+            .onAllNodesWithText(context.getString(R.string.editor_tool_tab_increase))
+            .assertCountEquals(0)
     }
 }

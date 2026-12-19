@@ -18,16 +18,18 @@
     <string name="editor_error_unknown">未知错误</string>
     <!-- 代码编辑器顶栏菜单：撤销/重做与显示、缩进选项 -->
     <string name="editor_menu">编辑器菜单</string>
-    <string name="editor_menu_undo">撤销</string>
-    <string name="editor_menu_redo">重做</string>
     <string name="editor_menu_line_numbers">显示行号</string>
     <string name="editor_menu_indent_guides">缩进参考线</string>
     <string name="editor_menu_autocomplete">自动补全</string>
     <string name="editor_menu_spaces">空格缩进</string>
     <string name="editor_menu_read_only">只读模式</string>
-    <string name="editor_menu_font_increase">增大字号（当前 %1$d）</string>
-    <string name="editor_menu_font_decrease">减小字号（当前 %1$d）</string>
-    <string name="editor_menu_tab_increase">增大缩进（当前 %1$d）</string>
-    <string name="editor_menu_tab_decrease">减小缩进（当前 %1$d）</string>
     <string name="editor_menu_save_failed">编辑器设置保存失败</string>
+    <string name="editor_tool_undo">撤销</string>
+    <string name="editor_tool_redo">重做</string>
+    <string name="editor_tool_font_increase">字号+</string>
+    <string name="editor_tool_font_decrease">字号-</string>
+    <string name="editor_tool_tab_increase">缩进+</string>
+    <string name="editor_tool_tab_decrease">缩进-</string>
+    <string name="editor_tool_read_only">只读</string>
+    <string name="editor_tool_edit">编辑</string>
 </resources>
