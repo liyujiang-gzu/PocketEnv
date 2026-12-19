@@ -700,12 +700,29 @@ private fun fileStatusLabel(status: Char): String =
         },
     )
 
-/** VSCode 风格状态色：修改/未跟踪琥珀，新增/无变动绿，删除红，重命名/复制靛，忽略深灰（不占用主操作青蓝）。 */
+/** 状态字母对应的完整英文单词：porcelain 词表固定，两种语言同文。 */
+@Composable
+private fun fileStatusWord(status: Char): String =
+    stringResource(
+        when (status) {
+            'A' -> R.string.terminal_git_word_added
+            'M' -> R.string.terminal_git_word_modified
+            'D' -> R.string.terminal_git_word_deleted
+            'R' -> R.string.terminal_git_word_renamed
+            'C' -> R.string.terminal_git_word_copied
+            'U' -> R.string.terminal_git_word_untracked
+            'I' -> R.string.terminal_git_word_ignored
+            'H' -> R.string.terminal_git_word_clean
+            else -> R.string.terminal_git_word_changed
+        },
+    )
+
+/** VSCode 风格状态色：修改/新增/未跟踪琥珀，无变动绿，删除红，重命名/复制靛，忽略深灰（不占用主操作青蓝）。 */
 @Composable
 private fun fileStatusColor(status: Char): Color =
     when (status) {
-        'M', 'U' -> LocalPocketWarning.current
-        'A', 'H' -> MaterialTheme.colorScheme.tertiary
+        'M', 'A', 'U' -> LocalPocketWarning.current
+        'H' -> MaterialTheme.colorScheme.tertiary
         'D' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary
         'I' -> MaterialTheme.colorScheme.outlineVariant
@@ -751,7 +768,14 @@ private fun GitLegendRow(marker: Char) {
             modifier = Modifier.width(24.dp),
         )
         Spacer(Modifier.width(12.dp))
-        Text(text = fileStatusLabel(marker), style = MaterialTheme.typography.bodyMedium)
+        // porcelain 字母的完整英文单词（词表固定，不随语言变化）+ 本地化含义
+        Text(text = fileStatusWord(marker), style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = fileStatusLabel(marker),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

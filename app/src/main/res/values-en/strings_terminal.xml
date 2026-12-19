@@ -58,6 +58,15 @@
     <string name="terminal_git_status_ignored">Ignored</string>
     <string name="terminal_git_status_clean">Unmodified</string>
     <string name="terminal_git_status_other">Changed</string>
+    <string name="terminal_git_word_added">Add</string>
+    <string name="terminal_git_word_modified">Modify</string>
+    <string name="terminal_git_word_deleted">Delete</string>
+    <string name="terminal_git_word_renamed">Rename</string>
+    <string name="terminal_git_word_copied">Copy</string>
+    <string name="terminal_git_word_untracked">Untracked</string>
+    <string name="terminal_git_word_ignored">Ignored</string>
+    <string name="terminal_git_word_clean">Healthy</string>
+    <string name="terminal_git_word_changed">Changed</string>
     <string name="terminal_menu_exit">Exit</string>
     <string name="terminal_start_failed">Failed to start: %1$s</string>
     <string name="terminal_title_exited">%1$s (exited, press Enter to close)</string>
