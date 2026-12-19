@@ -363,9 +363,15 @@ private fun KeyRow(
                                 } else {
                                     Modifier.weight(1f).fillMaxHeight()
                                 },
-                            ).padding(horizontal = 1.dp)
+                            ).padding(horizontal = 1.dp, vertical = 2.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .clickable { callbacks.onExtraKey(key) }
+                            .background(
+                                if (active) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                },
+                            ).clickable { callbacks.onExtraKey(key) }
                             .testTag(TestTags.extraKey(key))
                             .semantics {
                                 this.role = Role.Button
