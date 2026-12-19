@@ -30,11 +30,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -78,6 +80,7 @@ private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
  * @param onClose 点击关闭按钮
  * @param onNewSession 点击「会话列表」分组标题右侧的新建按钮
  * @param onSwitchSession 点击会话行切换
+ * @param onStopSession 长按会话行结束该会话；非 null 时会话分组标题才提供 ⓘ 长按提示（项目台未接入传 null）
  */
 @Composable
 fun SideDrawerContent(
@@ -87,6 +90,7 @@ fun SideDrawerContent(
     onClose: () -> Unit,
     onNewSession: () -> Unit,
     onSwitchSession: (index: Int) -> Unit,
+    onStopSession: ((index: Int) -> Unit)? = null,
 ) {
     val fileActions =
         remember(gitCallbacks) {
@@ -129,7 +133,7 @@ fun SideDrawerContent(
             LazyColumn(Modifier.fillMaxSize().testTag(TestTags.DRAWER_LIST)) {
                 // 紧凑高度下聚焦 Git 输入（搜索/提交）时收起会话分组，把空间让给当前输入与结果
                 if (focusMode == GitCompactFocus.NONE) {
-                    sessionGroup(sessions, onNewSession, onSwitchSession)
+                    sessionGroup(sessions, onNewSession, onSwitchSession, onStopSession)
                 }
                 gitGroup(
                     state = git,
@@ -146,14 +150,29 @@ fun SideDrawerContent(
     }
 }
 
-/** 会话分组：分组标题（含「＋ 新建会话」）+ 空态提示 + 会话行。 */
+/** 会话分组：分组标题（含 ⓘ 长按提示与「＋ 新建会话」）+ 空态提示 + 会话行。 */
 private fun LazyListScope.sessionGroup(
     sessions: List<SessionItem>,
     onNewSession: () -> Unit,
     onSwitchSession: (index: Int) -> Unit,
+    onStopSession: ((index: Int) -> Unit)?,
 ) {
     item(key = "drawer-sessions-header") {
         DrawerGroupHeader(R.string.terminal_drawer_title) {
+            // 长按操作是隐藏手势：接入结束菜单的页面（终端页）提供 ⓘ 弹窗告知
+            if (onStopSession != null) {
+                var hintOpen by remember { mutableStateOf(false) }
+                IconButton(
+                    onClick = { hintOpen = true },
+                    modifier = Modifier.testTag("session_action_hint"),
+                ) {
+                    Icon(
+                        Icons.Default.Info,
+                        contentDescription = stringResource(R.string.terminal_hint_long_press_menu),
+                    )
+                }
+                if (hintOpen) SessionHintDialog(onDismiss = { hintOpen = false })
+            }
             IconButton(
                 onClick = onNewSession,
                 modifier = Modifier.testTag(TestTags.SESSION_NEW),
@@ -169,8 +188,22 @@ private fun LazyListScope.sessionGroup(
         item(key = "drawer-sessions-empty") { DrawerHint(R.string.terminal_no_sessions) }
     }
     itemsIndexed(sessions, key = { index, _ -> "drawer-session-$index" }) { index, session ->
-        SessionRow(index, session, onSwitchSession)
+        SessionRow(index, session, onSwitchSession, onStopSession)
     }
+}
+
+/** 会话列表操作提示弹窗：告知隐藏的长按手势。 */
+@Composable
+private fun SessionHintDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Text(stringResource(R.string.terminal_hint_long_press_menu))
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_close)) }
+        },
+    )
 }
 
 /**

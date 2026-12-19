@@ -12,7 +12,8 @@
     <string name="terminal_menu_restart">Restart</string>
     <string name="terminal_menu_git">Git source control</string>
     <string name="terminal_git_refresh">Refresh</string>
-    <string name="terminal_git_legend_title">Status letter legend</string>
+    <string name="terminal_git_legend_title">File list guide</string>
+    <string name="terminal_hint_long_press_menu">Long-press a list item to open its action menu</string>
     <string name="terminal_menu_stop_session">Stop session</string>
     <string name="terminal_git_pull">Pull</string>
     <string name="terminal_git_push">Push</string>
