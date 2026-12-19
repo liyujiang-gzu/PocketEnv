@@ -72,9 +72,9 @@ fun AnchoredDropdownMenu(
     }
 }
 
-/** 上下文菜单固定宽度档：窄保障可读，宽避免撑满屏幕。 */
-internal val ContextMenuMinWidth = 200.dp
-internal val ContextMenuMaxWidth = 280.dp
+/** 上下文菜单固定宽度档：窄保障可读，宽避免撑满屏幕；取整到 dp，约为原 200–280dp 的三分之二。 */
+internal val ContextMenuMinWidth = 133.dp
+internal val ContextMenuMaxWidth = 186.dp
 
 /** 上下文菜单统一描边：深色终端画布上给出明确边界，取低对比边界色（outlineVariant）。 */
 @Composable
