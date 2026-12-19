@@ -227,12 +227,13 @@ private fun SettingsViewModel.showGitCredentials() {
 /** 解析并展示凭据列表（internal 供单测直接注入文本）；使用专用 CredentialsList 弹窗。 */
 internal fun SettingsViewModel.showGitCredentialsList(output: String) {
     val credentials = GitOps.parseCredentials(output)
-    val items = credentials.map { cred ->
-        DialogState.CredentialItem(
-            key = cred.key,
-            display = "${cred.url} · ${cred.username}",
-        )
-    }
+    val items =
+        credentials.map { cred ->
+            DialogState.CredentialItem(
+                key = cred.key,
+                display = "${cred.url} · ${cred.username}",
+            )
+        }
     showDialog(
         DialogState.CredentialsList(
             title = context.getString(R.string.settings_git_credentials_title),
