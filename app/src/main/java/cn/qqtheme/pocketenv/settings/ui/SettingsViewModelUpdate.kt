@@ -48,13 +48,13 @@ fun SettingsViewModel.checkUpdate(
     metaUrl: String,
     onFetched: (String) -> Unit,
 ) {
-    ui.status = context.getString(R.string.settings_checking_update)
+    SnackbarManager.loading(context.getString(R.string.settings_checking_update))
     viewModelScope.launch {
         try {
             val json = withContext(Dispatchers.IO) { repository.fetchUpdateMetaText(metaUrl) }
             onFetched(json)
         } catch (error: Exception) {
-            ui.status = ""
+            SnackbarManager.hideLoading()
             SnackbarManager.error(context.getString(R.string.settings_check_update_failed, error.message))
         }
     }
@@ -106,7 +106,7 @@ private fun SettingsViewModel.handleUpdateChecked(
     source: UpdateSource,
     onOpenUrl: (String) -> Unit,
 ) {
-    ui.status = ""
+    SnackbarManager.hideLoading()
     try {
         val meta = parseUpdateMeta(json)
         if (!meta.isNewer(BuildConfig.VERSION_CODE)) {

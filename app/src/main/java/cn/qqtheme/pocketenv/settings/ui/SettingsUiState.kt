@@ -27,7 +27,6 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
  */
 class SettingsUiState {
     var tab by mutableIntStateOf(0)
-    var status by mutableStateOf("")
 
     /** 软件源区：内核 / 发行版 / 当前 APT 源描述。 */
     var kernel by mutableStateOf("")

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 设置页：软件源 -->
-    <string name="settings_checking_status">Checking installation status…</string>
     <string name="settings_status_check_failed">Failed to check installation status: %1$s</string>
     <string name="settings_tab_env">Environment</string>
     <string name="settings_tab_system">System</string>

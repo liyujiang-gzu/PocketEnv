@@ -101,11 +101,11 @@ class SettingsViewModel(
         failedRes: Int,
         refresh: Boolean,
     ) {
-        ui.status = context.getString(R.string.settings_mcp_configuring)
+        SnackbarManager.loading(context.getString(R.string.settings_mcp_configuring))
         viewModelScope.launch {
             try {
                 val output = withContext(Dispatchers.IO) { repository.runConnectorScript(script) }
-                ui.status = ""
+                SnackbarManager.hideLoading()
                 // 脚本未发现任何智能体时输出标记，避免把“无需配置”提示成“配置成功”
                 val noAgents = output != null && output.contains("mcp_no_agents=1")
                 if (noAgents) {
@@ -115,7 +115,7 @@ class SettingsViewModel(
                 }
                 if (refresh) refreshStatus()
             } catch (error: Exception) {
-                ui.status = ""
+                SnackbarManager.hideLoading()
                 val detail = error.message ?: error.toString()
                 SnackbarManager.error(context.getString(failedRes, detail))
             }

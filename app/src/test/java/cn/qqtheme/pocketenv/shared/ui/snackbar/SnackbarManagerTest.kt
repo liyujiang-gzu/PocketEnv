@@ -93,4 +93,20 @@ class SnackbarManagerTest {
             assertNull("清空后不应再取出提示", withTimeoutOrNull(300) { SnackbarManager.next() })
         }
     }
+
+    @Test
+    fun `等待模式展示后可收起`() {
+        SnackbarManager.loading("加载中")
+        assertEquals("加载中", SnackbarManager.loadingState.value?.message)
+        assertEquals(SnackbarType.LOADING, SnackbarManager.loadingState.value?.type)
+        SnackbarManager.hideLoading()
+        assertNull("收起后不应残留等待提示", SnackbarManager.loadingState.value)
+    }
+
+    @Test
+    fun `清空队列同时清理等待提示`() {
+        SnackbarManager.loading("加载中")
+        SnackbarManager.clearQueue()
+        assertNull("清空后不应残留等待提示", SnackbarManager.loadingState.value)
+    }
 }

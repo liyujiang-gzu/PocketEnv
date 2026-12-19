@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.ui.snackbar
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.selects.select
 
@@ -24,10 +25,16 @@ import kotlinx.coroutines.selects.select
  *
  * <p>两条通道：普通消息排队，高优先级消息立即打断当前提示（排队中的消息仍按先来先到）。
  * 同一条消息正在展示时不重复入队；收起后再次投递会重新展示——否则重复操作就再也得不到反馈。
+ *
+ * <p>等待模式（[loading]）独立占位、不排队：它打断当前提示，且在 [hideLoading] 前一直展示，
+ * 普通消息在此期间继续排队，等等待结束后再展示。
  */
 object SnackbarManager {
     /** 全局唯一的展示状态，由 [SnackbarOverlay] 消费；外部只经 [show] 等方法投递。 */
     val snackbarHostState = SnackbarHostState()
+
+    /** 等待模式的当前提示；null 表示无。仅供 [SnackbarOverlay] 读取。 */
+    internal val loadingState = mutableStateOf<SnackbarMessage?>(null)
 
     private val highPriorityChannel = Channel<SnackbarMessage>(Channel.BUFFERED)
     private val normalChannel = Channel<SnackbarMessage>(Channel.BUFFERED)
@@ -109,12 +116,28 @@ object SnackbarManager {
         show(message, SnackbarType.INFO, duration)
     }
 
+    /**
+     * 展示等待提示：带转圈的模态浮层，不自动消失、不可手动关闭。
+     *
+     * <p>操作结束时必须调用 [hideLoading]（成功/失败提示请先收起等待，再投递结果）。
+     * 重复调用直接替换上一条，不会排队。
+     */
+    fun loading(message: CharSequence) {
+        loadingState.value = SnackbarMessage(message.toString(), SnackbarType.LOADING)
+        snackbarHostState.currentSnackbarData?.dismiss()
+    }
+
+    /** 收起等待提示；当前没有等待提示时忽略。 */
+    fun hideLoading() {
+        loadingState.value = null
+    }
+
     /** 收起正在展示的提示。 */
     fun dismissCurrent() {
         snackbarHostState.currentSnackbarData?.dismiss()
     }
 
-    /** 丢弃排队中的提示并重置去重记忆（重启/退出前清场、单测隔离用）。 */
+    /** 丢弃排队中的提示与等待提示并重置去重记忆（重启/退出前清场、单测隔离用）。 */
     fun clearQueue() {
         while (highPriorityChannel.tryReceive().isSuccess) {
             // 丢弃
@@ -122,6 +145,7 @@ object SnackbarManager {
         while (normalChannel.tryReceive().isSuccess) {
             // 丢弃
         }
+        loadingState.value = null
         lastMessage = null
     }
 

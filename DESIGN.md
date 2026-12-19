@@ -222,7 +222,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 选中态用高一层容器色（`surfaceContainerHigh`）+ `RadioButton` 实心点表达。禁止用阴影弥补层级不清；先检查是否用错了 surface 角色。
 
-Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp 阴影与细描边从页面中浮起，以**模态遮罩**承载（与全部对话框一致）：遮罩期间下层不可交互，点遮罩或返回键即收起，倒计时归零或点操作/关闭结束。
+Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp 阴影与细描边从页面中浮起，以**模态遮罩**承载（与全部对话框一致）：遮罩期间下层不可交互，点遮罩或返回键即收起，倒计时归零或点操作/关闭结束。等待模式（loading）用转圈代替图标，不显示倒计时与关闭按钮，遮罩与返回键均不响应，只能由代码在操作结束后收起。
 
 ### Named Rules
 **The Tonal-Only Rule.** 卡片与列表永远扁平；层级只允许通过 `surface` / `surfaceContainer` / `surfaceContainerHigh` 表达，不使用描边。

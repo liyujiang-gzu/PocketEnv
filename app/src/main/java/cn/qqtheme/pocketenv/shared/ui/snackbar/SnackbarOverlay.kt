@@ -24,6 +24,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +59,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,6 +74,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Snackbar 模态遮罩透明度：与 M3 对话框 scrim 同级视觉。 */
@@ -82,6 +86,7 @@ private const val SNACKBAR_SCRIM_ALPHA = 0.32f
  * <p>用 Dialog 承载（独立窗口，层级高于任何 AlertDialog 与页面），与全部对话框一致：
  * 模态遮罩期间下层不可交互，点遮罩或返回键即收起。
  * 停留时长由 [SnackbarDuration] 决定，倒计时归零或用户关闭/点击操作后收起。
+ * 等待模式（[SnackbarManager.loading]）例外：不可手动关闭，只能由代码收起。
  */
 @Composable
 fun SnackbarOverlay() {
@@ -97,6 +102,10 @@ fun SnackbarOverlay() {
     LaunchedEffect(host) {
         while (true) {
             val snack = SnackbarManager.next()
+            // 等待模式期间暂缓展示普通消息：先等它收起，避免提示在遮罩下倒计时消失。
+            if (SnackbarManager.loadingState.value != null) {
+                snapshotFlow { SnackbarManager.loadingState.value }.first { it == null }
+            }
             current.value = snack
             remainingSeconds.intValue = (snack.duration.millis / 1_000).toInt()
             // Material 3 没有 Medium 时长：统一用 Indefinite 展示，倒计时归零时主动关闭。
@@ -120,9 +129,56 @@ fun SnackbarOverlay() {
             if (result == SnackbarResult.ActionPerformed) snack.onAction?.run()
         }
     }
+    val loading = SnackbarManager.loadingState.value
     val snack = current.value
-    if (snack != null && host.currentSnackbarData != null) {
-        SnackbarDialog(host, snack, remainingSeconds)
+    when {
+        loading != null -> LoadingDialog(loading)
+        snack != null && host.currentSnackbarData != null -> SnackbarDialog(host, snack, remainingSeconds)
+    }
+}
+
+/**
+ * 等待模式浮层：与普通提示同一视觉，但用转圈代替图标，且不可手动关闭
+ * （无倒计时、无操作/关闭按钮，遮罩与返回键均不响应），只能由 [SnackbarManager.hideLoading] 收起。
+ */
+@Composable
+private fun LoadingDialog(snack: SnackbarMessage) {
+    Dialog(
+        onDismissRequest = {},
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+                decorFitsSystemWindows = false,
+            ),
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            window?.apply {
+                setDimAmount(SNACKBAR_SCRIM_ALPHA)
+                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            }
+        }
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            val visible = remember { MutableTransitionState(false) }
+            visible.targetState = true
+            AnimatedVisibility(
+                visibleState = visible,
+                enter = slideInVertically(animationSpec = tween(250)) { it } + fadeIn(tween(250)),
+            ) {
+                LoadingRow(snack)
+            }
+        }
     }
 }
 
@@ -194,6 +250,79 @@ private fun SnackbarRow(
     remainingSeconds: Int,
 ) {
     val colors = snackbarColors(snack.type)
+    SnackbarSurface(snack) {
+        Icon(
+            imageVector = iconFor(snack.type),
+            contentDescription = null,
+            tint = colors.content,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = data.visuals.message,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (remainingSeconds > 0) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "${remainingSeconds}s",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.content.copy(alpha = 0.7f),
+            )
+        }
+        data.visuals.actionLabel?.let { actionLabel ->
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(
+                onClick = { data.performAction() },
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                Text(text = actionLabel, color = colors.action)
+            }
+        }
+        // 右侧关闭按钮：不等倒计时或 action，用户可主动收起消息。
+        IconButton(
+            onClick = { data.dismiss() },
+            modifier = Modifier.testTag(TestTags.SNACKBAR_CLOSE),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(R.string.dialog_close),
+                tint = colors.content.copy(alpha = 0.7f),
+            )
+        }
+    }
+}
+
+/** 等待模式行：转圈 + 文案，没有倒计时、操作与关闭按钮。 */
+@Composable
+private fun LoadingRow(snack: SnackbarMessage) {
+    val colors = snackbarColors(snack.type)
+    SnackbarSurface(snack) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(20.dp),
+            strokeWidth = 2.dp,
+            color = colors.action,
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = snack.message,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun SnackbarSurface(
+    snack: SnackbarMessage,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = snackbarColors(snack.type)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = SnackbarDefaults.shape,
@@ -205,50 +334,8 @@ private fun SnackbarRow(
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = iconFor(snack.type),
-                contentDescription = null,
-                tint = colors.content,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = data.visuals.message,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (remainingSeconds > 0) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "${remainingSeconds}s",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.content.copy(alpha = 0.7f),
-                )
-            }
-            data.visuals.actionLabel?.let { actionLabel ->
-                Spacer(modifier = Modifier.width(8.dp))
-                TextButton(
-                    onClick = { data.performAction() },
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Text(text = actionLabel, color = colors.action)
-                }
-            }
-            // 右侧关闭按钮：不等倒计时或 action，用户可主动收起消息。
-            IconButton(
-                onClick = { data.dismiss() },
-                modifier = Modifier.testTag(TestTags.SNACKBAR_CLOSE),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.dialog_close),
-                    tint = colors.content.copy(alpha = 0.7f),
-                )
-            }
-        }
+            content = content,
+        )
     }
 }
 
@@ -257,5 +344,6 @@ private fun iconFor(type: SnackbarType): ImageVector =
         SnackbarType.SUCCESS -> Icons.Filled.CheckCircle
         SnackbarType.WARNING -> Icons.Filled.Warning
         SnackbarType.ERROR -> Icons.Filled.Error
-        SnackbarType.INFO -> Icons.Filled.Info
+        // 等待模式用转圈代替图标，此分支不会被 [SnackbarRow] 取用
+        SnackbarType.INFO, SnackbarType.LOADING -> Icons.Filled.Info
     }
