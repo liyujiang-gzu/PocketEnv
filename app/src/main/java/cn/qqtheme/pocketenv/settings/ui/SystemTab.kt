@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.settings.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -142,20 +143,23 @@ private fun SshRows(
     ItemCard(
         title = stringResource(R.string.ssh_service_row, SshApi.SSH_PORT),
         subtitle = stateText,
-        leading = {
-            Icon(
-                imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        },
         trailing = {
-            TextButton(
-                onClick = callbacks::onSshToggle,
-                enabled = !state.sshBusy,
-                modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
-            ) { Text(action, color = if (state.sshRunning) LocalPocketWarning.current else MaterialTheme.colorScheme.primary) }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = callbacks::onSshToggle,
+                    enabled = !state.sshBusy,
+                    modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
+                ) { Text(action, color = if (state.sshRunning) LocalPocketWarning.current else MaterialTheme.colorScheme.primary) }
+                Icon(
+                    imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         },
         modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
         onClick = { sshExpanded = !sshExpanded },

@@ -53,14 +53,6 @@ private fun GitRows(
             } else {
                 stringResource(R.string.settings_git_not_installed)
             },
-        leading = {
-            Icon(
-                imageVector = if (gitExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        },
         trailing = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -82,6 +74,12 @@ private fun GitRows(
                         callbacks.onInstallTool(git)
                     }
                 }
+                Icon(
+                    imageVector = if (gitExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         },
         modifier = Modifier.testTag(TestTags.settingsRow("git")),
@@ -177,7 +175,8 @@ private fun VersionGroupCard(
     ItemCard(
         title = group.title(context),
         subtitle = summary,
-        leading = {
+        // 右侧展开图标表达可点，与尾部动作区同一位置
+        trailing = {
             Icon(
                 imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                 contentDescription = null,
@@ -185,8 +184,6 @@ private fun VersionGroupCard(
                 modifier = Modifier.size(20.dp),
             )
         },
-        // 分组卡用左侧展开图标表达可点，空 trailing 阻止 ItemCard 再补右侧箭头
-        trailing = {},
         modifier = Modifier.testTag(TestTags.versionGroup(group.titleKey())),
         onClick = { callbacks.onVersionGroupToggle(group.titleKey()) },
     )
