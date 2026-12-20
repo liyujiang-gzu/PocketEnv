@@ -366,20 +366,4 @@ class ProjectDialogTest {
         assertTrue("拒绝不应授权，实际：${ConsentSection.consentGranted()}", ConsentSection.needsConsent())
         assertTrue("拒绝不应关闭弹窗，实际：${viewModel.installUi.dialog}", viewModel.installUi.dialog is DialogState.Consent)
     }
-
-    /** 任务的完成回调在主线程，PAUSED looper 下需手动推进；超时失败而非挂起。 */
-    private fun await(
-        timeoutMs: Long = 5_000,
-        condition: () -> Boolean,
-    ) {
-        val looper = Shadows.shadowOf(Looper.getMainLooper())
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            looper.idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        looper.idle()
-        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
-    }
 }

@@ -13,7 +13,6 @@
 package cn.qqtheme.pocketenv
 
 import android.net.Uri
-import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
@@ -63,7 +62,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -105,13 +103,7 @@ class SettingsViewModelTest {
         assertTrue(started.await(5, TimeUnit.SECONDS))
         store.clear()
         release.countDown()
-        val deadline = System.currentTimeMillis() + 3_000
-        val looper = Shadows.shadowOf(Looper.getMainLooper())
-        while (!job.isCompleted && System.currentTimeMillis() < deadline) {
-            looper.idle()
-            Thread.sleep(10)
-        }
-        looper.idle()
+        await(timeoutMs = 3_000) { job.isCompleted }
         assertTrue("取消后的状态刷新应及时完成", job.isCompleted)
         assertNull("取消后的状态刷新不应投递全局错误提示", SnackbarManager.lastMessage)
     }

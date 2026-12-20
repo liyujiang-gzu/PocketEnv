@@ -21,6 +21,7 @@ import android.provider.MediaStore
 import android.system.Os
 import android.util.Base64
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.api.GuestScriptApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.model.GenImageModels
@@ -48,18 +49,19 @@ import java.nio.charset.StandardCharsets
  */
 open class SettingsRepository(
     private val context: Context,
+    private val scriptApi: GuestScriptApi = UbuntuProcess,
 ) {
     // ---------------- 状态检测（guest 脚本） ----------------
 
     /** 运行状态检测脚本（工具 + 技能包安装状态），返回脚本原始输出。 */
     open fun statusScriptOutput(): String {
         val script = Toolbox.statusScript() + SkillPacks.statusScript()
-        return UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(30))
+        return scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(30))
     }
 
     /** 切换软件源（apt/npm/pypi/goproxy），返回脚本输出。 */
     fun switchMirror(option: MirrorOption): String =
-        UbuntuProcess.runScript(
+        scriptApi.runScript(
             context,
             "ubox-" + option.script + " " + option.id,
             UbuntuProcess.timeoutMs(15),
@@ -68,7 +70,7 @@ open class SettingsRepository(
     // ---------------- 工具安装/配置 ----------------
 
     /** 运行连接器配置脚本（MCP 注册等），返回脚本输出。 */
-    fun runConnectorScript(script: String): String = UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(120))
+    fun runConnectorScript(script: String): String = scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(120))
 
     // ---------------- 局域网 SSH ----------------
 
@@ -91,7 +93,7 @@ open class SettingsRepository(
                 ("root:" + password).toByteArray(StandardCharsets.UTF_8),
                 Base64.NO_WRAP,
             )
-        return UbuntuProcess.runScript(
+        return scriptApi.runScript(
             context,
             "printf %s $encoded | base64 -d | chpasswd && echo ok",
             UbuntuProcess.timeoutMs(20),
@@ -101,7 +103,7 @@ open class SettingsRepository(
     // ---------------- Git 配置 ----------------
 
     /** 读取 git 全局配置，返回 `name=...`/`email=...`/`branch=...` 行。 */
-    fun gitConfigRead(): String = UbuntuProcess.runScript(context, GitOps.configReadScript(), UbuntuProcess.timeoutMs(15))
+    fun gitConfigRead(): String = scriptApi.runScript(context, GitOps.configReadScript(), UbuntuProcess.timeoutMs(15))
 
     /** 写 git 全局配置；返回脚本输出。 */
     fun gitConfigWrite(
@@ -110,18 +112,18 @@ open class SettingsRepository(
         branch: String,
     ): String {
         val script = GitOps.configWriteScript(name, email, branch)
-        return UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(15))
+        return scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(15))
     }
 
     /** 读取本机 `~/.git-credentials` 文本。 */
-    fun gitCredentialRead(): String = UbuntuProcess.runScript(context, GitOps.credentialListScript(), UbuntuProcess.timeoutMs(15))
+    fun gitCredentialRead(): String = scriptApi.runScript(context, GitOps.credentialListScript(), UbuntuProcess.timeoutMs(15))
 
     /** 写入单条 HTTPS 凭据；编辑改主机/用户名时一并清除旧记录。 */
     fun gitCredentialSave(
         credential: GitCredential,
         previous: GitCredential? = null,
     ): String =
-        UbuntuProcess.runScript(
+        scriptApi.runScript(
             context,
             GitOps.credentialApproveScript(credential, previous),
             UbuntuProcess.timeoutMs(15),
@@ -129,7 +131,7 @@ open class SettingsRepository(
 
     /** 删除单条 HTTPS 凭据。 */
     fun gitCredentialDelete(credential: GitCredential): String =
-        UbuntuProcess.runScript(
+        scriptApi.runScript(
             context,
             GitOps.credentialRejectScript(credential),
             UbuntuProcess.timeoutMs(15),
@@ -144,7 +146,7 @@ open class SettingsRepository(
         password: String,
     ): String {
         val script = Toolbox.dbUserScript(toolId, user, password)
-        return UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(30))
+        return scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(30))
     }
 
     // ---------------- Gen Image ----------------
@@ -155,7 +157,7 @@ open class SettingsRepository(
         apiKey: String,
     ): List<String> {
         val output =
-            UbuntuProcess.runScript(
+            scriptApi.runScript(
                 context,
                 GenImageModels.listScript(baseUrl, apiKey),
                 UbuntuProcess.timeoutMs(30),

@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.onboarding.repository
 
 import android.content.Context
+import cn.qqtheme.pocketenv.api.GuestScriptApi
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import java.util.function.Consumer
 
@@ -23,6 +24,7 @@ import java.util.function.Consumer
  */
 open class OnboardingRepository(
     private val context: Context,
+    private val scriptApi: GuestScriptApi = UbuntuProcess,
 ) {
     /** 切换 APT 源并安装常用工具（apt 输出可能很多，节流后交给 [onLine]）。 */
     open fun installTools(
@@ -43,5 +45,5 @@ open class OnboardingRepository(
         script: String,
         timeoutMs: Long,
         onLine: Consumer<String>,
-    ): String = UbuntuProcess.runScriptStreaming(context, script, timeoutMs, onLine)
+    ): String = scriptApi.runScriptStreaming(context, script, timeoutMs, onLine)
 }

@@ -140,7 +140,7 @@ interface ProjectHubCallbacks {
     /** 侧滑等纯打开入口：即使无会话也打开抽屉展示会话分组空态，不跳转终端。 */
     fun onOpenDrawer()
 
-    /** 抽屉物理关闭（外侧点击/返回键/关闭按钮）时同步状态。 */
+    /** 抽屉物理开合状态变化时同步状态（含程序化打开后的物理同步）。 */
     fun onDrawerChanged(open: Boolean)
 
     /** 从会话列表切换到指定会话：关闭抽屉并进入终端页。 */

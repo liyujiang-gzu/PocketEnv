@@ -16,7 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -742,5 +742,23 @@ class ProjectHubScreenTest {
         compose.waitForIdle()
         assertEquals(0, callbacks.drawerToggles)
         assertEquals(1, callbacks.drawerOpens)
+    }
+
+    @Test
+    fun 左滑可关闭项目台抽屉() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { drawerOpen = true }, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onRoot().performTouchInput {
+            swipe(
+                start = Offset(width * 0.8f, height * 0.5f),
+                end = Offset(width * 0.05f, height * 0.5f),
+            )
+        }
+        compose.waitForIdle()
+        assertEquals(false, callbacks.drawerOpen)
     }
 }

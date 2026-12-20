@@ -80,7 +80,7 @@ class ConsentSectionTest {
      * 单测工作目录是模块目录（`app/`），逐级向上找 `site/<name>`，避免写死相对层级。
      */
     private fun siteHtml(name: String): String {
-        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        var dir: File? = File(requireNotNull(System.getProperty("user.dir")) { "缺少 user.dir" }).absoluteFile
         while (dir != null) {
             val file = File(dir, "site/$name")
             if (file.isFile) return file.readText()
