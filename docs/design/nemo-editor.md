@@ -24,6 +24,7 @@
 | `editor/ui/EditorScreen.kt` | `EditorLanguage.toNemoLanguage()`：本地枚举到 Nemo 枚举的**唯一映射出口** |
 | `editor/ui/EditorToolbar.kt` | 只读/保存/撤销重做/菜单 |
 | `editor/ui/EditorSymbolBar.kt` | 底部快捷符号栏 |
+| `editor/ui/EditorScrollActions.kt` | 回顶/回底悬浮捷径：语义树 ScrollBy 驱动滚动与位置轮询（见「滚动集成」） |
 | `shared/ui/DiffText.kt` | `diffLogString` + `DiffColors`：diff 着色纯函数 |
 | `shared/ui/components/DiffLogView.kt` | 可复用 diff 视图（等宽、可滚动、从顶部阅读） |
 
@@ -113,9 +114,20 @@ Nemo 2.0.1 的 `Language` 共 29 项：`KOTLIN`、`JAVA`、`PYTHON`、`MICRO_PYT
 
 若将来决定 fork，改动面大致为：`Language` 加 `DIFF`、实现 `LanguageTokenizer`（行级状态机）、注册进 `TokenizerFactory`、按需补 `AutoIndentHandler`/`Formatter`/`ErrorDetector`/`Completion`，并同步本文与 `toNemoLanguage()`。
 
+## 滚动集成：语义树是唯一入口
+
+编辑器右下角的回顶/回底是本项目对 nemo 内部滚动的全部控制面。nemo 2.0.1 **不暴露任何滚动状态**——`CodeState` 只有 code/cursor/selection（对 2.0.1 API jar `javap` 核实），滚动容器是库内部的 Compose `verticalScroll`。做法与踩坑结论：
+
+- **驱动滚动**：在语义树里找同时具备 `SemanticsActions.ScrollBy` 与 `SemanticsProperties.VerticalScrollAxisRange` 的节点（深度优先第一个命中即 nemo 的垂直滚动容器），向 `ScrollBy` 下发增量即可滚动——与无障碍滚动同一入口。增量：回顶 `-current`、回底 `max - current`，为 0 时直接跳过。
+- **取语义树入口**：`AndroidComposeView` 在 Kotlin 层是 internal，但 `getSemanticsOwner()` 来自公开的 `RootForTest` 接口；按方法名沿 View 树向上反射取用，取不到就降级。
+- **降级哲学**：找不到语义树入口/滚动节点时**不崩溃**——点击路径记一条 `Log.w` 后无操作；轮询路径完全静默（否则每 250ms 刷一条警告）。
+- **读取滚动位置**：同一节点的 `VerticalScrollAxisRange.value()` / `maxValue()` 给出当前值与最大值。
+- **到位即隐藏**（回顶/回底在已到位方向自动隐藏）：`LaunchedEffect` 每 250ms 轮询。之所以轮询而不是 `snapshotFlow`：`value()` 底层状态是库私有的，无法保证是 snapshot state，`snapshotFlow` 可能只发一次初值就永远沉默；轮询对任何实现都成立。顶部（≤0.5px）隐藏回顶、底部（≥max−0.5px）隐藏回底、max≤0（内容不满一屏）两个都隐藏且不渲染悬浮背景盒；位置未知时保持可见。
+- **单测伪造滚动容器**：Robolectric Compose 测试里用 `Modifier.semantics { verticalScrollAxisRange = ScrollAxisRange(value = { … }, maxValue = { … }); scrollBy { _, _ -> true } }` 伪造与 nemo 同构的滚动节点，配合 `mainClock.advanceTimeBy` 驱动轮询。两条 Compose 测试经验：`delay()` 走测试时钟，`waitForIdle` → `advanceTimeBy(N)` → `waitForIdle` 是既定模式，`while(isActive) { delay }` 轮询循环不会挂死 `waitForIdle`；`assertExists`/`assertDoesNotExist` 是 `SemanticsNodeInteraction` 的成员方法，不需要（也不能）import。
+
 ## 使用的 API 清单
 
-- `CodeState(initialCode, language)` / `rememberCodeState(code, language)`
+- `CodeState(initialCode, language)` / `rememberCodeState(code, language)`：**不暴露滚动状态**，滚动控制与位置读取只能走语义树（见「滚动集成」）
 - `NemoCodeEditor(state, modifier, settings)`：2.0.1 参数顺序有变，项目统一用命名参数
 - `EditorSettings(fontSize, tabSize, useTabs, showLineNumbers, showIndentGuides, enableAutocomplete, readOnly)`
 - `EditorThemes.*`：深色主题候选
