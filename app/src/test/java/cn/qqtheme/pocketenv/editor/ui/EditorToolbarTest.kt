@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -132,6 +133,20 @@ class EditorToolbarTest {
         assertTrue("保存在撤销之前", save.left < undo.left)
         assertTrue("撤销在重做之前", undo.left < redo.left)
         assertTrue("菜单应在最后", redo.left < menu.left)
+    }
+
+    @Test
+    fun 保存与菜单显示文字且菜单贴右边缘() {
+        render(EditorSettings())
+
+        compose.onNodeWithText(context.getString(R.string.editor_save)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.editor_menu)).assertIsDisplayed()
+        val toolbar = compose.onNodeWithTag(TestTags.EDITOR_TOOLBAR).getBoundsInRoot()
+        val redo = compose.onNodeWithTag(TestTags.EDITOR_TOOL_REDO).getBoundsInRoot()
+        val menu = compose.onNodeWithTag(TestTags.EDITOR_MENU).getBoundsInRoot()
+
+        assertTrue("菜单应贴工具栏右缘", toolbar.right - menu.right <= 8.dp)
+        assertTrue("菜单与前置动作之间应留出权重空白", menu.left - redo.right > 20.dp)
     }
 
     @Test

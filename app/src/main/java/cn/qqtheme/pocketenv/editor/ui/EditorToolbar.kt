@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -30,7 +28,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,8 +48,8 @@ import io.ma7moud3ly.nemo.model.EditorSettings
 /**
  * 标题栏下方的编辑工具栏：只读切换、保存、撤销/重做与末尾菜单。
  *
- * <p>只读切换固定在第一位；字号/缩进调节收在 [EditorMenu] 里，菜单固定在最后一位。
- * 窄屏放不下时横向滚动。
+ * <p>只读切换固定在第一位；字号/缩进调节收在 [EditorMenu] 里，菜单固定在最后一位并贴右边缘，
+ * 其余动作靠左、中间用权重留白。
  */
 @Composable
 internal fun EditorToolbar(
@@ -66,7 +63,6 @@ internal fun EditorToolbar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .heightIn(min = 44.dp)
                 .padding(horizontal = 4.dp)
                 .testTag(TestTags.EDITOR_TOOLBAR),
@@ -93,6 +89,7 @@ internal fun EditorToolbar(
             enabled = codeState.canRedo(),
             onClick = { codeState.redo() },
         )
+        Spacer(Modifier.weight(1f))
         EditorMenu(settings = settings)
     }
 }
@@ -118,23 +115,19 @@ private fun ToolAction(
     }
 }
 
-/** 保存入口：图标按钮，内容描述沿用「保存」，按 dirty/saving 状态置灰。 */
+/** 保存入口：图标+文字按钮，按 dirty/saving 状态置灰。 */
 @Composable
 private fun SaveAction(
     canSave: Boolean,
     onSave: () -> Unit,
 ) {
-    IconButton(
-        onClick = onSave,
+    ToolAction(
+        tag = TestTags.EDITOR_SAVE,
+        icon = Icons.Default.Save,
+        label = stringResource(R.string.editor_save),
         enabled = canSave,
-        modifier = Modifier.testTag(TestTags.EDITOR_SAVE),
-    ) {
-        Icon(
-            imageVector = Icons.Default.Save,
-            contentDescription = stringResource(R.string.editor_save),
-            modifier = Modifier.size(20.dp),
-        )
-    }
+        onClick = onSave,
+    )
 }
 
 /**

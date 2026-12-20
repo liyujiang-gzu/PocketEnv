@@ -14,7 +14,10 @@ package cn.qqtheme.pocketenv.editor.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -77,6 +81,37 @@ class EditorScreenTest {
     }
 
     @Test
+    fun 底部快捷符号只读时禁用编辑后可插入() {
+        val rootfs = Rootfs(context).rootfs
+        val file = File(rootfs, "root/project/symbols.txt")
+        file.parentFile.mkdirs()
+        file.writeText("val a = 1")
+
+        compose.setContent {
+            PocketEnvTheme {
+                EditorScreen(
+                    route = EditorRoute("/root/project/symbols.txt", "project/symbols.txt"),
+                    context = context,
+                    onBack = {},
+                )
+            }
+        }
+        compose.waitUntil(5_000) {
+            compose
+                .onAllNodesWithTag(TestTags.EDITOR_SYMBOL_BAR)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        compose.onNodeWithTag(TestTags.editorSymbol(0)).assertIsNotEnabled()
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).performClick()
+        compose.onNodeWithTag(TestTags.editorSymbol(0)).assertIsEnabled().performClick()
+
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsEnabled()
+        compose.onNodeWithText(context.getString(R.string.editor_unsaved)).assertExists()
+    }
+
+    @Test
     fun 底部按钮快速回到顶部与底部() {
         val rootfs = Rootfs(context).rootfs
         val file = File(rootfs, "root/project/long.txt")
@@ -108,6 +143,14 @@ class EditorScreenTest {
                 .fetchSemanticsNode()
                 .config[SemanticsProperties.VerticalScrollAxisRange]
         assertTrue("长文件应可滚动", range.maxValue() > 0f)
+
+        val top = compose.onNodeWithTag(TestTags.EDITOR_SCROLL_TOP).getBoundsInRoot()
+        val bottom = compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).getBoundsInRoot()
+        val bar = compose.onNodeWithTag(TestTags.EDITOR_SYMBOL_BAR).getBoundsInRoot()
+        assertEquals("回顶与回底应竖排对齐", top.left.value, bottom.left.value, 0.5f)
+        assertTrue("回顶应在回底上方", top.bottom <= bottom.top)
+        assertTrue("滚动按钮应在底部符号栏之上", bottom.bottom <= bar.top)
+        assertTrue("滚动按钮应贴右侧", bar.right - bottom.right <= 8.dp)
 
         compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).performClick()
         compose.waitForIdle()

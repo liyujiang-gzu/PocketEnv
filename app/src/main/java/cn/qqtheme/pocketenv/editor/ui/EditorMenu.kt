@@ -12,11 +12,14 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
 import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
@@ -30,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,11 +69,17 @@ internal fun EditorMenu(
         onDismissRequest = { expanded = false },
         modifier = modifier,
         anchor = {
-            IconButton(
+            TextButton(
                 onClick = { expanded = true },
+                contentPadding = PaddingValues(horizontal = 8.dp),
                 modifier = Modifier.testTag(TestTags.EDITOR_MENU),
             ) {
-                Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.editor_menu))
+                Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.editor_menu),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         },
     ) {

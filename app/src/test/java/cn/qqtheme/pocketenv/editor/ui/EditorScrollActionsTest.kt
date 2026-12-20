@@ -12,12 +12,14 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +39,20 @@ class EditorScrollActionsTest {
         assertEquals(780f, scrollDeltaTo(current = 120f, max = 900f, toEnd = true), 0f)
         assertEquals(0f, scrollDeltaTo(current = 0f, max = 0f, toEnd = true), 0f)
         assertEquals(0f, scrollDeltaTo(current = 0f, max = 0f, toEnd = false), 0f)
+    }
+
+    @Test
+    fun `回顶回底竖排`() {
+        compose.setContent {
+            PocketEnvTheme {
+                EditorScrollActions()
+            }
+        }
+
+        val top = compose.onNodeWithTag(TestTags.EDITOR_SCROLL_TOP).getBoundsInRoot()
+        val bottom = compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).getBoundsInRoot()
+        assertEquals("两按钮左边缘应对齐", top.left.value, bottom.left.value, 0.5f)
+        assertTrue("回顶应位于回底上方", top.bottom <= bottom.top)
     }
 
     @Test

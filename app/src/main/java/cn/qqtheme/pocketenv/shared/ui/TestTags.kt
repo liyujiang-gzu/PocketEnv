@@ -80,6 +80,7 @@ object TestTags {
     const val EDITOR_TOOL_READ_ONLY = "editor_tool_read_only"
     const val EDITOR_SCROLL_TOP = "editor_scroll_top"
     const val EDITOR_SCROLL_BOTTOM = "editor_scroll_bottom"
+    const val EDITOR_SYMBOL_BAR = "editor_symbol_bar"
 
     const val DIALOG_CONFIRM = "dialog_confirm"
     const val DIALOG_CANCEL = "dialog_cancel"
@@ -127,6 +128,9 @@ object TestTags {
     fun settingsRow(name: String) = "settings_row_$name"
 
     fun extraKey(key: String) = "extra_key_${key.trim()}"
+
+    /** 编辑器底部快捷符号：按两行八列的顺序从 0 编号。 */
+    fun editorSymbol(index: Int) = "editor_symbol_$index"
 
     fun dialogItem(index: Int) = "dialog_item_$index"
 
