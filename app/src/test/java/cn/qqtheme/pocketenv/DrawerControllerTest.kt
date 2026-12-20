@@ -158,8 +158,14 @@ class DrawerControllerTest {
 
         assertEquals("确认后应移除会话", 0, api.sessions.size)
         assertTrue(controller.ui.sessions.isEmpty())
-        // 结束最后一个会话：关闭抽屉并留在项目台
+        // 结束最后一个会话：关闭抽屉并留在项目台，不自动进入终端
         assertFalse(controller.ui.drawerOpen)
+        val stack = activity.navigator.backStack
+        assertTrue("导航栈应已由组合注入", stack != null)
+        assertFalse(
+            "结束最后会话不应自动进入终端",
+            stack!!.any { it is TerminalRoute },
+        )
     }
 
     @Test

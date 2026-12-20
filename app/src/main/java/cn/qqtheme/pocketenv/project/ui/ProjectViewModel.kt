@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
+import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -157,16 +158,7 @@ class ProjectViewModel(
         sessionLabel: String,
         onConfirmed: (Int) -> Unit,
     ) {
-        showDialog(
-            DialogState.Confirm(
-                app.getString(R.string.terminal_stop_running_title),
-                app.getString(R.string.terminal_stop_running_message, sessionLabel),
-                app.getString(R.string.terminal_stop),
-                danger = false,
-                dismissLabel = app.getString(R.string.dialog_cancel),
-                warning = true,
-            ),
-        ) { event ->
+        showDialog(TerminalSupport.stopSessionConfirmDialog(app, sessionLabel)) { event ->
             if (event is DialogEvent.ConfirmPressed) {
                 clearDialog()
                 onConfirmed(index)
