@@ -81,6 +81,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
@@ -101,8 +102,8 @@ data class GitDrawerState(
     val files: List<GitFileNode> = emptyList(),
     /** 已暂存/未暂存/未跟踪变动；null 表示尚未加载完成或加载失败。 */
     val changes: GitChanges? = null,
-    /** 无受版本管理文件时展示的工作区一级目录（名称，已排序）。 */
-    val workspaceDirs: List<String> = emptyList(),
+    /** 无受版本管理文件时展示的工作区一级目录（已排序）。 */
+    val workspaceDirs: List<GitWorkspaceDir> = emptyList(),
     /** 文件树状态是否已成功加载；false 时 null 状态不代表干净已跟踪文件，隐藏长按菜单。 */
     val statusKnown: Boolean = false,
     val loading: Boolean = false,
@@ -126,7 +127,7 @@ data class GitDrawerCallbacks(
     val onSearch: (String) -> Unit,
     val onOpenFile: (String) -> Unit,
     /** 点击工作区目录：切换 Git 分组到该目录（非仓库目录由上层提示或初始化）。 */
-    val onWorkspaceDir: (String) -> Unit = {},
+    val onWorkspaceDir: (GitWorkspaceDir) -> Unit = {},
 )
 
 /** 文件行动作集合，避免在各层重复拆装长参数列表。 */
@@ -329,18 +330,18 @@ private val gitTreeExpansion = mutableMapOf<String, MutableState<Set<String>>>()
 
 /** 无受版本管理文件时的工作区目录列表：点击切换 Git 分组到该目录。 */
 internal fun LazyListScope.workspaceDirItems(
-    dirs: List<String>,
-    onPick: (String) -> Unit,
+    dirs: List<GitWorkspaceDir>,
+    onPick: (GitWorkspaceDir) -> Unit,
 ) {
-    items(dirs, key = { "git-workspace-dir-$it" }) { name ->
+    items(dirs, key = { "git-workspace-dir-${it.path}" }) { dir ->
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable { onPick(name) }
+                    .clickable { onPick(dir) }
                     .heightIn(min = 48.dp)
                     .padding(horizontal = 12.dp)
-                    .testTag("git_workspace_dir_$name"),
+                    .testTag("git_workspace_dir_${dir.name}"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -350,7 +351,7 @@ internal fun LazyListScope.workspaceDirItems(
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                text = name,
+                text = dir.name,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -381,7 +382,7 @@ internal fun LazyListScope.gitContentItems(
     state: GitDrawerState,
     actions: GitFileActions,
     expanded: MutableState<Set<String>>,
-    onWorkspaceDir: (String) -> Unit = {},
+    onWorkspaceDir: (GitWorkspaceDir) -> Unit = {},
 ) {
     val search = state.search
     when {

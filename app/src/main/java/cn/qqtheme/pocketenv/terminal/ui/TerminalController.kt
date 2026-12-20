@@ -31,6 +31,7 @@ import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -408,8 +409,8 @@ class TerminalController(
     }
 
     /** 点击空态工作区目录：切换到该目录的 Git 分组（仓库展示文件树，非仓库提示可初始化）。 */
-    override fun onGitWorkspaceDir(name: String) {
-        viewModel.openGitManagement(workspaceDir() + "/" + name) {}
+    override fun onGitWorkspaceDir(dir: GitWorkspaceDir) {
+        viewModel.openGitManagement(dir.path) {}
     }
 
     /** 点击文件树文件：仓库根 + 相对路径拼成 guest 绝对路径，交给编辑器页打开。 */

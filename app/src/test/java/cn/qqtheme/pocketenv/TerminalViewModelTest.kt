@@ -393,7 +393,11 @@ class TerminalViewModelTest {
                 viewModel.ui.value.repoWorkspaceDirs
                     .isNotEmpty()
         }
-        assertEquals(listOf("alpha", "beta"), viewModel.ui.value.repoWorkspaceDirs)
+        assertEquals(
+            listOf("alpha", "beta"),
+            viewModel.ui.value.repoWorkspaceDirs
+                .map { it.name },
+        )
     }
 
     @Test
@@ -409,7 +413,11 @@ class TerminalViewModelTest {
         viewModel.openGitManagement("/empty") { opened = true }
 
         await { opened }
-        assertEquals(listOf("alpha"), viewModel.ui.value.repoWorkspaceDirs)
+        assertEquals(
+            listOf("alpha"),
+            viewModel.ui.value.repoWorkspaceDirs
+                .map { it.name },
+        )
     }
 
     @Test

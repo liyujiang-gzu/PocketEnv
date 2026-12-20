@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
@@ -163,10 +164,10 @@ class ProjectHubScreenTest {
             gitCommit++
         }
 
-        var workspaceDir: String? = null
+        var workspaceDir: GitWorkspaceDir? = null
 
-        override fun onGitWorkspaceDir(name: String) {
-            workspaceDir = name
+        override fun onGitWorkspaceDir(dir: GitWorkspaceDir) {
+            workspaceDir = dir
         }
 
         var gitStage: String? = null
@@ -519,7 +520,14 @@ class ProjectHubScreenTest {
         val state =
             ProjectUiState().apply {
                 drawerOpen = true
-                gitDrawer = GitDrawerState(workspaceDirs = listOf("alpha", "beta"))
+                gitDrawer =
+                    GitDrawerState(
+                        workspaceDirs =
+                            listOf(
+                                GitWorkspaceDir("alpha", "/root/work/alpha"),
+                                GitWorkspaceDir("beta", "/root/work/beta"),
+                            ),
+                    )
             }
         render(state, callbacks)
         compose.waitForIdle()
@@ -528,7 +536,7 @@ class ProjectHubScreenTest {
         compose.onNodeWithTag("git_workspace_dir_beta").assertIsDisplayed()
         compose.onNodeWithTag("git_workspace_dir_beta").performClick()
         compose.waitForIdle()
-        assertEquals("beta", callbacks.workspaceDir)
+        assertEquals("/root/work/beta", callbacks.workspaceDir?.path)
     }
 
     @Test

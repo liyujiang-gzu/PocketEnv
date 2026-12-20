@@ -45,6 +45,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
@@ -189,10 +190,10 @@ class TerminalScreenTest {
             gitSearch = query
         }
 
-        var workspaceDir: String? = null
+        var workspaceDir: GitWorkspaceDir? = null
 
-        override fun onGitWorkspaceDir(name: String) {
-            workspaceDir = name
+        override fun onGitWorkspaceDir(dir: GitWorkspaceDir) {
+            workspaceDir = dir
         }
 
         override fun onShowKeyboard() {}
@@ -841,7 +842,11 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = null,
-                repoWorkspaceDirs = listOf("alpha", "beta"),
+                repoWorkspaceDirs =
+                    listOf(
+                        GitWorkspaceDir("alpha", "/root/work/alpha"),
+                        GitWorkspaceDir("beta", "/root/work/beta"),
+                    ),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -850,7 +855,25 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_workspace_dir_beta").assertIsDisplayed()
         compose.onNodeWithTag("git_workspace_dir_beta").performClick()
         compose.waitForIdle()
-        assertEquals("beta", callbacks.workspaceDir)
+        assertEquals("beta", callbacks.workspaceDir?.name)
+        assertEquals("/root/work/beta", callbacks.workspaceDir?.path)
+    }
+
+    @Test
+    fun Git空仓库文件树为空时列出工作区目录() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/empty",
+                repoWorkspaceDirs = listOf(GitWorkspaceDir("alpha", "/root/work/alpha")),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_workspace_dir_alpha").assertIsDisplayed()
+        compose
+            .onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.terminal_git_empty_hint))
+            .assertDoesNotExist()
     }
 
     @Test

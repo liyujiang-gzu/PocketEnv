@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
@@ -35,7 +36,7 @@ data class TerminalUiState(
     /** Git 管理：全仓库文件树（受版本管理的文件）。 */
     val repoFiles: List<GitFileNode> = emptyList(),
     /** Git 管理：无受版本管理文件时展示的工作区一级目录。 */
-    val repoWorkspaceDirs: List<String> = emptyList(),
+    val repoWorkspaceDirs: List<GitWorkspaceDir> = emptyList(),
     /** Git 管理：已暂存/未暂存变动；null 表示尚未加载完成。 */
     val repoChanges: GitChanges? = null,
     /** Git 管理：文件树状态（porcelain）是否成功加载；false 时隐藏长按菜单。 */
@@ -117,7 +118,7 @@ interface TerminalCallbacks {
     fun onGitSearch(query: String)
 
     /** 点击空态工作区目录：切换 Git 分组到该目录（非仓库目录提示可初始化）。 */
-    fun onGitWorkspaceDir(name: String) {}
+    fun onGitWorkspaceDir(dir: GitWorkspaceDir) {}
 
     fun onShowKeyboard()
 

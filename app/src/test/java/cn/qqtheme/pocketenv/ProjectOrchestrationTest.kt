@@ -373,7 +373,12 @@ class ProjectOrchestrationTest {
         assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
         assertTrue("非仓库仍保留统一抽屉", viewModel.ui.drawerOpen)
         assertNull(viewModel.ui.gitDrawer.repoRoot)
-        assertEquals("非仓库应列出工作区一级目录", listOf("alpha", "beta"), viewModel.ui.gitDrawer.workspaceDirs)
+        assertEquals(
+            "非仓库应列出工作区一级目录",
+            listOf("alpha", "beta"),
+            viewModel.ui.gitDrawer.workspaceDirs
+                .map { it.name },
+        )
     }
 
     @Test
@@ -390,7 +395,11 @@ class ProjectOrchestrationTest {
                 .isNotEmpty()
         }
         assertEquals("/home/ubuntu/work/empty", viewModel.ui.gitDrawer.repoRoot)
-        assertEquals(listOf("alpha"), viewModel.ui.gitDrawer.workspaceDirs)
+        assertEquals(
+            listOf("alpha"),
+            viewModel.ui.gitDrawer.workspaceDirs
+                .map { it.name },
+        )
     }
 
     @Test
