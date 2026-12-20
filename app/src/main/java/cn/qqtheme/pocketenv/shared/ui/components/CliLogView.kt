@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.ansiLogString
@@ -49,6 +51,19 @@ fun CliLogView(
     // ANSI 颜色仅在文本变化时重新解析，避免滚动/重组时重复处理
     val defaultColor = MaterialTheme.colorScheme.onSurfaceVariant
     val styled = remember(text, defaultColor) { ansiLogString(text, defaultColor) }
+    LogSurface(styled, scrollState, modifier)
+}
+
+/**
+ * 等宽、可滚动、可选择复制的文本容器：CLI 日志与差异视图共用同一套外观，
+ * 滚动状态由调用方持有，以便决定是否跟随最新内容。
+ */
+@Composable
+internal fun LogSurface(
+    styled: AnnotatedString,
+    scrollState: ScrollState,
+    modifier: Modifier,
+) {
     Box(
         modifier =
             modifier

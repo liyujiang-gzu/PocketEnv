@@ -88,6 +88,7 @@ object GitDialogs {
             context.getString(R.string.project_log_detail_title, hash),
             body,
             true,
+            diff = true,
         )
 
     /** 变动文件差异展示弹窗。 */
@@ -95,5 +96,5 @@ object GitDialogs {
     fun fileDiff(
         path: String,
         body: String,
-    ): DialogState.Output = DialogState.Output(path, body, true)
+    ): DialogState.Output = DialogState.Output(path, body, true, diff = true)
 }

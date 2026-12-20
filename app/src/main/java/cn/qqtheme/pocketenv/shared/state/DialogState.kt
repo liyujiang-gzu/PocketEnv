@@ -130,6 +130,8 @@ sealed interface DialogState {
             val busy: Boolean = false,
             /** 执行中提供危险色「终止」按钮（发送 SIGINT 中断命令）。 */
             val stoppable: Boolean = false,
+            /** 差异文本：按行着色（文件头/`@@`/增删），而非按 ANSI 解析。 */
+            val diff: Boolean = false,
         ) : DialogState
 
     /** 同意弹窗的单份文档：id 供事件识别，label 用于勾选行，url 为官网文档页面地址。 */
