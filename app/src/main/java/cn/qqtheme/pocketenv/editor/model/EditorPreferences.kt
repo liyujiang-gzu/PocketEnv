@@ -13,6 +13,8 @@
 package cn.qqtheme.pocketenv.editor.model
 
 import io.ma7moud3ly.nemo.model.EditorSettings
+import io.ma7moud3ly.nemo.model.EditorTheme
+import io.ma7moud3ly.nemo.model.EditorThemes
 
 /**
  * 编辑器偏好：跨文件、跨会话保留的展示与编辑选项。
@@ -28,6 +30,8 @@ data class EditorPreferences(
     val showLineNumbers: Boolean = true,
     val showIndentGuides: Boolean = true,
     val enableAutocomplete: Boolean = true,
+    /** 配色方案；持久化只存 [EditorColorSchema.themeName]，未知值回退 [EditorColorSchema.DEFAULT]。 */
+    val colorSchema: EditorColorSchema = EditorColorSchema.DEFAULT,
 ) {
     /** 收敛到 [EditorSettings] 的构造区间，任何来源的脏数据都不会让它抛异常。 */
     internal fun normalized(): EditorPreferences =
@@ -59,6 +63,7 @@ fun EditorSettings.toPreferences(): EditorPreferences =
         showLineNumbers = showLineNumbersState.value,
         showIndentGuides = showIndentGuidesState.value,
         enableAutocomplete = enableAutocompleteState.value,
+        colorSchema = EditorColorSchema.fromThemeName(themeState.value.name),
     ).normalized()
 
 /**
@@ -76,6 +81,10 @@ fun EditorPreferences.toSettings(readOnly: Boolean = false): EditorSettings {
         showLineNumbers = safe.showLineNumbers,
         showIndentGuides = safe.showIndentGuides,
         enableAutocomplete = safe.enableAutocomplete,
+        theme = nemoThemeOf(safe.colorSchema),
         readOnly = readOnly,
     )
 }
+
+/** 按配色方案还原 Nemo 主题；库改名时回退 Dracula。 */
+private fun nemoThemeOf(schema: EditorColorSchema): EditorTheme = EditorThemes.ALL_THEMES.firstOrNull { it.name == schema.themeName } ?: EditorThemes.DRACULA

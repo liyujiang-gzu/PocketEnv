@@ -34,6 +34,10 @@
     <string name="editor_tool_edit">编辑</string>
     <string name="editor_menu_font_size">字号 %1$d</string>
     <string name="editor_menu_tab_size">缩进 %1$d</string>
+    <string name="editor_menu_color_schema">配色方案</string>
+    <string name="editor_menu_language">语法方案</string>
+    <string name="editor_menu_back">返回</string>
+    <string name="editor_language_locked">有未保存修改，请先保存再切换语法方案</string>
     <string name="editor_scroll_top">回到顶部</string>
     <string name="editor_scroll_bottom">回到底部</string>
 </resources>

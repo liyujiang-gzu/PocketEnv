@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
@@ -57,6 +58,8 @@ internal fun EditorToolbar(
     settings: EditorSettings,
     canSave: Boolean,
     onSave: () -> Unit,
+    language: EditorLanguage = EditorLanguage.TEXT,
+    onLanguageChange: (EditorLanguage) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -90,7 +93,11 @@ internal fun EditorToolbar(
             onClick = { codeState.redo() },
         )
         Spacer(Modifier.weight(1f))
-        EditorMenu(settings = settings)
+        EditorMenu(
+            settings = settings,
+            language = language,
+            onLanguageChange = onLanguageChange,
+        )
     }
 }
 

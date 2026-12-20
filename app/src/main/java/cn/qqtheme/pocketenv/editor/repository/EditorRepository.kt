@@ -16,6 +16,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFiles
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
@@ -52,6 +54,7 @@ class EditorRepository(
             showLineNumbers = stored?.get(KEY_LINE_NUMBERS) ?: true,
             showIndentGuides = stored?.get(KEY_INDENT_GUIDES) ?: true,
             enableAutocomplete = stored?.get(KEY_AUTOCOMPLETE) ?: true,
+            colorSchema = stored?.get(KEY_COLOR_SCHEMA)?.let(EditorColorSchema::fromThemeName) ?: EditorColorSchema.DEFAULT,
         ).normalized()
     }
 
@@ -71,6 +74,7 @@ class EditorRepository(
                 it[KEY_LINE_NUMBERS] = safe.showLineNumbers
                 it[KEY_INDENT_GUIDES] = safe.showIndentGuides
                 it[KEY_AUTOCOMPLETE] = safe.enableAutocomplete
+                it[KEY_COLOR_SCHEMA] = safe.colorSchema.themeName
             },
             onResult,
         )
@@ -83,5 +87,6 @@ class EditorRepository(
         val KEY_LINE_NUMBERS: Preferences.Key<Boolean> = booleanPreferencesKey("editor_line_numbers")
         val KEY_INDENT_GUIDES: Preferences.Key<Boolean> = booleanPreferencesKey("editor_indent_guides")
         val KEY_AUTOCOMPLETE: Preferences.Key<Boolean> = booleanPreferencesKey("editor_autocomplete")
+        val KEY_COLOR_SCHEMA: Preferences.Key<String> = stringPreferencesKey("editor_color_schema")
     }
 }

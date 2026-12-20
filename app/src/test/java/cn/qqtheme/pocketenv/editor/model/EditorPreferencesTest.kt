@@ -71,6 +71,23 @@ class EditorPreferencesTest {
     }
 
     @Test
+    fun 配色方案默认Dracula() {
+        assertEquals(EditorColorSchema.DRACULA, EditorPreferences().colorSchema)
+        assertEquals(
+            "Dracula",
+            EditorPreferences()
+                .toSettings()
+                .themeState.value.name,
+        )
+    }
+
+    @Test
+    fun 未知主题名回退Dracula() {
+        // 库升级改名或手工写脏值都不能让编辑器无主题
+        assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Not A Theme"))
+    }
+
+    @Test
     fun 设置与偏好互相映射() {
         val preferences =
             EditorPreferences(
@@ -80,9 +97,11 @@ class EditorPreferencesTest {
                 showLineNumbers = false,
                 showIndentGuides = false,
                 enableAutocomplete = false,
+                colorSchema = EditorColorSchema.MONOKAI,
             )
         val settings = preferences.toSettings()
 
+        assertEquals("Monokai", settings.themeState.value.name)
         assertEquals(16, settings.fontSizeState.value)
         assertEquals(3, settings.tabSizeState.value)
         assertTrue(settings.useTabsState.value)

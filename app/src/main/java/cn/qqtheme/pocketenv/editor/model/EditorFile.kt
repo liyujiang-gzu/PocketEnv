@@ -27,41 +27,45 @@ const val EDITOR_MAX_BYTES: Int = 1 shl 20
 /**
  * 编辑器本地语言枚举：隔离第三方编辑器库的类型，升级/替换编辑器时
  * 仅需改 UI 层一处映射，model 与测试不受影响。
+ *
+ * [label] 是菜单显示名（专有名词，不做本地化），与枚举同处声明，新增语言不会漏配。
  */
-enum class EditorLanguage {
-    KOTLIN,
-    JAVA,
-    PYTHON,
+enum class EditorLanguage(
+    val label: String,
+) {
+    KOTLIN("Kotlin"),
+    JAVA("Java"),
+    PYTHON("Python"),
 
     /** MicroPython 源码（`.mpy`）；与 CPython 的高亮分开，便于后续差异化。 */
-    MICRO_PYTHON,
-    JAVASCRIPT,
-    REACT_JSX,
-    TYPESCRIPT,
-    REACT_TSX,
-    HTML,
-    CSS,
-    JSON,
-    XML,
-    MARKDOWN,
-    C,
-    C_HEADER,
-    CPP,
-    RUST,
-    GO,
-    SWIFT,
-    DART,
-    PHP,
-    RUBY,
-    SHELL,
-    SQL,
-    YAML,
-    TOML,
-    GRADLE,
-    TEXT,
+    MICRO_PYTHON("MicroPython"),
+    JAVASCRIPT("JavaScript"),
+    REACT_JSX("React JSX"),
+    TYPESCRIPT("TypeScript"),
+    REACT_TSX("React TSX"),
+    HTML("HTML"),
+    CSS("CSS"),
+    JSON("JSON"),
+    XML("XML"),
+    MARKDOWN("Markdown"),
+    C("C"),
+    C_HEADER("C Header"),
+    CPP("C++"),
+    RUST("Rust"),
+    GO("Go"),
+    SWIFT("Swift"),
+    DART("Dart"),
+    PHP("PHP"),
+    RUBY("Ruby"),
+    SHELL("Shell"),
+    SQL("SQL"),
+    YAML("YAML"),
+    TOML("TOML"),
+    GRADLE("Gradle"),
+    TEXT("Text"),
 
     /** 空文件：不参与任何高亮，仅保留编辑器基础能力。 */
-    BLANK,
+    BLANK("Blank"),
 }
 
 /** 打开/保存文件失败的原因；UI 据此展示本地化提示。 */

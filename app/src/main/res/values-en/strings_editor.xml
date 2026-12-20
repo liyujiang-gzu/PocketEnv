@@ -34,6 +34,10 @@
     <string name="editor_tool_edit">Edit</string>
     <string name="editor_menu_font_size">Font size %1$d</string>
     <string name="editor_menu_tab_size">Indent %1$d</string>
+    <string name="editor_menu_color_schema">Color scheme</string>
+    <string name="editor_menu_language">Syntax</string>
+    <string name="editor_menu_back">Back</string>
+    <string name="editor_language_locked">Save your changes before switching syntax</string>
     <string name="editor_scroll_top">Back to top</string>
     <string name="editor_scroll_bottom">Back to bottom</string>
 </resources>

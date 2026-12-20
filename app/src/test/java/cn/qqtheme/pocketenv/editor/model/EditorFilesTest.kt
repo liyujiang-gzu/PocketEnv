@@ -54,6 +54,7 @@ class EditorFilesTest {
         assertEquals(EditorLanguage.YAML, EditorFiles.languageOf("config.yml"))
         assertEquals(EditorLanguage.GRADLE, EditorFiles.languageOf("build.gradle"))
         assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("LICENSE"))
+        assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("data.xyz"))
     }
 
     @Test

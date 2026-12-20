@@ -19,7 +19,8 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `editor/model/EditorFile.kt` | 本地 `EditorLanguage`、`EditorDocument`、`EditorFiles`（读写/路径校验/扩展名识别） |
+| `editor/model/EditorFile.kt` | 本地 `EditorLanguage`（含菜单显示名 `label`）、`EditorDocument`、`EditorFiles`（读写/路径校验/扩展名识别） |
+| `editor/model/EditorColorSchema.kt` | 本地配色方案枚举，`themeName` 与 Nemo `EditorTheme.name` 一一对应 |
 | `editor/model/EditorPreferences.kt` | 编辑器偏好与 `toSettings()`（Nemo `EditorSettings`） |
 | `editor/ui/EditorScreen.kt` | `EditorLanguage.toNemoLanguage()`：本地枚举到 Nemo 枚举的**唯一映射出口** |
 | `editor/ui/EditorToolbar.kt` | 只读/保存/撤销重做/菜单 |
@@ -70,7 +71,21 @@ Nemo 2.0.1 的 `Language` 共 29 项：`KOTLIN`、`JAVA`、`PYTHON`、`MICRO_PYT
 - **点文件**：`.bashrc`、`.bash_profile`、`.bash_login`、`.bash_logout`、`.bash_aliases`、`.zshrc`、`.zprofile`、`.zshenv`、`.zlogin`、`.zlogout`、`.kshrc`、`.profile` 按 `SHELL` 识别（没有扩展名，只能按完整文件名匹配）。
 - **空文件**：读取后正文为空 → `BLANK`。
 
-没有对应枚举的文件（`Makefile`、`Dockerfile`、`CMakeLists.txt`、`.env`、`lua`、`cs` 等）只能是 `TEXT`，除非改库。
+没有对应枚举的文件（`Makefile`、`Dockerfile`、`CMakeLists.txt`、`.env`、`lua`、`cs` 等）回退 `TEXT`（未知扩展名的唯一兜底，测试钉住 `data.xyz → TEXT`）。
+
+## 配色方案与语法方案菜单
+
+工具栏菜单末尾有两个带当前值的入口，点击后在同一锚定弹层内切换到二级列表（不嵌套 Popup）：
+
+- **配色方案**：`EditorColorSchema` 枚举（19 项，深色在前、浅色在后），默认 `DRACULA`。`themeName` 同时是持久化键（`editor_color_schema`）与 Nemo 主题名；读回时未知值回退 `DRACULA`，库改名时 `nemoThemeOf` 也回退 Dracula。选择后写入 `EditorSettings.themeState`，随偏好落盘。
+- **语法方案**：列出 `EditorLanguage.entries`，显示名来自枚举自带的 `label`（专有名词不本地化）；默认取扩展名推断结果（未匹配即 `TEXT`，空文件 `BLANK`）。选择只作用于当前文件，不持久化。
+
+两个实现约束：
+
+1. Nemo 的 `AnchoredDropdownMenu` 是 `focusable` 的 `Popup`，在菜单项里再开一个弹层会被外层当成「点击外部」而立即关闭，所以二级列表复用同一个弹层、只替换内容。
+2. `CodeState.language` 是构造参数（`val`），换语法只能重建 `CodeState`；重建会把「已保存正文」重置为当前正文，因此**有未保存修改时拒绝切换**并提示先保存，避免脏标记丢失。重建后撤销/重做历史与光标位置会重置，这是可接受的代价。
+
+应用级主题（dark / light / system）与编辑器配色是两件事：目前应用只有深色色板，见 `TODO.md`。
 
 ## 库的真实高亮能力（重要）
 
@@ -142,7 +157,8 @@ Nemo 2.0.1 的 `Language` 共 29 项：`KOTLIN`、`JAVA`、`PYTHON`、`MICRO_PYT
 3. `gradle/licenses.gradle.kts` 的 artifact 映射是否仍完整。
 4. 复核 `TokenizerFactory` / `CStyleTokenizer.forLanguage` 的语言覆盖，更新本文「真实高亮能力」表。
 5. `NemoCodeEditor` / `EditorSettings` 是否改了参数顺序或可见性；坚持命名参数。
-6. 跑 `SyntaxHighlightTest`、`EditorFilesTest`、`EditorToolbarTest`、`EditorSymbolBarTest` 与 `spotlessCheck`。
+6. 若主题增删或改名，同步 `EditorColorSchema`：`themeName` 必须与 Nemo `EditorTheme.name` 完全一致，否则持久化读回会回退 Dracula。
+7. 跑 `SyntaxHighlightTest`、`EditorFilesTest`、`EditorToolbarTest`、`EditorSymbolBarTest`、`EditorMenuTest` 与 `spotlessCheck`。
 
 ## 测试策略
 

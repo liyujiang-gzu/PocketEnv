@@ -159,9 +159,11 @@ private fun EditorContent(
     preferences: EditorPreferences,
     onBack: () -> Unit,
 ) {
+    // 语法方案默认取扩展名推断结果（未匹配即 TEXT），用户可在菜单里临时覆盖。
+    var language by remember(document) { mutableStateOf(document.language) }
     val codeState =
-        remember(document) {
-            CodeState(initialCode = document.text, language = document.language.toNemoLanguage())
+        remember(document, language) {
+            CodeState(initialCode = document.text, language = language.toNemoLanguage())
         }
     // 只读是会话级临时态，刻意不持久化：每次打开文件默认只读，工具栏可切回编辑。
     val settings = remember(preferences) { preferences.toSettings(readOnly = true) }
@@ -169,6 +171,16 @@ private fun EditorContent(
     var saving by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val dirty = codeState.contentChanged
+    // 换语言要重建 CodeState（language 是构造参数）；有未保存修改时重建会丢掉脏标记，先拦下。
+    val changeLanguage: (EditorLanguage) -> Unit = { picked ->
+        if (picked != language) {
+            if (codeState.contentChanged) {
+                SnackbarManager.error(context.getString(R.string.editor_language_locked))
+            } else {
+                language = picked
+            }
+        }
+    }
 
     // 设置落盘只有这一条规则：菜单点击与双指缩放都改同一份 EditorSettings，改了就该存。
     // 连续调节用 debounce 合并为一次写入；离开页面前再补写一次，避免落在 300ms 窗口里丢掉。
@@ -236,6 +248,8 @@ private fun EditorContent(
                 settings = settings,
                 canSave = dirty && !saving,
                 onSave = save,
+                language = language,
+                onLanguageChange = changeLanguage,
             )
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 NemoCodeEditor(
