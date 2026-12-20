@@ -80,14 +80,6 @@ internal fun mirrorOptions(kind: String): Array<MirrorOption> =
         else -> emptyArray()
     }
 
-internal fun mirrorTitle(kind: String): Int =
-    when (kind) {
-        MirrorKinds.NPM -> R.string.settings_mirror_pick_npm
-        MirrorKinds.PYPI -> R.string.settings_mirror_pick_pypi
-        MirrorKinds.GO -> R.string.settings_mirror_pick_go
-        else -> R.string.settings_mirror_pick_apt
-    }
-
 /** 当前源原始值：菜单据此勾选当前项。 */
 internal fun SettingsUiState.currentMirror(kind: String): String =
     when (kind) {

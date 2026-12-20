@@ -62,10 +62,6 @@
     <string name="settings_tool_config">Configure</string>
     <string name="settings_reading">Reading…</string>
     <string name="settings_switching">Switching…</string>
-    <string name="settings_mirror_pick_apt">Choose APT mirror</string>
-    <string name="settings_mirror_pick_npm">Choose NPM registry</string>
-    <string name="settings_mirror_pick_pypi">Choose PyPI mirror (pip + uv)</string>
-    <string name="settings_mirror_pick_go">Choose Go proxy (Go module proxy)</string>
     <string name="settings_source_pick">Choose a download source for %1$s</string>
     <string name="settings_source_custom">Custom URL…</string>
     <string name="settings_source_custom_detail">Enter an http(s) URL</string>
