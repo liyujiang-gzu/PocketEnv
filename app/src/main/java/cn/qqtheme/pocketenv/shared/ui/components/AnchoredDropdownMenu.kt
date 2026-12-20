@@ -104,7 +104,7 @@ fun AnchoredDropdownMenu(
 /**
  * 锚定触发元素的信息弹层：与上下文菜单共用定位、描边与投影，固定宽度 [width]，
  * 内容自带内边距；点击外部或返回键关闭，默认展示 [autoDismissMillis] 后在右上角
- * 倒计时归零并自动收起（传 0 可关闭自动收起）。
+ * 倒计时归零并自动收起。
  */
 @Composable
 fun AnchoredInfoPopup(
@@ -153,7 +153,7 @@ private fun rememberAutoDismissSeconds(
     val dismiss by rememberUpdatedState(onDismissRequest)
     var remaining by remember(expanded, totalMillis) { mutableIntStateOf(0) }
     LaunchedEffect(expanded, totalMillis) {
-        if (!expanded || totalMillis <= 0L) return@LaunchedEffect
+        if (!expanded) return@LaunchedEffect
         val seconds = ((totalMillis + 999L) / 1_000L).toInt()
         remaining = seconds
         repeat(seconds) {

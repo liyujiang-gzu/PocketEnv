@@ -172,6 +172,41 @@ class AnchoredDropdownMenuTest {
     }
 
     @Test
+    fun 信息弹层再次展开重新计时() {
+        var expanded by mutableStateOf(false)
+        var dismissed = 0
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredInfoPopup(
+                    expanded = expanded,
+                    onDismissRequest = {
+                        expanded = false
+                        dismissed++
+                    },
+                    anchor = { Box(Modifier.size(48.dp).testTag("info_anchor")) },
+                ) {
+                    Text("说明内容")
+                }
+            }
+        }
+
+        compose.runOnIdle { expanded = true }
+        compose.waitForIdle()
+        compose.onNodeWithText("5s").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(5_100)
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
+        compose.onNodeWithTag(TestTags.INFO_POPUP).assertDoesNotExist()
+
+        compose.runOnIdle { expanded = true }
+        compose.waitForIdle()
+        compose.onNodeWithText("5s").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(5_100)
+        compose.waitForIdle()
+        assertEquals(2, dismissed)
+    }
+
+    @Test
     fun 菜单宽度收敛在固定档位内() {
         render(expanded = true, onDismiss = {}, onSelect = {})
         compose.waitForIdle()
