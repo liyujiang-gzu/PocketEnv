@@ -14,16 +14,17 @@ package cn.qqtheme.pocketenv.editor.ui
 
 import android.util.Log
 import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,7 +42,7 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 private const val TAG = "EditorScroll"
 
 /**
- * 编辑器底部滚动捷径：回到顶部 / 回到底部。
+ * 编辑器右下角滚动捷径：回到顶部 / 回到底部，竖排悬浮在底部符号栏之上。
  *
  * <p>nemo 编辑器没有暴露内部 ScrollState，这里通过 Compose 语义树的 `ScrollBy`
  * 动作驱动它的垂直滚动容器（无障碍滚动走同一入口），只依赖公开语义 API。
@@ -49,14 +50,13 @@ private const val TAG = "EditorScroll"
 @Composable
 internal fun EditorScrollActions(modifier: Modifier = Modifier) {
     val view = LocalView.current
-    Row(
+    Column(
         modifier =
             modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                .padding(4.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.Center,
     ) {
         IconButton(
             onClick = { scrollEditor(view, toEnd = false) },

@@ -17,7 +17,7 @@
     <string name="editor_error_io">File read/write failed; check permissions or disk</string>
     <string name="editor_error_unknown">Unknown error</string>
     <!-- Code editor top-bar menu: undo/redo and display, indentation options -->
-    <string name="editor_menu">Editor menu</string>
+    <string name="editor_menu">Menu</string>
     <string name="editor_menu_line_numbers">Line numbers</string>
     <string name="editor_menu_indent_guides">Indent guides</string>
     <string name="editor_menu_autocomplete">Autocomplete</string>

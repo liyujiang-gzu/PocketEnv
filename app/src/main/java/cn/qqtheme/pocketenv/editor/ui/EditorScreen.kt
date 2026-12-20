@@ -229,19 +229,25 @@ private fun EditorContent(
         maxContentWidth = null,
     ) {
         // 标题栏下方一整条编辑工具栏，编辑器占余下全部高度（PageScaffold 已消费 padding）。
-        Column(Modifier.fillMaxSize()) {
+        // 键盘弹出时整列收缩，底部快捷符号栏始终留在键盘上方。
+        Column(Modifier.fillMaxSize().imePadding()) {
             EditorToolbar(
                 codeState = codeState,
                 settings = settings,
                 canSave = dirty && !saving,
                 onSave = save,
             )
-            NemoCodeEditor(
-                state = codeState,
-                settings = settings,
-                modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
-            )
-            EditorScrollActions()
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                NemoCodeEditor(
+                    state = codeState,
+                    settings = settings,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                EditorScrollActions(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
+                )
+            }
+            EditorSymbolBar(codeState = codeState, settings = settings)
         }
     }
 
