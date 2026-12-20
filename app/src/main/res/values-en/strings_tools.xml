@@ -68,7 +68,7 @@
     <string name="tool_make_title">GNU Make</string>
     <string name="tool_make_summary">GNU make build tool for Makefile-based builds</string>
     <string name="tool_task_title">Task</string>
-    <string name="tool_task_summary">Task runner installed from the official Cloudsmith apt repository</string>
+    <string name="tool_task_summary">Task runner for Taskfile-based task workflows; installed from the official Cloudsmith apt repository</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database (from apt); initialize and start the service after install</string>

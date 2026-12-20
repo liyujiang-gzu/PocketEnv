@@ -68,7 +68,7 @@
     <string name="tool_make_title">GNU Make</string>
     <string name="tool_make_summary">GNU make 构建工具，按 Makefile 组织编译流程</string>
     <string name="tool_task_title">Task</string>
-    <string name="tool_task_summary">Task 任务运行器，通过官方 Cloudsmith apt 源安装</string>
+    <string name="tool_task_summary">Task 任务运行器，按 Taskfile 组织任务流程；通过官方 Cloudsmith apt 源安装</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">传统关系型数据库；apt 自带，装完需初始化并启动服务</string>
