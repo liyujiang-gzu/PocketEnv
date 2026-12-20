@@ -26,12 +26,9 @@ private fun Context.toolboxString(key: String): String =
     getString(
         when (key) {
             Toolbox.SECTION_COMMON_KEY -> R.string.section_common
-            Toolbox.SECTION_SOURCE_KEY -> R.string.settings_section_version_control
             Toolbox.SECTION_LANGUAGE_KEY -> R.string.section_language
             Toolbox.SECTION_BUILD_KEY -> R.string.section_build
-            Toolbox.SECTION_MOBILE_KEY -> R.string.section_mobile
-            Toolbox.SECTION_DESKTOP_KEY -> R.string.section_desktop
-            Toolbox.SECTION_CROSS_PLATFORM_KEY -> R.string.section_cross_platform
+            Toolbox.SECTION_CLIENT_KEY -> R.string.section_client
             Toolbox.SECTION_WEB_SERVER_KEY -> R.string.section_web_server
             Toolbox.SECTION_DB_KEY -> R.string.section_db
             Toolbox.SECTION_MIDDLEWARE_KEY -> R.string.section_middleware
@@ -87,10 +84,10 @@ private fun Context.toolboxString(key: String): String =
             "tool_jdk21_title" -> R.string.tool_jdk21_title
             "tool_kilo_summary" -> R.string.tool_kilo_summary
             "tool_kilo_title" -> R.string.tool_kilo_title
-            "tool_kuikly_summary" -> R.string.tool_kuikly_summary
-            "tool_kuikly_title" -> R.string.tool_kuikly_title
-            "tool_maketask_summary" -> R.string.tool_maketask_summary
-            "tool_maketask_title" -> R.string.tool_maketask_title
+            "tool_make_summary" -> R.string.tool_make_summary
+            "tool_make_title" -> R.string.tool_make_title
+            "tool_task_summary" -> R.string.tool_task_summary
+            "tool_task_title" -> R.string.tool_task_title
             "tool_maven3_summary" -> R.string.tool_maven3_summary
             "tool_maven3_title" -> R.string.tool_maven3_title
             "tool_mingw_summary" -> R.string.tool_mingw_summary

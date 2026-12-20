@@ -77,7 +77,7 @@ internal fun ToolCard(
         subtitle = tool.summary(context),
         // 操作与标题同行顶部对齐，而非跨标题+描述整体垂直居中
         trailing = actions,
-        topAlignTrailing = true,
+        subtitleBelow = true,
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
     )
 }
@@ -148,7 +148,7 @@ private fun InstallAction(
         ToolAction(
             labelRes,
             tag,
-            color = if (comingSoon) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            color = if (comingSoon) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
         ) {
             if (comingSoon) {
                 SnackbarManager.info(comingSoonMessage)

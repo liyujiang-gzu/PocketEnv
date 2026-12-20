@@ -22,7 +22,7 @@ import cn.qqtheme.pocketenv.api.TerminalLauncherApi
  * [TerminalRoute] 同居本包，是跨特征跳转终端的唯一路由类型。
  */
 interface Navigator : TerminalLauncherApi {
-    /** 进入设置页并定位到分区 tab（0 系统 / 1 环境 / 2 智能 / 3 关于）；[openGitConfig] 时进入后展开一次源码控制分区。 */
+    /** 进入设置页并定位到分区 tab（0 系统 / 1 环境 / 2 智能 / 3 关于）；[openGitConfig] 时进入后展开一次常用工具里的 Git 卡。 */
     fun openSettings(
         tab: Int,
         openGitConfig: Boolean = false,

@@ -234,7 +234,7 @@ class SettingsScreenTest {
         // 已安装不再显示状态标记，直接以「重装/更新」等操作呈现
         compose.onNodeWithText("已安装").assertDoesNotExist()
 
-        // 源码控制分区插入后 node 卡片下移，测量前先滚动到可视区
+        // Git 卡插入后 node 卡片下移，测量前先滚动到可视区
         compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
         val card = compose.onNodeWithTag(TestTags.tool("node")).getBoundsInRoot()
         val title = compose.onNodeWithText("Node.js 22").getBoundsInRoot()
@@ -266,6 +266,22 @@ class SettingsScreenTest {
         assertEquals("official", callbacks.installWithSource?.second)
         assertEquals("node", callbacks.uninstallTool?.id())
         assertEquals("npm" to "official", callbacks.pickedMirror)
+    }
+
+    @Test
+    fun 工具卡标题与操作行垂直居中() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("node" to true)
+            },
+        )
+        compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
+        val title = compose.onNodeWithText("Node.js 22").getBoundsInRoot()
+        val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("node")).getBoundsInRoot()
+        val actionCenterY = (reinstall.top.value + reinstall.bottom.value) / 2
+        val titleCenterY = (title.top.value + title.bottom.value) / 2
+        assertEquals("标题应与操作行垂直居中", actionCenterY, titleCenterY, 1f)
     }
 
     @Test
@@ -323,7 +339,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 源码控制分区未安装时由安装按钮触发安装() {
+    fun Git卡未安装时由安装按钮触发安装() {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { tab = 1 }, callbacks)
 
@@ -333,7 +349,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 源码控制分区已安装时可点击行切换展开() {
+    fun Git卡已安装时可点击行切换展开() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -348,7 +364,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 源码控制分区折叠时不显示配置项() {
+    fun Git卡折叠时不显示配置项() {
         render(
             SettingsUiState().apply {
                 tab = 1
@@ -362,7 +378,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 源码控制分区展开后展示三项配置并分发选择() {
+    fun Git卡展开后展示三项配置并分发选择() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -383,16 +399,16 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 源码控制分区位于常用工具之后语言运行时之前() {
+    fun Git卡位于常用工具编辑器之后语言运行时之前() {
         render(SettingsUiState().apply { tab = 1 })
         val context = RuntimeEnvironment.getApplication()
         // 同一滚动容器内一次测量，避免分别滚动后坐标不可比
         val editor = compose.onNodeWithText(context.getString(R.string.tool_editor_title)).getBoundsInRoot()
-        val source = compose.onNodeWithText(context.getString(R.string.settings_section_version_control)).getBoundsInRoot()
+        val git = compose.onNodeWithTag(TestTags.settingsRow("git")).getBoundsInRoot()
         val language = compose.onNodeWithText(context.getString(R.string.section_language)).getBoundsInRoot()
 
-        assertTrue("源码控制应在编辑器之后", editor.top < source.top)
-        assertTrue("源码控制应在语言运行时之前", source.top < language.top)
+        assertTrue("Git 卡应在编辑器之后", editor.top < git.top)
+        assertTrue("Git 卡应在语言运行时之前", git.top < language.top)
     }
 
     @Test
@@ -583,12 +599,12 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 桌面开发安装入口提示开发中() {
+    fun 客户端开发安装入口提示开发中() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()
         render(SettingsUiState().apply { tab = 1 }, callbacks)
 
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_desktop)).assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_client)).assertExists()
         compose.onNodeWithTag(TestTags.toolInstall("mingw")).performScrollTo().performClick()
 
         assertEquals(

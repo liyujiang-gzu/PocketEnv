@@ -39,7 +39,7 @@ class ToolboxTest {
 
     @Test
     fun `初始化命令合并三组并去重`() {
-        // 网络工具 + 常用命令 + Git 合成一次 apt 安装；ca-certificates 重复出现只保留一次
+        // 常用命令 + 网络命令 + Git 合成一次 apt 安装；ca-certificates 重复出现只保留一次
         assertEquals(
             "ubox-install apt curl wget ca-certificates dnsutils net-tools" +
                 " less htop tree zip unzip xz-utils jq ripgrep file procps tmux git",
@@ -58,26 +58,27 @@ class ToolboxTest {
             "环境页分区顺序",
             listOf(
                 Toolbox.SECTION_COMMON_KEY,
-                Toolbox.SECTION_SOURCE_KEY,
                 Toolbox.SECTION_LANGUAGE_KEY,
                 Toolbox.SECTION_BUILD_KEY,
-                Toolbox.SECTION_MOBILE_KEY,
-                Toolbox.SECTION_DESKTOP_KEY,
-                Toolbox.SECTION_CROSS_PLATFORM_KEY,
+                Toolbox.SECTION_CLIENT_KEY,
                 Toolbox.SECTION_WEB_SERVER_KEY,
                 Toolbox.SECTION_DB_KEY,
                 Toolbox.SECTION_MIDDLEWARE_KEY,
             ),
             Toolbox.SECTIONS.map { it.titleKey() },
         )
-        assertEquals("源码控制只放 Git", listOf("git"), Toolbox.SECTIONS[1].tools().map { it.id() })
-        val language = Toolbox.SECTIONS[2].tools().map { it.id() }
-        val build = Toolbox.SECTIONS[3].tools().map { it.id() }
+        assertEquals(
+            "常用工具依次为常用命令、网络命令、编辑器、Git",
+            listOf("cli", "net", "editor", "git"),
+            Toolbox.SECTIONS[0].tools().map { it.id() },
+        )
+        val language = Toolbox.SECTIONS[1].tools().map { it.id() }
+        val build = Toolbox.SECTIONS[2].tools().map { it.id() }
         assertTrue("uv 应归入构建与包管理", "uv" in build)
         assertFalse("uv 不应留在语言运行时", "uv" in language)
         assertTrue(
-            "Android SDK 应归入移动开发",
-            Toolbox.SECTIONS[4]
+            "Android SDK 应归入客户端开发",
+            Toolbox.SECTIONS[3]
                 .tools()
                 .map { it.id() }
                 .containsAll(listOf("androidsdk", "androidsdk37")),
@@ -85,30 +86,20 @@ class ToolboxTest {
     }
 
     @Test
-    fun `桌面开发分区含 MinGW-w64 占位条目`() {
-        val desktop = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DESKTOP_KEY }
-        assertEquals("桌面开发含 MinGW-w64", listOf("mingw"), desktop.tools().map { it.id() })
-        val mingw = Toolbox.find("mingw")!!
-        assertEquals(Toolbox.Kind.COMING_SOON, mingw.kind())
-        assertTrue("占位条目状态应为未安装", mingw.statusCheck().contains("mingw=0"))
-    }
-
-    @Test
-    fun `跨平台开发分区含 Flutter 与 Kuikly 占位条目`() {
-        val mobile = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MOBILE_KEY }
+    fun `客户端开发合并移动桌面跨平台并移除 Kuikly`() {
+        val client = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
         assertEquals(
-            "移动开发含 Android SDK 与 NDK",
-            listOf("androidsdk", "androidsdk37", "androidndk"),
-            mobile.tools().map { it.id() },
+            "客户端开发依次为 Android SDK 36/37、NDK、MinGW、Flutter",
+            listOf("androidsdk", "androidsdk37", "androidndk", "mingw", "flutter"),
+            client.tools().map { it.id() },
         )
-        val crossPlatform = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CROSS_PLATFORM_KEY }
-        assertEquals("跨平台开发含 Flutter 与 Kuikly", listOf("flutter", "kuikly"), crossPlatform.tools().map { it.id() })
+        assertNull("Kuikly 已移除", Toolbox.find("kuikly"))
+        val mingw = Toolbox.find("mingw")!!
         val flutter = Toolbox.find("flutter")!!
-        val kuikly = Toolbox.find("kuikly")!!
+        assertEquals(Toolbox.Kind.COMING_SOON, mingw.kind())
         assertEquals(Toolbox.Kind.COMING_SOON, flutter.kind())
-        assertEquals(Toolbox.Kind.COMING_SOON, kuikly.kind())
+        assertTrue("占位条目状态应为未安装", mingw.statusCheck().contains("mingw=0"))
         assertTrue("占位条目状态应为未安装", flutter.statusCheck().contains("flutter=0"))
-        assertTrue(kuikly.statusCheck().contains("kuikly=0"))
     }
 
     @Test
@@ -289,47 +280,53 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Make 与 Task 合并为构建区一个安装项`() {
-        val makeTask = tool("maketask")
-        assertEquals(Toolbox.Kind.MAKE_TASK, makeTask.kind())
-        val install = makeTask.installCommand()
-        assertTrue("应先安装 make", install.contains("ubox-install apt make"))
+    fun `Make 走 apt 且归入构建与包管理`() {
+        val make = tool("make")
+        assertEquals(Toolbox.Kind.APT, make.kind())
+        assertEquals(listOf("make"), make.packages().toList())
+        assertEquals("ubox-install apt make", make.installCommand())
+        assertEquals("ubox-install apt-remove make", make.removeCommand())
+        assertTrue("状态应检查 apt 包", make.statusCheck().contains("dpkg-query"))
+        val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
+        assertTrue("Make 应归入构建与包管理", make in build.tools())
+    }
+
+    @Test
+    fun `Task 独立安装且归入构建与包管理`() {
+        val task = tool("task")
+        assertEquals(Toolbox.Kind.TASK, task.kind())
+        val install = task.installCommand()
         assertTrue(
             "Task 应通过官方 Cloudsmith apt 源安装",
             install.contains("dl.cloudsmith.io/public/task/task/setup.deb.sh"),
         )
         assertTrue("Task 走 apt 安装", install.contains("ubox-install apt task"))
         assertFalse("不再走 go install", install.contains("go install"))
-        assertTrue("状态应检查 make", makeTask.statusCheck().contains("command -v make"))
-        assertTrue("状态应检查 task", makeTask.statusCheck().contains("command -v task"))
-        assertTrue("make 与 task 存在其一即视为已安装", makeTask.statusCheck().contains(" || "))
-        assertTrue(
-            "卸载应移除 apt 包",
-            makeTask.removeCommand().contains("ubox-install apt-remove task make"),
-        )
+        assertTrue("状态应检查 task", task.statusCheck().contains("command -v task"))
+        assertTrue("卸载应移除 apt 包", task.removeCommand().contains("ubox-install apt-remove task"))
         assertTrue(
             "卸载应先移除 apt 包再清理源",
-            makeTask.removeCommand().indexOf("apt-remove") <
-                makeTask.removeCommand().indexOf("sources.list.d"),
+            task.removeCommand().indexOf("apt-remove") <
+                task.removeCommand().indexOf("sources.list.d"),
         )
         assertTrue(
             "卸载应清理 Cloudsmith 源",
-            makeTask.removeCommand().contains("/etc/apt/sources.list.d/task-task.list"),
+            task.removeCommand().contains("/etc/apt/sources.list.d/task-task.list"),
         )
         assertTrue(
             "卸载应清理源 GPG key",
-            makeTask.removeCommand().contains("/usr/share/keyrings/task-task-archive-keyring.gpg"),
+            task.removeCommand().contains("/usr/share/keyrings/task-task-archive-keyring.gpg"),
         )
         assertTrue(
             "卸载应清理 trusted.gpg.d 兜底 key",
-            makeTask.removeCommand().contains("/etc/apt/trusted.gpg.d/task-task.gpg"),
+            task.removeCommand().contains("/etc/apt/trusted.gpg.d/task-task.gpg"),
         )
         assertFalse(
             "未发布过 go install 版本，无需清理其残留",
-            makeTask.removeCommand().contains("rm -f /usr/local/bin/task"),
+            task.removeCommand().contains("rm -f /usr/local/bin/task"),
         )
         val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
-        assertTrue("Make / Task 应归入构建与包管理", makeTask in build.tools())
+        assertTrue("Task 应归入构建与包管理", task in build.tools())
     }
 
     /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */
@@ -358,13 +355,13 @@ class ToolboxTest {
 
     /** Android NDK 31：官方 r31 beta1 起提供 linux-arm64 宿主包，独立装卸。 */
     @Test
-    fun `Android NDK 31 独立安装并归入移动开发`() {
+    fun `Android NDK 31 独立安装并归入客户端开发`() {
         val ndk = tool("androidndk")
         assertEquals(Toolbox.Kind.ANDROID_NDK, ndk.kind())
         assertEquals("ubox-install android-ndk", ndk.installCommand())
         assertEquals("ubox-install android-ndk remove", ndk.removeCommand())
-        val mobile = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MOBILE_KEY }
-        assertTrue("NDK 应归入移动开发", ndk in mobile.tools())
+        val client = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
+        assertTrue("NDK 应归入客户端开发", ndk in client.tools())
         // 版本号只认 guest 脚本里的 NDK_VER，避免状态检测与安装脚本各自硬编码后漂移
         val script =
             listOf("app/src/main/assets/guest/ubox-android-ndk", "src/main/assets/guest/ubox-android-ndk")

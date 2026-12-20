@@ -139,7 +139,7 @@ fun SettingsViewModel.startSsh(
     }
 }
 
-/** 展开/折叠环境页「源码控制」分区。 */
+/** 展开/折叠环境页常用工具里的 Git 卡。 */
 internal fun SettingsViewModel.toggleGitSection() {
     ui.gitSectionExpanded = !ui.gitSectionExpanded
 }
@@ -154,17 +154,17 @@ internal fun SettingsViewModel.toggleVersionGroup(key: String) {
         }
 }
 
-/** 展开环境页「源码控制」分区（Git 深链进入时使用）。 */
+/** 展开环境页常用工具里的 Git 卡（Git 深链进入时使用）。 */
 internal fun SettingsViewModel.expandGitSection() {
     ui.gitSectionExpanded = true
 }
 
-/** 折叠环境页「源码控制」分区（离开设置页时重置）。 */
+/** 折叠环境页常用工具里的 Git 卡（离开设置页时重置）。 */
 internal fun SettingsViewModel.collapseGitSection() {
     ui.gitSectionExpanded = false
 }
 
-/** 选中源码控制分区的 Git 配置项：进入对应表单或凭据列表。 */
+/** 选中 Git 卡内的配置项：进入对应表单或凭据列表。 */
 internal fun SettingsViewModel.onGitConfigAction(key: String) {
     when (key) {
         GitConfigKeys.AUTHOR -> readGitConfig { output -> showGitAuthorForm(output) }

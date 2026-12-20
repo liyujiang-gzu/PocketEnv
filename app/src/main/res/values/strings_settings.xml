@@ -55,7 +55,6 @@
     <string name="settings_gen_image_models_failed">获取模型列表失败：%1$s</string>
     <string name="settings_gen_image_missing_credentials">请先填写服务地址和 API Key</string>
     <string name="settings_section_sources">基础系统</string>
-    <string name="settings_section_version_control">源码控制</string>
     <string name="settings_row_kernel">内核</string>
     <string name="settings_row_distro">发行版</string>
     <string name="settings_row_apt">软件源</string>

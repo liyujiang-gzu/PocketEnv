@@ -33,7 +33,7 @@ class AppNavigator : Navigator {
     /** 当前导航返回栈；由 MainNavHost 在组合期注入（进入设置/回根/返回用）。 */
     var backStack: NavBackStack<NavKey>? = null
 
-    /** 一次性标记：下次进入设置页时展开「源码控制」分区，不随路由持久化，避免返回设置页重复展开。 */
+    /** 一次性标记：下次进入设置页时展开常用工具里的 Git 卡，不随路由持久化，避免返回设置页重复展开。 */
     private var pendingGitConfigOpen = false
 
     override fun openSettings(
@@ -45,7 +45,7 @@ class AppNavigator : Navigator {
         stack.add(SettingsRoute(tab))
     }
 
-    /** 消费一次“进入设置页后展开源码控制分区”的待办标记。 */
+    /** 消费一次“进入设置页后展开常用工具里的 Git 卡”的待办标记。 */
     fun consumeGitConfigOpen(): Boolean {
         val pending = pendingGitConfigOpen
         pendingGitConfigOpen = false
