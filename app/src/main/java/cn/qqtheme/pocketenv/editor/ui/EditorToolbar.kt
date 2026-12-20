@@ -58,9 +58,9 @@ internal fun EditorToolbar(
     settings: EditorSettings,
     canSave: Boolean,
     onSave: () -> Unit,
+    modifier: Modifier = Modifier,
     language: EditorLanguage = EditorLanguage.TEXT,
     onLanguageChange: (EditorLanguage) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =

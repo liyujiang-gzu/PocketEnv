@@ -74,9 +74,9 @@ private val ListMenuMaxHeight = 360.dp
 @Composable
 internal fun EditorMenu(
     settings: EditorSettings,
+    modifier: Modifier = Modifier,
     language: EditorLanguage = EditorLanguage.TEXT,
     onLanguageChange: (EditorLanguage) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf(EditorMenuPage.MAIN) }
