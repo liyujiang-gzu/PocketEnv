@@ -34,4 +34,6 @@
     <string name="editor_tool_edit">编辑</string>
     <string name="editor_menu_font_size">字号 %1$d</string>
     <string name="editor_menu_tab_size">缩进 %1$d</string>
+    <string name="editor_scroll_top">回到顶部</string>
+    <string name="editor_scroll_bottom">回到底部</string>
 </resources>

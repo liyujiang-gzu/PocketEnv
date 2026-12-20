@@ -78,6 +78,8 @@ object TestTags {
     const val EDITOR_TOOL_TAB_INCREASE = "editor_tool_tab_increase"
     const val EDITOR_TOOL_TAB_DECREASE = "editor_tool_tab_decrease"
     const val EDITOR_TOOL_READ_ONLY = "editor_tool_read_only"
+    const val EDITOR_SCROLL_TOP = "editor_scroll_top"
+    const val EDITOR_SCROLL_BOTTOM = "editor_scroll_bottom"
 
     const val DIALOG_CONFIRM = "dialog_confirm"
     const val DIALOG_CANCEL = "dialog_cancel"
