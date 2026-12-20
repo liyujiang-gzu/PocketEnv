@@ -53,7 +53,7 @@ fun SettingsViewModel.fetchGenImageModels(
  */
 fun SettingsViewModel.configureGenImage(onRunInTerminal: (String, String) -> Unit) {
     if (isInstalled("node")) {
-        showGenImageConfig()
+        showGenImageModelConfig()
         return
     }
     val node = Toolbox.find("node") ?: return
@@ -73,29 +73,6 @@ fun SettingsViewModel.configureGenImage(onRunInTerminal: (String, String) -> Uni
     }
 }
 
-/** Gen Image 配置入口：菜单分「生图模型配置」与「智能体配置」两步。 */
-fun SettingsViewModel.showGenImageConfig() {
-    showDialog(
-        DialogState.Menu(
-            context.getString(R.string.settings_gen_image_config_title),
-            listOf(
-                DialogState.MenuItem("model", context.getString(R.string.settings_gen_image_menu_model)),
-                DialogState.MenuItem("agents", context.getString(R.string.settings_gen_image_menu_agents)),
-            ),
-            "",
-            null,
-        ),
-    ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            when (event.key) {
-                "model" -> showGenImageModelConfig()
-                "agents" -> showGenImageAgentConfig()
-            }
-        }
-    }
-}
-
 /** 生图模型配置：读取已保存配置后弹表单（无保存则为空）。 */
 internal fun SettingsViewModel.showGenImageModelConfig() {
     viewModelScope.launch {
@@ -105,7 +82,7 @@ internal fun SettingsViewModel.showGenImageModelConfig() {
 }
 
 /** 智能体配置：模型配置未完成时先提示并跳到模型配置，避免注册一个不可用的连接器。 */
-private fun SettingsViewModel.showGenImageAgentConfig() {
+internal fun SettingsViewModel.showGenImageAgentConfig() {
     viewModelScope.launch {
         val config = prefs.genImageConfig()
         if (!config.isComplete()) {

@@ -17,8 +17,6 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Mirrors
-import cn.qqtheme.pocketenv.shared.state.DialogEvent
-import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.describe
 import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -41,32 +39,6 @@ fun SettingsViewModel.switchMirror(option: MirrorOption) {
             SnackbarManager.error(context.getString(R.string.settings_mirror_switch_failed, error.message))
         }
         refreshStatus()
-    }
-}
-
-/** 镜像源选择菜单：组装 Menu 写 ui.dialog；当前项带 ✓，选中切换走 [switchMirror]。 */
-fun SettingsViewModel.showMirrorMenu(
-    titleRes: Int,
-    options: Array<MirrorOption>,
-    current: String,
-) {
-    val items = ArrayList<DialogState.MenuItem>()
-    for (option in options) {
-        val mark = if (option.isCurrent(current)) "  ✓" else ""
-        items.add(DialogState.MenuItem(option.id, option.label(context) + mark + "\n" + option.detail))
-    }
-    showDialog(
-        DialogState.Menu(
-            context.getString(titleRes),
-            items,
-            "",
-            null,
-        ),
-    ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            options.firstOrNull { it.id == event.key }?.let { switchMirror(it) }
-        }
     }
 }
 

@@ -30,8 +30,6 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
-import cn.qqtheme.pocketenv.shared.model.MirrorOption
-import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -96,91 +94,6 @@ class SettingsController(
         /** 版本元数据地址，按更新源选择。 */
         private const val META_URL_GITEE = "https://gitee.com/li_yu_jiang/PocketEnv/raw/main/update.json"
         private const val META_URL_GITHUB = "https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/update.json"
-
-        /** npm 源（registry）：切换走 ubox-npm-registry。 */
-        private val NPM_REGISTRIES =
-            arrayOf(
-                MirrorOption(
-                    "official",
-                    "mirror_official",
-                    "https://registry.npmjs.org",
-                    "https://registry.npmjs.org",
-                    "npm-registry",
-                ),
-                MirrorOption(
-                    "aliyun",
-                    "mirror_npm_alibaba",
-                    "https://registry.npmmirror.com",
-                    "https://registry.npmmirror.com",
-                    "npm-registry",
-                ),
-                MirrorOption(
-                    "tencent",
-                    "mirror_tencent",
-                    "https://mirrors.cloud.tencent.com/npm",
-                    "https://mirrors.cloud.tencent.com/npm",
-                    "npm-registry",
-                ),
-                MirrorOption(
-                    "huawei",
-                    "mirror_npm_huawei",
-                    "https://repo.huaweicloud.com/repository/npm",
-                    "https://repo.huaweicloud.com/repository/npm",
-                    "npm-registry",
-                ),
-            )
-
-        /** PyPI 源：切换走 ubox-pypi-mirror（同时配 pip 和 uv）。 */
-        private val PYPI_MIRRORS =
-            arrayOf(
-                MirrorOption(
-                    "official",
-                    "mirror_official",
-                    "https://pypi.org/simple",
-                    "https://pypi.org/simple",
-                    "pypi-mirror",
-                ),
-                MirrorOption(
-                    "tuna",
-                    "mirror_tuna",
-                    "https://pypi.tuna.tsinghua.edu.cn/simple",
-                    "https://pypi.tuna.tsinghua.edu.cn/simple",
-                    "pypi-mirror",
-                ),
-                MirrorOption(
-                    "aliyun",
-                    "mirror_aliyun",
-                    "https://mirrors.aliyun.com/pypi/simple",
-                    "https://mirrors.aliyun.com/pypi/simple",
-                    "pypi-mirror",
-                ),
-                MirrorOption(
-                    "tencent",
-                    "mirror_tencent",
-                    "https://mirrors.cloud.tencent.com/pypi/simple",
-                    "https://mirrors.cloud.tencent.com/pypi/simple",
-                    "pypi-mirror",
-                ),
-            )
-
-        /** GO 源（Go 模块代理 GOPROXY）：切换走 ubox-goproxy。 */
-        private val GO_PROXIES =
-            arrayOf(
-                MirrorOption(
-                    "official",
-                    "mirror_official",
-                    "https://proxy.golang.org",
-                    "https://proxy.golang.org",
-                    "goproxy",
-                ),
-                MirrorOption(
-                    "goproxy",
-                    "mirror_go_goproxy",
-                    "https://goproxy.cn",
-                    "https://goproxy.cn",
-                    "goproxy",
-                ),
-            )
     }
 
     val ui get() = viewModel.ui
@@ -253,42 +166,49 @@ class SettingsController(
 
     // ---------------------------------------------------------------- 软件源
 
-    override fun onChooseMirror() {
-        viewModel.showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, viewModel.currentMirror)
-    }
-
-    private fun chooseNpmRegistry() {
-        viewModel.showMirrorMenu(R.string.settings_mirror_pick_npm, NPM_REGISTRIES, viewModel.currentNpm)
-    }
-
-    private fun choosePypiMirror() {
-        viewModel.showMirrorMenu(R.string.settings_mirror_pick_pypi, PYPI_MIRRORS, viewModel.currentPypi)
-    }
-
-    private fun chooseGoProxy() {
-        viewModel.showMirrorMenu(R.string.settings_mirror_pick_go, GO_PROXIES, viewModel.currentGo)
+    override fun onPickMirror(
+        kind: String,
+        id: String,
+    ) {
+        val option = mirrorOptions(kind).firstOrNull { it.id == id } ?: return
+        viewModel.switchMirror(option)
     }
 
     // ---------------------------------------------------------------- 工具
 
     override fun onInstallTool(tool: Toolbox.Tool) {
-        installWithSource(tool)
+        install(tool, "")
     }
 
     override fun onReinstallTool(tool: Toolbox.Tool) {
-        installWithSource(tool)
+        install(tool, "")
     }
 
-    /** 直装工具先选下载源（内置镜像 / 自定义地址），无可选源的工具直接执行。 */
-    private fun installWithSource(tool: Toolbox.Tool) {
+    override fun onInstallWithSource(
+        tool: Toolbox.Tool,
+        sourceId: String,
+    ) {
+        val source = tool.sources().firstOrNull { it.id == sourceId } ?: return
+        install(tool, source.url)
+    }
+
+    override fun onCustomToolSource(tool: Toolbox.Tool) {
+        viewModel.showCustomSourceInput(tool, onPick = { source -> install(tool, source) })
+    }
+
+    private fun install(
+        tool: Toolbox.Tool,
+        source: String,
+    ) {
         val title = activity.getString(R.string.settings_install_action, tool.title(activity))
-        viewModel.showToolSourcePicker(tool) { source ->
-            runInTerminal(title, tool.installCommand(source))
-        }
+        runInTerminal(title, tool.installCommand(source))
     }
 
-    override fun onUninstallTool(tool: Toolbox.Tool) {
-        viewModel.confirmRemove(tool, ::runInTerminal)
+    override fun onUninstallTool(
+        tool: Toolbox.Tool,
+        keepData: Boolean,
+    ) {
+        viewModel.confirmRemove(tool, keepData, ::runInTerminal)
     }
 
     /** 深链入口：进入设置页后自动展开「源码控制」分区（Git 抽屉标题栏齿轮）。 */
@@ -326,11 +246,15 @@ class SettingsController(
         }
         when (toolId) {
             "git" -> openSourceControl()
-            "node" -> chooseNpmRegistry()
-            "python" -> choosePypiMirror()
-            "golang" -> chooseGoProxy()
             "mysql", "postgres" -> viewModel.showDbUserDialog(toolId)
             else -> {}
+        }
+    }
+
+    override fun onGenImageConfigAction(key: String) {
+        when (key) {
+            "model" -> viewModel.showGenImageModelConfig()
+            "agents" -> viewModel.showGenImageAgentConfig()
         }
     }
 

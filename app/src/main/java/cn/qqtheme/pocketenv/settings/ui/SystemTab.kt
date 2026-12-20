@@ -30,11 +30,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -56,11 +58,23 @@ internal fun SystemTab(
     SectionHeader(stringResource(R.string.settings_section_sources))
     InfoCard(R.string.settings_row_kernel, state.kernel)
     InfoCard(R.string.settings_row_distro, state.distro)
-    ItemCard(
-        title = stringResource(R.string.settings_row_apt),
-        subtitle = state.mirror,
-        modifier = Modifier.testTag(TestTags.settingsRow("apt")),
-        onClick = callbacks::onChooseMirror,
+    var aptMenu by remember { mutableStateOf(false) }
+    SettingsMenu(
+        expanded = aptMenu,
+        onDismiss = { aptMenu = false },
+        choices = mirrorChoices(MirrorKinds.APT, state, LocalContext.current),
+        onPick = { id ->
+            aptMenu = false
+            callbacks.onPickMirror(MirrorKinds.APT, id)
+        },
+        anchor = {
+            ItemCard(
+                title = stringResource(R.string.settings_row_apt),
+                subtitle = state.mirror,
+                modifier = Modifier.testTag(TestTags.settingsRow("apt")),
+                onClick = { aptMenu = true },
+            )
+        },
     )
 
     SectionHeader(stringResource(R.string.ssh_section_title))

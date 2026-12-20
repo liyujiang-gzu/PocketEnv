@@ -33,6 +33,12 @@ class SettingsUiState {
     var distro by mutableStateOf("")
     var mirror by mutableStateOf("")
 
+    /** 各软件源当前原始值：上下文菜单据此勾选当前项。 */
+    var apt by mutableStateOf("")
+    var npm by mutableStateOf("")
+    var pypi by mutableStateOf("")
+    var go by mutableStateOf("")
+
     /** 工具安装状态：tool.id() -> 是否已安装。 */
     var installed by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
@@ -85,13 +91,33 @@ interface SettingsCallbacks {
 
     fun onSelectTab(index: Int)
 
-    fun onChooseMirror()
+    /** 选择软件源：kind 为 apt/npm/pypi/go，id 为选项标识。 */
+    fun onPickMirror(
+        kind: String,
+        id: String,
+    ) = Unit
 
     fun onInstallTool(tool: Toolbox.Tool)
 
     fun onReinstallTool(tool: Toolbox.Tool)
 
-    fun onUninstallTool(tool: Toolbox.Tool)
+    /** 按已选下载源安装/重装；sourceId 为 ToolSource.id。 */
+    fun onInstallWithSource(
+        tool: Toolbox.Tool,
+        sourceId: String,
+    ) = Unit
+
+    /** 选择「自定义地址」下载源：仍走表单输入。 */
+    fun onCustomToolSource(tool: Toolbox.Tool) = Unit
+
+    /** Gen Image 配置菜单动作：model / agents。 */
+    fun onGenImageConfigAction(key: String) = Unit
+
+    /** 卸载：keepData 为 true 时保留用户数据。 */
+    fun onUninstallTool(
+        tool: Toolbox.Tool,
+        keepData: Boolean,
+    )
 
     fun onConfigureTool(toolId: String)
 

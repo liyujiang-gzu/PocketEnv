@@ -16,6 +16,7 @@ import android.content.Context
 import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.GitState
+import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
 import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
@@ -615,13 +616,13 @@ class ProjectOrchestrationTest {
 
         viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) { started = true }
 
-        await { viewModel.ui.dialog is DialogState.Menu }
+        await { viewModel.ui.projectMenu != null }
         assertFalse("缺签名不应进入构建", started)
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        assertEquals(app.getString(R.string.project_signing_missing_title), dialog.title)
-        assertEquals(listOf("cancel", "generate"), dialog.items.map { it.key })
-        assertEquals(setOf("generate"), dialog.warningKeys)
-        assertTrue("弹窗应说明缺失原因", dialog.message.contains("未找到 signingConfigs.release 签名配置"))
+        val menu = viewModel.ui.projectMenu!!
+        assertEquals("app", menu.project.name())
+        assertEquals(listOf(ProjectMenuKeys.SIGNING_CANCEL, ProjectMenuKeys.SIGNING_GENERATE), menu.items.map { it.key })
+        assertEquals(setOf(ProjectMenuKeys.SIGNING_GENERATE), menu.warningKeys)
+        assertTrue("菜单应说明缺失原因", menu.message.orEmpty().contains("未找到 signingConfigs.release 签名配置"))
         assertEquals(listOf("releaseSigningCheck"), repo.calls())
     }
 
@@ -636,30 +637,30 @@ class ProjectOrchestrationTest {
         repo.releaseSigningResult = "SIGNING=?"
         viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) { started++ }
         await { started == 2 }
-        assertTrue("判断不了时不拦构建", viewModel.ui.dialog !is DialogState.Menu)
+        assertNull("判断不了时不拦构建", viewModel.ui.projectMenu)
     }
 
     @Test
     fun `缺签名弹窗选先生成签名提示开发中`() {
         repo.releaseSigningResult = "SIGNING=0"
         viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) {}
-        await { viewModel.ui.dialog is DialogState.Menu }
+        await { viewModel.ui.projectMenu != null }
 
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("generate"))
+        viewModel.onProjectMenuAction(ProjectMenuKeys.SIGNING_GENERATE)
 
         assertEquals(app.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
-        assertNull("提示后关闭弹窗", viewModel.ui.dialog)
+        assertNull("提示后关闭菜单", viewModel.ui.projectMenu)
     }
 
     @Test
     fun `缺签名弹窗选放弃直接关闭且不提示`() {
         repo.releaseSigningResult = "SIGNING=0"
         viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) {}
-        await { viewModel.ui.dialog is DialogState.Menu }
+        await { viewModel.ui.projectMenu != null }
 
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("cancel"))
+        viewModel.onProjectMenuAction(ProjectMenuKeys.SIGNING_CANCEL)
 
-        assertNull(viewModel.ui.dialog)
+        assertNull(viewModel.ui.projectMenu)
         assertNull(SnackbarManager.lastMessage)
     }
 

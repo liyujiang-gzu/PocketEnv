@@ -112,13 +112,14 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
 
     override fun onSelectTab(index: Int) {}
 
-    override fun onChooseMirror() {}
-
     override fun onInstallTool(tool: Toolbox.Tool) {}
 
     override fun onReinstallTool(tool: Toolbox.Tool) {}
 
-    override fun onUninstallTool(tool: Toolbox.Tool) {}
+    override fun onUninstallTool(
+        tool: Toolbox.Tool,
+        keepData: Boolean,
+    ) {}
 
     override fun onConfigureTool(toolId: String) {}
 

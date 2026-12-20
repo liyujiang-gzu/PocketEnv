@@ -41,6 +41,7 @@ internal fun SmartTab(
         ToolCard(
             tool = tool,
             installed = state.installed[tool.id()] == true,
+            state = state,
             callbacks = callbacks,
         )
     }
@@ -82,6 +83,7 @@ internal fun SmartTab(
         ToolCard(
             tool = tool,
             installed = state.installed[tool.id()] == true,
+            state = state,
             callbacks = callbacks,
         )
     }

@@ -48,6 +48,8 @@ class SettingsScreenTest {
         var reinstallTool: Toolbox.Tool? = null
         var uninstallTool: Toolbox.Tool? = null
         var configuredTool: String? = null
+        var installWithSource: Pair<Toolbox.Tool, String>? = null
+        var pickedMirror: Pair<String, String>? = null
         var skillId: String? = null
         var skillTitle: String? = null
         var skillUninstallId: String? = null
@@ -62,8 +64,6 @@ class SettingsScreenTest {
 
         override fun onSelectTab(index: Int) {}
 
-        override fun onChooseMirror() {}
-
         override fun onInstallTool(tool: Toolbox.Tool) {
             installTool = tool
         }
@@ -72,12 +72,29 @@ class SettingsScreenTest {
             reinstallTool = tool
         }
 
-        override fun onUninstallTool(tool: Toolbox.Tool) {
+        override fun onUninstallTool(
+            tool: Toolbox.Tool,
+            keepData: Boolean,
+        ) {
             uninstallTool = tool
         }
 
         override fun onConfigureTool(toolId: String) {
             configuredTool = toolId
+        }
+
+        override fun onInstallWithSource(
+            tool: Toolbox.Tool,
+            sourceId: String,
+        ) {
+            installWithSource = tool to sourceId
+        }
+
+        override fun onPickMirror(
+            kind: String,
+            id: String,
+        ) {
+            pickedMirror = kind to id
         }
 
         val gitConfigActions = mutableListOf<String>()
@@ -237,11 +254,14 @@ class SettingsScreenTest {
         assertEquals(card.right.value - config.right.value, title.left.value - card.left.value, 1f)
 
         compose.onNodeWithTag(TestTags.toolReinstall("node")).performClick()
+        compose.onNodeWithTag("settings_menu_official").performClick()
         compose.onNodeWithTag(TestTags.toolUninstall("node")).performClick()
         compose.onNodeWithTag(TestTags.toolConfig("node")).performClick()
-        assertEquals("node", callbacks.reinstallTool?.id())
+        compose.onNodeWithTag("settings_menu_official").performClick()
+        assertEquals("node", callbacks.installWithSource?.first?.id())
+        assertEquals("official", callbacks.installWithSource?.second)
         assertEquals("node", callbacks.uninstallTool?.id())
-        assertEquals("node", callbacks.configuredTool)
+        assertEquals("npm" to "official", callbacks.pickedMirror)
     }
 
     @Test

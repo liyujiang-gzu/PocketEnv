@@ -260,12 +260,18 @@ fun ProjectHubScreen(
                                         }
                                         menu?.items?.forEachIndexed { index, item ->
                                             val danger = item.key == menu.dangerKey
+                                            val warning = item.key in menu.warningKeys
                                             if (danger && index > 0) HorizontalDivider()
                                             DropdownMenuItem(
                                                 text = {
                                                     Text(
                                                         text = item.label,
-                                                        color = if (danger) MaterialTheme.colorScheme.error else LocalContentColor.current,
+                                                        color =
+                                                            when {
+                                                                danger -> MaterialTheme.colorScheme.error
+                                                                warning -> LocalPocketWarning.current
+                                                                else -> LocalContentColor.current
+                                                            },
                                                     )
                                                 },
                                                 onClick = { callbacks.onProjectMenuAction(item.key) },

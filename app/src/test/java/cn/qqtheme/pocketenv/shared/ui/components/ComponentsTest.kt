@@ -320,30 +320,6 @@ class ComponentsTest {
     }
 
     @Test
-    fun 菜单弹窗点击条目返回key() {
-        var selected = ""
-        compose.setContent {
-            PocketEnvTheme(useDynamicColor = false) {
-                PocketDialog(
-                    DialogState.Menu(
-                        title = "操作",
-                        items =
-                            listOf(
-                                DialogState.MenuItem("pull", "拉取"),
-                                DialogState.MenuItem("push", "推送"),
-                            ),
-                        message = "",
-                        dangerKey = null,
-                    ),
-                    onEvent = { event -> if (event is DialogEvent.MenuSelected) selected = event.key },
-                )
-            }
-        }
-        compose.onNodeWithTag(TestTags.dialogItem("push")).performClick()
-        assertEquals("push", selected)
-    }
-
-    @Test
     fun 输出弹窗展示全文并关闭() {
         var dismissed = false
         compose.setContent {

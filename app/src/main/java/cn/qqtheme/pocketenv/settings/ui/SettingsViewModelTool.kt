@@ -20,63 +20,14 @@ import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.launch
 import java.util.HashSet
 import java.util.LinkedHashSet
 
-/** 下载源菜单里自定义地址的稳定 key。 */
-private const val SOURCE_CUSTOM = "custom"
-
-// 设置页工具与智能体：工具安装/卸载/清理、下载源选择、MCP 连接器与技能包卸载。按域拆自 SettingsViewModel（扩展函数），状态与弹窗基础设施仍在该类。
-
-/**
- * 直装工具下载源选择：内置镜像 + 自定义地址。
- * 选中后把源地址回传给宿主拼进安装命令；自定义地址先校验形式，内容由 guest 校验。
- */
-fun SettingsViewModel.showToolSourcePicker(
-    tool: Toolbox.Tool,
-    onPick: (String) -> Unit,
-) {
-    val sources = tool.sources()
-    if (sources.isEmpty()) {
-        onPick("")
-        return
-    }
-    val items = ArrayList<DialogState.MenuItem>()
-    for (source in sources) {
-        items.add(DialogState.MenuItem(source.id, source.label(context) + "\n" + source.url))
-    }
-    items.add(
-        DialogState.MenuItem(
-            SOURCE_CUSTOM,
-            context.getString(R.string.settings_source_custom) + "\n" +
-                context.getString(R.string.settings_source_custom_detail),
-        ),
-    )
-    showDialog(
-        DialogState.Menu(
-            context.getString(R.string.settings_source_pick, tool.title(context)),
-            items,
-            "",
-            null,
-        ),
-    ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            if (event.key == SOURCE_CUSTOM) {
-                showCustomSourceInput(tool, onPick)
-            } else {
-                sources.firstOrNull { it.id == event.key }?.let { onPick(it.url) }
-            }
-        }
-    }
-}
-
 /** 自定义下载地址表单：保留用户输入并在形式不合法时原地报错。 */
-private fun SettingsViewModel.showCustomSourceInput(
+internal fun SettingsViewModel.showCustomSourceInput(
     tool: Toolbox.Tool,
     onPick: (String) -> Unit,
     initial: String = "",
@@ -205,61 +156,41 @@ fun SettingsViewModel.confirmSkillUninstall(
     }
 }
 
-/** 工具卸载确认：有用户数据时先选保留/清理，再执行卸载（gen-image 先清应用内配置）。 */
+/** 工具卸载确认：keepData 决定是否一并清理用户数据（gen-image 先清应用内配置）。 */
 fun SettingsViewModel.confirmRemove(
     tool: Toolbox.Tool,
+    keepData: Boolean,
     onRunInTerminal: (String, String) -> Unit,
 ) {
     val purge = tool.dataPurgeCommand()
-    val title = context.getString(R.string.settings_uninstall_title, tool.title(context))
-    if (purge == null) {
-        // 无用户数据的工具，直接确认卸载
-        val message =
-            if (tool.kind() == Toolbox.Kind.APT) {
-                context.getString(R.string.settings_uninstall_apt_message, tool.packages().joinToString(" "))
-            } else {
-                context.getString(R.string.settings_uninstall_local_message)
-            }
-        showDialog(
-            DialogState.Confirm(
-                title,
-                message,
-                context.getString(R.string.settings_uninstall),
-                true,
-                context.getString(R.string.dialog_cancel),
-            ),
-        ) { event ->
-            if (event is DialogEvent.ConfirmPressed) {
-                clearDialog()
-                uninstall(tool, title, tool.removeCommand(), onRunInTerminal)
-            }
+    val baseTitle = context.getString(R.string.settings_uninstall_title, tool.title(context))
+    val discardData = purge != null && !keepData
+    val title =
+        if (discardData) {
+            context.getString(R.string.settings_uninstall_with_data, tool.title(context))
+        } else {
+            baseTitle
         }
-        return
-    }
-    // 有用户数据（编译/项目缓存等）的开发环境：先问是否一并清理
+    val message =
+        when {
+            discardData -> context.getString(R.string.settings_uninstall_data_message)
+            tool.kind() == Toolbox.Kind.APT ->
+                context.getString(R.string.settings_uninstall_apt_message, tool.packages().joinToString(" "))
+            else -> context.getString(R.string.settings_uninstall_local_message)
+        }
     showDialog(
-        DialogState.Menu(
+        DialogState.Confirm(
             title,
-            listOf(
-                DialogState.MenuItem("keep", context.getString(R.string.settings_keep_data)),
-                DialogState.MenuItem("discard", context.getString(R.string.settings_discard_data)),
-            ),
-            context.getString(R.string.settings_uninstall_data_message),
-            "discard",
+            message,
+            context.getString(R.string.settings_uninstall),
+            true,
+            context.getString(R.string.dialog_cancel),
         ),
     ) { event ->
-        if (event is DialogEvent.MenuSelected) {
+        if (event is DialogEvent.ConfirmPressed) {
             clearDialog()
-            if (event.key == "keep") {
-                uninstall(tool, title, tool.removeCommand(), onRunInTerminal)
-            } else {
-                uninstall(
-                    tool,
-                    context.getString(R.string.settings_uninstall_with_data, tool.title(context)),
-                    tool.removeCommand() + " && " + purge,
-                    onRunInTerminal,
-                )
-            }
+            val command = if (discardData) tool.removeCommand() + " && " + purge else tool.removeCommand()
+            uninstall(tool, title, command, onRunInTerminal)
         }
     }
 }

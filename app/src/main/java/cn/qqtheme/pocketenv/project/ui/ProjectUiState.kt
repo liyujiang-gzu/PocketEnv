@@ -34,6 +34,8 @@ data class ProjectContextMenu(
     val dangerKey: String? = null,
     /** 菜单顶部说明（项目名或智能体检测状态提示）；null 表示无。 */
     val message: String? = null,
+    /** 警告色条目 key（如缺签名时的「先生成签名」）；空表示没有。 */
+    val warningKeys: Set<String> = emptySet(),
 )
 
 /** 新建项目模板菜单：锚定「新建」按钮的下拉菜单内容；纯数据，动作由宿主路由。 */
@@ -52,6 +54,10 @@ internal object ProjectMenuKeys {
     const val GIT_INIT = "git-init"
     const val SETTINGS = "settings"
     const val DELETE = "delete"
+
+    /** 缺少 release 签名菜单：放弃 / 先生成签名。 */
+    const val SIGNING_CANCEL = "signing-cancel"
+    const val SIGNING_GENERATE = "signing-generate"
     const val AGENT_PREFIX = "agent:"
 
     /** Agent 打开项：id 为工具标识。 */

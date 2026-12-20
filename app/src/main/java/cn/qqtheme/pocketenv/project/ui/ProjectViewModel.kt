@@ -456,6 +456,40 @@ class ProjectViewModel(
         ui.projectMenu = ProjectContextMenu(project, items, ProjectMenuKeys.DELETE, message)
     }
 
+    /** 缺少 release 签名：复用项目卡片菜单锚点，展示「放弃 / 先生成签名」。 */
+    internal fun openSigningMenu(
+        project: Projects.Project,
+        detail: String,
+        onGenerate: () -> Unit,
+    ) {
+        val message =
+            if (detail.isBlank()) {
+                app.getString(R.string.project_signing_missing_message)
+            } else {
+                app.getString(R.string.project_signing_missing_message) + "\n" + detail
+            }
+        projectMenuHandler = { key, _ ->
+            if (key == ProjectMenuKeys.SIGNING_GENERATE) onGenerate()
+        }
+        ui.projectMenu =
+            ProjectContextMenu(
+                project = project,
+                items =
+                    listOf(
+                        DialogState.MenuItem(
+                            ProjectMenuKeys.SIGNING_CANCEL,
+                            app.getString(R.string.project_signing_cancel),
+                        ),
+                        DialogState.MenuItem(
+                            ProjectMenuKeys.SIGNING_GENERATE,
+                            app.getString(R.string.project_signing_generate),
+                        ),
+                    ),
+                message = message,
+                warningKeys = setOf(ProjectMenuKeys.SIGNING_GENERATE),
+            )
+    }
+
     /** 选中菜单项：先关闭菜单，再交宿主执行对应动作。 */
     fun onProjectMenuAction(key: String) {
         val menu = ui.projectMenu ?: return

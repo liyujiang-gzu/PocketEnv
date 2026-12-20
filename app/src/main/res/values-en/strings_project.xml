@@ -69,7 +69,6 @@
     <string name="git_missing_install">Install</string>
     <string name="project_action_run">Run</string>
     <string name="project_action_generate_release">Generate release package</string>
-    <string name="project_signing_missing_title">Missing release signing</string>
     <string name="project_signing_missing_message">A release APK must be signed to install. Configure signingConfigs.release and storeFile in app/build.gradle(.kts), then retry.</string>
     <string name="project_signing_cancel">Cancel</string>
     <string name="project_signing_generate">Generate signing</string>

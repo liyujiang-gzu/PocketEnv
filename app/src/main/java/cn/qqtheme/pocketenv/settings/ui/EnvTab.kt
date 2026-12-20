@@ -75,7 +75,7 @@ private fun GitRows(
                         TestTags.toolUninstall(git.id()),
                         MaterialTheme.colorScheme.error,
                     ) {
-                        callbacks.onUninstallTool(git)
+                        callbacks.onUninstallTool(git, keepData = true)
                     }
                 } else {
                     ToolAction(R.string.settings_install, TestTags.toolInstall(git.id())) {
@@ -138,6 +138,7 @@ internal fun EnvTab(
                     ToolCard(
                         tool = tool,
                         installed = state.installed[tool.id()] == true,
+                        state = state,
                         callbacks = callbacks,
                     )
                 } else if (renderedGroups.add(group.titleKey())) {
@@ -195,6 +196,7 @@ private fun VersionGroupCard(
             ToolCard(
                 tool = tool,
                 installed = state.installed[tool.id()] == true,
+                state = state,
                 callbacks = callbacks,
             )
         }
