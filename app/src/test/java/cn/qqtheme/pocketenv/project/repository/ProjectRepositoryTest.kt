@@ -1,0 +1,92 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.project.repository
+
+import android.content.Context
+import cn.qqtheme.pocketenv.api.GuestScriptApi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.function.Consumer
+
+/** 项目台仓库经 [GuestScriptApi] 执行脚本，便于测试替换进程层。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ProjectRepositoryTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun `普通脚本经注入接口执行并换算秒级超时`() {
+        val api = RecordingScriptApi()
+        val repository = ProjectRepository(context, api)
+
+        val output = repository.runScript("echo hi", 20)
+
+        assertEquals("fake", output)
+        assertSame(context, api.lastContext)
+        assertEquals("echo hi", api.lastScript)
+        assertEquals(20_000L, api.lastTimeoutMs)
+        assertEquals(null, api.lastOnLine)
+    }
+
+    @Test
+    fun `流式脚本经注入接口执行并转发逐行回调`() {
+        val api = RecordingScriptApi()
+        val repository = ProjectRepository(context, api)
+        val lines = ArrayList<String>()
+
+        val output = repository.runScript("echo lines", 30, Consumer { lines.add(it) })
+
+        assertEquals("streamed", output)
+        assertEquals("echo lines", api.lastScript)
+        assertEquals(30_000L, api.lastTimeoutMs)
+        assertEquals(listOf("line-1", "line-2"), lines)
+    }
+
+    private class RecordingScriptApi : GuestScriptApi {
+        var lastContext: Context? = null
+        var lastScript: String? = null
+        var lastTimeoutMs: Long? = null
+        var lastOnLine: Consumer<String>? = null
+
+        override fun runScript(
+            context: Context,
+            script: String,
+            timeoutMs: Long,
+        ): String {
+            lastContext = context
+            lastScript = script
+            lastTimeoutMs = timeoutMs
+            return "fake"
+        }
+
+        override fun runScriptStreaming(
+            context: Context,
+            script: String,
+            timeoutMs: Long,
+            onLine: Consumer<String>,
+        ): String {
+            lastContext = context
+            lastScript = script
+            lastTimeoutMs = timeoutMs
+            lastOnLine = onLine
+            onLine.accept("line-1")
+            onLine.accept("line-2")
+            return "streamed"
+        }
+    }
+}

@@ -19,7 +19,6 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.InstallFlowApi
 import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
-import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
@@ -33,6 +32,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.concurrent.TimeUnit
 
 /**
  * 首次安装与初始化流程的 ViewModel。
@@ -206,12 +206,12 @@ class OnboardingViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    repository.installTools("ubox-mirror $mirrorId", UbuntuProcess.timeoutMs(30), onLine)
+                    repository.installTools("ubox-mirror $mirrorId", TimeUnit.SECONDS.toMillis(30), onLine)
                 }
                 if (!viewModelScope.isActive) return@launch
                 mutate { it.status = app.getString(R.string.project_setup_installing_tools) }
                 withContext(Dispatchers.IO) {
-                    repository.installTools(Toolbox.onboardingInstallCommand(), UbuntuProcess.timeoutMs(1800), onLine)
+                    repository.installTools(Toolbox.onboardingInstallCommand(), TimeUnit.SECONDS.toMillis(1800), onLine)
                 }
                 if (!viewModelScope.isActive) return@launch
                 mutate {
@@ -266,7 +266,7 @@ class OnboardingViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    repository.installOpencode(opencode.installCommand(), UbuntuProcess.timeoutMs(1800), onLine)
+                    repository.installOpencode(opencode.installCommand(), TimeUnit.SECONDS.toMillis(1800), onLine)
                 }
                 if (!viewModelScope.isActive) return@launch
                 mutate { it.logTail = "" }

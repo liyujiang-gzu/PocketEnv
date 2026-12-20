@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.project.repository
 
 import android.content.Context
 import cn.qqtheme.pocketenv.api.GitApi
+import cn.qqtheme.pocketenv.api.GuestScriptApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.TemplateImport
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
@@ -34,6 +35,7 @@ import java.util.function.Consumer
  */
 open class ProjectRepository(
     private val context: Context,
+    private val scriptApi: GuestScriptApi = UbuntuProcess,
 ) : GitApi {
     // ---------------- 查询 ----------------
 
@@ -215,9 +217,9 @@ open class ProjectRepository(
     ): String {
         val timeout = UbuntuProcess.timeoutMs(timeoutMs.toLong())
         return if (onLine == null) {
-            UbuntuProcess.runScript(context, command, timeout)
+            scriptApi.runScript(context, command, timeout)
         } else {
-            UbuntuProcess.runScriptStreaming(context, command, timeout, onLine)
+            scriptApi.runScriptStreaming(context, command, timeout, onLine)
         }
     }
 }
