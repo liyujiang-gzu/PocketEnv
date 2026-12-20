@@ -53,10 +53,10 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
+import cn.qqtheme.pocketenv.editor.model.nemoThemeOf
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import io.ma7moud3ly.nemo.model.EditorSettings
-import io.ma7moud3ly.nemo.model.EditorThemes
 
 /** 菜单页：主菜单与两个二级列表共用同一个锚定弹层，避免嵌套 Popup 互相取消。 */
 private enum class EditorMenuPage { MAIN, COLOR_SCHEMAS, LANGUAGES }
@@ -214,7 +214,7 @@ private fun ColorSchemasPage(
             label = schema.themeName,
             selected = schema == currentSchema(settings),
             onClick = {
-                settings.themeState.value = EditorThemes.getThemeByName(schema.themeName)
+                settings.themeState.value = nemoThemeOf(schema)
                 close()
             },
         )
