@@ -15,7 +15,9 @@ package cn.qqtheme.pocketenv
 import android.content.Context
 import androidx.core.content.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.util.LegacyPrefsMigration
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
@@ -107,6 +109,22 @@ class PrefsRobolectricTest {
             assertFalse(migration.shouldMigrate(migrated))
             migration.cleanUp()
             LEGACY_FILES.forEach { assertTrue(legacy(it).all.isEmpty()) }
+        }
+
+    @Test
+    fun `主题模式写读往返`() =
+        runBlocking {
+            prefs.putThemeMode(ThemeMode.DARK)
+            assertEquals(ThemeMode.DARK, prefs.themeMode())
+            prefs.putThemeMode(ThemeMode.LIGHT)
+            assertEquals(ThemeMode.LIGHT, prefs.themeMode())
+        }
+
+    @Test
+    fun `非法主题值回退跟随系统`() =
+        runBlocking {
+            prefs.putString(stringPreferencesKey("theme_mode"), "BOGUS")
+            assertEquals(ThemeMode.SYSTEM, prefs.themeMode())
         }
 
     private fun legacy(name: String) = app.getSharedPreferences(name, Context.MODE_PRIVATE)
