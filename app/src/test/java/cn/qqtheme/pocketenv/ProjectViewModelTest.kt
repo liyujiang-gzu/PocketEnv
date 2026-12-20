@@ -162,25 +162,24 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `showNewProjectMenu 顺序固定且含 Android 与 Wails`() {
+    fun `showNewProjectMenu 顺序固定且 Wails 紧随 GoFrame`() {
         viewModel.showNewProjectMenu(implementedTemplates)
         val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
-            "模板顺序应为 Vue、Android、SpringBoot 及其余语言/框架",
+            "模板顺序应为 Vue、Android、SpringBoot、uni-app x、GoFrame、Wails 及其余语言/框架，无 C/C++",
             listOf(
                 "vue",
                 "android",
                 "springboot",
                 "uniappx",
                 "goframe",
+                "wails",
                 "react",
                 "php",
-                "wails",
                 "kotlin",
                 "rust",
                 "python",
                 "java",
-                "cpp",
                 "flutter",
             ),
             menu.items.map { it.key },
