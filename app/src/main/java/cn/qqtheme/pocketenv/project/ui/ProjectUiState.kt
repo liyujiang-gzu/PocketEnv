@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.project.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -196,7 +197,7 @@ interface ProjectHubCallbacks {
     fun onGitSearch(query: String)
 
     /** 点击空态工作区目录：切换 Git 分组到该目录（非仓库目录提示可初始化）。 */
-    fun onGitWorkspaceDir(name: String) {}
+    fun onGitWorkspaceDir(dir: GitWorkspaceDir) {}
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)

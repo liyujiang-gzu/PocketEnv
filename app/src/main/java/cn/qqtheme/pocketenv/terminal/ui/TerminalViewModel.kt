@@ -21,13 +21,13 @@ import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.shared.git.GitCoordinator
 import cn.qqtheme.pocketenv.shared.git.GitDialogs
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDirs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
-import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
-import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -250,12 +250,12 @@ class TerminalViewModel(
         }
     }
 
-    /** 工作区一级目录：以仓库目录所在工作区为根；读取失败按空列表处理，不打断抽屉。 */
-    private suspend fun readWorkspaceDirs(fallbackDir: String): List<String> {
-        val dir = workspaceProvider()?.takeIf { it.isNotBlank() } ?: fallbackDir
+    /** 工作区一级目录：根解析与路径拼接见 [GitWorkspaceDirs]；读取失败按空列表处理，不打断抽屉。 */
+    private suspend fun readWorkspaceDirs(fallbackDir: String): List<GitWorkspaceDir> {
+        val root = GitWorkspaceDirs.root(workspaceProvider(), fallbackDir)
         return try {
-            val output = withContext(Dispatchers.IO) { repository.listWorkspaceDirs(Projects.resolveWorkspace(dir)) }
-            GitOps.parseDirectories(output)
+            val output = withContext(Dispatchers.IO) { repository.listWorkspaceDirs(root) }
+            GitWorkspaceDirs.dirs(root, output)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {

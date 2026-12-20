@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.project.ui
 import android.app.Application
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.git.GitDialogs
+import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDirs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommit
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
@@ -386,7 +387,7 @@ fun ProjectViewModel.openGitManagement(
             if (root.isEmpty()) {
                 clearGitDrawer()
                 // 非仓库目录：用工作区一级目录填补空态，点击可切换/初始化
-                loadWorkspaceDirs()
+                loadWorkspaceDirs(dir)
                 if (!silent) emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
                 return@runTask
             }
@@ -435,14 +436,17 @@ private fun ProjectViewModel.loadGitFiles(
  *
  * <p>失败保持空列表：这只是空态的辅助入口，读不到目录时仍显示原有空态提示，不额外弹错误。
  */
-private fun ProjectViewModel.loadWorkspaceDirs() {
+private fun ProjectViewModel.loadWorkspaceDirs(fallbackDir: String) {
     runTask(
         "git-workspace-dirs",
-        { repository.listWorkspaceDirs(Projects.resolveWorkspace(workspace)) },
-        onDone = { output ->
+        {
+            val root = GitWorkspaceDirs.root(workspace, fallbackDir)
+            GitWorkspaceDirs.dirs(root, repository.listWorkspaceDirs(root))
+        },
+        onDone = { dirs ->
             // 期间已切到有文件的仓库：丢弃过期结果，避免污染文件树
             if (ui.gitDrawer.files.isNotEmpty()) return@runTask
-            ui.gitDrawer = ui.gitDrawer.copy(workspaceDirs = GitOps.parseDirectories(output))
+            ui.gitDrawer = ui.gitDrawer.copy(workspaceDirs = dirs)
         },
         onError = {},
     )
@@ -470,7 +474,7 @@ private fun ProjectViewModel.loadGitChanges(
                     busy = false,
                 )
             // 仓库内无受版本管理文件（如刚 git init）：列出工作区一级目录供切换/初始化
-            if (snapshot.files.isEmpty()) loadWorkspaceDirs()
+            if (snapshot.files.isEmpty()) loadWorkspaceDirs(root)
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
