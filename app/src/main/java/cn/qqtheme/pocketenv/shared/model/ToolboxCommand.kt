@@ -69,10 +69,9 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             // 产物落 /usr/local/bin（已在 PATH），避免 ~/go/bin 未进 PATH 导致装完找不到命令。
             "command -v go >/dev/null 2>&1 || { echo '未找到 Go，请先在设置页「语言运行时」安装 Go' >&2; exit 1; }\n" +
                 "GOBIN=/usr/local/bin go install " + packages()[0] + "@latest"
-        Toolbox.Kind.MAKE_TASK ->
-            // make 走 apt；Task 用官方 Cloudsmith apt 源（Ubuntu 官方源的 task 是 taskwarrior）。
-            "ubox-install apt make && " +
-                "curl -1sLf 'https://dl.cloudsmith.io/public/task/task/setup.deb.sh' | bash && " +
+        Toolbox.Kind.TASK ->
+            // Task 用官方 Cloudsmith apt 源（Ubuntu 官方源的 task 是 taskwarrior）；make 是独立 apt 包。
+            "curl -1sLf 'https://dl.cloudsmith.io/public/task/task/setup.deb.sh' | bash && " +
                 "ubox-install apt task"
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
@@ -142,13 +141,13 @@ fun Toolbox.Tool.removeCommand(): String =
             "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt" +
                 " && echo 已卸载 Go"
         Toolbox.Kind.GO_INSTALL -> "rm -f /usr/local/bin/" + check() + " && echo 已卸载 Garble"
-        Toolbox.Kind.MAKE_TASK ->
+        Toolbox.Kind.TASK ->
             // 先卸 apt 包（此时还需要源），再删 Cloudsmith 源与 GPG key，避免留下外部源。
-            "ubox-install apt-remove task make ; " +
+            "ubox-install apt-remove task ; " +
                 "rm -f /etc/apt/sources.list.d/task-task.list" +
                 " /usr/share/keyrings/task-task-archive-keyring.gpg" +
                 " /etc/apt/trusted.gpg.d/task-task.gpg" +
-                " && echo 已卸载 Make / Task"
+                " && echo 已卸载 Task"
         Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + " remove"
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk remove"
@@ -299,9 +298,9 @@ fun Toolbox.Tool.statusCheck(): String {
             id() +
             "=0; fi"
     }
-    if (kind() == Toolbox.Kind.MAKE_TASK) {
-        // make 与 task 存在其一即视为已安装（旧版可能只装了其中之一）。
-        return "if command -v make >/dev/null 2>&1 || command -v task >/dev/null 2>&1; " +
+    if (kind() == Toolbox.Kind.TASK) {
+        // Task 由 Cloudsmith 源装进 /usr/bin，直接按命令是否存在判断。
+        return "if command -v task >/dev/null 2>&1; " +
             "then echo " +
             id() +
             "=1; else echo " +

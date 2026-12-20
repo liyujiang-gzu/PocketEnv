@@ -5,9 +5,7 @@
     <string name="section_common">Common tools</string>
     <string name="section_language">Language runtimes</string>
     <string name="section_build">Build &amp; packages</string>
-    <string name="section_mobile">Mobile development</string>
-    <string name="section_desktop">Desktop development</string>
-    <string name="section_cross_platform">Cross-platform development</string>
+    <string name="section_client">Client development</string>
     <string name="section_web_server">Web servers</string>
     <string name="section_middleware">Middleware</string>
     <string name="section_db">Databases</string>
@@ -15,13 +13,13 @@
     <string name="group_openjdk">OpenJDK</string>
     <string name="group_android_sdk">Android SDK</string>
     <!-- 常用工具 -->
-    <string name="tool_net_title">Network tools</string>
+    <string name="tool_net_title">Network commands</string>
     <string name="tool_net_summary">curl, wget, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>
     <string name="tool_cli_title">CLI basics</string>
     <string name="tool_cli_summary">tree, zip/unzip, ripgrep, file and more; AI agents often use zip/unzip to pack and unpack</string>
     <string name="tool_editor_title">Editor</string>
     <string name="tool_editor_summary">nano and vim, the hand-edit tools of the ancients</string>
-    <!-- 源码控制与开发工具 -->
+    <!-- 开发工具 -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">Source code version control; nearly every AI agent code change needs it</string>
     <string name="tool_node_title">Node.js 22</string>
@@ -50,8 +48,6 @@
     <string name="tool_mingw_summary">Cross-compiler toolchain for Windows desktop apps (GCC for Windows); installation is in development</string>
     <string name="tool_flutter_title">Flutter</string>
     <string name="tool_flutter_summary">Google’s cross-platform UI toolkit: one Dart codebase for Android, iOS, web, Windows, macOS and Linux; installation is in development</string>
-    <string name="tool_kuikly_title">Kuikly</string>
-    <string name="tool_kuikly_summary">Tencent’s open-source cross-platform UI framework built on Kotlin Multiplatform, targeting Android, iOS, HarmonyOS, web and WeChat mini programs; installation is in development</string>
     <string name="tool_nginx_title">nginx</string>
     <string name="tool_nginx_summary">High-performance HTTP server and reverse proxy; installation is in development</string>
     <string name="tool_apache_title">Apache</string>
@@ -69,8 +65,10 @@
     <string name="tool_golang_summary">Official linux-arm64 binaries (golang.google.cn mirror), includes go and gofmt</string>
     <string name="tool_rust_title">Rust</string>
     <string name="tool_rust_summary">Latest stable via the rustup mirror script, includes cargo</string>
-    <string name="tool_maketask_title">Make / Task</string>
-    <string name="tool_maketask_summary">GNU make and the Task runner (Task from the official apt repository)</string>
+    <string name="tool_make_title">GNU Make</string>
+    <string name="tool_make_summary">GNU make build tool for Makefile-based builds</string>
+    <string name="tool_task_title">Task</string>
+    <string name="tool_task_summary">Task runner installed from the official Cloudsmith apt repository</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database (from apt); initialize and start the service after install</string>

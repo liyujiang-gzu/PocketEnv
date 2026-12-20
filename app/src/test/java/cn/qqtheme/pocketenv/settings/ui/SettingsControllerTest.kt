@@ -129,7 +129,7 @@ class SettingsControllerTest {
 
         assertEquals(1, host.unbindCount)
         assertSame(host.boundConnection, host.unboundConnection)
-        assertFalse("离开设置页应折叠源码控制分区", viewModel.ui.gitSectionExpanded)
+        assertFalse("离开设置页应折叠 Git 卡", viewModel.ui.gitSectionExpanded)
     }
 
     @Test

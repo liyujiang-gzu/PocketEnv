@@ -148,7 +148,7 @@ private fun InstallAction(
         ToolAction(
             labelRes,
             tag,
-            color = if (comingSoon) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            color = if (comingSoon) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
         ) {
             if (comingSoon) {
                 SnackbarManager.info(comingSoonMessage)

@@ -102,7 +102,7 @@ private fun GitRows(
     }
 }
 
-/** 源码控制展开后的单个配置入口。 */
+/** Git 配置卡展开后的单个配置入口。 */
 @Composable
 private fun GitConfigRow(
     labelRes: Int,
@@ -124,29 +124,27 @@ internal fun EnvTab(
     val context = LocalContext.current
     Toolbox.SECTIONS.forEach { section ->
         SectionHeader(section.title(context))
-        if (section.titleKey() == Toolbox.SECTION_SOURCE_KEY) {
-            // 源码控制分区：Git 的可展开配置卡，替代普通工具卡
-            GitRows(state, callbacks)
-        } else {
-            // 遇到组内任一成员即渲染分组卡；组内其余成员不再单独出卡
-            val renderedGroups = mutableSetOf<String>()
-            section.tools().forEach { tool ->
-                val group = Toolbox.groupOf(tool.id())
-                if (group == null) {
+        // 遇到组内任一成员即渲染分组卡；组内其余成员不再单独出卡
+        val renderedGroups = mutableSetOf<String>()
+        section.tools().forEach { tool ->
+            val group = Toolbox.groupOf(tool.id())
+            when {
+                // Git 用可展开的配置卡替代普通工具卡：安装/卸载 + 提交署名/默认分支/HTTPS 凭据
+                tool.id() == "git" -> GitRows(state, callbacks)
+                group == null ->
                     ToolCard(
                         tool = tool,
                         installed = state.installed[tool.id()] == true,
                         state = state,
                         callbacks = callbacks,
                     )
-                } else if (renderedGroups.add(group.titleKey())) {
+                renderedGroups.add(group.titleKey()) ->
                     VersionGroupCard(
                         group = group,
                         tools = section.tools().filter { it.id() in group.toolIds() },
                         state = state,
                         callbacks = callbacks,
                     )
-                }
             }
         }
     }

@@ -57,7 +57,7 @@ fun ItemCard(
     actions: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    /** 为 true 时标题与 [trailing] 同行顶部对齐，[subtitle] 独立占满整行置于其下（而非与标题同列堆叠、跨列垂直居中）。 */
+    /** 为 true 时 [subtitle] 独立占满整行置于标题/操作行下方，标题与 [trailing] 在同一行内垂直居中。 */
     topAlignTrailing: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -73,7 +73,7 @@ fun ItemCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = if (topAlignTrailing) Alignment.Top else Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leading != null) {
                     leading()

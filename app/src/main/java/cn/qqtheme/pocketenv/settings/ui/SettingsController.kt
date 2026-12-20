@@ -211,12 +211,12 @@ class SettingsController(
         viewModel.confirmRemove(tool, keepData, ::runInTerminal)
     }
 
-    /** 深链入口：进入设置页后自动展开「源码控制」分区（Git 抽屉标题栏齿轮）。 */
+    /** 深链入口：进入设置页后自动展开常用工具里的 Git 卡（Git 抽屉标题栏齿轮）。 */
     fun openGitConfig() {
         openSourceControl()
     }
 
-    /** 定位到环境页并展开「源码控制」分区；分区只在环境页渲染，tab 与展开必须成对设置。 */
+    /** 定位到环境页并展开常用工具里的 Git 卡；该卡只在环境页渲染，tab 与展开必须成对设置。 */
     private fun openSourceControl() {
         ui.tab = 1
         viewModel.expandGitSection()

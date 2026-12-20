@@ -249,11 +249,6 @@ private fun SshRows(
     }
 }
 
-/**
- * 源码控制分区：Git 的可折叠卡片，交互与系统页「局域网访问」一致。
- * 展开后展示提交署名 / 默认分支 / 凭据管理三个入口。
- */
-
 @Composable
 private fun InfoCard(
     titleRes: Int,

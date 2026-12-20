@@ -153,10 +153,10 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `toggleGitSection 切换源码控制分区展开状态`() {
+    fun `toggleGitSection 切换 Git 卡展开状态`() {
         assertFalse(viewModel.ui.gitSectionExpanded)
         viewModel.toggleGitSection()
-        assertTrue("应展开源码控制分区", viewModel.ui.gitSectionExpanded)
+        assertTrue("应展开 Git 卡", viewModel.ui.gitSectionExpanded)
         viewModel.toggleGitSection()
         assertFalse("再次切换应折叠", viewModel.ui.gitSectionExpanded)
     }

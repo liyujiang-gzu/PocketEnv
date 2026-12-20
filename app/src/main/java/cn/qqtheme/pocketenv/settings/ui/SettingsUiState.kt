@@ -67,7 +67,7 @@ class SettingsUiState {
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
 
-    /** 环境页「源码控制」分区是否展开；深链进入设置页时自动展开。 */
+    /** 环境页常用工具里的 Git 卡是否展开；深链进入设置页时自动展开。 */
     var gitSectionExpanded by mutableStateOf(false)
 
     /** 环境页多版本分组（titleKey）的展开集合；默认全部折叠。 */
@@ -121,13 +121,13 @@ interface SettingsCallbacks {
 
     fun onConfigureTool(toolId: String)
 
-    /** 展开/折叠环境页「源码控制」分区。 */
+    /** 展开/折叠环境页常用工具里的 Git 卡。 */
     fun onGitSectionToggle() = Unit
 
     /** 展开/折叠环境页多版本分组；key 为分组的 titleKey。 */
     fun onVersionGroupToggle(key: String) = Unit
 
-    /** 选中源码控制分区内的 Git 配置项；key 为稳定标识。 */
+    /** 选中 Git 卡内的配置项；key 为稳定标识。 */
     fun onGitConfigAction(key: String) = Unit
 
     fun onSkillInstall(

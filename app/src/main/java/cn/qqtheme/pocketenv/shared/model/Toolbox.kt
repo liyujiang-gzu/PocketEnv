@@ -36,8 +36,8 @@ class Toolbox private constructor() {
         /** `go install` 安装的 Go 模块（如 Garble）：依赖已装 Go，产物落到 GOBIN。 */
         GO_INSTALL,
 
-        /** make 与 Task 合并安装：make 走 apt，Task 走 go install（需已装 Go）。 */
-        MAKE_TASK,
+        /** Task 任务运行器：官方 Cloudsmith apt 源安装（Ubuntu 官方源的 task 是 taskwarrior）。 */
+        TASK,
         CURL,
         GRADLE,
         ANDROID_SDK,
@@ -284,7 +284,7 @@ class Toolbox private constructor() {
             return null
         }
 
-        /** 首装初始化默认安装的工具分组：网络工具、常用命令、Git。 */
+        /** 首装初始化默认安装的工具分组：常用命令、网络命令、Git。 */
         private val ONBOARDING_TOOL_IDS = arrayOf("net", "cli", "git")
 
         /**
@@ -404,15 +404,15 @@ class Toolbox private constructor() {
                 null,
             )
 
-        /** make 与 Task 合并安装：make 走 apt，Task 走 go install（需已装 Go）。 */
-        private fun makeTask(): Tool =
+        /** Task 任务运行器：官方 Cloudsmith apt 源安装（Ubuntu 官方源的 task 是 taskwarrior）。 */
+        private fun task(): Tool =
             Tool(
-                "maketask",
-                "tool_maketask_title",
-                "tool_maketask_summary",
-                Kind.MAKE_TASK,
+                "task",
+                "tool_task_title",
+                "tool_task_summary",
+                Kind.TASK,
                 emptyArray(),
-                null,
+                "task",
                 null,
             )
 
@@ -437,11 +437,8 @@ class Toolbox private constructor() {
             userData: Array<String>?,
         ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData)
 
-        /** 常用工具分区 key。 */
+        /** 常用工具分区 key：常用命令、网络命令、编辑器与 Git 配置卡。 */
         internal const val SECTION_COMMON_KEY = "section_common"
-
-        /** 源码控制分区 key：Git 与其配置入口。 */
-        internal const val SECTION_SOURCE_KEY = "section_source"
 
         /** 语言运行时分区 key。 */
         internal const val SECTION_LANGUAGE_KEY = "section_language"
@@ -449,14 +446,8 @@ class Toolbox private constructor() {
         /** 构建与包管理分区 key。 */
         internal const val SECTION_BUILD_KEY = "section_build"
 
-        /** 移动开发分区 key。 */
-        internal const val SECTION_MOBILE_KEY = "section_mobile"
-
-        /** 桌面开发分区 key。 */
-        internal const val SECTION_DESKTOP_KEY = "section_desktop"
-
-        /** 跨平台开发分区 key。 */
-        internal const val SECTION_CROSS_PLATFORM_KEY = "section_cross_platform"
+        /** 客户端开发分区 key：Android SDK/NDK、MinGW 与 Flutter。 */
+        internal const val SECTION_CLIENT_KEY = "section_client"
 
         /** Web 服务器分区 key。 */
         internal const val SECTION_WEB_SERVER_KEY = "section_web_server"
@@ -472,12 +463,9 @@ class Toolbox private constructor() {
             arrayOf(
                 Section(
                     SECTION_COMMON_KEY,
-                    apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
                     apt("cli", "tool_cli_title", "tool_cli_summary", "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file", "procps", "tmux"),
+                    apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
                     apt("editor", "tool_editor_title", "tool_editor_summary", "nano", "vim"),
-                ),
-                Section(
-                    SECTION_SOURCE_KEY,
                     apt("git", "tool_git_title", "tool_git_summary", "git", "ca-certificates"),
                 ),
                 Section(
@@ -506,7 +494,8 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_BUILD_KEY,
                     Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
-                    makeTask(),
+                    apt("make", "tool_make_title", "tool_make_summary", "make"),
+                    task(),
                     aptData(
                         "composer",
                         "tool_composer_title",
@@ -519,19 +508,12 @@ class Toolbox private constructor() {
                     goInstall("garble", "tool_garble_title", "tool_garble_summary", "mvdan.cc/garble", "garble"),
                 ),
                 Section(
-                    SECTION_MOBILE_KEY,
+                    SECTION_CLIENT_KEY,
                     androidSdk("androidsdk", "tool_androidsdk_title", "tool_androidsdk_summary"),
                     androidSdk("androidsdk37", "tool_androidsdk37_title", "tool_androidsdk37_summary"),
                     androidNdk(),
-                ),
-                Section(
-                    SECTION_DESKTOP_KEY,
                     Tool("mingw", "tool_mingw_title", "tool_mingw_summary", Kind.COMING_SOON, emptyArray(), null, null),
-                ),
-                Section(
-                    SECTION_CROSS_PLATFORM_KEY,
                     Tool("flutter", "tool_flutter_title", "tool_flutter_summary", Kind.COMING_SOON, emptyArray(), null, null),
-                    Tool("kuikly", "tool_kuikly_title", "tool_kuikly_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
                     SECTION_WEB_SERVER_KEY,
