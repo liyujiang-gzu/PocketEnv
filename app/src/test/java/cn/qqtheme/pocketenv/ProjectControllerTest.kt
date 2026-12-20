@@ -1,0 +1,210 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv
+
+import android.content.Context
+import android.os.Looper
+import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
+import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.util.Prefs
+import cn.qqtheme.pocketenv.system.host.MainActivity
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import java.util.concurrent.ConcurrentLinkedQueue
+
+/** 项目台 Controller 级编排：首帧分流、初始化完成回调、同意弹窗与 onResume 刷新。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ProjectControllerTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val projectRepo = FakeRepository(app)
+    private val opened = mutableListOf<ActivityController<MainActivity>>()
+
+    @Before
+    fun setUp() =
+        runBlocking {
+            SnackbarManager.clearQueue()
+            TestRootfs.reset(app)
+            Prefs(app).clear()
+            ConsentSection.setConsentGranted(app, true)
+            projectRepo.clear()
+        }
+
+    @After
+    fun tearDown() {
+        SnackbarManager.dismissCurrent()
+        SnackbarManager.clearQueue()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        opened.forEach { it.destroy() }
+        opened.clear()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `已安装且初始化完成时首帧直接展示项目台`() {
+        TestRootfs.fakeInstalled(app)
+        val controller = buildActivity().projectController
+
+        assertTrue(controller.hubVisible)
+        controller.onCreate()
+        assertTrue(controller.hubVisible)
+        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+    }
+
+    @Test
+    fun `已安装但初始化未完成时进入权限步骤`() {
+        TestRootfs.fakeInstalled(app)
+        Rootfs(app).markSetupPending()
+        val controller = buildActivity().projectController
+
+        assertFalse(controller.hubVisible)
+        assertEquals(InstallPhase.PERMISSIONS, controller.installUi.phase)
+
+        controller.onCreate()
+
+        assertFalse(controller.hubVisible)
+        assertEquals(InstallPhase.PERMISSIONS, controller.installUi.phase)
+        assertEquals("", controller.installUi.status)
+        assertEquals(0f, controller.installUi.progress)
+        assertFalse(controller.installUi.indeterminate)
+    }
+
+    @Test
+    fun `未安装时进入安装向导选源页`() {
+        TestRootfs.reset(app)
+        val controller = buildActivity().projectController
+
+        assertFalse(controller.hubVisible)
+        controller.onCreate()
+
+        assertFalse(controller.hubVisible)
+        assertEquals(InstallPhase.SOURCE, controller.installUi.phase)
+    }
+
+    @Test
+    fun `安装向导阶段同意未决时弹窗挂在安装状态上`() {
+        TestRootfs.fakeInstalled(app)
+        Rootfs(app).markSetupPending()
+        runBlocking { ConsentSection.setConsentGranted(app, false) }
+        val controller = buildActivity().projectController
+
+        controller.onCreate()
+
+        assertTrue(controller.installUi.dialog is DialogState.Consent)
+        assertNull(controller.ui.dialog)
+    }
+
+    @Test
+    fun `初始化完成回调清除待初始化标记并进入项目台`() {
+        TestRootfs.fakeInstalled(app)
+        Rootfs(app).markSetupPending()
+        val activity = buildActivity()
+        val controller = activity.projectController
+        controller.onCreate()
+        assertTrue(Rootfs(app).isSetupPending())
+
+        activity.onboardingVm.onSetupDone?.invoke()
+
+        assertFalse(Rootfs(app).isSetupPending())
+        assertTrue(controller.hubVisible)
+        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+    }
+
+    @Test
+    fun `返回项目台时 onResume 刷新项目列表与 Git 状态`() {
+        TestRootfs.fakeInstalled(app)
+        val controller = buildActivity().projectController
+        controller.onCreate()
+        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+        projectRepo.clear()
+
+        controller.onResume()
+
+        await {
+            projectRepo.calls().any { it.startsWith("scanProjects") } &&
+                projectRepo.calls().contains("gitInstalledStatus")
+        }
+    }
+
+    private fun buildActivity(): MainActivity {
+        val controller = Robolectric.buildActivity(MainActivity::class.java)
+        opened += controller
+        val activity = controller.get()
+        activity.projectVm.repository = projectRepo
+        activity.settingsVm.repository = FakeSettingsRepository(app)
+        controller.setup()
+        return activity
+    }
+
+    private fun await(
+        timeoutMs: Long = 10_000,
+        condition: () -> Boolean,
+    ) {
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            looper.idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        looper.idle()
+        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
+    }
+
+    /** 状态检测恒返回空输出，避免 onResume 的设置页脚本在 Robolectric 下失败投提示。 */
+    private class FakeSettingsRepository(
+        context: Context,
+    ) : SettingsRepository(context) {
+        override fun statusScriptOutput(): String = ""
+    }
+
+    /** 只覆盖项目台首帧刷新所需查询的 fake；未覆盖方法不访问真实 rootfs。 */
+    private class FakeRepository(
+        context: Context,
+    ) : ProjectRepository(context) {
+        private val queue = ConcurrentLinkedQueue<String>()
+
+        fun calls(): List<String> = ArrayList(queue)
+
+        fun clear() = queue.clear()
+
+        private fun record(name: String): String {
+            queue.add(name)
+            return ""
+        }
+
+        override fun scanProjects(workspace: String?): String = record("scanProjects:$workspace")
+
+        override fun agentsStatus(): String = record("agentsStatus")
+
+        override fun gitInstalledStatus(): String = record("gitInstalledStatus").let { "git=1" }
+    }
+}
