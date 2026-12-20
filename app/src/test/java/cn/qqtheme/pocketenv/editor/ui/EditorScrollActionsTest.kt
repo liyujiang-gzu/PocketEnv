@@ -12,10 +12,18 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import android.view.View
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
-/** 底部滚动捷径的增量计算：回顶为负当前值，回底为最大值减当前值。 */
+/** 底部滚动捷径：增量计算，以及非 Compose 宿主上的安全降级。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class EditorScrollActionsTest {
     @Test
     fun `回顶回底的滚动增量`() {
@@ -23,5 +31,12 @@ class EditorScrollActionsTest {
         assertEquals(780f, scrollDeltaTo(current = 120f, max = 900f, toEnd = true), 0f)
         assertEquals(0f, scrollDeltaTo(current = 0f, max = 0f, toEnd = true), 0f)
         assertEquals(0f, scrollDeltaTo(current = 0f, max = 0f, toEnd = false), 0f)
+    }
+
+    @Test
+    fun `非 Compose 宿主取不到语义树时安全降级`() {
+        val plainView = View(RuntimeEnvironment.getApplication())
+
+        assertNull(findSemanticsOwner(plainView))
     }
 }

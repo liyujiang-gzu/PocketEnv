@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import android.util.Log
 import android.view.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+
+private const val TAG = "EditorScroll"
 
 /**
  * 编辑器底部滚动捷径：回到顶部 / 回到底部。
@@ -83,18 +86,25 @@ internal fun scrollDeltaTo(
     toEnd: Boolean,
 ): Float = if (toEnd) max - current else -current
 
-/** 找到编辑器内部的垂直滚动容器并下发一次滚动增量。 */
+/** 找到编辑器内部的垂直滚动容器并下发一次滚动增量；失败时记录原因。 */
 private fun scrollEditor(
     view: View,
     toEnd: Boolean,
-) {
-    val owner = findSemanticsOwner(view) ?: return
-    val node = findVerticalScrollNode(owner.rootSemanticsNode) ?: return
+): Boolean {
+    val owner = findSemanticsOwner(view)
+    if (owner == null) {
+        Log.w(TAG, "未找到 Compose 语义树入口，回顶/回底不可用")
+        return false
+    }
+    val node = findVerticalScrollNode(owner.rootSemanticsNode)
+    if (node == null) {
+        Log.w(TAG, "未找到编辑器垂直滚动节点，回顶/回底不可用")
+        return false
+    }
     val range = node.config[SemanticsProperties.VerticalScrollAxisRange]
     val delta = scrollDeltaTo(range.value(), range.maxValue(), toEnd)
-    if (delta != 0f) {
-        node.config[SemanticsActions.ScrollBy].action?.invoke(0f, delta)
-    }
+    if (delta == 0f) return true
+    return node.config[SemanticsActions.ScrollBy].action?.invoke(0f, delta) ?: false
 }
 
 /**
@@ -103,7 +113,7 @@ private fun scrollEditor(
  * <p>`AndroidComposeView` 在 Kotlin 层是 internal，但 `getSemanticsOwner()` 来自公开的
  * `RootForTest` 接口，这里按方法名取用，取不到时按钮保持无操作而不是崩溃。
  */
-private fun findSemanticsOwner(view: View): SemanticsOwner? {
+internal fun findSemanticsOwner(view: View): SemanticsOwner? {
     var current: View? = view
     while (current != null) {
         val owner =
