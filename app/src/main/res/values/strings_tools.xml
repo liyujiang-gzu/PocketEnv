@@ -6,6 +6,7 @@
     <string name="section_language">语言运行时</string>
     <string name="section_build">构建与包管理</string>
     <string name="section_mobile">移动开发</string>
+    <string name="section_desktop">桌面开发</string>
     <string name="section_cross_platform">跨平台开发</string>
     <string name="section_web_server">Web 服务器</string>
     <string name="section_middleware">中间件</string>
@@ -45,10 +46,12 @@
     <string name="tool_androidsdk37_summary">platform-37.1 + build-tools 37.0.0（已适配 arm64）</string>
     <string name="tool_androidndk_title">Android NDK 31</string>
     <string name="tool_androidndk_summary">官方 r31 beta1 linux-arm64 包（约 690MB），含 clang 交叉编译工具链</string>
+    <string name="tool_mingw_title">MinGW-w64</string>
+    <string name="tool_mingw_summary">Windows 桌面程序交叉编译工具链（GCC for Windows）；安装能力开发中</string>
     <string name="tool_flutter_title">Flutter</string>
-    <string name="tool_flutter_summary">Google 跨平台 UI 框架，一套 Dart 代码构建 Android / iOS / Web 应用；安装能力开发中</string>
+    <string name="tool_flutter_summary">Google 跨平台 UI 框架，一套 Dart 代码构建 Android / iOS / Web 与 Windows / macOS / Linux 应用；安装能力开发中</string>
     <string name="tool_kuikly_title">Kuikly</string>
-    <string name="tool_kuikly_summary">腾讯开源跨端 UI 框架，基于 Kotlin Multiplatform 共享业务与 UI 代码；安装能力开发中</string>
+    <string name="tool_kuikly_summary">腾讯开源跨端 UI 框架，基于 Kotlin Multiplatform 共享业务与 UI 代码，支持 Android / iOS / 鸿蒙 / Web / 微信小程序；安装能力开发中</string>
     <string name="tool_nginx_title">nginx</string>
     <string name="tool_nginx_summary">高性能 HTTP 服务器与反向代理；安装能力开发中</string>
     <string name="tool_apache_title">Apache</string>

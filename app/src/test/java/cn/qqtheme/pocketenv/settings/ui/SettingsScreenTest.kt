@@ -559,6 +559,22 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 桌面开发安装入口提示开发中() {
+        val callbacks = RecordingCallbacks()
+        SnackbarManager.clearQueue()
+        render(SettingsUiState().apply { tab = 1 }, callbacks)
+
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_desktop)).assertExists()
+        compose.onNodeWithTag(TestTags.toolInstall("mingw")).performScrollTo().performClick()
+
+        assertEquals(
+            RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertNull("占位工具不应触发安装回调", callbacks.installTool)
+    }
+
+    @Test
     fun 跨平台开发安装入口提示开发中() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()

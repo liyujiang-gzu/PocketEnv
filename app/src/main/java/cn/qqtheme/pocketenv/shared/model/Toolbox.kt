@@ -452,6 +452,9 @@ class Toolbox private constructor() {
         /** 移动开发分区 key。 */
         internal const val SECTION_MOBILE_KEY = "section_mobile"
 
+        /** 桌面开发分区 key。 */
+        internal const val SECTION_DESKTOP_KEY = "section_desktop"
+
         /** 跨平台开发分区 key。 */
         internal const val SECTION_CROSS_PLATFORM_KEY = "section_cross_platform"
 
@@ -520,6 +523,10 @@ class Toolbox private constructor() {
                     androidSdk("androidsdk", "tool_androidsdk_title", "tool_androidsdk_summary"),
                     androidSdk("androidsdk37", "tool_androidsdk37_title", "tool_androidsdk37_summary"),
                     androidNdk(),
+                ),
+                Section(
+                    SECTION_DESKTOP_KEY,
+                    Tool("mingw", "tool_mingw_title", "tool_mingw_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
                     SECTION_CROSS_PLATFORM_KEY,

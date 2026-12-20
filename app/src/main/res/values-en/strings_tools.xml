@@ -6,6 +6,7 @@
     <string name="section_language">Language runtimes</string>
     <string name="section_build">Build &amp; packages</string>
     <string name="section_mobile">Mobile development</string>
+    <string name="section_desktop">Desktop development</string>
     <string name="section_cross_platform">Cross-platform development</string>
     <string name="section_web_server">Web servers</string>
     <string name="section_middleware">Middleware</string>
@@ -45,10 +46,12 @@
     <string name="tool_androidsdk37_summary">platform-37.1 + build-tools 37.0.0 (arm64 ready)</string>
     <string name="tool_androidndk_title">Android NDK 31</string>
     <string name="tool_androidndk_summary">Official r31 beta1 linux-arm64 package (~690 MB) with the clang cross-compiler toolchain</string>
+    <string name="tool_mingw_title">MinGW-w64</string>
+    <string name="tool_mingw_summary">Cross-compiler toolchain for Windows desktop apps (GCC for Windows); installation is in development</string>
     <string name="tool_flutter_title">Flutter</string>
-    <string name="tool_flutter_summary">Google’s cross-platform UI toolkit: one Dart codebase for Android, iOS and web; installation is in development</string>
+    <string name="tool_flutter_summary">Google’s cross-platform UI toolkit: one Dart codebase for Android, iOS, web, Windows, macOS and Linux; installation is in development</string>
     <string name="tool_kuikly_title">Kuikly</string>
-    <string name="tool_kuikly_summary">Tencent’s open-source cross-platform UI framework built on Kotlin Multiplatform; installation is in development</string>
+    <string name="tool_kuikly_summary">Tencent’s open-source cross-platform UI framework built on Kotlin Multiplatform, targeting Android, iOS, HarmonyOS, web and WeChat mini programs; installation is in development</string>
     <string name="tool_nginx_title">nginx</string>
     <string name="tool_nginx_summary">High-performance HTTP server and reverse proxy; installation is in development</string>
     <string name="tool_apache_title">Apache</string>

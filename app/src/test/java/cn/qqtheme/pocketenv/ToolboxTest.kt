@@ -53,7 +53,7 @@ class ToolboxTest {
     }
 
     @Test
-    fun `环境页六分区顺序与工具归属`() {
+    fun `环境页分区顺序与工具归属`() {
         assertEquals(
             "环境页分区顺序",
             listOf(
@@ -62,6 +62,7 @@ class ToolboxTest {
                 Toolbox.SECTION_LANGUAGE_KEY,
                 Toolbox.SECTION_BUILD_KEY,
                 Toolbox.SECTION_MOBILE_KEY,
+                Toolbox.SECTION_DESKTOP_KEY,
                 Toolbox.SECTION_CROSS_PLATFORM_KEY,
                 Toolbox.SECTION_WEB_SERVER_KEY,
                 Toolbox.SECTION_DB_KEY,
@@ -81,6 +82,15 @@ class ToolboxTest {
                 .map { it.id() }
                 .containsAll(listOf("androidsdk", "androidsdk37")),
         )
+    }
+
+    @Test
+    fun `桌面开发分区含 MinGW-w64 占位条目`() {
+        val desktop = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DESKTOP_KEY }
+        assertEquals("桌面开发含 MinGW-w64", listOf("mingw"), desktop.tools().map { it.id() })
+        val mingw = Toolbox.find("mingw")!!
+        assertEquals(Toolbox.Kind.COMING_SOON, mingw.kind())
+        assertTrue("占位条目状态应为未安装", mingw.statusCheck().contains("mingw=0"))
     }
 
     @Test

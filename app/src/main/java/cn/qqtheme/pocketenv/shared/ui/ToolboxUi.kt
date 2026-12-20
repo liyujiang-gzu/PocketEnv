@@ -30,6 +30,7 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_LANGUAGE_KEY -> R.string.section_language
             Toolbox.SECTION_BUILD_KEY -> R.string.section_build
             Toolbox.SECTION_MOBILE_KEY -> R.string.section_mobile
+            Toolbox.SECTION_DESKTOP_KEY -> R.string.section_desktop
             Toolbox.SECTION_CROSS_PLATFORM_KEY -> R.string.section_cross_platform
             Toolbox.SECTION_WEB_SERVER_KEY -> R.string.section_web_server
             Toolbox.SECTION_DB_KEY -> R.string.section_db
@@ -92,6 +93,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_maketask_title" -> R.string.tool_maketask_title
             "tool_maven3_summary" -> R.string.tool_maven3_summary
             "tool_maven3_title" -> R.string.tool_maven3_title
+            "tool_mingw_summary" -> R.string.tool_mingw_summary
+            "tool_mingw_title" -> R.string.tool_mingw_title
             "tool_mysql_summary" -> R.string.tool_mysql_summary
             "tool_mysql_title" -> R.string.tool_mysql_title
             "tool_neo4j_summary" -> R.string.tool_neo4j_summary
