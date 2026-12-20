@@ -67,18 +67,6 @@ fun ItemCard(
     val cardModifier = modifier.fillMaxWidth()
     val shape = RoundedCornerShape(16.dp)
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    val subtitleText: @Composable (() -> Unit)? =
-        subtitle?.let {
-            {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
     val content: @Composable () -> Unit = {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
@@ -100,7 +88,7 @@ fun ItemCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (!topAlignTrailing) {
-                        subtitleText?.invoke()
+                        SubtitleText(subtitle)
                     }
                 }
                 when {
@@ -115,7 +103,7 @@ fun ItemCard(
                 }
             }
             if (topAlignTrailing) {
-                subtitleText?.invoke()
+                SubtitleText(subtitle, Modifier.padding(top = 4.dp))
             }
             actions?.let {
                 Box(
@@ -154,6 +142,24 @@ fun ItemCard(
         Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) { content() }
     } else {
         Card(modifier = cardModifier, shape = shape, colors = colors) { content() }
+    }
+}
+
+/** 描述文本：subtitle 为空时不渲染。 */
+@Composable
+private fun SubtitleText(
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+) {
+    if (subtitle != null) {
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier.fillMaxWidth(),
+        )
     }
 }
 

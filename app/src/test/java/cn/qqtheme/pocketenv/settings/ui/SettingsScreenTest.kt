@@ -235,6 +235,10 @@ class SettingsScreenTest {
         assertTrue("操作应在标题右侧", reinstall.left > title.right)
         // 靠右对齐：操作区右留白与标题左留白一致（不绑定具体内边距数值）
         assertEquals(card.right.value - config.right.value, title.left.value - card.left.value, 1f)
+        // 描述独立占整行位于按钮下方：描述顶缘不应与操作区重叠（不与按钮挤同一行）
+        val summaryText = RuntimeEnvironment.getApplication().getString(R.string.tool_node_summary)
+        val summary = compose.onNodeWithText(summaryText).getBoundsInRoot()
+        assertTrue("描述应在按钮下方独立成行", summary.top >= reinstall.bottom)
 
         compose.onNodeWithTag(TestTags.toolReinstall("node")).performClick()
         compose.onNodeWithTag(TestTags.toolUninstall("node")).performClick()
