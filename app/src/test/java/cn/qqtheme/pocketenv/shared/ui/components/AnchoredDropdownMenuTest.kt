@@ -21,16 +21,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -40,6 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** 锚定触发元素的上下文菜单：展开/折叠、分发选择、锚点右边缘定位。 */
@@ -117,6 +121,27 @@ class AnchoredDropdownMenuTest {
         compose.waitForIdle()
         compose.onNodeWithText("说明内容").assertDoesNotExist()
         compose.onNodeWithTag(TestTags.INFO_POPUP).assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun 说明气泡关闭动作触发回调() {
+        var dismissed = 0
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredInfoPopup(
+                    expanded = true,
+                    onDismissRequest = { dismissed++ },
+                    anchor = { Box(Modifier.size(48.dp).testTag("info_anchor")) },
+                ) {
+                    Text("说明内容")
+                }
+            }
+        }
+        val closeLabel = RuntimeEnvironment.getApplication().getString(R.string.dialog_close)
+        compose.onNodeWithTag(TestTags.INFO_POPUP).performCustomAccessibilityActionWithLabel(closeLabel)
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
     }
 
     @Test

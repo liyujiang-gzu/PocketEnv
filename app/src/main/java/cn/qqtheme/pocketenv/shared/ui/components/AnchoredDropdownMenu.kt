@@ -41,6 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -110,13 +113,14 @@ fun AnchoredInfoPopup(
             minWidth = width,
             maxWidth = width,
             testTag = TestTags.INFO_POPUP,
+            dismissActionLabel = stringResource(R.string.dialog_close),
         ) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), content = content)
         }
     }
 }
 
-/** 气泡外壳：M3 菜单外观 + 右缘对齐锚点；[maxHeight] 指定时限高滚动。 */
+/** 气泡外壳：M3 菜单外观 + 右缘对齐锚点；[maxHeight] 指定时限高滚动，[dismissActionLabel] 非空时挂无障碍关闭动作。 */
 @Composable
 private fun AnchoredPopup(
     expanded: Boolean,
@@ -125,6 +129,7 @@ private fun AnchoredPopup(
     maxWidth: Dp,
     testTag: String,
     maxHeight: Dp = Dp.Unspecified,
+    dismissActionLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (!expanded) return
@@ -134,7 +139,25 @@ private fun AnchoredPopup(
         popupPositionProvider = AnchorRightPositionProvider,
     ) {
         Surface(
-            modifier = Modifier.testTag(testTag).widthIn(min = minWidth, max = maxWidth),
+            modifier =
+                Modifier
+                    .testTag(testTag)
+                    .widthIn(min = minWidth, max = maxWidth)
+                    .let { base ->
+                        if (dismissActionLabel == null) {
+                            base
+                        } else {
+                            base.semantics {
+                                customActions =
+                                    listOf(
+                                        CustomAccessibilityAction(dismissActionLabel) {
+                                            onDismissRequest()
+                                            true
+                                        },
+                                    )
+                            }
+                        }
+                    },
             shape = MenuDefaults.shape,
             color = MenuDefaults.containerColor,
             tonalElevation = MenuDefaults.TonalElevation,
