@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

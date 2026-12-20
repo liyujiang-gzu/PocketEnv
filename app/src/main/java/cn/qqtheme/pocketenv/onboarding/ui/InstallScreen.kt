@@ -51,6 +51,9 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
+import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.state.InstallUiState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.CliLogView
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard

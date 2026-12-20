@@ -10,17 +10,16 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.terminal.ui
+package cn.qqtheme.pocketenv.shared.ui
 
 import android.content.Context
 import android.view.KeyEvent
 import cn.qqtheme.pocketenv.R
 
 /**
- * 终端页纯函数工具：会话标题与额外按键的键码映射。
+ * 终端会话展示纯函数工具：会话标题、额外按键键码与返回会话下标。
  *
- * <p>自 `TerminalActivity` 抽出，供 `TerminalController` 与 JVM 单测共用，
- * 不依赖 Activity 实例。
+ * <p>供终端页、项目台会话列表与 JVM 单测共用，不依赖具体 Controller/Activity。
  */
 object TerminalSupport {
     /**

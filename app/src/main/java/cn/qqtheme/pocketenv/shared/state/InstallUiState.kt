@@ -10,15 +10,13 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.onboarding.ui
+package cn.qqtheme.pocketenv.shared.state
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import cn.qqtheme.pocketenv.shared.state.DialogEvent
-import cn.qqtheme.pocketenv.shared.state.DialogState
 
 /** 首次安装与初始化流程阶段。 */
 enum class InstallPhase {

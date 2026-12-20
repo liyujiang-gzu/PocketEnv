@@ -93,6 +93,10 @@ class MainActivity :
     override val backupLauncher: ActivityResultLauncher<Intent>
         get() = backupResultLauncher
 
+    override fun startTerminalService() {
+        startForegroundService(Intent(this, TerminalService::class.java))
+    }
+
     override fun bindTerminalService(
         connection: ServiceConnection,
         flags: Int,
@@ -149,7 +153,9 @@ class MainActivity :
     val settingsController: SettingsController by lazy { SettingsController(this, navigator, settingsVm) }
 
     /** 终端页控制器（终端目的地业务）。 */
-    val terminalController: TerminalController by lazy { TerminalController(this, navigator, terminalVm, projectVm) }
+    val terminalController: TerminalController by lazy {
+        TerminalController(this, navigator, terminalVm) { projectVm.workspace }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -158,6 +164,8 @@ class MainActivity :
 
         consumeTerminalIntent(intent)
         addOnNewIntentListener { consumeTerminalIntent(it) }
+        // 终端页经跨 feature 接口使用 Git 能力，具体数据源由宿主注入
+        terminalVm.bindGitRepository(projectVm.repository)
 
         setContent {
             PocketEnvTheme {

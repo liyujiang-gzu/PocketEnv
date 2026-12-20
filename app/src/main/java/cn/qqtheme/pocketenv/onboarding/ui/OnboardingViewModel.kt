@@ -17,6 +17,7 @@ import android.os.PowerManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.api.InstallFlowApi
 import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
@@ -24,6 +25,8 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.state.InstallUiState
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -41,19 +44,18 @@ import java.io.File
  */
 class OnboardingViewModel(
     application: Application,
-) : AndroidViewModel(application) {
+) : AndroidViewModel(application),
+    InstallFlowApi {
     /** guest 数据源（apt/工具流式安装）。可替换以便测试注入 fake。 */
     @JvmField
     var repository: OnboardingRepository = OnboardingRepository(getApplication())
     private val app = getApplication<Application>()
 
     /** 首次安装/初始化向导状态：与 ProjectViewModel 共享同一可变实例。 */
-    @JvmField
-    val installUi = InstallUiState()
+    override val installUi = InstallUiState()
 
     /** 初始化完成或跳过后进入项目台回调，由 Activity 注入。 */
-    @JvmField
-    var onSetupDone: (() -> Unit)? = null
+    override var onSetupDone: (() -> Unit)? = null
 
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
     private var intent: DialogIntent? = null
@@ -67,7 +69,7 @@ class OnboardingViewModel(
 
     // ---------------------------------------------------------------- 源选择与备份
 
-    fun onStartInstall(
+    override fun onStartInstall(
         sourceIndex: Int,
         customUrl: String,
         customSha256: String,
@@ -104,10 +106,9 @@ class OnboardingViewModel(
      * 真正执行 rootfs 下载安装的入口，由 Activity 注入（组装 rootfs 后调用 ProjectViewModel.install）。
      * 测试可覆写以拦截联网。
      */
-    @JvmField
-    var onStartRootfsInstall: ((Int, String, String) -> Unit)? = null
+    override var onStartRootfsInstall: ((Int, String, String) -> Unit)? = null
 
-    fun onCancelInstall() {
+    override fun onCancelInstall() {
         intent = DialogIntent.CancelConfirm
         mutate {
             it.dialog =
@@ -122,14 +123,12 @@ class OnboardingViewModel(
     }
 
     /** 备份提示的放弃：用户仅退出当前页（finish），由 Activity 注入。 */
-    @JvmField
-    var onExitApp: (() -> Unit)? = null
+    override var onExitApp: (() -> Unit)? = null
 
     /** 取消安装确认：彻底退出应用（含移除最近任务/杀进程），由 Activity 注入。 */
-    @JvmField
-    var onCancelExit: (() -> Unit)? = null
+    override var onCancelExit: (() -> Unit)? = null
 
-    fun onRetryInstall() {
+    override fun onRetryInstall() {
         mutate { it.dialog = null }
         mutate {
             it.phase =
@@ -147,12 +146,12 @@ class OnboardingViewModel(
 
     // ---------------------------------------------------------------- 权限设置步骤
 
-    fun onGrantUbuntu() {
+    override fun onGrantUbuntu() {
         viewModelScope.launch { SafAccess.setGranted(app, true) }
         refreshPermissions()
     }
 
-    fun onContinuePermissions() {
+    override fun onContinuePermissions() {
         mutate {
             it.phase = InstallPhase.APT_SOURCE
             it.status = ""
@@ -160,7 +159,7 @@ class OnboardingViewModel(
     }
 
     /** 从系统权限页返回后同步授权状态。 */
-    fun refreshPermissions() {
+    override fun refreshPermissions() {
         val power = app.getSystemService(PowerManager::class.java)
         mutate {
             it.batteryGranted = power != null && power.isIgnoringBatteryOptimizations(app.packageName)
@@ -172,7 +171,7 @@ class OnboardingViewModel(
 
     // ---------------------------------------------------------------- APT 源与常用工具
 
-    fun onAptSourceSelected(mirrorId: String) {
+    override fun onAptSourceSelected(mirrorId: String) {
         mutate {
             it.aptMirror = mirrorId
             it.phase = InstallPhase.TOOLS
@@ -180,15 +179,15 @@ class OnboardingViewModel(
         }
     }
 
-    fun onInstallTools() {
+    override fun onInstallTools() {
         startToolsInstall()
     }
 
-    fun onSkipTools() {
+    override fun onSkipTools() {
         completeSetup()
     }
 
-    fun onChangeAptSource() {
+    override fun onChangeAptSource() {
         mutate { it.phase = InstallPhase.APT_SOURCE }
     }
 
@@ -236,11 +235,11 @@ class OnboardingViewModel(
 
     // ---------------------------------------------------------------- OpenCode 引导
 
-    fun onInstallOpencode() {
+    override fun onInstallOpencode() {
         startOpencodeInstall()
     }
 
-    fun onSkipOpencode() {
+    override fun onSkipOpencode() {
         completeSetup()
     }
 
@@ -296,7 +295,7 @@ class OnboardingViewModel(
     }
 
     /** 弹窗事件入口：按「当前弹窗变体 + 事件」路由副作用并关闭弹窗。 */
-    fun onDialogEvent(event: DialogEvent) {
+    override fun onDialogEvent(event: DialogEvent) {
         // 本 VM 只在 intent 已登记时才有自己的弹窗；共享 installUi.dialog 可能属于其他宿主（如同意弹窗）
         if (intent == null) return
         when (event) {

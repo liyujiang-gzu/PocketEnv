@@ -15,10 +15,10 @@ package cn.qqtheme.pocketenv
 import android.content.Context
 import android.os.Looper
 import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
-import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

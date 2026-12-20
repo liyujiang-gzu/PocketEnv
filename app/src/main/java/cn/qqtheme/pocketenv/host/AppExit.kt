@@ -15,7 +15,7 @@ package cn.qqtheme.pocketenv.host
 import android.app.Activity
 import android.content.Context
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.shared.state.DialogState
 
 /**
@@ -49,15 +49,12 @@ object AppExit {
     @JvmStatic
     fun exit(
         activity: Activity,
-        service: TerminalService?,
+        service: TerminalSessionApi?,
     ) {
-        // 始终优先查同进程实例；参数 service 只作兜底（弹窗打开期间 service 可能已被 unbind）
-        var target = TerminalService.instance()
-        if (target == null) target = service
-        if (target != null) {
+        if (service != null) {
             // onExit 在 service.exit() 末尾触发：先 finish 移除任务，再彻底结束进程
-            target.setOnExit(Runnable { kill(activity) })
-            target.exit()
+            service.setOnExit(Runnable { kill(activity) })
+            service.exit()
         } else {
             kill(activity)
         }
