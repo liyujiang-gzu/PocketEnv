@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class SettingsRestoreTest {
     @get:Rule val compose =
-        androidx.compose.ui.test.junit4
+        androidx.compose.ui.test.junit4.v2
             .createAndroidComposeRule<MainActivity>()
 
     init {

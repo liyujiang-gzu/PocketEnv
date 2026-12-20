@@ -19,7 +19,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -56,7 +56,7 @@ class EditorScreenTest {
     fun 打开文件默认处于只读模式() {
         val rootfs = Rootfs(context).rootfs
         val file = File(rootfs, "root/project/a.txt")
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         file.writeText("val a = 1\n")
 
         compose.setContent {
@@ -84,7 +84,7 @@ class EditorScreenTest {
     fun 底部快捷符号只读时禁用编辑后可插入() {
         val rootfs = Rootfs(context).rootfs
         val file = File(rootfs, "root/project/symbols.txt")
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         file.writeText("val a = 1")
 
         compose.setContent {
@@ -115,7 +115,7 @@ class EditorScreenTest {
     fun 底部按钮快速回到顶部与底部() {
         val rootfs = Rootfs(context).rootfs
         val file = File(rootfs, "root/project/long.txt")
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         file.writeText((1..300).joinToString("\n") { "line $it" })
 
         compose.setContent {

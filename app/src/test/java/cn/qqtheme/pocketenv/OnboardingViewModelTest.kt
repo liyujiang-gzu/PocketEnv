@@ -13,7 +13,6 @@
 package cn.qqtheme.pocketenv
 
 import android.content.Context
-import android.os.Looper
 import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -27,7 +26,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -213,20 +211,5 @@ class OnboardingViewModelTest {
             queue.add("installOpencode")
             return ""
         }
-    }
-
-    private fun await(
-        timeoutMs: Long = 10_000,
-        condition: () -> Boolean,
-    ) {
-        val looper = Shadows.shadowOf(Looper.getMainLooper())
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            looper.idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        looper.idle()
-        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
     }
 }

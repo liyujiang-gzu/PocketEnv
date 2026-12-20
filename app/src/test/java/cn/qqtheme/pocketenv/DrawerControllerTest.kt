@@ -237,21 +237,6 @@ class DrawerControllerTest {
         return activity
     }
 
-    private fun await(
-        timeoutMs: Long = 10_000,
-        condition: () -> Boolean,
-    ) {
-        val looper = Shadows.shadowOf(Looper.getMainLooper())
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            looper.idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        looper.idle()
-        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
-    }
-
     /** 状态检测恒返回空输出：避免 onResume 的真实脚本在 Robolectric 下必然失败并投错误提示。 */
     private class FakeSettingsRepository(
         context: Context,

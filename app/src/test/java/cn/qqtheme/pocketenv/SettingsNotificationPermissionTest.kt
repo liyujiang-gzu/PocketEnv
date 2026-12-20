@@ -16,7 +16,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo

@@ -941,19 +941,4 @@ class TerminalViewModelTest {
     }
 
     private fun List<GitFileNode>.flatten(): List<GitFileNode> = flatMap { if (it.isDir) it.children.flatten() else listOf(it) }
-
-    private fun await(
-        timeoutMs: Long = 10_000,
-        condition: () -> Boolean,
-    ) {
-        val looper = Shadows.shadowOf(Looper.getMainLooper())
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            looper.idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
-        looper.idle()
-        assertTrue("等待条件超时（${timeoutMs}ms）", condition())
-    }
 }

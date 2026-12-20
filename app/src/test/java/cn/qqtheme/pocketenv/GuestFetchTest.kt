@@ -34,7 +34,7 @@ class GuestFetchTest {
     @Test
     fun `所有 guest shell 脚本都能被 bash 解析`() {
         val dir = guestDir ?: return
-        for (file in dir.listFiles { candidate -> candidate.name.startsWith("ubox-") }) {
+        for (file in dir.listFiles { candidate -> candidate.name.startsWith("ubox-") } ?: emptyArray()) {
             val shebang = file.readLines().firstOrNull()
             if (shebang != "#!/bin/bash" && shebang != "#!/bin/sh") continue
             assumeTrue("需要 bash 才能做语法检查", bashAvailable())
