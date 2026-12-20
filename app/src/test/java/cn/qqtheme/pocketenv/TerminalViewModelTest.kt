@@ -243,8 +243,10 @@ class TerminalViewModelTest {
             viewModel.ui.value.repoFiles
                 .associateBy { it.path }
         assertEquals('M', nodes.getValue("tracked.txt").status?.marker)
-        assertEquals('U', nodes.getValue("new.txt").status?.marker)
-        assertEquals('I', nodes.getValue("ignored.log").status?.marker)
+        // 未跟踪统一用 `?`（`U` 保留给冲突）
+        assertEquals('?', nodes.getValue("new.txt").status?.marker)
+        // 忽略项统一用 `!`
+        assertEquals('!', nodes.getValue("ignored.log").status?.marker)
         assertTrue(nodes.getValue("ignored.log").status?.ignored == true)
         assertTrue(
             "忽略项不计入提交计数",
@@ -373,6 +375,41 @@ class TerminalViewModelTest {
         assertFalse("非仓库不应回调打开成功", opened)
         assertFalse("失败后不应残留加载态", viewModel.ui.value.repoLoading)
         assertNull(viewModel.ui.value.repoRoot)
+    }
+
+    @Test
+    fun `终端非仓库时列出工作区一级目录`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitTopLevelResult = ""
+        repo.listWorkspaceDirsResult = "beta\nalpha\n"
+        viewModel.repository = repo
+        var failed = false
+
+        viewModel.openGitManagement("/plain", onError = { failed = true }) {}
+
+        await {
+            failed &&
+                viewModel.ui.value.repoWorkspaceDirs
+                    .isNotEmpty()
+        }
+        assertEquals(listOf("alpha", "beta"), viewModel.ui.value.repoWorkspaceDirs)
+    }
+
+    @Test
+    fun `终端仓库无跟踪文件时列出工作区一级目录`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitTopLevelResult = "/empty\n"
+        repo.gitListFilesResult = ""
+        repo.listWorkspaceDirsResult = "alpha\n"
+        viewModel.repository = repo
+        var opened = false
+
+        viewModel.openGitManagement("/empty") { opened = true }
+
+        await { opened }
+        assertEquals(listOf("alpha"), viewModel.ui.value.repoWorkspaceDirs)
     }
 
     @Test
@@ -798,6 +835,7 @@ class TerminalViewModelTest {
         var gitTopLevelResult: String = ""
         var gitTopLevelHandler: ((String) -> String)? = null
         var gitListFilesResult: String = ""
+        var listWorkspaceDirsResult: String = ""
         var gitListFilesError: Exception? = null
         var gitStatusResult: String = ""
         var gitStatusError: Exception? = null
@@ -852,6 +890,8 @@ class TerminalViewModelTest {
             gitListFilesError?.let { throw it }
             return record("gitListFiles", gitListFilesResult)
         }
+
+        override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs", listWorkspaceDirsResult)
 
         override fun gitStatus(dir: String): String {
             queue.add("gitStatus")

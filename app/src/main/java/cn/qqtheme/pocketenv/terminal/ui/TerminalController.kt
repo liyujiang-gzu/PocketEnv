@@ -74,6 +74,11 @@ class TerminalController(
         private const val TAG = "PocketEnv"
     }
 
+    init {
+        // 空态工作区目录以项目台当前工作区为根，供 ViewModel 读取时使用
+        viewModel.workspaceProvider = workspace
+    }
+
     val ui: TerminalUiState get() = viewModel.ui.value
 
     /** 终端状态流：Compose 侧经 collectAsState 收集，[ui] 仅供同步读取。 */
@@ -400,6 +405,11 @@ class TerminalController(
 
     override fun onGitSearch(query: String) {
         viewModel.searchGitContent(query)
+    }
+
+    /** 点击空态工作区目录：切换到该目录的 Git 分组（仓库展示文件树，非仓库提示可初始化）。 */
+    override fun onGitWorkspaceDir(name: String) {
+        viewModel.openGitManagement(workspaceDir() + "/" + name) {}
     }
 
     /** 点击文件树文件：仓库根 + 相对路径拼成 guest 绝对路径，交给编辑器页打开。 */

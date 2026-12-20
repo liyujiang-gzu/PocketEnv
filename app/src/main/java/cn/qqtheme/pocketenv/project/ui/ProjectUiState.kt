@@ -195,6 +195,9 @@ interface ProjectHubCallbacks {
     /** 执行 Git 内容搜索（输入停顿后自动触发，键盘搜索键立即触发）。 */
     fun onGitSearch(query: String)
 
+    /** 点击空态工作区目录：切换 Git 分组到该目录（非仓库目录提示可初始化）。 */
+    fun onGitWorkspaceDir(name: String) {}
+
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)
 }

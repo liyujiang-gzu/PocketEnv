@@ -50,6 +50,9 @@ interface GitApi {
     /** 受版本管理文件清单（`git ls-files -z` 原样输出，相对仓库根）。 */
     fun gitListFiles(dir: String): String
 
+    /** 目录下一级子目录名清单（每行一个，已排序）；用于无受版本管理文件时展示工作区目录。 */
+    fun listWorkspaceDirs(dir: String): String
+
     /** 内容搜索（`git grep -n -F -z` 原样输出，最多 300 条）。 */
     fun gitGrep(
         dir: String,

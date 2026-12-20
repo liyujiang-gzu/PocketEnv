@@ -686,6 +686,11 @@ class ProjectController(
         viewModel.searchGitContent(query)
     }
 
+    /** 点击空态工作区目录：切换到该目录的 Git 分组（仓库展示文件树，非仓库提示可初始化）。 */
+    override fun onGitWorkspaceDir(name: String) {
+        viewModel.openGitManagement(Projects.resolveWorkspace(workspace) + "/" + name)
+    }
+
     override fun onDialogEvent(event: DialogEvent) {
         viewModel.onDialogEvent(event)
         installFlow.onDialogEvent(event)

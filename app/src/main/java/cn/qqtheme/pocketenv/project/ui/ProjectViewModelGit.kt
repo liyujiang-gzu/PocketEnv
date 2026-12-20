@@ -385,6 +385,8 @@ fun ProjectViewModel.openGitManagement(
         onDone = { root ->
             if (root.isEmpty()) {
                 clearGitDrawer()
+                // 非仓库目录：用工作区一级目录填补空态，点击可切换/初始化
+                loadWorkspaceDirs()
                 if (!silent) emitSnack(app.getString(R.string.terminal_git_not_repo), SnackbarType.WARNING)
                 return@runTask
             }
@@ -428,6 +430,24 @@ private fun ProjectViewModel.loadGitFiles(
     )
 }
 
+/**
+ * 无受版本管理文件时列出工作区一级目录。
+ *
+ * <p>失败保持空列表：这只是空态的辅助入口，读不到目录时仍显示原有空态提示，不额外弹错误。
+ */
+private fun ProjectViewModel.loadWorkspaceDirs() {
+    runTask(
+        "git-workspace-dirs",
+        { repository.listWorkspaceDirs(Projects.resolveWorkspace(workspace)) },
+        onDone = { output ->
+            // 期间已切到有文件的仓库：丢弃过期结果，避免污染文件树
+            if (ui.gitDrawer.files.isNotEmpty()) return@runTask
+            ui.gitDrawer = ui.gitDrawer.copy(workspaceDirs = GitOps.parseDirectories(output))
+        },
+        onError = {},
+    )
+}
+
 /** 加载 porcelain 状态，合并到文件树并刷新变动清单；抽屉已关闭或切到其他仓库时丢弃结果。 */
 private fun ProjectViewModel.loadGitChanges(
     root: String,
@@ -445,9 +465,12 @@ private fun ProjectViewModel.loadGitChanges(
                     files = snapshot.files,
                     changes = snapshot.changes,
                     statusKnown = snapshot.statusKnown,
+                    workspaceDirs = emptyList(),
                     loading = false,
                     busy = false,
                 )
+            // 仓库内无受版本管理文件（如刚 git init）：列出工作区一级目录供切换/初始化
+            if (snapshot.files.isEmpty()) loadWorkspaceDirs()
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask

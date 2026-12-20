@@ -361,13 +361,36 @@ class ProjectOrchestrationTest {
     @Test
     fun `openGitManagement 非仓库目录提示并保留抽屉`() {
         repo.gitTopLevelResult = ""
+        repo.listWorkspaceDirsResult = "alpha\nbeta\n"
 
         viewModel.openGitManagement("/home/ubuntu/work/plain")
 
-        await { SnackbarManager.lastMessage != null }
+        await {
+            SnackbarManager.lastMessage != null &&
+                viewModel.ui.gitDrawer.workspaceDirs
+                    .isNotEmpty()
+        }
         assertEquals(app.getString(R.string.terminal_git_not_repo), SnackbarManager.lastMessage?.message)
         assertTrue("非仓库仍保留统一抽屉", viewModel.ui.drawerOpen)
         assertNull(viewModel.ui.gitDrawer.repoRoot)
+        assertEquals("非仓库应列出工作区一级目录", listOf("alpha", "beta"), viewModel.ui.gitDrawer.workspaceDirs)
+    }
+
+    @Test
+    fun `openGitManagement 仓库无跟踪文件时列出工作区目录`() {
+        repo.gitTopLevelResult = "/home/ubuntu/work/empty\n"
+        repo.gitListFilesResult = ""
+        repo.gitStatusResult = ""
+        repo.listWorkspaceDirsResult = "alpha\n"
+
+        viewModel.openGitManagement("/home/ubuntu/work/empty")
+
+        await {
+            viewModel.ui.gitDrawer.workspaceDirs
+                .isNotEmpty()
+        }
+        assertEquals("/home/ubuntu/work/empty", viewModel.ui.gitDrawer.repoRoot)
+        assertEquals(listOf("alpha"), viewModel.ui.gitDrawer.workspaceDirs)
     }
 
     @Test
@@ -674,6 +697,7 @@ class ProjectOrchestrationTest {
         var gitInstalledStatusResult: String = ""
         var gitTopLevelResult: String = ""
         var gitListFilesResult: String = ""
+        var listWorkspaceDirsResult: String = ""
         var releaseSigningResult: String = "SIGNING=1"
         var gitFileDiffResult: String = ""
         val staged = ArrayList<String>()
@@ -748,6 +772,8 @@ class ProjectOrchestrationTest {
         override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelResult)
 
         override fun gitListFiles(dir: String): String = record("gitListFiles", gitListFilesResult)
+
+        override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs", listWorkspaceDirsResult)
 
         override fun gitInit(
             dir: String,

@@ -251,6 +251,7 @@ class DrawerControllerTest {
         private val queue = ConcurrentLinkedQueue<String>()
         var topLevel: String = ""
         var listFiles: String = ""
+        var workspaceDirs: String = ""
         var status: String = ""
 
         fun calls(): List<String> = ArrayList(queue)
@@ -291,6 +292,8 @@ class DrawerControllerTest {
         override fun gitTopLevel(dir: String): String = record("gitTopLevel:$dir", topLevel)
 
         override fun gitListFiles(dir: String): String = record("gitListFiles:$dir", listFiles)
+
+        override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs:$dir", workspaceDirs)
 
         override fun gitGrep(
             dir: String,

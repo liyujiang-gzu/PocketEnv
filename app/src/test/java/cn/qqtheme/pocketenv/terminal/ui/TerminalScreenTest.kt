@@ -189,6 +189,12 @@ class TerminalScreenTest {
             gitSearch = query
         }
 
+        var workspaceDir: String? = null
+
+        override fun onGitWorkspaceDir(name: String) {
+            workspaceDir = name
+        }
+
         override fun onShowKeyboard() {}
 
         override fun onToggleWakeLock() {}
@@ -412,7 +418,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
+                repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md"), GitOps.parseFileStatuses("A  src/main.kt\u0000")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         render(state, RecordingCallbacks())
@@ -782,7 +788,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-commit-bar",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses("A  src/main.kt\u0000")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         render(state, callbacks)
@@ -795,13 +801,30 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git无暂存内容时隐藏提交栏() {
+    fun Git仅有未暂存变动时显示提交栏但提交按钮禁用() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-unstaged",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses(" M src/main.kt\u0000")),
+                repoChanges = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_commit_message").assertIsDisplayed()
+        compose.onNodeWithTag("git_commit_button").assertExists().assertIsNotEnabled()
+        compose.onNodeWithTag("git_file_src").assertIsDisplayed()
+    }
+
+    @Test
+    fun Git文件树全部无变动时隐藏提交栏() {
         val state =
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-clean",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
-                repoChanges = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
+                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses("")),
+                repoChanges = GitChanges(),
             )
         render(state, RecordingCallbacks())
         compose.waitForIdle()
@@ -809,6 +832,25 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_commit_message").assertDoesNotExist()
         compose.onNodeWithTag("git_commit_button").assertDoesNotExist()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
+    }
+
+    @Test
+    fun Git无受版本管理文件时列出工作区目录并可点击切换() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = null,
+                repoWorkspaceDirs = listOf("alpha", "beta"),
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_workspace_dir_alpha").assertIsDisplayed()
+        compose.onNodeWithTag("git_workspace_dir_beta").assertIsDisplayed()
+        compose.onNodeWithTag("git_workspace_dir_beta").performClick()
+        compose.waitForIdle()
+        assertEquals("beta", callbacks.workspaceDir)
     }
 
     @Test
@@ -909,7 +951,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-semantics",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses("A  src/main.kt\u0000")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         render(state, RecordingCallbacks())

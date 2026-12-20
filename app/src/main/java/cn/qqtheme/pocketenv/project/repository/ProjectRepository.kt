@@ -83,6 +83,13 @@ open class ProjectRepository(
     /** 受版本管理文件清单（`git ls-files -z` 原样输出）。 */
     override fun gitListFiles(dir: String): String = runScript(GitOps.listFilesScript(dir), 30)
 
+    /** 一级子目录名清单：无受版本管理文件时用工作区目录填补 Git 分组空态。 */
+    override fun listWorkspaceDirs(dir: String): String =
+        runScript(
+            "cd " + Shell.quote(dir) + " && find . -mindepth 1 -maxdepth 1 -type d -printf '%f\\n' 2>/dev/null | sort",
+            20,
+        )
+
     /** 内容搜索（`git grep -n -F -z` 原样输出）。 */
     override fun gitGrep(
         dir: String,
