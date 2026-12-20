@@ -78,7 +78,7 @@ class AnchoredDropdownMenuTest {
     }
 
     @Test
-    fun 说明气泡固定宽度并展示内容() {
+    fun 说明弹层固定宽度并展示内容() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 AnchoredInfoPopup(
@@ -103,7 +103,7 @@ class AnchoredDropdownMenuTest {
     }
 
     @Test
-    fun 说明气泡随展开状态显示与收起() {
+    fun 说明弹层随展开状态显示与收起() {
         var expanded by mutableStateOf(true)
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
@@ -125,7 +125,7 @@ class AnchoredDropdownMenuTest {
 
     @OptIn(ExperimentalTestApi::class)
     @Test
-    fun 说明气泡关闭动作触发回调() {
+    fun 说明弹层关闭动作触发回调() {
         var dismissed = 0
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
@@ -140,6 +140,33 @@ class AnchoredDropdownMenuTest {
         }
         val closeLabel = RuntimeEnvironment.getApplication().getString(R.string.dialog_close)
         compose.onNodeWithTag(TestTags.INFO_POPUP).performCustomAccessibilityActionWithLabel(closeLabel)
+        compose.waitForIdle()
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun 信息弹层默认五秒后自动收起并展示倒计时() {
+        var dismissed = 0
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredInfoPopup(
+                    expanded = true,
+                    onDismissRequest = { dismissed++ },
+                    anchor = { Box(Modifier.size(48.dp).testTag("info_anchor")) },
+                ) {
+                    Text("说明内容")
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.INFO_POPUP_COUNTDOWN).assertIsDisplayed()
+        compose.onNodeWithText("5s").assertIsDisplayed()
+
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithText("4s").assertIsDisplayed()
+
+        compose.mainClock.advanceTimeBy(4_100)
         compose.waitForIdle()
         assertEquals(1, dismissed)
     }
