@@ -58,7 +58,7 @@ fun ItemCard(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     /** 为 true 时 [subtitle] 独立占满整行置于标题/操作行下方，标题与 [trailing] 在同一行内垂直居中。 */
-    topAlignTrailing: Boolean = false,
+    subtitleBelow: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -87,7 +87,7 @@ fun ItemCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (!topAlignTrailing) {
+                    if (!subtitleBelow) {
                         SubtitleText(subtitle)
                     }
                 }
@@ -102,7 +102,7 @@ fun ItemCard(
                         )
                 }
             }
-            if (topAlignTrailing) {
+            if (subtitleBelow) {
                 SubtitleText(subtitle, Modifier.padding(top = 4.dp))
             }
             actions?.let {
