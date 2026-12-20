@@ -33,8 +33,8 @@
     <string name="terminal_git_rename_invalid">Enter a valid relative path inside the repository</string>
     <string name="terminal_git_rename_unchanged">Path unchanged</string>
     <string name="terminal_git_delete">Delete</string>
-    <string name="terminal_git_delete_title">Delete file?</string>
-    <string name="terminal_git_delete_message">"Delete %1$s and stage the deletion."</string>
+    <string name="terminal_git_delete_title">Delete item?</string>
+    <string name="terminal_git_delete_message">"Delete %1$s? This cannot be undone."</string>
     <string name="terminal_git_delete_confirm">Delete</string>
     <string name="terminal_git_file_open">Open file</string>
     <string name="terminal_git_diff_empty">No differences</string>
