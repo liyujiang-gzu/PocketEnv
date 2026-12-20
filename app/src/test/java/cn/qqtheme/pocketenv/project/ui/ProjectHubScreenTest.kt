@@ -163,6 +163,12 @@ class ProjectHubScreenTest {
             gitCommit++
         }
 
+        var workspaceDir: String? = null
+
+        override fun onGitWorkspaceDir(name: String) {
+            workspaceDir = name
+        }
+
         var gitStage: String? = null
 
         override fun onGitStage(path: String) {
@@ -505,6 +511,24 @@ class ProjectHubScreenTest {
         compose.onNodeWithTag("git_hit_src/main.kt:2").assertIsDisplayed()
         compose.onNodeWithTag("git_hit_src/main.kt:2").performClick()
         assertEquals("src/main.kt", callbacks.gitFile)
+    }
+
+    @Test
+    fun Git管理抽屉无跟踪文件时列出工作区目录并可点击切换() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                drawerOpen = true
+                gitDrawer = GitDrawerState(workspaceDirs = listOf("alpha", "beta"))
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_workspace_dir_alpha").assertIsDisplayed()
+        compose.onNodeWithTag("git_workspace_dir_beta").assertIsDisplayed()
+        compose.onNodeWithTag("git_workspace_dir_beta").performClick()
+        compose.waitForIdle()
+        assertEquals("beta", callbacks.workspaceDir)
     }
 
     @Test

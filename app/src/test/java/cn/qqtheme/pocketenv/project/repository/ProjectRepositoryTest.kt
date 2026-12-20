@@ -57,6 +57,19 @@ class ProjectRepositoryTest {
         assertEquals(listOf("line-1", "line-2"), lines)
     }
 
+    @Test
+    fun `工作区目录脚本只取一级子目录并按名排序`() {
+        val api = RecordingScriptApi()
+        val repository = ProjectRepository(context, api)
+
+        repository.listWorkspaceDirs("/root/work")
+
+        val script = api.lastScript.orEmpty()
+        assertEquals("应在工作区内执行", true, script.startsWith("cd '/root/work'"))
+        assertEquals("应只列一级目录", true, script.contains("-mindepth 1 -maxdepth 1 -type d"))
+        assertEquals(20_000L, api.lastTimeoutMs)
+    }
+
     private class RecordingScriptApi : GuestScriptApi {
         var lastContext: Context? = null
         var lastScript: String? = null

@@ -92,6 +92,7 @@ fun ProjectHubScreen(
                         onQueryChange = callbacks::onGitQueryChange,
                         onSearch = callbacks::onGitSearch,
                         onOpenFile = callbacks::onOpenGitFile,
+                        onWorkspaceDir = callbacks::onGitWorkspaceDir,
                     ),
                 onClose = { callbacks.onDrawerChanged(false) },
                 onNewSession = callbacks::onNewSession,

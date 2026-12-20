@@ -24,8 +24,10 @@ import cn.qqtheme.pocketenv.shared.git.GitDialogs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
+import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
+import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -61,6 +63,9 @@ class TerminalViewModel(
 
     /** Application Context，用于取文案资源。 */
     private val app = getApplication<Application>()
+
+    /** 工作区路径提供者（由控制器注入）：无受版本管理文件时列出一级目录。 */
+    internal var workspaceProvider: () -> String? = { null }
 
     /** git 命令执行源：经 [GitApi] 接口注入，不直接依赖项目 feature 的数据源实现。 */
     internal lateinit var repository: GitApi
@@ -155,7 +160,8 @@ class TerminalViewModel(
                     }
                 if (!isCurrent()) return@launch
                 if (root.isEmpty()) {
-                    // 目录已不是仓库：清空 Git 分组回落空态
+                    // 目录已不是仓库：清空 Git 分组，改为展示工作区一级目录
+                    val dirs = readWorkspaceDirs(dir)
                     mutate {
                         it.copy(
                             repoRoot = null,
@@ -163,6 +169,7 @@ class TerminalViewModel(
                             repoChanges = null,
                             repoStatusKnown = false,
                             repoCommitMessage = "",
+                            repoWorkspaceDirs = dirs,
                         )
                     }
                     if (!silent) SnackbarManager.warning(app.getString(R.string.terminal_git_not_repo))
@@ -194,11 +201,13 @@ class TerminalViewModel(
                 val status = readGitStatus(root, silent = silent) { isCurrent() }
                 if (!isCurrent()) return@launch
                 val snapshot = git.snapshot(files, status)
+                val dirs = if (snapshot.files.isEmpty()) readWorkspaceDirs(dir) else emptyList()
                 mutate {
                     it.copy(
                         repoFiles = snapshot.files,
                         repoChanges = snapshot.changes,
                         repoStatusKnown = snapshot.statusKnown,
+                        repoWorkspaceDirs = dirs,
                         repoLoading = false,
                         repoBusy = false,
                     )
@@ -228,13 +237,29 @@ class TerminalViewModel(
             val status = readGitStatus(root)
             if (_ui.value.repoRoot != root) return@launch
             val snapshot = git.snapshot(files, status)
+            // 提交后仓库可能已无跟踪文件：同步刷新工作区目录列表，保持空态一致
+            val dirs = if (snapshot.files.isEmpty()) readWorkspaceDirs(root) else emptyList()
             _ui.value =
                 _ui.value.copy(
                     repoFiles = snapshot.files,
                     repoChanges = snapshot.changes,
                     repoStatusKnown = snapshot.statusKnown,
+                    repoWorkspaceDirs = dirs,
                     repoBusy = false,
                 )
+        }
+    }
+
+    /** 工作区一级目录：以仓库目录所在工作区为根；读取失败按空列表处理，不打断抽屉。 */
+    private suspend fun readWorkspaceDirs(fallbackDir: String): List<String> {
+        val dir = workspaceProvider()?.takeIf { it.isNotBlank() } ?: fallbackDir
+        return try {
+            val output = withContext(Dispatchers.IO) { repository.listWorkspaceDirs(Projects.resolveWorkspace(dir)) }
+            GitOps.parseDirectories(output)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            emptyList()
         }
     }
 

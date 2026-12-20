@@ -101,6 +101,8 @@ data class GitDrawerState(
     val files: List<GitFileNode> = emptyList(),
     /** 已暂存/未暂存/未跟踪变动；null 表示尚未加载完成或加载失败。 */
     val changes: GitChanges? = null,
+    /** 无受版本管理文件时展示的工作区一级目录（名称，已排序）。 */
+    val workspaceDirs: List<String> = emptyList(),
     /** 文件树状态是否已成功加载；false 时 null 状态不代表干净已跟踪文件，隐藏长按菜单。 */
     val statusKnown: Boolean = false,
     val loading: Boolean = false,
@@ -123,6 +125,8 @@ data class GitDrawerCallbacks(
     val onQueryChange: (String) -> Unit,
     val onSearch: (String) -> Unit,
     val onOpenFile: (String) -> Unit,
+    /** 点击工作区目录：切换 Git 分组到该目录（非仓库目录由上层提示或初始化）。 */
+    val onWorkspaceDir: (String) -> Unit = {},
 )
 
 /** 文件行动作集合，避免在各层重复拆装长参数列表。 */
@@ -135,7 +139,7 @@ internal class GitFileActions(
     val delete: (String) -> Unit,
 )
 
-/** 顶部提交栏：胶囊输入框 + 右端内嵌「提交 (n)」按钮；由上层在存在暂存内容时展示。 */
+/** 顶部提交栏：胶囊输入框 + 右端内嵌「提交 (n)」按钮；由上层在文件树存在变动时展示，按钮按暂存数启用。 */
 @Composable
 internal fun GitCommitBox(
     state: GitDrawerState,
@@ -323,6 +327,39 @@ internal fun GitSearchBar(
  */
 private val gitTreeExpansion = mutableMapOf<String, MutableState<Set<String>>>()
 
+/** 无受版本管理文件时的工作区目录列表：点击切换 Git 分组到该目录。 */
+internal fun LazyListScope.workspaceDirItems(
+    dirs: List<String>,
+    onPick: (String) -> Unit,
+) {
+    items(dirs, key = { "git-workspace-dir-$it" }) { name ->
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onPick(name) }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp)
+                    .testTag("git_workspace_dir_$name"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Default.Folder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+}
+
 /** 取仓库根对应的展开集（进程内复用，离开页面后仍保持）。 */
 internal fun gitExpansionState(repoRoot: String): MutableState<Set<String>> = gitTreeExpansion.getOrPut(repoRoot) { mutableStateOf(setOf()) }
 
@@ -344,9 +381,11 @@ internal fun LazyListScope.gitContentItems(
     state: GitDrawerState,
     actions: GitFileActions,
     expanded: MutableState<Set<String>>,
+    onWorkspaceDir: (String) -> Unit = {},
 ) {
     val search = state.search
     when {
+        state.files.isEmpty() && state.workspaceDirs.isNotEmpty() -> workspaceDirItems(state.workspaceDirs, onWorkspaceDir)
         state.files.isEmpty() -> item(key = "git-empty-hint") { DrawerHint(R.string.terminal_git_empty_hint) }
         search.searched != null && search.searched == search.query -> {
             when {

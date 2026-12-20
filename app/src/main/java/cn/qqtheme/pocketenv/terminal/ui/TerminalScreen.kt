@@ -108,6 +108,7 @@ fun TerminalScreen(
                         search = state.gitSearch,
                         commitMessage = state.repoCommitMessage,
                         busy = state.repoBusy,
+                        workspaceDirs = state.repoWorkspaceDirs,
                     ),
                 gitCallbacks =
                     GitDrawerCallbacks(
@@ -122,6 +123,7 @@ fun TerminalScreen(
                         onQueryChange = callbacks::onGitQueryChange,
                         onSearch = callbacks::onGitSearch,
                         onOpenFile = callbacks::onOpenGitFile,
+                        onWorkspaceDir = callbacks::onGitWorkspaceDir,
                     ),
                 onClose = callbacks::onToggleDrawer,
                 onNewSession = callbacks::onNewSession,

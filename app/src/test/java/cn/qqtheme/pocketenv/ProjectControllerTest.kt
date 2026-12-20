@@ -191,5 +191,7 @@ class ProjectControllerTest {
         override fun agentsStatus(): String = record("agentsStatus")
 
         override fun gitInstalledStatus(): String = record("gitInstalledStatus").let { "git=1" }
+
+        override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs:$dir")
     }
 }

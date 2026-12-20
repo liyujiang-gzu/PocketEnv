@@ -37,6 +37,16 @@ class GitOpsTest {
     }
 
     @Test
+    fun `parseDirectories 去空行并排序`() {
+        assertEquals(listOf("alpha", "beta"), GitOps.parseDirectories(" beta \n\nalpha\n  \n"))
+    }
+
+    @Test
+    fun `parseDirectories 空输入`() {
+        assertTrue(GitOps.parseDirectories("").isEmpty())
+    }
+
+    @Test
     fun `changedFiles 空输入`() {
         assertTrue(GitOps.changedFiles("").isEmpty())
         assertTrue(GitOps.changedFiles(null).isEmpty())

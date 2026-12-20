@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -114,16 +115,12 @@ fun SideDrawerContent(
     val expanded = remember(git.repoRoot) { gitExpansionState(git.repoRoot.orEmpty()) }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         val compact = maxHeight < GIT_COMPACT_HEIGHT
-        // 只有已暂存内容才能提交：没有可提交项时整块提交栏隐藏
-        val hasStagedChanges =
-            git.changes
-                ?.staged
-                .orEmpty()
-                .isNotEmpty()
+        // 有非 H/! 状态的文件时显示提交栏；提交按钮仍只在存在暂存内容时可用
+        val hasChanges = git.files.any { it.hasPendingChange() }
         val focusMode =
             when {
                 compact && searchFocused -> GitCompactFocus.SEARCH
-                compact && commitFocused && hasStagedChanges -> GitCompactFocus.COMMIT
+                compact && commitFocused && hasChanges -> GitCompactFocus.COMMIT
                 else -> GitCompactFocus.NONE
             }
         Column(Modifier.fillMaxSize()) {
@@ -139,7 +136,7 @@ fun SideDrawerContent(
                     actions = fileActions,
                     expanded = expanded,
                     focusMode = focusMode,
-                    hasStagedChanges = hasStagedChanges,
+                    hasChanges = hasChanges,
                     onSearchFocusChanged = { searchFocused = it },
                     onCommitFocusChanged = { commitFocused = it },
                 )
@@ -212,7 +209,7 @@ private fun LazyListScope.gitGroup(
     actions: GitFileActions,
     expanded: MutableState<Set<String>>,
     focusMode: GitCompactFocus,
-    hasStagedChanges: Boolean,
+    hasChanges: Boolean,
     onSearchFocusChanged: (Boolean) -> Unit,
     onCommitFocusChanged: (Boolean) -> Unit,
 ) {
@@ -256,13 +253,18 @@ private fun LazyListScope.gitGroup(
         state.loading && state.repoRoot.isNullOrBlank() ->
             item(key = "drawer-git-loading") { GitLoadingHint(R.string.terminal_git_loading) }
 
-        state.repoRoot.isNullOrBlank() -> item(key = "drawer-git-empty") { DrawerHint(R.string.terminal_git_no_files) }
+        state.repoRoot.isNullOrBlank() ->
+            if (state.workspaceDirs.isEmpty()) {
+                item(key = "drawer-git-empty") { DrawerHint(R.string.terminal_git_no_files) }
+            } else {
+                workspaceDirItems(state.workspaceDirs, callbacks.onWorkspaceDir)
+            }
 
         else -> {
             if (state.loading) {
                 item(key = "drawer-git-refreshing") { GitBusyIndicator() }
             }
-            if (focusMode != GitCompactFocus.SEARCH && hasStagedChanges) {
+            if (focusMode != GitCompactFocus.SEARCH && hasChanges) {
                 item(key = "drawer-git-commit") {
                     GitCommitBox(state, callbacks.onMessageChange, callbacks.onCommit, onCommitFocusChanged)
                 }
@@ -285,7 +287,7 @@ private fun LazyListScope.gitGroup(
                     )
                 }
             }
-            gitContentItems(state = state, actions = actions, expanded = expanded)
+            gitContentItems(state = state, actions = actions, expanded = expanded, onWorkspaceDir = callbacks.onWorkspaceDir)
         }
     }
 }
@@ -383,3 +385,8 @@ fun Modifier.drawerSwipe(
             }
         }
     }
+
+/** 文件树中是否有非「无变动 H」/「忽略 !」的条目（目录按子树聚合状态判断）。 */
+private fun GitFileNode.hasPendingChange(): Boolean =
+    status?.let { it.marker != 'H' && it.marker != '!' } == true ||
+        (isDir && children.any { it.hasPendingChange() })

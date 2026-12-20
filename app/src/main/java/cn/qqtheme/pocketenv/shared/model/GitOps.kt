@@ -291,6 +291,16 @@ class GitOps private constructor() {
             return null
         }
 
+        /** 解析一级目录清单输出：逐行去空白、丢弃空行并排序。 */
+        @JvmStatic
+        fun parseDirectories(output: String): List<String> =
+            output
+                .lineSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .sorted()
+                .toList()
+
         /** 拼接一个或两个路径（重命名/复制同时带新路径与旧路径），逐项 shell 转义。 */
         private fun pathArgs(
             path: String,
