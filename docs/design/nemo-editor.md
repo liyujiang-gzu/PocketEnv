@@ -1,0 +1,141 @@
+# Nemo Editor 集成经验
+
+> 记录本项目接入 [nemo-editor](https://github.com/Ma7moud3ly/nemo-editor) 的取舍、能力边界与踩坑结论。
+> 与 `editor/` 包、`gradle/libs.versions.toml` 同步；库升级后先复核本文，再改代码。
+
+## 依赖与版本
+
+| 项 | 值 | 说明 |
+| --- | --- | --- |
+| artifact | `io.github.ma7moud3ly:nemo-editor:2.0.1` | `gradle/libs.versions.toml` 的 `nemoEditor` |
+| 传递模块 | `nemo-core` | 2.x 把编辑器拆成 editor / core，各有 KMP 与 `-android` 两种 artifact |
+| compileSdk | 37.1 | 2.0.1 要求 compileSdk ≥ 37 |
+| 许可映射 | `gradle/licenses.gradle.kts` 四条 `group:name` | 不显式映射会在许可页出现重复条目 |
+
+版本选择的来龙去脉见 [`docs/pitfalls/nemo-editor-tokenizer-crash.md`](../pitfalls/nemo-editor-tokenizer-crash.md)：
+1.0.2 的 `KotlinTokenizer` 对落单反引号取空串下标会崩，2.0.1 才修复。
+
+## 代码分层与文件地图
+
+| 文件 | 职责 |
+| --- | --- |
+| `editor/model/EditorFile.kt` | 本地 `EditorLanguage`、`EditorDocument`、`EditorFiles`（读写/路径校验/扩展名识别） |
+| `editor/model/EditorPreferences.kt` | 编辑器偏好与 `toSettings()`（Nemo `EditorSettings`） |
+| `editor/ui/EditorScreen.kt` | `EditorLanguage.toNemoLanguage()`：本地枚举到 Nemo 枚举的**唯一映射出口** |
+| `editor/ui/EditorToolbar.kt` | 只读/保存/撤销重做/菜单 |
+| `editor/ui/EditorSymbolBar.kt` | 底部快捷符号栏 |
+| `shared/ui/DiffText.kt` | `diffLogString` + `DiffColors`：diff 着色纯函数 |
+| `shared/ui/components/DiffLogView.kt` | 可复用 diff 视图（等宽、可滚动、从顶部阅读） |
+
+本地枚举镜像 Nemo 的 `Language`，是为了让 model 与单测不直接依赖第三方类型；升级或替换编辑器时只改 `toNemoLanguage()` 一处。
+
+## 语言枚举
+
+Nemo 2.0.1 的 `Language` 共 29 项：`KOTLIN`、`JAVA`、`PYTHON`、`MICRO_PYTHON`、`JAVASCRIPT`、`TYPESCRIPT`、`REACT_JSX`、`REACT_TSX`、`HTML`、`CSS`、`JSON`、`XML`、`MARKDOWN`、`C`、`CPP`、`C_HEADER`、`RUST`、`GO`、`SWIFT`、`DART`、`PHP`、`RUBY`、`SHELL`、`SQL`、`YAML`、`TOML`、`GRADLE`、`TEXT`、`BLANK`。
+
+- `MICRO_PYTHON`：MicroPython 源码，当前由 `.mpy` 触发，与 CPython 分开是为后续差异化留口。
+- `BLANK`：空文件，不参与任何高亮；只在 `EditorFiles.read` 读到 0 字节内容时使用，`languageOf` 本身不返回它。
+- 本地枚举新增项会让 `toNemoLanguage()` 的穷尽 `when` 编译失败，强制补映射——这是有意保留的护栏。
+
+## 按扩展名选语言
+
+`EditorFiles.languageOf(fileName)` 是纯函数，文件名小写后匹配，未知扩展名回退 `TEXT`：
+
+| 语言 | 扩展名 |
+| --- | --- |
+| KOTLIN | kt, kts（`build.gradle.kts` 由此命中） |
+| JAVA | java |
+| PYTHON | py, pyw, pyi |
+| MICRO_PYTHON | mpy |
+| JAVASCRIPT | js, mjs, cjs |
+| REACT_JSX | jsx |
+| TYPESCRIPT | ts, mts, cts |
+| REACT_TSX | tsx |
+| HTML | html, htm, xhtml, vue, svelte, astro, erb |
+| CSS | css, scss, sass, less, styl |
+| JSON | json, json5, jsonc, jsonl, ndjson, webmanifest, geojson |
+| XML | xml, svg, plist, xsd, xsl, xslt, rss, atom, kml |
+| MARKDOWN | md, markdown, mdx, mkd |
+| C / C_HEADER | c / h |
+| CPP | cpp, cc, cxx, hpp, hh, hxx, ino, ixx, cppm |
+| RUST / GO / SWIFT / DART | rs / go / swift / dart |
+| PHP | php, phtml |
+| RUBY | rb |
+| SHELL | sh, bash, zsh, fish, ksh, ash, dash, ps1, bat, cmd |
+| SQL / YAML / TOML / GRADLE | sql / yml, yaml / toml / gradle |
+
+另有两条文件名规则：
+
+- **点文件**：`.bashrc`、`.bash_profile`、`.bash_login`、`.bash_logout`、`.bash_aliases`、`.zshrc`、`.zprofile`、`.zshenv`、`.zlogin`、`.zlogout`、`.kshrc`、`.profile` 按 `SHELL` 识别（没有扩展名，只能按完整文件名匹配）。
+- **空文件**：读取后正文为空 → `BLANK`。
+
+没有对应枚举的文件（`Makefile`、`Dockerfile`、`CMakeLists.txt`、`.env`、`lua`、`cs` 等）只能是 `TEXT`，除非改库。
+
+## 库的真实高亮能力（重要）
+
+`TokenizerFactory.getTokenizer` 是硬编码的 `when`，实际只有三档：
+
+| 语言 | tokenizer |
+| --- | --- |
+| KOTLIN | `KotlinTokenizer` |
+| PYTHON、MICRO_PYTHON | `PythonTokenizer` |
+| JAVA、JAVASCRIPT、REACT_JSX、TYPESCRIPT、REACT_TSX、C、CPP、C_HEADER、GO、RUST、SWIFT、DART、PHP | `CStyleTokenizer.forLanguage(...)` |
+| 其余全部（HTML、CSS、JSON、XML、MARKDOWN、RUBY、SHELL、SQL、YAML、TOML、GRADLE、TEXT、BLANK） | **回退 `KotlinTokenizer`** |
+
+由此得到几条必须知道的事实：
+
+1. `.sh`/`.bashrc` 的 `#` 注释并不会被当成注释——Kotlin 只认 `//` 与 `/* */`。这不是映射写错，是库的能力边界。
+2. JSON/YAML/TOML/SQL 等同样走 Kotlin 词法，关键字高亮基本靠巧合。
+3. `ps1`/`bat`/`cmd` 归 `SHELL` 只是名义归类：PowerShell、批处理的注释/变量语法与 POSIX shell 都不同，实际效果**未在真机验证**。
+4. 其他工厂同样只覆盖少数语言：`FormatterFactory`、`ErrorDetectorFactory`、`CompletionProviderFactory` 仅 KOTLIN / PYTHON / MICRO_PYTHON；`AutoIndentHandler` 仅这四种加 JAVA / JAVASCRIPT；`EditOperations` 仅这四种加 JAVA / JAVASCRIPT / CPP / CSS / HTML / XML。
+
+以上结论来自反编译 2.0.1 的 `TokenizerFactory`、`CStyleTokenizer$Companion`、各 `*Factory` 与 `AutoIndentHandler`，并与上游 `TokenizerFactory.kt` 源码一致。
+
+## 没有消费者侧扩展点
+
+想「加一门语言」时，先明确这一点：
+
+- `TokenizerFactory` 是 Kotlin `object` + 硬编码 `when`，**没有 register/plugin 入口**；
+- `NemoCodeEditor(state, modifier, settings)` 与 `NemoCodeField(...)` 内部直接调用 `TokenizerFactory.getTokenizer(state.language)`，**不接受外部 highlighter 参数**；
+- 文档里的「Adding a Language」是**贡献指南**（改库源码），不是消费者 API；
+- `SyntaxHighlighter`、`HighlightTransformation`、`TokenizerFactory.getTokenizer`、`CodeState.toggleHighlight/clearHighlights` 虽然公开，但编辑器组件不会接收它们。
+
+因此，要在编辑器里做 token 级新语言（例如 `DIFF`），只能 fork 库或等上游；本项目当前**不 fork**，把 diff 高亮放在编辑器之外。
+
+## diff 高亮为什么放在编辑器外
+
+`DiffLogView` 的取舍：
+
+- `diffLogString(text, colors)` 是纯函数：文件头/提交元信息加粗、`@@` 用 `secondary`、`+` 用 `tertiary`、`-` 用 `error`，其余 `onSurfaceVariant`；原文逐字不变（含结尾换行）。
+- `DiffLogView` 复用 `CliLogView` 抽出的 `LogSurface`（等宽、可滚动、可复制），但**不**自动滚到底——diff 从顶部读。
+- `DialogState.Output` 增加 `diff` 标记，`GitDialogs.fileDiff/commitDiff` 置为 true；其余 CLI 日志仍走 ANSI 解析。
+- 编辑器内打开 `.diff/.patch` 目前仍是 `TEXT`，这是已知限制，不是遗漏。
+
+若将来决定 fork，改动面大致为：`Language` 加 `DIFF`、实现 `LanguageTokenizer`（行级状态机）、注册进 `TokenizerFactory`、按需补 `AutoIndentHandler`/`Formatter`/`ErrorDetector`/`Completion`，并同步本文与 `toNemoLanguage()`。
+
+## 使用的 API 清单
+
+- `CodeState(initialCode, language)` / `rememberCodeState(code, language)`
+- `NemoCodeEditor(state, modifier, settings)`：2.0.1 参数顺序有变，项目统一用命名参数
+- `EditorSettings(fontSize, tabSize, useTabs, showLineNumbers, showIndentGuides, enableAutocomplete, readOnly)`
+- `EditorThemes.*`：深色主题候选
+- 保存/撤销重做/脏标记：`codeState.code`、`codeState.contentChanged`、`codeState.commitChanges()`、`codeState.undo()/redo()`
+
+编辑器每次打开默认只读，只读是会话级临时态，不持久化。
+
+## 升级检查表
+
+1. 读 `docs/pitfalls/nemo-editor-tokenizer-crash.md`，确认新版本已修复反引号崩溃。
+2. compileSdk 是否满足新版本要求（2.0.1 需 ≥ 37）。
+3. `gradle/licenses.gradle.kts` 的 artifact 映射是否仍完整。
+4. 复核 `TokenizerFactory` / `CStyleTokenizer.forLanguage` 的语言覆盖，更新本文「真实高亮能力」表。
+5. `NemoCodeEditor` / `EditorSettings` 是否改了参数顺序或可见性；坚持命名参数。
+6. 跑 `SyntaxHighlightTest`、`EditorFilesTest`、`EditorToolbarTest`、`EditorSymbolBarTest` 与 `spotlessCheck`。
+
+## 测试策略
+
+- `EditorFilesTest`：语言识别、BOM/CRLF、路径穿越、大小与编码校验，全纯 JVM。
+- `SyntaxHighlightTest`：走真实 `SyntaxHighlighter(KotlinTokenizer(), null, VS_CODE_DARK)`，锁住落单反引号不崩。
+- `EditorToolbarTest` / `EditorSymbolBarTest`：Robolectric + Compose，验证只读、保存、符号插入与语义滚动。
+- `DiffTextTest`：纯函数断言每类行的颜色与加粗，以及原文保真。
+- 新增扩展名或语言时，至少补一条 `languageOf` 断言与（若涉及映射）一条 `toNemoLanguage` 的编译期穷尽保障。
