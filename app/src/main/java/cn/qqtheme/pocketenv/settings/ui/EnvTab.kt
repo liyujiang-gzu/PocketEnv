@@ -129,6 +129,8 @@ internal fun EnvTab(
             // 源码控制分区：Git 的可展开配置卡，替代普通工具卡
             GitRows(state, callbacks)
         } else {
+            // 遇到组内任一成员即渲染分组卡；组内其余成员不再单独出卡
+            val renderedGroups = mutableSetOf<String>()
             section.tools().forEach { tool ->
                 val group = Toolbox.groupOf(tool.id())
                 if (group == null) {
@@ -137,8 +139,7 @@ internal fun EnvTab(
                         installed = state.installed[tool.id()] == true,
                         callbacks = callbacks,
                     )
-                } else if (group.toolIds().first() == tool.id()) {
-                    // 只在组内首个成员处渲染一张分组卡，其余成员收进展开区
+                } else if (renderedGroups.add(group.titleKey())) {
                     VersionGroupCard(
                         group = group,
                         tools = section.tools().filter { it.id() in group.toolIds() },
