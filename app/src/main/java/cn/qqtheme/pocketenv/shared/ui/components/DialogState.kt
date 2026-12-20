@@ -33,7 +33,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +73,6 @@ fun PocketDialog(
         is DialogState.Choose -> ChooseDialog(state, onEvent)
         is DialogState.Checklist -> ChecklistDialog(state, onEvent)
         is DialogState.MultiSelect -> MultiSelectDialog(state, onEvent)
-        is DialogState.Menu -> MenuDialog(state, onEvent)
         is DialogState.Form -> FormDialog(state, onEvent)
         is DialogState.Output -> OutputDialog(state, onEvent)
         is DialogState.Consent -> ConsentDialog(state, onEvent)
@@ -193,57 +191,6 @@ private fun ChooseDialog(
     )
 }
 
-@Composable
-private fun MenuDialog(
-    state: DialogState.Menu,
-    onEvent: (DialogEvent) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
-        title = { Text(state.title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (state.message.isNotEmpty()) {
-                    Text(
-                        state.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                }
-                var prevRisky = false
-                state.items.forEachIndexed { index, item ->
-                    val risky = item.key == state.dangerKey || item.key in state.warningKeys
-                    if (risky && index > 0 && !prevRisky) {
-                        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    }
-                    TextButton(
-                        onClick = { onEvent(DialogEvent.MenuSelected(item.key)) },
-                        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(item.key)),
-                    ) {
-                        Text(
-                            text = item.label,
-                            modifier = Modifier.fillMaxWidth(),
-                            color =
-                                when {
-                                    item.key == state.dangerKey -> MaterialTheme.colorScheme.error
-                                    item.key in state.warningKeys -> LocalPocketWarning.current
-                                    else -> MaterialTheme.colorScheme.primary
-                                },
-                        )
-                    }
-                    prevRisky = risky
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onEvent(DialogEvent.Dismiss) }, modifier = Modifier.testTag(TestTags.DIALOG_CANCEL)) {
-                Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current)
-            }
-        },
-    )
-}
-
-/** 勾选行：Checklist 与 MultiSelect 共用，避免两处交互各自漂移。 */
 @Composable
 private fun CheckboxChoiceRow(
     checked: Boolean,

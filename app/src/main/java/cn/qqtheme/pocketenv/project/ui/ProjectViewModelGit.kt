@@ -81,37 +81,14 @@ fun ProjectViewModel.checkReleaseSigning(
         { repository.releaseSigningCheck(dir) },
         onDone = { output ->
             val check = Projects.signingCheck(output)
-            if (check.signed == false) showSigningMissingDialog(check.detail) else onReady()
+            if (check.signed == false) {
+                openSigningMenu(project, check.detail) { emitSnack(app.getString(R.string.project_coming_soon)) }
+            } else {
+                onReady()
+            }
         },
         onError = { onReady() },
     )
-}
-
-/** 「缺少 release 签名」弹窗：「放弃」关闭，「先生成签名」提示功能开发中。 */
-fun ProjectViewModel.showSigningMissingDialog(detail: String) {
-    val message =
-        if (detail.isBlank()) {
-            app.getString(R.string.project_signing_missing_message)
-        } else {
-            app.getString(R.string.project_signing_missing_message) + "\n" + detail
-        }
-    showProjectDialog(
-        DialogState.Menu(
-            app.getString(R.string.project_signing_missing_title),
-            listOf(
-                DialogState.MenuItem("cancel", app.getString(R.string.project_signing_cancel)),
-                DialogState.MenuItem("generate", app.getString(R.string.project_signing_generate)),
-            ),
-            message,
-            null,
-            setOf("generate"),
-        ),
-    ) { event ->
-        if (event is DialogEvent.MenuSelected) {
-            clearDialog()
-            if (event.key == "generate") emitSnack(app.getString(R.string.project_coming_soon))
-        }
-    }
 }
 
 /** 拉取远端更新，弹窗展示输出，完成刷新列表与变动分组。 */

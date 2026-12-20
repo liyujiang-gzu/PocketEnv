@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +51,7 @@ internal fun isConfigOnly(tool: Toolbox.Tool) = tool.id() == "gen-image"
 internal fun ToolCard(
     tool: Toolbox.Tool,
     installed: Boolean,
+    state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
@@ -59,36 +62,13 @@ internal fun ToolCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isConfigOnly(tool)) {
-                ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
-                    callbacks.onConfigureTool(tool.id())
-                }
+                ConfigAction(tool, state, callbacks)
             } else if (installed) {
-                ToolAction(R.string.settings_reinstall, TestTags.toolReinstall(tool.id())) {
-                    callbacks.onReinstallTool(tool)
-                }
-                ToolAction(
-                    R.string.settings_uninstall,
-                    TestTags.toolUninstall(tool.id()),
-                    MaterialTheme.colorScheme.error,
-                ) {
-                    callbacks.onUninstallTool(tool)
-                }
-                if (isConfigurable(tool)) {
-                    ToolAction(
-                        R.string.settings_tool_config,
-                        TestTags.toolConfig(tool.id()),
-                    ) {
-                        callbacks.onConfigureTool(tool.id())
-                    }
-                }
+                InstallAction(tool, installed = true, callbacks)
+                UninstallAction(tool, callbacks)
+                if (isConfigurable(tool)) ConfigAction(tool, state, callbacks)
             } else {
-                ToolAction(R.string.settings_install, TestTags.toolInstall(tool.id())) {
-                    if (tool.kind() == Toolbox.Kind.COMING_SOON) {
-                        SnackbarManager.info(comingSoonMessage)
-                    } else {
-                        callbacks.onInstallTool(tool)
-                    }
-                }
+                InstallAction(tool, installed = false, callbacks, comingSoonMessage)
             }
         }
     }
@@ -99,6 +79,142 @@ internal fun ToolCard(
         trailing = actions,
         topAlignTrailing = true,
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
+    )
+}
+
+/** 配置入口：镜像类工具弹出源菜单，Gen Image 弹出模型/智能体菜单，其余走原配置流程。 */
+@Composable
+private fun ConfigAction(
+    tool: Toolbox.Tool,
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    val context = LocalContext.current
+    val kind = MirrorKinds.of(tool.id())
+    var expanded by remember { mutableStateOf(false) }
+    when {
+        kind != null ->
+            SettingsMenu(
+                expanded = expanded,
+                onDismiss = { expanded = false },
+                choices = mirrorChoices(kind, state, context),
+                onPick = { id ->
+                    expanded = false
+                    callbacks.onPickMirror(kind, id)
+                },
+                anchor = {
+                    ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) { expanded = true }
+                },
+            )
+        tool.id() == "gen-image" && state.installed["node"] == true ->
+            SettingsMenu(
+                expanded = expanded,
+                onDismiss = { expanded = false },
+                choices =
+                    listOf(
+                        MenuChoice("model", stringResource(R.string.settings_gen_image_menu_model)),
+                        MenuChoice("agents", stringResource(R.string.settings_gen_image_menu_agents)),
+                    ),
+                onPick = { key ->
+                    expanded = false
+                    callbacks.onGenImageConfigAction(key)
+                },
+                anchor = {
+                    ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) { expanded = true }
+                },
+            )
+        else ->
+            ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
+                callbacks.onConfigureTool(tool.id())
+            }
+    }
+}
+
+/** 安装/重装入口：有下载源的工具先弹源菜单，无源工具直接安装。 */
+@Composable
+private fun InstallAction(
+    tool: Toolbox.Tool,
+    installed: Boolean,
+    callbacks: SettingsCallbacks,
+    comingSoonMessage: String = "",
+) {
+    val context = LocalContext.current
+    val labelRes = if (installed) R.string.settings_reinstall else R.string.settings_install
+    val tag = if (installed) TestTags.toolReinstall(tool.id()) else TestTags.toolInstall(tool.id())
+    val sources = tool.sources()
+    var expanded by remember { mutableStateOf(false) }
+    if (sources.isEmpty()) {
+        val comingSoon = tool.kind() == Toolbox.Kind.COMING_SOON
+        ToolAction(
+            labelRes,
+            tag,
+            color = if (comingSoon) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+        ) {
+            if (comingSoon) {
+                SnackbarManager.info(comingSoonMessage)
+            } else if (installed) {
+                callbacks.onReinstallTool(tool)
+            } else {
+                callbacks.onInstallTool(tool)
+            }
+        }
+        return
+    }
+    SettingsMenu(
+        expanded = expanded,
+        onDismiss = { expanded = false },
+        choices = sourceChoices(tool, context),
+        onPick = { id ->
+            expanded = false
+            if (id == CUSTOM_SOURCE_KEY) {
+                callbacks.onCustomToolSource(tool)
+            } else {
+                callbacks.onInstallWithSource(tool, id)
+            }
+        },
+        anchor = {
+            ToolAction(labelRes, tag) { expanded = true }
+        },
+    )
+}
+
+/** 卸载入口：有用户数据的工具先弹「保留/一并清理」菜单，否则直接确认卸载。 */
+@Composable
+private fun UninstallAction(
+    tool: Toolbox.Tool,
+    callbacks: SettingsCallbacks,
+) {
+    val hasData = tool.userData()?.isNotEmpty() == true
+    var expanded by remember { mutableStateOf(false) }
+    if (!hasData) {
+        ToolAction(
+            R.string.settings_uninstall,
+            TestTags.toolUninstall(tool.id()),
+            MaterialTheme.colorScheme.error,
+        ) {
+            callbacks.onUninstallTool(tool, keepData = true)
+        }
+        return
+    }
+    SettingsMenu(
+        expanded = expanded,
+        onDismiss = { expanded = false },
+        choices =
+            listOf(
+                MenuChoice("keep", stringResource(R.string.settings_keep_data)),
+                MenuChoice("discard", stringResource(R.string.settings_discard_data)),
+            ),
+        onPick = { key ->
+            expanded = false
+            callbacks.onUninstallTool(tool, keepData = key == "keep")
+        },
+        anchor = {
+            ToolAction(
+                R.string.settings_uninstall,
+                TestTags.toolUninstall(tool.id()),
+                MaterialTheme.colorScheme.error,
+            ) { expanded = true }
+        },
     )
 }
 

@@ -44,11 +44,6 @@ sealed interface DialogEvent {
         val index: Int,
     ) : DialogEvent
 
-    /** [cn.qqtheme.pocketenv.shared.state.DialogState.Menu] 选中的条目 key。 */
-    data class MenuSelected(
-        val key: String,
-    ) : DialogEvent
-
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.Checklist] 确认：勾选项（原选项文本）+ 输入文本。 */
     data class ChecklistConfirmed(
         val selected: List<String>,

@@ -1,0 +1,165 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.settings.ui
+
+import android.content.Context
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.MirrorOption
+import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
+import cn.qqtheme.pocketenv.shared.ui.label
+
+/** 设置页软件源类别：菜单选项与当前值都按类别取用。 */
+internal object MirrorKinds {
+    const val APT = "apt"
+    const val NPM = "npm"
+    const val PYPI = "pypi"
+    const val GO = "go"
+
+    fun of(toolId: String): String? =
+        when (toolId) {
+            "node" -> NPM
+            "python" -> PYPI
+            "golang" -> GO
+            else -> null
+        }
+}
+
+/** npm 源（registry）：切换走 ubox-npm-registry。 */
+internal val NPM_REGISTRIES =
+    arrayOf(
+        MirrorOption("official", "mirror_official", "https://registry.npmjs.org", "https://registry.npmjs.org", "npm-registry"),
+        MirrorOption("aliyun", "mirror_npm_alibaba", "https://registry.npmmirror.com", "https://registry.npmmirror.com", "npm-registry"),
+        MirrorOption("tencent", "mirror_tencent", "https://mirrors.cloud.tencent.com/npm", "https://mirrors.cloud.tencent.com/npm", "npm-registry"),
+        MirrorOption("huawei", "mirror_npm_huawei", "https://repo.huaweicloud.com/repository/npm", "https://repo.huaweicloud.com/repository/npm", "npm-registry"),
+    )
+
+/** PyPI 源：切换走 ubox-pypi-mirror（同时配 pip 和 uv）。 */
+internal val PYPI_MIRRORS =
+    arrayOf(
+        MirrorOption("official", "mirror_official", "https://pypi.org/simple", "https://pypi.org/simple", "pypi-mirror"),
+        MirrorOption("tuna", "mirror_tuna", "https://pypi.tuna.tsinghua.edu.cn/simple", "https://pypi.tuna.tsinghua.edu.cn/simple", "pypi-mirror"),
+        MirrorOption("aliyun", "mirror_aliyun", "https://mirrors.aliyun.com/pypi/simple", "https://mirrors.aliyun.com/pypi/simple", "pypi-mirror"),
+        MirrorOption("tencent", "mirror_tencent", "https://mirrors.cloud.tencent.com/pypi/simple", "https://mirrors.cloud.tencent.com/pypi/simple", "pypi-mirror"),
+    )
+
+/** GO 源（Go 模块代理 GOPROXY）：切换走 ubox-goproxy。 */
+internal val GO_PROXIES =
+    arrayOf(
+        MirrorOption("official", "mirror_official", "https://proxy.golang.org", "https://proxy.golang.org", "goproxy"),
+        MirrorOption("goproxy", "mirror_go_goproxy", "https://goproxy.cn", "https://goproxy.cn", "goproxy"),
+    )
+
+internal fun mirrorOptions(kind: String): Array<MirrorOption> =
+    when (kind) {
+        MirrorKinds.APT -> cn.qqtheme.pocketenv.shared.model.Mirrors.APT
+        MirrorKinds.NPM -> NPM_REGISTRIES
+        MirrorKinds.PYPI -> PYPI_MIRRORS
+        MirrorKinds.GO -> GO_PROXIES
+        else -> emptyArray()
+    }
+
+/** 当前源原始值：菜单据此勾选当前项。 */
+internal fun SettingsUiState.currentMirror(kind: String): String =
+    when (kind) {
+        MirrorKinds.NPM -> npm
+        MirrorKinds.PYPI -> pypi
+        MirrorKinds.GO -> go
+        else -> apt
+    }
+
+/** 锚定上下文菜单的单个条目：主标题 + 可选副标题 + 勾选态。 */
+internal data class MenuChoice(
+    val key: String,
+    val label: String,
+    val detail: String? = null,
+    val selected: Boolean = false,
+)
+
+/** 自定义下载源条目 key。 */
+internal const val CUSTOM_SOURCE_KEY = "custom"
+
+internal fun mirrorChoices(
+    kind: String,
+    state: SettingsUiState,
+    context: Context,
+): List<MenuChoice> {
+    val current = state.currentMirror(kind)
+    return mirrorOptions(kind).map { option ->
+        MenuChoice(
+            key = option.id,
+            label = option.label(context),
+            detail = option.detail,
+            selected = option.isCurrent(current),
+        )
+    }
+}
+
+internal fun sourceChoices(
+    tool: Toolbox.Tool,
+    context: Context,
+): List<MenuChoice> =
+    tool.sources().map { MenuChoice(it.id, it.label(context), it.url) } +
+        MenuChoice(
+            CUSTOM_SOURCE_KEY,
+            context.getString(R.string.settings_source_custom),
+            context.getString(R.string.settings_source_custom_detail),
+        )
+
+/** 设置页统一列表菜单：锚定触发元素，条目可带说明与当前项勾选。 */
+@Composable
+internal fun SettingsMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    choices: List<MenuChoice>,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    anchor: @Composable () -> Unit,
+) {
+    AnchoredDropdownMenu(expanded = expanded, onDismissRequest = onDismiss, modifier = modifier, anchor = anchor) {
+        choices.forEach { choice ->
+            DropdownMenuItem(
+                text = {
+                    Column {
+                        Text(choice.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        choice.detail?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                },
+                trailingIcon = {
+                    if (choice.selected) Icon(Icons.Default.Check, contentDescription = null)
+                },
+                onClick = { onPick(choice.key) },
+                modifier = Modifier.testTag("settings_menu_${choice.key}"),
+            )
+        }
+    }
+}

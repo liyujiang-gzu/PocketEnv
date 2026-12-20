@@ -118,6 +118,10 @@ fun SettingsViewModel.applyStatus(
     currentPypi = pypiMirror
     currentGo = goProxy
     ui.mirror = describeMirror(mirror)
+    ui.apt = mirror
+    ui.npm = npmRegistry
+    ui.pypi = pypiMirror
+    ui.go = goProxy
     // SSH 三个不依赖 service 的字段直接写 State；sshRunning/sshCommands 由 SshSection.bind 在 service 绑定时刷新
     ui.sshInstalled = result["sshd"] == true
     ui.sshKeyCount = keys

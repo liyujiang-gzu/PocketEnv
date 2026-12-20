@@ -15,6 +15,8 @@ package cn.qqtheme.pocketenv
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.settings.ui.MirrorKinds
+import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.settings.ui.applyStatus
 import cn.qqtheme.pocketenv.settings.ui.buildGitCredential
@@ -27,26 +29,25 @@ import cn.qqtheme.pocketenv.settings.ui.confirmSkillUninstall
 import cn.qqtheme.pocketenv.settings.ui.credentialFor
 import cn.qqtheme.pocketenv.settings.ui.expandGitSection
 import cn.qqtheme.pocketenv.settings.ui.maybeShowBatteryWarning
+import cn.qqtheme.pocketenv.settings.ui.mirrorChoices
 import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
 import cn.qqtheme.pocketenv.settings.ui.refreshStatus
 import cn.qqtheme.pocketenv.settings.ui.saveMcpAgents
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
-import cn.qqtheme.pocketenv.settings.ui.showGenImageConfig
 import cn.qqtheme.pocketenv.settings.ui.showGenImageConfigForm
 import cn.qqtheme.pocketenv.settings.ui.showGitAuthorForm
 import cn.qqtheme.pocketenv.settings.ui.showGitBranchInput
 import cn.qqtheme.pocketenv.settings.ui.showGitCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showGitCredentialsList
 import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
-import cn.qqtheme.pocketenv.settings.ui.showMirrorMenu
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
-import cn.qqtheme.pocketenv.settings.ui.showToolSourcePicker
+import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
 import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
 import cn.qqtheme.pocketenv.shared.model.GitCredential
-import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -146,70 +147,6 @@ class SettingsViewModelTest {
 
         assertNull("Dismiss 应先关闭弹窗", viewModel.ui.dialog)
         assertEquals("处理器应能感知取消", DialogEvent.Dismiss, seen)
-    }
-
-    @Test
-    fun `showMirrorMenu 组装镜像菜单并标记当前项`() {
-        // current 传当前生效的域名（isCurrent 按 value 匹配），official 的 value 为 ports.ubuntu.com
-        viewModel.showMirrorMenu(R.string.settings_mirror_pick_apt, Mirrors.APT, "ports.ubuntu.com")
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        assertEquals(app.getString(R.string.settings_mirror_pick_apt), dialog.title)
-        assertTrue("菜单应有条目", dialog.items.isNotEmpty())
-        val currentItem = dialog.items.first { it.key == "official" }
-        assertTrue("当前镜像项应带选中标记", currentItem.label.contains("✓"))
-        val otherItem = dialog.items.first { it.key == "tuna" }
-        assertFalse("非当前镜像项不应带选中标记", otherItem.label.contains("✓"))
-    }
-
-    @Test
-    fun `showToolSourcePicker 列出内置源与自定义项`() {
-        viewModel.showToolSourcePicker(Toolbox.find("node")!!) { }
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        assertEquals(app.getString(R.string.settings_source_pick, "Node.js 22"), dialog.title)
-        assertEquals(listOf("npmmirror", "tencent", "official", "custom"), dialog.items.map { it.key })
-        assertTrue(
-            dialog.items
-                .first { it.key == "npmmirror" }
-                .label
-                .contains(app.getString(R.string.mirror_npm_alibaba)),
-        )
-        assertTrue(
-            dialog.items
-                .first { it.key == "custom" }
-                .label
-                .contains(app.getString(R.string.settings_source_custom)),
-        )
-    }
-
-    @Test
-    fun `showToolSourcePicker 选中内置源回传地址`() {
-        var picked: String? = null
-        viewModel.showToolSourcePicker(Toolbox.find("node")!!) { picked = it }
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("npmmirror"))
-        assertEquals("https://npmmirror.com/mirrors/node", picked)
-        assertNull(viewModel.ui.dialog)
-    }
-
-    @Test
-    fun `showToolSourcePicker 自定义地址校验后再回传`() {
-        var picked: String? = null
-        viewModel.showToolSourcePicker(Toolbox.find("node")!!) { picked = it }
-        viewModel.onDialogEvent(DialogEvent.MenuSelected("custom"))
-        assertTrue("应进入自定义地址表单", viewModel.ui.dialog is DialogState.Form)
-        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("ftp://example.com/node.tar.xz")))
-        val invalid = viewModel.ui.dialog as DialogState.Form
-        assertEquals(app.getString(R.string.settings_source_custom_invalid), invalid.error)
-        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("https://example.com/node.tar.xz")))
-        assertEquals("https://example.com/node.tar.xz", picked)
-        assertNull(viewModel.ui.dialog)
-    }
-
-    @Test
-    fun `showToolSourcePicker 无源工具直接回传空地址`() {
-        var picked: String? = null
-        viewModel.showToolSourcePicker(Toolbox.find("jdk17")!!) { picked = it }
-        assertNull("无源工具不应弹窗", viewModel.ui.dialog)
-        assertEquals("", picked)
     }
 
     @Test
@@ -443,19 +380,30 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `showGenImageConfig 弹出模型与智能体两个菜单`() {
-        viewModel.showGenImageConfig()
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        assertEquals(listOf("model", "agents"), dialog.items.map { it.key })
-        assertEquals(app.getString(R.string.settings_gen_image_menu_model), dialog.items[0].label)
-        assertEquals(app.getString(R.string.settings_gen_image_menu_agents), dialog.items[1].label)
+    fun `configureGenImage 已安装 node 时直接打开模型配置`() {
+        viewModel.applyStatus(mapOf("node" to true), "", "", "", "", 0)
+        viewModel.configureGenImage { _, _ -> }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("Node.js 已安装应直接进入模型配置", viewModel.ui.dialog is DialogState.Form)
     }
 
     @Test
-    fun `configureGenImage 已安装 node 时直接弹配置菜单`() {
-        viewModel.applyStatus(mapOf("node" to true), "", "", "", "", 0)
-        viewModel.configureGenImage { _, _ -> }
-        assertTrue("Node.js 已安装应直接进入配置菜单", viewModel.ui.dialog is DialogState.Menu)
+    fun `mirrorChoices 标记当前项并带域名`() {
+        val state = SettingsUiState().apply { apt = "mirrors.tuna.tsinghua.edu.cn" }
+        val choices = mirrorChoices(MirrorKinds.APT, state, app)
+        assertTrue("当前镜像应带勾选", choices.first { it.key == "tuna" }.selected)
+        assertFalse("非当前镜像不应带勾选", choices.first { it.key == "official" }.selected)
+        assertEquals("mirrors.tuna.tsinghua.edu.cn", choices.first { it.key == "tuna" }.detail)
+    }
+
+    @Test
+    fun `sourceChoices 列出内置源与自定义项`() {
+        val choices = sourceChoices(Toolbox.find("node")!!, app)
+        assertEquals(listOf("npmmirror", "tencent", "official", "custom"), choices.map { it.key })
+        assertTrue(
+            "自定义项应带说明",
+            choices.first { it.key == "custom" }.label.contains(app.getString(R.string.settings_source_custom)),
+        )
     }
 
     @Test
@@ -527,17 +475,29 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `confirmRemove 有用户数据时弹保留或清理菜单`() {
-        viewModel.confirmRemove(Toolbox.find("claude")!!) { _, _ -> }
-        val dialog = viewModel.ui.dialog as DialogState.Menu
-        assertEquals("保留数据与清理数据两个条目", listOf("keep", "discard"), dialog.items.map { it.key })
+    fun `confirmRemove 有用户数据且不保留时提示并拼接清理命令`() {
+        val tool = Toolbox.find("claude")!!
+        var captured: Pair<String, String>? = null
+        viewModel.confirmRemove(tool, keepData = false) { name, command -> captured = name to command }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
         assertEquals(app.getString(R.string.settings_uninstall_data_message), dialog.message)
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        assertTrue("不保留数据应拼接清理命令", captured!!.second.contains(tool.dataPurgeCommand()!!))
+    }
+
+    @Test
+    fun `confirmRemove 有用户数据但保留时不拼接清理命令`() {
+        val tool = Toolbox.find("claude")!!
+        var captured: Pair<String, String>? = null
+        viewModel.confirmRemove(tool, keepData = true) { name, command -> captured = name to command }
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        assertEquals(tool.removeCommand(), captured!!.second)
     }
 
     @Test
     fun `confirmRemove 无用户数据时直接确认卸载`() {
         var captured: Pair<String, String>? = null
-        viewModel.confirmRemove(Toolbox.find("node")!!) { name, command -> captured = name to command }
+        viewModel.confirmRemove(Toolbox.find("node")!!, keepData = true) { name, command -> captured = name to command }
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(
             "直接卸载应使用「卸载 + 工具标题」",

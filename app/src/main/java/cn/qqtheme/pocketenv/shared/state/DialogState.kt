@@ -90,19 +90,6 @@ sealed interface DialogState {
         val label: String,
     )
 
-    data class Menu
-        @JvmOverloads
-        constructor(
-            val title: String,
-            val items: List<MenuItem>,
-            /** 菜单顶部说明；空串表示无。 */
-            val message: String = "",
-            /** 破坏性操作条目 key；该条目用错误色并加分隔线，null 表示没有。 */
-            val dangerKey: String? = null,
-            /** 警告操作条目 key 集合（跳过/关闭/暂停/未实现功能等）；命中的条目用警告色并加分隔线。 */
-            val warningKeys: Set<String> = emptySet(),
-        ) : DialogState
-
     /** 表单字段：label + 初始值；password 掩码，multiline 多行，options 非空时可下拉选择。 */
     data class Field
         @JvmOverloads
