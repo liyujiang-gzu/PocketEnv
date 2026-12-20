@@ -322,7 +322,8 @@ class ToolboxTest {
         assertTrue("Make / Task 应归入构建与包管理", makeTask in build.tools())
     }
 
-    /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */    @Test
+    /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */
+    @Test
     fun `多版本工具分组覆盖 JDK 与 Android SDK`() {
         val groups = Toolbox.VERSION_GROUPS.associateBy { it.titleKey() }
         assertEquals(listOf("jdk17", "jdk21"), groups["group_openjdk"]!!.toolIds().toList())
@@ -331,6 +332,14 @@ class ToolboxTest {
             for (id in group.toolIds()) {
                 assertNotNull("分组 $id 应有对应工具", Toolbox.find(id))
             }
+            // 成员必须同区，环境页才会把它们收进同一张分组卡
+            val hosting =
+                Toolbox.SECTIONS.filter { section ->
+                    group.toolIds().any { id -> section.tools().any { it.id() == id } }
+                }
+            assertEquals("分组 ${group.titleKey()} 的成员应位于同一分区", 1, hosting.size)
+            val ids = hosting.first().tools().map { it.id() }
+            assertTrue("分组 ${group.titleKey()} 的成员应全部在该分区", ids.containsAll(group.toolIds().toList()))
         }
         assertEquals("group_openjdk", Toolbox.groupOf("jdk17")?.titleKey())
         assertEquals("group_android_sdk", Toolbox.groupOf("androidsdk37")?.titleKey())
@@ -344,20 +353,21 @@ class ToolboxTest {
         assertEquals(Toolbox.Kind.ANDROID_NDK, ndk.kind())
         assertEquals("ubox-install android-ndk", ndk.installCommand())
         assertEquals("ubox-install android-ndk remove", ndk.removeCommand())
-        assertTrue(
-            "状态检测应查 arm64 宿主 clang",
-            ndk.statusCheck()
-                .contains("/opt/android-sdk/ndk/31.0.16996043-beta1/toolchains/llvm/prebuilt/linux-arm64/bin/clang"),
-        )
         val mobile = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MOBILE_KEY }
         assertTrue("NDK 应归入移动开发", ndk in mobile.tools())
-        // guest 脚本声明的版本/目录必须与状态检测一致
+        // 版本号只认 guest 脚本里的 NDK_VER，避免状态检测与安装脚本各自硬编码后漂移
         val script =
             listOf("app/src/main/assets/guest/ubox-android-ndk", "src/main/assets/guest/ubox-android-ndk")
                 .map(::File)
                 .first { it.isFile }
                 .readText()
-        assertTrue("脚本应声明 NDK 版本", script.contains("NDK_VER=31.0.16996043-beta1"))
+        val version = Regex("NDK_VER=(\\S+)").find(script)?.groupValues?.get(1)
+        assertNotNull("安装脚本应声明 NDK_VER", version)
+        assertTrue(
+            "状态检测应指向脚本实际安装的版本目录 $version",
+            ndk.statusCheck()
+                .contains("/opt/android-sdk/ndk/$version/toolchains/llvm/prebuilt/linux-arm64/bin/clang"),
+        )
         assertTrue("脚本应使用 arm64 官方包", script.contains("android-ndk-r31-beta1-linux-arm64.zip"))
         assertTrue("脚本应声明 arm64 宿主工具链目录", script.contains("prebuilt/linux-arm64/bin"))
     }

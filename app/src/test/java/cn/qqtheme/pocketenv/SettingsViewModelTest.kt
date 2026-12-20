@@ -40,6 +40,7 @@ import cn.qqtheme.pocketenv.settings.ui.showMirrorMenu
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
 import cn.qqtheme.pocketenv.settings.ui.showToolSourcePicker
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
+import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -65,6 +66,15 @@ import org.robolectric.annotation.Config
 class SettingsViewModelTest {
     private val app = RuntimeEnvironment.getApplication()
     private val viewModel = SettingsViewModel(app)
+
+    @Test
+    fun `toggleVersionGroup 展开后再点收起`() {
+        viewModel.toggleVersionGroup("group_openjdk")
+        assertEquals(setOf("group_openjdk"), viewModel.ui.expandedVersionGroups)
+
+        viewModel.toggleVersionGroup("group_openjdk")
+        assertTrue("再次点击应折叠", viewModel.ui.expandedVersionGroups.isEmpty())
+    }
 
     @Test
     fun `applyStatus 记录已安装并同步镜像与 SSH 状态`() {

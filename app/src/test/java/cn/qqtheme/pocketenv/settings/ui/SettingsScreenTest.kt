@@ -280,6 +280,25 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 分组卡摘要显示已安装版本() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("jdk17" to true)
+                expandedVersionGroups = setOf("group_openjdk")
+            },
+        )
+
+        val app = RuntimeEnvironment.getApplication()
+        val summary =
+            app.getString(
+                R.string.settings_group_installed,
+                app.getString(R.string.tool_jdk17_title),
+            )
+        compose.onNodeWithText(summary, substring = true).assertExists()
+    }
+
+    @Test
     fun 源码控制分区未安装时由安装按钮触发安装() {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { tab = 1 }, callbacks)
