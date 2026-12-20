@@ -102,7 +102,8 @@ class GitOps private constructor() {
         /**
          * 解析 `git status --porcelain -z -uall --ignored` 为文件路径 → 状态标记。
          *
-         * <p>干净已跟踪文件不出现；`??` 记未跟踪 `?`，`!!` 记忽略 `!`；其余按暂存/未暂存列
+         * <p>干净已跟踪文件不出现；`??` 记未跟踪 `?`，`!!` 记忽略 `!`，`ADU` 两列的组合（`AA`/`DD`/`UU` 等）
+         * 为未合并冲突并记 `U`；其余按暂存/未暂存列
          * 记录标志，状态字母优先取暂存列（`T` 类型变更归为 `M`），重命名/复制保留旧路径。
          * 同一路径可能有多条记录（如暂存删除后工作区又出现同名未跟踪/忽略文件），
          * 按 [mergeFileStatus] 合并，不能后写覆盖前写。
@@ -116,6 +117,8 @@ class GitOps private constructor() {
                         x == '!' && y == '!' -> GitFileStatus('!', ignored = true)
                         x == '?' && y == '?' -> GitFileStatus('?', untracked = true)
                         x == ' ' && y == ' ' -> null
+                        // 未合并组合（AA/DD/AU/UA/UD/DU/UU）统一标 U，避免冲突被显示成新增或删除
+                        x in "ADU" && y in "ADU" -> GitFileStatus('U', staged = true, unstaged = true)
                         else -> {
                             val marker = statusOf(if (x != ' ') x else y)
                             val staged = x != ' '

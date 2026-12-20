@@ -1,10 +1,10 @@
 # Material Icons 图标清单
 
-> 由 `docs/design/gen-material-icons-doc.py` 从依赖 jar 自动生成，请勿手工增删条目；依赖升级后重跑该脚本。
+> 由 `docs/design/gen-material-icons-doc.py` 从锁定依赖自动生成，请勿手工增删条目；依赖升级后重跑该脚本。
 
 ## 来源
 
-- 依赖：`androidx.compose.material:material-icons-core:1.7.8`（随 material3 传递引入，49 个基础图标）与 `androidx.compose.material:material-icons-extended:1.7.8`（Compose BOM 引入），均已锁定于 `app/gradle.lockfile`。
+- 依赖：`androidx.compose.material:material-icons-core:1.7.8`（随 material3 传递引入，49 个基础图标）与 `androidx.compose.material:material-icons-extended:1.7.8`（Compose BOM 引入），版本取自 `app/gradle.lockfile`。
 - 数量：普通图标 2132 个、AutoMirrored 图标 145 个；每个图标都提供 Filled / Outlined / Rounded / Sharp / TwoTone 五种风格。
 
 ## 用法

@@ -1,34 +1,81 @@
 #!/usr/bin/env python3
-"""生成 docs/design/material-icons.md：从 material-icons-extended 依赖 jar 提取图标清单。"""
+"""生成 docs/design/material-icons.md：从锁定的依赖 AAR 提取图标清单。"""
 
-import glob
+import io
+import os
 import re
+import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "app/src/main/java"
+LOCKFILE = ROOT / "app/gradle.lockfile"
 OUT = ROOT / "docs/design/material-icons.md"
+GRADLE_CACHE = (
+    Path(os.environ.get("GRADLE_USER_HOME", "~/.gradle")).expanduser() / "caches/modules-2/files-2.1"
+)
 
-jar = sorted(glob.glob("/root/.gradle/caches/**/material-icons-extended-release-api.jar", recursive=True))[0]
-jars = [
-    sorted(glob.glob("/root/.gradle/caches/**/material-icons-core-release-api.jar", recursive=True))[0],
-    jar,
-]
+STYLES = ("filled", "outlined", "rounded", "sharp", "twotone")
+MODULES = {
+    "core": "androidx.compose.material:material-icons-core-android",
+    "extended": "androidx.compose.material:material-icons-extended-android",
+}
 
-styles = ("filled", "outlined", "rounded", "sharp", "twotone")
-plain = {}
-auto = {}
-for jar_path in jars:
-    with zipfile.ZipFile(jar_path) as zf:
-        for name in zf.namelist():
-            m = re.fullmatch(r"androidx/compose/material/icons/([a-z]+)/([A-Za-z0-9_]+)Kt\.class", name)
-            if m and m.group(1) in styles:
-                plain.setdefault(m.group(2), set()).add(m.group(1))
+
+def locked_version(module):
+    """从 app/gradle.lockfile 取模块解析后的版本，避免读到缓存里的旧版本。"""
+    pattern = re.compile(rf"^{re.escape(module)}:([^=]+)=")
+    for line in LOCKFILE.read_text(encoding="utf-8").splitlines():
+        matched = pattern.match(line)
+        if matched:
+            return matched.group(1)
+    sys.exit(f"错误：{LOCKFILE} 中找不到 {module} 的版本，请先执行 ./gradlew :app:dependencies")
+
+
+def icon_jar(module):
+    """按锁文件版本打开模块 AAR 内的 classes.jar。"""
+    group, artifact = module.split(":")
+    version = locked_version(module)
+    base = artifact.removesuffix("-android")
+    aars = sorted((GRADLE_CACHE / group / artifact / version).glob(f"*/{base}-release.aar"))
+    if not aars:
+        sys.exit(f"错误：{GRADLE_CACHE} 下找不到 {artifact}-{version}，请先构建项目以下载依赖")
+    with zipfile.ZipFile(aars[0]) as bundle:
+        return zipfile.ZipFile(io.BytesIO(bundle.read("classes.jar")))
+
+
+def read_icons(module):
+    plain = {}
+    auto = {}
+    with icon_jar(module) as jar:
+        for name in jar.namelist():
+            matched = re.fullmatch(r"androidx/compose/material/icons/([a-z]+)/([A-Za-z0-9_]+)Kt\.class", name)
+            if matched and matched.group(1) in STYLES:
+                plain.setdefault(matched.group(2), set()).add(matched.group(1))
                 continue
-            m = re.fullmatch(r"androidx/compose/material/icons/automirrored/([a-z]+)/([A-Za-z0-9_]+)Kt\.class", name)
-            if m and m.group(1) in styles:
-                auto.setdefault(m.group(2), set()).add(m.group(1))
+            matched = re.fullmatch(
+                r"androidx/compose/material/icons/automirrored/([a-z]+)/([A-Za-z0-9_]+)Kt\.class", name
+            )
+            if matched and matched.group(1) in STYLES:
+                auto.setdefault(matched.group(2), set()).add(matched.group(1))
+    return plain, auto
+
+
+def merge(*sources):
+    merged = {}
+    for source in sources:
+        for icon, styles in source.items():
+            merged.setdefault(icon, set()).update(styles)
+    return merged
+
+
+core_plain, core_auto = read_icons(MODULES["core"])
+ext_plain, ext_auto = read_icons(MODULES["extended"])
+plain = merge(core_plain, ext_plain)
+auto = merge(core_auto, ext_auto)
+core_version = locked_version(MODULES["core"])
+ext_version = locked_version(MODULES["extended"])
 
 usage = {}
 pattern = re.compile(
@@ -65,12 +112,15 @@ auto_names = sorted(auto)
 doc = [
     "# Material Icons 图标清单",
     "",
-    "> 由 `docs/design/gen-material-icons-doc.py` 从依赖 jar 自动生成，请勿手工增删条目；依赖升级后重跑该脚本。",
+    "> 由 `docs/design/gen-material-icons-doc.py` 从锁定依赖自动生成，请勿手工增删条目；依赖升级后重跑该脚本。",
     "",
     "## 来源",
     "",
-    "- 依赖：`androidx.compose.material:material-icons-core:1.7.8`（随 material3 传递引入，49 个基础图标）与 `androidx.compose.material:material-icons-extended:1.7.8`（Compose BOM 引入），均已锁定于 `app/gradle.lockfile`。",
-    "- 数量：普通图标 %d 个、AutoMirrored 图标 %d 个；每个图标都提供 Filled / Outlined / Rounded / Sharp / TwoTone 五种风格。" % (len(plain_names), len(auto_names)),
+    f"- 依赖：`androidx.compose.material:material-icons-core:{core_version}`（随 material3 传递引入，"
+    f"{len(core_plain)} 个基础图标）与 `androidx.compose.material:material-icons-extended:{ext_version}`"
+    "（Compose BOM 引入），版本取自 `app/gradle.lockfile`。",
+    f"- 数量：普通图标 {len(plain_names)} 个、AutoMirrored 图标 {len(auto_names)} 个；"
+    "每个图标都提供 Filled / Outlined / Rounded / Sharp / TwoTone 五种风格。",
     "",
     "## 用法",
     "",

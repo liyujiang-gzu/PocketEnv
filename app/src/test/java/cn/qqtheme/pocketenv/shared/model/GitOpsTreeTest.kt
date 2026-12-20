@@ -94,7 +94,8 @@ class GitOpsTreeTest {
         val porcelain =
             "A  new.ts\u0000 M src/App.vue\u0000MM both.kt\u0000" +
                 "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000" +
-                "!! build/out.log\u0000 D gone.ts\u0000T  type.txt\u0000UU conflict.txt\u0000"
+                "!! build/out.log\u0000 D gone.ts\u0000T  type.txt\u0000" +
+                "UU conflict.txt\u0000AA both-added.txt\u0000DD both-deleted.txt\u0000"
         val statuses = GitOps.parseFileStatuses(porcelain)
         assertEquals(GitFileStatus('A', staged = true), statuses["new.ts"])
         assertEquals(GitFileStatus('M', unstaged = true), statuses["src/App.vue"])
@@ -105,6 +106,8 @@ class GitOpsTreeTest {
         assertEquals(GitFileStatus('D', unstaged = true), statuses["gone.ts"])
         assertEquals(GitFileStatus('M', staged = true), statuses["type.txt"])
         assertEquals(GitFileStatus('U', staged = true, unstaged = true), statuses["conflict.txt"])
+        assertEquals(GitFileStatus('U', staged = true, unstaged = true), statuses["both-added.txt"])
+        assertEquals(GitFileStatus('U', staged = true, unstaged = true), statuses["both-deleted.txt"])
         assertFalse(statuses.containsKey("old.ts"))
         assertTrue(GitOps.parseFileStatuses(null).isEmpty())
     }
