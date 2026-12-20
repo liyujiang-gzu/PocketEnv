@@ -34,8 +34,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -56,6 +64,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -93,8 +102,9 @@ fun AnchoredDropdownMenu(
 }
 
 /**
- * 锚定触发元素的说明气泡：与上下文菜单共用定位、描边与投影，固定宽度 [width]，
- * 内容自带内边距；点击外部或返回键关闭。
+ * 锚定触发元素的信息弹层：与上下文菜单共用定位、描边与投影，固定宽度 [width]，
+ * 内容自带内边距；点击外部或返回键关闭，默认展示 [autoDismissMillis] 后在右上角
+ * 倒计时归零并自动收起。
  */
 @Composable
 fun AnchoredInfoPopup(
@@ -102,9 +112,11 @@ fun AnchoredInfoPopup(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     width: Dp = ContextMenuMaxWidth,
+    autoDismissMillis: Long = INFO_POPUP_AUTO_DISMISS_MILLIS,
     anchor: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val remaining = rememberAutoDismissSeconds(expanded, autoDismissMillis, onDismissRequest)
     Box(modifier) {
         anchor()
         AnchoredPopup(
@@ -115,12 +127,60 @@ fun AnchoredInfoPopup(
             testTag = TestTags.INFO_POPUP,
             dismissActionLabel = stringResource(R.string.dialog_close),
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), content = content)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                if (remaining > 0) InfoPopupCountdown(remaining)
+                content()
+            }
         }
     }
 }
 
-/** 气泡外壳：M3 菜单外观 + 右缘对齐锚点；[maxHeight] 指定时限高滚动，[dismissActionLabel] 非空时挂无障碍关闭动作。 */
+/** 信息弹层默认展示时长：到点自动收起，右上角同步展示剩余秒数。 */
+private const val INFO_POPUP_AUTO_DISMISS_MILLIS = 5_000L
+
+/**
+ * 自动收起倒计时：展开时从整秒开始逐秒递减，归零后回调关闭。
+ *
+ * <p>[onDismissRequest] 经 [rememberUpdatedState] 读取，调用方传入新的 lambda 不会重启计时；
+ * 收起后计数归零，再次展开重新计时。
+ */
+@Composable
+private fun rememberAutoDismissSeconds(
+    expanded: Boolean,
+    totalMillis: Long,
+    onDismissRequest: () -> Unit,
+): Int {
+    val dismiss by rememberUpdatedState(onDismissRequest)
+    var remaining by remember(expanded, totalMillis) { mutableIntStateOf(0) }
+    LaunchedEffect(expanded, totalMillis) {
+        if (!expanded) return@LaunchedEffect
+        val seconds = ((totalMillis + 999L) / 1_000L).toInt()
+        remaining = seconds
+        repeat(seconds) {
+            delay(1_000L)
+            remaining = seconds - it - 1
+        }
+        dismiss()
+    }
+    return remaining
+}
+
+/** 右上角倒计时：与内容同列右对齐，只做视觉提示，关闭动作由无障碍关闭动作承担。 */
+@Composable
+private fun InfoPopupCountdown(seconds: Int) {
+    Text(
+        text = stringResource(R.string.info_popup_countdown, seconds),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.End,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(TestTags.INFO_POPUP_COUNTDOWN),
+    )
+}
+
+/** 弹层外壳：M3 菜单外观 + 右缘对齐锚点；[maxHeight] 指定时限高滚动，[dismissActionLabel] 非空时挂无障碍关闭动作。 */
 @Composable
 private fun AnchoredPopup(
     expanded: Boolean,

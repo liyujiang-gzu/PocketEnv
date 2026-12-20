@@ -4,6 +4,8 @@
     <string name="app_name">PocketEnv</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_close">Close</string>
+    <!-- Countdown shown in the top-right of info popups before auto-dismiss -->
+    <string name="info_popup_countdown">%1$ds</string>
     <string name="dialog_stop">Stop</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_more">More</string>

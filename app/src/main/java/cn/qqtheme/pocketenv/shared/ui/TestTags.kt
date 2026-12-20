@@ -55,6 +55,7 @@ object TestTags {
     const val SNACKBAR_CLOSE = "snackbar_close"
     const val CONTEXT_MENU = "context_menu"
     const val INFO_POPUP = "info_popup"
+    const val INFO_POPUP_COUNTDOWN = "info_popup_countdown"
     const val MENU_SCROLL_UP = "menu_scroll_up"
     const val MENU_SCROLL_DOWN = "menu_scroll_down"
     const val SNACKBAR_SCRIM = "snackbar_scrim"

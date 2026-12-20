@@ -791,10 +791,10 @@ private fun fileStatusColor(status: Char): Color =
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-/** 文件列表说明气泡宽度：容纳字符、英文全称、中文含义三列。 */
+/** 文件列表说明弹层宽度：容纳字符、英文全称、中文含义三列。 */
 internal val GitLegendPopupWidth = 260.dp
 
-/** 文件列表说明气泡内容：标题 + 长按操作提示 + 已跟踪/未跟踪两组字母对照。 */
+/** 文件列表说明弹层内容：标题 + 长按操作提示 + 已跟踪/未跟踪两组字母对照。 */
 @Composable
 internal fun GitLegend() {
     Text(
