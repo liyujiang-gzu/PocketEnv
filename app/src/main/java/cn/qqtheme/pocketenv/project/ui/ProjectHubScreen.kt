@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenuItem
@@ -40,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -97,6 +97,7 @@ fun ProjectHubScreen(
                 onClose = { callbacks.onDrawerChanged(false) },
                 onNewSession = callbacks::onNewSession,
                 onSwitchSession = callbacks::onSwitchSession,
+                onStopSession = callbacks::onStopSession,
             )
         },
         overlay = {
@@ -109,12 +110,12 @@ fun ProjectHubScreen(
             title = stringResource(R.string.project_title),
             actions = {
                 IconButton(
-                    onClick = callbacks::onToggleDrawer,
+                    onClick = callbacks::onOpenDrawer,
                     modifier = Modifier.testTag(TestTags.HUB_SESSIONS),
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_sessions),
-                        contentDescription = stringResource(R.string.terminal_drawer_title),
+                        Icons.AutoMirrored.Filled.ViewSidebar,
+                        contentDescription = stringResource(R.string.drawer_open),
                         tint = LocalContentColor.current,
                     )
                 }
@@ -440,8 +441,6 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
 
     override fun onExit() {}
 
-    override fun onToggleDrawer() {}
-
     override fun onOpenDrawer() {}
 
     override fun onDrawerChanged(open: Boolean) {}
@@ -449,6 +448,8 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onSwitchSession(index: Int) {}
 
     override fun onNewSession() {}
+
+    override fun onStopSession(index: Int) {}
 
     override fun onGitAction(key: String) {}
 

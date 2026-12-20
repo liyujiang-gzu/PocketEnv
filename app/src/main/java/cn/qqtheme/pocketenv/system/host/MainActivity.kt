@@ -24,6 +24,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -106,8 +107,12 @@ class MainActivity :
         runCatching { unbindService(connection) }
     }
 
+    /** 测试注入口：仅 Robolectric 测试使用；生产恒为 null，运行时回落到服务实例。 */
+    @VisibleForTesting
+    internal var sessionApiOverride: TerminalSessionApi? = null
+
     override val terminalSessionApi: TerminalSessionApi?
-        get() = TerminalService.instance()
+        get() = sessionApiOverride ?: TerminalService.instance()
 
     override fun terminalServiceConnection(
         onConnected: (SshApi, TerminalSessionApi) -> Unit,

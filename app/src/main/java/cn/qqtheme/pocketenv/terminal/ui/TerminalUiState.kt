@@ -67,7 +67,8 @@ interface TerminalCallbacks {
 
     fun onDrawerChanged(open: Boolean)
 
-    fun onToggleDrawer()
+    /** 顶栏图标或右滑纯打开抽屉：无会话时展示会话空态，不新建会话。 */
+    fun onOpenDrawer()
 
     fun onOpenSettings()
 

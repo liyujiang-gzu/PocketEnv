@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.shared.ui
 import android.content.Context
 import android.view.KeyEvent
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.state.DialogState
 
 /**
  * 终端会话展示纯函数工具：会话标题、额外按键键码与返回会话下标。
@@ -44,6 +45,24 @@ object TerminalSupport {
         val label = context.getString(R.string.terminal_session_numbered, number, custom)
         return if (hint.isEmpty()) label else label + " · " + hint
     }
+
+    /**
+     * 结束运行中会话的确认弹窗：终端页与项目台共用同一份文案与警告语义，
+     * 避免两页各自构造后逐渐分叉。
+     */
+    @JvmStatic
+    fun stopSessionConfirmDialog(
+        context: Context,
+        sessionLabel: String,
+    ): DialogState.Confirm =
+        DialogState.Confirm(
+            context.getString(R.string.terminal_stop_running_title),
+            context.getString(R.string.terminal_stop_running_message, sessionLabel),
+            context.getString(R.string.terminal_stop),
+            danger = false,
+            dismissLabel = context.getString(R.string.dialog_cancel),
+            warning = true,
+        )
 
     /**
      * 额外按键标签 → Android keyCode，仅含「直接发送按键」的项。

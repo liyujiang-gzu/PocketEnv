@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -69,7 +70,6 @@ class ProjectHubScreenTest {
         var longClicked: Projects.Project? = null
         var clicked: Projects.Project? = null
         var drawerOpen: Boolean? = null
-        var drawerToggles = 0
         var drawerOpens = 0
         var switched = -1
         var newSession = 0
@@ -128,12 +128,14 @@ class ProjectHubScreenTest {
             exit = true
         }
 
-        override fun onToggleDrawer() {
-            drawerToggles++
-        }
-
         override fun onOpenDrawer() {
             drawerOpens++
+        }
+
+        var stoppedIndex = -1
+
+        override fun onStopSession(index: Int) {
+            stoppedIndex = index
         }
 
         override fun onDrawerChanged(open: Boolean) {
@@ -652,12 +654,15 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 顶栏会话图标可触发会话入口() {
+    fun 顶栏侧边栏图标纯打开抽屉() {
         val callbacks = RecordingCallbacks()
         render(ProjectUiState(), callbacks)
 
-        compose.onNodeWithTag(TestTags.HUB_SESSIONS).assertIsDisplayed().performClick()
-        assertEquals(1, callbacks.drawerToggles)
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.drawer_open))
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals(1, callbacks.drawerOpens)
     }
 
     @Test
@@ -679,6 +684,25 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithText("2. node").assertIsDisplayed().performClick()
         assertEquals(1, callbacks.switched)
+    }
+
+    @Test
+    fun 会话行长按弹出结束会话菜单并触发回调() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                drawerOpen = true
+                sessions = listOf(SessionItem("1. bash", running = true, current = false))
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("session_row_0").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("session_menu_stop").assertIsDisplayed().performClick()
+        assertEquals(0, callbacks.stoppedIndex)
     }
 
     @Test
@@ -772,7 +796,6 @@ class ProjectHubScreenTest {
             )
         }
         compose.waitForIdle()
-        assertEquals(0, callbacks.drawerToggles)
         assertEquals(1, callbacks.drawerOpens)
     }
 

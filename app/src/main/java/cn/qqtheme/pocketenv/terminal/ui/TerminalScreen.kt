@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreVert
@@ -59,7 +60,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -92,8 +92,8 @@ fun TerminalScreen(
 ) {
     SideDrawerLayout(
         open = state.drawerOpen,
-        onOpen = callbacks::onToggleDrawer,
-        onClose = callbacks::onToggleDrawer,
+        onOpen = callbacks::onOpenDrawer,
+        onClose = { callbacks.onDrawerChanged(false) },
         onDrawerChanged = callbacks::onDrawerChanged,
         drawerContent = {
             SideDrawerContent(
@@ -125,7 +125,7 @@ fun TerminalScreen(
                         onOpenFile = callbacks::onOpenGitFile,
                         onWorkspaceDir = callbacks::onGitWorkspaceDir,
                     ),
-                onClose = callbacks::onToggleDrawer,
+                onClose = { callbacks.onDrawerChanged(false) },
                 onNewSession = callbacks::onNewSession,
                 onSwitchSession = callbacks::onSwitchSession,
                 onStopSession = callbacks::onStopSession,
@@ -148,10 +148,10 @@ fun TerminalScreen(
                 // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
                 maxContentWidth = Dp.Infinity,
                 actions = {
-                    IconButton(onClick = callbacks::onToggleDrawer) {
+                    IconButton(onClick = callbacks::onOpenDrawer) {
                         Icon(
-                            painterResource(R.drawable.ic_sessions),
-                            contentDescription = stringResource(R.string.terminal_drawer_title),
+                            Icons.AutoMirrored.Filled.ViewSidebar,
+                            contentDescription = stringResource(R.string.drawer_open),
                             tint = LocalContentColor.current,
                         )
                     }

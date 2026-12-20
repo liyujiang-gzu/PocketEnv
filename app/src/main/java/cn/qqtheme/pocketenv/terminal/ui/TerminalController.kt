@@ -325,12 +325,9 @@ class TerminalController(
         }
     }
 
-    override fun onToggleDrawer() {
-        if (ui.drawerOpen) {
-            closeDrawers()
-        } else {
-            manageSessions()
-        }
+    override fun onOpenDrawer() {
+        refreshSessions()
+        setDrawerOpen(true)
     }
 
     private fun setDrawerOpen(open: Boolean) {
@@ -461,17 +458,6 @@ class TerminalController(
         } catch (error: Exception) {
             Log.e(TAG, "install apk failed", error)
         }
-    }
-
-    /** 会话管理侧边栏抽屉：每行一个会话，可切换或结束。 */
-    private fun manageSessions() {
-        val svc = service ?: return
-        if (svc.sessions().isEmpty()) {
-            newSession()
-            return
-        }
-        refreshSessions()
-        setDrawerOpen(true)
     }
 
     // ---------------------------------------------------------------- 会话

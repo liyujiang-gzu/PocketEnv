@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.shared.util.LogTail
@@ -301,18 +302,7 @@ class TerminalViewModel(
         sessionLabel: String,
     ) {
         intent = DialogIntent.StopSession(index)
-        _ui.value =
-            _ui.value.copy(
-                dialog =
-                    DialogState.Confirm(
-                        app.getString(R.string.terminal_stop_running_title),
-                        app.getString(R.string.terminal_stop_running_message, sessionLabel),
-                        app.getString(R.string.terminal_stop),
-                        danger = false,
-                        dismissLabel = app.getString(R.string.dialog_cancel),
-                        warning = true,
-                    ),
-            )
+        _ui.value = _ui.value.copy(dialog = TerminalSupport.stopSessionConfirmDialog(app, sessionLabel))
     }
 
     /** 退出应用确认弹窗（纯数据）；确认后宿主执行 [AppExit.exit]。 */

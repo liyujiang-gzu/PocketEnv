@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
+import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -144,6 +145,23 @@ class ProjectViewModel(
             if (event is DialogEvent.ConfirmPressed) {
                 clearDialog()
                 onConfirmed()
+            }
+        }
+    }
+
+    /**
+     * 结束运行中会话的确认弹窗（复用终端页文案与警告语义）；确认后回调 [onConfirmed]，
+     * 携带服务会话列表下标，由宿主真正移除会话。
+     */
+    fun confirmStopSession(
+        index: Int,
+        sessionLabel: String,
+        onConfirmed: (Int) -> Unit,
+    ) {
+        showDialog(TerminalSupport.stopSessionConfirmDialog(app, sessionLabel)) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                onConfirmed(index)
             }
         }
     }
