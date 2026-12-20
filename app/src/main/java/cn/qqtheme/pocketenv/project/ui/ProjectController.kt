@@ -561,32 +561,16 @@ class ProjectController(
 
     override fun onDrawerChanged(open: Boolean) {
         ui.drawerOpen = open
+        if (open) {
+            // 物理打开时按当前工作区目录静默重载仓库（原地刷新，保留文件树与提交信息），
+            // 保证工作区改动后抽屉里看到的是最新状态；职责与终端页一致
+            viewModel.openGitManagement(Projects.resolveWorkspace(workspace), silent = true)
+        }
     }
 
     override fun onOpenDrawer() {
         refreshSessions()
-        openDrawerOnSessions()
-    }
-
-    override fun onToggleDrawer() {
-        if (ui.drawerOpen) {
-            ui.drawerOpen = false
-            return
-        }
-        refreshSessions()
-        if (ui.sessions.isEmpty()) {
-            // 无活跃会话时直接进终端新建，对齐终端页「会话管理」入口的行为
-            enterTerminal(null, null, Projects.resolveWorkspace(workspace))
-            return
-        }
-        openDrawerOnSessions()
-    }
-
-    private fun openDrawerOnSessions() {
         ui.drawerOpen = true
-        // 统一抽屉同时展示会话与 Git 分组：打开时按当前工作区目录静默重载仓库
-        // （原地刷新，保留文件树与提交信息），保证工作区改动后抽屉里看到的是最新状态
-        viewModel.openGitManagement(Projects.resolveWorkspace(workspace), silent = true)
     }
 
     override fun onSwitchSession(index: Int) {

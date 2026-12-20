@@ -69,7 +69,6 @@ class ProjectHubScreenTest {
         var longClicked: Projects.Project? = null
         var clicked: Projects.Project? = null
         var drawerOpen: Boolean? = null
-        var drawerToggles = 0
         var drawerOpens = 0
         var switched = -1
         var newSession = 0
@@ -126,10 +125,6 @@ class ProjectHubScreenTest {
 
         override fun onExit() {
             exit = true
-        }
-
-        override fun onToggleDrawer() {
-            drawerToggles++
         }
 
         override fun onOpenDrawer() {
@@ -652,12 +647,12 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 顶栏会话图标可触发会话入口() {
+    fun 顶栏侧边栏图标纯打开抽屉() {
         val callbacks = RecordingCallbacks()
         render(ProjectUiState(), callbacks)
 
         compose.onNodeWithTag(TestTags.HUB_SESSIONS).assertIsDisplayed().performClick()
-        assertEquals(1, callbacks.drawerToggles)
+        assertEquals(1, callbacks.drawerOpens)
     }
 
     @Test
@@ -772,7 +767,6 @@ class ProjectHubScreenTest {
             )
         }
         compose.waitForIdle()
-        assertEquals(0, callbacks.drawerToggles)
         assertEquals(1, callbacks.drawerOpens)
     }
 

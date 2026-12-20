@@ -141,13 +141,10 @@ interface ProjectHubCallbacks {
 
     fun onExit()
 
-    /** 打开/关闭抽屉；打开时默认定位会话分组，无会话时直接进入终端。 */
-    fun onToggleDrawer()
-
     /** 侧滑等纯打开入口：即使无会话也打开抽屉展示会话分组空态，不跳转终端。 */
     fun onOpenDrawer()
 
-    /** 抽屉物理开合状态变化时同步状态（含程序化打开后的物理同步）。 */
+    /** 抽屉物理开合状态变化时同步状态；打开时按当前工作区静默加载 Git 分组（对齐终端页）。 */
     fun onDrawerChanged(open: Boolean)
 
     /** 从会话列表切换到指定会话：关闭抽屉并进入终端页。 */

@@ -83,7 +83,8 @@ class DrawerControllerTest {
         val controller = activity.projectController
         projectRepo.clear()
 
-        controller.onOpenDrawer()
+        // Git 分组的静默加载职责在物理开合回写（对齐终端页）
+        controller.onDrawerChanged(true)
 
         await {
             projectRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
@@ -102,7 +103,7 @@ class DrawerControllerTest {
         projectRepo.clear()
         SnackbarManager.clearQueue()
 
-        controller.onOpenDrawer()
+        controller.onDrawerChanged(true)
 
         await {
             projectRepo.calls().contains("gitTopLevel:/root/drawer-work") &&
@@ -115,7 +116,7 @@ class DrawerControllerTest {
 
         // 每次打开都重试加载：之后若在工作区执行 git init，下次打开抽屉即可被识别
         val before = projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" }
-        controller.onOpenDrawer()
+        controller.onDrawerChanged(true)
         await { projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" } > before }
         assertNull("自动加载始终静默：${SnackbarManager.lastMessage}", SnackbarManager.lastMessage)
     }

@@ -109,7 +109,7 @@ fun ProjectHubScreen(
             title = stringResource(R.string.project_title),
             actions = {
                 IconButton(
-                    onClick = callbacks::onToggleDrawer,
+                    onClick = callbacks::onOpenDrawer,
                     modifier = Modifier.testTag(TestTags.HUB_SESSIONS),
                 ) {
                     Icon(
@@ -439,8 +439,6 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onRestartEnvironment() {}
 
     override fun onExit() {}
-
-    override fun onToggleDrawer() {}
 
     override fun onOpenDrawer() {}
 
