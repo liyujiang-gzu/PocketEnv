@@ -12,7 +12,11 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
@@ -25,6 +29,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -157,23 +163,29 @@ private class AdjustButton(
     val onClick: () -> Unit,
 )
 
-/** 带当前值的调节行：左侧文案，右侧减/加两个图标按钮。 */
+/** 带当前值的调节行：左侧文案只作展示，右侧减/加两个图标按钮。 */
 @Composable
 private fun AdjustItem(
     label: String,
     decrease: AdjustButton,
     increase: AdjustButton,
 ) {
-    DropdownMenuItem(
-        text = { Text(label) },
-        trailingIcon = {
-            Row {
-                AdjustIconButton(decrease)
-                AdjustIconButton(increase)
-            }
-        },
-        onClick = {},
-    )
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        AdjustIconButton(decrease)
+        AdjustIconButton(increase)
+    }
 }
 
 @Composable

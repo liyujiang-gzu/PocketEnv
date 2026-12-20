@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.editor.ui
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -66,6 +67,10 @@ class EditorMenuTest {
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_font_size, 13)).assertExists()
+        // 调节行只展示文案，点击语义应落在两侧图标按钮上
+        compose
+            .onNodeWithText(context.getString(R.string.editor_menu_font_size, 13))
+            .assertHasNoClickAction()
 
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).performClick()
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).performClick()
