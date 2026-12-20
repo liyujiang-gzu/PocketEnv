@@ -1,0 +1,482 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.settings.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.ComponentName
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.net.Uri
+import android.os.IBinder
+import android.os.PowerManager
+import android.provider.OpenableColumns
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ViewModelStoreOwner
+import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
+import cn.qqtheme.pocketenv.await
+import cn.qqtheme.pocketenv.host.AppHost
+import cn.qqtheme.pocketenv.host.Navigator
+import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.model.Shell
+import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
+import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import cn.qqtheme.pocketenv.shared.util.Prefs
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowContentResolver
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.IOException
+
+/** 设置页控制器直接行为：生命周期绑定、备份恢复编排、权限跳转与状态回读。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SettingsControllerTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private lateinit var activityController: ActivityController<ComponentActivity>
+    private lateinit var activity: ComponentActivity
+    private lateinit var host: FakeHost
+    private lateinit var navigator: FakeNavigator
+    private lateinit var viewModel: SettingsViewModel
+    private lateinit var repository: FakeSettingsRepository
+    private lateinit var controller: SettingsController
+
+    @Before
+    fun setUp() {
+        SnackbarManager.clearQueue()
+        SnackbarManager.dismissCurrent()
+        runBlocking {
+            SafAccess.setGranted(app, false)
+            Prefs(app).clear()
+        }
+        activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        activity = activityController.get()
+        host = FakeHost(activity)
+        navigator = FakeNavigator()
+        viewModel = SettingsViewModel(app)
+        repository = FakeSettingsRepository(app)
+        viewModel.repository = repository
+        controller = SettingsController(host, navigator, viewModel)
+    }
+
+    @After
+    fun tearDown() {
+        SnackbarManager.dismissCurrent()
+        SnackbarManager.clearQueue()
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        runCatching { activityController.destroy() }
+    }
+
+    @Test
+    fun `onAttach 绑定服务并初始化状态，连接后同步 SSH 运行态，onDetach 解绑并折叠分区`() {
+        viewModel.expandGitSection()
+
+        controller.onAttach()
+
+        assertEquals(1, host.bindCount)
+        assertEquals(app.getString(R.string.settings_reading), viewModel.ui.kernel)
+        assertEquals(app.getString(R.string.settings_reading), viewModel.ui.distro)
+        assertEquals(app.getString(R.string.settings_reading), viewModel.ui.mirror)
+        assertTrue(viewModel.ui.appVersion.isNotEmpty())
+        assertTrue(viewModel.ui.copyright.isNotEmpty())
+        assertNotNull(host.boundConnection)
+
+        host.connect(FakeSshApi(running = true))
+        assertTrue("连接后应刷新 SSH 运行态", viewModel.ui.sshRunning)
+
+        controller.onDetach()
+
+        assertEquals(1, host.unbindCount)
+        assertSame(host.boundConnection, host.unboundConnection)
+        assertFalse("离开设置页应折叠源码控制分区", viewModel.ui.gitSectionExpanded)
+    }
+
+    @Test
+    fun `handleBackupPicked 拒绝非备份扩展名并提示`() {
+        controller.handleBackupPicked(backupUri("not-a-backup.zip"))
+
+        assertNull("非法备份文件不应弹出恢复确认", viewModel.ui.dialog)
+        assertEquals(app.getString(R.string.settings_backup_pick_hint), SnackbarManager.lastMessage?.message)
+        assertEquals(SnackbarType.INFO, SnackbarManager.lastMessage?.type)
+    }
+
+    @Test
+    fun `handleBackupPicked 净化备份文件名并展示恢复确认`() {
+        controller.handleBackupPicked(backupUri("../evil.tar.gz"))
+
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.settings_restore_title), dialog.title)
+        assertEquals(app.getString(R.string.settings_restore_message, ".._evil.tar.gz"), dialog.message)
+    }
+
+    @Test
+    fun `SSH 未运行时恢复直接进入终端且不调用 stopSsh`() {
+        val ssh = FakeSshApi(running = false, events = navigator.events)
+        host.connect(ssh)
+        val name = "restore-not-running.tar.gz"
+        val uri = stubArchive("content://cn.qqtheme.pocketenv.test/not-running")
+
+        controller.copyAndRestore(uri, name)
+
+        await { navigator.routes.isNotEmpty() }
+        assertEquals(0, ssh.stopCalls)
+        assertEquals(listOf("navigate"), navigator.events)
+        assertEquals("ubox-restore " + Shell.quote(archiveFile(name).absolutePath), navigator.routes.single().command)
+    }
+
+    @Test
+    fun `SSH 运行时恢复先停止 SSH 再进入终端`() {
+        val ssh = FakeSshApi(running = true, events = navigator.events)
+        host.connect(ssh)
+        val name = "restore-running.tar.gz"
+        val uri = stubArchive("content://cn.qqtheme.pocketenv.test/running")
+
+        controller.copyAndRestore(uri, name)
+
+        await { navigator.routes.isNotEmpty() }
+        assertEquals(1, ssh.stopCalls)
+        assertEquals(listOf("stopSsh", "navigate"), navigator.events)
+        assertEquals("ubox-restore " + Shell.quote(archiveFile(name).absolutePath), navigator.routes.single().command)
+    }
+
+    @Test
+    fun `SSH 停止失败时仍继续进入恢复终端`() {
+        val ssh = FakeSshApi(running = true, stopError = IOException("stop failed"), events = navigator.events)
+        host.connect(ssh)
+        val name = "restore-stop-error.tar.gz"
+        val uri = stubArchive("content://cn.qqtheme.pocketenv.test/stop-error")
+
+        controller.copyAndRestore(uri, name)
+
+        await { navigator.routes.isNotEmpty() }
+        assertEquals(1, ssh.stopCalls)
+        assertEquals(listOf("stopSsh", "navigate"), navigator.events)
+    }
+
+    @Test
+    fun `切换 Ubuntu 访问授权写入状态并回读持久化结果`() {
+        controller.onUbuntu()
+
+        assertTrue(viewModel.ui.ubuntu)
+        await { SafAccess.granted() && persistedSafGranted() }
+
+        controller.onUbuntu()
+
+        assertFalse(viewModel.ui.ubuntu)
+        await { !SafAccess.granted() && !persistedSafGranted() }
+    }
+
+    @Test
+    fun `onResume 回读权限与授权开关并触发状态刷新`() {
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val power = app.getSystemService(Context.POWER_SERVICE) as PowerManager
+        Shadows.shadowOf(power).setIgnoringBatteryOptimizations(app.packageName, true)
+        runBlocking { SafAccess.setGranted(app, true) }
+
+        controller.onResume()
+
+        assertTrue(viewModel.ui.notification)
+        assertTrue(viewModel.ui.battery)
+        assertTrue(viewModel.ui.ubuntu)
+        assertEquals(AndroidCompat.managedExternalStorageGranted(activity), viewModel.ui.storage)
+        await { repository.statusCalls > 0 }
+    }
+
+    @Test
+    fun `所有文件访问入口打开应用专属系统页`() {
+        controller.onStorage()
+
+        val intent = host.startedIntents.single()
+        assertEquals(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, intent.action)
+        assertEquals("package:${app.packageName}", intent.dataString)
+    }
+
+    @Test
+    fun `电池优化入口打开本应用请求页`() {
+        controller.onBattery()
+
+        val intent = host.startedIntents.single()
+        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, intent.action)
+        assertEquals("package:${app.packageName}", intent.dataString)
+    }
+
+    @Test
+    fun `未授权通知时请求运行时权限`() {
+        controller.onNotification()
+
+        val request = Shadows.shadowOf(activity).lastRequestedPermission
+        assertNotNull(request)
+        assertEquals(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS).toList(),
+            request!!.requestedPermissions.toList(),
+        )
+        assertTrue(host.startedIntents.isEmpty())
+    }
+
+    @Test
+    fun `已授权通知时打开系统通知设置页`() {
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        controller.onNotification()
+
+        assertNull(Shadows.shadowOf(activity).lastRequestedPermission)
+        val intent = host.startedIntents.single()
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, intent.action)
+        assertEquals(app.packageName, intent.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test
+    fun `权限入口启动失败时统一提示错误`() {
+        host.failStartActivity = true
+        val expected = app.getString(R.string.project_permissions_open_failed)
+
+        controller.onStorage()
+        assertEquals(expected, SnackbarManager.lastMessage?.message)
+        assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
+
+        SnackbarManager.clearQueue()
+        controller.onBattery()
+        assertEquals(expected, SnackbarManager.lastMessage?.message)
+        assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
+
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        SnackbarManager.clearQueue()
+        controller.onNotification()
+        assertEquals(expected, SnackbarManager.lastMessage?.message)
+        assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
+    }
+
+    private fun backupUri(displayName: String): Uri {
+        val authority = "cn.qqtheme.pocketenv.test.${displayName.hashCode()}"
+        val provider =
+            object : ContentProvider() {
+                override fun onCreate(): Boolean = true
+
+                override fun query(
+                    uri: Uri,
+                    projection: Array<out String>?,
+                    selection: String?,
+                    selectionArgs: Array<out String>?,
+                    sortOrder: String?,
+                ): Cursor =
+                    MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME)).apply {
+                        addRow(arrayOf(displayName))
+                    }
+
+                override fun getType(uri: Uri): String? = null
+
+                override fun insert(
+                    uri: Uri,
+                    values: ContentValues?,
+                ): Uri? = null
+
+                override fun delete(
+                    uri: Uri,
+                    selection: String?,
+                    selectionArgs: Array<out String>?,
+                ): Int = 0
+
+                override fun update(
+                    uri: Uri,
+                    values: ContentValues?,
+                    selection: String?,
+                    selectionArgs: Array<out String>?,
+                ): Int = 0
+            }
+        ShadowContentResolver.registerProviderInternal(authority, provider)
+        return Uri.parse("content://$authority/backup")
+    }
+
+    private fun stubArchive(uriString: String): Uri {
+        val uri = Uri.parse(uriString)
+        Shadows.shadowOf(app.contentResolver).registerInputStream(uri, ByteArrayInputStream(byteArrayOf(1, 2, 3)))
+        return uri
+    }
+
+    private fun archiveFile(name: String): File = File(File(app.getExternalFilesDir(null), "restore"), name)
+
+    private fun persistedSafGranted(): Boolean =
+        runBlocking {
+            val prefs = Prefs(app)
+            prefs.boolean(prefs.safGranted)
+        }
+
+    private class FakeSettingsRepository(
+        context: Context,
+    ) : SettingsRepository(context) {
+        var statusCalls = 0
+
+        override fun statusScriptOutput(): String {
+            statusCalls++
+            return ""
+        }
+    }
+
+    private class FakeSshApi(
+        var running: Boolean,
+        private val stopError: Exception? = null,
+        private val events: MutableList<String>? = null,
+    ) : SshApi {
+        var stopCalls = 0
+
+        override fun isSshRunning(): Boolean = running
+
+        override fun startSsh() {
+            running = true
+        }
+
+        override fun stopSsh(): Boolean {
+            stopCalls++
+            events?.add("stopSsh")
+            stopError?.let { throw it }
+            running = false
+            return true
+        }
+
+        override fun sshLog(): File = File("/tmp/pocketenv-ssh.log")
+    }
+
+    private class FakeNavigator : Navigator {
+        val routes = mutableListOf<TerminalRoute>()
+        val events = mutableListOf<String>()
+
+        override fun openSettings(
+            tab: Int,
+            openGitConfig: Boolean,
+        ) = Unit
+
+        override fun navigateToTerminal(route: TerminalRoute) {
+            events.add("navigate")
+            routes.add(route)
+        }
+
+        override fun openEditor(
+            guestPath: String,
+            title: String,
+        ) = Unit
+
+        override fun navigateToProjectReset() = Unit
+
+        override fun back() = Unit
+
+        override fun open(
+            name: String?,
+            command: String?,
+        ) = Unit
+    }
+
+    private class FakeHost(
+        private val delegate: ComponentActivity,
+    ) : AppHost,
+        LifecycleOwner by delegate,
+        ViewModelStoreOwner by delegate {
+        var bindCount = 0
+        var unbindCount = 0
+        var boundConnection: ServiceConnection? = null
+        var unboundConnection: ServiceConnection? = null
+        val startedIntents = mutableListOf<Intent>()
+        var failStartActivity = false
+        private var onConnected: ((SshApi, TerminalSessionApi) -> Unit)? = null
+        private var onDisconnected: (() -> Unit)? = null
+
+        fun connect(ssh: SshApi) {
+            onConnected?.invoke(ssh, Mockito.mock(TerminalSessionApi::class.java))
+        }
+
+        override val activity: Activity get() = delegate
+
+        override val context: Context get() = delegate
+
+        override val restartTarget: Class<out Activity> get() = ComponentActivity::class.java
+
+        override val backupLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用备份启动器")
+
+        override fun startTerminalService() = Unit
+
+        override fun bindTerminalService(
+            connection: ServiceConnection,
+            flags: Int,
+        ): Boolean {
+            bindCount++
+            boundConnection = connection
+            return true
+        }
+
+        override fun unbindTerminalService(connection: ServiceConnection) {
+            unbindCount++
+            unboundConnection = connection
+        }
+
+        override val terminalSessionApi: TerminalSessionApi? get() = null
+
+        override fun terminalServiceConnection(
+            onConnected: (SshApi, TerminalSessionApi) -> Unit,
+            onDisconnected: () -> Unit,
+        ): ServiceConnection {
+            this.onConnected = onConnected
+            this.onDisconnected = onDisconnected
+            return object : ServiceConnection {
+                override fun onServiceConnected(
+                    name: ComponentName,
+                    binder: IBinder,
+                ) = Unit
+
+                override fun onServiceDisconnected(name: ComponentName) {
+                    onDisconnected()
+                }
+            }
+        }
+
+        override fun startActivity(intent: Intent) {
+            if (failStartActivity) throw IllegalStateException("can't start activity")
+            startedIntents.add(intent)
+        }
+
+        override fun finish() = Unit
+
+        override fun finishAndRemoveTask() = Unit
+
+        override fun recreate() = Unit
+    }
+}
