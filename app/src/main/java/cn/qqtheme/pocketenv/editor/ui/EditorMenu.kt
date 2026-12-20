@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
 import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
@@ -46,31 +48,53 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
+import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import io.ma7moud3ly.nemo.model.EditorSettings
+import io.ma7moud3ly.nemo.model.EditorThemes
+
+/** 菜单页：主菜单与两个二级列表共用同一个锚定弹层，避免嵌套 Popup 互相取消。 */
+private enum class EditorMenuPage { MAIN, COLOR_SCHEMAS, LANGUAGES }
+
+/** 二级列表（主题/语言）限高：条目多于一屏时由 AnchoredDropdownMenu 提供滚动与翻页箭头。 */
+private val ListMenuMaxHeight = 360.dp
 
 /**
- * 编辑器菜单（工具栏最后一位）：开关类选项 + 带当前值的字号/缩进调节。
+ * 编辑器菜单（工具栏最后一位）：开关类选项 + 字号/缩进调节 + 配色方案/语法方案二级列表。
  *
  * <p>只读切换固定在工具栏第一位，菜单不再重复；调节直接改 [settings]，
  * 由调用方观察设置变化后落盘（与开关同一落盘规则）。
+ * 配色方案写入 [settings] 并随偏好持久化；语法方案只作用于当前文件，经 [onLanguageChange] 交给页面处理。
  */
 @Composable
 internal fun EditorMenu(
     settings: EditorSettings,
+    language: EditorLanguage = EditorLanguage.TEXT,
+    onLanguageChange: (EditorLanguage) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(EditorMenuPage.MAIN) }
+    val close = {
+        expanded = false
+        page = EditorMenuPage.MAIN
+    }
     AnchoredDropdownMenu(
         expanded = expanded,
-        onDismissRequest = { expanded = false },
+        onDismissRequest = close,
         modifier = modifier,
+        maxHeight = if (page == EditorMenuPage.MAIN) Dp.Unspecified else ListMenuMaxHeight,
         anchor = {
             TextButton(
-                onClick = { expanded = true },
+                onClick = {
+                    page = EditorMenuPage.MAIN
+                    expanded = true
+                },
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 modifier = Modifier.testTag(TestTags.EDITOR_MENU),
             ) {
@@ -83,70 +107,178 @@ internal fun EditorMenu(
             }
         },
     ) {
-        ToggleItem(
-            label = stringResource(R.string.editor_menu_line_numbers),
-            checked = settings.showLineNumbersState.value,
-            onToggle = {
-                settings.toggleLinesNumber()
-                expanded = false
+        when (page) {
+            EditorMenuPage.MAIN -> MainPage(settings, language, close, onOpenColorSchemas = { page = EditorMenuPage.COLOR_SCHEMAS }, onOpenLanguages = { page = EditorMenuPage.LANGUAGES })
+            EditorMenuPage.COLOR_SCHEMAS -> ColorSchemasPage(settings, close, onBack = { page = EditorMenuPage.MAIN })
+            EditorMenuPage.LANGUAGES -> LanguagesPage(language, onLanguageChange, close, onBack = { page = EditorMenuPage.MAIN })
+        }
+    }
+}
+
+@Composable
+private fun MainPage(
+    settings: EditorSettings,
+    language: EditorLanguage,
+    close: () -> Unit,
+    onOpenColorSchemas: () -> Unit,
+    onOpenLanguages: () -> Unit,
+) {
+    ToggleItem(
+        label = stringResource(R.string.editor_menu_line_numbers),
+        checked = settings.showLineNumbersState.value,
+        onToggle = {
+            settings.toggleLinesNumber()
+            close()
+        },
+    )
+    ToggleItem(
+        label = stringResource(R.string.editor_menu_indent_guides),
+        checked = settings.showIndentGuidesState.value,
+        onToggle = {
+            settings.toggleIndentGuides()
+            close()
+        },
+    )
+    ToggleItem(
+        label = stringResource(R.string.editor_menu_autocomplete),
+        checked = settings.enableAutocompleteState.value,
+        onToggle = {
+            settings.enableAutocompleteState.value = !settings.enableAutocompleteState.value
+            close()
+        },
+    )
+    ToggleItem(
+        label = stringResource(R.string.editor_menu_spaces),
+        checked = !settings.useTabsState.value,
+        onToggle = {
+            settings.useTabsState.value = !settings.useTabsState.value
+            close()
+        },
+    )
+    HorizontalDivider()
+    AdjustItem(
+        label = stringResource(R.string.editor_menu_font_size, settings.fontSizeState.value),
+        decrease =
+            AdjustButton(
+                tag = TestTags.EDITOR_TOOL_FONT_DECREASE,
+                icon = Icons.Default.TextDecrease,
+                label = stringResource(R.string.editor_tool_font_decrease),
+            ) { settings.zoomOut(1) },
+        increase =
+            AdjustButton(
+                tag = TestTags.EDITOR_TOOL_FONT_INCREASE,
+                icon = Icons.Default.TextIncrease,
+                label = stringResource(R.string.editor_tool_font_increase),
+            ) { settings.zoomIn(1) },
+    )
+    AdjustItem(
+        label = stringResource(R.string.editor_menu_tab_size, settings.tabSizeState.value),
+        decrease =
+            AdjustButton(
+                tag = TestTags.EDITOR_TOOL_TAB_DECREASE,
+                icon = Icons.AutoMirrored.Filled.FormatIndentDecrease,
+                label = stringResource(R.string.editor_tool_tab_decrease),
+            ) { settings.decreaseTabSize() },
+        increase =
+            AdjustButton(
+                tag = TestTags.EDITOR_TOOL_TAB_INCREASE,
+                icon = Icons.AutoMirrored.Filled.FormatIndentIncrease,
+                label = stringResource(R.string.editor_tool_tab_increase),
+            ) { settings.increaseTabSize() },
+    )
+    HorizontalDivider()
+    ValueItem(
+        tag = TestTags.EDITOR_MENU_THEME,
+        label = stringResource(R.string.editor_menu_color_schema),
+        value = currentSchema(settings).themeName,
+        onClick = onOpenColorSchemas,
+    )
+    ValueItem(
+        tag = TestTags.EDITOR_MENU_LANGUAGE,
+        label = stringResource(R.string.editor_menu_language),
+        value = language.label,
+        onClick = onOpenLanguages,
+    )
+}
+
+@Composable
+private fun ColorSchemasPage(
+    settings: EditorSettings,
+    close: () -> Unit,
+    onBack: () -> Unit,
+) {
+    BackItem(onBack)
+    HorizontalDivider()
+    EditorColorSchema.entries.forEach { schema ->
+        ChoiceItem(
+            label = schema.themeName,
+            selected = schema == currentSchema(settings),
+            onClick = {
+                settings.themeState.value = EditorThemes.getThemeByName(schema.themeName)
+                close()
             },
-        )
-        ToggleItem(
-            label = stringResource(R.string.editor_menu_indent_guides),
-            checked = settings.showIndentGuidesState.value,
-            onToggle = {
-                settings.toggleIndentGuides()
-                expanded = false
-            },
-        )
-        ToggleItem(
-            label = stringResource(R.string.editor_menu_autocomplete),
-            checked = settings.enableAutocompleteState.value,
-            onToggle = {
-                settings.enableAutocompleteState.value = !settings.enableAutocompleteState.value
-                expanded = false
-            },
-        )
-        ToggleItem(
-            label = stringResource(R.string.editor_menu_spaces),
-            checked = !settings.useTabsState.value,
-            onToggle = {
-                settings.useTabsState.value = !settings.useTabsState.value
-                expanded = false
-            },
-        )
-        HorizontalDivider()
-        AdjustItem(
-            label = stringResource(R.string.editor_menu_font_size, settings.fontSizeState.value),
-            decrease =
-                AdjustButton(
-                    tag = TestTags.EDITOR_TOOL_FONT_DECREASE,
-                    icon = Icons.Default.TextDecrease,
-                    label = stringResource(R.string.editor_tool_font_decrease),
-                ) { settings.zoomOut(1) },
-            increase =
-                AdjustButton(
-                    tag = TestTags.EDITOR_TOOL_FONT_INCREASE,
-                    icon = Icons.Default.TextIncrease,
-                    label = stringResource(R.string.editor_tool_font_increase),
-                ) { settings.zoomIn(1) },
-        )
-        AdjustItem(
-            label = stringResource(R.string.editor_menu_tab_size, settings.tabSizeState.value),
-            decrease =
-                AdjustButton(
-                    tag = TestTags.EDITOR_TOOL_TAB_DECREASE,
-                    icon = Icons.AutoMirrored.Filled.FormatIndentDecrease,
-                    label = stringResource(R.string.editor_tool_tab_decrease),
-                ) { settings.decreaseTabSize() },
-            increase =
-                AdjustButton(
-                    tag = TestTags.EDITOR_TOOL_TAB_INCREASE,
-                    icon = Icons.AutoMirrored.Filled.FormatIndentIncrease,
-                    label = stringResource(R.string.editor_tool_tab_increase),
-                ) { settings.increaseTabSize() },
         )
     }
+}
+
+@Composable
+private fun LanguagesPage(
+    language: EditorLanguage,
+    onLanguageChange: (EditorLanguage) -> Unit,
+    close: () -> Unit,
+    onBack: () -> Unit,
+) {
+    BackItem(onBack)
+    HorizontalDivider()
+    EditorLanguage.entries.forEach { option ->
+        ChoiceItem(
+            label = option.label,
+            selected = option == language,
+            onClick = {
+                onLanguageChange(option)
+                close()
+            },
+        )
+    }
+}
+
+/** 当前主题对应的配色方案：库里的主题名是唯一匹配键。 */
+private fun currentSchema(settings: EditorSettings): EditorColorSchema = EditorColorSchema.fromThemeName(settings.themeState.value.name)
+
+/** 二级列表的返回项：回到主菜单而不是直接关闭。 */
+@Composable
+private fun BackItem(onBack: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.editor_menu_back)) },
+        leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
+        onClick = onBack,
+        modifier = Modifier.testTag(TestTags.EDITOR_MENU_BACK),
+    )
+}
+
+/** 主菜单里带当前值的入口：点击进入二级列表。 */
+@Composable
+private fun ValueItem(
+    tag: String,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        trailingIcon = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        onClick = onClick,
+        modifier = Modifier.testTag(tag),
+    )
 }
 
 /** 带勾选标记的开关项；[selected] 供无障碍与测试识别当前状态。 */
@@ -161,6 +293,21 @@ private fun ToggleItem(
         trailingIcon = { if (checked) Icon(Icons.Default.Check, contentDescription = null) },
         onClick = onToggle,
         modifier = Modifier.semantics { selected = checked },
+    )
+}
+
+/** 主题/语言单选项：当前项显示勾选。 */
+@Composable
+private fun ChoiceItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        trailingIcon = { if (selected) Icon(Icons.Default.Check, contentDescription = null) },
+        onClick = onClick,
+        modifier = Modifier.semantics { this.selected = selected },
     )
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -78,6 +79,40 @@ class EditorScreenTest {
 
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).assertIsSelected()
         compose.onNodeWithText(context.getString(R.string.editor_tool_read_only)).assertExists()
+    }
+
+    @Test
+    fun 语法方案可在当前文件上切换() {
+        val rootfs = Rootfs(context).rootfs
+        val file = File(rootfs, "root/project/plain.txt")
+        file.parentFile?.mkdirs()
+        file.writeText("val a = 1\n")
+
+        compose.setContent {
+            PocketEnvTheme {
+                EditorScreen(
+                    route = EditorRoute("/root/project/plain.txt", "project/plain.txt"),
+                    context = context,
+                    onBack = {},
+                )
+            }
+        }
+        compose.waitUntil(5_000) {
+            compose
+                .onAllNodesWithTag(TestTags.EDITOR_MENU)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        // .txt 未匹配任何语法方案，默认回退 Text
+        compose.onNodeWithText(EditorLanguage.TEXT.label).assertExists()
+        compose.onNodeWithTag(TestTags.EDITOR_MENU_LANGUAGE).performClick()
+        compose.onNodeWithText(EditorLanguage.KOTLIN.label).performClick()
+
+        // 重新打开菜单应显示已选语法
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(EditorLanguage.KOTLIN.label).assertExists()
     }
 
     @Test

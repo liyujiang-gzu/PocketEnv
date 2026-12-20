@@ -13,6 +13,8 @@
 package cn.qqtheme.pocketenv.editor.repository
 
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
@@ -54,6 +56,7 @@ class EditorPreferencesStoreTest {
                 showLineNumbers = false,
                 showIndentGuides = false,
                 enableAutocomplete = false,
+                colorSchema = EditorColorSchema.MONOKAI,
             )
         assertTrue(saveAndWait(saved))
         assertEquals(saved, runBlocking { repository.loadPreferences() })
@@ -69,6 +72,13 @@ class EditorPreferencesStoreTest {
         assertEquals(EditorPreferences.DEFAULT_TAB_SIZE, loaded.tabSize)
         assertTrue(loaded.showLineNumbers)
         assertTrue(loaded.enableAutocomplete)
+    }
+
+    @Test
+    fun 未知主题名读回时回退默认值() {
+        runBlocking { Prefs(app).update { it[stringPreferencesKey("editor_color_schema")] = "Not A Theme" } }
+
+        assertEquals(EditorColorSchema.DRACULA, runBlocking { repository.loadPreferences() }.colorSchema)
     }
 
     @Test

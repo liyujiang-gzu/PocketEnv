@@ -20,6 +20,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.model.EditorLanguage
+import cn.qqtheme.pocketenv.editor.model.EditorPreferences
+import cn.qqtheme.pocketenv.editor.model.toSettings
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import io.ma7moud3ly.nemo.model.EditorSettings
@@ -94,6 +97,54 @@ class EditorMenuTest {
 
         assertEquals(3, settings.tabSizeState.value)
         compose.onNodeWithText(context.getString(R.string.editor_menu_tab_size, 3)).assertExists()
+    }
+
+    @Test
+    fun 配色方案默认Dracula并可切换() {
+        val settings = EditorPreferences().toSettings()
+        render(settings)
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_color_schema)).performClick()
+        compose.onNodeWithText("Dracula").assertExists()
+        compose.onNodeWithText("Monokai").performClick()
+
+        assertEquals("Monokai", settings.themeState.value.name)
+        // 选中后菜单关闭，回到编辑器
+        compose.onNodeWithTag(TestTags.EDITOR_MENU_THEME).assertDoesNotExist()
+    }
+
+    @Test
+    fun 语法方案显示当前值并可切换() {
+        var picked: EditorLanguage? = null
+        compose.setContent {
+            PocketEnvTheme {
+                EditorMenu(
+                    settings = EditorSettings(),
+                    language = EditorLanguage.KOTLIN,
+                    onLanguageChange = { picked = it },
+                )
+            }
+        }
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText("Kotlin").assertExists()
+        compose.onNodeWithTag(TestTags.EDITOR_MENU_LANGUAGE).performClick()
+        // 选首屏可见的条目，避开限高菜单的翻页箭头覆盖区
+        compose.onNodeWithText("Java").performClick()
+
+        assertEquals(EditorLanguage.JAVA, picked)
+    }
+
+    @Test
+    fun 二级列表可返回主菜单() {
+        render(EditorSettings())
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_MENU_THEME).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_MENU_BACK).performClick()
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU_THEME).assertExists()
     }
 
     @Test
