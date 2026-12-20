@@ -16,7 +16,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,7 +40,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,17 +47,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,18 +74,13 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
-import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerWidth
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerLayout
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
-
-/** 抽屉面板宽度；外侧点击关闭层与面板保持一致。 */
-private val DRAWER_WIDTH = GitDrawerWidth
 
 /** 终端外壳：TopAppBar + 会话抽屉 + TerminalView（AndroidView）+ 额外按键。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,128 +90,97 @@ fun TerminalScreen(
     callbacks: TerminalCallbacks,
     terminalView: TerminalView,
 ) {
-    // drawerState 为唯一真源：状态驱动 open/close 动画，返回键由官方抽屉重载处理
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    LaunchedEffect(state.drawerOpen) {
-        if (state.drawerOpen) drawerState.open() else drawerState.close()
-    }
-    LaunchedEffect(drawerState) {
-        // 丢弃新建抽屉的初始 false：它只是抽屉默认值而非用户关闭，否则返回本页会误关抽屉
-        snapshotFlow { drawerState.isOpen }.drop(1).collectLatest { open ->
-            callbacks.onDrawerChanged(open)
-        }
-    }
-
-    Box {
-        // 抽屉手势挂在包裹 ModalNavigationDrawer 的祖先 Box 上：抽屉打开时 scrim 与面板
-        // 会覆盖内容层，挂在内容上收不到手势；作为祖先仍能在 Initial 阶段识别水平侧滑，
-        // 从而支持「右滑打开、左滑关闭」。纵向/斜向/点击仍放行给内容与抽屉列表。
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawerSwipe(drawerState.isOpen, callbacks::onToggleDrawer),
-        ) {
-            ModalNavigationDrawer(
-                drawerState = drawerState,
-                gesturesEnabled = false,
-                drawerContent = {
-                    ModalDrawerSheet(drawerState = drawerState, modifier = Modifier.width(DRAWER_WIDTH)) {
-                        SideDrawerContent(
-                            sessions = state.sessions,
-                            git =
-                                GitDrawerState(
-                                    repoRoot = state.repoRoot,
-                                    files = state.repoFiles,
-                                    changes = state.repoChanges,
-                                    statusKnown = state.repoStatusKnown,
-                                    loading = state.repoLoading,
-                                    search = state.gitSearch,
-                                    commitMessage = state.repoCommitMessage,
-                                    busy = state.repoBusy,
-                                ),
-                            gitCallbacks =
-                                GitDrawerCallbacks(
-                                    onAction = callbacks::onGitAction,
-                                    onMessageChange = callbacks::onGitMessageChange,
-                                    onCommit = callbacks::onGitCommit,
-                                    onStage = callbacks::onGitStage,
-                                    onUnstage = callbacks::onGitUnstage,
-                                    onDiscard = callbacks::onGitDiscard,
-                                    onRename = callbacks::onGitRename,
-                                    onDelete = callbacks::onGitDelete,
-                                    onQueryChange = callbacks::onGitQueryChange,
-                                    onSearch = callbacks::onGitSearch,
-                                    onOpenFile = callbacks::onOpenGitFile,
-                                ),
-                            onClose = callbacks::onToggleDrawer,
-                            onNewSession = callbacks::onNewSession,
-                            onSwitchSession = callbacks::onSwitchSession,
-                            onStopSession = callbacks::onStopSession,
+    SideDrawerLayout(
+        open = state.drawerOpen,
+        onOpen = callbacks::onToggleDrawer,
+        onClose = callbacks::onToggleDrawer,
+        onDrawerChanged = callbacks::onDrawerChanged,
+        drawerContent = {
+            SideDrawerContent(
+                sessions = state.sessions,
+                git =
+                    GitDrawerState(
+                        repoRoot = state.repoRoot,
+                        files = state.repoFiles,
+                        changes = state.repoChanges,
+                        statusKnown = state.repoStatusKnown,
+                        loading = state.repoLoading,
+                        search = state.gitSearch,
+                        commitMessage = state.repoCommitMessage,
+                        busy = state.repoBusy,
+                    ),
+                gitCallbacks =
+                    GitDrawerCallbacks(
+                        onAction = callbacks::onGitAction,
+                        onMessageChange = callbacks::onGitMessageChange,
+                        onCommit = callbacks::onGitCommit,
+                        onStage = callbacks::onGitStage,
+                        onUnstage = callbacks::onGitUnstage,
+                        onDiscard = callbacks::onGitDiscard,
+                        onRename = callbacks::onGitRename,
+                        onDelete = callbacks::onGitDelete,
+                        onQueryChange = callbacks::onGitQueryChange,
+                        onSearch = callbacks::onGitSearch,
+                        onOpenFile = callbacks::onOpenGitFile,
+                    ),
+                onClose = callbacks::onToggleDrawer,
+                onNewSession = callbacks::onNewSession,
+                onSwitchSession = callbacks::onSwitchSession,
+                onStopSession = callbacks::onStopSession,
+            )
+        },
+        scrimModifier = Modifier.testTag(TestTags.TERMINAL_DRAWER_OUTSIDE),
+        overlay = {
+            state.dialog?.let { dialog ->
+                PocketDialog(
+                    state = dialog,
+                    onEvent = { event -> callbacks.onDialogEvent(event) },
+                )
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            PageScaffold(
+                title = state.title,
+                onBack = callbacks::onBack,
+                // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
+                maxContentWidth = Dp.Infinity,
+                actions = {
+                    IconButton(onClick = callbacks::onToggleDrawer) {
+                        Icon(
+                            painterResource(R.drawable.ic_sessions),
+                            contentDescription = stringResource(R.string.terminal_drawer_title),
+                            tint = LocalContentColor.current,
                         )
                     }
+                    OverflowMenu(state, callbacks)
                 },
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    PageScaffold(
-                        title = state.title,
-                        onBack = callbacks::onBack,
-                        // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
-                        maxContentWidth = Dp.Infinity,
-                        actions = {
-                            IconButton(onClick = callbacks::onToggleDrawer) {
-                                Icon(
-                                    painterResource(R.drawable.ic_sessions),
-                                    contentDescription = stringResource(R.string.terminal_drawer_title),
-                                    tint = LocalContentColor.current,
-                                )
-                            }
-                            OverflowMenu(state, callbacks)
-                        },
-                    ) { padding ->
-                        Column(
-                            Modifier
-                                .padding(padding)
-                                .consumeWindowInsets(padding)
-                                .imePadding()
-                                .fillMaxSize(),
-                        ) {
-                            if (state.installVisible) {
-                                InstallPanel(state)
-                            } else {
-                                // AndroidView 会绘制在 Compose 之上，但抽屉 sheet 带 elevation
-                                // 能盖住终端；故抽屉展开时不移除终端，保持其可见，只是被抽屉覆盖。
-                                AndroidView(
-                                    factory = { terminalView },
-                                    modifier =
-                                        Modifier
-                                            .weight(1f)
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 4.dp)
-                                            .testTag(TestTags.TERMINAL_VIEW),
-                                )
-                                ExtraKeys(state, callbacks)
-                            }
-                        }
+            ) { padding ->
+                Column(
+                    Modifier
+                        .padding(padding)
+                        .consumeWindowInsets(padding)
+                        .imePadding()
+                        .fillMaxSize(),
+                ) {
+                    if (state.installVisible) {
+                        InstallPanel(state)
+                    } else {
+                        // AndroidView 会绘制在 Compose 之上，但抽屉 sheet 带 elevation
+                        // 能盖住终端；故抽屉展开时不移除终端，保持其可见，只是被抽屉覆盖。
+                        AndroidView(
+                            factory = { terminalView },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp)
+                                    .testTag(TestTags.TERMINAL_VIEW),
+                        )
+                        ExtraKeys(state, callbacks)
                     }
                 }
             }
-            // 抽屉打开时覆盖面板外区域：点击即关闭。放在手势祖先内部，
-            // 保证左滑关闭仍由 drawerSwipe 优先处理。
-            if (drawerState.isOpen) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(start = DRAWER_WIDTH)
-                        .pointerInput(Unit) { detectTapGestures { callbacks.onToggleDrawer() } }
-                        .testTag(TestTags.TERMINAL_DRAWER_OUTSIDE),
-                )
-            }
-        }
-        state.dialog?.let { dialog ->
-            PocketDialog(
-                state = dialog,
-                onEvent = { event -> callbacks.onDialogEvent(event) },
-            )
         }
     }
 }
@@ -396,47 +352,6 @@ private fun KeyRow(
         }
     }
 }
-
-/**
- * 只识别水平侧滑的抽屉手势：纵向或明显斜向的滑动交给终端处理，避免误触抽屉。
- * 在 Initial 阶段判断，能在 TerminalView 消费事件前决定是否接管。
- */
-private fun Modifier.drawerSwipe(
-    open: Boolean,
-    onToggle: () -> Unit,
-): Modifier =
-    pointerInput(open) {
-        val slop = viewConfiguration.touchSlop
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            var totalX = 0f
-            var totalY = 0f
-            var horizontal = false
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
-                totalX = change.position.x - down.position.x
-                totalY = change.position.y - down.position.y
-                if (!horizontal) {
-                    // 纵向或斜向先越界：放弃本次手势，不拦截终端滚动/选择。
-                    if (abs(totalY) > slop && abs(totalY) >= abs(totalX)) break
-                    if (abs(totalX) > slop) {
-                        if (abs(totalX) <= abs(totalY) * 1.5f) break
-                        horizontal = true
-                    }
-                }
-                if (horizontal) change.consume()
-            }
-            if (horizontal && abs(totalX) > slop) {
-                if (open) {
-                    if (totalX < 0) onToggle()
-                } else if (totalX > 0) {
-                    onToggle()
-                }
-            }
-        }
-    }
 
 /**
  * 纵向滑动防护：按键行内一旦识别出明显纵向拖动，就消费后续事件，
