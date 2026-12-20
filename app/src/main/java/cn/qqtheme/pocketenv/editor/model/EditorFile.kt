@@ -32,6 +32,9 @@ enum class EditorLanguage {
     KOTLIN,
     JAVA,
     PYTHON,
+
+    /** MicroPython 源码（`.mpy`）；与 CPython 的高亮分开，便于后续差异化。 */
+    MICRO_PYTHON,
     JAVASCRIPT,
     REACT_JSX,
     TYPESCRIPT,
@@ -56,6 +59,9 @@ enum class EditorLanguage {
     TOML,
     GRADLE,
     TEXT,
+
+    /** 空文件：不参与任何高亮，仅保留编辑器基础能力。 */
+    BLANK,
 }
 
 /** 打开/保存文件失败的原因；UI 据此展示本地化提示。 */
@@ -92,6 +98,23 @@ data class EditorDocument(
 object EditorFiles {
     private val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
 
+    /** 无扩展名的 Shell 启动配置：按点文件名而非扩展名识别。 */
+    private val SHELL_DOTFILES =
+        setOf(
+            ".bashrc",
+            ".bash_profile",
+            ".bash_login",
+            ".bash_logout",
+            ".bash_aliases",
+            ".zshrc",
+            ".zprofile",
+            ".zshenv",
+            ".zlogin",
+            ".zlogout",
+            ".kshrc",
+            ".profile",
+        )
+
     /** 打开文件；失败抛 [EditorFileException]。 */
     fun read(
         rootfs: File,
@@ -117,7 +140,9 @@ object EditorFiles {
         val decoded = decodeUtf8(body) ?: throw EditorFileException(EditorFileError.NOT_UTF8)
         val crlf = decoded.contains("\r\n")
         val text = decoded.replace("\r\n", "\n").replace('\r', '\n')
-        return EditorDocument(text, languageOf(file.name), crlf, bom)
+        // 空文件交给 BLANK：没有任何内容时不必推断语言，也避免误用某门语法高亮
+        val language = if (text.isEmpty()) EditorLanguage.BLANK else languageOf(file.name)
+        return EditorDocument(text, language, crlf, bom)
     }
 
     /** 写回文件；保留读取时记录的 BOM 与 CRLF。 */
@@ -182,30 +207,35 @@ object EditorFiles {
 
     /** 按扩展名推断本地 [EditorLanguage]；未知扩展名按纯文本处理。 */
     fun languageOf(fileName: String): EditorLanguage {
-        val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val name = fileName.lowercase(Locale.ROOT)
+        // 无扩展名的 Shell 启动配置按点文件名识别
+        if (name in SHELL_DOTFILES) return EditorLanguage.SHELL
+        val extension = name.substringAfterLast('.', "")
         return when (extension) {
             "kt", "kts" -> EditorLanguage.KOTLIN
             "java" -> EditorLanguage.JAVA
-            "py" -> EditorLanguage.PYTHON
+            "py", "pyw", "pyi" -> EditorLanguage.PYTHON
+            "mpy" -> EditorLanguage.MICRO_PYTHON
             "js", "mjs", "cjs" -> EditorLanguage.JAVASCRIPT
             "jsx" -> EditorLanguage.REACT_JSX
             "ts", "mts", "cts" -> EditorLanguage.TYPESCRIPT
             "tsx" -> EditorLanguage.REACT_TSX
-            "html", "htm" -> EditorLanguage.HTML
-            "css", "scss", "sass", "less" -> EditorLanguage.CSS
-            "json", "json5" -> EditorLanguage.JSON
-            "xml", "svg", "plist" -> EditorLanguage.XML
-            "md", "markdown" -> EditorLanguage.MARKDOWN
+            // 前端单文件组件只有标记可高亮，脚本段退化为普通文本
+            "html", "htm", "xhtml", "vue", "svelte", "astro", "erb" -> EditorLanguage.HTML
+            "css", "scss", "sass", "less", "styl" -> EditorLanguage.CSS
+            "json", "json5", "jsonc", "jsonl", "ndjson", "webmanifest", "geojson" -> EditorLanguage.JSON
+            "xml", "svg", "plist", "xsd", "xsl", "xslt", "rss", "atom", "kml" -> EditorLanguage.XML
+            "md", "markdown", "mdx", "mkd" -> EditorLanguage.MARKDOWN
             "c" -> EditorLanguage.C
             "h" -> EditorLanguage.C_HEADER
-            "cpp", "cc", "cxx", "hpp", "hh", "hxx" -> EditorLanguage.CPP
+            "cpp", "cc", "cxx", "hpp", "hh", "hxx", "ino", "ixx", "cppm" -> EditorLanguage.CPP
             "rs" -> EditorLanguage.RUST
             "go" -> EditorLanguage.GO
             "swift" -> EditorLanguage.SWIFT
             "dart" -> EditorLanguage.DART
-            "php" -> EditorLanguage.PHP
+            "php", "phtml" -> EditorLanguage.PHP
             "rb" -> EditorLanguage.RUBY
-            "sh", "bash", "zsh", "fish", "ksh" -> EditorLanguage.SHELL
+            "sh", "bash", "zsh", "fish", "ksh", "ash", "dash", "ps1", "bat", "cmd" -> EditorLanguage.SHELL
             "sql" -> EditorLanguage.SQL
             "yml", "yaml" -> EditorLanguage.YAML
             "toml" -> EditorLanguage.TOML

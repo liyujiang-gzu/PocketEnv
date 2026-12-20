@@ -445,14 +445,16 @@ private fun OutputDialog(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
                 if (state.monospace) {
-                    CliLogView(
-                        text = state.text,
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(240.dp)
-                                .testTag(TestTags.DIALOG_OUTPUT_LOG),
-                    )
+                    val modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(240.dp)
+                            .testTag(TestTags.DIALOG_OUTPUT_LOG)
+                    if (state.diff) {
+                        DiffLogView(text = state.text, modifier = modifier)
+                    } else {
+                        CliLogView(text = state.text, modifier = modifier)
+                    }
                 } else {
                     SelectionContainer {
                         Text(

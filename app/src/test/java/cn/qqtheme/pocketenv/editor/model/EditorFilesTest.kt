@@ -46,6 +46,7 @@ class EditorFilesTest {
         assertEquals(EditorLanguage.KOTLIN, EditorFiles.languageOf("Main.kt"))
         assertEquals(EditorLanguage.JAVA, EditorFiles.languageOf("Main.java"))
         assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("main.py"))
+        assertEquals(EditorLanguage.MICRO_PYTHON, EditorFiles.languageOf("board.mpy"))
         assertEquals(EditorLanguage.TYPESCRIPT, EditorFiles.languageOf("index.ts"))
         assertEquals(EditorLanguage.REACT_TSX, EditorFiles.languageOf("App.tsx"))
         assertEquals(EditorLanguage.GO, EditorFiles.languageOf("main.go"))
@@ -53,6 +54,35 @@ class EditorFilesTest {
         assertEquals(EditorLanguage.YAML, EditorFiles.languageOf("config.yml"))
         assertEquals(EditorLanguage.GRADLE, EditorFiles.languageOf("build.gradle"))
         assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("LICENSE"))
+    }
+
+    @Test
+    fun 兼容扩展名与无扩展名点文件() {
+        assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("stub.pyi"))
+        assertEquals(EditorLanguage.HTML, EditorFiles.languageOf("App.vue"))
+        assertEquals(EditorLanguage.CSS, EditorFiles.languageOf("theme.styl"))
+        assertEquals(EditorLanguage.JSON, EditorFiles.languageOf("tsconfig.jsonc"))
+        assertEquals(EditorLanguage.XML, EditorFiles.languageOf("style.xslt"))
+        assertEquals(EditorLanguage.MARKDOWN, EditorFiles.languageOf("post.mdx"))
+        assertEquals(EditorLanguage.CPP, EditorFiles.languageOf("sketch.ino"))
+        assertEquals(EditorLanguage.PHP, EditorFiles.languageOf("view.phtml"))
+        assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf("deploy.ps1"))
+        // 点文件没有扩展名，按文件名识别；未知点文件与无扩展名文件仍为纯文本
+        assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf(".zshrc"))
+        assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf(".profile"))
+        assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf(".gitignore"))
+        assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("Makefile"))
+        // 扩展名大小写不敏感
+        assertEquals(EditorLanguage.KOTLIN, EditorFiles.languageOf("MAIN.KT"))
+    }
+
+    @Test
+    fun 空文件识别为BLANK() {
+        writeText("root/project/empty.kt", "")
+
+        val document = EditorFiles.read(rootfs, "/root/project/empty.kt")
+
+        assertEquals(EditorLanguage.BLANK, document.language)
     }
 
     @Test

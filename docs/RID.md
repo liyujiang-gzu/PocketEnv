@@ -35,7 +35,7 @@
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | Gradle 内置 `jacoco` 插件（非 AGP 自带） |
-| 代码编辑器 | nemo-editor（Compose Multiplatform） | 2.0.1（1.0.2 的反引号崩溃见 `docs/pitfalls/nemo-editor-tokenizer-crash.md`） |
+| 代码编辑器 | nemo-editor（Compose Multiplatform） | 2.0.1（1.0.2 的反引号崩溃见 `docs/pitfalls/nemo-editor-tokenizer-crash.md`；集成经验见 `docs/design/nemo-editor.md`） |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 
 > 仓库镜像：`settings.gradle.kts` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。

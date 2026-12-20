@@ -319,6 +319,7 @@ private fun EditorLanguage.toNemoLanguage(): Language =
         EditorLanguage.KOTLIN -> Language.KOTLIN
         EditorLanguage.JAVA -> Language.JAVA
         EditorLanguage.PYTHON -> Language.PYTHON
+        EditorLanguage.MICRO_PYTHON -> Language.MICRO_PYTHON
         EditorLanguage.JAVASCRIPT -> Language.JAVASCRIPT
         EditorLanguage.REACT_JSX -> Language.REACT_JSX
         EditorLanguage.TYPESCRIPT -> Language.TYPESCRIPT
@@ -343,4 +344,5 @@ private fun EditorLanguage.toNemoLanguage(): Language =
         EditorLanguage.TOML -> Language.TOML
         EditorLanguage.GRADLE -> Language.GRADLE
         EditorLanguage.TEXT -> Language.TEXT
+        EditorLanguage.BLANK -> Language.BLANK
     }
