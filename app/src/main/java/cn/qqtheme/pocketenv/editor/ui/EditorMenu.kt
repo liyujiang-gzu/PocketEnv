@@ -12,10 +12,17 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
+import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.TextDecrease
+import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -25,20 +32,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import io.ma7moud3ly.nemo.model.EditorSettings
 
 /**
- * 编辑器顶栏菜单：只保留开关类选项（行号、缩进参考线、自动补全、空格缩进、只读模式）。
+ * 编辑器菜单（工具栏最后一位）：开关类选项 + 带当前值的字号/缩进调节。
  *
- * <p>撤销/重做与字号/缩进调节已移至标题栏下方工具栏（[EditorToolbar]）；
- * 开关直接改 [settings]，由调用方观察设置变化后落盘。
+ * <p>只读切换固定在工具栏第一位，菜单不再重复；调节直接改 [settings]，
+ * 由调用方观察设置变化后落盘（与开关同一落盘规则）。
  */
 @Composable
 internal fun EditorMenu(
@@ -91,13 +100,36 @@ internal fun EditorMenu(
                 expanded = false
             },
         )
-        ToggleItem(
-            label = stringResource(R.string.editor_menu_read_only),
-            checked = settings.readOnlyState.value,
-            onToggle = {
-                settings.toggleReadOnly()
-                expanded = false
-            },
+        HorizontalDivider()
+        AdjustItem(
+            label = stringResource(R.string.editor_menu_font_size, settings.fontSizeState.value),
+            decrease =
+                AdjustButton(
+                    tag = TestTags.EDITOR_TOOL_FONT_DECREASE,
+                    icon = Icons.Default.TextDecrease,
+                    label = stringResource(R.string.editor_tool_font_decrease),
+                ) { settings.zoomOut(1) },
+            increase =
+                AdjustButton(
+                    tag = TestTags.EDITOR_TOOL_FONT_INCREASE,
+                    icon = Icons.Default.TextIncrease,
+                    label = stringResource(R.string.editor_tool_font_increase),
+                ) { settings.zoomIn(1) },
+        )
+        AdjustItem(
+            label = stringResource(R.string.editor_menu_tab_size, settings.tabSizeState.value),
+            decrease =
+                AdjustButton(
+                    tag = TestTags.EDITOR_TOOL_TAB_DECREASE,
+                    icon = Icons.AutoMirrored.Filled.FormatIndentDecrease,
+                    label = stringResource(R.string.editor_tool_tab_decrease),
+                ) { settings.decreaseTabSize() },
+            increase =
+                AdjustButton(
+                    tag = TestTags.EDITOR_TOOL_TAB_INCREASE,
+                    icon = Icons.AutoMirrored.Filled.FormatIndentIncrease,
+                    label = stringResource(R.string.editor_tool_tab_increase),
+                ) { settings.increaseTabSize() },
         )
     }
 }
@@ -115,4 +147,45 @@ private fun ToggleItem(
         onClick = onToggle,
         modifier = Modifier.semantics { selected = checked },
     )
+}
+
+/** 调节行里的单个方向按钮：图标按钮 + 内容描述，点击不关闭菜单，便于连续调节。 */
+private class AdjustButton(
+    val tag: String,
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit,
+)
+
+/** 带当前值的调节行：左侧文案，右侧减/加两个图标按钮。 */
+@Composable
+private fun AdjustItem(
+    label: String,
+    decrease: AdjustButton,
+    increase: AdjustButton,
+) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        trailingIcon = {
+            Row {
+                AdjustIconButton(decrease)
+                AdjustIconButton(increase)
+            }
+        },
+        onClick = {},
+    )
+}
+
+@Composable
+private fun AdjustIconButton(button: AdjustButton) {
+    IconButton(
+        onClick = button.onClick,
+        modifier = Modifier.testTag(button.tag),
+    ) {
+        Icon(
+            imageVector = button.icon,
+            contentDescription = button.label,
+            modifier = Modifier.size(20.dp),
+        )
+    }
 }

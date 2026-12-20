@@ -22,8 +22,8 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import io.ma7moud3ly.nemo.model.EditorSettings
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 编辑器顶栏菜单：开关类选项与只读切换（调节类已移至工具栏，见 [EditorToolbarTest]）。 */
+/** 编辑器菜单：开关类选项 + 带当前值的字号/缩进调节（工具栏见 [EditorToolbarTest]）。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
 class EditorMenuTest {
@@ -60,31 +60,52 @@ class EditorMenuTest {
     }
 
     @Test
-    fun 只读开关切换会话临时态() {
-        val settings = EditorSettings()
+    fun 字号调节显示当前值() {
+        val settings = EditorSettings(fontSize = 13)
         render(settings)
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_read_only)).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_font_size, 13)).assertExists()
 
-        assertTrue(settings.readOnlyState.value)
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_DECREASE).performClick()
+
+        assertEquals(14, settings.fontSizeState.value)
+        compose.onNodeWithText(context.getString(R.string.editor_menu_font_size, 14)).assertExists()
     }
 
     @Test
-    fun 菜单只保留开关类不重复工具栏动作() {
+    fun 缩进调节显示当前值() {
+        val settings = EditorSettings(tabSize = 4)
+        render(settings)
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_tab_size, 4)).assertExists()
+
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_INCREASE).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_DECREASE).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_DECREASE).performClick()
+
+        assertEquals(3, settings.tabSizeState.value)
+        compose.onNodeWithText(context.getString(R.string.editor_menu_tab_size, 3)).assertExists()
+    }
+
+    @Test
+    fun 菜单不含只读与撤销重做() {
         render(EditorSettings())
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
 
-        // 撤销/重做/字号/缩进调节已移至工具栏，菜单里不应再出现
+        // 只读已移到工具栏第一位，菜单里不再重复
+        compose
+            .onAllNodesWithText(context.getString(R.string.editor_menu_read_only))
+            .assertCountEquals(0)
         compose
             .onAllNodesWithText(context.getString(R.string.editor_tool_undo))
             .assertCountEquals(0)
-        compose
-            .onAllNodesWithText(context.getString(R.string.editor_tool_font_increase))
-            .assertCountEquals(0)
-        compose
-            .onAllNodesWithText(context.getString(R.string.editor_tool_tab_increase))
-            .assertCountEquals(0)
+        // 调节类动作收在菜单里
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).assertExists()
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_INCREASE).assertExists()
     }
 }

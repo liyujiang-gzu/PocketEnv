@@ -23,16 +23,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
-import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.TextDecrease
-import androidx.compose.material.icons.filled.TextIncrease
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,15 +49,17 @@ import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
 
 /**
- * 标题栏下方的编辑工具栏：撤销/重做、字号与缩进调节、只读切换，按钮为图标+文字。
+ * 标题栏下方的编辑工具栏：只读切换、保存、撤销/重做与末尾菜单。
  *
- * <p>调节类动作只收在工具栏（右上菜单仅保留开关类）；字号/缩进直接改 [settings]，
- * 由调用方观察设置变化后落盘（与菜单同一落盘规则）。窄屏放不下时横向滚动。
+ * <p>只读切换固定在第一位；字号/缩进调节收在 [EditorMenu] 里，菜单固定在最后一位。
+ * 窄屏放不下时横向滚动。
  */
 @Composable
 internal fun EditorToolbar(
     codeState: CodeState,
     settings: EditorSettings,
+    canSave: Boolean,
+    onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -72,6 +72,8 @@ internal fun EditorToolbar(
                 .testTag(TestTags.EDITOR_TOOLBAR),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ReadOnlyToggle(settings)
+        SaveAction(canSave = canSave, onSave = onSave)
         // nemo 的 canUndo/canRedo 基于普通列表而非快照状态，常驻工具栏不会因子身变化重组；
         // 组合期读取一次 code（快照状态）即订阅文本变化，编辑与撤销/重做后置灰才会实时刷新。
         // 读取本身即目的，不参与可用性判定——空文档同样可能有可撤销历史（见回归用例）。
@@ -91,31 +93,7 @@ internal fun EditorToolbar(
             enabled = codeState.canRedo(),
             onClick = { codeState.redo() },
         )
-        ToolAction(
-            tag = TestTags.EDITOR_TOOL_FONT_INCREASE,
-            icon = Icons.Default.TextIncrease,
-            label = stringResource(R.string.editor_tool_font_increase),
-            onClick = { settings.zoomIn(1) },
-        )
-        ToolAction(
-            tag = TestTags.EDITOR_TOOL_FONT_DECREASE,
-            icon = Icons.Default.TextDecrease,
-            label = stringResource(R.string.editor_tool_font_decrease),
-            onClick = { settings.zoomOut(1) },
-        )
-        ToolAction(
-            tag = TestTags.EDITOR_TOOL_TAB_INCREASE,
-            icon = Icons.AutoMirrored.Filled.FormatIndentIncrease,
-            label = stringResource(R.string.editor_tool_tab_increase),
-            onClick = { settings.increaseTabSize() },
-        )
-        ToolAction(
-            tag = TestTags.EDITOR_TOOL_TAB_DECREASE,
-            icon = Icons.AutoMirrored.Filled.FormatIndentDecrease,
-            label = stringResource(R.string.editor_tool_tab_decrease),
-            onClick = { settings.decreaseTabSize() },
-        )
-        ReadOnlyToggle(settings)
+        EditorMenu(settings = settings)
     }
 }
 
@@ -137,6 +115,25 @@ private fun ToolAction(
         Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(4.dp))
         Text(label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** 保存入口：图标按钮，内容描述沿用「保存」，按 dirty/saving 状态置灰。 */
+@Composable
+private fun SaveAction(
+    canSave: Boolean,
+    onSave: () -> Unit,
+) {
+    IconButton(
+        onClick = onSave,
+        enabled = canSave,
+        modifier = Modifier.testTag(TestTags.EDITOR_SAVE),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Save,
+            contentDescription = stringResource(R.string.editor_save),
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

@@ -12,15 +12,16 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.input.TextFieldValue
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -40,9 +41,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * 编辑器工具栏：撤销/重做可用性、字号与缩进调节、只读切换。
+ * 编辑器工具栏：只读切换、保存、撤销/重做与末尾菜单。
  *
- * <p>限定 411dp 真机宽度：后段按钮可横向滚动触达，验证窄屏路径。
+ * <p>字号/缩进调节已收进菜单，见 [EditorMenuTest]。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
@@ -55,26 +56,16 @@ class EditorToolbarTest {
     private val context = RuntimeEnvironment.getApplication()
     private val state = CodeState(initialCode = "val a = 1", language = Language.KOTLIN)
 
-    private fun render(settings: EditorSettings) {
+    private fun render(
+        settings: EditorSettings,
+        canSave: Boolean = false,
+        onSave: () -> Unit = {},
+    ) {
         compose.setContent {
             PocketEnvTheme {
-                EditorToolbar(codeState = state, settings = settings)
+                EditorToolbar(codeState = state, settings = settings, canSave = canSave, onSave = onSave)
             }
         }
-    }
-
-    /** 只读切换在行尾，窄屏下先滚到可见再点。 */
-    private fun scrollToReadOnly() {
-        compose
-            .onNodeWithTag(TestTags.EDITOR_TOOLBAR)
-            .performScrollToNode(hasTestTag(TestTags.EDITOR_TOOL_READ_ONLY))
-    }
-
-    /** 缩进减按钮靠后，窄屏下先滚到可见再点。 */
-    private fun scrollToTabDecrease() {
-        compose
-            .onNodeWithTag(TestTags.EDITOR_TOOLBAR)
-            .performScrollToNode(hasTestTag(TestTags.EDITOR_TOOL_TAB_DECREASE))
     }
 
     @Test
@@ -128,29 +119,36 @@ class EditorToolbarTest {
     }
 
     @Test
-    fun 字号加减落在构造区间() {
-        val settings = EditorSettings(fontSize = 13)
-        render(settings)
+    fun 工具栏顺序为只读保存撤销重做菜单() {
+        render(EditorSettings())
 
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).performClick()
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).performClick()
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_DECREASE).performClick()
+        val readOnly = compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).getBoundsInRoot()
+        val save = compose.onNodeWithTag(TestTags.EDITOR_SAVE).getBoundsInRoot()
+        val undo = compose.onNodeWithTag(TestTags.EDITOR_TOOL_UNDO).getBoundsInRoot()
+        val redo = compose.onNodeWithTag(TestTags.EDITOR_TOOL_REDO).getBoundsInRoot()
+        val menu = compose.onNodeWithTag(TestTags.EDITOR_MENU).getBoundsInRoot()
 
-        assertEquals(14, settings.fontSizeState.value)
+        assertTrue("只读应在第一位", readOnly.left < save.left)
+        assertTrue("保存在撤销之前", save.left < undo.left)
+        assertTrue("撤销在重做之前", undo.left < redo.left)
+        assertTrue("菜单应在最后", redo.left < menu.left)
     }
 
     @Test
-    fun 缩进加减落在构造区间() {
-        val settings = EditorSettings(tabSize = 4)
-        render(settings)
+    fun 不可保存时保存按钮置灰() {
+        render(EditorSettings(), canSave = false)
 
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_INCREASE).performClick()
-        scrollToTabDecrease()
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_DECREASE).performClick()
-        scrollToTabDecrease()
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_DECREASE).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsNotEnabled()
+    }
 
-        assertEquals(3, settings.tabSizeState.value)
+    @Test
+    fun 可保存时点击触发保存() {
+        var saves = 0
+        render(EditorSettings(), canSave = true, onSave = { saves++ })
+
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsEnabled().performClick()
+
+        assertEquals(1, saves)
     }
 
     @Test
@@ -160,32 +158,25 @@ class EditorToolbarTest {
         render(settings)
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).assertExists()
 
-        scrollToReadOnly()
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).performClick()
         assertFalse(settings.readOnlyState.value)
 
-        scrollToReadOnly()
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).performClick()
         assertTrue(settings.readOnlyState.value)
     }
 
     @Test
-    fun 工具栏各动作文字标签齐全() {
-        // 图标带 contentDescription = null（避免 TalkBack 与文字重复播报），语义树不可断言，
-        // 属编译期保障；此处回归的是「图标+文字」需求里的文字半边与动作齐全性。
-        render(EditorSettings(readOnly = true))
+    fun 工具栏不再重复字号与缩进调节() {
+        // 字号/缩进已收进菜单：工具栏只保留只读、保存、撤销/重做与菜单
+        render(EditorSettings())
 
-        // 文字标签全部存在（前四个在窄屏首屏内可见）
         compose.onNodeWithText(context.getString(R.string.editor_tool_undo)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.editor_tool_redo)).assertIsDisplayed()
         compose
-            .onNodeWithText(context.getString(R.string.editor_tool_font_increase))
-            .assertIsDisplayed()
+            .onAllNodesWithText(context.getString(R.string.editor_tool_font_increase))
+            .assertCountEquals(0)
         compose
-            .onNodeWithText(context.getString(R.string.editor_tool_font_decrease))
-            .assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.editor_tool_tab_increase)).assertExists()
-        compose.onNodeWithText(context.getString(R.string.editor_tool_tab_decrease)).assertExists()
-        compose.onNodeWithText(context.getString(R.string.editor_tool_read_only)).assertExists()
+            .onAllNodesWithText(context.getString(R.string.editor_tool_tab_increase))
+            .assertCountEquals(0)
     }
 }

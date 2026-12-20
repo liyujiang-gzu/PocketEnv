@@ -32,4 +32,6 @@
     <string name="editor_tool_tab_decrease">Indent-</string>
     <string name="editor_tool_read_only">Read-only</string>
     <string name="editor_tool_edit">Edit</string>
+    <string name="editor_menu_font_size">Font size %1$d</string>
+    <string name="editor_menu_tab_size">Indent %1$d</string>
 </resources>
