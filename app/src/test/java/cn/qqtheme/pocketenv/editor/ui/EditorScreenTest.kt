@@ -12,15 +12,22 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,5 +74,47 @@ class EditorScreenTest {
 
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).assertIsSelected()
         compose.onNodeWithText(context.getString(R.string.editor_tool_read_only)).assertExists()
+    }
+
+    @Test
+    fun 底部按钮快速回到顶部与底部() {
+        val rootfs = Rootfs(context).rootfs
+        val file = File(rootfs, "root/project/long.txt")
+        file.parentFile.mkdirs()
+        file.writeText((1..300).joinToString("\n") { "line $it" })
+
+        compose.setContent {
+            PocketEnvTheme {
+                EditorScreen(
+                    route = EditorRoute("/root/project/long.txt", "project/long.txt"),
+                    context = context,
+                    onBack = {},
+                )
+            }
+        }
+        compose.waitUntil(5_000) {
+            compose
+                .onAllNodesWithTag(TestTags.EDITOR_SCROLL_BOTTOM)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        val range =
+            compose
+                .onAllNodes(
+                    hasScrollAction() and
+                        SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
+                ).onFirst()
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("长文件应可滚动", range.maxValue() > 0f)
+
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).performClick()
+        compose.waitForIdle()
+        assertTrue("应回到底部", range.value() > 0f)
+
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_TOP).performClick()
+        compose.waitForIdle()
+        assertEquals("应回到顶部", 0f, range.value(), 0.5f)
     }
 }

@@ -242,6 +242,7 @@ private fun EditorContent(
                 settings = settings,
                 modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
             )
+            EditorScrollActions()
         }
     }
 
