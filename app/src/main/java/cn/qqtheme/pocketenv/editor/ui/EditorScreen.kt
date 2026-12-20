@@ -161,10 +161,10 @@ private fun EditorContent(
 ) {
     // 语法方案默认取扩展名推断结果（未匹配即 TEXT），用户可在菜单里临时覆盖。
     var language by remember(document) { mutableStateOf(document.language) }
-    val codeState =
-        remember(document, language) {
-            CodeState(initialCode = document.text, language = language.toNemoLanguage())
-        }
+    // codeState 只在打开文件时创建一次；换语法走 switchedTo，避免 remember 键变化时用旧正文重建。
+    var codeState by remember(document) {
+        mutableStateOf(CodeState(initialCode = document.text, language = document.language.toNemoLanguage()))
+    }
     // 只读是会话级临时态，刻意不持久化：每次打开文件默认只读，工具栏可切回编辑。
     val settings = remember(preferences) { preferences.toSettings(readOnly = true) }
     val scope = rememberCoroutineScope()
@@ -173,11 +173,12 @@ private fun EditorContent(
     val dirty = codeState.contentChanged
     // 换语言要重建 CodeState（language 是构造参数）；有未保存修改时重建会丢掉脏标记，先拦下。
     val changeLanguage: (EditorLanguage) -> Unit = { picked ->
-        if (picked != language) {
-            if (codeState.contentChanged) {
-                SnackbarManager.error(context.getString(R.string.editor_language_locked))
-            } else {
+        when (languageSwitchOutcome(language, picked, codeState.contentChanged)) {
+            LanguageSwitch.IGNORE -> Unit
+            LanguageSwitch.BLOCKED -> SnackbarManager.error(context.getString(R.string.editor_language_locked))
+            LanguageSwitch.APPLY -> {
                 language = picked
+                codeState = codeState.switchedTo(picked.toNemoLanguage())
             }
         }
     }
@@ -326,6 +327,29 @@ private fun editorFailureText(
         EditorFileError.IO_ERROR -> context.getString(R.string.editor_error_io)
         null -> failure.detail.orEmpty().ifBlank { context.getString(R.string.editor_error_unknown) }
     }
+
+/** 语法切换的三种结果：同方案忽略、有未保存修改阻止、其余应用。 */
+internal enum class LanguageSwitch { IGNORE, BLOCKED, APPLY }
+
+/** 判定一次语法切换是否安全；阻止分支保护未保存修改不被重建 CodeState 清掉。 */
+internal fun languageSwitchOutcome(
+    current: EditorLanguage,
+    picked: EditorLanguage,
+    dirty: Boolean,
+): LanguageSwitch =
+    when {
+        picked == current -> LanguageSwitch.IGNORE
+        dirty -> LanguageSwitch.BLOCKED
+        else -> LanguageSwitch.APPLY
+    }
+
+/**
+ * 换语法时重建 [CodeState]：以当前正文为基线。
+ *
+ * <p>不能用打开文件时的 `document.text`：保存后正文已前进，旧正文会把编辑器拉回保存前，
+ * 再次保存就会覆盖磁盘上的新内容。
+ */
+internal fun CodeState.switchedTo(language: Language): CodeState = CodeState(initialCode = code, language = language)
 
 /** 本地 [EditorLanguage] 到 Nemo [Language] 的唯一映射出口；升级/替换编辑器时只改这里。 */
 private fun EditorLanguage.toNemoLanguage(): Language =

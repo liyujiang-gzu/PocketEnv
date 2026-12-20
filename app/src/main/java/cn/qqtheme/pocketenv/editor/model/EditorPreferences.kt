@@ -87,4 +87,4 @@ fun EditorPreferences.toSettings(readOnly: Boolean = false): EditorSettings {
 }
 
 /** 按配色方案还原 Nemo 主题；库改名时回退 Dracula。 */
-private fun nemoThemeOf(schema: EditorColorSchema): EditorTheme = EditorThemes.ALL_THEMES.firstOrNull { it.name == schema.themeName } ?: EditorThemes.DRACULA
+internal fun nemoThemeOf(schema: EditorColorSchema): EditorTheme = EditorThemes.ALL_THEMES.firstOrNull { it.name == schema.themeName } ?: EditorThemes.DRACULA

@@ -25,13 +25,18 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import io.ma7moud3ly.nemo.InternalNemoApi
+import io.ma7moud3ly.nemo.model.CodeState
+import io.ma7moud3ly.nemo.model.Language
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +52,8 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
+// handleTextChange 是 nemo 的内部输入入口，用来模拟「编辑后保存」再切换语法。
+@OptIn(InternalNemoApi::class)
 class EditorScreenTest {
     @get:Rule
     val compose = createComposeRule()
@@ -79,6 +86,27 @@ class EditorScreenTest {
 
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).assertIsSelected()
         compose.onNodeWithText(context.getString(R.string.editor_tool_read_only)).assertExists()
+    }
+
+    @Test
+    fun 切换语法以当前正文为基线() {
+        val state = CodeState(initialCode = "old", language = Language.TEXT)
+        state.handleTextChange(TextFieldValue("saved"))
+        state.commitChanges()
+
+        val switched = state.switchedTo(Language.KOTLIN)
+
+        // 保存后正文已前进，重建必须取当前正文而不是打开文件时的旧正文
+        assertEquals("saved", switched.code)
+        assertEquals(Language.KOTLIN, switched.language)
+        assertFalse("已保存状态不应因换语法变脏", switched.contentChanged)
+    }
+
+    @Test
+    fun 语法切换结果区分忽略阻止与应用() {
+        assertEquals(LanguageSwitch.IGNORE, languageSwitchOutcome(EditorLanguage.KOTLIN, EditorLanguage.KOTLIN, dirty = true))
+        assertEquals(LanguageSwitch.BLOCKED, languageSwitchOutcome(EditorLanguage.KOTLIN, EditorLanguage.JSON, dirty = true))
+        assertEquals(LanguageSwitch.APPLY, languageSwitchOutcome(EditorLanguage.KOTLIN, EditorLanguage.JSON, dirty = false))
     }
 
     @Test
