@@ -32,4 +32,6 @@
     <string name="editor_tool_tab_decrease">缩进-</string>
     <string name="editor_tool_read_only">只读</string>
     <string name="editor_tool_edit">编辑</string>
+    <string name="editor_menu_font_size">字号 %1$d</string>
+    <string name="editor_menu_tab_size">缩进 %1$d</string>
 </resources>
