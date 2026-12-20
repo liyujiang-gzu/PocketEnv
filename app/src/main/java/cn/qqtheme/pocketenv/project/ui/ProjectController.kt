@@ -21,15 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
+import cn.qqtheme.pocketenv.api.InstallFlowApi
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
-import cn.qqtheme.pocketenv.onboarding.ui.InstallCallbacks
-import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
-import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -38,11 +35,14 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
+import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import cn.qqtheme.pocketenv.terminal.ui.TerminalSupport
+import cn.qqtheme.pocketenv.shared.util.ToGuestPath
 import kotlinx.coroutines.launch
 import java.util.function.Consumer
 
@@ -56,8 +56,8 @@ class ProjectController(
     private val host: AppHost,
     private val navigator: Navigator,
     private val viewModel: ProjectViewModel,
-    /** 首次安装/初始化向导状态（由 OnboardingViewModel 持有，与 ProjectViewModel 共享）。 */
-    private val onboardingViewModel: OnboardingViewModel,
+    /** 首次安装/初始化向导能力（由 onboarding 实现，与 ProjectViewModel 共享状态）。 */
+    private val installFlow: InstallFlowApi,
 ) : ProjectHubCallbacks,
     InstallCallbacks {
     companion object {
@@ -66,7 +66,7 @@ class ProjectController(
 
     private val activity get() = host.activity
     val ui get() = viewModel.ui
-    val installUi get() = onboardingViewModel.installUi
+    val installUi get() = installFlow.installUi
 
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     val workspace: String? get() = viewModel.workspace
@@ -116,17 +116,17 @@ class ProjectController(
 
     /** 由宿主在根目的地组合时调用（替代 onCreate）：判断状态并挂载对应 Compose 页。 */
     fun onCreate() {
-        viewModel.installUi = onboardingViewModel.installUi
-        onboardingViewModel.onSetupDone = {
+        viewModel.installUi = installFlow.installUi
+        installFlow.onSetupDone = {
             rootfs().clearSetupPending()
             showHub()
         }
-        onboardingViewModel.onStartRootfsInstall = { sourceIndex, customUrl, customSha256 ->
+        installFlow.onStartRootfsInstall = { sourceIndex, customUrl, customSha256 ->
             install(sourceIndex, customUrl, customSha256)
         }
-        onboardingViewModel.onExitApp = { finish() }
-        onboardingViewModel.onCancelExit = { AppExit.exitNow(activity) }
-        viewModel.onInstalled = { onboardingViewModel.refreshPermissions() }
+        installFlow.onExitApp = { finish() }
+        installFlow.onCancelExit = { AppExit.exitNow(activity) }
+        viewModel.onInstalled = { installFlow.refreshPermissions() }
         viewModel.onOpenGitInstall = { openSettingsForGit() }
         val r = rootfs()
         if (r.isInstalled()) {
@@ -140,7 +140,7 @@ class ProjectController(
 
     /** 由宿主在回到项目台时调用（替代 onResume）：同步真实权限状态 + 重扫。 */
     fun onResume() {
-        if (installUi.phase == InstallPhase.PERMISSIONS) onboardingViewModel.refreshPermissions()
+        if (installUi.phase == InstallPhase.PERMISSIONS) installFlow.refreshPermissions()
         if (firstResume) {
             firstResume = false
         } else if (hubReady) {
@@ -162,7 +162,7 @@ class ProjectController(
             val cb =
                 object : androidx.activity.OnBackPressedCallback(backInterceptEnabled) {
                     override fun handleOnBackPressed() {
-                        viewModel.showExitConfirm { AppExit.exit(activity, null) }
+                        viewModel.showExitConfirm { AppExit.exit(activity, host.terminalSessionApi) }
                     }
                 }
             act.onBackPressedDispatcher.addCallback(act, cb)
@@ -194,7 +194,7 @@ class ProjectController(
         installUi.status = ""
         installUi.progress = 0f
         installUi.indeterminate = false
-        onboardingViewModel.refreshPermissions()
+        installFlow.refreshPermissions()
     }
 
     /** 委托 VM 编排首启同意弹窗。 */
@@ -303,11 +303,11 @@ class ProjectController(
     }
 
     override fun onRestartEnvironment() {
-        viewModel.showRestartConfirm { AppRestart.restart(activity, null, host.restartTarget) }
+        viewModel.showRestartConfirm { AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget) }
     }
 
     override fun onExit() {
-        viewModel.showExitConfirm { AppExit.exit(activity, null) }
+        viewModel.showExitConfirm { AppExit.exit(activity, host.terminalSessionApi) }
     }
 
     /** 重置环境：停掉服务与会话，删除 rootfs 后重建页面，走「未安装」首次流程。 */
@@ -477,40 +477,40 @@ class ProjectController(
         customUrl: String,
         customSha256: String,
     ) {
-        onboardingViewModel.onStartInstall(sourceIndex, customUrl, customSha256)
+        installFlow.onStartInstall(sourceIndex, customUrl, customSha256)
     }
 
     override fun onCancelInstall() {
-        onboardingViewModel.onCancelInstall()
+        installFlow.onCancelInstall()
     }
 
     override fun showCancelConfirm() {
-        onboardingViewModel.onCancelInstall()
+        installFlow.onCancelInstall()
     }
 
     override fun onRetryInstall() {
-        onboardingViewModel.onRetryInstall()
+        installFlow.onRetryInstall()
     }
 
     override fun onAptSourceSelected(mirrorId: String) {
-        onboardingViewModel.onAptSourceSelected(mirrorId)
+        installFlow.onAptSourceSelected(mirrorId)
     }
 
     override fun onInstallTools() {
-        onboardingViewModel.onInstallTools()
+        installFlow.onInstallTools()
     }
 
     override fun onSkipTools() {
-        onboardingViewModel.onSkipTools()
+        installFlow.onSkipTools()
     }
 
     override fun onChangeAptSource() {
-        onboardingViewModel.onChangeAptSource()
+        installFlow.onChangeAptSource()
     }
 
     override fun onRequestNotification() {
         if (AndroidCompat.requestNotificationPermission(activity, 0xFF02)) return
-        onboardingViewModel.refreshPermissions()
+        installFlow.refreshPermissions()
     }
 
     @SuppressLint("BatteryLife")
@@ -529,7 +529,7 @@ class ProjectController(
     override fun onRequestStorage() {
         if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
             SnackbarManager.info(activity.getString(R.string.settings_storage_not_needed))
-            onboardingViewModel.installUi.storageGranted = false
+            installFlow.installUi.storageGranted = false
             return
         }
         try {
@@ -543,19 +543,19 @@ class ProjectController(
     }
 
     override fun onGrantUbuntu() {
-        onboardingViewModel.onGrantUbuntu()
+        installFlow.onGrantUbuntu()
     }
 
     override fun onContinuePermissions() {
-        onboardingViewModel.onContinuePermissions()
+        installFlow.onContinuePermissions()
     }
 
     override fun onInstallOpencode() {
-        onboardingViewModel.onInstallOpencode()
+        installFlow.onInstallOpencode()
     }
 
     override fun onSkipOpencode() {
-        onboardingViewModel.onSkipOpencode()
+        installFlow.onSkipOpencode()
     }
 
     override fun onDrawerChanged(open: Boolean) {
@@ -688,7 +688,7 @@ class ProjectController(
 
     override fun onDialogEvent(event: DialogEvent) {
         viewModel.onDialogEvent(event)
-        onboardingViewModel.onDialogEvent(event)
+        installFlow.onDialogEvent(event)
     }
 
     /** 下载并解压 Ubuntu rootfs（由 OnboardingViewModel 触发）。 */

@@ -107,11 +107,11 @@ class TerminalService :
     override fun sessions(): List<TerminalSession> = sessions
 
     @Throws(IOException::class)
-    fun createSession(client: TerminalSessionClient): TerminalSession = createSession(client, null, null)
+    override fun createSession(client: TerminalSessionClient): TerminalSession = createSession(client, null, null)
 
     /** guestCommand 为 null 时启动登录 shell，否则执行这条命令（用于设置页的安装任务）。 */
     @Throws(IOException::class)
-    fun createSession(
+    override fun createSession(
         client: TerminalSessionClient,
         name: String?,
         guestCommand: String?,
@@ -149,7 +149,7 @@ class TerminalService :
     }
 
     /** Activity 不在前台时，会话回调交给这个空实现。 */
-    fun detachClient(fallback: TerminalSessionClient) {
+    override fun detachClient(fallback: TerminalSessionClient) {
         for (session in sessions) session.updateTerminalSessionClient(fallback)
     }
 
@@ -185,11 +185,11 @@ class TerminalService :
         onExit?.run()
     }
 
-    fun isWakeLockHeld(): Boolean = wakeLock != null && wakeLock!!.isHeld
+    override fun isWakeLockHeld(): Boolean = wakeLock != null && wakeLock!!.isHeld
 
     // 终端会话需要长时间保持唤醒，由用户显式开关控制，不设超时。
     @SuppressLint("WakelockTimeout")
-    fun setWakeLock(hold: Boolean) {
+    override fun setWakeLock(hold: Boolean) {
         if (hold && !isWakeLockHeld()) {
             wakeLock =
                 getSystemService(PowerManager::class.java)

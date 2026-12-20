@@ -23,18 +23,6 @@ import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.util.Prefs
 
 /**
- * guest 路径拼接的唯一出口。guest 路径约定：以 `/` 开头、单斜杠、无 `.`/`..` 片段
- * （见 [EditorFiles.resolve]）。后续第二个入口（如最近文件）接入时必须走此助手，
- * 保持拼接约定单点维护。
- */
-object ToGuestPath {
-    fun join(
-        repoRoot: String,
-        relativePath: String,
-    ): String = repoRoot.trimEnd('/') + "/" + relativePath.trimStart('/')
-}
-
-/**
  * 编辑器数据访问：把 guest 绝对路径读写到 rootfs 内（不启动 proot），
  * 并集中维护编辑器偏好的存储键与读写。
  */

@@ -14,7 +14,9 @@ package cn.qqtheme.pocketenv.project.ui
 
 import android.app.Application
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.git.GitDialogs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitCommit
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
@@ -24,9 +26,7 @@ import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.toLogItem
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
-import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import java.util.function.Consumer
@@ -38,14 +38,14 @@ fun ProjectViewModel.showGitLogDialog(
     output: String?,
     dir: String,
 ) {
-    val commits = GitOps.parseLog(output.orEmpty())
-    showDialog(
-        DialogState.GitLogList(
-            title = app.getString(R.string.project_action_log),
-            items = commits.map { it.toLogItem() },
-            emptyLabel = app.getString(R.string.project_log_empty),
-        ),
-    ) { event ->
+    showGitLog(GitOps.parseLog(output.orEmpty()), dir)
+}
+
+private fun ProjectViewModel.showGitLog(
+    commits: List<GitCommit>,
+    dir: String,
+) {
+    showDialog(GitDialogs.logList(app, commits)) { event ->
         if (event is DialogEvent.GitLogItemClicked) showGitCommitDiff(dir, event.hash)
     }
 }
@@ -55,22 +55,12 @@ private fun ProjectViewModel.showGitCommitDiff(
     dir: String,
     hash: String,
 ) {
+    val empty = app.getString(R.string.project_log_detail_empty)
+    val truncated = app.getString(R.string.terminal_git_diff_truncated)
     runTask(
         "git-show-$hash",
-        { repository.gitCommitDiff(dir, hash) },
-        onDone = { output ->
-            showDialog(
-                DialogState.Output(
-                    app.getString(R.string.project_log_detail_title, hash),
-                    GitOps.commitDiffBody(
-                        output,
-                        app.getString(R.string.project_log_detail_empty),
-                        app.getString(R.string.terminal_git_diff_truncated),
-                    ),
-                    true,
-                ),
-            )
-        },
+        { git.commitDiffBody(dir, hash, empty, truncated) },
+        onDone = { body -> showDialog(GitDialogs.commitDiff(app, hash, body)) },
         onError = { error ->
             emitSnack(app.getString(R.string.project_action_git_failed, "git show", error.message), SnackbarType.ERROR)
         },
@@ -128,7 +118,7 @@ fun ProjectViewModel.showSigningMissingDialog(detail: String) {
 fun ProjectViewModel.gitPull(dir: String) {
     runCommandDialog(
         app.getString(R.string.project_action_pull_started),
-        { onLine -> repository.gitPull(dir, onLine) },
+        { onLine -> git.pull(dir, onLine) },
         { _ ->
             refreshProjects(workspace)
             refreshGitDrawer()
@@ -140,12 +130,12 @@ fun ProjectViewModel.gitPull(dir: String) {
 fun ProjectViewModel.gitPush(dir: String) {
     runTask(
         "git-remote-$dir",
-        { repository.gitRemoteUrl(dir).trim() },
+        { git.remoteUrl(dir) },
         onDone = { remote ->
             if (remote.isEmpty()) {
                 showGitRemoteDialog(dir)
             } else {
-                runGitPush(dir) { onLine -> repository.gitPush(dir, onLine) }
+                runGitPush(dir) { onLine -> git.push(dir, onLine) }
             }
         },
         onError = { error -> emitSnack(GitFailure.message(app, error), SnackbarType.ERROR) },
@@ -154,7 +144,7 @@ fun ProjectViewModel.gitPush(dir: String) {
 
 /** 远端地址输入弹窗：空地址保留弹窗并提示，确认后添加 origin 并首次推送。 */
 private fun ProjectViewModel.showGitRemoteDialog(dir: String) {
-    showDialog(gitRemoteDialog(app)) { event ->
+    showDialog(GitDialogs.remote(app)) { event ->
         if (event !is DialogEvent.FormConfirmed) return@showDialog
         val url =
             event.values
@@ -166,7 +156,7 @@ private fun ProjectViewModel.showGitRemoteDialog(dir: String) {
             return@showDialog
         }
         clearDialog()
-        runGitPush(dir) { onLine -> repository.gitPushToRemote(dir, url, onLine) }
+        runGitPush(dir) { onLine -> git.pushToRemote(dir, url, onLine) }
     }
 }
 
@@ -199,12 +189,12 @@ fun ProjectViewModel.searchGitContent(query: String) {
         )
     runTask(
         "git-grep",
-        { repository.gitGrep(root, query) },
-        onDone = { output ->
+        { git.search(root, query) },
+        onDone = { hits ->
             if (ui.gitDrawer.search.query == query) {
                 ui.gitDrawer =
                     ui.gitDrawer.copy(
-                        search = ui.gitDrawer.search.copy(searching = false, hits = GitOps.parseGrep(output)),
+                        search = ui.gitDrawer.search.copy(searching = false, hits = hits),
                     )
             }
         },
@@ -223,7 +213,7 @@ fun ProjectViewModel.commitGit(
     root: String,
     message: String,
 ) {
-    when (val check = GitOps.checkCommit(ui.gitDrawer.changes, message)) {
+    when (val check = git.commitCheck(ui.gitDrawer.changes, message)) {
         GitCommitCheck.NothingStaged -> {
             emitSnack(app.getString(R.string.project_commit_empty))
             return
@@ -237,7 +227,7 @@ fun ProjectViewModel.commitGit(
         is GitCommitCheck.Ready -> {
             runCommandDialog(
                 app.getString(R.string.project_commit_running),
-                { onLine -> repository.commitStaged(root, check.message, onLine) },
+                { onLine -> git.commitStaged(root, check.message, onLine) },
                 { succeeded ->
                     refreshProjects(workspace)
                     // 提交失败保留草稿，避免用户重新输入提交信息
@@ -254,20 +244,14 @@ fun ProjectViewModel.showGitRename(
     path: String,
 ) {
     if (ui.gitDrawer.repoRoot != root) return
-    showDialog(
-        DialogState.Form(
-            title = app.getString(R.string.terminal_git_rename_title),
-            fields = listOf(DialogState.Field(app.getString(R.string.terminal_git_rename_label), path)),
-            confirmLabel = app.getString(R.string.terminal_git_rename_confirm),
-        ),
-    ) { event ->
+    showDialog(GitDialogs.renameForm(app, path)) { event ->
         if (event !is DialogEvent.FormConfirmed) return@showDialog
         val target =
             event.values
                 .firstOrNull()
                 .orEmpty()
                 .trim()
-        when (GitOps.renamePathError(path, target)) {
+        when (git.renameError(path, target)) {
             GitRenameError.BLANK, GitRenameError.INVALID -> {
                 // 校验失败保留弹窗，只投递提示
                 emitSnack(app.getString(R.string.terminal_git_rename_invalid), SnackbarType.WARNING)
@@ -279,7 +263,7 @@ fun ProjectViewModel.showGitRename(
 
             null -> {
                 clearDialog()
-                runGitMutation(root) { repository.renameFile(root, path, target) }
+                runGitMutation(root) { git.renameFile(root, path, target) }
             }
         }
     }
@@ -291,18 +275,10 @@ fun ProjectViewModel.confirmGitDelete(
     path: String,
 ) {
     if (ui.gitDrawer.repoRoot != root) return
-    showDialog(
-        DialogState.Confirm(
-            app.getString(R.string.terminal_git_delete_title),
-            app.getString(R.string.terminal_git_delete_message, path),
-            app.getString(R.string.terminal_git_delete_confirm),
-            danger = true,
-            dismissLabel = app.getString(R.string.dialog_cancel),
-        ),
-    ) { event ->
+    showDialog(GitDialogs.deleteConfirm(app, path)) { event ->
         if (event is DialogEvent.ConfirmPressed) {
             clearDialog()
-            runGitMutation(root) { repository.deleteFile(root, path) }
+            runGitMutation(root) { git.deleteFile(root, path) }
         }
     }
 }
@@ -312,12 +288,12 @@ fun ProjectViewModel.stageGit(
     root: String,
     path: String,
 ) {
-    runGitMutation(root) { repository.stage(root, path) }
+    runGitMutation(root) { git.stage(root, path) }
 }
 
 /** 暂存全部变动文件（「更改」分组标题的批量动作）。 */
 fun ProjectViewModel.stageAllGit(root: String) {
-    runGitMutation(root) { repository.stageAll(root) }
+    runGitMutation(root) { git.stageAll(root) }
 }
 
 /** 取消暂存单个文件；重命名/复制同时带旧路径，成功后刷新变动分组与文件树。 */
@@ -326,12 +302,12 @@ fun ProjectViewModel.unstageGit(
     path: String,
     originPath: String? = null,
 ) {
-    runGitMutation(root) { repository.unstage(root, path, originPath) }
+    runGitMutation(root) { git.unstage(root, path, originPath) }
 }
 
 /** 取消暂存全部文件（「已暂存」分组标题的批量动作）。 */
 fun ProjectViewModel.unstageAllGit(root: String) {
-    runGitMutation(root) { repository.unstageAll(root) }
+    runGitMutation(root) { git.unstageAll(root) }
 }
 
 /** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */
@@ -341,18 +317,10 @@ fun ProjectViewModel.discardGit(
     kind: GitChangeKind,
     originPath: String? = null,
 ) {
-    showDialog(
-        DialogState.Confirm(
-            app.getString(R.string.terminal_git_discard_title),
-            app.getString(R.string.terminal_git_discard_message, path),
-            app.getString(R.string.terminal_git_discard_confirm),
-            danger = true,
-            dismissLabel = app.getString(R.string.dialog_cancel),
-        ),
-    ) { event ->
+    showDialog(GitDialogs.discardConfirm(app, path)) { event ->
         if (event is DialogEvent.ConfirmPressed) {
             clearDialog()
-            runGitMutation(root) { repository.discard(root, path, kind, originPath) }
+            runGitMutation(root) { git.discard(root, path, kind, originPath) }
         }
     }
 }
@@ -382,8 +350,8 @@ fun ProjectViewModel.startGitLog(
 ) {
     runTask(
         "git-log-$name",
-        { repository.gitLog(dir) },
-        onDone = { output -> showGitLogDialog(output, dir) },
+        { git.log(dir) },
+        onDone = { commits -> showGitLog(commits, dir) },
         onError = { error ->
             emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), SnackbarType.ERROR)
         },
@@ -415,7 +383,7 @@ fun ProjectViewModel.showGitInitConfirm(
 fun ProjectViewModel.gitInit(dir: String) {
     runCommandDialog(
         app.getString(R.string.project_git_init_started),
-        { onLine -> repository.gitInit(dir, onLine) },
+        { onLine -> git.gitInit(dir, onLine) },
         { refreshProjects(workspace) },
     )
 }
@@ -436,7 +404,7 @@ fun ProjectViewModel.openGitManagement(
     ui.drawerOpen = true
     runTask(
         "git-root-$dir",
-        { repository.gitTopLevel(dir).trim() },
+        { git.topLevel(dir) },
         onDone = { root ->
             if (root.isEmpty()) {
                 clearGitDrawer()
@@ -469,11 +437,11 @@ private fun ProjectViewModel.loadGitFiles(
 ) {
     runTask(
         "git-files-$root",
-        { repository.gitListFiles(root) },
-        onDone = { output ->
+        { git.tree(root) },
+        onDone = { files ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
             // 与状态一起原子更新，避免刷新期间先清空状态造成闪烁；初次打开保持 loading 直到状态返回
-            loadGitChanges(root, GitOps.buildTree(GitOps.listFiles(output)), silent)
+            loadGitChanges(root, files, silent)
         },
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
@@ -491,14 +459,15 @@ private fun ProjectViewModel.loadGitChanges(
 ) {
     runTask(
         "git-changes-$root",
-        { repository.gitStatus(root) },
+        { git.status(root) },
         onDone = { output ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
+            val snapshot = git.snapshot(files, output)
             ui.gitDrawer =
                 ui.gitDrawer.copy(
-                    files = GitOps.withFileStatuses(files, GitOps.parseFileStatuses(output)),
-                    changes = GitOps.parseChanges(output),
-                    statusKnown = true,
+                    files = snapshot.files,
+                    changes = snapshot.changes,
+                    statusKnown = snapshot.statusKnown,
                     loading = false,
                     busy = false,
                 )
@@ -506,11 +475,12 @@ private fun ProjectViewModel.loadGitChanges(
         onError = { error ->
             if (ui.gitDrawer.repoRoot != root) return@runTask
             // 状态未知时保留无状态文件清单并清空变动，避免把未跟踪/忽略文件误当干净已跟踪文件
+            val snapshot = git.snapshot(files, null)
             ui.gitDrawer =
                 ui.gitDrawer.copy(
-                    files = files,
-                    changes = null,
-                    statusKnown = false,
+                    files = snapshot.files,
+                    changes = snapshot.changes,
+                    statusKnown = snapshot.statusKnown,
                     loading = false,
                     busy = false,
                 )
@@ -540,19 +510,12 @@ fun ProjectViewModel.showGitDiff(
     path: String,
     kind: GitChangeKind,
 ) {
+    val empty = app.getString(R.string.terminal_git_diff_empty)
+    val truncated = app.getString(R.string.terminal_git_diff_truncated)
     runTask(
         "git-file-diff-$root",
-        { repository.gitFileDiff(root, path, kind) },
-        onDone = { output ->
-            val text = output.trim()
-            val body =
-                if (text.isEmpty()) {
-                    app.getString(R.string.terminal_git_diff_empty)
-                } else {
-                    GitOps.clipDiff(text, app.getString(R.string.terminal_git_diff_truncated))
-                }
-            showDialog(DialogState.Output(path, body, true))
-        },
+        { git.fileDiffBody(root, path, kind, empty, truncated) },
+        onDone = { body -> showDialog(GitDialogs.fileDiff(path, body)) },
         onError = { error -> emitSnack(GitFailure.message(app, error), SnackbarType.ERROR) },
     )
 }
@@ -590,7 +553,7 @@ fun ProjectViewModel.ensureGit(
 fun ProjectViewModel.checkGitInstalled(callback: (GitState) -> Unit) {
     runTask(
         "git-check",
-        { repository.gitInstalledStatus() },
+        { git.installedStatus() },
         onDone = { output -> callback(parseGitState(output)) },
         onError = { callback(GitState.UNKNOWN) },
     )

@@ -54,6 +54,9 @@ interface AppHost :
 
     // ------------------------------------------------------------ 服务绑定
 
+    /** 拉起终端前台服务（不绑定；配合 [bindTerminalService] 使用）。 */
+    fun startTerminalService()
+
     /** 绑定 TerminalService；返回是否绑定成功（bindService 语义）。 */
     fun bindTerminalService(
         connection: ServiceConnection,

@@ -21,14 +21,15 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
-import cn.qqtheme.pocketenv.onboarding.ui.InstallUiState
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
+import cn.qqtheme.pocketenv.shared.git.GitCoordinator
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.InstallUiState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -66,6 +67,9 @@ class ProjectViewModel(
     @JvmField
     var repository: ProjectRepository = ProjectRepository(application)
     internal val app = getApplication<Application>()
+
+    /** 与终端页共用的 Git 协调器：统一仓库读取、校验与弹窗数据构造。 */
+    internal val git: GitCoordinator by lazy { GitCoordinator { repository } }
 
     /** 首次安装/初始化向导状态（与 OnboardingViewModel 共享同一实例，由 Activity 装配）。 */
     @JvmField
@@ -564,10 +568,10 @@ class ProjectViewModel(
      * 在后台执行任意任务，结束回主线程回调。
      * 用于需要宿主侧预处理（如模板解压）再执行脚本的场景。
      */
-    fun runTask(
+    fun <T> runTask(
         name: String,
-        task: () -> String,
-        onDone: (result: String) -> Unit,
+        task: () -> T,
+        onDone: (result: T) -> Unit,
         onError: (error: Exception) -> Unit,
     ) {
         viewModelScope.launch {

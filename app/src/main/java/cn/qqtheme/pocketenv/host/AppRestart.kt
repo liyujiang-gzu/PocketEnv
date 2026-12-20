@@ -16,13 +16,13 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.shared.state.DialogState
 
 /**
  * 彻底重启应用：项目启动页与终端页的「重启环境」菜单共用。
  *
- * <p>先经 [TerminalService.exit] 结束全部会话、SSH、唤醒锁与前台服务，再用
+ * <p>先经 [TerminalSessionApi.exit] 结束全部会话、SSH、唤醒锁与前台服务，再用
  * [Intent.FLAG_ACTIVITY_CLEAR_TASK] `startActivity` 拉起全新目标页，最后 `finishAffinity()`
  * 清掉本任务栈上残留的 Activity。
  *
@@ -50,25 +50,22 @@ object AppRestart {
         )
 
     /**
-     * 彻底重启应用。优先查同进程服务实例；参数 service 只作兜底
-     * （弹窗打开期间 service 可能已被 unbind）。
+     * 彻底重启应用。经 [TerminalSessionApi] 停止会话/SSH/前台服务；无可用服务时直接重启。
      *
      * @param activity 当前 Activity，用于收尾任务栈
-     * @param service  终端页已绑定的服务；项目页未绑定传 null
+     * @param service  当前进程终端服务接口；服务未运行时传 null
      * @param target   重启后落回的目标 Activity（由调用方传入，避免 util 反向依赖 activity 包）
      */
     @JvmStatic
     fun restart(
         activity: Activity,
-        service: TerminalService?,
+        service: TerminalSessionApi?,
         target: Class<out Activity>,
     ) {
-        var instance = TerminalService.instance()
-        if (instance == null) instance = service
-        if (instance != null) {
+        if (service != null) {
             // onExit 在 service.exit() 末尾触发：此时会话/SSH/前台服务已清理，再收尾任务栈并重新拉起
-            instance.setOnExit(Runnable { relaunch(activity, target) })
-            instance.exit()
+            service.setOnExit(Runnable { relaunch(activity, target) })
+            service.exit()
         } else {
             relaunch(activity, target)
         }

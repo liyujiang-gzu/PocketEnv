@@ -10,7 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.editor.repository
+package cn.qqtheme.pocketenv.shared.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

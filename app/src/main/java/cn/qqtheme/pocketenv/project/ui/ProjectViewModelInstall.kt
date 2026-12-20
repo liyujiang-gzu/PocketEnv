@@ -17,9 +17,9 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.onboarding.ui.InstallPhase
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
+import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive

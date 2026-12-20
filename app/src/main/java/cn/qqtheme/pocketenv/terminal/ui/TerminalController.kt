@@ -14,11 +14,9 @@ package cn.qqtheme.pocketenv.terminal.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.graphics.Typeface
-import android.os.IBinder
 import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
@@ -26,23 +24,23 @@ import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.FileProvider
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.editor.repository.ToGuestPath
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
-import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
-import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import cn.qqtheme.pocketenv.shared.util.ToGuestPath
 import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
@@ -69,8 +67,8 @@ class TerminalController(
     private val host: AppHost,
     private val navigator: Navigator,
     private val viewModel: TerminalViewModel,
-    /** 项目台 ViewModel：仅读工作区路径（构建后安装等场景与项目页共享状态）。 */
-    private val projectViewModel: ProjectViewModel,
+    /** 工作区路径提供者：项目台配置值变化后动态读取；不直接依赖项目台 ViewModel。 */
+    private val workspace: () -> String?,
 ) : TerminalCallbacks {
     companion object {
         private const val TAG = "PocketEnv"
@@ -96,19 +94,8 @@ class TerminalController(
         }
     }
 
-    /** 项目页拉起 agent 时经路由传入的命令与会话名；连接服务后消费一次。 */
-    private var pendingCommand: String? = null
-    private var pendingName: String? = null
-    private var pendingDir: String? = null
-
-    /** 项目台会话列表指定的目标会话下标；连接服务后消费一次。 */
-    private var pendingSessionIndex: Int? = null
-
-    /** 项目台会话列表「新建会话」：连接服务后消费一次，无条件新建并附加。 */
-    private var pendingNewSession: Boolean = false
-
-    /** 项目页「运行」一次性命令完成后是否需要安装 APK。 */
-    private var pendingInstallAfterBuild: Boolean = false
+    /** 待处理路由意图（命令/指定会话/新建/安装后构建）；连接服务后按优先级消费一次。 */
+    private val sessionRouter = TerminalSessionRouter()
 
     /** 正在执行项目一次性命令的会话；仅该会话结束后重绑事件。 */
     private var installAfterBuildSession: TerminalSession? = null
@@ -118,7 +105,7 @@ class TerminalController(
 
     /** 最近一次挂载的路由实例；用于区分「首次进入」与「从二级页返回」，后者不重放启动命令。 */
     private var attachedRoute: TerminalRoute? = null
-    private var service: TerminalService? = null
+    private var service: TerminalSessionApi? = null
     private var bound: Boolean = false
     private var textSize: Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, host.activity.resources.displayMetrics).toInt()
@@ -132,14 +119,7 @@ class TerminalController(
         attachedRoute = route
         startHostCollectors()
         AndroidCompat.requestNotificationPermission(activity, 1)
-        if (fresh) {
-            pendingCommand = route.command
-            pendingName = route.name
-            pendingDir = route.dir
-            pendingSessionIndex = route.session
-            pendingNewSession = route.newSession
-            pendingInstallAfterBuild = route.installAfterBuild
-        }
+        sessionRouter.onRoute(route, fresh)
         startTerminal()
     }
 
@@ -168,9 +148,10 @@ class TerminalController(
             host.lifecycleScope.launch {
                 viewModel.hostEvents.collect { event ->
                     when (event) {
-                        TerminalHostEvent.ExitRequested -> AppExit.exit(activity, service)
+                        TerminalHostEvent.ExitRequested ->
+                            AppExit.exit(activity, host.terminalSessionApi ?: service)
                         TerminalHostEvent.RestartRequested ->
-                            AppRestart.restart(activity, service, host.restartTarget)
+                            AppRestart.restart(activity, host.terminalSessionApi ?: service, host.restartTarget)
 
                         is TerminalHostEvent.StopSession -> stopSessionByIndex(event.index)
                     }
@@ -183,14 +164,12 @@ class TerminalController(
         command: String,
         name: String?,
         dir: String?,
+        installAfterBuild: Boolean,
     ) {
         try {
             val session = service!!.createSession(sessionClient, name, command)
             sessionDirs.remember(session, dir)
-            if (pendingInstallAfterBuild) {
-                installAfterBuildSession = session
-                pendingInstallAfterBuild = false
-            }
+            if (installAfterBuild) installAfterBuildSession = session
             attach(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
@@ -203,85 +182,40 @@ class TerminalController(
         }
     }
 
-    private val connection =
-        object : ServiceConnection {
-            override fun onServiceConnected(
-                name: ComponentName,
-                binder: IBinder,
-            ) {
-                val svc = (binder as TerminalService.LocalBinder).service()
+    private val connection: ServiceConnection =
+        host.terminalServiceConnection(
+            onConnected = { _, svc ->
                 service = svc
                 svc.setOnExit { host.finishAndRemoveTask() }
                 for (session in svc.sessions()) session.updateTerminalSessionClient(sessionClient)
-                // 项目台会话列表「新建会话」：无论现有会话多少，直接新建并附加。
-                if (pendingNewSession) {
-                    pendingNewSession = false
-                    pendingCommand = null
-                    pendingName = null
-                    pendingDir = null
-                    pendingSessionIndex = null
-                    newSession()
-                    refreshSessions()
-                    return
-                }
-                // 项目台会话列表切换：按目标下标附加，下标失效则回退默认行为。
-                val sessionIndex = pendingSessionIndex
-                pendingSessionIndex = null
-                if (sessionIndex != null) {
-                    val sessions = svc.sessions()
-                    if (sessionIndex in sessions.indices) {
-                        attach(sessions[sessionIndex])
-                        refreshSessions()
-                        return
-                    }
-                }
-                // 项目页拉起：同名会话仍在运行则直接复用，否则按传入命令新建。
-                if (pendingCommand != null) {
-                    val command = pendingCommand!!
-                    val sessionName = pendingName
-                    val dir = pendingDir
-                    val installAfter = pendingInstallAfterBuild
-                    pendingCommand = null
-                    pendingName = null
-                    pendingDir = null
-                    pendingInstallAfterBuild = false
-                    val existing =
-                        sessionName?.let { name ->
-                            svc.sessions().firstOrNull { it.mSessionName == name && it.isRunning() }
-                        }
-                    if (existing != null) {
-                        // 同名会话复用：项目目录以本次路由为准，避免工作区变更后仍指向旧路径
-                        sessionDirs.remember(existing, dir)
-                        if (installAfter) installAfterBuildSession = existing
-                        attach(existing)
-                    } else {
-                        pendingInstallAfterBuild = installAfter
-                        runCommandSession(command, sessionName, dir)
-                    }
-                    return
-                }
                 val sessions = svc.sessions()
                 val previousIndex = terminalView.currentSession?.let { sessions.indexOf(it) } ?: -1
-                val index = TerminalSupport.restoreSessionIndex(sessions.size, previousIndex)
-                if (index < 0) {
-                    newSession()
-                } else {
-                    // 从设置/编辑器等二级页返回时沿用离开前的当前会话；它已被移除才回退到最后一个
-                    attach(sessions[index])
+                val snapshots = sessions.map { SessionSnapshot(it.mSessionName, it.isRunning()) }
+                when (val decision = sessionRouter.onConnected(snapshots, previousIndex)) {
+                    SessionRouteDecision.CreateDefault -> newSession()
+                    is SessionRouteDecision.Attach -> attach(sessions[decision.index])
+                    is SessionRouteDecision.Reuse -> {
+                        val existing = sessions[decision.index]
+                        // 同名会话复用：项目目录以本次路由为准，避免工作区变更后仍指向旧路径
+                        sessionDirs.remember(existing, decision.dir)
+                        if (decision.installAfterBuild) installAfterBuildSession = existing
+                        attach(existing)
+                    }
+                    is SessionRouteDecision.RunCommand -> {
+                        runCommandSession(decision.command, decision.name, decision.dir, decision.installAfterBuild)
+                    }
                 }
                 refreshSessions()
-            }
-
-            override fun onServiceDisconnected(name: ComponentName) {
+            },
+            onDisconnected = {
                 service = null
                 refreshSessions()
-            }
-        }
+            },
+        )
 
     private fun startTerminal() {
         viewModel.mutate { it.copy(installVisible = false) }
-        val intent = Intent(activity, TerminalService::class.java)
-        activity.startForegroundService(intent)
+        host.startTerminalService()
         val svc = service
         if (!bound) {
             bound = host.bindTerminalService(connection)
@@ -493,7 +427,7 @@ class TerminalController(
             ?: workspaceDir()
 
     /** 项目台配置的工作区（未配置时为默认工作区）。 */
-    private fun workspaceDir(): String = Projects.resolveWorkspace(projectViewModel.workspace)
+    private fun workspaceDir(): String = Projects.resolveWorkspace(workspace())
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     override fun onDialogEvent(event: DialogEvent) {

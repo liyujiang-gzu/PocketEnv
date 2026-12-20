@@ -13,7 +13,7 @@
 package cn.qqtheme.pocketenv
 
 import android.content.Context
-import cn.qqtheme.pocketenv.terminal.ui.TerminalSupport
+import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

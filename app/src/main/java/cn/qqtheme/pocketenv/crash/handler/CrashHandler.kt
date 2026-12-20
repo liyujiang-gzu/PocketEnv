@@ -21,9 +21,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import android.util.Log
+import cn.qqtheme.pocketenv.crash.CrashLog
 import cn.qqtheme.pocketenv.crash.ui.CrashActivity
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -69,7 +69,7 @@ class CrashHandler private constructor(
         thread: Thread,
         ex: Throwable,
     ) {
-        val file = logFile(appContext)
+        val file = CrashLog.file(appContext)
         val dir = file.parentFile
         if (dir != null && !dir.exists() && !dir.mkdirs()) {
             throw IOException("无法创建崩溃日志目录: $dir")
@@ -119,8 +119,6 @@ class CrashHandler private constructor(
 
     companion object {
         private const val TAG = "PocketEnvCrash"
-        private const val CRASH_DIR = "crash"
-        private const val CRASH_FILE = "last_crash.log"
         private const val CRASH_PROCESS_SUFFIX = ":crash"
 
         /** 安装到当前进程；重复安装或位于崩溃页进程时直接跳过。 */
@@ -140,10 +138,6 @@ class CrashHandler private constructor(
             Thread.setDefaultUncaughtExceptionHandler(CrashHandler(app, old))
             Log.i(TAG, "崩溃捕获已安装")
         }
-
-        /** 崩溃日志文件；崩溃页用同一路径读取。 */
-        @JvmStatic
-        fun logFile(context: Context): File = File(File(context.filesDir, CRASH_DIR), CRASH_FILE)
 
         /** 线程与堆栈信息；抽成包内静态方法便于单测。 */
         @JvmStatic

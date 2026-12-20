@@ -42,18 +42,20 @@ PocketEnv 是单模块 Android 应用，在 arm64 设备上通过 **proot** 运�
 cn.qqtheme.pocketenv
 ├── PocketEnvApp.kt        # Application 入口（根包保留）
 ├── api/                   # 跨 feature 接口契约：SshApi/GitApi/GuestScriptApi/
-│                          #   TerminalSessionApi/TerminalLauncherApi
+│                          #   TerminalSessionApi/TerminalLauncherApi/InstallFlowApi
 ├── shared/                # 跨 feature 复用的纯逻辑与外设（对应官方 core）
+│   ├── git/               #   GitCoordinator/GitDialogs（项目台与终端共用 Git 管理流程与弹窗构造）
 │   ├── model/             #   Shell/GitOps/Toolbox(+Command/Mcp/Status/Db)/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
-│   ├── state/             #   DialogState/DialogEvent（纯状态与事件类型）
-│   ├── util/              #   Prefs/Io/AndroidCompat
-│   └── ui/                #   非组件辅助：MirrorUi/ToolboxUi/AnsiText/TestTags；
+│   ├── state/             #   DialogState/DialogEvent/InstallUiState/InstallPhase/InstallCallbacks（共享状态与事件类型）
+│   ├── util/              #   Prefs/Io/AndroidCompat/ToGuestPath
+│   └── ui/                #   非组件辅助：MirrorUi/ToolboxUi/AnsiText/TerminalSupport/TestTags；
 │                          #   components/（Compose 组件）+ snackbar/（全局瞬时反馈）+ theme/（Material3 主题）
 ├── project/  ui/ repository/      # 项目台/模板/Git（repository 实现 api.GitApi）
-├── terminal/ ui/                  # 终端/SSH（ui 含 TerminalActivity + ViewModel）
+├── terminal/ ui/                  # 终端/SSH（ui 含 TerminalController/ViewModel/TerminalSessionRouter）
 ├── settings/ ui/ repository/      # 设置/软件源/许可/关于（ui 含 Controller/ViewModel/SshSection/license）
-├── onboarding/ ui/ repository/    # 首次安装/同意
-├── crash/ ui/ handler/            # 崩溃捕获与展示（ui 含 CrashActivity 等；handler 为 CrashHandler，独立 :crash 进程）
+├── onboarding/ ui/ repository/    # 首次安装/同意（ViewModel 实现 api.InstallFlowApi）
+├── crash/      CrashLog.kt        # 崩溃日志文件位置与读取（ui/handler 共用，无反向依赖）
+│   └── ui/ handler/               #   崩溃捕获与展示（ui 含 CrashActivity 等；handler 为 CrashHandler，独立 :crash 进程）
 ├── runtime/                       # 容器与进程
 │   ├── container/         #   Rootfs/Proot/UbuntuProcess(实现 api.GuestScriptApi)/RootfsDownloader/TemplateImport
 │   ├── provider/          #   RootfsProvider（SAF 暴露）/SafAccess
@@ -63,11 +65,11 @@ cn.qqtheme.pocketenv
     └── nav/               #   AppNavigator(实现 api.TerminalLauncherApi)/MainNavHost/ProjectRoute
 ```
 
-- **层间隔离**：settings 经 `SshApi`、terminal 经 `GitApi` 访问能力，不直接依赖对方的 repository/service 具体类；`UbuntuProcess` 以 `GuestScriptApi` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦。终端服务的绑定与 `LocalBinder` 解包只在宿主（`AppHost`/`MainActivity`）发生，功能层经 `host.terminalSessionApi` 只拿到 `TerminalSessionApi`。
+- **层间隔离**：settings 经 `SshApi`、terminal 经 `GitApi` 访问能力，不直接依赖对方的 repository/service 具体类；项目台经 `InstallFlowApi` 使用 first-run 安装向导能力，不直接依赖 onboarding 的 ViewModel。`UbuntuProcess` 以 `GuestScriptApi` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦；项目台与终端的会话标签/路径拼接/Git 管理流程下沉到 `shared`（`TerminalSupport`/`ToGuestPath`/`GitCoordinator`）。终端服务的启动、绑定、解绑与 `LocalBinder` 解包只在宿主（`AppHost`/`MainActivity`）发生，`TerminalController` 经 `host.startTerminalService()`/`terminalServiceConnection` 只消费 `TerminalSessionApi`；退出/重启经 `AppHost.terminalSessionApi` 取得接口。
 - **model 集中** `shared/model`：纯数据 + 纯函数、无 Android 依赖，被多 feature 复用；软件源/下载源标签用 `labelKey: String`，由 `shared/ui/MirrorUi` 映射到资源。
-- **state 集中** `shared/state`：`DialogState`/`DialogEvent` 纯状态与事件类型，供各 feature 共享，避免底层反向依赖 UI。
-- **ui 分层**：`shared/ui` 根只放非 Compose 的 UI 辅助（资源映射 `MirrorUi`、ANSI 着色 `AnsiText`、测试标识 `TestTags`）；`components/` 只放 Compose 组件，`snackbar/` 只放全局瞬时反馈（`SnackbarManager` 投递端 + `SnackbarOverlay` 展示端 + 消息/配色模型），`theme/` 只放主题。
-- **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用。设置页体量最大：`SettingsViewModel` 只保留状态、弹窗基础设施与连接器执行，业务按域拆到同包扩展函数文件 `SettingsViewModel{Mirror,Tool,Ssh,Genimage,Backup,Update,Status}.kt`。项目台同理：`ProjectViewModel` 只保留状态、弹窗基础设施与编排入口，业务按域拆到 `ProjectViewModel{Git,Templates,Install}.kt`。
+- **state 集中** `shared/state`：`DialogState`/`DialogEvent` 与首次安装的 `InstallUiState`/`InstallPhase`/`InstallCallbacks`，供各 feature 共享，避免底层反向依赖 UI。
+- **ui 分层**：`shared/ui` 根只放非 Compose 的 UI 辅助（资源映射 `MirrorUi`、ANSI 着色 `AnsiText`、会话标签 `TerminalSupport`、测试标识 `TestTags`）；`components/` 只放 Compose 组件，`snackbar/` 只放全局瞬时反馈（`SnackbarManager` 投递端 + `SnackbarOverlay` 展示端 + 消息/配色模型），`theme/` 只放主题。
+- **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用；连接后的会话路由决策（新建/指定下标/命令复用或新建/恢复）由纯状态机 `TerminalSessionRouter` 承担，Controller 仅做视图与宿主胶水。设置页体量最大：`SettingsViewModel` 只保留状态、弹窗基础设施与连接器执行，业务按域拆到同包扩展函数文件 `SettingsViewModel{Mirror,Tool,Ssh,Genimage,Backup,Update,Status}.kt`。项目台同理：`ProjectViewModel` 只保留状态、弹窗基础设施与编排入口，业务按域拆到 `ProjectViewModel{Git,Templates,Install}.kt`，Git 管理流程与终端页共用 `shared/git/GitCoordinator`。
 - **导航单向依赖宿主**：`system/nav` 不反向引用 `system/host`；业务层重启应用经 `AppHost.restartTarget` 取目标 Activity，不直接依赖 `MainActivity`。
 - **瞬时反馈全局统一用 Snackbar，禁用 Toast**：`MainActivity` 在应用根节点挂一次 `SnackbarOverlay`，用模态 Dialog（`FLAG_DIM_BEHIND` 遮罩，遮罩期间下层不可交互，点遮罩或返回键收起）承载 `SnackbarHost`。投递端是进程单例 `SnackbarManager`（`shared/ui/snackbar`）：任意层直接投递，无需向宿主注入实例，故不存在「忘接线导致提示静默消失」；展示端独占消费，不随页面切换丢失。消息带语义类型（INFO/SUCCESS/WARNING/ERROR）与三档停留时长（短 4s/中 7s/长 10s，按类型给默认值），配色与图标按类型区分；高优先级消息（如终端中断键的二次确认）立即打断当前提示，同一条消息正在展示时不重复入队、收起后可再次提示。没有展示端时投递的提示在展示端销毁时丢弃，不会在之后某个时刻回放。内嵌网页浏览 `WebPageScreen`：内置资产页不显示地址栏，http(s) 页显示地址栏与右上角菜单，复制反馈走全局 Snackbar。
 - **设置页导航**用 Navigation 3：`SettingsNavHost` 显式注册 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取。
@@ -95,7 +97,7 @@ cn.qqtheme.pocketenv
    随 APK 更新的辅助脚本在每次会话启动前刷新；用户环境与数据保持不动，兼顾「可升级」与「不丢数据」。
 
 7. **UI 单向数据流：Controller 面向 AppHost 管行为，Compose 管渲染**。
-   `MainActivity` 实现 `AppHost` 承载生命周期能力；`ProjectController`/`SettingsController` 面向 `AppHost` 写业务。Compose 只读取状态、把点击回传 Controller。系统服务、权限、终端会话等 Android 强耦合逻辑不进入 Compose，便于 Robolectric 单测与行为回归。
+   `MainActivity` 实现 `AppHost` 承载生命周期能力；`ProjectController`/`SettingsController`/`TerminalController` 面向 `AppHost` 写业务。Compose 只读取状态、把点击回传 Controller。系统服务、权限、终端会话等 Android 强耦合逻辑不进入 Compose，便于 Robolectric 单测与行为回归。
 
 ---
 

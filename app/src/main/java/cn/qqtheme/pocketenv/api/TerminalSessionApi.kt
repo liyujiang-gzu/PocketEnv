@@ -13,6 +13,8 @@
 package cn.qqtheme.pocketenv.api
 
 import com.termux.terminal.TerminalSession
+import com.termux.terminal.TerminalSessionClient
+import java.io.IOException
 
 /**
  * 终端会话控制接口（跨 feature 隔离）。
@@ -33,4 +35,25 @@ interface TerminalSessionApi {
 
     /** 结束并移除单个会话。 */
     fun removeSession(session: TerminalSession)
+
+    /** 新建默认登录会话。 */
+    @Throws(IOException::class)
+    fun createSession(client: TerminalSessionClient): TerminalSession
+
+    /** 新建一次性命令会话；[guestCommand] 为 null 时启动登录 shell。 */
+    @Throws(IOException::class)
+    fun createSession(
+        client: TerminalSessionClient,
+        name: String?,
+        guestCommand: String?,
+    ): TerminalSession
+
+    /** 终端页离开时把全部会话回调切换到空实现。 */
+    fun detachClient(fallback: TerminalSessionClient)
+
+    /** 是否持有会话唤醒锁。 */
+    fun isWakeLockHeld(): Boolean
+
+    /** 开关会话唤醒锁。 */
+    fun setWakeLock(hold: Boolean)
 }
