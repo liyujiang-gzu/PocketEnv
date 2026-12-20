@@ -378,8 +378,7 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag("session_action_hint").assertIsDisplayed().performClick()
         compose.onNodeWithText(app.getString(R.string.terminal_hint_long_press_menu)).assertIsDisplayed()
-        compose.onNodeWithText(app.getString(R.string.dialog_close)).performClick()
-        compose.onNodeWithText(app.getString(R.string.terminal_hint_long_press_menu)).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.INFO_POPUP).assertIsDisplayed()
     }
 
     @Test
@@ -444,9 +443,11 @@ class TerminalScreenTest {
         compose.onNodeWithText(app.getString(R.string.terminal_git_legend_title)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_git_word_modified)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_git_status_modified)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_word_untracked)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_word_ignored)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_word_unmerged)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_hint_long_press_menu)).assertIsDisplayed()
-        compose.onNodeWithText(app.getString(R.string.dialog_close)).performClick()
-        compose.onNodeWithText(app.getString(R.string.terminal_git_legend_title)).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.INFO_POPUP).assertIsDisplayed()
     }
 
     @Test

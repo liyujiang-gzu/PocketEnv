@@ -28,15 +28,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -159,19 +157,30 @@ private fun LazyListScope.sessionGroup(
 ) {
     item(key = "drawer-sessions-header") {
         DrawerGroupHeader(R.string.terminal_drawer_title) {
-            // 长按操作是隐藏手势：接入结束菜单的页面（终端页）提供 ⓘ 弹窗告知
+            // 长按操作是隐藏手势：接入结束菜单的页面（终端页）提供 ⓘ 气泡告知
             if (onStopSession != null) {
                 var hintOpen by remember { mutableStateOf(false) }
-                IconButton(
-                    onClick = { hintOpen = true },
-                    modifier = Modifier.testTag("session_action_hint"),
+                AnchoredInfoPopup(
+                    expanded = hintOpen,
+                    onDismissRequest = { hintOpen = false },
+                    width = 240.dp,
+                    anchor = {
+                        IconButton(
+                            onClick = { hintOpen = true },
+                            modifier = Modifier.testTag("session_action_hint"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Info,
+                                contentDescription = stringResource(R.string.terminal_hint_long_press_menu),
+                            )
+                        }
+                    },
                 ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = stringResource(R.string.terminal_hint_long_press_menu),
+                    Text(
+                        text = stringResource(R.string.terminal_hint_long_press_menu),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                if (hintOpen) SessionHintDialog(onDismiss = { hintOpen = false })
             }
             IconButton(
                 onClick = onNewSession,
@@ -190,20 +199,6 @@ private fun LazyListScope.sessionGroup(
     itemsIndexed(sessions, key = { index, _ -> "drawer-session-$index" }) { index, session ->
         SessionRow(index, session, onSwitchSession, onStopSession)
     }
-}
-
-/** 会话列表操作提示弹窗：告知隐藏的长按手势。 */
-@Composable
-private fun SessionHintDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = {
-            Text(stringResource(R.string.terminal_hint_long_press_menu))
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_close)) }
-        },
-    )
 }
 
 /**
@@ -227,15 +222,22 @@ private fun LazyListScope.gitGroup(
             // 仓库已加载时提供字母对照与手动刷新；首次加载或忙碌期间禁用刷新
             if (state.repoRoot != null) {
                 var legendOpen by remember { mutableStateOf(false) }
-                IconButton(
-                    onClick = { legendOpen = true },
-                    modifier = Modifier.testTag("git_action_legend"),
-                ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = stringResource(R.string.terminal_git_legend_title),
-                    )
-                }
+                AnchoredInfoPopup(
+                    expanded = legendOpen,
+                    onDismissRequest = { legendOpen = false },
+                    width = GitLegendPopupWidth,
+                    anchor = {
+                        IconButton(
+                            onClick = { legendOpen = true },
+                            modifier = Modifier.testTag("git_action_legend"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Info,
+                                contentDescription = stringResource(R.string.terminal_git_legend_title),
+                            )
+                        }
+                    },
+                ) { GitLegend() }
                 IconButton(
                     onClick = { callbacks.onAction("refresh") },
                     enabled = !state.busy && !state.loading,
@@ -246,7 +248,6 @@ private fun LazyListScope.gitGroup(
                         contentDescription = stringResource(R.string.terminal_git_refresh),
                     )
                 }
-                if (legendOpen) GitLegendDialog(onDismiss = { legendOpen = false })
             }
         }
     }

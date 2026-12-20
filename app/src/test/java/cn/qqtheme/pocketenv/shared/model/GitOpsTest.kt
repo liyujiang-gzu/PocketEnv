@@ -117,7 +117,7 @@ class GitOpsTest {
         val changes = GitOps.parseChanges("!! ignored.log\u0000?? new.txt\u0000 M a.txt\u0000")
         assertTrue(changes.staged.isEmpty())
         assertEquals(listOf(GitChangeFile("a.txt", 'M')), changes.unstaged)
-        assertEquals(listOf(GitChangeFile("new.txt", 'U')), changes.untracked)
+        assertEquals(listOf(GitChangeFile("new.txt", '?')), changes.untracked)
     }
 
     @Test
@@ -202,7 +202,7 @@ class GitOpsTest {
             listOf(GitChangeFile("src/App.vue", 'M'), GitChangeFile("both.kt", 'M')),
             diff.unstaged,
         )
-        assertEquals(listOf(GitChangeFile("notes.md", 'U')), diff.untracked)
+        assertEquals(listOf(GitChangeFile("notes.md", '?')), diff.untracked)
         assertEquals(6, diff.fileCount)
     }
 

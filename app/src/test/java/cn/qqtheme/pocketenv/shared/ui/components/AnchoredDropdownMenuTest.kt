@@ -72,6 +72,31 @@ class AnchoredDropdownMenuTest {
     }
 
     @Test
+    fun 说明气泡固定宽度并展示内容() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredInfoPopup(
+                    expanded = true,
+                    onDismissRequest = {},
+                    width = 260.dp,
+                    anchor = { Box(Modifier.size(48.dp).testTag("info_anchor")) },
+                ) {
+                    Text("说明内容")
+                }
+            }
+        }
+        compose.onNodeWithText("说明内容").assertIsDisplayed()
+        val width =
+            compose
+                .onNodeWithTag(TestTags.INFO_POPUP)
+                .fetchSemanticsNode()
+                .size
+                .width
+        val expected = with(compose.density) { 260.dp.toPx() }.toInt()
+        assertEquals(expected, width)
+    }
+
+    @Test
     fun 菜单宽度收敛在固定档位内() {
         render(expanded = true, onDismiss = {}, onSelect = {})
         compose.waitForIdle()

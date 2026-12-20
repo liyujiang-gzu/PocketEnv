@@ -94,16 +94,17 @@ class GitOpsTreeTest {
         val porcelain =
             "A  new.ts\u0000 M src/App.vue\u0000MM both.kt\u0000" +
                 "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000" +
-                "!! build/out.log\u0000 D gone.ts\u0000T  type.txt\u0000"
+                "!! build/out.log\u0000 D gone.ts\u0000T  type.txt\u0000UU conflict.txt\u0000"
         val statuses = GitOps.parseFileStatuses(porcelain)
         assertEquals(GitFileStatus('A', staged = true), statuses["new.ts"])
         assertEquals(GitFileStatus('M', unstaged = true), statuses["src/App.vue"])
         assertEquals(GitFileStatus('M', staged = true, unstaged = true), statuses["both.kt"])
         assertEquals(GitFileStatus('R', staged = true, originPath = "old.ts"), statuses["renamed.ts"])
-        assertEquals(GitFileStatus('U', untracked = true), statuses["notes.md"])
-        assertEquals(GitFileStatus('I', ignored = true), statuses["build/out.log"])
+        assertEquals(GitFileStatus('?', untracked = true), statuses["notes.md"])
+        assertEquals(GitFileStatus('!', ignored = true), statuses["build/out.log"])
         assertEquals(GitFileStatus('D', unstaged = true), statuses["gone.ts"])
         assertEquals(GitFileStatus('M', staged = true), statuses["type.txt"])
+        assertEquals(GitFileStatus('U', staged = true, unstaged = true), statuses["conflict.txt"])
         assertFalse(statuses.containsKey("old.ts"))
         assertTrue(GitOps.parseFileStatuses(null).isEmpty())
     }
@@ -145,7 +146,7 @@ class GitOpsTreeTest {
     }
 
     @Test
-    fun `建树时挂载文件状态且忽略文件为 I`() {
+    fun `建树时挂载文件状态且忽略文件为 !`() {
         val statuses =
             GitOps.parseFileStatuses(
                 "A  src/main.kt\u0000!! build/out.log\u0000?? notes.md\u0000",
@@ -156,17 +157,17 @@ class GitOpsTreeTest {
         val main = tree.first { it.name == "src" }.children.single()
         assertEquals('A', main.status?.marker)
         val ignored = tree.first { it.name == "build" }.children.single()
-        assertEquals('I', ignored.status?.marker)
+        assertEquals('!', ignored.status?.marker)
         assertTrue(ignored.status?.ignored == true)
         val notes = tree.first { it.name == "notes.md" }
-        assertEquals('U', notes.status?.marker)
+        assertEquals('?', notes.status?.marker)
 
         val merged =
             GitOps.withFileStatuses(tree, GitOps.parseFileStatuses(" M src/main.kt\u0000?? notes.md\u0000"))
         val updated = merged.first { it.name == "src" }.children.single()
         assertEquals('M', updated.status?.marker)
         assertTrue(updated.status?.unstaged == true)
-        assertEquals('U', merged.first { it.name == "notes.md" }.status?.marker)
+        assertEquals('?', merged.first { it.name == "notes.md" }.status?.marker)
         assertEquals('H', merged.first { it.name == "README.md" }.status?.marker)
     }
 
@@ -196,9 +197,9 @@ class GitOpsTreeTest {
         // 删除最需关注
         assertEquals('D', tree.first { it.name == "lib" }.status?.marker)
         // 未跟踪 > 忽略
-        assertEquals('U', tree.first { it.name == "mix" }.status?.marker)
-        // 纯忽略目录聚合为 I
-        assertEquals('I', tree.first { it.name == "build" }.status?.marker)
+        assertEquals('?', tree.first { it.name == "mix" }.status?.marker)
+        // 纯忽略目录聚合为 !
+        assertEquals('!', tree.first { it.name == "build" }.status?.marker)
         // 全干净目录与文件均为 H
         assertEquals('H', tree.first { it.name == "docs" }.status?.marker)
         assertEquals(
