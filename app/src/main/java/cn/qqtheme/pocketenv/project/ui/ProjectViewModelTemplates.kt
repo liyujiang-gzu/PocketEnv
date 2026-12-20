@@ -30,14 +30,13 @@ private val TEMPLATE_TITLES =
         "springboot" to R.string.project_template_springboot,
         "uniappx" to R.string.project_template_uniappx,
         "goframe" to R.string.project_template_goframe,
+        "wails" to R.string.project_template_wails,
         "react" to R.string.project_template_react,
         "php" to R.string.project_template_php,
-        "wails" to R.string.project_template_wails,
         "kotlin" to R.string.project_template_kotlin,
         "rust" to R.string.project_template_rust,
         "python" to R.string.project_template_python,
         "java" to R.string.project_template_java,
-        "cpp" to R.string.project_template_cpp,
         "flutter" to R.string.project_template_flutter,
     )
 
