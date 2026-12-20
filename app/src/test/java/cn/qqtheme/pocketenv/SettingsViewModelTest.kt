@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv
 
 import android.net.Uri
+import android.os.Looper
 import androidx.lifecycle.ViewModelStore
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.MirrorKinds
@@ -63,6 +64,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -106,6 +108,7 @@ class SettingsViewModelTest {
         release.countDown()
         await(timeoutMs = 3_000) { job.isCompleted }
         assertTrue("取消后的状态刷新应及时完成", job.isCompleted)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertNull("取消后的状态刷新不应投递全局错误提示", SnackbarManager.lastMessage)
     }
 
@@ -383,7 +386,7 @@ class SettingsViewModelTest {
     fun `configureGenImage 已安装 node 时直接打开模型配置`() {
         viewModel.applyStatus(mapOf("node" to true), "", "", "", "", 0)
         viewModel.configureGenImage { _, _ -> }
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        idleUntil { viewModel.ui.dialog is DialogState.Form }
         assertTrue("Node.js 已安装应直接进入模型配置", viewModel.ui.dialog is DialogState.Form)
     }
 
@@ -557,5 +560,14 @@ class SettingsViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue("确认后应请求电池优化设置", requested)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    /** 驱动主线程队列直到条件满足（ViewModel 的异步表单读取需要 IO 回跳）。 */
+    private fun idleUntil(condition: () -> Boolean) {
+        repeat(100) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
     }
 }

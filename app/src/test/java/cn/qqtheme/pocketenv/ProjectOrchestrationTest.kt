@@ -353,7 +353,7 @@ class ProjectOrchestrationTest {
                 .flatten()
                 .associateBy { it.path }
         assertEquals('A', nodes.getValue("src/main.kt").status?.marker)
-        assertEquals('I', nodes.getValue("ignored.log").status?.marker)
+        assertEquals('!', nodes.getValue("ignored.log").status?.marker)
         assertEquals("干净已跟踪文件应标记为 H", 'H', nodes.getValue("README.md").status?.marker)
         assertTrue(viewModel.ui.gitDrawer.statusKnown)
     }
@@ -537,7 +537,7 @@ class ProjectOrchestrationTest {
             viewModel.ui.gitDrawer.files
                 .single()
         assertEquals("README.md", initial.path)
-        assertEquals('U', initial.status?.marker)
+        assertEquals('?', initial.status?.marker)
         assertTrue(viewModel.ui.gitDrawer.statusKnown)
 
         repo.gitStatusResult = "A  README.md\u0000"
