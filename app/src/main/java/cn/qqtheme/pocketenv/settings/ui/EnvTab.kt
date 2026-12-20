@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
@@ -164,8 +165,9 @@ private fun VersionGroupCard(
     val expanded = group.titleKey() in state.expandedVersionGroups
     val installedNames = tools.filter { state.installed[it.id()] == true }.map { it.title(context) }
     val separator = stringResource(R.string.settings_group_separator)
+    val versionCount = pluralStringResource(R.plurals.settings_group_versions, tools.size, tools.size)
     val summary =
-        stringResource(R.string.settings_group_versions, tools.size) +
+        versionCount +
             " · " +
             if (installedNames.isEmpty()) {
                 stringResource(R.string.settings_git_not_installed)
