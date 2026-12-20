@@ -121,13 +121,17 @@ class GitOpsTest {
     }
 
     @Test
-    fun `重命名与删除脚本使用 git mv 与 git rm`() {
+    fun `重命名与删除脚本兼容已跟踪与未跟踪条目`() {
         assertEquals(
-            "cd '/root/work/web' && mkdir -p -- \"$(dirname -- 'dir/new name.txt')\" && git mv -- 'old name.txt' 'dir/new name.txt'",
+            "cd '/root/work/web' && mkdir -p -- \"$(dirname -- 'dir/new name.txt')\"" +
+                " && if [ -n \"$(git ls-files -- 'old name.txt')\" ];" +
+                " then git mv -- 'old name.txt' 'dir/new name.txt';" +
+                " else mv -- 'old name.txt' 'dir/new name.txt'; fi",
             GitOps.renameScript("/root/work/web", "old name.txt", "dir/new name.txt"),
         )
         assertEquals(
-            "cd '/root/work/web' && git rm -f -- 'dir/old name.txt'",
+            "cd '/root/work/web' && rm -rf -- 'dir/old name.txt'" +
+                " && git rm -r -f --cached --ignore-unmatch -- 'dir/old name.txt'",
             GitOps.deleteScript("/root/work/web", "dir/old name.txt"),
         )
     }

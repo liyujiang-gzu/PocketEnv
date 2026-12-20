@@ -596,7 +596,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git未跟踪与忽略文件长按菜单限制() {
+    fun Git未跟踪与忽略条目均支持重命名删除() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -616,19 +616,33 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithTag("git_menu_stage_notes.md").assertExists()
-        compose.onNodeWithTag("git_menu_discard_notes.md").assertExists()
-        compose.onNodeWithTag("git_menu_rename_notes.md").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_delete_notes.md").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_discard_notes.md").performClick()
-        compose.waitForIdle()
-        assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.discarded)
-        assertEquals(null, callbacks.discardedOrigin)
+        for (action in listOf("stage", "discard", "rename", "delete")) {
+            compose.onNodeWithTag("git_menu_${action}_notes.md").assertExists()
+        }
+        compose.onNodeWithTag("git_menu_rename_notes.md").performClick()
+        assertEquals("notes.md", callbacks.renameRequested)
 
+        compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_delete_notes.md").performClick()
+        assertEquals("notes.md", callbacks.deleted)
+
+        // 目录行同样支持重命名/删除
+        compose.onNodeWithTag("git_file_build").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_rename_build").assertExists()
+        compose.onNodeWithTag("git_menu_delete_build").assertExists()
+        compose.onNodeWithTag("git_menu_delete_build").performClick()
+        assertEquals("build", callbacks.deleted)
+
+        // 纯忽略文件不再弹空菜单：可重命名/删除，但不提供暂存类动作
         compose.onNodeWithTag("git_file_build/out.log").performTouchInput { longClick() }
         compose.waitForIdle()
-        for (action in listOf("stage", "unstage", "discard", "rename", "delete")) {
+        for (action in listOf("stage", "unstage", "discard")) {
             compose.onNodeWithTag("git_menu_${action}_build/out.log").assertDoesNotExist()
+        }
+        for (action in listOf("rename", "delete")) {
+            compose.onNodeWithTag("git_menu_${action}_build/out.log").assertExists()
         }
     }
 
@@ -653,7 +667,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git暂存删除与同名未跟踪合并后提供取消暂存与放弃() {
+    fun Git暂存删除与同名未跟踪合并后提供取消暂存放弃与重命名删除() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -691,15 +705,15 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_menu_unstage_both.txt").assertExists()
         compose.onNodeWithTag("git_menu_discard_both.txt").assertExists()
         compose.onNodeWithTag("git_menu_stage_both.txt").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_rename_both.txt").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_delete_both.txt").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_both.txt").assertExists()
+        compose.onNodeWithTag("git_menu_delete_both.txt").assertExists()
         compose.onNodeWithTag("git_menu_discard_both.txt").performClick()
         compose.waitForIdle()
         assertEquals("both.txt" to GitChangeKind.STAGED, callbacks.discarded)
     }
 
     @Test
-    fun Git暂存删除与同名忽略合并后仅保留取消暂存与放弃() {
+    fun Git暂存删除与同名忽略合并后仍提供重命名删除() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -722,8 +736,8 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_menu_unstage_build/out.log").assertExists()
         compose.onNodeWithTag("git_menu_discard_build/out.log").assertExists()
         compose.onNodeWithTag("git_menu_stage_build/out.log").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_rename_build/out.log").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_delete_build/out.log").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_build/out.log").assertExists()
+        compose.onNodeWithTag("git_menu_delete_build/out.log").assertExists()
         compose.onNodeWithTag("git_menu_unstage_build/out.log").performClick()
         compose.waitForIdle()
         assertEquals("build/out.log", callbacks.unstaged)
@@ -999,7 +1013,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 长按Git文件树目录不弹菜单() {
+    fun 长按Git文件树目录提供重命名删除() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -1013,8 +1027,11 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag("git_file_src").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithTag("git_menu_rename_src").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_delete_src").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_src").assertExists()
+        compose.onNodeWithTag("git_menu_delete_src").assertExists()
+        compose.onNodeWithTag("git_menu_stage_src").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_src").performClick()
+        assertEquals("src", callbacks.renameRequested)
     }
 
     @Test

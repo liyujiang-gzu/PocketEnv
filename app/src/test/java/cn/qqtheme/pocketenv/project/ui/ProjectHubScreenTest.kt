@@ -594,11 +594,29 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
         compose.waitForIdle()
-        compose.onNodeWithTag("git_menu_rename_notes.md").assertDoesNotExist()
-        compose.onNodeWithTag("git_menu_delete_notes.md").assertDoesNotExist()
+        compose.onNodeWithTag("git_menu_rename_notes.md").assertExists()
+        compose.onNodeWithTag("git_menu_delete_notes.md").assertExists()
+        compose.onNodeWithTag("git_menu_rename_notes.md").performClick()
+        assertEquals("notes.md", callbacks.gitRenameRequested)
+
+        compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_delete_notes.md").performClick()
+        assertEquals("notes.md", callbacks.gitDeleted)
+
+        compose.onNodeWithTag("git_file_notes.md").performTouchInput { longClick() }
+        compose.waitForIdle()
         compose.onNodeWithTag("git_menu_discard_notes.md").performClick()
         assertEquals("notes.md" to GitChangeKind.UNTRACKED, callbacks.gitDiscard)
         assertEquals(null, callbacks.gitDiscardOrigin)
+
+        // 目录行长按同样提供重命名/删除
+        compose.onNodeWithTag("git_file_src").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_rename_src").assertExists()
+        compose.onNodeWithTag("git_menu_delete_src").assertExists()
+        compose.onNodeWithTag("git_menu_rename_src").performClick()
+        assertEquals("src", callbacks.gitRenameRequested)
     }
 
     @Test

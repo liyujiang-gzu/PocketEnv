@@ -229,7 +229,7 @@ class GitOps private constructor() {
             path: String,
         ): String = "cd " + Shell.quote(dir) + " && git add -- " + Shell.quote(path)
 
-        /** 重命名/移动已跟踪文件到新的相对路径。 */
+        /** 重命名/移动条目到新的相对路径：已跟踪走 `git mv`，未跟踪/忽略走普通 `mv`。 */
         @JvmStatic
         fun renameScript(
             dir: String,
@@ -240,17 +240,27 @@ class GitOps private constructor() {
                 Shell.quote(dir) +
                 " && mkdir -p -- \"$(dirname -- " +
                 Shell.quote(newPath) +
-                ")\" && git mv -- " +
+                ")\"" +
+                " && if [ -n \"$(git ls-files -- " +
+                Shell.quote(path) +
+                ")\" ]; then git mv -- " +
                 Shell.quote(path) +
                 " " +
-                Shell.quote(newPath)
+                Shell.quote(newPath) +
+                "; else mv -- " +
+                Shell.quote(path) +
+                " " +
+                Shell.quote(newPath) +
+                "; fi"
 
-        /** 删除已跟踪文件（`-f` 同时删除已修改的工作区版本并暂存删除）。 */
+        /** 删除条目并暂存：先递归删除文件/目录，再从索引移除已跟踪部分（未跟踪/忽略项忽略）。 */
         @JvmStatic
         fun deleteScript(
             dir: String,
             path: String,
-        ): String = "cd " + Shell.quote(dir) + " && git rm -f -- " + Shell.quote(path)
+        ): String =
+            "cd " + Shell.quote(dir) + " && rm -rf -- " + Shell.quote(path) +
+                " && git rm -r -f --cached --ignore-unmatch -- " + Shell.quote(path)
 
         /**
          * 校验重命名目标相对路径：空值、绝对路径或含空段/`.`/`..` 拒绝；

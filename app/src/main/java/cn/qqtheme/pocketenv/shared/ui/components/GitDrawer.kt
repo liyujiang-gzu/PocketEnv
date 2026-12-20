@@ -382,7 +382,13 @@ internal fun LazyListScope.gitContentItems(
             val rows = GitOps.visibleRows(state.files, expanded.value)
             items(rows, key = { "git-tree-${it.node.path}" }) { row ->
                 if (row.node.isDir) {
-                    GitDirectoryRow(row, expanded)
+                    GitDirectoryRow(
+                        row = row,
+                        expanded = expanded,
+                        statusKnown = state.statusKnown,
+                        busy = state.busy,
+                        actions = actions,
+                    )
                 } else {
                     GitFileRow(
                         node = row.node,
@@ -446,57 +452,78 @@ private fun flatFiles(nodes: List<GitFileNode>): List<GitFileNode> {
 private fun GitDirectoryRow(
     row: GitTreeRow,
     expanded: MutableState<Set<String>>,
+    statusKnown: Boolean,
+    busy: Boolean,
+    actions: GitFileActions,
 ) {
     val node = row.node
     val open = expanded.value.contains(node.path)
+    var menuOpen by remember(node.path, statusKnown) { mutableStateOf(false) }
     // 目录携带子树聚合状态：字母槽与文件行一致，文件夹图标同色便于扫读
     val status = node.status
     val statusLabel = status?.let { fileStatusLabel(it.marker) }
     val statusColor = status?.let { fileStatusColor(it.marker) }
     val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable {
-                    expanded.value = if (open) expanded.value - node.path else expanded.value + node.path
-                }.heightIn(min = 48.dp)
-                .padding(start = (12 + row.depth * 16).dp, top = 6.dp, end = 12.dp, bottom = 6.dp)
-                .semantics { contentDescription = description }
-                .testTag("git_file_${node.path}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (status != null) {
-            Text(
-                text = status.marker.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = statusColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.width(18.dp),
+    Box {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onClick = {
+                            expanded.value = if (open) expanded.value - node.path else expanded.value + node.path
+                        },
+                        onLongClick = { if (statusKnown) menuOpen = true },
+                    ).heightIn(min = 48.dp)
+                    .padding(start = (12 + row.depth * 16).dp, top = 6.dp, end = 12.dp, bottom = 6.dp)
+                    .semantics { contentDescription = description }
+                    .testTag("git_file_${node.path}"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (status != null) {
+                Text(
+                    text = status.marker.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = statusColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.width(18.dp),
+                )
+            } else {
+                Spacer(Modifier.width(18.dp))
+            }
+            Icon(
+                Icons.Default.Folder,
+                contentDescription = null,
+                tint = statusColor ?: LocalContentColor.current,
+                modifier = Modifier.padding(start = 4.dp).size(18.dp),
             )
-        } else {
-            Spacer(Modifier.width(18.dp))
+            Text(
+                text = node.name,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 6.dp),
+            )
+            // 折叠向右、展开向下；箭头固定在行尾，与文件行的打开箭头同侧
+            Icon(
+                imageVector = if (open) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
         }
-        Icon(
-            Icons.Default.Folder,
-            contentDescription = null,
-            tint = statusColor ?: LocalContentColor.current,
-            modifier = Modifier.padding(start = 4.dp).size(18.dp),
-        )
-        Text(
-            text = node.name,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 6.dp),
-        )
-        // 折叠向右、展开向下；箭头固定在行尾，与文件行的打开箭头同侧
-        Icon(
-            imageVector = if (open) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
+        if (statusKnown) {
+            // 目录同样支持重命名/删除；status=null 时不出现暂存/放弃项
+            GitFileMenu(
+                expanded = menuOpen,
+                onDismiss = { menuOpen = false },
+                path = node.path,
+                status = null,
+                busy = busy,
+                actions = actions,
+                onAction = { menuOpen = false },
+            )
+        }
     }
 }
 
@@ -512,9 +539,7 @@ private fun GitFileRow(
 ) {
     var menuOpen by remember(node.path, statusKnown) { mutableStateOf(false) }
     val status = node.status
-    // 纯忽略文件不提供菜单；暂存删除与工作区忽略并存的合并态仍允许取消暂存/放弃
-    val ignoredOnly = status?.ignored == true && !status.staged && !status.unstaged
-    val menuEnabled = statusKnown && !ignoredOnly
+    val menuEnabled = statusKnown
     val statusLabel = status?.let { fileStatusLabel(it.marker) }
     val statusColor = status?.let { fileStatusColor(it.marker) }
     val description = if (statusLabel == null) node.path else "$statusLabel · ${node.path}"
@@ -526,7 +551,7 @@ private fun GitFileRow(
                     .combinedClickable(
                         onClick = { actions.open(node.path) },
                         onLongClick = {
-                            // 状态未知或忽略文件不提供长按菜单
+                            // 状态未加载时不弹菜单；其余条目（含未跟踪/忽略）都可重命名或删除
                             if (menuEnabled) menuOpen = true
                         },
                     ).heightIn(min = 48.dp)
@@ -607,8 +632,7 @@ private fun GitFileMenu(
         border = contextMenuBorder(),
     ) {
         val current = status
-        // 纯未跟踪：可暂存或放弃（删除未跟踪文件），不提供重命名/删除；
-        // 若同一路径同时有暂存删除，则继续按已跟踪变动提供取消暂存/放弃
+        // 未跟踪（无暂存变动）：只提供暂存或放弃；已跟踪变动：暂存/取消暂存/放弃
         if (current != null && current.untracked && !current.staged && !current.unstaged) {
             GitMenuItem("stage", path, R.string.terminal_git_stage, busy) {
                 onAction()
@@ -618,9 +642,7 @@ private fun GitFileMenu(
                 onAction()
                 actions.discard(path, GitChangeKind.UNTRACKED, null)
             }
-            return@DropdownMenu
-        }
-        if (current != null && (current.staged || current.unstaged)) {
+        } else if (current != null && (current.staged || current.unstaged)) {
             if (current.unstaged) {
                 GitMenuItem("stage", path, R.string.terminal_git_stage, busy) {
                     onAction()
@@ -644,16 +666,14 @@ private fun GitFileMenu(
                 actions.discard(path, kind, current.originPath)
             }
         }
-        // 已确认的已跟踪文件（干净或变动，且非未跟踪/忽略）支持重命名/删除
-        if (current == null || (!current.untracked && !current.ignored)) {
-            GitMenuItem("rename", path, R.string.terminal_git_rename, busy) {
-                onAction()
-                actions.rename(path)
-            }
-            GitMenuItem("delete", path, R.string.terminal_git_delete, busy, danger = true) {
-                onAction()
-                actions.delete(path)
-            }
+        // 所有条目（含未跟踪、忽略与目录）都支持重命名/删除
+        GitMenuItem("rename", path, R.string.terminal_git_rename, busy) {
+            onAction()
+            actions.rename(path)
+        }
+        GitMenuItem("delete", path, R.string.terminal_git_delete, busy, danger = true) {
+            onAction()
+            actions.delete(path)
         }
     }
 }
@@ -775,14 +795,19 @@ private fun GitLegendRow(marker: Char) {
             modifier = Modifier.width(24.dp),
         )
         Spacer(Modifier.width(12.dp))
-        // porcelain 字母的完整英文单词（词表固定，不随语言变化）+ 本地化含义
-        Text(text = fileStatusWord(marker), style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = fileStatusLabel(marker),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // porcelain 字母的完整英文单词（词表固定，不随语言变化）+ 本地化含义；
+        // 英文下两者相同（如 Modified），只显示一次避免重复。
+        val word = fileStatusWord(marker)
+        val label = fileStatusLabel(marker)
+        Text(text = word, style = MaterialTheme.typography.bodyMedium)
+        if (label != word) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

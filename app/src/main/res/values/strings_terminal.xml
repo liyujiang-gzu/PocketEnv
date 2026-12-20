@@ -60,8 +60,8 @@
     <string name="terminal_git_status_clean">无变动</string>
     <string name="terminal_git_status_other">已变更</string>
     <string name="terminal_git_word_added">Add</string>
-    <string name="terminal_git_word_modified">Modify</string>
-    <string name="terminal_git_word_deleted">Delete</string>
+    <string name="terminal_git_word_modified">Modified</string>
+    <string name="terminal_git_word_deleted">Deleted</string>
     <string name="terminal_git_word_renamed">Rename</string>
     <string name="terminal_git_word_copied">Copy</string>
     <string name="terminal_git_word_untracked">Untracked</string>
