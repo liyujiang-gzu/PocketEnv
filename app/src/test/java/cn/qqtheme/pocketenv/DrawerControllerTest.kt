@@ -199,7 +199,10 @@ class DrawerControllerTest {
         // 每次打开都重试加载：之后若在目录里执行 git init，下次打开抽屉即可被识别
         val before = terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" }
         controller.onDrawerChanged(true)
-        await { terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" } > before }
+        await {
+            terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" } > before &&
+                !controller.ui.repoLoading
+        }
         assertNull("自动加载始终静默：${SnackbarManager.lastMessage}", SnackbarManager.lastMessage)
         assertFalse(controller.ui.repoLoading)
         controller.onDetach()
