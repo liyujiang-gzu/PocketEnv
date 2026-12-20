@@ -38,11 +38,12 @@ import kotlinx.coroutines.flow.drop
  * @param onClose 打开态从面板左滑、点击遮罩或关闭入口时请求关闭抽屉
  * @param onDrawerChanged 抽屉物理开合状态变化时回写宿主状态
  * @param drawerContent 抽屉面板内容
- * @param scrimModifier 遮罩层附加修饰符（如测试标记）
+ * @param scrimModifier 遮罩层附加修饰符（如测试标记）；不是根布局修饰符，故不命名为 modifier
  * @param overlay 抽屉之上的浮层（如弹窗）
  * @param content 主页面内容
  */
 @Composable
+@Suppress("ModifierParameter")
 fun SideDrawerLayout(
     open: Boolean,
     onOpen: () -> Unit,
