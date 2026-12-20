@@ -213,13 +213,15 @@ class SettingsControllerTest {
         val power = app.getSystemService(Context.POWER_SERVICE) as PowerManager
         Shadows.shadowOf(power).setIgnoringBatteryOptimizations(app.packageName, true)
         runBlocking { SafAccess.setGranted(app, true) }
+        val storage = AndroidCompat.managedExternalStorageGranted(activity)
+        viewModel.ui.storage = !storage
 
         controller.onResume()
 
         assertTrue(viewModel.ui.notification)
         assertTrue(viewModel.ui.battery)
         assertTrue(viewModel.ui.ubuntu)
-        assertEquals(AndroidCompat.managedExternalStorageGranted(activity), viewModel.ui.storage)
+        assertEquals(storage, viewModel.ui.storage)
         await { repository.statusCalls > 0 }
     }
 
@@ -345,6 +347,7 @@ class SettingsControllerTest {
     private class FakeSettingsRepository(
         context: Context,
     ) : SettingsRepository(context) {
+        @Volatile
         var statusCalls = 0
 
         override fun statusScriptOutput(): String {
