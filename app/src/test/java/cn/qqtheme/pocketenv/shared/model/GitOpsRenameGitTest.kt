@@ -43,7 +43,7 @@ class GitOpsRenameGitTest {
         val after = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertTrue("取消暂存后不应留在已暂存分组，实际：${after.staged}", after.staged.isEmpty())
         assertEquals(listOf(GitChangeFile("old.txt", 'D')), after.unstaged)
-        assertEquals(listOf(GitChangeFile("new.txt", 'U')), after.untracked)
+        assertEquals(listOf(GitChangeFile("new.txt", '?')), after.untracked)
         assertFalse("旧路径不应残留已暂存删除", File(repo, "old.txt").exists())
         assertEquals("hello\n", File(repo, "new.txt").readText())
     }

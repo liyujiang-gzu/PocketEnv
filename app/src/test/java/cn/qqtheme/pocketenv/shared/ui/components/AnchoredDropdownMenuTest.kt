@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -69,6 +71,52 @@ class AnchoredDropdownMenuTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun 说明气泡固定宽度并展示内容() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredInfoPopup(
+                    expanded = true,
+                    onDismissRequest = {},
+                    width = 260.dp,
+                    anchor = { Box(Modifier.size(48.dp).testTag("info_anchor")) },
+                ) {
+                    Text("说明内容")
+                }
+            }
+        }
+        compose.onNodeWithText("说明内容").assertIsDisplayed()
+        val width =
+            compose
+                .onNodeWithTag(TestTags.INFO_POPUP)
+                .fetchSemanticsNode()
+                .size
+                .width
+        val expected = with(compose.density) { 260.dp.toPx() }.toInt()
+        assertEquals(expected, width)
+    }
+
+    @Test
+    fun 说明气泡随展开状态显示与收起() {
+        var expanded by mutableStateOf(true)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                AnchoredInfoPopup(
+                    expanded = expanded,
+                    onDismissRequest = {},
+                    anchor = { Box(Modifier.size(48.dp).testTag("info_anchor")) },
+                ) {
+                    Text("说明内容")
+                }
+            }
+        }
+        compose.onNodeWithText("说明内容").assertIsDisplayed()
+        expanded = false
+        compose.waitForIdle()
+        compose.onNodeWithText("说明内容").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.INFO_POPUP).assertDoesNotExist()
     }
 
     @Test

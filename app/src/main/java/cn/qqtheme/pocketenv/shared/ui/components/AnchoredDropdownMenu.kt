@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -76,26 +77,74 @@ fun AnchoredDropdownMenu(
 ) {
     Box(modifier) {
         anchor()
-        if (expanded) {
-            Popup(
-                onDismissRequest = onDismissRequest,
-                properties = PopupProperties(focusable = true),
-                popupPositionProvider = AnchorRightPositionProvider,
-            ) {
-                Surface(
-                    modifier = Modifier.testTag(TestTags.CONTEXT_MENU).widthIn(min = ContextMenuMinWidth, max = ContextMenuMaxWidth),
-                    shape = MenuDefaults.shape,
-                    color = MenuDefaults.containerColor,
-                    tonalElevation = MenuDefaults.TonalElevation,
-                    shadowElevation = ContextMenuShadowElevation,
-                    border = contextMenuBorder(),
-                ) {
-                    if (maxHeight.isSpecified) {
-                        ScrollableMenuContent(maxHeight, content)
-                    } else {
-                        Column(content = content)
-                    }
-                }
+        AnchoredPopup(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            minWidth = ContextMenuMinWidth,
+            maxWidth = ContextMenuMaxWidth,
+            testTag = TestTags.CONTEXT_MENU,
+            maxHeight = maxHeight,
+            content = content,
+        )
+    }
+}
+
+/**
+ * 锚定触发元素的说明气泡：与上下文菜单共用定位、描边与投影，固定宽度 [width]，
+ * 内容自带内边距；点击外部或返回键关闭。
+ */
+@Composable
+fun AnchoredInfoPopup(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    width: Dp = ContextMenuMaxWidth,
+    anchor: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(modifier) {
+        anchor()
+        AnchoredPopup(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            minWidth = width,
+            maxWidth = width,
+            testTag = TestTags.INFO_POPUP,
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), content = content)
+        }
+    }
+}
+
+/** 气泡外壳：M3 菜单外观 + 右缘对齐锚点；[maxHeight] 指定时限高滚动。 */
+@Composable
+private fun AnchoredPopup(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    minWidth: Dp,
+    maxWidth: Dp,
+    testTag: String,
+    maxHeight: Dp = Dp.Unspecified,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!expanded) return
+    Popup(
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true),
+        popupPositionProvider = AnchorRightPositionProvider,
+    ) {
+        Surface(
+            modifier = Modifier.testTag(testTag).widthIn(min = minWidth, max = maxWidth),
+            shape = MenuDefaults.shape,
+            color = MenuDefaults.containerColor,
+            tonalElevation = MenuDefaults.TonalElevation,
+            shadowElevation = ContextMenuShadowElevation,
+            border = contextMenuBorder(),
+        ) {
+            if (maxHeight.isSpecified) {
+                ScrollableMenuContent(maxHeight, content)
+            } else {
+                Column(content = content)
             }
         }
     }

@@ -73,7 +73,7 @@ class GitOps private constructor() {
         /**
          * 解析 `git status --porcelain -z -uall` 为已暂存/未暂存/未跟踪三组文件条目。
          *
-         * <p>`??` 为未跟踪并标为 `U`；其余项 X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有），
+         * <p>`??` 为未跟踪并标为 `?`；其余项 X/Y 任一非空则分别计入已暂存/未暂存（`MM` 两边都有），
          * 状态字母取对应列（如暂存新增为 `A`，未暂存修改为 `M`）；`R`/`C` 条目携带旧路径。
          */
         @JvmStatic
@@ -83,9 +83,9 @@ class GitOps private constructor() {
             val untracked = ArrayList<GitChangeFile>()
             forEachStatusEntry(porcelain) { x, y, path, originPath ->
                 when {
-                    // 忽略项由文件树单独标 I，不进入暂存/未暂存分组
+                    // 忽略项由文件树单独标 !，不进入暂存/未暂存分组
                     x == '!' && y == '!' -> Unit
-                    x == '?' && y == '?' -> untracked.add(GitChangeFile(path, 'U'))
+                    x == '?' && y == '?' -> untracked.add(GitChangeFile(path, '?'))
                     else -> {
                         if (x != ' ') {
                             staged.add(GitChangeFile(path, statusOf(x), originPath.takeIf { x == 'R' || x == 'C' }))
@@ -102,7 +102,8 @@ class GitOps private constructor() {
         /**
          * 解析 `git status --porcelain -z -uall --ignored` 为文件路径 → 状态标记。
          *
-         * <p>干净已跟踪文件不出现；`??` 记未跟踪 `U`，`!!` 记忽略 `I`；其余按暂存/未暂存列
+         * <p>干净已跟踪文件不出现；`??` 记未跟踪 `?`，`!!` 记忽略 `!`，`ADU` 两列的组合（`AA`/`DD`/`UU` 等）
+         * 为未合并冲突并记 `U`；其余按暂存/未暂存列
          * 记录标志，状态字母优先取暂存列（`T` 类型变更归为 `M`），重命名/复制保留旧路径。
          * 同一路径可能有多条记录（如暂存删除后工作区又出现同名未跟踪/忽略文件），
          * 按 [mergeFileStatus] 合并，不能后写覆盖前写。
@@ -113,9 +114,11 @@ class GitOps private constructor() {
             forEachStatusEntry(porcelain) { x, y, path, originPath ->
                 val status =
                     when {
-                        x == '!' && y == '!' -> GitFileStatus('I', ignored = true)
-                        x == '?' && y == '?' -> GitFileStatus('U', untracked = true)
+                        x == '!' && y == '!' -> GitFileStatus('!', ignored = true)
+                        x == '?' && y == '?' -> GitFileStatus('?', untracked = true)
                         x == ' ' && y == ' ' -> null
+                        // 未合并组合（AA/DD/AU/UA/UD/DU/UU）统一标 U，避免冲突被显示成新增或删除
+                        x in "ADU" && y in "ADU" -> GitFileStatus('U', staged = true, unstaged = true)
                         else -> {
                             val marker = statusOf(if (x != ' ') x else y)
                             val staged = x != ' '
@@ -160,12 +163,11 @@ class GitOps private constructor() {
             )
         }
 
-        /** porcelain 状态列转为界面状态字母；类型变更 `T` 归入修改 `M`，异常兜底为 `?`。 */
+        /** porcelain 状态列转为界面状态字母；类型变更 `T` 与未知列均归入修改 `M`。 */
         private fun statusOf(column: Char): Char =
             when (column) {
                 'A', 'M', 'D', 'R', 'C', 'U' -> column
-                'T' -> 'M'
-                else -> '?'
+                else -> 'M'
             }
 
         /**
@@ -798,13 +800,14 @@ class GitOps private constructor() {
         /** 状态字母的聚合优先级：数值越大越优先在目录上展示。 */
         private fun statusPriority(marker: Char): Int =
             when (marker) {
+                'U' -> 8
                 'D' -> 7
                 'M' -> 6
                 'A' -> 5
                 'R' -> 4
                 'C' -> 3
-                'U' -> 2
-                'I' -> 1
+                '?' -> 2
+                '!' -> 1
                 else -> 0
             }
 

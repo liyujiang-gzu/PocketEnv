@@ -45,7 +45,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -573,7 +572,7 @@ private fun GitFileRow(
                 Spacer(Modifier.width(18.dp))
             }
             // 文件图标颜色跟随状态字母（与目录行一致）；纯忽略文件文件名降为次要色
-            val dimmed = status?.marker == 'I'
+            val dimmed = status?.marker == '!'
             Icon(
                 Icons.Default.Description,
                 contentDescription = null,
@@ -714,8 +713,9 @@ private fun fileStatusLabel(status: Char): String =
             'D' -> R.string.terminal_git_status_deleted
             'R' -> R.string.terminal_git_status_renamed
             'C' -> R.string.terminal_git_status_copied
-            'U' -> R.string.terminal_git_status_untracked
-            'I' -> R.string.terminal_git_status_ignored
+            'U' -> R.string.terminal_git_status_unmerged
+            '?' -> R.string.terminal_git_status_untracked
+            '!' -> R.string.terminal_git_status_ignored
             'H' -> R.string.terminal_git_status_clean
             else -> R.string.terminal_git_status_other
         },
@@ -731,53 +731,56 @@ private fun fileStatusWord(status: Char): String =
             'D' -> R.string.terminal_git_word_deleted
             'R' -> R.string.terminal_git_word_renamed
             'C' -> R.string.terminal_git_word_copied
-            'U' -> R.string.terminal_git_word_untracked
-            'I' -> R.string.terminal_git_word_ignored
+            'U' -> R.string.terminal_git_word_unmerged
+            '?' -> R.string.terminal_git_word_untracked
+            '!' -> R.string.terminal_git_word_ignored
             'H' -> R.string.terminal_git_word_clean
             else -> R.string.terminal_git_word_changed
         },
     )
 
-/** VSCode 风格状态色：修改/新增/未跟踪琥珀，无变动绿，删除红，重命名/复制靛，忽略深灰（不占用主操作青蓝）。 */
+/** VSCode 风格状态色：修改/新增/未跟踪琥珀，无变动绿，冲突/删除红，重命名/复制靛，忽略深灰（不占用主操作青蓝）。 */
 @Composable
 private fun fileStatusColor(status: Char): Color =
     when (status) {
-        'M', 'A', 'U' -> LocalPocketWarning.current
+        'M', 'A', '?' -> LocalPocketWarning.current
         'H' -> MaterialTheme.colorScheme.tertiary
-        'D' -> MaterialTheme.colorScheme.error
+        'D', 'U' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary
-        'I' -> MaterialTheme.colorScheme.outlineVariant
+        '!' -> MaterialTheme.colorScheme.outlineVariant
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-/** 文件列表说明弹窗：列出文件树字母、含义与颜色，并告知长按可弹出操作菜单。 */
+/** 文件列表说明气泡宽度：容纳字符、英文全称、中文含义三列。 */
+internal val GitLegendPopupWidth = 260.dp
+
+/** 文件列表说明气泡内容：标题 + 长按操作提示 + 已跟踪/未跟踪两组字母对照。 */
 @Composable
-internal fun GitLegendDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.terminal_git_legend_title)) },
-        text = {
-            Column {
-                GitLegendRow('A')
-                GitLegendRow('M')
-                GitLegendRow('D')
-                GitLegendRow('R')
-                GitLegendRow('C')
-                GitLegendRow('U')
-                GitLegendRow('I')
-                GitLegendRow('H')
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                Text(
-                    text = stringResource(R.string.terminal_hint_long_press_menu),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_close)) }
-        },
+internal fun GitLegend() {
+    Text(
+        text = stringResource(R.string.terminal_git_legend_title),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
     )
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text = stringResource(R.string.terminal_hint_long_press_menu),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    // 已跟踪文件状态：H 无变动，其余为暂存/工作区变动
+    GitLegendRow('H')
+    GitLegendRow('M')
+    GitLegendRow('A')
+    GitLegendRow('D')
+    GitLegendRow('R')
+    GitLegendRow('C')
+    GitLegendRow('U')
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    // 未纳入版本管理的条目
+    GitLegendRow('?')
+    GitLegendRow('!')
 }
 
 @Composable
