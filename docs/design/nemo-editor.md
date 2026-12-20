@@ -140,6 +140,28 @@ Nemo 2.0.1 的 `Language` 共 29 项：`KOTLIN`、`JAVA`、`PYTHON`、`MICRO_PYT
 - **到位即隐藏**（回顶/回底在已到位方向自动隐藏）：`LaunchedEffect` 每 250ms 轮询。之所以轮询而不是 `snapshotFlow`：`value()` 底层状态是库私有的，无法保证是 snapshot state，`snapshotFlow` 可能只发一次初值就永远沉默；轮询对任何实现都成立。顶部（≤0.5px）隐藏回顶、底部（≥max−0.5px）隐藏回底、max≤0（内容不满一屏）两个都隐藏且不渲染悬浮背景盒；位置未知时保持可见。
 - **单测伪造滚动容器**：Robolectric Compose 测试里用 `Modifier.semantics { verticalScrollAxisRange = ScrollAxisRange(value = { … }, maxValue = { … }); scrollBy { _, _ -> true } }` 伪造与 nemo 同构的滚动节点，配合 `mainClock.advanceTimeBy` 驱动轮询。两条 Compose 测试经验：`delay()` 走测试时钟，`waitForIdle` → `advanceTimeBy(N)` → `waitForIdle` 是既定模式，`while(isActive) { delay }` 轮询循环不会挂死 `waitForIdle`；`assertExists`/`assertDoesNotExist` 是 `SemanticsNodeInteraction` 的成员方法，不需要（也不能）import。
 
+## singleLine 与软换行：能力边界
+
+### singleLine 是什么
+
+上游 main 新公开的底层组件 `NemoCodeField(state, modifier, settings, singleLine, keyboardOptions, keyboardActions)` 的参数（默认 `false`）：置 `true` 时文本保持单行——Enter 不插入换行符而是触发键盘动作（`keyboardActions`，如 `ImeAction.Send`），自动缩进同时被禁用。定位是搜索框/命令输入等**单行输入场景**，不是编辑区行为开关。
+
+**2.0.1 制品里没有它**：制品只有 `NemoCodeEditorKt`（内部为私有 `EditorContent`），没有 `NemoCodeField`；上游在打完 2.0.1 标签后继续提交了这次重构而版本号未动。`NemoCodeEditor` 也不透传 `singleLine`/`keyboardActions`。
+
+### 软换行为什么做不到
+
+- 正文容器**无条件**挂 `horizontalScroll`（上游 `NemoCodeEditor.kt` 的 `EditorContent` 与 `NemoCodeField.kt:125` 均如此；2.0.1 制品字节码同构核实）：BasicTextField 处在无上界宽度的横向滚动容器里，文本永不折行，长行靠横向滚动。
+- `EditorSettings` 的 9 个字段没有任何换行相关项；`singleLine = false` 只是「Enter 换行的多行编辑」，**不等于软换行**。
+- `horizontalScroll` 在库内部，`NemoCodeEditor` 不暴露让正文受宽度约束的入口，消费者侧改不了。
+
+### 若将来要软换行
+
+1. fork 改库（把 `horizontalScroll` 条件化）：真正的代价在行号与当前行高亮——行号槽、`LineHighlight`、`currentLine/totalLines` 全按逻辑行计算，折行后视觉行 ≠ 逻辑行，需同步改行号绘制与滚动换算，工程量大于「fork 加 DIFF 语言」。
+2. `VisualTransformation` 插软换行符：破坏光标/选区/撤销的位置映射，不可行。
+3. 给上游提 feature request。
+
+**当前决策**：维持横向滚动 + 回顶/回底，不做软换行。以上结论来自对 2.0.1 制品 `javap` 反汇编与上游 main 源码（`NemoCodeField.kt`/`NemoCodeEditor.kt`）的比对。
+
 ## 使用的 API 清单
 
 - `CodeState(initialCode, language)` / `rememberCodeState(code, language)`：**不暴露滚动状态**，滚动控制与位置读取只能走语义树（见「滚动集成」）
@@ -159,6 +181,7 @@ Nemo 2.0.1 的 `Language` 共 29 项：`KOTLIN`、`JAVA`、`PYTHON`、`MICRO_PYT
 5. `NemoCodeEditor` / `EditorSettings` 是否改了参数顺序或可见性；坚持命名参数。
 6. 若主题增删或改名，同步 `EditorColorSchema`：`themeName` 必须与 Nemo `EditorTheme.name` 完全一致，否则持久化读回会回退 Dracula。
 7. 跑 `SyntaxHighlightTest`、`EditorFilesTest`、`EditorToolbarTest`、`EditorSymbolBarTest`、`EditorMenuTest` 与 `spotlessCheck`。
+8. 上游 main 与已发布制品可能漂移（2.0.1 制品即无 main 上的 `NemoCodeField`/`singleLine`）：能力边界一律以制品反编译为准复核，勿照抄上游源码。
 
 ## 测试策略
 
