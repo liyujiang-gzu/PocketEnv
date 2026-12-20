@@ -109,7 +109,7 @@ class DrawerControllerTest {
                 !controller.ui.gitDrawer.loading
         }
         // 自动加载静默：非仓库不弹警告，仅 Git 分组回落空态
-        assertNull(SnackbarManager.lastMessage)
+        assertNull("自动加载不应投递提示：${SnackbarManager.lastMessage}", SnackbarManager.lastMessage)
         assertTrue("非仓库仍保留统一抽屉", controller.ui.drawerOpen)
         assertNull(controller.ui.gitDrawer.repoRoot)
 
@@ -117,7 +117,7 @@ class DrawerControllerTest {
         val before = projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" }
         controller.onOpenDrawer()
         await { projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" } > before }
-        assertNull("自动加载始终静默", SnackbarManager.lastMessage)
+        assertNull("自动加载始终静默：${SnackbarManager.lastMessage}", SnackbarManager.lastMessage)
     }
 
     @Test
@@ -191,7 +191,7 @@ class DrawerControllerTest {
                 !controller.ui.repoLoading
         }
         // 自动加载静默：非仓库不弹警告，仅 Git 分组回落空态
-        assertNull(SnackbarManager.lastMessage)
+        assertNull("自动加载不应投递提示：${SnackbarManager.lastMessage}", SnackbarManager.lastMessage)
         assertTrue("非仓库仍保留统一抽屉", controller.ui.drawerOpen)
         assertNull(controller.ui.repoRoot)
         assertFalse(controller.ui.repoLoading)
@@ -200,7 +200,7 @@ class DrawerControllerTest {
         val before = terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" }
         controller.onDrawerChanged(true)
         await { terminalRepo.calls().count { it == "gitTopLevel:/root/work/not-repo" } > before }
-        assertNull("自动加载始终静默", SnackbarManager.lastMessage)
+        assertNull("自动加载始终静默：${SnackbarManager.lastMessage}", SnackbarManager.lastMessage)
         assertFalse(controller.ui.repoLoading)
         controller.onDetach()
     }

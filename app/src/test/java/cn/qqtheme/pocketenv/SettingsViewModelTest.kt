@@ -13,6 +13,9 @@
 package cn.qqtheme.pocketenv
 
 import android.net.Uri
+import android.os.Looper
+import androidx.lifecycle.ViewModelStore
+import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.settings.ui.applyStatus
 import cn.qqtheme.pocketenv.settings.ui.buildGitCredential
@@ -26,6 +29,7 @@ import cn.qqtheme.pocketenv.settings.ui.credentialFor
 import cn.qqtheme.pocketenv.settings.ui.expandGitSection
 import cn.qqtheme.pocketenv.settings.ui.maybeShowBatteryWarning
 import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
+import cn.qqtheme.pocketenv.settings.ui.refreshStatus
 import cn.qqtheme.pocketenv.settings.ui.saveMcpAgents
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
@@ -48,6 +52,7 @@ import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -58,7 +63,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** SettingsViewModel 的同步状态契约：安装结果与镜像/SSH 状态同步。 */
 @RunWith(RobolectricTestRunner::class)
@@ -74,6 +82,36 @@ class SettingsViewModelTest {
 
         viewModel.toggleVersionGroup("group_openjdk")
         assertTrue("再次点击应折叠", viewModel.ui.expandedVersionGroups.isEmpty())
+    }
+
+    @Test
+    fun `取消状态刷新后不投递错误提示`() {
+        val store = ViewModelStore()
+        val vm = SettingsViewModel(app)
+        store.put("settings", vm)
+        SnackbarManager.clearQueue()
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        vm.repository =
+            object : SettingsRepository(app) {
+                override fun statusScriptOutput(): String {
+                    started.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                    throw IllegalStateException("cancelled")
+                }
+            }
+
+        vm.refreshStatus()
+        assertTrue(started.await(5, TimeUnit.SECONDS))
+        store.clear()
+        release.countDown()
+        val deadline = System.currentTimeMillis() + 3_000
+        val looper = Shadows.shadowOf(Looper.getMainLooper())
+        while (System.currentTimeMillis() < deadline) {
+            looper.idle()
+            Thread.sleep(10)
+        }
+        assertNull("取消后的状态刷新不应投递全局错误提示", SnackbarManager.lastMessage)
     }
 
     @Test

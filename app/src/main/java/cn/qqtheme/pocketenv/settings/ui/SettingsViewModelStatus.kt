@@ -16,7 +16,9 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.HashMap
@@ -29,7 +31,12 @@ fun SettingsViewModel.refreshStatus() {
         val output =
             try {
                 withContext(Dispatchers.IO) { repository.statusScriptOutput() }
+            } catch (error: CancellationException) {
+                // 页面销毁取消刷新时不得吞掉取消异常再投全局错误提示
+                throw error
             } catch (error: Exception) {
+                // 阻塞脚本在被取消后仍可能抛出普通异常：协程已非活跃就不再投递全局提示
+                if (!isActive) return@launch
                 Log.e("Settings", "status check failed", error)
                 SnackbarManager.error(context.getString(R.string.settings_status_check_failed, error.message))
                 return@launch
