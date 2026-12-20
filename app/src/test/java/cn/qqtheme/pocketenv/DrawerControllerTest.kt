@@ -15,15 +15,20 @@ package cn.qqtheme.pocketenv
 import android.content.ComponentName
 import android.content.Context
 import android.os.Looper
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.system.host.MainActivity
+import com.termux.terminal.TerminalSession
+import com.termux.terminal.TerminalSessionClient
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -130,6 +136,44 @@ class DrawerControllerTest {
 
         assertTrue("无会话侧滑也应打开抽屉", controller.ui.drawerOpen)
         assertTrue(controller.ui.sessions.isEmpty())
+    }
+
+    @Test
+    fun `项目台长按结束运行中会话先确认再移除`() {
+        val api = FakeSessionApi(running = true)
+        val activity = buildActivity()
+        activity.sessionApiOverride = api
+        val controller = activity.projectController
+
+        controller.onOpenDrawer()
+        assertEquals(1, controller.ui.sessions.size)
+        controller.onStopSession(0)
+
+        // 运行中会话先弹确认，未真正移除
+        val dialog = controller.ui.dialog
+        assertTrue("运行中会话应先弹确认，实际：$dialog", dialog is DialogState.Confirm)
+        assertEquals(1, api.sessions.size)
+
+        activity.projectVm.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        assertEquals("确认后应移除会话", 0, api.sessions.size)
+        assertTrue(controller.ui.sessions.isEmpty())
+        // 结束最后一个会话：关闭抽屉并留在项目台
+        assertFalse(controller.ui.drawerOpen)
+    }
+
+    @Test
+    fun `项目台结束已退出会话直接移除`() {
+        val api = FakeSessionApi(running = false)
+        val activity = buildActivity()
+        activity.sessionApiOverride = api
+        val controller = activity.projectController
+
+        controller.onOpenDrawer()
+        controller.onStopSession(0)
+
+        assertEquals(0, api.sessions.size)
+        assertNull("已退出会话不应弹确认：${controller.ui.dialog}", controller.ui.dialog)
     }
 
     @Test
@@ -243,6 +287,47 @@ class DrawerControllerTest {
         context: Context,
     ) : SettingsRepository(context) {
         override fun statusScriptOutput(): String = ""
+    }
+
+    /** 进程内假会话接口：注入 [MainActivity.sessionApiOverride] 供项目台结束会话用例使用。 */
+    private class FakeSessionApi(
+        running: Boolean,
+    ) : TerminalSessionApi {
+        val sessions =
+            mutableListOf<TerminalSession>().apply { add(newSession(running)) }
+
+        override fun isSshRunning(): Boolean = false
+
+        override fun exit() {}
+
+        override fun setOnExit(onExit: Runnable?) {}
+
+        override fun sessions(): List<TerminalSession> = sessions.toList()
+
+        override fun removeSession(session: TerminalSession) {
+            sessions.remove(session)
+        }
+
+        override fun createSession(client: TerminalSessionClient): TerminalSession = error("用例不新建会话")
+
+        override fun createSession(
+            client: TerminalSessionClient,
+            name: String?,
+            guestCommand: String?,
+        ): TerminalSession = error("用例不新建会话")
+
+        override fun detachClient(fallback: TerminalSessionClient) {}
+
+        override fun isWakeLockHeld(): Boolean = false
+
+        override fun setWakeLock(hold: Boolean) {}
+
+        private fun newSession(running: Boolean): TerminalSession =
+            Mockito.mock(TerminalSession::class.java).apply {
+                mSessionName = "shell"
+                Mockito.`when`(isRunning()).thenReturn(running)
+                Mockito.`when`(title).thenReturn("bash")
+            }
     }
 
     /** 记录关键调用并支持按用例配置仓库根/文件清单的 fake；未覆盖方法返回空串避免真实 IO。 */

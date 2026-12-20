@@ -154,7 +154,7 @@ private fun LazyListScope.sessionGroup(
 ) {
     item(key = "drawer-sessions-header") {
         DrawerGroupHeader(R.string.terminal_drawer_title) {
-            // 长按操作是隐藏手势：接入结束菜单的页面（终端页）提供 ⓘ 弹层告知
+            // 长按操作是隐藏手势：接入结束菜单的页面（终端页与项目台）提供 ⓘ 弹层告知
             if (onStopSession != null) {
                 var hintOpen by remember { mutableStateOf(false) }
                 AnchoredInfoPopup(

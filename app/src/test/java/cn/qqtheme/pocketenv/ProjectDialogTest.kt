@@ -103,6 +103,35 @@ class ProjectDialogTest {
     }
 
     @Test
+    fun `结束会话确认弹窗确认后按下标回调并关弹窗`() {
+        val viewModel = ProjectViewModel(app)
+        val confirmed = AtomicInteger(-1)
+        viewModel.confirmStopSession(0, "1. bash") { confirmed.set(it) }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+
+        assertEquals(app.getString(R.string.terminal_stop_running_title), dialog.title)
+        assertEquals(app.getString(R.string.terminal_stop_running_message, "1. bash"), dialog.message)
+        assertTrue("结束会话是可中断操作，确认按钮应带警告色", dialog.warning)
+
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        assertEquals(0, confirmed.get())
+        assertNull("确认后应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `结束会话确认弹窗取消不回调`() {
+        val viewModel = ProjectViewModel(app)
+        val confirmed = AtomicInteger(-1)
+        viewModel.confirmStopSession(2, "3. node") { confirmed.set(it) }
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+
+        assertEquals(-1, confirmed.get())
+        assertNull("取消后应关闭弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog)
+    }
+
+    @Test
     fun `工作区弹窗预填已保存的路径`() {
         val viewModel = ProjectViewModel(app)
         runBlocking {

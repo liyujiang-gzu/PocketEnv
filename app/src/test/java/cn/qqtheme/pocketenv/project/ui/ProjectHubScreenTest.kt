@@ -131,6 +131,12 @@ class ProjectHubScreenTest {
             drawerOpens++
         }
 
+        var stoppedIndex = -1
+
+        override fun onStopSession(index: Int) {
+            stoppedIndex = index
+        }
+
         override fun onDrawerChanged(open: Boolean) {
             drawerOpen = open
         }
@@ -674,6 +680,25 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithText("2. node").assertIsDisplayed().performClick()
         assertEquals(1, callbacks.switched)
+    }
+
+    @Test
+    fun 会话行长按弹出结束会话菜单并触发回调() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                drawerOpen = true
+                sessions = listOf(SessionItem("1. bash", running = true, current = false))
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("session_row_0").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("session_menu_stop").assertIsDisplayed().performClick()
+        assertEquals(0, callbacks.stoppedIndex)
     }
 
     @Test

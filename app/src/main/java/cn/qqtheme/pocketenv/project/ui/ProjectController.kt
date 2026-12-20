@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.InstallFlowApi
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.AppRestart
@@ -39,6 +40,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
+import com.termux.terminal.TerminalSession
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -584,6 +586,42 @@ class ProjectController(
         ui.drawerOpen = false
         // 路由携带 newSession：进入终端后无论现有会话多少都新建并附加
         enterTerminal(null, null, Projects.resolveWorkspace(workspace), newSession = true)
+    }
+
+    override fun onStopSession(index: Int) {
+        val sessions = host.terminalSessionApi?.sessions() ?: return
+        if (index !in sessions.indices) return
+        deleteSession(sessions[index])
+    }
+
+    /** 结束会话；运行中的会话先经 ViewModel 确认弹窗，避免误终止正在执行的安装或编译。 */
+    private fun deleteSession(session: TerminalSession) {
+        val api = host.terminalSessionApi ?: return
+        if (!session.isRunning()) {
+            removeSession(api, session)
+            return
+        }
+        val index = api.sessions().indexOf(session)
+        if (index < 0) return
+        val label = TerminalSupport.sessionLabel(activity, index + 1, session.mSessionName, session.title)
+        viewModel.confirmStopSession(index, label) { stopSessionByIndex(index) }
+    }
+
+    /** 确认弹窗后按服务会话列表下标结束会话。 */
+    private fun stopSessionByIndex(index: Int) {
+        val api = host.terminalSessionApi ?: return
+        val sessions = api.sessions()
+        if (index in sessions.indices) removeSession(api, sessions[index])
+    }
+
+    private fun removeSession(
+        api: TerminalSessionApi,
+        session: TerminalSession,
+    ) {
+        api.removeSession(session)
+        refreshSessions()
+        // 结束最后一个会话：关闭抽屉并留在项目台，不自动进入终端
+        if (ui.sessions.isEmpty()) ui.drawerOpen = false
     }
 
     /** 刷新会话列表抽屉快照：经 [cn.qqtheme.pocketenv.api.TerminalSessionApi] 读取同进程会话（项目台不绑定服务）。 */

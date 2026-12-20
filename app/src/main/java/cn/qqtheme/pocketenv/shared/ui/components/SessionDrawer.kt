@@ -64,8 +64,7 @@ data class SessionItem(
  * 单条会话行：运行状态圆点 + 名称，非当前会话整行可点切换并在行尾给出箭头。
  *
  * <p>终端页与项目台共用；项目台没有挂载 TerminalView，[SessionItem.current] 恒为 false。
- * 传入 [onStopSession] 时（终端页），所有条目支持长按弹出「结束会话」菜单；
- * 未传入（项目台）不添加长按手势，行为与旧版一致。
+ * 传入 [onStopSession] 时（终端页与项目台），所有条目支持长按弹出「结束会话」菜单。
  */
 @Composable
 internal fun SessionRow(

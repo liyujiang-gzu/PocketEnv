@@ -97,6 +97,7 @@ fun ProjectHubScreen(
                 onClose = { callbacks.onDrawerChanged(false) },
                 onNewSession = callbacks::onNewSession,
                 onSwitchSession = callbacks::onSwitchSession,
+                onStopSession = callbacks::onStopSession,
             )
         },
         overlay = {
@@ -447,6 +448,8 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onSwitchSession(index: Int) {}
 
     override fun onNewSession() {}
+
+    override fun onStopSession(index: Int) {}
 
     override fun onGitAction(key: String) {}
 

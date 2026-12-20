@@ -148,6 +148,32 @@ class ProjectViewModel(
         }
     }
 
+    /**
+     * 结束运行中会话的确认弹窗（复用终端页文案与警告语义）；确认后回调 [onConfirmed]，
+     * 携带服务会话列表下标，由宿主真正移除会话。
+     */
+    fun confirmStopSession(
+        index: Int,
+        sessionLabel: String,
+        onConfirmed: (Int) -> Unit,
+    ) {
+        showDialog(
+            DialogState.Confirm(
+                app.getString(R.string.terminal_stop_running_title),
+                app.getString(R.string.terminal_stop_running_message, sessionLabel),
+                app.getString(R.string.terminal_stop),
+                danger = false,
+                dismissLabel = app.getString(R.string.dialog_cancel),
+                warning = true,
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                onConfirmed(index)
+            }
+        }
+    }
+
     /** 当前弹窗的事件处理器：副作用只在这里，不进入 UiState；弹窗关闭时清空。 */
     private var dialogHandler: ((DialogEvent) -> Unit)? = null
 
