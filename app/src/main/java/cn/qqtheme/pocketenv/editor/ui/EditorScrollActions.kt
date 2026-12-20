@@ -90,21 +90,21 @@ internal fun scrollDeltaTo(
 private fun scrollEditor(
     view: View,
     toEnd: Boolean,
-): Boolean {
+) {
     val owner = findSemanticsOwner(view)
     if (owner == null) {
         Log.w(TAG, "未找到 Compose 语义树入口，回顶/回底不可用")
-        return false
+        return
     }
     val node = findVerticalScrollNode(owner.rootSemanticsNode)
     if (node == null) {
         Log.w(TAG, "未找到编辑器垂直滚动节点，回顶/回底不可用")
-        return false
+        return
     }
     val range = node.config[SemanticsProperties.VerticalScrollAxisRange]
     val delta = scrollDeltaTo(range.value(), range.maxValue(), toEnd)
-    if (delta == 0f) return true
-    return node.config[SemanticsActions.ScrollBy].action?.invoke(0f, delta) ?: false
+    if (delta == 0f) return
+    node.config[SemanticsActions.ScrollBy].action?.invoke(0f, delta)
 }
 
 /**
@@ -113,7 +113,7 @@ private fun scrollEditor(
  * <p>`AndroidComposeView` 在 Kotlin 层是 internal，但 `getSemanticsOwner()` 来自公开的
  * `RootForTest` 接口，这里按方法名取用，取不到时按钮保持无操作而不是崩溃。
  */
-internal fun findSemanticsOwner(view: View): SemanticsOwner? {
+private fun findSemanticsOwner(view: View): SemanticsOwner? {
     var current: View? = view
     while (current != null) {
         val owner =

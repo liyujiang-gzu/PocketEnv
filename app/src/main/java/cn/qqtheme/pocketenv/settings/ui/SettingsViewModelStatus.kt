@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,8 +27,8 @@ import java.util.HashMap
 // 设置页状态检测与刷新：guest 状态脚本输出解析，写回 SettingsUiState。按域拆自 SettingsViewModel（扩展函数），状态与弹窗基础设施仍在该类。
 
 /** 状态刷新：后台执行状态检测脚本，解析后更新 UI 状态。 */
-fun SettingsViewModel.refreshStatus() {
-    viewModelScope.launch {
+fun SettingsViewModel.refreshStatus(): Job {
+    return viewModelScope.launch {
         val output =
             try {
                 withContext(Dispatchers.IO) { repository.statusScriptOutput() }

@@ -101,16 +101,18 @@ class SettingsViewModelTest {
                 }
             }
 
-        vm.refreshStatus()
+        val job = vm.refreshStatus()
         assertTrue(started.await(5, TimeUnit.SECONDS))
         store.clear()
         release.countDown()
         val deadline = System.currentTimeMillis() + 3_000
         val looper = Shadows.shadowOf(Looper.getMainLooper())
-        while (System.currentTimeMillis() < deadline) {
+        while (!job.isCompleted && System.currentTimeMillis() < deadline) {
             looper.idle()
             Thread.sleep(10)
         }
+        looper.idle()
+        assertTrue("取消后的状态刷新应及时完成", job.isCompleted)
         assertNull("取消后的状态刷新不应投递全局错误提示", SnackbarManager.lastMessage)
     }
 
