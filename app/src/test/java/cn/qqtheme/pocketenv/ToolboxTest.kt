@@ -365,7 +365,8 @@ class ToolboxTest {
         assertNotNull("安装脚本应声明 NDK_VER", version)
         assertTrue(
             "状态检测应指向脚本实际安装的版本目录 $version",
-            ndk.statusCheck()
+            ndk
+                .statusCheck()
                 .contains("/opt/android-sdk/ndk/$version/toolchains/llvm/prebuilt/linux-arm64/bin/clang"),
         )
         assertTrue("脚本应使用 arm64 官方包", script.contains("android-ndk-r31-beta1-linux-arm64.zip"))
