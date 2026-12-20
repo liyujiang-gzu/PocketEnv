@@ -34,6 +34,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -83,7 +84,7 @@ class TerminalScreenTest {
         var extraKey: String? = null
         var switched = -1
         var newSession = 0
-        var toggles = 0
+        var opens = 0
 
         override fun onBack() {
             back = true
@@ -93,8 +94,8 @@ class TerminalScreenTest {
             drawerChanged = open
         }
 
-        override fun onToggleDrawer() {
-            toggles++
+        override fun onOpenDrawer() {
+            opens++
         }
 
         override fun onOpenSettings() {
@@ -1292,11 +1293,11 @@ class TerminalScreenTest {
 
     @Test
     fun 水平侧滑打开抽屉() {
-        var toggles = 0
+        var opens = 0
         val callbacks =
             object : TerminalCallbacks by RecordingCallbacks() {
-                override fun onToggleDrawer() {
-                    toggles++
+                override fun onOpenDrawer() {
+                    opens++
                 }
             }
         render(TerminalUiState(), callbacks)
@@ -1309,16 +1310,16 @@ class TerminalScreenTest {
             )
         }
         compose.waitForIdle()
-        assertEquals(1, toggles)
+        assertEquals(1, opens)
     }
 
     @Test
     fun 斜向滑动不打开抽屉() {
-        var toggles = 0
+        var opens = 0
         val callbacks =
             object : TerminalCallbacks by RecordingCallbacks() {
-                override fun onToggleDrawer() {
-                    toggles++
+                override fun onOpenDrawer() {
+                    opens++
                 }
             }
         render(TerminalUiState(), callbacks)
@@ -1331,20 +1332,16 @@ class TerminalScreenTest {
             )
         }
         compose.waitForIdle()
-        assertEquals(0, toggles)
+        assertEquals(0, opens)
     }
 
     @Test
     fun 左滑关闭已展开的抽屉() {
-        var toggles = 0
-        val callbacks =
-            object : TerminalCallbacks by RecordingCallbacks() {
-                override fun onToggleDrawer() {
-                    toggles++
-                }
-            }
+        val callbacks = RecordingCallbacks()
         val state = TerminalUiState(drawerOpen = true)
         render(state, callbacks)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
 
         compose.onRoot().performTouchInput {
@@ -1354,18 +1351,12 @@ class TerminalScreenTest {
             )
         }
         compose.waitForIdle()
-        assertEquals(1, toggles)
+        assertEquals(false, callbacks.drawerChanged)
     }
 
     @Test
     fun 点击抽屉外侧区域关闭抽屉() {
-        var toggles = 0
-        val callbacks =
-            object : TerminalCallbacks by RecordingCallbacks() {
-                override fun onToggleDrawer() {
-                    toggles++
-                }
-            }
+        val callbacks = RecordingCallbacks()
         val state = TerminalUiState(drawerOpen = true)
         render(state, callbacks)
         compose.waitForIdle()
@@ -1374,7 +1365,7 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_OUTSIDE).performTouchInput { click() }
         compose.waitForIdle()
-        assertEquals(1, toggles)
+        assertEquals(false, callbacks.drawerChanged)
     }
 
     @Test
@@ -1448,7 +1439,7 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).performClick()
-        assertEquals(1, callbacks.toggles)
+        assertEquals(false, callbacks.drawerChanged)
     }
 
     @Test
@@ -1463,6 +1454,22 @@ class TerminalScreenTest {
                 .getApplication()
                 .getString(R.string.terminal_no_sessions)
         compose.onNodeWithText(empty).assertIsDisplayed()
+    }
+
+    @Test
+    fun 无会话时顶栏纯打开抽屉不新建会话() {
+        val callbacks = RecordingCallbacks()
+        render(TerminalUiState(), callbacks)
+        compose.waitForIdle()
+
+        val app = RuntimeEnvironment.getApplication()
+        compose
+            .onNodeWithContentDescription(app.getString(R.string.terminal_drawer_title))
+            .assertIsDisplayed()
+            .performClick()
+        compose.waitForIdle()
+        assertEquals(1, callbacks.opens)
+        assertEquals(0, callbacks.newSession)
     }
 
     @Test

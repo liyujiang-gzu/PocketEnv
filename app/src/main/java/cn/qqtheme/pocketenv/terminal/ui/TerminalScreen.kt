@@ -92,8 +92,8 @@ fun TerminalScreen(
 ) {
     SideDrawerLayout(
         open = state.drawerOpen,
-        onOpen = callbacks::onToggleDrawer,
-        onClose = callbacks::onToggleDrawer,
+        onOpen = callbacks::onOpenDrawer,
+        onClose = { callbacks.onDrawerChanged(false) },
         onDrawerChanged = callbacks::onDrawerChanged,
         drawerContent = {
             SideDrawerContent(
@@ -125,7 +125,7 @@ fun TerminalScreen(
                         onOpenFile = callbacks::onOpenGitFile,
                         onWorkspaceDir = callbacks::onGitWorkspaceDir,
                     ),
-                onClose = callbacks::onToggleDrawer,
+                onClose = { callbacks.onDrawerChanged(false) },
                 onNewSession = callbacks::onNewSession,
                 onSwitchSession = callbacks::onSwitchSession,
                 onStopSession = callbacks::onStopSession,
@@ -148,7 +148,7 @@ fun TerminalScreen(
                 // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
                 maxContentWidth = Dp.Infinity,
                 actions = {
-                    IconButton(onClick = callbacks::onToggleDrawer) {
+                    IconButton(onClick = callbacks::onOpenDrawer) {
                         Icon(
                             painterResource(R.drawable.ic_sessions),
                             contentDescription = stringResource(R.string.terminal_drawer_title),
