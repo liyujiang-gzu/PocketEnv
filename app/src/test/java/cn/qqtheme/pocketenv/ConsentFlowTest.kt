@@ -13,12 +13,14 @@
 package cn.qqtheme.pocketenv
 
 import android.content.Context
+import android.os.Looper
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -26,12 +28,15 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ConsentFlowTest {
     private val context: Context = RuntimeEnvironment.getApplication()
+    private val opened = mutableListOf<ActivityController<MainActivity>>()
 
     @Before
     fun cleanConsent() {
@@ -41,12 +46,25 @@ class ConsentFlowTest {
         TestRootfs.reset(context)
     }
 
-    private fun project() =
+    @After
+    fun tearDown() {
+        // 活动内的 SnackbarOverlay 会挂在全局通道上等消息；销毁活动才能取消它的收集器，
+        // 否则残留收集器会抢走后续用例的提示。
+        SnackbarManager.dismissCurrent()
+        SnackbarManager.clearQueue()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        opened.forEach { it.destroy() }
+        opened.clear()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun buildActivity(): ActivityController<MainActivity> =
         Robolectric
             .buildActivity(MainActivity::class.java)
             .setup()
-            .get()
-            .projectController
+            .also { opened += it }
+
+    private fun project() = buildActivity().get().projectController
 
     @Test
     fun 同意未决时git提示不得覆盖同意弹窗() {
@@ -84,7 +102,7 @@ class ConsentFlowTest {
 
     @Test
     fun 点暂不使用会退出() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = buildActivity().get()
         val controller = activity.projectController
 
         controller.onDialogEvent(DialogEvent.Dismiss)

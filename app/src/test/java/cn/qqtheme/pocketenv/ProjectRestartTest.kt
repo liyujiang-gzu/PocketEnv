@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv
 
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -21,6 +22,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -32,6 +34,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /** 项目台「重启环境」菜单：服务实例缺失时也允许重启（彻底重启应用不依赖前台服务）。 */
@@ -39,6 +42,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class ProjectRestartTest {
     private val context: Context = RuntimeEnvironment.getApplication()
+    private val opened = mutableListOf<ActivityController<MainActivity>>()
 
     @Before
     fun clean() {
@@ -48,18 +52,30 @@ class ProjectRestartTest {
         TestRootfs.reset(context)
     }
 
+    @After
+    fun tearDown() {
+        // 销毁活动以取消 SnackbarOverlay 的收集器，避免残留收集器抢走后续用例的提示。
+        SnackbarManager.dismissCurrent()
+        SnackbarManager.clearQueue()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        opened.forEach { it.destroy() }
+        opened.clear()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun buildActivity(): ActivityController<MainActivity> =
+        Robolectric
+            .buildActivity(MainActivity::class.java)
+            .setup()
+            .also { opened += it }
+
     @Test
     fun 服务未运行时重启菜单仍应弹出确认弹窗() {
         TestRootfs.fakeInstalled(context)
         // 前置：项目页未绑定前台服务时的常态（无活动终端会话）
         assertNull(TerminalService.instance())
 
-        val controller =
-            Robolectric
-                .buildActivity(MainActivity::class.java)
-                .setup()
-                .get()
-                .projectController
+        val controller = buildActivity().get().projectController
         controller.onRestartEnvironment()
 
         assertTrue(
@@ -71,7 +87,7 @@ class ProjectRestartTest {
     @Test
     fun 项目页确认重启应拉起全新项目页并清空旧任务() {
         TestRootfs.fakeInstalled(context)
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val activity = buildActivity().get()
         val controller = activity.projectController
 
         controller.onRestartEnvironment()
