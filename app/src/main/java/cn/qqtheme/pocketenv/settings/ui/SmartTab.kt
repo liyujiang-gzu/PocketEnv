@@ -73,6 +73,7 @@ internal fun SmartTab(
                     }
                 }
             },
+            topAlignTrailing = true,
             modifier = Modifier.testTag(TestTags.skillCard(pack.id())),
         )
     }

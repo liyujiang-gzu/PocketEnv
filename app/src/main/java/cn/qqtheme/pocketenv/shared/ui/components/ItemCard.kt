@@ -57,6 +57,8 @@ fun ItemCard(
     actions: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** 为 true 时标题与 [trailing] 同行顶部对齐，[subtitle] 独立占满整行置于其下（而非与标题同列堆叠、跨列垂直居中）。 */
+    topAlignTrailing: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -65,13 +67,25 @@ fun ItemCard(
     val cardModifier = modifier.fillMaxWidth()
     val shape = RoundedCornerShape(16.dp)
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    val subtitleText: @Composable (() -> Unit)? =
+        subtitle?.let {
+            {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     val content: @Composable () -> Unit = {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = if (topAlignTrailing) Alignment.Top else Alignment.CenterVertically,
             ) {
                 if (leading != null) {
                     leading()
@@ -85,14 +99,8 @@ fun ItemCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    subtitle?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    if (!topAlignTrailing) {
+                        subtitleText?.invoke()
                     }
                 }
                 when {
@@ -105,6 +113,9 @@ fun ItemCard(
                             modifier = Modifier.size(20.dp),
                         )
                 }
+            }
+            if (topAlignTrailing) {
+                subtitleText?.invoke()
             }
             actions?.let {
                 Box(

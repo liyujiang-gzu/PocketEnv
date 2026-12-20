@@ -95,8 +95,9 @@ internal fun ToolCard(
     ItemCard(
         title = tool.title(context),
         subtitle = tool.summary(context),
-        // 操作与标题同行居右，与技能包卡一致
+        // 操作与标题同行顶部对齐，而非跨标题+描述整体垂直居中
         trailing = actions,
+        topAlignTrailing = true,
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
     )
 }
