@@ -18,6 +18,7 @@ import android.os.Looper
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -212,6 +213,9 @@ class DrawerControllerTest {
         val activity = controller.get()
         activity.projectVm.repository = projectRepo
         activity.terminalVm.repository = terminalRepo
+        // onResume 的设置状态检测在 Robolectric 下必然脚本失败并投错误提示，
+        // 会与本用例「非仓库自动加载静默」的全局断言竞速；换成恒成功的假仓库
+        activity.settingsVm.repository = FakeSettingsRepository(app)
         controller.setup()
         // Robolectric 下 Compose LaunchedEffect 未必在暂停主循环里自动执行，显式初始化控制器
         activity.projectController.onCreate()
@@ -243,6 +247,13 @@ class DrawerControllerTest {
         }
         looper.idle()
         assertTrue("等待条件超时（${timeoutMs}ms）", condition())
+    }
+
+    /** 状态检测恒返回空输出：避免 onResume 的真实脚本在 Robolectric 下必然失败并投错误提示。 */
+    private class FakeSettingsRepository(
+        context: Context,
+    ) : SettingsRepository(context) {
+        override fun statusScriptOutput(): String = ""
     }
 
     /** 记录关键调用并支持按用例配置仓库根/文件清单的 fake；未覆盖方法返回空串避免真实 IO。 */

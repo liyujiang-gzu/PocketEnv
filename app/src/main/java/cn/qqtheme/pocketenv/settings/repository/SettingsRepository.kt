@@ -46,13 +46,13 @@ import java.nio.charset.StandardCharsets
  * <p>从 SettingsController 抽出的数据访问层，使 Controller/ViewModel 只依赖本接口，
  * 便于测试与后续迁协程/DataStore。所有方法当前为同步调用（由调用方在后台线程执行）。
  */
-class SettingsRepository(
+open class SettingsRepository(
     private val context: Context,
 ) {
     // ---------------- 状态检测（guest 脚本） ----------------
 
     /** 运行状态检测脚本（工具 + 技能包安装状态），返回脚本原始输出。 */
-    fun statusScriptOutput(): String {
+    open fun statusScriptOutput(): String {
         val script = Toolbox.statusScript() + SkillPacks.statusScript()
         return UbuntuProcess.runScript(context, script, UbuntuProcess.timeoutMs(30))
     }

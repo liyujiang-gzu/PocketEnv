@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 class SettingsViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
-    internal val repository = SettingsRepository(application)
+    internal var repository = SettingsRepository(application)
     internal val context = application
     internal val prefs = Prefs(application)
 
