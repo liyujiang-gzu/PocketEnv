@@ -12,10 +12,20 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.scrollBy
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -65,5 +75,54 @@ class EditorScrollActionsTest {
 
         compose.onNodeWithTag(TestTags.EDITOR_SCROLL_TOP).performClick()
         compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).performClick()
+    }
+
+    @Test
+    fun `到位即隐藏的可见性推导`() {
+        assertEquals("中间位置两按钮都显示", true to true, scrollButtonsVisible(450f, 900f))
+        assertEquals("顶部隐藏回顶", false to true, scrollButtonsVisible(0f, 900f))
+        assertEquals("底部隐藏回底", true to false, scrollButtonsVisible(900f, 900f))
+        assertEquals("内容不满一屏全部隐藏", false to false, scrollButtonsVisible(0f, 0f))
+    }
+
+    @Test
+    fun `顶部隐藏回顶 滚到底隐藏回底`() {
+        var fakeScroll = 0f
+        var fakeMax = 900f
+        compose.setContent {
+            PocketEnvTheme {
+                Box(Modifier.size(200.dp, 400.dp)) {
+                    // 伪造编辑器内部垂直滚动容器的语义（与 nemo 同构：ScrollBy + 垂直滚动轴）
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .semantics {
+                                verticalScrollAxisRange =
+                                    ScrollAxisRange(value = { fakeScroll }, maxValue = { fakeMax })
+                                scrollBy { _, _ -> true }
+                            },
+                    )
+                    EditorScrollActions(Modifier.align(Alignment.BottomEnd))
+                }
+            }
+        }
+
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(300)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_TOP).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).assertExists()
+
+        compose.runOnIdle { fakeScroll = 900f }
+        compose.mainClock.advanceTimeBy(300)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_TOP).assertExists()
+
+        compose.runOnIdle { fakeScroll = 450f }
+        compose.mainClock.advanceTimeBy(300)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_TOP).assertExists()
+        compose.onNodeWithTag(TestTags.EDITOR_SCROLL_BOTTOM).assertExists()
     }
 }
