@@ -273,7 +273,8 @@ class ToolboxTest {
         assertEquals("ubox-install android-ndk remove", ndk.removeCommand())
         assertTrue(
             "状态检测应查 arm64 宿主 clang",
-            ndk.statusCheck()
+            ndk
+                .statusCheck()
                 .contains("/opt/android-sdk/ndk/31.0.16996043-beta1/toolchains/llvm/prebuilt/linux-arm64/bin/clang"),
         )
         val mobile = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MOBILE_KEY }
