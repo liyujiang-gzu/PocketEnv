@@ -132,6 +132,67 @@ class GitOpsRenameGitTest {
     }
 
     @Test
+    fun `重命名未跟踪文件不依赖 git 索引`() {
+        val repo = basicRepo("rename-untracked")
+        File(repo, "notes.md").writeText("n\n")
+
+        runBash(repo, GitOps.renameScript(repo.absolutePath, "notes.md", "docs/notes.md"))
+
+        assertFalse(File(repo, "notes.md").exists())
+        assertEquals("n\n", File(repo, "docs/notes.md").readText())
+        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        assertEquals(listOf("docs/notes.md"), changes.untracked.map { it.path })
+    }
+
+    @Test
+    fun `删除未跟踪文件不产生暂存改动`() {
+        val repo = basicRepo("delete-untracked")
+        File(repo, "notes.md").writeText("n\n")
+
+        runBash(repo, GitOps.deleteScript(repo.absolutePath, "notes.md"))
+
+        assertFalse(File(repo, "notes.md").exists())
+        assertTrue(GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall")).isEmpty)
+    }
+
+    @Test
+    fun `重命名目录携带未跟踪文件并暂存已跟踪改名`() {
+        val repo = basicRepo("rename-dir")
+        File(repo, "dir").mkdirs()
+        File(repo, "dir/tracked.txt").writeText("t\n")
+        runGit(repo, "add", "dir/tracked.txt")
+        runGit(repo, "commit", "-qm", "dir")
+        File(repo, "dir/untracked.txt").writeText("u\n")
+
+        runBash(repo, GitOps.renameScript(repo.absolutePath, "dir", "moved"))
+
+        assertFalse(File(repo, "dir").exists())
+        assertEquals("t\n", File(repo, "moved/tracked.txt").readText())
+        assertEquals("u\n", File(repo, "moved/untracked.txt").readText())
+        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        assertEquals(listOf(GitChangeFile("moved/tracked.txt", 'R', "dir/tracked.txt")), changes.staged)
+        assertEquals(listOf("moved/untracked.txt"), changes.untracked.map { it.path })
+    }
+
+    @Test
+    fun `删除目录连同未跟踪文件并暂存已跟踪删除`() {
+        val repo = basicRepo("delete-dir")
+        File(repo, "dir").mkdirs()
+        File(repo, "dir/tracked.txt").writeText("t\n")
+        runGit(repo, "add", "dir/tracked.txt")
+        runGit(repo, "commit", "-qm", "dir")
+        File(repo, "dir/untracked.txt").writeText("u\n")
+
+        runBash(repo, GitOps.deleteScript(repo.absolutePath, "dir"))
+
+        assertFalse(File(repo, "dir").exists())
+        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        assertEquals(listOf(GitChangeFile("dir/tracked.txt", 'D')), changes.staged)
+        assertTrue(changes.unstaged.isEmpty())
+        assertTrue(changes.untracked.isEmpty())
+    }
+
+    @Test
     fun `取消索引后同名未跟踪文件不覆盖暂存删除状态`() {
         val repo = basicRepo("delete-cached")
         runGit(repo, "rm", "--cached", "a.txt")
