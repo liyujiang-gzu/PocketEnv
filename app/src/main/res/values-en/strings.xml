@@ -9,6 +9,7 @@
     <string name="dialog_stop">Stop</string>
     <string name="menu_settings">Settings</string>
     <string name="menu_more">More</string>
+    <string name="drawer_open">Open sidebar</string>
     <string name="menu_scroll_up">Scroll up</string>
     <string name="menu_scroll_down">Scroll down</string>
 

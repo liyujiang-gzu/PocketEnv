@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreVert
@@ -59,7 +60,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -150,8 +150,8 @@ fun TerminalScreen(
                 actions = {
                     IconButton(onClick = callbacks::onOpenDrawer) {
                         Icon(
-                            painterResource(R.drawable.ic_sessions),
-                            contentDescription = stringResource(R.string.terminal_drawer_title),
+                            Icons.AutoMirrored.Filled.ViewSidebar,
+                            contentDescription = stringResource(R.string.drawer_open),
                             tint = LocalContentColor.current,
                         )
                     }

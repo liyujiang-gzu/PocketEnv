@@ -1464,7 +1464,7 @@ class TerminalScreenTest {
 
         val app = RuntimeEnvironment.getApplication()
         compose
-            .onNodeWithContentDescription(app.getString(R.string.terminal_drawer_title))
+            .onNodeWithContentDescription(app.getString(R.string.drawer_open))
             .assertIsDisplayed()
             .performClick()
         compose.waitForIdle()

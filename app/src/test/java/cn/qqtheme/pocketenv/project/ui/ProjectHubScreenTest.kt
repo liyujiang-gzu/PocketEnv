@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -657,7 +658,10 @@ class ProjectHubScreenTest {
         val callbacks = RecordingCallbacks()
         render(ProjectUiState(), callbacks)
 
-        compose.onNodeWithTag(TestTags.HUB_SESSIONS).assertIsDisplayed().performClick()
+        compose
+            .onNodeWithContentDescription(context.getString(R.string.drawer_open))
+            .assertIsDisplayed()
+            .performClick()
         assertEquals(1, callbacks.drawerOpens)
     }
 

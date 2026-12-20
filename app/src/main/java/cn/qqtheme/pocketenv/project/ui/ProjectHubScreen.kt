@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenuItem
@@ -40,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -114,8 +114,8 @@ fun ProjectHubScreen(
                     modifier = Modifier.testTag(TestTags.HUB_SESSIONS),
                 ) {
                     Icon(
-                        painterResource(R.drawable.ic_sessions),
-                        contentDescription = stringResource(R.string.terminal_drawer_title),
+                        Icons.AutoMirrored.Filled.ViewSidebar,
+                        contentDescription = stringResource(R.string.drawer_open),
                         tint = LocalContentColor.current,
                     )
                 }
