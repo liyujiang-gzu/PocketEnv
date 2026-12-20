@@ -285,7 +285,7 @@ fun ProjectViewModel.showGitRename(
     }
 }
 
-/** 删除已跟踪文件前的二次确认；确认后执行 `git rm -f` 并刷新。 */
+/** 删除文件或目录前的二次确认；确认后删除条目并刷新。 */
 fun ProjectViewModel.confirmGitDelete(
     root: String,
     path: String,

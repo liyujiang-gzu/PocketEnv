@@ -123,7 +123,10 @@ class GitOpsTest {
     @Test
     fun `重命名与删除脚本兼容已跟踪与未跟踪条目`() {
         assertEquals(
-            "cd '/root/work/web' && mkdir -p -- \"$(dirname -- 'dir/new name.txt')\"" +
+            "cd '/root/work/web'" +
+                " && { [ ! -e 'dir/new name.txt' ] && [ ! -L 'dir/new name.txt' ]" +
+                " || { echo '目标路径已存在' >&2; exit 1; }; }" +
+                " && mkdir -p -- \"$(dirname -- 'dir/new name.txt')\"" +
                 " && if [ -n \"$(git ls-files -- 'old name.txt')\" ];" +
                 " then git mv -- 'old name.txt' 'dir/new name.txt';" +
                 " else mv -- 'old name.txt' 'dir/new name.txt'; fi",

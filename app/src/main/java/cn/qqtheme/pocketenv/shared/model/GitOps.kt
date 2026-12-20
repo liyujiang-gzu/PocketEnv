@@ -229,7 +229,7 @@ class GitOps private constructor() {
             path: String,
         ): String = "cd " + Shell.quote(dir) + " && git add -- " + Shell.quote(path)
 
-        /** 重命名/移动条目到新的相对路径：已跟踪走 `git mv`，未跟踪/忽略走普通 `mv`。 */
+        /** 重命名/移动条目到新的相对路径：已跟踪走 `git mv`，未跟踪/忽略走普通 `mv`；目标已存在时拒绝。 */
         @JvmStatic
         fun renameScript(
             dir: String,
@@ -238,6 +238,11 @@ class GitOps private constructor() {
         ): String =
             "cd " +
                 Shell.quote(dir) +
+                " && { [ ! -e " +
+                Shell.quote(newPath) +
+                " ] && [ ! -L " +
+                Shell.quote(newPath) +
+                " ] || { echo '目标路径已存在' >&2; exit 1; }; }" +
                 " && mkdir -p -- \"$(dirname -- " +
                 Shell.quote(newPath) +
                 ")\"" +

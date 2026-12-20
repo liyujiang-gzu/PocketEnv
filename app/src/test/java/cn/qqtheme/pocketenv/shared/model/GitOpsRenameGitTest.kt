@@ -132,6 +132,23 @@ class GitOpsRenameGitTest {
     }
 
     @Test
+    fun `重命名到已存在路径时拒绝且不覆盖`() {
+        val repo = basicRepo("rename-collision")
+        File(repo, "notes.md").writeText("n\n")
+
+        val process =
+            ProcessBuilder("bash", "-c", GitOps.renameScript(repo.absolutePath, "notes.md", "a.txt"))
+                .directory(repo)
+                .redirectErrorStream(true)
+                .start()
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        assertTrue("命令超时", process.waitFor(30, TimeUnit.SECONDS))
+        assertTrue("目标已存在时应拒绝覆盖，实际 ${process.exitValue()}，输出：$output", process.exitValue() != 0)
+        assertEquals("a\n", File(repo, "a.txt").readText())
+        assertEquals("n\n", File(repo, "notes.md").readText())
+    }
+
+    @Test
     fun `重命名未跟踪文件不依赖 git 索引`() {
         val repo = basicRepo("rename-untracked")
         File(repo, "notes.md").writeText("n\n")
