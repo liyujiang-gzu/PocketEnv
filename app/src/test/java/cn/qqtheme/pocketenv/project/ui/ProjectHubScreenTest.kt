@@ -178,6 +178,15 @@ class ProjectHubScreenTest {
             gitStage = path
         }
 
+        var gitDiff: Pair<String, GitChangeKind>? = null
+
+        override fun onGitDiff(
+            path: String,
+            kind: GitChangeKind,
+        ) {
+            gitDiff = path to kind
+        }
+
         var gitUnstage: String? = null
         var gitUnstageOrigin: String? = null
 
@@ -555,6 +564,37 @@ class ProjectHubScreenTest {
         compose.onNodeWithTag("git_commit_button").assertDoesNotExist()
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertIsDisplayed()
         assertEquals("无暂存内容时不应提交", 0, callbacks.gitCommit)
+    }
+
+    @Test
+    fun Git管理抽屉修改文件菜单可查看差异() {
+        val callbacks = RecordingCallbacks()
+        val files =
+            GitOps.buildTree(
+                listOf("src/main.kt"),
+                GitOps.parseFileStatuses(" M src/main.kt\u0000"),
+            )
+        val state =
+            ProjectUiState().apply {
+                drawerOpen = true
+                gitDrawer =
+                    GitDrawerState(
+                        repoRoot = "/home/ubuntu/work/web-diff",
+                        files = files,
+                        statusKnown = true,
+                        changes = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
+                    )
+            }
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_menu_diff_src/main.kt").assertIsDisplayed().performClick()
+        assertEquals("src/main.kt" to GitChangeKind.UNSTAGED, callbacks.gitDiff)
     }
 
     @Test

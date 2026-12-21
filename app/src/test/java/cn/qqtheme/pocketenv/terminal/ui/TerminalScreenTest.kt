@@ -138,6 +138,15 @@ class TerminalScreenTest {
             staged = path
         }
 
+        var diffed: Pair<String, GitChangeKind>? = null
+
+        override fun onGitDiff(
+            path: String,
+            kind: GitChangeKind,
+        ) {
+            diffed = path to kind
+        }
+
         var unstaged: String? = null
         var unstagedOrigin: String? = null
 
@@ -805,6 +814,29 @@ class TerminalScreenTest {
         compose.onNodeWithText(app.getString(R.string.terminal_git_commit_count, 1, 1)).assertIsDisplayed()
         compose.onNodeWithTag("git_commit_button").assertIsDisplayed().performClick()
         assertEquals(1, callbacks.commit)
+    }
+
+    @Test
+    fun Git修改状态文件菜单可查看差异() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-diff",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses(" M src/main.kt\u0000")),
+                repoChanges = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
+                repoStatusKnown = true,
+            )
+        render(state, callbacks)
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_file_src").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_menu_diff_src/main.kt").assertIsDisplayed().performClick()
+        assertEquals("src/main.kt" to GitChangeKind.UNSTAGED, callbacks.diffed)
     }
 
     @Test

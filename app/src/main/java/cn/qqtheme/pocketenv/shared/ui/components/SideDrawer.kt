@@ -98,6 +98,7 @@ fun SideDrawerContent(
                 stage = gitCallbacks.onStage,
                 unstage = gitCallbacks.onUnstage,
                 discard = gitCallbacks.onDiscard,
+                diff = gitCallbacks.onDiff,
                 rename = gitCallbacks.onRename,
                 delete = gitCallbacks.onDelete,
             )
