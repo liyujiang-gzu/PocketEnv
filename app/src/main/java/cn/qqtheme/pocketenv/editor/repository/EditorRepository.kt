@@ -44,8 +44,12 @@ class EditorRepository(
         document: EditorDocument,
     ) = EditorFiles.write(rootfs, guestPath, text, document.crlf, document.bom)
 
-    /** 读取编辑器偏好：一次快照取全部键，未保存项取默认值，脏值收敛到 [EditorPreferences] 允许的区间。 */
-    suspend fun loadPreferences(): EditorPreferences {
+    /**
+     * 读取编辑器偏好：一次快照取全部键，未保存项取默认值，脏值收敛到 [EditorPreferences] 允许的区间。
+     *
+     * [dark] 是界面实际深浅，只用于决定从未保存过的配色方案默认值；用户选过的配色原样返回。
+     */
+    suspend fun loadPreferences(dark: Boolean = true): EditorPreferences {
         val stored = prefs.snapshot()
         return EditorPreferences(
             fontSize = stored?.get(KEY_FONT_SIZE) ?: EditorPreferences.DEFAULT_FONT_SIZE,
@@ -54,7 +58,7 @@ class EditorRepository(
             showLineNumbers = stored?.get(KEY_LINE_NUMBERS) ?: true,
             showIndentGuides = stored?.get(KEY_INDENT_GUIDES) ?: true,
             enableAutocomplete = stored?.get(KEY_AUTOCOMPLETE) ?: true,
-            colorSchema = stored?.get(KEY_COLOR_SCHEMA)?.let(EditorColorSchema::fromThemeName) ?: EditorColorSchema.DEFAULT,
+            colorSchema = stored?.get(KEY_COLOR_SCHEMA)?.let(EditorColorSchema::fromThemeName) ?: EditorColorSchema.defaultFor(dark),
         ).normalized()
     }
 
