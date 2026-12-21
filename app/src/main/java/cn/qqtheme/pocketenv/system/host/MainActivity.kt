@@ -217,5 +217,7 @@ class MainActivity :
         super.onResume()
         projectController.onResume()
         settingsController.onResume()
+        // 终端页在后台被切走再回来时不会重新 attach，抽屉可见则补一次 Git 刷新
+        terminalController.onVisible()
     }
 }
