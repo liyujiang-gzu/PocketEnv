@@ -58,7 +58,7 @@ internal fun AboutTab(
     onAgreement: () -> Unit,
     onOfficialSite: () -> Unit,
 ) {
-    AboutIdentityCard(state, callbacks)
+    AboutIdentityCard(state, callbacks::onCheckUpdate)
 
     SectionHeader(stringResource(R.string.settings_section_channels))
     ItemCard(
@@ -120,9 +120,9 @@ internal fun AboutTab(
 
 /** 关于页顶部身份卡：居中展示图标 + 名称 + 版本，检查更新作为卡内动作。 */
 @Composable
-private fun AboutIdentityCard(
+internal fun AboutIdentityCard(
     state: SettingsUiState,
-    callbacks: SettingsCallbacks,
+    onCheckUpdate: () -> Unit,
 ) {
     ContentCard(
         modifier = Modifier.testTag(TestTags.settingsRow("identity")),
@@ -140,7 +140,8 @@ private fun AboutIdentityCard(
                     Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(logo.tile),
+                        .background(logo.tile)
+                        .testTag(TestTags.settingsRow("about_logo")),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
@@ -171,7 +172,7 @@ private fun AboutIdentityCard(
             )
             Spacer(Modifier.height(8.dp))
             TextButton(
-                onClick = callbacks::onCheckUpdate,
+                onClick = onCheckUpdate,
                 modifier = Modifier.testTag(TestTags.settingsRow("version")),
             ) { Text(stringResource(R.string.settings_check_update)) }
         }
