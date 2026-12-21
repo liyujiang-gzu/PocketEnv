@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -430,52 +429,17 @@ private fun FormField(
     }
 }
 
+/** 输出弹窗（命令日志与 git diff 共用）：半屏底部形态，执行中禁关、可停止，无文字关闭按钮。 */
 @Composable
 private fun OutputDialog(
     state: DialogState.Output,
     onEvent: (DialogEvent) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
-        title = { Text(state.title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 执行中显示进度条，配合下方实时日志告知任务未结束
-                if (state.busy) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                if (state.monospace) {
-                    val modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(240.dp)
-                            .testTag(TestTags.DIALOG_OUTPUT_LOG)
-                    if (state.diff) {
-                        DiffLogView(text = state.text, modifier = modifier)
-                    } else {
-                        CliLogView(text = state.text, modifier = modifier)
-                    }
-                } else {
-                    SelectionContainer {
-                        Text(
-                            state.text,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onEvent(DialogEvent.Dismiss) },
-                enabled = !state.busy,
-                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-            ) {
-                Text(stringResource(R.string.dialog_close), color = LocalPocketWarning.current)
-            }
-        },
-        dismissButton =
+    BottomSheetDialog(
+        title = state.title,
+        onDismiss = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
+        dismissEnabled = !state.busy,
+        actions =
             if (state.busy && state.stoppable) {
                 {
                     TextButton(
@@ -486,9 +450,35 @@ private fun OutputDialog(
                     }
                 }
             } else {
-                null
+                {}
             },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // 执行中显示进度条，配合下方实时日志告知任务未结束
+            if (state.busy) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            if (state.monospace) {
+                val modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.DIALOG_OUTPUT_LOG)
+                if (state.diff) {
+                    DiffLogView(text = state.text, modifier = modifier)
+                } else {
+                    CliLogView(text = state.text, modifier = modifier)
+                }
+            } else {
+                SelectionContainer {
+                    Text(
+                        state.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** 首次启动同意弹窗：文档以链接行展示、默认不勾选、拒绝不强制退出；点文档标题打开全屏阅读页。 */
@@ -680,63 +670,56 @@ private fun CredentialsListDialog(
     )
 }
 
-/** 提交历史列表：整行可点击，右侧箭头提示进入详情；点击经事件回传 hash。 */
+/** 提交历史列表：半屏底部形态，整行可点击，右侧箭头提示进入详情；点击经事件回传 hash，无文字关闭按钮。 */
 @Composable
 private fun GitLogListDialog(
     state: DialogState.GitLogList,
     onEvent: (DialogEvent) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
-        title = { Text(state.title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (state.items.isEmpty()) {
-                    Text(
-                        text = state.emptyLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                    )
-                } else {
-                    state.items.forEach { item ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onEvent(DialogEvent.GitLogItemClicked(item.hash)) }
-                                    .testTag(TestTags.gitLogItem(item.hash))
-                                    .padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = item.subject,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = item.meta,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Default.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    BottomSheetDialog(
+        title = state.title,
+        onDismiss = { onEvent(DialogEvent.Dismiss) },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (state.items.isEmpty()) {
+                Text(
+                    text = state.emptyLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                )
+            } else {
+                state.items.forEach { item ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onEvent(DialogEvent.GitLogItemClicked(item.hash)) }
+                                .testTag(TestTags.gitLogItem(item.hash))
+                                .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = item.subject,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = item.meta,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onEvent(DialogEvent.Dismiss) },
-                modifier = Modifier.testTag(TestTags.DIALOG_CANCEL),
-            ) { Text(stringResource(R.string.dialog_close)) }
-        },
-    )
+        }
+    }
 }

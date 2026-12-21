@@ -260,6 +260,8 @@ class TerminalScreenTest {
         compose.onNodeWithText("修复登录").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.gitLogItem("abc1234")).performClick()
         assertEquals(DialogEvent.GitLogItemClicked("abc1234"), callbacks.dialogEvent)
+        // 底部弹窗形态：无文字关闭按钮，关闭路径由 BottomSheetDialogTest 钉
+        compose.onNodeWithTag(TestTags.DIALOG_CANCEL).assertDoesNotExist()
     }
 
     @Test
