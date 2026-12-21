@@ -39,6 +39,7 @@ import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -658,10 +659,11 @@ class ProjectController(
         // 任务名/日志用仓库目录名，便于区分同页多个项目
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
-            "refresh" -> viewModel.refreshGitDrawer()
-            "pull" -> gitPull(root)
-            "push" -> gitPush(root)
-            "log" -> startGitLog(name, root)
+            GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
+            GitDrawerAction.PULL -> gitPull(root)
+            GitDrawerAction.PUSH -> gitPush(root)
+            GitDrawerAction.LOG -> startGitLog(name, root)
+            else -> SnackbarManager.error(activity.getString(R.string.terminal_git_unknown_action, key))
         }
     }
 

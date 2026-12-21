@@ -36,6 +36,7 @@ import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -366,10 +367,11 @@ class TerminalController(
     override fun onGitAction(key: String) {
         val root = ui.repoRoot ?: return
         when (key) {
-            "refresh" -> viewModel.refreshGitDrawer()
-            "pull" -> viewModel.gitPull(root)
-            "push" -> viewModel.gitPush(root)
-            "log" -> viewModel.startGitLog(root)
+            GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
+            GitDrawerAction.PULL -> viewModel.gitPull(root)
+            GitDrawerAction.PUSH -> viewModel.gitPush(root)
+            GitDrawerAction.LOG -> viewModel.startGitLog(root)
+            else -> SnackbarManager.error(activity.getString(R.string.terminal_git_unknown_action, key))
         }
     }
 
