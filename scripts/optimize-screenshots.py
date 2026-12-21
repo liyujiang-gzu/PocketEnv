@@ -7,9 +7,9 @@
 原图先备份到 tmp/<文件名>.bak；已经是 810 宽且不超限的图跳过，避免二次压缩。
 
 用法：
-    ./scripts/resize.py 2a.jpg 2b.jpg     # 指定 screens 下的文件名
-    ./scripts/resize.py /path/to/any.png  # 也接受绝对/相对路径
-    ./scripts/resize.py                   # 只列出需要瘦身的图，不改动
+    ./scripts/optimize-screenshots.py 2a.jpg 2b.jpg     # 指定 screens 下的文件名
+    ./scripts/optimize-screenshots.py /path/to/any.png  # 也接受绝对/相对路径
+    ./scripts/optimize-screenshots.py                   # 只列出需要瘦身的图，不改动
 """
 
 import os
