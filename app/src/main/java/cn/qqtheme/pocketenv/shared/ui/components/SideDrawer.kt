@@ -160,7 +160,7 @@ private fun LazyListScope.sessionGroup(
                 AnchoredInfoPopup(
                     expanded = hintOpen,
                     onDismissRequest = { hintOpen = false },
-                    width = 240.dp,
+                    width = 200.dp,
                     anchor = {
                         IconButton(
                             onClick = { hintOpen = true },
