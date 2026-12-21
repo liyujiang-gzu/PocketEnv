@@ -54,6 +54,7 @@ import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 
 /**
  * WebView 页面：
@@ -61,6 +62,9 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
  *  - 官网隐私/协议等带 `app=1` 查询参数的 http(s) 文档页，按纯净阅读处理，也不显示浏览器导航；
  *  - 其余 http(s) 页面作为内置浏览器，标题栏为「← 标题… → ⋮」：左侧返回键兼作浏览器后退，
  *    右侧前进键，右上角菜单提供「刷新 / 用浏览器打开 / 复制 URL」；标题优先取网页标题。
+ *
+ * <p>官网（[OFFICIAL_SITE_HOST]）地址会按界面深浅补上 `theme=light|dark` 查询参数，
+ * 由站点 `assets/js/theme.js` 切换配色；站内导航同样保持该参数。
  *
  * @param onOpenExternal 文档页点击 http(s) 链接时回调，由宿主切到内置浏览器；
  *   http 页面自身导航不回调。
@@ -75,17 +79,20 @@ fun WebPageScreen(
 ) {
     val context = LocalContext.current
     val openExternal by rememberUpdatedState(onOpenExternal)
+    // 官网页面按界面深浅带 theme 参数；主题切换时 URL 变化会重建 WebView 并重载
+    val darkTheme = LocalPocketDarkTheme.current
+    val effectiveUrl = remember(initialUrl, darkTheme) { themeUrl(initialUrl, darkTheme) }
     // 文档阅读页（官网隐私/协议带 app=1 查询参数）按纯净阅读处理，不显示浏览器导航；
     // 其余 http(s) 页面作为内置浏览器。
-    val isWeb = isHttpUrl(initialUrl)
-    val browserMode = isWeb && !isAppDocUrl(initialUrl)
-    val address = remember(initialUrl) { mutableStateOf(initialUrl) }
-    val loading = remember(initialUrl) { mutableStateOf(true) }
-    val error = remember(initialUrl) { mutableStateOf<String?>(null) }
-    val webView = remember(initialUrl) { mutableStateOf<WebView?>(null) }
-    val pageTitle = remember(initialUrl) { mutableStateOf<String?>(null) }
-    val menuExpanded = remember(initialUrl) { mutableStateOf(false) }
-    val canGoForward = remember(initialUrl) { mutableStateOf(false) }
+    val isWeb = isHttpUrl(effectiveUrl)
+    val browserMode = isWeb && !isAppDocUrl(effectiveUrl)
+    val address = remember(effectiveUrl) { mutableStateOf(effectiveUrl) }
+    val loading = remember(effectiveUrl) { mutableStateOf(true) }
+    val error = remember(effectiveUrl) { mutableStateOf<String?>(null) }
+    val webView = remember(effectiveUrl) { mutableStateOf<WebView?>(null) }
+    val pageTitle = remember(effectiveUrl) { mutableStateOf<String?>(null) }
+    val menuExpanded = remember(effectiveUrl) { mutableStateOf(false) }
+    val canGoForward = remember(effectiveUrl) { mutableStateOf(false) }
     val loadFailedMsg = stringResource(R.string.web_load_failed, "%s")
     val urlCopiedMsg = stringResource(R.string.web_url_copied)
     val menuLabel = stringResource(R.string.web_menu)
@@ -95,7 +102,7 @@ fun WebPageScreen(
     val goForwardLabel = stringResource(R.string.web_go_forward)
 
     val client =
-        remember(initialUrl) {
+        remember(effectiveUrl) {
             object : WebViewClient() {
                 override fun onPageStarted(
                     view: WebView,
@@ -127,7 +134,14 @@ fun WebPageScreen(
                     return when {
                         isHttpUrl(url) ->
                             if (browserMode) {
-                                false
+                                // 站内导航保留当前深浅：WebView 不会沿用 URL 参数
+                                val themed = themeUrl(url, darkTheme)
+                                if (themed != url) {
+                                    view.loadUrl(themed)
+                                    true
+                                } else {
+                                    false
+                                }
                             } else {
                                 openExternal?.invoke(url)
                                 true
@@ -155,7 +169,7 @@ fun WebPageScreen(
             }
         }
 
-    DisposableEffect(initialUrl) {
+    DisposableEffect(effectiveUrl) {
         onDispose {
             webView.value?.apply {
                 stopLoading()
@@ -236,7 +250,7 @@ fun WebPageScreen(
                     createWebView(
                         context = viewContext,
                         client = client,
-                        initialUrl = initialUrl,
+                        initialUrl = effectiveUrl,
                         javaScriptEnabled = isWeb,
                     ).also { webView.value = it }
                 },
@@ -248,6 +262,32 @@ fun WebPageScreen(
             )
         }
     }
+}
+
+/** 官网域名：只有它认识 `theme` 参数，外站地址不能乱加。 */
+private const val OFFICIAL_SITE_HOST = "pocketenv.qqtheme.cn"
+
+/**
+ * 给官网地址补上当前深浅的 `theme` 参数（已有则替换），其余地址原样返回。
+ *
+ * 查询串按 `&` 重组，避免 `appendQueryParameter` 在重复调用时堆出多个同名参数。
+ */
+internal fun themeUrl(
+    url: String,
+    dark: Boolean,
+): String {
+    val uri = runCatching { url.toUri() }.getOrNull() ?: return url
+    if (!OFFICIAL_SITE_HOST.equals(uri.host, ignoreCase = true)) return url
+    val query =
+        (uri.query ?: "")
+            .split('&')
+            .filter { it.isNotEmpty() && !it.startsWith("theme=") }
+            .plus("theme=" + if (dark) "dark" else "light")
+            .joinToString("&")
+    val builder = uri.buildUpon().encodedQuery(query)
+    // 官网首页地址没有路径，补上根路径，避免生成 `https://host?theme=...` 这类写法
+    if (uri.path.isNullOrEmpty()) builder.path("/")
+    return builder.build().toString()
 }
 
 /** 同步浏览器前进可用状态。 */
