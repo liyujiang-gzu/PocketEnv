@@ -35,6 +35,8 @@ import java.util.function.Consumer
 class Proot(
     context: Context,
     internal val rootfs: Rootfs,
+    /** 硬链接探测结果的覆盖值：仅供测试注入，避免单测依赖宿主文件系统的 SELinux 策略。 */
+    hardlinksOverride: Boolean? = null,
 ) {
     companion object {
         @JvmField
@@ -93,7 +95,7 @@ class Proot(
     }
 
     private val nativeDir: File = File(context.applicationInfo.nativeLibraryDir)
-    private var hardlinks: Boolean? = null
+    private var hardlinks: Boolean? = hardlinksOverride
 
     fun executable(): File = File(nativeDir, "libproot.so")
 

@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +44,8 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
-import cn.qqtheme.pocketenv.shared.ui.theme.PocketBackground
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
+import cn.qqtheme.pocketenv.shared.ui.theme.pocketLogoColors
 import cn.qqtheme.pocketenv.shared.ui.title
 
 @Composable
@@ -56,7 +58,7 @@ internal fun AboutTab(
     onAgreement: () -> Unit,
     onOfficialSite: () -> Unit,
 ) {
-    AboutIdentityCard(state, callbacks)
+    AboutIdentityCard(state, callbacks::onCheckUpdate)
 
     SectionHeader(stringResource(R.string.settings_section_channels))
     ItemCard(
@@ -118,9 +120,9 @@ internal fun AboutTab(
 
 /** 关于页顶部身份卡：居中展示图标 + 名称 + 版本，检查更新作为卡内动作。 */
 @Composable
-private fun AboutIdentityCard(
+internal fun AboutIdentityCard(
     state: SettingsUiState,
-    callbacks: SettingsCallbacks,
+    onCheckUpdate: () -> Unit,
 ) {
     ContentCard(
         modifier = Modifier.testTag(TestTags.settingsRow("identity")),
@@ -130,19 +132,29 @@ private fun AboutIdentityCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // 图标由「黑底 + 前景矢量」两层组成，与启动器图标一致；黑底取主题背景令牌
+            // 图标由「方块底 + 前景矢量」两层组成，与启动器图标同一套图形；
+            // 底色与图形随界面深浅反色：暗夜浅底深图形，明亮深底浅图形
+            val logo = pocketLogoColors(LocalPocketDarkTheme.current)
             Box(
                 modifier =
                     Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(PocketBackground),
+                        .background(logo.tile)
+                        .testTag(TestTags.settingsRow("about_logo")),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    painter = painterResource(R.drawable.ic_logo_mark),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
+                    colorFilter = ColorFilter.tint(logo.glyph),
+                )
+                Image(
+                    painter = painterResource(R.drawable.ic_logo_wordmark),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    colorFilter = ColorFilter.tint(logo.wordmark),
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -160,7 +172,7 @@ private fun AboutIdentityCard(
             )
             Spacer(Modifier.height(8.dp))
             TextButton(
-                onClick = callbacks::onCheckUpdate,
+                onClick = onCheckUpdate,
                 modifier = Modifier.testTag(TestTags.settingsRow("version")),
             ) { Text(stringResource(R.string.settings_check_update)) }
         }

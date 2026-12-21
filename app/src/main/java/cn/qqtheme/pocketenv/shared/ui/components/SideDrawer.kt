@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
+import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -239,7 +240,7 @@ private fun LazyListScope.gitGroup(
                     },
                 ) { GitLegend() }
                 IconButton(
-                    onClick = { callbacks.onAction("refresh") },
+                    onClick = { callbacks.onAction(GitDrawerAction.REFRESH) },
                     enabled = !state.busy && !state.loading,
                     modifier = Modifier.testTag("git_action_refresh"),
                 ) {

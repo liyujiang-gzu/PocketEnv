@@ -236,7 +236,8 @@ class TerminalService :
                 (if (isWakeLockHeld()) getString(R.string.terminal_notification_wakelock) else "")
         return Notification
             .Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            // 通知栏小图标由系统按通知底色着色，白色剪影即可自动适配深浅，故只留品牌图形、不带应用名
+            .setSmallIcon(R.drawable.ic_logo_mark)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setContentIntent(open)

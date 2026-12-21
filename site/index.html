@@ -6,7 +6,8 @@
 <title id="doc-title" data-zh="口袋环境 PocketEnv | 手机上完整的智能体开发环境" data-en="PocketEnv | A complete agentic development environment on your phone">口袋环境 PocketEnv | 手机上完整的智能体开发环境</title>
 <meta name="description" content="在 arm64 Android 手机上直接跑编程智能体干活：完整 Ubuntu 24.04、多语言运行时、数据库、类 VS Code 的 Git 源码管理与 AI 编程智能体，免 root。数据只留在本机。" data-zh="在 arm64 Android 手机上直接跑编程智能体干活：完整 Ubuntu 24.04、多语言运行时、数据库、类 VS Code 的 Git 源码管理与 AI 编程智能体，免 root。数据只留在本机。" data-en="Run coding agents directly on your arm64 Android phone: a full Ubuntu 24.04 with language runtimes, databases, VS Code-style Git source control and AI coding agents, no root. Data stays on device.">
 <link rel="canonical" href="https://pocketenv.qqtheme.cn/">
-<link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
+<link rel="icon" type="image/svg+xml" href="assets/img/logo.svg" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="assets/img/logo-inverse.svg" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="assets/css/site.css">
 <script src="assets/js/theme.js"></script>
 <meta property="og:type" content="website">
@@ -15,7 +16,8 @@
 <meta property="og:description" content="在 arm64 Android 手机上直接跑编程智能体干活：类 VS Code 的 Git 源码管理，免 root，数据只留在本机。">
 <meta property="og:url" content="https://pocketenv.qqtheme.cn/">
 <meta property="og:image" content="https://pocketenv.qqtheme.cn/assets/img/screens/3.jpg">
-<meta name="theme-color" content="#0a0b0c">
+<meta name="theme-color" content="#0a0b0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4fafb" media="(prefers-color-scheme: light)">
 </head>
 <body>
 
@@ -23,7 +25,8 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="#">
-      <img src="assets/img/logo.svg" alt="PocketEnv">
+      <img class="logo-on-light" src="assets/img/logo.svg" alt="PocketEnv">
+      <img class="logo-on-dark" src="assets/img/logo-inverse.svg" alt="">
       <span>PocketEnv</span>
       <span class="brand-sub" data-zh="口袋环境" data-en="Pocket Environment">口袋环境</span>
     </a>
@@ -220,7 +223,7 @@
   <div class="wrap">
     <div class="footer-inner">
       <div class="footer-col">
-        <a class="f-brand" href="#"><img src="assets/img/logo.svg" alt="PocketEnv"><span>PocketEnv</span></a>
+        <a class="f-brand" href="#"><img class="logo-on-light" src="assets/img/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="assets/img/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
         <span style="color:var(--faint);font-size:0.85rem;" data-zh="A complete agentic development environment in your pocket" data-en="A complete agentic development environment in your pocket">A complete agentic development environment in your pocket</span>
       </div>
       <div class="footer-col">

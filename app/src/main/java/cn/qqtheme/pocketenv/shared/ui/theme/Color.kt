@@ -21,6 +21,35 @@ val pocketCyan = Color(0xFF4DD0E1)
 val PocketCyanContainer = Color(0xFF004E57)
 val OnPocketCyanContainer = Color(0xFFB4E8F0)
 
+/**
+ * 品牌图标配色：暗色界面浅底深图形、明亮界面黑底浅图形，两套互为反色。
+ * 图标是固定品牌素材、不参与动态取色，故不入 colorScheme；取值与官网 logo-inverse.svg / logo.svg 一致。
+ */
+data class PocketLogoColors(
+    val tile: Color,
+    val glyph: Color,
+    val wordmark: Color,
+)
+
+/** 浅底深图形版（用于暗色界面），对应官网 logo-inverse.svg。 */
+val PocketLogoLightTile =
+    PocketLogoColors(
+        tile = Color(0xFFF4FAFB),
+        glyph = Color(0xFF0A0B0C),
+        wordmark = Color(0xFF00666E),
+    )
+
+/** 黑底浅图形版（用于明亮界面），对应官网 logo.svg。 */
+val PocketLogoDarkTile =
+    PocketLogoColors(
+        tile = Color(0xFF000000),
+        glyph = Color(0xFFFFFFFF),
+        wordmark = pocketCyan,
+    )
+
+/** 按界面解析后的深浅取品牌图标配色（反色）。 */
+fun pocketLogoColors(dark: Boolean): PocketLogoColors = if (dark) PocketLogoLightTile else PocketLogoDarkTile
+
 /** 与 res/values/colors.xml 的 m3_* 令牌保持一致。 */
 val PocketBackground = Color(0xFF000000)
 val PocketSurface = Color(0xFF1C1B1F)

@@ -22,15 +22,15 @@ import org.junit.Test
 class GitOpsTreeTest {
     @Test
     fun `解析 ls-files 零分隔输出`() {
-        assertEquals(listOf("a.txt", "src/main.kt"), GitOps.listFiles("a.txt\u0000src/main.kt\u0000"))
-        assertEquals(listOf("README.md"), GitOps.listFiles("README.md"))
-        assertEquals(emptyList<String>(), GitOps.listFiles(null))
-        assertEquals(emptyList<String>(), GitOps.listFiles(""))
+        assertEquals(listOf("a.txt", "src/main.kt"), GitOpsTree.listFiles("a.txt\u0000src/main.kt\u0000"))
+        assertEquals(listOf("README.md"), GitOpsTree.listFiles("README.md"))
+        assertEquals(emptyList<String>(), GitOpsTree.listFiles(null))
+        assertEquals(emptyList<String>(), GitOpsTree.listFiles(""))
     }
 
     @Test
     fun `构建目录树按目录优先与名称排序`() {
-        val tree = GitOps.buildTree(listOf("README.md", "src/ui/App.kt", "src/main.kt", "build.gradle.kts"))
+        val tree = GitOpsTree.buildTree(listOf("README.md", "src/ui/App.kt", "src/main.kt", "build.gradle.kts"))
         assertEquals(listOf("src", "README.md", "build.gradle.kts"), tree.map { it.name })
         val src = tree.first { it.name == "src" }
         assertTrue(src.isDir)
@@ -43,7 +43,7 @@ class GitOpsTreeTest {
 
     @Test
     fun `深层嵌套目录逐级构建`() {
-        val tree = GitOps.buildTree(listOf("a/b/c.txt"))
+        val tree = GitOpsTree.buildTree(listOf("a/b/c.txt"))
         val a = tree.single()
         assertEquals("a", a.name)
         assertEquals("a/b", a.children.single().path)
@@ -59,23 +59,23 @@ class GitOpsTreeTest {
 
     @Test
     fun `重复路径去重`() {
-        val tree = GitOps.buildTree(listOf("src/main.kt", "src/main.kt"))
+        val tree = GitOpsTree.buildTree(listOf("src/main.kt", "src/main.kt"))
         assertEquals(listOf("src"), tree.map { it.name })
         assertEquals(listOf("main.kt"), tree.single().children.map { it.name })
     }
 
     @Test
     fun `展平默认只显示顶层`() {
-        val tree = GitOps.buildTree(listOf("src/main.kt", "README.md"))
-        val rows = GitOps.visibleRows(tree, emptySet())
+        val tree = GitOpsTree.buildTree(listOf("src/main.kt", "README.md"))
+        val rows = GitOpsTree.visibleRows(tree, emptySet())
         assertEquals(listOf("src", "README.md"), rows.map { it.node.name })
         assertEquals(listOf(0, 0), rows.map { it.depth })
     }
 
     @Test
     fun `展平展开目录带缩进层级`() {
-        val tree = GitOps.buildTree(listOf("src/ui/App.kt", "README.md"))
-        val rows = GitOps.visibleRows(tree, setOf("src"))
+        val tree = GitOpsTree.buildTree(listOf("src/ui/App.kt", "README.md"))
+        val rows = GitOpsTree.visibleRows(tree, setOf("src"))
         assertEquals(listOf("src", "ui", "README.md"), rows.map { it.node.name })
         assertEquals(listOf(0, 1, 0), rows.map { it.depth })
     }
@@ -85,11 +85,11 @@ class GitOpsTreeTest {
         // 非仓库目录要按空根处理：退出码与 stderr 都不能被当成执行失败或仓库路径
         assertEquals(
             "cd '/root/work' && git rev-parse --show-toplevel 2>/dev/null || true",
-            GitOps.topLevelScript("/root/work"),
+            GitOpsStatus.topLevelScript("/root/work"),
         )
         assertEquals(
             "cd '/root/work' && git ls-files -z --cached --others",
-            GitOps.listFilesScript("/root/work"),
+            GitOpsTree.listFilesScript("/root/work"),
         )
     }
 
@@ -100,7 +100,7 @@ class GitOpsTreeTest {
                 "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000" +
                 "!! build/out.log\u0000 D gone.ts\u0000T  type.txt\u0000" +
                 "UU conflict.txt\u0000AA both-added.txt\u0000DD both-deleted.txt\u0000"
-        val statuses = GitOps.parseFileStatuses(porcelain)
+        val statuses = GitOpsStatus.parseFileStatuses(porcelain)
         assertEquals(GitFileStatus('A', staged = true), statuses["new.ts"])
         assertEquals(GitFileStatus('M', unstaged = true), statuses["src/App.vue"])
         assertEquals(GitFileStatus('M', staged = true, unstaged = true), statuses["both.kt"])
@@ -113,24 +113,24 @@ class GitOpsTreeTest {
         assertEquals(GitFileStatus('U', staged = true, unstaged = true), statuses["both-added.txt"])
         assertEquals(GitFileStatus('U', staged = true, unstaged = true), statuses["both-deleted.txt"])
         assertFalse(statuses.containsKey("old.ts"))
-        assertTrue(GitOps.parseFileStatuses(null).isEmpty())
+        assertTrue(GitOpsStatus.parseFileStatuses(null).isEmpty())
     }
 
     @Test
     fun `同一路径多条记录合并时保留暂存删除状态`() {
-        val ordered = GitOps.parseFileStatuses("D  b.txt\u0000?? b.txt\u0000")
+        val ordered = GitOpsStatus.parseFileStatuses("D  b.txt\u0000?? b.txt\u0000")
         assertEquals(GitFileStatus('D', staged = true, untracked = true), ordered["b.txt"])
 
-        val reversed = GitOps.parseFileStatuses("?? b.txt\u0000D  b.txt\u0000")
+        val reversed = GitOpsStatus.parseFileStatuses("?? b.txt\u0000D  b.txt\u0000")
         assertEquals(GitFileStatus('D', staged = true, untracked = true), reversed["b.txt"])
 
-        val ignoredDuplicate = GitOps.parseFileStatuses("D  build/out.log\u0000!! build/out.log\u0000")
+        val ignoredDuplicate = GitOpsStatus.parseFileStatuses("D  build/out.log\u0000!! build/out.log\u0000")
         assertEquals(
             GitFileStatus('D', staged = true, ignored = true),
             ignoredDuplicate["build/out.log"],
         )
 
-        val ignoredReversed = GitOps.parseFileStatuses("!! build/out.log\u0000D  build/out.log\u0000")
+        val ignoredReversed = GitOpsStatus.parseFileStatuses("!! build/out.log\u0000D  build/out.log\u0000")
         assertEquals(
             GitFileStatus('D', staged = true, ignored = true),
             ignoredReversed["build/out.log"],
@@ -139,13 +139,13 @@ class GitOpsTreeTest {
 
     @Test
     fun `暂存删除等状态缺失路径也会补入文件树`() {
-        val statuses = GitOps.parseFileStatuses("D  gone.txt\u0000")
+        val statuses = GitOpsStatus.parseFileStatuses("D  gone.txt\u0000")
 
-        val built = GitOps.buildTree(listOf("README.md"), statuses).first { it.name == "gone.txt" }
+        val built = GitOpsTree.buildTree(listOf("README.md"), statuses).first { it.name == "gone.txt" }
         assertEquals('D', built.status?.marker)
         assertTrue(built.status?.staged == true)
 
-        val merged = GitOps.withFileStatuses(GitOps.buildTree(listOf("README.md")), statuses)
+        val merged = GitOpsTree.withFileStatuses(GitOpsTree.buildTree(listOf("README.md")), statuses)
         val inserted = merged.first { it.name == "gone.txt" }
         assertEquals('D', inserted.status?.marker)
         assertTrue(inserted.status?.staged == true)
@@ -155,10 +155,10 @@ class GitOpsTreeTest {
     @Test
     fun `建树时挂载文件状态且忽略文件为 !`() {
         val statuses =
-            GitOps.parseFileStatuses(
+            GitOpsStatus.parseFileStatuses(
                 "A  src/main.kt\u0000!! build/out.log\u0000?? notes.md\u0000",
             )
-        val tree = GitOps.buildTree(listOf("README.md", "src/main.kt", "build/out.log", "notes.md"), statuses)
+        val tree = GitOpsTree.buildTree(listOf("README.md", "src/main.kt", "build/out.log", "notes.md"), statuses)
         val readme = tree.first { it.name == "README.md" }
         assertEquals("干净已跟踪文件应标记为 H", 'H', readme.status?.marker)
         val main = tree.first { it.name == "src" }.children.single()
@@ -170,7 +170,7 @@ class GitOpsTreeTest {
         assertEquals('?', notes.status?.marker)
 
         val merged =
-            GitOps.withFileStatuses(tree, GitOps.parseFileStatuses(" M src/main.kt\u0000?? notes.md\u0000"))
+            GitOpsTree.withFileStatuses(tree, GitOpsStatus.parseFileStatuses(" M src/main.kt\u0000?? notes.md\u0000"))
         val updated = merged.first { it.name == "src" }.children.single()
         assertEquals('M', updated.status?.marker)
         assertTrue(updated.status?.unstaged == true)
@@ -181,11 +181,11 @@ class GitOpsTreeTest {
     @Test
     fun `目录聚合子树最强状态且全干净为 H`() {
         val statuses =
-            GitOps.parseFileStatuses(
+            GitOpsStatus.parseFileStatuses(
                 "D  lib/old.kt\u0000 M src/app.kt\u0000A  src/ui/Home.kt\u0000!! build/out.log\u0000?? mix/new.txt\u0000!! mix/skip.log\u0000 M n/x/inner.txt\u0000",
             )
         val tree =
-            GitOps.buildTree(
+            GitOpsTree.buildTree(
                 listOf(
                     "src/app.kt",
                     "src/ui/Home.kt",
@@ -243,19 +243,19 @@ class GitOpsTreeTest {
 
     @Test
     fun `未加载状态时不产生 H`() {
-        val tree = GitOps.buildTree(listOf("README.md", "src/main.kt"))
+        val tree = GitOpsTree.buildTree(listOf("README.md", "src/main.kt"))
         assertNull("状态未加载时不应有字母", tree.first { it.name == "README.md" }.status)
         assertNull(tree.first { it.name == "src" }.status)
     }
 
     @Test
     fun `重命名路径校验拒绝空值绝对路径越界与未变化`() {
-        assertEquals(GitRenameError.BLANK, GitOps.renamePathError("a.txt", "   "))
-        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "/abs.txt"))
-        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "../up.txt"))
-        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "dir//b.txt"))
-        assertEquals(GitRenameError.INVALID, GitOps.renamePathError("a.txt", "dir/./b.txt"))
-        assertEquals(GitRenameError.UNCHANGED, GitOps.renamePathError("a.txt", "a.txt"))
-        assertNull(GitOps.renamePathError("a.txt", "dir/b.txt"))
+        assertEquals(GitRenameError.BLANK, GitOpsStatus.renamePathError("a.txt", "   "))
+        assertEquals(GitRenameError.INVALID, GitOpsStatus.renamePathError("a.txt", "/abs.txt"))
+        assertEquals(GitRenameError.INVALID, GitOpsStatus.renamePathError("a.txt", "../up.txt"))
+        assertEquals(GitRenameError.INVALID, GitOpsStatus.renamePathError("a.txt", "dir//b.txt"))
+        assertEquals(GitRenameError.INVALID, GitOpsStatus.renamePathError("a.txt", "dir/./b.txt"))
+        assertEquals(GitRenameError.UNCHANGED, GitOpsStatus.renamePathError("a.txt", "a.txt"))
+        assertNull(GitOpsStatus.renamePathError("a.txt", "dir/b.txt"))
     }
 }

@@ -32,6 +32,11 @@
   --code-bg: #eef4f5;
 }
 
+/* 品牌标两版：深色主题（默认）用浅底深图形 logo-inverse.svg，浅色主题切回黑底浅图形 logo.svg */
+.logo-on-light { display: none; }
+[data-theme="light"] .logo-on-light { display: inline; }
+[data-theme="light"] .logo-on-dark { display: none; }
+
 * { box-sizing: border-box; }
 
 html, body { margin: 0; padding: 0; }

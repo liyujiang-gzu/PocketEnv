@@ -42,7 +42,7 @@ private fun GitRows(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    val git = Toolbox.find("git")!!
+    val git = Toolbox.require(Toolbox.GIT_ID)
     val gitExpanded = state.gitSectionExpanded
     val installed = state.installed[git.id()] == true
     ItemCard(

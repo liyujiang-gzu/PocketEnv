@@ -28,13 +28,14 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
+import cn.qqtheme.pocketenv.shared.model.GitOpsTree
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
+import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -481,7 +482,7 @@ class ProjectHubScreenTest {
                 gitDrawer =
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web",
-                        files = GitOps.buildTree(listOf("README.md", "src/main.kt")),
+                        files = GitOpsTree.buildTree(listOf("README.md", "src/main.kt")),
                     )
             }
         render(state, callbacks)
@@ -505,7 +506,7 @@ class ProjectHubScreenTest {
                 gitDrawer =
                     GitDrawerState(
                         repoRoot = "/home/ubuntu/work/web",
-                        files = GitOps.buildTree(listOf("README.md", "src/main.kt")),
+                        files = GitOpsTree.buildTree(listOf("README.md", "src/main.kt")),
                         search = GitSearchState().withQuery("main"),
                     )
             }
@@ -570,9 +571,9 @@ class ProjectHubScreenTest {
     fun Git管理抽屉修改文件菜单可查看差异() {
         val callbacks = RecordingCallbacks()
         val files =
-            GitOps.buildTree(
+            GitOpsTree.buildTree(
                 listOf("src/main.kt"),
-                GitOps.parseFileStatuses(" M src/main.kt\u0000"),
+                GitOpsStatus.parseFileStatuses(" M src/main.kt\u0000"),
             )
         val state =
             ProjectUiState().apply {
@@ -601,9 +602,9 @@ class ProjectHubScreenTest {
     fun Git管理抽屉提交栏与长按菜单操作触发回调() {
         val callbacks = RecordingCallbacks()
         val files =
-            GitOps.buildTree(
+            GitOpsTree.buildTree(
                 listOf("src/main.kt", "README.md", "notes.md"),
-                GitOps.parseFileStatuses(
+                GitOpsStatus.parseFileStatuses(
                     "R  src/main.kt\u0000src/old.kt\u0000 M README.md\u0000?? notes.md\u0000",
                 ),
             )
@@ -808,7 +809,7 @@ class ProjectHubScreenTest {
                 gitDrawer =
                     GitDrawerState(
                         repoRoot = "/root/work/demo",
-                        files = GitOps.buildTree(listOf("README.md")),
+                        files = GitOpsTree.buildTree(listOf("README.md")),
                     )
             }
         render(state, RecordingCallbacks())

@@ -48,14 +48,15 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
+import cn.qqtheme.pocketenv.shared.model.GitOpsTree
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
+import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -318,7 +319,7 @@ class TerminalScreenTest {
     private fun statusTree(
         paths: List<String>,
         porcelain: String,
-    ): List<GitFileNode> = GitOps.buildTree(paths, GitOps.parseFileStatuses(porcelain))
+    ): List<GitFileNode> = GitOpsTree.buildTree(paths, GitOpsStatus.parseFileStatuses(porcelain))
 
     /** 渲染统一抽屉的 Git 分组内容（无会话），便于按需约束可用高度模拟短屏或 IME 收缩。 */
     private fun renderGitDrawer(
@@ -363,7 +364,7 @@ class TerminalScreenTest {
                 drawerOpen = true,
                 sessions = listOf(SessionItem("1. bash", running = true, current = false)),
                 repoRoot = "/root/work/demo",
-                repoFiles = GitOps.buildTree(listOf("README.md")),
+                repoFiles = GitOpsTree.buildTree(listOf("README.md")),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -460,7 +461,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md"), GitOps.parseFileStatuses("A  src/main.kt\u0000")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt", "README.md"), GitOpsStatus.parseFileStatuses("A  src/main.kt\u0000")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         render(state, RecordingCallbacks())
@@ -484,7 +485,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-legend",
-                repoFiles = GitOps.buildTree(listOf("README.md")),
+                repoFiles = GitOpsTree.buildTree(listOf("README.md")),
             )
         render(state, RecordingCallbacks())
         compose.waitForIdle()
@@ -507,7 +508,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-refresh",
-                repoFiles = GitOps.buildTree(listOf("README.md")),
+                repoFiles = GitOpsTree.buildTree(listOf("README.md")),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -705,7 +706,7 @@ class TerminalScreenTest {
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-status-unknown",
                 repoStatusKnown = false,
-                repoFiles = GitOps.buildTree(listOf("notes.md", "ignored.log")),
+                repoFiles = GitOpsTree.buildTree(listOf("notes.md", "ignored.log")),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -832,7 +833,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-commit-bar",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses("A  src/main.kt\u0000")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt"), GitOpsStatus.parseFileStatuses("A  src/main.kt\u0000")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         render(state, callbacks)
@@ -854,7 +855,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-diff",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses(" M src/main.kt\u0000")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt"), GitOpsStatus.parseFileStatuses(" M src/main.kt\u0000")),
                 repoChanges = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
                 repoStatusKnown = true,
             )
@@ -876,7 +877,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-unstaged",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses(" M src/main.kt\u0000")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt"), GitOpsStatus.parseFileStatuses(" M src/main.kt\u0000")),
                 repoChanges = GitChanges(unstaged = listOf(GitChangeFile("src/main.kt", 'M'))),
             )
         render(state, RecordingCallbacks())
@@ -896,7 +897,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-clean",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses("")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt"), GitOpsStatus.parseFileStatuses("")),
                 repoChanges = GitChanges(),
             )
         render(state, RecordingCallbacks())
@@ -960,7 +961,7 @@ class TerminalScreenTest {
         val state =
             GitDrawerState(
                 repoRoot = "/root/work/demo-short-search",
-                files = GitOps.buildTree(listOf("src/main.kt")),
+                files = GitOpsTree.buildTree(listOf("src/main.kt")),
                 changes = GitChanges(unstaged = listOf(GitChangeFile("README.md", 'M'))),
             )
         renderGitDrawer(state, RecordingCallbacks(), height = height)
@@ -996,7 +997,7 @@ class TerminalScreenTest {
         val state =
             GitDrawerState(
                 repoRoot = "/root/work/demo-short-actions",
-                files = GitOps.buildTree(listOf("src/main.kt")),
+                files = GitOpsTree.buildTree(listOf("src/main.kt")),
             )
         renderGitDrawer(state, RecordingCallbacks(), height = 300.dp)
         compose.waitForIdle()
@@ -1048,7 +1049,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-semantics",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt"), GitOps.parseFileStatuses("A  src/main.kt\u0000")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt"), GitOpsStatus.parseFileStatuses("A  src/main.kt\u0000")),
                 repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
             )
         render(state, RecordingCallbacks())
@@ -1070,7 +1071,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-search-semantics",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt")),
             )
         render(state, RecordingCallbacks())
         compose.waitForIdle()
@@ -1144,7 +1145,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt", "README.md")),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -1160,7 +1161,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-arrow",
-                repoFiles = GitOps.buildTree(listOf("README.md")),
+                repoFiles = GitOpsTree.buildTree(listOf("README.md")),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -1198,7 +1199,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt")),
             )
         render(state, callbacks)
         compose.waitForIdle()
@@ -1215,7 +1216,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/remember-expansion",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt")),
             )
         // 组合随页面切换销毁重建：模拟跳转代码编辑器后返回
         val visible = mutableStateOf(true)
@@ -1246,7 +1247,7 @@ class TerminalScreenTest {
                 TerminalUiState(
                     drawerOpen = true,
                     repoRoot = "/root/work/search-filter",
-                    repoFiles = GitOps.buildTree(listOf("src/main.kt", "README.md")),
+                    repoFiles = GitOpsTree.buildTree(listOf("src/main.kt", "README.md")),
                 ),
             )
         val live =
@@ -1271,7 +1272,7 @@ class TerminalScreenTest {
                 TerminalUiState(
                     drawerOpen = true,
                     repoRoot = "/root/work/search-debounce",
-                    repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                    repoFiles = GitOpsTree.buildTree(listOf("src/main.kt")),
                 ),
             )
         val searches = mutableListOf<String>()
@@ -1303,7 +1304,7 @@ class TerminalScreenTest {
                 TerminalUiState(
                     drawerOpen = true,
                     repoRoot = "/root/work/search-failure",
-                    repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                    repoFiles = GitOpsTree.buildTree(listOf("src/main.kt")),
                 ),
             )
         var calls = 0
@@ -1342,7 +1343,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/search-hits",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt")),
                 gitSearch = GitSearchState(query = "hello", searched = "hello", hits = listOf(GitSearchHit("src/main.kt", 3, "val hello = 1"))),
             )
         render(state, callbacks)
@@ -1359,7 +1360,7 @@ class TerminalScreenTest {
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/search-empty",
-                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt")),
                 gitSearch = GitSearchState(query = "nope", searched = "nope"),
             )
         render(state)

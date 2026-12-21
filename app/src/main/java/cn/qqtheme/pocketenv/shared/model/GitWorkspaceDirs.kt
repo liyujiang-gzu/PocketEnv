@@ -10,10 +10,7 @@
  * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-package cn.qqtheme.pocketenv.shared.git
-
-import cn.qqtheme.pocketenv.shared.model.GitOps
-import cn.qqtheme.pocketenv.shared.model.Projects
+package cn.qqtheme.pocketenv.shared.model
 
 /** 工作区一级目录：展示名 + 点击后要切换到的 guest 绝对路径。 */
 data class GitWorkspaceDir(
@@ -40,5 +37,5 @@ object GitWorkspaceDirs {
     fun dirs(
         root: String,
         output: String,
-    ): List<GitWorkspaceDir> = GitOps.parseDirectories(output).map { GitWorkspaceDir(it, "$root/$it") }
+    ): List<GitWorkspaceDir> = GitOpsTree.parseDirectories(output).map { GitWorkspaceDir(it, "$root/$it") }
 }

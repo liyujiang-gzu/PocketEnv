@@ -22,43 +22,43 @@ class GitOpsTest {
     @Test
     fun `changedFiles 解析修改新增未跟踪`() {
         val porcelain = " M src/App.vue\u0000A  new.ts\u0000?? README.md\u0000"
-        assertEquals(listOf("src/App.vue", "new.ts", "README.md"), GitOps.changedFiles(porcelain))
+        assertEquals(listOf("src/App.vue", "new.ts", "README.md"), GitOpsStatus.changedFiles(porcelain))
     }
 
     @Test
     fun `changedFiles 重命名取新路径并跳过旧路径`() {
-        assertEquals(listOf("new name.ts"), GitOps.changedFiles("R  new name.ts\u0000old.ts\u0000"))
+        assertEquals(listOf("new name.ts"), GitOpsStatus.changedFiles("R  new name.ts\u0000old.ts\u0000"))
     }
 
     @Test
     fun `changedFiles 特殊路径保持原样`() {
         // -z 不做引号转义：含换行的路径原样返回，可直接回传给 git add
-        assertEquals(listOf("line\nbreak.txt"), GitOps.changedFiles("?? line\nbreak.txt\u0000"))
+        assertEquals(listOf("line\nbreak.txt"), GitOpsStatus.changedFiles("?? line\nbreak.txt\u0000"))
     }
 
     @Test
     fun `parseDirectories 去空行并排序`() {
-        assertEquals(listOf("alpha", "beta"), GitOps.parseDirectories(" beta \n\nalpha\n  \n"))
+        assertEquals(listOf("alpha", "beta"), GitOpsTree.parseDirectories(" beta \n\nalpha\n  \n"))
     }
 
     @Test
     fun `parseDirectories 空输入`() {
-        assertTrue(GitOps.parseDirectories("").isEmpty())
+        assertTrue(GitOpsTree.parseDirectories("").isEmpty())
     }
 
     @Test
     fun `changedFiles 空输入`() {
-        assertTrue(GitOps.changedFiles("").isEmpty())
-        assertTrue(GitOps.changedFiles(null).isEmpty())
+        assertTrue(GitOpsStatus.changedFiles("").isEmpty())
+        assertTrue(GitOpsStatus.changedFiles(null).isEmpty())
     }
 
     @Test
     fun `暂存与提交脚本只操作指定内容`() {
         assertEquals(
             "cd '/root/work/web' && git add -- 'a b.txt'",
-            GitOps.stageScript("/root/work/web", "a b.txt"),
+            GitOpsStatus.stageScript("/root/work/web", "a b.txt"),
         )
-        val commit = GitOps.commitStagedScript("/root/work/web", "fix: x")
+        val commit = GitOpsStatus.commitStagedScript("/root/work/web", "fix: x")
         assertEquals("cd '/root/work/web' && git commit -m 'fix: x'", commit)
         assertTrue(!commit.contains("git add"))
     }
@@ -67,12 +67,12 @@ class GitOpsTest {
     fun `批量暂存全部与取消暂存全部脚本`() {
         assertEquals(
             "cd '/root/work/web' && git add -A -- .",
-            GitOps.stageAllScript("/root/work/web"),
+            GitOpsStatus.stageAllScript("/root/work/web"),
         )
         assertEquals(
             "cd '/root/work/web' && if git rev-parse --verify -q HEAD >/dev/null 2>&1;" +
                 " then git restore --staged -- .; else git rm --cached -q -r -- .; fi",
-            GitOps.unstageAllScript("/root/work/web"),
+            GitOpsStatus.unstageAllScript("/root/work/web"),
         )
     }
 
@@ -81,12 +81,12 @@ class GitOpsTest {
         assertEquals(
             "cd '/root/work/web' && (git restore --staged -- 'a b.txt' 2>/dev/null" +
                 " || git rm --cached -q -- 'a b.txt')",
-            GitOps.unstageScript("/root/work/web", "a b.txt"),
+            GitOpsStatus.unstageScript("/root/work/web", "a b.txt"),
         )
         assertEquals(
             "cd '/root/work/web' && (git restore --staged -- 'a b.txt' 'old.txt' 2>/dev/null" +
                 " || git rm --cached -q -- 'a b.txt' 'old.txt')",
-            GitOps.unstageScript("/root/work/web", "a b.txt", "old.txt"),
+            GitOpsStatus.unstageScript("/root/work/web", "a b.txt", "old.txt"),
         )
     }
 
@@ -94,23 +94,23 @@ class GitOpsTest {
     fun `放弃更改按分组删除未跟踪或恢复工作区与索引`() {
         assertEquals(
             "cd '/root/work/web' && rm -f -- 'a b.txt'",
-            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNTRACKED),
+            GitOpsStatus.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNTRACKED),
         )
         assertEquals(
             "cd '/root/work/web' && git restore -- 'a b.txt'",
-            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED),
+            GitOpsStatus.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED),
         )
         assertEquals(
             "cd '/root/work/web' && git restore --staged --worktree -- 'a b.txt'",
-            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED),
+            GitOpsStatus.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED),
         )
         assertEquals(
             "cd '/root/work/web' && git restore -- 'a b.txt' 'old.txt'",
-            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED, "old.txt"),
+            GitOpsStatus.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED, "old.txt"),
         )
         assertEquals(
             "cd '/root/work/web' && git restore --staged --worktree -- 'a b.txt' 'old.txt'",
-            GitOps.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED, "old.txt"),
+            GitOpsStatus.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED, "old.txt"),
         )
     }
 
@@ -118,13 +118,13 @@ class GitOpsTest {
     fun `status 脚本使用 NUL 分隔并展开未跟踪与忽略文件`() {
         assertEquals(
             "cd '/root/work/web' && git status --porcelain -z -uall --ignored",
-            GitOps.statusScript("/root/work/web"),
+            GitOpsStatus.statusScript("/root/work/web"),
         )
     }
 
     @Test
     fun `忽略项不计入暂存或未暂存变动`() {
-        val changes = GitOps.parseChanges("!! ignored.log\u0000?? new.txt\u0000 M a.txt\u0000")
+        val changes = GitOpsStatus.parseChanges("!! ignored.log\u0000?? new.txt\u0000 M a.txt\u0000")
         assertTrue(changes.staged.isEmpty())
         assertEquals(listOf(GitChangeFile("a.txt", 'M')), changes.unstaged)
         assertEquals(listOf(GitChangeFile("new.txt", '?')), changes.untracked)
@@ -140,12 +140,12 @@ class GitOpsTest {
                 " && if [ -n \"$(git ls-files -- 'old name.txt')\" ];" +
                 " then git mv -- 'old name.txt' 'dir/new name.txt';" +
                 " else mv -- 'old name.txt' 'dir/new name.txt'; fi",
-            GitOps.renameScript("/root/work/web", "old name.txt", "dir/new name.txt"),
+            GitOpsStatus.renameScript("/root/work/web", "old name.txt", "dir/new name.txt"),
         )
         assertEquals(
             "cd '/root/work/web' && rm -rf -- 'dir/old name.txt'" +
                 " && git rm -r -f --cached --ignore-unmatch -- 'dir/old name.txt'",
-            GitOps.deleteScript("/root/work/web", "dir/old name.txt"),
+            GitOpsStatus.deleteScript("/root/work/web", "dir/old name.txt"),
         )
     }
 
@@ -154,7 +154,7 @@ class GitOpsTest {
         assertEquals(
             "cd '/root/work/web' && git log -n 30" +
                 " --pretty=format:'%h%x1f%ad%x1f%an%x1f%s' --date=short 2>/dev/null || true",
-            GitOps.logScript("/root/work/web"),
+            GitOpsDiff.logScript("/root/work/web"),
         )
     }
 
@@ -163,16 +163,16 @@ class GitOpsTest {
         val output = "abc1234\u001f2026-12-18\u001falice\u001f修复 登录\n坏行\n"
         assertEquals(
             listOf(GitCommit("abc1234", "2026-12-18", "alice", "修复 登录")),
-            GitOps.parseLog(output),
+            GitOpsDiff.parseLog(output),
         )
-        assertTrue(GitOps.parseLog("").isEmpty())
+        assertTrue(GitOpsDiff.parseLog("").isEmpty())
     }
 
     @Test
     fun `提交补丁脚本按 hash 展示完整补丁`() {
         assertEquals(
             "cd '/root/work/web' && git show --no-color --first-parent 'abc1234'",
-            GitOps.commitDiffScript("/root/work/web", "abc1234"),
+            GitOpsDiff.commitDiffScript("/root/work/web", "abc1234"),
         )
     }
 
@@ -181,16 +181,16 @@ class GitOpsTest {
         val output = "abc1234\u001f2026-12-18\u001falice\u001f\n"
         assertEquals(
             listOf(GitCommit("abc1234", "2026-12-18", "alice", "")),
-            GitOps.parseLog(output),
+            GitOpsDiff.parseLog(output),
         )
     }
 
     @Test
     fun `提交补丁正文空时给提示且超长截断`() {
-        assertEquals("无差异", GitOps.commitDiffBody("  \n", "无差异", "已截断"))
-        assertEquals("diff", GitOps.commitDiffBody("diff", "无差异", "已截断"))
-        val long = "x".repeat(GitOps.DIFF_DISPLAY_LIMIT + 10)
-        assertTrue("超长补丁应截断", GitOps.commitDiffBody(long, "无差异", "已截断").endsWith("已截断"))
+        assertEquals("无差异", GitOpsDiff.commitDiffBody("  \n", "无差异", "已截断"))
+        assertEquals("diff", GitOpsDiff.commitDiffBody("diff", "无差异", "已截断"))
+        val long = "x".repeat(GitOpsDiff.DIFF_DISPLAY_LIMIT + 10)
+        assertTrue("超长补丁应截断", GitOpsDiff.commitDiffBody(long, "无差异", "已截断").endsWith("已截断"))
     }
 
     @Test
@@ -198,7 +198,7 @@ class GitOpsTest {
         val porcelain =
             "A  new.ts\u0000 M src/App.vue\u0000MM both.kt\u0000" +
                 "R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000D  gone.ts\u0000"
-        val diff = GitOps.parseChanges(porcelain)
+        val diff = GitOpsStatus.parseChanges(porcelain)
         assertEquals(
             listOf(
                 GitChangeFile("new.ts", 'A'),
@@ -219,7 +219,7 @@ class GitOpsTest {
     @Test
     fun `重命名复制条目在暂存或未暂存分组均保留旧路径`() {
         val diff =
-            GitOps.parseChanges(
+            GitOpsStatus.parseChanges(
                 "C  copy.ts\u0000origin.ts\u0000 R moved.ts\u0000before.ts\u0000",
             )
         assertEquals(listOf(GitChangeFile("copy.ts", 'C', "origin.ts")), diff.staged)
@@ -229,13 +229,13 @@ class GitOpsTest {
 
     @Test
     fun `变动解析容忍空输入`() {
-        assertTrue(GitOps.parseChanges("").isEmpty)
-        assertTrue(GitOps.parseChanges(null).isEmpty)
+        assertTrue(GitOpsStatus.parseChanges("").isEmpty)
+        assertTrue(GitOpsStatus.parseChanges(null).isEmpty)
     }
 
     @Test
     fun `变动文件数按去重统计`() {
-        val changes = GitOps.parseChanges("MM both.kt\u0000 M other.kt\u0000?? notes.md\u0000")
+        val changes = GitOpsStatus.parseChanges("MM both.kt\u0000 M other.kt\u0000?? notes.md\u0000")
         assertEquals(listOf(GitChangeFile("both.kt", 'M')), changes.staged)
         assertEquals(listOf(GitChangeFile("both.kt", 'M'), GitChangeFile("other.kt", 'M')), changes.unstaged)
         assertEquals(3, changes.fileCount)
@@ -246,28 +246,28 @@ class GitOpsTest {
         val porcelain = "A  new.ts\u0000 M src/App.vue\u0000R  renamed.ts\u0000old.ts\u0000?? notes.md\u0000"
         assertEquals(
             listOf("new.ts", "src/App.vue", "renamed.ts", "notes.md"),
-            GitOps.changedFiles(porcelain),
+            GitOpsStatus.changedFiles(porcelain),
         )
     }
 
     @Test
     fun `超大差异按上限截断并附提示`() {
-        val big = "x".repeat(GitOps.DIFF_DISPLAY_LIMIT + 10)
-        val clipped = GitOps.clipDiff(big, "TRUNCATED")
-        assertEquals(GitOps.DIFF_DISPLAY_LIMIT + "\n\nTRUNCATED".length, clipped.length)
+        val big = "x".repeat(GitOpsDiff.DIFF_DISPLAY_LIMIT + 10)
+        val clipped = GitOpsDiff.clipDiff(big, "TRUNCATED")
+        assertEquals(GitOpsDiff.DIFF_DISPLAY_LIMIT + "\n\nTRUNCATED".length, clipped.length)
         assertTrue(clipped.endsWith("TRUNCATED"))
-        assertEquals("short", GitOps.clipDiff("short", "TRUNCATED"))
+        assertEquals("short", GitOpsDiff.clipDiff("short", "TRUNCATED"))
     }
 
     @Test
     fun `未配置远端时查询为空，配置后先添加 origin 再首次推送`() {
         assertEquals(
             "cd '/root/work/web' && git remote get-url origin 2>/dev/null || true",
-            GitOps.remoteUrlScript("/root/work/web"),
+            GitOpsStatus.remoteUrlScript("/root/work/web"),
         )
         assertEquals(
             "cd '/root/work/web' && git remote add origin 'git@github.com:me/repo.git' && git push -u origin HEAD",
-            GitOps.remoteAddPushScript("/root/work/web", "git@github.com:me/repo.git"),
+            GitOpsStatus.remoteAddPushScript("/root/work/web", "git@github.com:me/repo.git"),
         )
     }
 
@@ -275,29 +275,29 @@ class GitOpsTest {
     fun `文件差异按分组选择 diff 基准`() {
         assertEquals(
             "cd '/root/work/web' && git diff --cached -- 'a b.txt'",
-            GitOps.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.STAGED),
+            GitOpsDiff.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.STAGED),
         )
         assertEquals(
             "cd '/root/work/web' && git diff -- 'a b.txt'",
-            GitOps.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED),
+            GitOpsDiff.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.UNSTAGED),
         )
         assertEquals(
             "cd '/root/work/web' && git diff --no-index -- /dev/null 'a b.txt' || true",
-            GitOps.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.UNTRACKED),
+            GitOpsDiff.fileDiffScript("/root/work/web", "a b.txt", GitChangeKind.UNTRACKED),
         )
     }
 
     @Test
     fun `配置写入跳过空值`() {
-        assertEquals("git config --global user.name 'Ada'", GitOps.configWriteScript("Ada", "", ""))
+        assertEquals("git config --global user.name 'Ada'", GitOpsCredentials.configWriteScript("Ada", "", ""))
         assertEquals(
             "git config --global user.name 'Ada' && git config --global user.email 'a@b.c'",
-            GitOps.configWriteScript("Ada", "a@b.c", ""),
+            GitOpsCredentials.configWriteScript("Ada", "a@b.c", ""),
         )
         assertEquals(
             "git config --global user.name 'Ada' && git config --global user.email 'a@b.c'" +
                 " && git config --global init.defaultBranch 'main'",
-            GitOps.configWriteScript("Ada", "a@b.c", "main"),
+            GitOpsCredentials.configWriteScript("Ada", "a@b.c", "main"),
         )
     }
 
@@ -307,18 +307,18 @@ class GitOpsTest {
             "echo \"name=\$(git config --global user.name)\"; " +
                 "echo \"email=\$(git config --global user.email)\"; " +
                 "echo \"branch=\$(git config --global init.defaultBranch)\"",
-            GitOps.configReadScript(),
+            GitOpsCredentials.configReadScript(),
         )
     }
 
     @Test
     fun `配置值按名称前缀提取`() {
         val output = "name=Ada\nemail=a@b.c\nbranch=main\n"
-        assertEquals("Ada", GitOps.configValue(output, "name"))
-        assertEquals("a@b.c", GitOps.configValue(output, "email"))
-        assertEquals("main", GitOps.configValue(output, "branch"))
-        assertEquals("", GitOps.configValue(output, "missing"))
-        assertEquals("", GitOps.configValue(null, "name"))
+        assertEquals("Ada", GitOpsCredentials.configValue(output, "name"))
+        assertEquals("a@b.c", GitOpsCredentials.configValue(output, "email"))
+        assertEquals("main", GitOpsCredentials.configValue(output, "branch"))
+        assertEquals("", GitOpsCredentials.configValue(output, "missing"))
+        assertEquals("", GitOpsCredentials.configValue(null, "name"))
     }
 
     @Test
@@ -326,7 +326,7 @@ class GitOpsTest {
         val output =
             "https://alice:tok%40en@gitee.com\n" +
                 "https://%E5%BC%A0%E4%B8%89:p%20w@github.com:8443\n"
-        val credentials = GitOps.parseCredentials(output)
+        val credentials = GitOpsCredentials.parseCredentials(output)
         assertEquals(2, credentials.size)
         assertEquals(GitCredential("https", "gitee.com", "alice", "tok@en"), credentials[0])
         assertEquals(GitCredential("https", "github.com:8443", "张三", "p w"), credentials[1])
@@ -341,19 +341,19 @@ class GitOpsTest {
                 "https://:tok@gitee.com\n" +
                 "https://alice:tok@\n" +
                 "  https://ok:tok@example.com  \n"
-        assertEquals(listOf(GitCredential("https", "example.com", "ok", "tok")), GitOps.parseCredentials(output))
-        assertTrue(GitOps.parseCredentials(null).isEmpty())
+        assertEquals(listOf(GitCredential("https", "example.com", "ok", "tok")), GitOpsCredentials.parseCredentials(output))
+        assertTrue(GitOpsCredentials.parseCredentials(null).isEmpty())
     }
 
     @Test
     fun `凭据表单校验主机用户名与令牌`() {
-        assertEquals(GitCredentialError.BLANK_HOST, GitOps.credentialError("", "alice", "tok", false))
-        assertEquals(GitCredentialError.INVALID_HOST, GitOps.credentialError("https://gitee.com", "alice", "tok", false))
-        assertEquals(GitCredentialError.INVALID_HOST, GitOps.credentialError("gitee.com/a", "alice", "tok", false))
-        assertEquals(GitCredentialError.BLANK_USER, GitOps.credentialError("gitee.com", "", "tok", false))
-        assertEquals(GitCredentialError.BLANK_TOKEN, GitOps.credentialError("gitee.com", "alice", "", false))
-        assertNull("编辑时令牌留空沿用原值", GitOps.credentialError("gitee.com", "alice", "", true))
-        assertNull(GitOps.credentialError("gitee.com:8443", "alice", "tok", false))
+        assertEquals(GitCredentialError.BLANK_HOST, GitOpsCredentials.credentialError("", "alice", "tok", false))
+        assertEquals(GitCredentialError.INVALID_HOST, GitOpsCredentials.credentialError("https://gitee.com", "alice", "tok", false))
+        assertEquals(GitCredentialError.INVALID_HOST, GitOpsCredentials.credentialError("gitee.com/a", "alice", "tok", false))
+        assertEquals(GitCredentialError.BLANK_USER, GitOpsCredentials.credentialError("gitee.com", "", "tok", false))
+        assertEquals(GitCredentialError.BLANK_TOKEN, GitOpsCredentials.credentialError("gitee.com", "alice", "", false))
+        assertNull("编辑时令牌留空沿用原值", GitOpsCredentials.credentialError("gitee.com", "alice", "", true))
+        assertNull(GitOpsCredentials.credentialError("gitee.com:8443", "alice", "tok", false))
     }
 
     @Test
@@ -364,7 +364,7 @@ class GitOpsTest {
                 " && printf %s 'protocol=https\nhost=gitee.com\nusername=alice\npassword=tok\n\n'" +
                 " | git credential approve" +
                 " && chmod 600 ~/.git-credentials",
-            GitOps.credentialApproveScript(credential),
+            GitOpsCredentials.credentialApproveScript(credential),
         )
     }
 
@@ -372,20 +372,20 @@ class GitOpsTest {
     fun `编辑改主机或用户名时先删除旧记录`() {
         val old = GitCredential("https", "gitee.com", "alice", "old")
         val changed = GitCredential("https", "github.com", "alice", "new")
-        val script = GitOps.credentialApproveScript(changed, old)
+        val script = GitOpsCredentials.credentialApproveScript(changed, old)
         assertTrue("应先 reject 旧记录", script.indexOf("git credential reject") < script.indexOf("git credential approve"))
         assertTrue("旧主机应出现在删除载荷", script.contains("host=gitee.com"))
 
         val sameKey = GitCredential("https", "gitee.com", "alice", "new")
         assertTrue(
             "同主机同用户名无需删除",
-            !GitOps.credentialApproveScript(sameKey, old).contains("git credential reject"),
+            !GitOpsCredentials.credentialApproveScript(sameKey, old).contains("git credential reject"),
         )
     }
 
     @Test
     fun `凭据删除走 reject 且不携带令牌`() {
-        val script = GitOps.credentialRejectScript(GitCredential("https", "gitee.com", "alice", "secret"))
+        val script = GitOpsCredentials.credentialRejectScript(GitCredential("https", "gitee.com", "alice", "secret"))
         assertEquals(
             "git config --global credential.helper store" +
                 " && printf %s 'protocol=https\nhost=gitee.com\nusername=alice\n\n'" +

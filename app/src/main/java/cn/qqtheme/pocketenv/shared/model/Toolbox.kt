@@ -273,6 +273,9 @@ class Toolbox private constructor() {
             password: String,
         ): String = ToolboxDb.dbUserScript(toolId, user, password)
 
+        /** Git 工具的 id：需要直接定位该工具的调用方统一引用它，避免在多个模块重复字面量。 */
+        const val GIT_ID = "git"
+
         /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */
         @JvmStatic
         fun find(id: String): Tool? {
@@ -284,8 +287,12 @@ class Toolbox private constructor() {
             return null
         }
 
+        /** 按 id 查找工具，缺失即抛出带 id 的异常：调用方需要「一定存在」的工具时用它，替代 `find(id)!!`。 */
+        @JvmStatic
+        fun require(id: String): Tool = find(id) ?: throw IllegalStateException("未找到工具：$id")
+
         /** 首装初始化默认安装的工具分组：常用命令、网络命令、Git。 */
-        private val ONBOARDING_TOOL_IDS = arrayOf("net", "cli", "git")
+        private val ONBOARDING_TOOL_IDS = arrayOf("net", "cli", GIT_ID)
 
         /**
          * 首装初始化安装命令：把常用工具合并成一次 apt 安装。

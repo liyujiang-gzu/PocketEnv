@@ -36,7 +36,7 @@ class GitOpsGitDirTest {
     @Test
     fun 当前目录即Git仓库根() {
         val work = repo("root/work")
-        assertTrue(GitOps.isInsideGitRepo(rootfs, "/root/work"))
+        assertTrue(GitOpsStatus.isInsideGitRepo(rootfs, "/root/work"))
         // 目录本身带 .git：仓库根命中
         assertTrue(File(work, ".git").isDirectory)
     }
@@ -45,19 +45,19 @@ class GitOpsGitDirTest {
     fun 上级目录含Git仓库也命中() {
         repo("work")
         // 当前目录没有 .git，但上级 work 有，仍命中
-        assertTrue(GitOps.isInsideGitRepo(rootfs, "/work/sub"))
+        assertTrue(GitOpsStatus.isInsideGitRepo(rootfs, "/work/sub"))
     }
 
     @Test
     fun 非Git目录返回false() {
         File(rootfs, "plain").mkdirs()
-        assertFalse(GitOps.isInsideGitRepo(rootfs, "/plain"))
+        assertFalse(GitOpsStatus.isInsideGitRepo(rootfs, "/plain"))
     }
 
     @Test
     fun rootfs未安装或空路径返回false() {
-        assertFalse(GitOps.isInsideGitRepo(File(rootfs, "missing"), "/root"))
-        assertFalse(GitOps.isInsideGitRepo(rootfs, ""))
-        assertFalse(GitOps.isInsideGitRepo(rootfs, null))
+        assertFalse(GitOpsStatus.isInsideGitRepo(File(rootfs, "missing"), "/root"))
+        assertFalse(GitOpsStatus.isInsideGitRepo(rootfs, ""))
+        assertFalse(GitOpsStatus.isInsideGitRepo(rootfs, null))
     }
 }

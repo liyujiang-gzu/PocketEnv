@@ -49,11 +49,14 @@ import kotlin.OptIn
 val DefaultMaxContentWidth: Dp = 720.dp
 
 /**
- * 二级/一级页面统一骨架：TopAppBar（可选返回）+ 状态栏/导航栏 insets。
+ * 二级/一级页面统一骨架：TopAppBar（可选返回或前置入口）+ 状态栏/导航栏 insets。
  *
  * 内容区在宽屏下居中并限制最大宽度（[maxContentWidth]），顶栏仍占满全宽；
  * Scaffold 的 [PaddingValues] 已由骨架自身消费，传给 [content] 的为空值，
  * 调用方无需（也不应）再应用一次。
+ *
+ * @param onBack 返回入口，优先占据顶栏前置位
+ * @param navigationIcon 无返回时的前置入口（如侧边栏），与 [onBack] 互斥
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +64,7 @@ fun PageScaffold(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     maxContentWidth: Dp? = DefaultMaxContentWidth,
@@ -88,13 +92,15 @@ fun PageScaffold(
                         )
                     },
                     navigationIcon = {
-                        if (onBack != null) {
-                            IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.action_back),
-                                )
-                            }
+                        when {
+                            onBack != null ->
+                                IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = stringResource(R.string.action_back),
+                                    )
+                                }
+                            navigationIcon != null -> navigationIcon()
                         }
                     },
                     actions = actions,
