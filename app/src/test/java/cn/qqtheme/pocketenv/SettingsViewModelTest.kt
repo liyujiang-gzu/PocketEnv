@@ -352,6 +352,10 @@ class SettingsViewModelTest {
         // 更新源分支 → 走 checkUpdate（异步），不应触发 onOpenUrl
         viewModel.onDialogEvent(DialogEvent.Picked(1))
         assertEquals("更新源分支不应打开链接", null, opened)
+        // checkUpdate 对 meta key 确定性失败（URL 无协议）并异步投递全局 Snackbar，
+        // 排空后清场，避免泄漏到相邻用例对 SnackbarManager.lastMessage 的断言。
+        await { SnackbarManager.lastMessage != null }
+        SnackbarManager.clearQueue()
     }
 
     @Test
