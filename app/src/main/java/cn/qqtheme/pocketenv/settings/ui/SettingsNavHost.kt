@@ -29,6 +29,7 @@ import cn.qqtheme.pocketenv.settings.ui.license.LicenseDetailScreen
 import cn.qqtheme.pocketenv.settings.ui.license.ThirdPartyScreen
 import cn.qqtheme.pocketenv.settings.ui.license.ThirdPartyViewModel
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
+import cn.qqtheme.pocketenv.shared.state.OfficialSite
 import cn.qqtheme.pocketenv.shared.ui.components.WebPageScreen
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -65,7 +66,7 @@ data class DocRoute(
 data object OfficialSiteRoute : NavKey
 
 /** 官方站点地址。 */
-private const val OFFICIAL_URL = "https://pocketenv.qqtheme.cn"
+private const val OFFICIAL_URL = OfficialSite.BASE_URL
 
 /**
  * 显式注册全部路由 key，供 Navigation 3 序列化回退栈用。

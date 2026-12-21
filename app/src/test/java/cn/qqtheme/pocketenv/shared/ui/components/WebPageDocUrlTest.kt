@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import android.webkit.WebSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -67,6 +68,22 @@ class WebPageDocUrlTest {
     fun 非官网地址与非法地址原样返回() {
         assertEquals("https://example.com/a?b=1", themeUrl("https://example.com/a?b=1", dark = false))
         assertEquals("not a url", themeUrl("not a url", dark = true))
+    }
+
+    @Test
+    fun 官网地址禁用缓存其余走默认() {
+        // 缓存策略按页面开始时的 URL 决定，返回/前进/重定向都走同一判定
+        assertEquals(WebSettings.LOAD_NO_CACHE, cacheModeFor("https://pocketenv.qqtheme.cn/privacy.html?app=1&theme=light"))
+        assertEquals(WebSettings.LOAD_NO_CACHE, cacheModeFor("https://pocketenv.qqtheme.cn/"))
+        assertEquals(WebSettings.LOAD_DEFAULT, cacheModeFor("https://example.com/a"))
+        assertEquals(WebSettings.LOAD_DEFAULT, cacheModeFor(""))
+    }
+
+    @Test
+    fun 主题脚本只改文档主题属性() {
+        assertTrue(themeScript(dark = true).contains("data-theme"))
+        assertTrue(themeScript(dark = true).contains("'dark'"))
+        assertTrue(themeScript(dark = false).contains("'light'"))
     }
 
     @Test

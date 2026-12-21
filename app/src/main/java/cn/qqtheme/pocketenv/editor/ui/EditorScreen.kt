@@ -46,6 +46,7 @@ import cn.qqtheme.pocketenv.editor.model.EditorFileError
 import cn.qqtheme.pocketenv.editor.model.EditorFileException
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
+import cn.qqtheme.pocketenv.editor.model.defaultEditorPreferences
 import cn.qqtheme.pocketenv.editor.model.toPreferences
 import cn.qqtheme.pocketenv.editor.model.toSettings
 import cn.qqtheme.pocketenv.editor.repository.EditorRepository
@@ -304,7 +305,7 @@ private suspend fun loadPreferencesOrDefault(
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Exception) {
-            EditorPreferences()
+            defaultEditorPreferences(dark)
         }
     }
 

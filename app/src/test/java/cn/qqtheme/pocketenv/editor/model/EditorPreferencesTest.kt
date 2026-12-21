@@ -71,6 +71,13 @@ class EditorPreferencesTest {
     }
 
     @Test
+    fun 回落默认配色随界面深浅() {
+        // 偏好读取失败时的回落值也要跟随界面深浅，否则明亮模式会退回 Dracula
+        assertEquals(EditorColorSchema.VS_CODE_LIGHT, defaultEditorPreferences(dark = false).colorSchema)
+        assertEquals(EditorColorSchema.DRACULA, defaultEditorPreferences(dark = true).colorSchema)
+    }
+
+    @Test
     fun 配色方案默认Dracula() {
         assertEquals(EditorColorSchema.DRACULA, EditorPreferences().colorSchema)
         assertEquals(

@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.state.OfficialSite
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
@@ -64,7 +66,7 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
  *  - 其余 http(s) 页面作为内置浏览器，标题栏为「← 标题… → ⋮」：左侧返回键兼作浏览器后退，
  *    右侧前进键，右上角菜单提供「刷新 / 用浏览器打开 / 复制 URL」；标题优先取网页标题。
  *
- * <p>官网（[OFFICIAL_SITE_HOST]）地址会按界面深浅补上 `theme=light|dark` 查询参数，
+ * <p>官网（[OfficialSite.HOST]）地址会按界面深浅补上 `theme=light|dark` 查询参数，
  * 由站点 `assets/js/theme.js` 切换配色；站内导航同样保持该参数。
  *
  * @param onOpenExternal 文档页点击 http(s) 链接时回调，由宿主切到内置浏览器；
@@ -80,22 +82,25 @@ fun WebPageScreen(
 ) {
     val context = LocalContext.current
     val openExternal by rememberUpdatedState(onOpenExternal)
-    // 官网页面按界面深浅带 theme 参数；主题切换时 URL 变化会重建 WebView 并重载
+    // WebView 生命周期只跟 initialUrl：主题变化只切换页面配色，不销毁实例，
+    // 否则 AndroidView 不会重新执行 factory，页面会停在已销毁的实例上（白屏）。
     val darkTheme = LocalPocketDarkTheme.current
-    val effectiveUrl = remember(initialUrl, darkTheme) { themeUrl(initialUrl, darkTheme) }
+    val themedInitialUrl = remember(initialUrl) { themeUrl(initialUrl, darkTheme) }
     // 文档阅读页（官网隐私/协议带 app=1 查询参数）按纯净阅读处理，不显示浏览器导航；
     // 其余 http(s) 页面作为内置浏览器。
-    val isWeb = isHttpUrl(effectiveUrl)
-    val browserMode = isWeb && !isAppDocUrl(effectiveUrl)
+    val isWeb = isHttpUrl(themedInitialUrl)
+    val browserMode = isWeb && !isAppDocUrl(themedInitialUrl)
     // 官网静态页（首页/隐私政策/协议）禁用缓存：正文更新后应用内必须立刻看到新版
-    val officialPage = isOfficialSite(effectiveUrl)
-    val address = remember(effectiveUrl) { mutableStateOf(effectiveUrl) }
-    val loading = remember(effectiveUrl) { mutableStateOf(true) }
-    val error = remember(effectiveUrl) { mutableStateOf<String?>(null) }
-    val webView = remember(effectiveUrl) { mutableStateOf<WebView?>(null) }
-    val pageTitle = remember(effectiveUrl) { mutableStateOf<String?>(null) }
-    val menuExpanded = remember(effectiveUrl) { mutableStateOf(false) }
-    val canGoForward = remember(effectiveUrl) { mutableStateOf(false) }
+    val officialPage = isOfficialSite(themedInitialUrl)
+    val address = remember(initialUrl) { mutableStateOf(themedInitialUrl) }
+    val loading = remember(initialUrl) { mutableStateOf(true) }
+    val error = remember(initialUrl) { mutableStateOf<String?>(null) }
+    val webView = remember(initialUrl) { mutableStateOf<WebView?>(null) }
+    val pageTitle = remember(initialUrl) { mutableStateOf<String?>(null) }
+    val menuExpanded = remember(initialUrl) { mutableStateOf(false) }
+    val canGoForward = remember(initialUrl) { mutableStateOf(false) }
+    // 导航回调在主题切换后仍要读最新深浅，避免把旧主题写进站内链接
+    val darkState = rememberUpdatedState(darkTheme)
     val loadFailedMsg = stringResource(R.string.web_load_failed, "%s")
     val urlCopiedMsg = stringResource(R.string.web_url_copied)
     val menuLabel = stringResource(R.string.web_menu)
@@ -105,7 +110,7 @@ fun WebPageScreen(
     val goForwardLabel = stringResource(R.string.web_go_forward)
 
     val client =
-        remember(effectiveUrl) {
+        remember(initialUrl) {
             object : WebViewClient() {
                 override fun onPageStarted(
                     view: WebView,
@@ -114,6 +119,8 @@ fun WebPageScreen(
                 ) {
                     loading.value = true
                     error.value = null
+                    // 缓存策略按页面开始时的 URL 决定：返回/前进/重定向同样生效
+                    if (url != null) view.settings.cacheMode = cacheModeFor(url)
                     if (browserMode && url != null) address.value = url
                     refreshHistoryState(view, canGoForward)
                 }
@@ -138,10 +145,7 @@ fun WebPageScreen(
                         isHttpUrl(url) ->
                             if (browserMode) {
                                 // 站内导航保留当前深浅：WebView 不会沿用 URL 参数
-                                val themed = themeUrl(url, darkTheme)
-                                // 官网内继续禁缓存；离开官网恢复默认缓存策略
-                                view.settings.cacheMode =
-                                    if (isOfficialSite(url)) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+                                val themed = themeUrl(url, darkState.value)
                                 if (themed != url) {
                                     view.loadUrl(themed, NO_CACHE_HEADERS)
                                     true
@@ -175,13 +179,22 @@ fun WebPageScreen(
             }
         }
 
-    DisposableEffect(effectiveUrl) {
+    DisposableEffect(initialUrl) {
         onDispose {
             webView.value?.apply {
                 stopLoading()
                 destroy()
             }
         }
+    }
+
+    // 主题变化只改页面主题属性，不重载：保留滚动位置与页面内状态
+    val currentView = webView.value
+    LaunchedEffect(currentView, darkTheme) {
+        val view = currentView ?: return@LaunchedEffect
+        if (!isOfficialSite(view.url ?: "")) return@LaunchedEffect
+        view.evaluateJavascript(themeScript(darkTheme), null)
+        if (browserMode) address.value = themeUrl(address.value, darkTheme)
     }
 
     val handleBack = {
@@ -256,7 +269,7 @@ fun WebPageScreen(
                     createWebView(
                         context = viewContext,
                         client = client,
-                        initialUrl = effectiveUrl,
+                        initialUrl = themedInitialUrl,
                         javaScriptEnabled = isWeb,
                         noCache = officialPage,
                     ).also { webView.value = it }
@@ -271,14 +284,17 @@ fun WebPageScreen(
     }
 }
 
-/** 官网域名：只有它认识 `theme` 参数，外站地址不能乱加。 */
-private const val OFFICIAL_SITE_HOST = "pocketenv.qqtheme.cn"
-
 /** 官网静态页的请求头：跳过缓存，隐私政策/协议更新后立即生效。 */
 private val NO_CACHE_HEADERS = mapOf("Cache-Control" to "no-cache, no-store, max-age=0", "Pragma" to "no-cache")
 
 /** 是否官网地址（含子路径与查询参数）；解析失败一律按非官网处理。 */
-internal fun isOfficialSite(url: String): Boolean = runCatching { url.toUri().host?.equals(OFFICIAL_SITE_HOST, ignoreCase = true) == true }.getOrDefault(false)
+internal fun isOfficialSite(url: String): Boolean = runCatching { url.toUri().host?.equals(OfficialSite.HOST, ignoreCase = true) == true }.getOrDefault(false)
+
+/** 官网静态页禁用缓存，其余页面沿用默认缓存策略。 */
+internal fun cacheModeFor(url: String): Int = if (isOfficialSite(url)) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+
+/** 主题切换脚本：只改文档主题属性，避免重载页面；站点按 `data-theme` 切浅色变量。 */
+internal fun themeScript(dark: Boolean): String = "document.documentElement.setAttribute('data-theme', '${if (dark) "dark" else "light"}')"
 
 /**
  * 给官网地址补上当前深浅的 `theme` 参数（已有则替换），其余地址原样返回。
