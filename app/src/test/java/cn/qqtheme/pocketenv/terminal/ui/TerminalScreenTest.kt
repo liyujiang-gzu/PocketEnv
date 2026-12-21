@@ -12,12 +12,14 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -54,6 +56,7 @@ import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOps
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -257,6 +260,32 @@ class TerminalScreenTest {
         compose.onNodeWithText("修复登录").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.gitLogItem("abc1234")).performClick()
         assertEquals(DialogEvent.GitLogItemClicked("abc1234"), callbacks.dialogEvent)
+    }
+
+    @Test
+    fun 明亮主题下终端画布为深灰() {
+        val view = TerminalView(RuntimeEnvironment.getApplication(), null)
+        compose.setContent {
+            PocketEnvTheme(themeMode = ThemeMode.LIGHT) {
+                TerminalScreen(state = TerminalUiState(), callbacks = RecordingCallbacks(), terminalView = view)
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals(TerminalBackgroundLight.toArgb(), (view.background as ColorDrawable).color)
+    }
+
+    @Test
+    fun 暗夜主题下终端画布为深黑() {
+        val view = TerminalView(RuntimeEnvironment.getApplication(), null)
+        compose.setContent {
+            PocketEnvTheme(themeMode = ThemeMode.DARK) {
+                TerminalScreen(state = TerminalUiState(), callbacks = RecordingCallbacks(), terminalView = view)
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals(TerminalBackgroundDark.toArgb(), (view.background as ColorDrawable).color)
     }
 
     private fun render(

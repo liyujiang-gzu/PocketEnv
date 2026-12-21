@@ -57,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -78,9 +80,14 @@ import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerLayout
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
 import kotlin.math.abs
+
+/** 终端画布底色：明亮界面用深灰，暗夜保持深黑。 */
+internal val TerminalBackgroundLight = Color(0xFF1E1E1E)
+internal val TerminalBackgroundDark = Color(0xFF000000)
 
 /** 终端外壳：TopAppBar + 会话抽屉 + TerminalView（AndroidView）+ 额外按键。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -171,6 +178,9 @@ fun TerminalScreen(
                     } else {
                         // AndroidView 会绘制在 Compose 之上，但抽屉 sheet 带 elevation
                         // 能盖住终端；故抽屉展开时不移除终端，保持其可见，只是被抽屉覆盖。
+                        // 画布底色交给 View 背景：TerminalRenderer 跳过默认背景格的重绘，
+                        // 只有 View 背景能让整块区域换色。
+                        val terminalBackground = if (LocalPocketDarkTheme.current) TerminalBackgroundDark else TerminalBackgroundLight
                         AndroidView(
                             factory = { terminalView },
                             modifier =
@@ -179,6 +189,7 @@ fun TerminalScreen(
                                     .fillMaxWidth()
                                     .padding(horizontal = 4.dp)
                                     .testTag(TestTags.TERMINAL_VIEW),
+                            update = { it.setBackgroundColor(terminalBackground.toArgb()) },
                         )
                         ExtraKeys(state, callbacks)
                     }
