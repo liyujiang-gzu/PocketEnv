@@ -45,7 +45,7 @@ cn.qqtheme.pocketenv
 │                          #   TerminalSessionApi/TerminalLauncherApi/InstallFlowApi
 ├── shared/                # 跨 feature 复用的纯逻辑与外设（对应官方 core）
 │   ├── git/               #   GitCoordinator/GitDialogs（项目台与终端共用 Git 管理流程与弹窗构造）
-│   ├── model/             #   Shell/GitOps/Toolbox(+Command/Mcp/Status/Db)/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
+│   ├── model/             #   Shell/GitOps{Status,Diff,Credentials,Tree}/GitModels/Toolbox(+Command/Mcp/Status/Db)/Mirrors/MirrorOption/ToolSource/SkillPacks/Projects/Templates/GenImage*/UpdateMeta
 │   ├── state/             #   DialogState/DialogEvent/InstallUiState/InstallPhase/InstallCallbacks（共享状态与事件类型）
 │   ├── util/              #   Prefs/Io/AndroidCompat/ToGuestPath
 │   └── ui/                #   非组件辅助：MirrorUi/ToolboxUi/AnsiText/TerminalSupport/TestTags；

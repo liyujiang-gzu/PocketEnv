@@ -20,7 +20,7 @@ import org.junit.Test
 class GitOpsSearchTest {
     @Test
     fun `grep 脚本按字面量搜索并限制条数`() {
-        val script = GitOps.grepScript("/root/work/demo", "hello")
+        val script = GitOpsTree.grepScript("/root/work/demo", "hello")
         assertTrue(script.contains("git grep -n -F -I -z"))
         assertTrue(script.contains("'hello'"))
         assertTrue(script.contains("head -n 300"))
@@ -30,7 +30,7 @@ class GitOpsSearchTest {
 
     @Test
     fun `grep 关键字转义单引号`() {
-        assertTrue(GitOps.grepScript("/root", "it's").contains("'it'\\''s'"))
+        assertTrue(GitOpsTree.grepScript("/root", "it's").contains("'it'\\''s'"))
     }
 
     @Test
@@ -41,23 +41,23 @@ class GitOpsSearchTest {
                 GitSearchHit("src/a:b/x.kt", 1, "hello world"),
                 GitSearchHit("README.md", 12, "hello again"),
             ),
-            GitOps.parseGrep(output),
+            GitOpsTree.parseGrep(output),
         )
     }
 
     @Test
     fun `解析空输出与残缺记录`() {
-        assertTrue(GitOps.parseGrep(null).isEmpty())
-        assertTrue(GitOps.parseGrep("").isEmpty())
+        assertTrue(GitOpsTree.parseGrep(null).isEmpty())
+        assertTrue(GitOpsTree.parseGrep("").isEmpty())
         // 末尾记录被 head 截断（缺行号/内容）时丢弃，不抛异常
-        assertTrue(GitOps.parseGrep("a.kt\u0000").isEmpty())
-        assertEquals(listOf(GitSearchHit("a.kt", 3, "x")), GitOps.parseGrep("a.kt\u00003\u0000x"))
+        assertTrue(GitOpsTree.parseGrep("a.kt\u0000").isEmpty())
+        assertEquals(listOf(GitSearchHit("a.kt", 3, "x")), GitOpsTree.parseGrep("a.kt\u00003\u0000x"))
     }
 
     @Test
     fun `过滤文件树保留命中与祖先目录`() {
-        val tree = GitOps.buildTree(listOf("src/ui/App.kt", "src/main.kt", "README.md"))
-        val filtered = GitOps.filterTree(tree, "app")
+        val tree = GitOpsTree.buildTree(listOf("src/ui/App.kt", "src/main.kt", "README.md"))
+        val filtered = GitOpsTree.filterTree(tree, "app")
         assertEquals(listOf("src"), filtered.map { it.name })
         val ui = filtered.single().children.single()
         assertEquals("ui", ui.name)
@@ -66,8 +66,8 @@ class GitOpsSearchTest {
 
     @Test
     fun `过滤命中目录名时保留其下文件`() {
-        val tree = GitOps.buildTree(listOf("src/ui/App.kt", "README.md"))
-        val filtered = GitOps.filterTree(tree, "ui")
+        val tree = GitOpsTree.buildTree(listOf("src/ui/App.kt", "README.md"))
+        val filtered = GitOpsTree.filterTree(tree, "ui")
         assertEquals(
             "src/ui/App.kt",
             filtered
@@ -82,9 +82,9 @@ class GitOpsSearchTest {
 
     @Test
     fun `过滤忽略大小写且空关键字返回原树`() {
-        val tree = GitOps.buildTree(listOf("src/Main.kt"))
-        assertEquals(tree, GitOps.filterTree(tree, "main"))
-        assertEquals(tree, GitOps.filterTree(tree, " "))
+        val tree = GitOpsTree.buildTree(listOf("src/Main.kt"))
+        assertEquals(tree, GitOpsTree.filterTree(tree, "main"))
+        assertEquals(tree, GitOpsTree.filterTree(tree, " "))
     }
 
     @Test
@@ -95,7 +95,7 @@ class GitOpsSearchTest {
 
     @Test
     fun `目录路径集合用于过滤结果全展开`() {
-        val tree = GitOps.buildTree(listOf("src/ui/App.kt", "README.md"))
-        assertEquals(setOf("src", "src/ui"), GitOps.dirPaths(tree))
+        val tree = GitOpsTree.buildTree(listOf("src/ui/App.kt", "README.md"))
+        assertEquals(setOf("src", "src/ui"), GitOpsTree.dirPaths(tree))
     }
 }

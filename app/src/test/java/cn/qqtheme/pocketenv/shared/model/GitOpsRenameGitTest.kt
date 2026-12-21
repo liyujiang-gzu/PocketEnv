@@ -35,12 +35,12 @@ class GitOpsRenameGitTest {
     @Test
     fun `取消暂存重命名同时清理新旧路径`() {
         val repo = renamedRepo("unstage-rename")
-        val before = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        val before = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertEquals(listOf(GitChangeFile("new.txt", 'R', "old.txt")), before.staged)
 
-        runBash(repo, GitOps.unstageScript(repo.absolutePath, "new.txt", "old.txt"))
+        runBash(repo, GitOpsStatus.unstageScript(repo.absolutePath, "new.txt", "old.txt"))
 
-        val after = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        val after = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertTrue("取消暂存后不应留在已暂存分组，实际：${after.staged}", after.staged.isEmpty())
         assertEquals(listOf(GitChangeFile("old.txt", 'D')), after.unstaged)
         assertEquals(listOf(GitChangeFile("new.txt", '?')), after.untracked)
@@ -52,9 +52,9 @@ class GitOpsRenameGitTest {
     fun `放弃已暂存重命名恢复旧文件并移除新文件`() {
         val repo = renamedRepo("discard-rename")
 
-        runBash(repo, GitOps.discardScript(repo.absolutePath, "new.txt", GitChangeKind.STAGED, "old.txt"))
+        runBash(repo, GitOpsStatus.discardScript(repo.absolutePath, "new.txt", GitChangeKind.STAGED, "old.txt"))
 
-        val after = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        val after = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertTrue("放弃后工作区应干净，实际：$after", after.isEmpty)
         assertEquals("hello\n", File(repo, "old.txt").readText())
         assertFalse("新路径应被移除", File(repo, "new.txt").exists())
@@ -66,14 +66,14 @@ class GitOpsRenameGitTest {
         runGit(emptyRepo, "init", "-q")
         File(emptyRepo, "a.txt").writeText("a\n")
         runGit(emptyRepo, "add", "a.txt")
-        runBash(emptyRepo, GitOps.unstageAllScript(emptyRepo.absolutePath))
-        assertTrue(GitOps.parseChanges(runGit(emptyRepo, "status", "--porcelain", "-z", "-uall")).staged.isEmpty())
+        runBash(emptyRepo, GitOpsStatus.unstageAllScript(emptyRepo.absolutePath))
+        assertTrue(GitOpsStatus.parseChanges(runGit(emptyRepo, "status", "--porcelain", "-z", "-uall")).staged.isEmpty())
 
         val repo = basicRepo("unstage-all-committed")
         File(repo, "a.txt").appendText("changed\n")
         runGit(repo, "add", "a.txt")
-        runBash(repo, GitOps.unstageAllScript(repo.absolutePath))
-        val after = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        runBash(repo, GitOpsStatus.unstageAllScript(repo.absolutePath))
+        val after = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertTrue("批量取消暂存后不应留在已暂存分组，实际：${after.staged}", after.staged.isEmpty())
         assertEquals(listOf("a.txt"), after.unstaged.map { it.path })
     }
@@ -87,7 +87,7 @@ class GitOpsRenameGitTest {
         assertTrue("应能创建索引锁模拟并发 git", lock.createNewFile())
 
         val process =
-            ProcessBuilder("bash", "-c", GitOps.unstageAllScript(repo.absolutePath))
+            ProcessBuilder("bash", "-c", GitOpsStatus.unstageAllScript(repo.absolutePath))
                 .directory(repo)
                 .redirectErrorStream(true)
                 .start()
@@ -95,18 +95,18 @@ class GitOpsRenameGitTest {
         assertTrue("命令超时", process.waitFor(30, TimeUnit.SECONDS))
         assertTrue("索引锁定应返回非零退出码，实际 ${process.exitValue()}，输出：$output", process.exitValue() != 0)
         lock.delete()
-        val after = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        val after = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertEquals(listOf("a.txt"), after.staged.map { it.path })
     }
 
     @Test
     fun `重命名脚本移动已跟踪文件`() {
         val repo = basicRepo("rename-file")
-        runBash(repo, GitOps.renameScript(repo.absolutePath, "a.txt", "dir/b.txt"))
+        runBash(repo, GitOpsStatus.renameScript(repo.absolutePath, "a.txt", "dir/b.txt"))
 
         assertFalse(File(repo, "a.txt").exists())
         assertEquals("a\n", File(repo, "dir/b.txt").readText())
-        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored"))
+        val changes = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored"))
         assertEquals(listOf(GitChangeFile("dir/b.txt", 'R', "a.txt")), changes.staged)
     }
 
@@ -115,17 +115,17 @@ class GitOpsRenameGitTest {
         val repo = basicRepo("delete-file")
         File(repo, "a.txt").appendText("modified\n")
 
-        runBash(repo, GitOps.deleteScript(repo.absolutePath, "a.txt"))
+        runBash(repo, GitOpsStatus.deleteScript(repo.absolutePath, "a.txt"))
 
         assertFalse(File(repo, "a.txt").exists())
         val output = runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored")
-        val changes = GitOps.parseChanges(output)
+        val changes = GitOpsStatus.parseChanges(output)
         assertEquals(listOf(GitChangeFile("a.txt", 'D')), changes.staged)
         assertTrue(changes.unstaged.isEmpty())
 
-        val paths = GitOps.listFiles(runGit(repo, "ls-files", "-z", "--cached", "--others"))
-        val statuses = GitOps.parseFileStatuses(output)
-        val tree = GitOps.withFileStatuses(GitOps.buildTree(paths), statuses)
+        val paths = GitOpsTree.listFiles(runGit(repo, "ls-files", "-z", "--cached", "--others"))
+        val statuses = GitOpsStatus.parseFileStatuses(output)
+        val tree = GitOpsTree.withFileStatuses(GitOpsTree.buildTree(paths), statuses)
         val deleted = tree.flatten().single { it.path == "a.txt" }
         assertEquals('D', deleted.status?.marker)
         assertTrue(deleted.status?.staged == true)
@@ -137,7 +137,7 @@ class GitOpsRenameGitTest {
         File(repo, "notes.md").writeText("n\n")
 
         val process =
-            ProcessBuilder("bash", "-c", GitOps.renameScript(repo.absolutePath, "notes.md", "a.txt"))
+            ProcessBuilder("bash", "-c", GitOpsStatus.renameScript(repo.absolutePath, "notes.md", "a.txt"))
                 .directory(repo)
                 .redirectErrorStream(true)
                 .start()
@@ -153,11 +153,11 @@ class GitOpsRenameGitTest {
         val repo = basicRepo("rename-untracked")
         File(repo, "notes.md").writeText("n\n")
 
-        runBash(repo, GitOps.renameScript(repo.absolutePath, "notes.md", "docs/notes.md"))
+        runBash(repo, GitOpsStatus.renameScript(repo.absolutePath, "notes.md", "docs/notes.md"))
 
         assertFalse(File(repo, "notes.md").exists())
         assertEquals("n\n", File(repo, "docs/notes.md").readText())
-        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        val changes = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertEquals(listOf("docs/notes.md"), changes.untracked.map { it.path })
     }
 
@@ -166,10 +166,10 @@ class GitOpsRenameGitTest {
         val repo = basicRepo("delete-untracked")
         File(repo, "notes.md").writeText("n\n")
 
-        runBash(repo, GitOps.deleteScript(repo.absolutePath, "notes.md"))
+        runBash(repo, GitOpsStatus.deleteScript(repo.absolutePath, "notes.md"))
 
         assertFalse(File(repo, "notes.md").exists())
-        assertTrue(GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall")).isEmpty)
+        assertTrue(GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall")).isEmpty)
     }
 
     @Test
@@ -181,12 +181,12 @@ class GitOpsRenameGitTest {
         runGit(repo, "commit", "-qm", "dir")
         File(repo, "dir/untracked.txt").writeText("u\n")
 
-        runBash(repo, GitOps.renameScript(repo.absolutePath, "dir", "moved"))
+        runBash(repo, GitOpsStatus.renameScript(repo.absolutePath, "dir", "moved"))
 
         assertFalse(File(repo, "dir").exists())
         assertEquals("t\n", File(repo, "moved/tracked.txt").readText())
         assertEquals("u\n", File(repo, "moved/untracked.txt").readText())
-        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        val changes = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertEquals(listOf(GitChangeFile("moved/tracked.txt", 'R', "dir/tracked.txt")), changes.staged)
         assertEquals(listOf("moved/untracked.txt"), changes.untracked.map { it.path })
     }
@@ -200,10 +200,10 @@ class GitOpsRenameGitTest {
         runGit(repo, "commit", "-qm", "dir")
         File(repo, "dir/untracked.txt").writeText("u\n")
 
-        runBash(repo, GitOps.deleteScript(repo.absolutePath, "dir"))
+        runBash(repo, GitOpsStatus.deleteScript(repo.absolutePath, "dir"))
 
         assertFalse(File(repo, "dir").exists())
-        val changes = GitOps.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
+        val changes = GitOpsStatus.parseChanges(runGit(repo, "status", "--porcelain", "-z", "-uall"))
         assertEquals(listOf(GitChangeFile("dir/tracked.txt", 'D')), changes.staged)
         assertTrue(changes.unstaged.isEmpty())
         assertTrue(changes.untracked.isEmpty())
@@ -215,7 +215,7 @@ class GitOpsRenameGitTest {
         runGit(repo, "rm", "--cached", "a.txt")
 
         val statuses =
-            GitOps.parseFileStatuses(
+            GitOpsStatus.parseFileStatuses(
                 runGit(repo, "status", "--porcelain", "-z", "-uall", "--ignored"),
             )
         val status = statuses.getValue("a.txt")
@@ -228,7 +228,7 @@ class GitOpsRenameGitTest {
     fun `重命名不存在文件返回非零退出码`() {
         val repo = basicRepo("rename-failure")
         val process =
-            ProcessBuilder("bash", "-c", GitOps.renameScript(repo.absolutePath, "missing.txt", "b.txt"))
+            ProcessBuilder("bash", "-c", GitOpsStatus.renameScript(repo.absolutePath, "missing.txt", "b.txt"))
                 .directory(repo)
                 .redirectErrorStream(true)
                 .start()

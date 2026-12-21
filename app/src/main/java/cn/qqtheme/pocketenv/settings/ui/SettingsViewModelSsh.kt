@@ -17,7 +17,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.GitCredentialError
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsCredentials
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
@@ -175,8 +175,8 @@ internal fun SettingsViewModel.onGitConfigAction(key: String) {
 
 /** 提交署名表单（用户名/邮箱），预填现有值，保存写回全局配置。 */
 internal fun SettingsViewModel.showGitAuthorForm(output: String) {
-    val name = GitOps.configValue(output, "name")
-    val email = GitOps.configValue(output, "email")
+    val name = GitOpsCredentials.configValue(output, "name")
+    val email = GitOpsCredentials.configValue(output, "email")
     showDialog(
         DialogState.Form(
             context.getString(R.string.settings_git_author_title),
@@ -197,7 +197,7 @@ internal fun SettingsViewModel.showGitAuthorForm(output: String) {
 
 /** 默认分支输入弹窗，预填现有值（未配置时 main）。 */
 internal fun SettingsViewModel.showGitBranchInput(output: String) {
-    val branch = GitOps.configValue(output, "branch").ifEmpty { "main" }
+    val branch = GitOpsCredentials.configValue(output, "branch").ifEmpty { "main" }
     showDialog(
         DialogState.Input(
             context.getString(R.string.settings_git_branch_title),
@@ -236,7 +236,7 @@ private fun SettingsViewModel.showGitCredentials() {
 
 /** 解析并展示凭据列表（internal 供单测直接注入文本）；使用专用 CredentialsList 弹窗。 */
 internal fun SettingsViewModel.showGitCredentialsList(output: String) {
-    val credentials = GitOps.parseCredentials(output)
+    val credentials = GitOpsCredentials.parseCredentials(output)
     val items =
         credentials.map { cred ->
             DialogState.CredentialItem(
@@ -283,7 +283,7 @@ internal fun SettingsViewModel.showGitCredentialsList(output: String) {
 internal fun credentialFor(
     output: String,
     key: String,
-): GitCredential? = GitOps.parseCredentials(output).firstOrNull { it.key == key }
+): GitCredential? = GitOpsCredentials.parseCredentials(output).firstOrNull { it.key == key }
 
 /** 重读凭据并执行 [onFound]；读取失败提示且不继续。key 已不存在时刷新列表，避免死行点击无反馈。 */
 private fun SettingsViewModel.withLatestCredential(
@@ -358,7 +358,7 @@ private fun SettingsViewModel.onGitCredentialSubmitted(
     val token = values[2]
     val hasStoredToken = !existing?.password.isNullOrEmpty()
     val error =
-        when (GitOps.credentialError(host, username, token, hasStoredToken)) {
+        when (GitOpsCredentials.credentialError(host, username, token, hasStoredToken)) {
             GitCredentialError.BLANK_HOST -> context.getString(R.string.settings_git_credential_host_required)
             GitCredentialError.INVALID_HOST -> context.getString(R.string.settings_git_credential_host_invalid)
             GitCredentialError.BLANK_USER -> context.getString(R.string.settings_git_credential_user_required)
