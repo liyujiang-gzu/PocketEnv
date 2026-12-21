@@ -149,6 +149,8 @@ internal fun GitCommitBox(
     onFocusChanged: (Boolean) -> Unit,
 ) {
     val stagedCount = state.changes?.staged?.size ?: 0
+    // 按钮同时给出可提交数与总变动数，未暂存时也能看出还有多少文件没进提交
+    val totalCount = state.changes?.fileCount ?: 0
     GitCompactTextField(
         value = state.commitMessage,
         onValueChange = onMessageChange,
@@ -168,7 +170,7 @@ internal fun GitCommitBox(
                 modifier = Modifier.height(36.dp).testTag("git_commit_button"),
             ) {
                 Text(
-                    text = stringResource(R.string.terminal_git_commit_count, stagedCount),
+                    text = stringResource(R.string.terminal_git_commit_count, stagedCount, totalCount),
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                 )
@@ -209,7 +211,8 @@ private fun GitCompactTextField(
         modifier = modifier.height(44.dp).onFocusChanged { onFocusChanged(it.isFocused) },
         enabled = enabled,
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyMedium,
+        // BasicTextField 不会自动取 M3 的 onSurface 色，缺省黑字在深色抽屉里看不见
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         interactionSource = interactionSource,

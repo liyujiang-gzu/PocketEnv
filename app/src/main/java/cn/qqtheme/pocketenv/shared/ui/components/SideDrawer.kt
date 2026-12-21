@@ -119,8 +119,9 @@ fun SideDrawerContent(
         val hasChanges = git.files.any { it.hasPendingChange() }
         val focusMode =
             when {
-                compact && searchFocused -> GitCompactFocus.SEARCH
-                compact && commitFocused && hasChanges -> GitCompactFocus.COMMIT
+                // 提交栏与搜索框二选一：搜索只在无变动时出现，聚焦提交只在有变动时生效
+                compact && !hasChanges && searchFocused -> GitCompactFocus.SEARCH
+                compact && hasChanges && commitFocused -> GitCompactFocus.COMMIT
                 else -> GitCompactFocus.NONE
             }
         Column(Modifier.fillMaxSize()) {
@@ -199,9 +200,10 @@ private fun LazyListScope.sessionGroup(
 }
 
 /**
- * Git 分组：分组标题 + 加载态/空态，或（提交栏 + 操作栏 + 搜索框 + 文件树/命中）。
+ * Git 分组：分组标题 + 加载态/空态，或（提交栏/搜索框 + 操作栏 + 文件树/命中）。
  *
- * <p>显隐由 [focusMode] 决定：紧凑高度下聚焦搜索只保留搜索与结果，聚焦提交只保留提交框与文件树。
+ * <p>提交栏与搜索框二选一：有变动时显示提交栏，无变动时显示搜索框。
+ * 紧凑高度下聚焦搜索只保留搜索与结果，聚焦提交只保留提交框与文件树。
  */
 private fun LazyListScope.gitGroup(
     state: GitDrawerState,
@@ -264,9 +266,19 @@ private fun LazyListScope.gitGroup(
             if (state.loading) {
                 item(key = "drawer-git-refreshing") { GitBusyIndicator() }
             }
-            if (focusMode != GitCompactFocus.SEARCH && hasChanges) {
+            // 提交栏与搜索框占用同一位置：有变动先提交，无变动再搜索
+            if (hasChanges) {
                 item(key = "drawer-git-commit") {
                     GitCommitBox(state, callbacks.onMessageChange, callbacks.onCommit, onCommitFocusChanged)
+                }
+            } else {
+                item(key = "drawer-git-search") {
+                    GitSearchBar(
+                        query = state.search.query,
+                        onQueryChange = callbacks.onQueryChange,
+                        onFocusChanged = onSearchFocusChanged,
+                        onSearch = { callbacks.onSearch(state.search.query) },
+                    )
                 }
             }
             if (state.busy) {
@@ -275,16 +287,6 @@ private fun LazyListScope.gitGroup(
             if (focusMode == GitCompactFocus.NONE) {
                 item(key = "drawer-git-actions") {
                     GitActionRow(callbacks.onAction, enabled = !state.busy)
-                }
-            }
-            if (focusMode != GitCompactFocus.COMMIT) {
-                item(key = "drawer-git-search") {
-                    GitSearchBar(
-                        query = state.search.query,
-                        onQueryChange = callbacks.onQueryChange,
-                        onFocusChanged = onSearchFocusChanged,
-                        onSearch = { callbacks.onSearch(state.search.query) },
-                    )
                 }
             }
             gitContentItems(state = state, actions = actions, expanded = expanded, onWorkspaceDir = callbacks.onWorkspaceDir)
