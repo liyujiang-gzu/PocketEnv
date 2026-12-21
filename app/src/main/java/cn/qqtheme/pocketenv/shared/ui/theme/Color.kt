@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.ui.theme
 
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** 青蓝，主操作色。 */
@@ -38,6 +39,9 @@ val PocketOk = Color(0xFF66BB6A)
 
 /** 警告琥珀色，用于跳过/关闭/暂停等会中断当前流程但不破坏数据的操作。 */
 val PocketWarning = Color(0xFFFFB74D)
+
+/** 浅色语义警告色：琥珀加深，保证浅色表面上的可读性。 */
+val PocketWarningLight = Color(0xFF7E5700)
 
 /** 危险橙红色，用于删除等破坏性操作。 */
 val PocketError = Color(0xFFEF5350)
@@ -91,4 +95,34 @@ val PocketDarkColors =
         onSecondary = Color(0xFF0A0F2E),
         secondaryContainer = Color(0xFF1B1F3B),
         onSecondaryContainer = PocketIndigoLight,
+    )
+
+/** 浅色品牌色板；由品牌青蓝（hue≈187°）按 M3 色调规则推导，槽位与 [PocketDarkColors] 一一对应。 */
+val PocketLightColors =
+    lightColorScheme(
+        primary = Color(0xFF00666E),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFF9CF1F7),
+        onPrimaryContainer = Color(0xFF002023),
+        background = Color(0xFFF4FAFB),
+        onBackground = Color(0xFF161D1E),
+        surface = Color(0xFFF4FAFB),
+        onSurface = Color(0xFF161D1E),
+        surfaceVariant = Color(0xFFDAE4E5),
+        onSurfaceVariant = Color(0xFF3F4849),
+        surfaceContainer = Color(0xFFE9EFEF),
+        surfaceContainerHigh = Color(0xFFE3E9EA),
+        surfaceContainerHighest = Color(0xFFE3E9EA),
+        outline = Color(0xFF6F797A),
+        outlineVariant = Color(0xFFBFC8C9),
+        error = Color(0xFFBA1A1A),
+        onError = Color(0xFFFFFFFF),
+        tertiary = Color(0xFF38693C),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFBCF0BB),
+        onTertiaryContainer = Color(0xFF002205),
+        secondary = Color(0xFF44549F),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFDCE1FF),
+        onSecondaryContainer = Color(0xFF001159),
     )

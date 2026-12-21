@@ -155,7 +155,7 @@ internal fun SettingsMenu(
                     }
                 },
                 trailingIcon = {
-                    if (choice.selected) Icon(Icons.Default.Check, contentDescription = null)
+                    if (choice.selected) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.testTag("settings_menu_selected_${choice.key}"))
                 },
                 onClick = { onPick(choice.key) },
                 modifier = Modifier.testTag("settings_menu_${choice.key}"),

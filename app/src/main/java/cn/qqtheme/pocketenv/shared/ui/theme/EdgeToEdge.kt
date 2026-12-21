@@ -18,12 +18,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 
 /**
- * 统一启用 edge-to-edge：应用只有深色主题，状态栏与导航栏一律透明，
- * 由页面内容绘制到系统栏区域；系统图标固定为浅色。
+ * 统一启用 edge-to-edge：状态栏与导航栏一律透明，由页面内容绘制到系统栏区域；
+ * 系统图标按解析深浅取色——深色主题浅图标，浅色主题深图标。主题切换时可重复调用刷新。
  */
-fun ComponentActivity.enablePocketEdgeToEdge() {
+fun ComponentActivity.enablePocketEdgeToEdge(darkTheme: Boolean = true) {
+    val style =
+        if (darkTheme) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
     enableEdgeToEdge(
-        statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        statusBarStyle = style,
+        navigationBarStyle = style,
     )
 }

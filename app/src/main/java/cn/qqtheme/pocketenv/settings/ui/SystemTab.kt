@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
@@ -109,6 +110,31 @@ internal fun SystemTab(
         checked = state.ubuntu,
         tag = "ubuntu",
         onClick = callbacks::onUbuntu,
+    )
+
+    SectionHeader(stringResource(R.string.settings_section_appearance))
+    var themeMenu by remember { mutableStateOf(false) }
+    SettingsMenu(
+        expanded = themeMenu,
+        onDismiss = { themeMenu = false },
+        choices =
+            listOf(
+                MenuChoice("dark", stringResource(R.string.settings_theme_dark), selected = state.themeMode == ThemeMode.DARK),
+                MenuChoice("light", stringResource(R.string.settings_theme_light), selected = state.themeMode == ThemeMode.LIGHT),
+                MenuChoice("system", stringResource(R.string.settings_theme_follow_system), selected = state.themeMode == ThemeMode.SYSTEM),
+            ),
+        onPick = { key ->
+            themeMenu = false
+            callbacks.onSelectTheme(ThemeMode.valueOf(key.uppercase()))
+        },
+        anchor = {
+            ItemCard(
+                title = stringResource(R.string.settings_theme_row),
+                subtitle = stringResource(themeLabelRes(state.themeMode)),
+                modifier = Modifier.testTag(TestTags.settingsRow("theme")),
+                onClick = { themeMenu = true },
+            )
+        },
     )
 
     SectionHeader(stringResource(R.string.settings_section_data))
@@ -259,6 +285,14 @@ private fun InfoCard(
         subtitle = value.ifEmpty { stringResource(R.string.settings_reading) },
     )
 }
+
+/** 主题模式的行上当前值文案。 */
+internal fun themeLabelRes(mode: ThemeMode): Int =
+    when (mode) {
+        ThemeMode.DARK -> R.string.settings_theme_dark
+        ThemeMode.LIGHT -> R.string.settings_theme_light
+        ThemeMode.SYSTEM -> R.string.settings_theme_follow_system
+    }
 
 @Composable
 private fun PermissionCard(

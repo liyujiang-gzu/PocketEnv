@@ -27,6 +27,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +42,7 @@ private const val KEY_CONSENT = "consent_granted"
 private const val KEY_SAF = "saf_granted"
 private const val KEY_SSH_ENABLED = "ssh_enabled"
 private const val KEY_WORKSPACE = "workspace"
+private const val KEY_THEME_MODE = "theme_mode"
 private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
 private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
 private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
@@ -51,6 +53,7 @@ private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONS
 private val K_SAF: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SAF)
 private val K_SSH_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SSH_ENABLED)
 private val K_WORKSPACE: Preferences.Key<String> = stringPreferencesKey(KEY_WORKSPACE)
+private val K_THEME_MODE: Preferences.Key<String> = stringPreferencesKey(KEY_THEME_MODE)
 private val K_GEN_IMAGE_BASE: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_BASE)
 private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_API_KEY)
 private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
@@ -108,6 +111,17 @@ class Prefs(
 
     /** 某连接器上次勾选的智能体 id 集合。 */
     fun mcpAgents(toolId: String): Preferences.Key<Set<String>> = stringSetPreferencesKey(KEY_MCP_AGENTS_PREFIX + toolId)
+
+    /** 读取应用主题模式；缺失或非法值一律回退跟随系统，不抛异常。 */
+    suspend fun themeMode(): ThemeMode =
+        when (string(K_THEME_MODE)) {
+            "LIGHT" -> ThemeMode.LIGHT
+            "DARK" -> ThemeMode.DARK
+            else -> ThemeMode.SYSTEM
+        }
+
+    /** 持久化应用主题模式。 */
+    suspend fun putThemeMode(mode: ThemeMode) = putString(K_THEME_MODE, mode.name)
 
     /** 读取 Gen Image 配置；未保存的项为空串，便于表单原样预填。 */
     suspend fun genImageConfig(): GenImageConfig {

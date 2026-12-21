@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +34,8 @@ class ThemeTest {
     fun `关闭动态色时使用品牌青蓝`() {
         var primary: Color? = null
         compose.setContent {
-            PocketEnvTheme(useDynamicColor = false) {
+            // 意图是「动态色关闭→品牌深色板」；主题模式显式给 DARK，不依赖系统深浅默认。
+            PocketEnvTheme(themeMode = ThemeMode.DARK, useDynamicColor = false) {
                 primary = MaterialTheme.colorScheme.primary
                 Text("theme")
             }

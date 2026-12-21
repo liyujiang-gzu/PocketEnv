@@ -1,0 +1,93 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.shared.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** 主题模式选择色板与语义色：浅色/深色显式生效，跟随系统按系统深浅。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PocketThemeTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var captured by mutableStateOf<ColorSchemeHolder?>(null)
+
+    /** 捕获组合内的色板与语义警告色，供断言。 */
+    private class ColorSchemeHolder(
+        val primary: androidx.compose.ui.graphics.Color,
+        val background: androidx.compose.ui.graphics.Color,
+        val warning: androidx.compose.ui.graphics.Color,
+    )
+
+    @Test
+    fun `浅色模式下使用浅色板与浅色警告色`() {
+        compose.setContent {
+            PocketEnvTheme(themeMode = ThemeMode.LIGHT) {
+                captured =
+                    ColorSchemeHolder(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.background,
+                        LocalPocketWarning.current,
+                    )
+            }
+        }
+        assertEquals(PocketLightColors.primary, captured!!.primary)
+        assertEquals(PocketLightColors.background, captured!!.background)
+        assertEquals(PocketWarningLight, captured!!.warning)
+    }
+
+    @Test
+    fun `深色模式不受系统深浅影响`() {
+        compose.setContent {
+            PocketEnvTheme(themeMode = ThemeMode.DARK) {
+                captured =
+                    ColorSchemeHolder(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.background,
+                        LocalPocketWarning.current,
+                    )
+            }
+        }
+        assertEquals(PocketDarkColors.primary, captured!!.primary)
+        assertEquals(PocketWarning, captured!!.warning)
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun `跟随系统在系统夜间下取深色`() {
+        compose.setContent {
+            PocketEnvTheme(themeMode = ThemeMode.SYSTEM) {
+                captured =
+                    ColorSchemeHolder(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.background,
+                        LocalPocketWarning.current,
+                    )
+            }
+        }
+        assertEquals(PocketDarkColors.primary, captured!!.primary)
+        assertEquals(PocketWarning, captured!!.warning)
+    }
+}

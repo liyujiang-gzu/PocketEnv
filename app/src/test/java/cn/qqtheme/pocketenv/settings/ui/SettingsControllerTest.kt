@@ -24,6 +24,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -41,6 +42,7 @@ import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.Shell
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -106,6 +108,36 @@ class SettingsControllerTest {
         SnackbarManager.clearQueue()
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         runCatching { activityController.destroy() }
+    }
+
+    @Test
+    fun `选择三态持久化主题`() {
+        controller.onSelectTheme(ThemeMode.DARK)
+        await { runBlocking { Prefs(app).themeMode() } == ThemeMode.DARK }
+        assertEquals(ThemeMode.DARK, viewModel.ui.themeMode)
+
+        controller.onSelectTheme(ThemeMode.LIGHT)
+        await { runBlocking { Prefs(app).themeMode() } == ThemeMode.LIGHT }
+        assertEquals(ThemeMode.LIGHT, viewModel.ui.themeMode)
+
+        controller.onSelectTheme(ThemeMode.SYSTEM)
+        await { runBlocking { Prefs(app).themeMode() } == ThemeMode.SYSTEM }
+        assertEquals(ThemeMode.SYSTEM, viewModel.ui.themeMode)
+    }
+
+    @Test
+    fun `启动加载持久化主题`() {
+        runBlocking { Prefs(app).putThemeMode(ThemeMode.DARK) }
+        val fresh = SettingsViewModel(app)
+        await { fresh.ui.themeMode == ThemeMode.DARK }
+    }
+
+    @Test
+    fun `主题加载完成后置位加载标记`() {
+        // splash 钳制依据：标记翻转即主题已落定，MainActivity 据此放行 splash。
+        val fresh = SettingsViewModel(app)
+        await { fresh.ui.themeLoaded }
+        assertEquals(ThemeMode.SYSTEM, fresh.ui.themeMode)
     }
 
     @Test
@@ -199,12 +231,17 @@ class SettingsControllerTest {
         controller.onUbuntu()
 
         assertTrue(viewModel.ui.ubuntu)
-        await { SafAccess.granted() && persistedSafGranted() }
+        // 内存缓存由 setGranted 同步置位；DataStore 写的续体在主线程，先排空队列再读，避免 runBlocking 与挂起写互卡。
+        await { SafAccess.granted() }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        runBlocking { assertTrue(persistedSafGranted()) }
 
         controller.onUbuntu()
 
         assertFalse(viewModel.ui.ubuntu)
-        await { !SafAccess.granted() && !persistedSafGranted() }
+        await { !SafAccess.granted() }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        runBlocking { assertFalse(persistedSafGranted()) }
     }
 
     @Test
