@@ -101,7 +101,7 @@ object TestTags {
 
     fun project(name: String) = "project_$name"
 
-    /** 项目条目的「打开方式」菜单按钮（MoreVert），区别于顶栏 HUB_MENU。 */
+    /** 项目条目原「打开方式」菜单按钮 tag：按钮已移除（行尾箭头纯指示），仅用于断言不存在。 */
     fun projectMenu(name: String) = "project_menu_$name"
 
     /** 项目上下文菜单条目：按项目名与稳定 key 定位。 */

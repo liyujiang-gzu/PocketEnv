@@ -124,10 +124,7 @@ interface ProjectHubCallbacks {
     /** 关闭新建项目模板菜单（点击外部或返回键）。 */
     fun onNewProjectMenuDismiss()
 
-    /** 单击项目：直接以 Agent 打开，多 Agent 时退化为操作菜单。 */
-    fun onProjectClick(project: Projects.Project)
-
-    /** 长按卡片或点 MoreVert：打开锚定该卡片的上下文菜单。 */
+    /** 点击或长按项目条目：打开锚定该卡片的上下文菜单（行尾箭头为纯指示，不可交互）。 */
     fun onProjectLongClick(project: Projects.Project)
 
     /** 选中项目上下文菜单项；key 为菜单项稳定标识。 */
