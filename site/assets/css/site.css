@@ -25,6 +25,42 @@
     --nav-h: 68px;
 }
 
+/* 浅色配色：应用内 WebView 明亮模式经 ?theme=light 触发（见 assets/js/theme.js） */
+[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f4fafb;
+    --bg-soft: #eaf2f4;
+    --surface: #ffffff;
+    --surface-2: #f0f6f7;
+    --line: #c9d8da;
+    --text: #161d1e;
+    --muted: #46555a;
+    --faint: #6c7b80;
+    --accent: #00666e;
+    --accent-dim: #0b7f8a;
+    --on-accent: #ffffff;
+    --good: #2e7d32;
+}
+
+/* 终端演示块在两套主题下都保持深色画布，块内重设深色变量即可 */
+[data-theme="light"] .term {
+    --surface: #16181b;
+    --surface-2: #1d2024;
+    --line: #26292e;
+    --text: #eef1f4;
+    --muted: #9aa3ad;
+    --faint: #6b747e;
+    --accent: #4dd0e1;
+    --good: #66bb6a;
+    --on-accent: #00262b;
+    box-shadow: 0 24px 60px rgba(22, 29, 30, 0.16);
+}
+
+/* 浅底上阴影收敛，避免卡片发灰 */
+[data-theme="light"] .cap-phone img { box-shadow: 0 18px 44px rgba(22, 29, 30, 0.14); }
+[data-theme="light"] .cap-phone .float-card { box-shadow: 0 14px 32px rgba(22, 29, 30, 0.12); }
+[data-theme="light"] .btn-primary:hover { box-shadow: 0 4px 18px rgba(0, 102, 110, 0.28); }
+
 * { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
