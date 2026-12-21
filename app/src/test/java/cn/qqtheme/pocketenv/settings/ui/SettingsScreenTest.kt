@@ -772,10 +772,10 @@ class SettingsScreenTest {
         )
 
         compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().performClick()
-        compose.onNodeWithTag("settings_menu_dark").assertExists()
-        compose.onNodeWithTag("settings_menu_light").assertExists()
-        compose.onNodeWithTag("settings_menu_system").assertExists()
-        compose.onNodeWithTag("settings_menu_selected_system", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("settings_menu_DARK").assertExists()
+        compose.onNodeWithTag("settings_menu_LIGHT").assertExists()
+        compose.onNodeWithTag("settings_menu_SYSTEM").assertExists()
+        compose.onNodeWithTag("settings_menu_selected_SYSTEM", useUnmergedTree = true).assertExists()
     }
 
     @Test
@@ -784,9 +784,9 @@ class SettingsScreenTest {
         render(SettingsUiState().apply { tab = 0 }, callbacks)
 
         compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().performClick()
-        compose.onNodeWithTag("settings_menu_dark").performClick()
+        compose.onNodeWithTag("settings_menu_DARK").performClick()
 
         assertEquals(ThemeMode.DARK, callbacks.selectedTheme)
-        compose.onNodeWithTag("settings_menu_dark").assertDoesNotExist()
+        compose.onNodeWithTag("settings_menu_DARK").assertDoesNotExist()
     }
 }

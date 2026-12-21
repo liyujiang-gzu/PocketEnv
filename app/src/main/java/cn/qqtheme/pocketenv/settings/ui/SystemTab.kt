@@ -119,13 +119,13 @@ internal fun SystemTab(
         onDismiss = { themeMenu = false },
         choices =
             listOf(
-                MenuChoice("dark", stringResource(R.string.settings_theme_dark), selected = state.themeMode == ThemeMode.DARK),
-                MenuChoice("light", stringResource(R.string.settings_theme_light), selected = state.themeMode == ThemeMode.LIGHT),
-                MenuChoice("system", stringResource(R.string.settings_theme_follow_system), selected = state.themeMode == ThemeMode.SYSTEM),
+                MenuChoice(ThemeMode.DARK.name, stringResource(R.string.settings_theme_dark), selected = state.themeMode == ThemeMode.DARK),
+                MenuChoice(ThemeMode.LIGHT.name, stringResource(R.string.settings_theme_light), selected = state.themeMode == ThemeMode.LIGHT),
+                MenuChoice(ThemeMode.SYSTEM.name, stringResource(R.string.settings_theme_follow_system), selected = state.themeMode == ThemeMode.SYSTEM),
             ),
         onPick = { key ->
             themeMenu = false
-            callbacks.onSelectTheme(ThemeMode.valueOf(key.uppercase()))
+            callbacks.onSelectTheme(ThemeMode.valueOf(key))
         },
         anchor = {
             ItemCard(
