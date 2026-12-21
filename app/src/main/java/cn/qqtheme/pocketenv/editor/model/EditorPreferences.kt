@@ -54,6 +54,9 @@ data class EditorPreferences(
     }
 }
 
+/** 偏好读取失败时的回落值：配色仍按界面深浅取默认，避免明亮模式退回 Dracula。 */
+fun defaultEditorPreferences(dark: Boolean): EditorPreferences = EditorPreferences(colorSchema = EditorColorSchema.defaultFor(dark))
+
 /** 当前编辑器设置转为偏好快照；越界值（如双指缩放后的字号）在此收敛。 */
 fun EditorSettings.toPreferences(): EditorPreferences =
     EditorPreferences(
