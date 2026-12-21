@@ -33,7 +33,10 @@ import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 val LocalPocketWarning = staticCompositionLocalOf { PocketWarning }
 
 /** 主题模式解析为深色：SYSTEM 跟随系统，其余显式。 */
-internal fun resolveDarkTheme(mode: ThemeMode, systemDark: Boolean): Boolean =
+internal fun resolveDarkTheme(
+    mode: ThemeMode,
+    systemDark: Boolean,
+): Boolean =
     when (mode) {
         ThemeMode.SYSTEM -> systemDark
         ThemeMode.LIGHT -> false

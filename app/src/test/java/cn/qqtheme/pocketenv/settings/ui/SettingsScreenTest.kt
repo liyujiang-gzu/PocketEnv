@@ -751,7 +751,12 @@ class SettingsScreenTest {
 
     @Test
     fun 主题行显示当前模式() {
-        render(SettingsUiState().apply { tab = 0; themeMode = ThemeMode.SYSTEM })
+        render(
+            SettingsUiState().apply {
+                tab = 0
+                themeMode = ThemeMode.SYSTEM
+            },
+        )
 
         compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().assertExists()
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.settings_theme_follow_system)).assertExists()
@@ -759,7 +764,12 @@ class SettingsScreenTest {
 
     @Test
     fun 点主题行弹锚定菜单三项且当前项打勾() {
-        render(SettingsUiState().apply { tab = 0; themeMode = ThemeMode.SYSTEM })
+        render(
+            SettingsUiState().apply {
+                tab = 0
+                themeMode = ThemeMode.SYSTEM
+            },
+        )
 
         compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().performClick()
         compose.onNodeWithTag("settings_menu_dark").assertExists()
