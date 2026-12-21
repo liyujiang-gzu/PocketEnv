@@ -22,6 +22,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.util.Log
+import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
@@ -103,12 +104,12 @@ class SshManager(
         if (isPortListening()) {
             // 服务重建或应用进程被杀后，上次的 proot/sshd 可能仍占着端口
             stopProcess()
-            if (isPortListening()) throw IOException("端口 $SSH_PORT 被其他程序占用")
+            if (isPortListening()) throw IOException("端口 ${SshApi.SSH_PORT} 被其他程序占用")
         }
         sshProcess =
             UbuntuProcess.startDetached(
                 context,
-                arrayOf("/usr/local/bin/ubox-sshd", SSH_PORT.toString()),
+                arrayOf("/usr/local/bin/ubox-sshd", SshApi.SSH_PORT.toString()),
                 logFile(),
             )
         acquireLocks()
@@ -284,7 +285,7 @@ class SshManager(
             ServerSocket().use { socket ->
                 // 避免刚断开的连接处于 TIME_WAIT 时误判端口仍被占用
                 socket.reuseAddress = true
-                socket.bind(InetSocketAddress("0.0.0.0", SSH_PORT))
+                socket.bind(InetSocketAddress("0.0.0.0", SshApi.SSH_PORT))
                 false
             }
         } catch (inUse: IOException) {
@@ -303,10 +304,5 @@ class SshManager(
             }
         }
         return !isPortListening()
-    }
-
-    companion object {
-        @JvmField
-        val SSH_PORT = 8022
     }
 }
