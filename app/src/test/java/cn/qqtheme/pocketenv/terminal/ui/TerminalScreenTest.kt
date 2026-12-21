@@ -432,6 +432,8 @@ class TerminalScreenTest {
         }
         compose.onNodeWithTag("git_commit_message").assertIsDisplayed()
         compose.onNodeWithTag("git_commit_button").assertIsDisplayed()
+        // 有变动时提交栏优先，搜索框让位
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
         compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
     }
@@ -795,9 +797,12 @@ class TerminalScreenTest {
             )
         render(state, callbacks)
         compose.waitForIdle()
+        val app = RuntimeEnvironment.getApplication()
 
         compose.onNodeWithTag("git_commit_message").performTextInput("feat: x")
         assertEquals("feat: x", callbacks.commitMessage)
+        // 数字是「暂存数/总数」
+        compose.onNodeWithText(app.getString(R.string.terminal_git_commit_count, 1, 1)).assertIsDisplayed()
         compose.onNodeWithTag("git_commit_button").assertIsDisplayed().performClick()
         assertEquals(1, callbacks.commit)
     }
@@ -813,9 +818,12 @@ class TerminalScreenTest {
             )
         render(state, RecordingCallbacks())
         compose.waitForIdle()
+        val app = RuntimeEnvironment.getApplication()
 
         compose.onNodeWithTag("git_commit_message").assertIsDisplayed()
         compose.onNodeWithTag("git_commit_button").assertExists().assertIsNotEnabled()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_commit_count, 0, 1)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
     }
 
@@ -833,6 +841,8 @@ class TerminalScreenTest {
 
         compose.onNodeWithTag("git_commit_message").assertDoesNotExist()
         compose.onNodeWithTag("git_commit_button").assertDoesNotExist()
+        // 无变动时回到搜索框
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertIsDisplayed()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
     }
 
@@ -970,7 +980,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git提交与搜索框暴露本地化标签() {
+    fun Git提交栏暴露本地化标签() {
         val state =
             TerminalUiState(
                 drawerOpen = true,
@@ -984,10 +994,27 @@ class TerminalScreenTest {
         val app = RuntimeEnvironment.getApplication()
         compose.onNodeWithTag("git_changes_group_staged").assertDoesNotExist()
         compose.onNodeWithText(app.getString(R.string.terminal_git_commit_hint)).assertExists()
-        compose.onNodeWithText(app.getString(R.string.terminal_git_search_label)).assertExists()
+        // 有变动时搜索框让位
+        compose.onNodeWithText(app.getString(R.string.terminal_git_search_label)).assertDoesNotExist()
         compose.onNodeWithTag("git_commit_message").performClick()
         compose.waitForIdle()
         compose.onNodeWithText(app.getString(R.string.terminal_git_commit_placeholder)).assertExists()
+    }
+
+    @Test
+    fun Git搜索框暴露本地化标签() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-search-semantics",
+                repoFiles = GitOps.buildTree(listOf("src/main.kt")),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_search_label)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_commit_hint)).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(app.getString(R.string.terminal_git_search_hint)).assertExists()

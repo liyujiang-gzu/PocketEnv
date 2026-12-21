@@ -19,7 +19,7 @@
     <string name="terminal_git_push">推送</string>
     <string name="terminal_git_log">历史</string>
     <string name="terminal_git_commit_hint">提交信息</string>
-    <string name="terminal_git_commit_count">提交 (%1$d)</string>
+    <string name="terminal_git_commit_count">提交 (%1$d/%2$d)</string>
     <string name="terminal_git_stage">暂存</string>
     <string name="terminal_git_unstage">取消暂存</string>
     <string name="terminal_git_discard">放弃更改</string>

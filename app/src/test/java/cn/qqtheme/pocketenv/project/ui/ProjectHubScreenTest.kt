@@ -553,6 +553,7 @@ class ProjectHubScreenTest {
 
         compose.onNodeWithText(context.getString(R.string.terminal_git_empty_hint)).assertIsDisplayed()
         compose.onNodeWithTag("git_commit_button").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertIsDisplayed()
         assertEquals("无暂存内容时不应提交", 0, callbacks.gitCommit)
     }
 
@@ -586,6 +587,9 @@ class ProjectHubScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("git_changes_list").assertDoesNotExist()
+        // 暂存 1 / 总数 3：有变动时显示提交栏，搜索框让位
+        compose.onNodeWithText(context.getString(R.string.terminal_git_commit_count, 1, 3)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
         compose.onNodeWithTag("git_commit_message").performTextInput("feat: x")
         assertEquals("feat: x", callbacks.gitMessage)
         compose.onNodeWithTag("git_commit_button").performClick()
