@@ -88,7 +88,7 @@ class BottomSheetDialogTest {
     }
 
     @Test
-    fun `长内容展开上限85%屏高且显示滚动捷径`() {
+    fun `长内容展开上限80%屏高且显示滚动捷径`() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 BottomSheetDialog(
@@ -107,10 +107,17 @@ class BottomSheetDialogTest {
         compose.onNodeWithText("标题").performTouchInput { swipe(Offset(center.x, bottom), Offset(center.x, 0f)) }
         compose.waitForIdle()
         val screenHeight = compose.activity.resources.configuration.screenHeightDp
+        // sheet 本体（含把手与 insets）不得超过 80% 屏高：拉到顶也不能接近全屏
+        val container =
+            compose.onNodeWithTag(TestTags.BOTTOM_SHEET).getBoundsInRoot()
+        assertTrue(
+            "弹窗本体(${container.bottom.value}→${container.top.value})应不超过80%屏高($screenHeight)",
+            (container.bottom.value - container.top.value) <= screenHeight * 0.80f + 2f,
+        )
         val sheet = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
         assertTrue(
-            "展开高度(${sheet.bottom.value}→${sheet.top.value})应不超过85%屏高($screenHeight)",
-            (sheet.bottom.value - sheet.top.value) <= screenHeight * 0.85f + 2f,
+            "展开高度(${sheet.bottom.value}→${sheet.top.value})应不超过80%屏高($screenHeight)",
+            (sheet.bottom.value - sheet.top.value) <= screenHeight * 0.80f + 2f,
         )
         // 滚动重排瞬态可能读到 max=0 使按钮短暂隐藏；推进时钟让 250ms 轮询跑稳再断言
         compose.mainClock.autoAdvance = false
@@ -164,7 +171,7 @@ class BottomSheetDialogTest {
         compose.onNodeWithText("一行").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.SHEET_SCROLL_TOP).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
-        // 85% 是上限不是定高：短内容按内容自然高 wrap，不得撑到上限
+        // 80% 是上限不是定高：短内容按内容自然高 wrap，不得撑到上限
         val sheet = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
         val screenHeight = compose.activity.resources.configuration.screenHeightDp
         assertTrue(

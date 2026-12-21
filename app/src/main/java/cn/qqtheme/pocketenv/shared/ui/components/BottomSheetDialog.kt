@@ -36,15 +36,13 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.NoScrollablePolicy
 import cn.qqtheme.pocketenv.shared.ui.components.ScrollShortcutTags
 
-/** 弹窗展开高度上限：屏高的 85%，避免全屏遮挡上下文。 */
-private const val SHEET_MAX_HEIGHT_RATIO = 0.85f
-
-/** 弹窗内滚动捷径按钮的背景不透明度：半透明可透出下方内容。 */
-private const val SHEET_BUTTON_ALPHA = 0.7f
+/** 弹窗展开高度上限：屏高的 80%，到顶即锚点尽头拉不动，避免过度遮挡上下文。 */
+private const val SHEET_MAX_HEIGHT_RATIO = 0.80f
 
 /**
- * 可复用半屏底部弹窗：M3 [ModalBottomSheet] 封装，原生两档——初始约半屏、上拉近全屏，
- * 下拽（或点遮罩、系统返回）关闭；无文字关闭按钮。
+ * 可复用半屏底部弹窗：M3 [ModalBottomSheet] 封装，原生两档——初始约半屏，
+ * 上拉最大 [SHEET_MAX_HEIGHT_RATIO] 窗口高（到顶拉不动），下拽（或点遮罩、系统返回）关闭；
+ * 无文字关闭按钮。
  * 长内容请由调用方在 [content] 内自带滚动。
  *
  * [dismissEnabled] 为 false 时（如输出弹窗执行中）同时拒绝下滑收起、遮罩点击与返回键：
@@ -83,13 +81,17 @@ fun BottomSheetDialog(
             } else {
                 ModalBottomSheetProperties(shouldDismissOnBackPress = false, shouldDismissOnClickOutside = false)
             },
-        modifier = modifier,
+        // 限高直接夹 sheet 本体（含把手与 insets）：锚点 Expanded = 屏高 - sheet 高，
+        // sheet 被夹矮后拉到顶即锚点尽头，无法继续拉向全屏；内容高度由约束自然传播收紧
+        modifier =
+            modifier
+                .testTag(TestTags.BOTTOM_SHEET)
+                .heightIn(max = windowHeightDp * SHEET_MAX_HEIGHT_RATIO),
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = windowHeightDp * SHEET_MAX_HEIGHT_RATIO)
                     .testTag(TestTags.BOTTOM_SHEET_CONTENT)
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp),
@@ -105,12 +107,12 @@ fun BottomSheetDialog(
                 )
                 actions()
             }
-            // fill=false：85% 是上限不是定高，短内容按内容自然高 wrap
+            // fill=false：80% 是上限不是定高，短内容按内容自然高 wrap
             Box(Modifier.weight(1f, fill = false)) {
                 content()
                 ScrollShortcutsButtons(
                     modifier = Modifier.align(Alignment.BottomEnd),
-                    backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = SHEET_BUTTON_ALPHA),
+                    backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = BUTTON_ALPHA),
                     tags = ScrollShortcutTags(TestTags.SHEET_SCROLL_TOP, TestTags.SHEET_SCROLL_BOTTOM),
                     noScrollablePolicy = NoScrollablePolicy.HIDE,
                 )
