@@ -430,52 +430,17 @@ private fun FormField(
     }
 }
 
+/** 输出弹窗（命令日志与 git diff 共用）：半屏底部形态，执行中禁关、可停止，无文字关闭按钮。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OutputDialog(
     state: DialogState.Output,
     onEvent: (DialogEvent) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
-        title = { Text(state.title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 执行中显示进度条，配合下方实时日志告知任务未结束
-                if (state.busy) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                if (state.monospace) {
-                    val modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .height(240.dp)
-                            .testTag(TestTags.DIALOG_OUTPUT_LOG)
-                    if (state.diff) {
-                        DiffLogView(text = state.text, modifier = modifier)
-                    } else {
-                        CliLogView(text = state.text, modifier = modifier)
-                    }
-                } else {
-                    SelectionContainer {
-                        Text(
-                            state.text,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onEvent(DialogEvent.Dismiss) },
-                enabled = !state.busy,
-                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-            ) {
-                Text(stringResource(R.string.dialog_close), color = LocalPocketWarning.current)
-            }
-        },
-        dismissButton =
+    BottomSheetDialog(
+        title = state.title,
+        onDismiss = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
+        actions =
             if (state.busy && state.stoppable) {
                 {
                     TextButton(
@@ -486,9 +451,35 @@ private fun OutputDialog(
                     }
                 }
             } else {
-                null
+                {}
             },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // 执行中显示进度条，配合下方实时日志告知任务未结束
+            if (state.busy) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+            if (state.monospace) {
+                val modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag(TestTags.DIALOG_OUTPUT_LOG)
+                if (state.diff) {
+                    DiffLogView(text = state.text, modifier = modifier)
+                } else {
+                    CliLogView(text = state.text, modifier = modifier)
+                }
+            } else {
+                SelectionContainer {
+                    Text(
+                        state.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** 首次启动同意弹窗：文档以链接行展示、默认不勾选、拒绝不强制退出；点文档标题打开全屏阅读页。 */
