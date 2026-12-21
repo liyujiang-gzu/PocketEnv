@@ -231,17 +231,14 @@ class SettingsControllerTest {
         controller.onUbuntu()
 
         assertTrue(viewModel.ui.ubuntu)
-        // 内存缓存由 setGranted 同步置位；DataStore 写的续体在主线程，先排空队列再读，避免 runBlocking 与挂起写互卡。
-        await { SafAccess.granted() }
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        runBlocking { assertTrue(persistedSafGranted()) }
+        // DataStore 写的续体在主线程、文件 IO 在其自有线程：await 轮询（idle 推进写链 + 读收敛）直到落盘，
+        // 避免单次读与在途写竞态出陈旧值。
+        await { SafAccess.granted() && runBlocking { persistedSafGranted() } }
 
         controller.onUbuntu()
 
         assertFalse(viewModel.ui.ubuntu)
-        await { !SafAccess.granted() }
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        runBlocking { assertFalse(persistedSafGranted()) }
+        await { !SafAccess.granted() && runBlocking { !persistedSafGranted() } }
     }
 
     @Test
