@@ -267,7 +267,7 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 - **App 内 WebView:** 官网首页、隐私政策与用户服务协议在应用内以 WebView 加载；官网地址常量集中在 `shared/state/OfficialSite`，地址按界面实际深浅补 `theme=light|dark` 查询参数，站内导航同样保留该参数，站点 `assets/js/theme.js` 据此切换浅色变量。外部网站不追加参数，保持原样。
 - **主题切换:** WebView 生命周期只跟初始地址；主题变化只通过脚本改 `data-theme`（`themeScript`），不销毁或重载页面，保留滚动位置与页面内状态。
 - **静态页防缓存:** 官网域名下的页面（首页、隐私政策、用户协议）禁用缓存，正文更新后应用内立即生效；缓存策略在每次页面开始时按 URL 判定（`cacheModeFor`），返回、前进与重定向同样生效，离开官网恢复默认缓存。
-- **WebView 外观:** 背景透明、关闭系统强制深色（`isForceDarkAllowed=false`），配色完全由页面自身的 `data-theme` 决定；官网在普通浏览器中仍默认深色，只有应用内明亮模式会呈浅色。
+- **WebView 外观:** 背景透明、关闭系统强制深色（`isForceDarkAllowed=false`），配色完全由页面自身的 `data-theme` 决定；应用内深浅经 `?theme=` 强制，普通浏览器没有该参数时跟随系统深浅（`prefers-color-scheme`），禁用 JS 时回退深色。
 
 ### Terminal Extra Keys
 两行、每行八键、行高 48dp，键宽平分，键间 1dp 间隙，4dp 圆角；窄屏或大字号时每键保底 48dp 并横向滚动。标签使用 `labelMedium`，默认 `onSurface`；CTRL/ALT/SHIFT 激活时转 `primary`。行背景使用 `surface`，键盒铺 `surfaceContainer` 底色（激活时 `primaryContainer`），上下各留 2dp 让两行边界清晰，点击区仍为整行 48dp，不硬编码终端黑。
