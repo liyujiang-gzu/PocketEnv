@@ -8,7 +8,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "app/src/main/java"
 LOCKFILE = ROOT / "app/gradle.lockfile"
 OUT = ROOT / "docs/design/material-icons.md"
@@ -112,7 +112,7 @@ auto_names = sorted(auto)
 doc = [
     "# Material Icons 图标清单",
     "",
-    "> 由 `docs/design/gen-material-icons-doc.py` 从锁定依赖自动生成，请勿手工增删条目；依赖升级后重跑该脚本。",
+    "> 由 `scripts/gen-icons-doc.py` 从锁定依赖自动生成，请勿手工增删条目；依赖升级后重跑该脚本。",
     "",
     "## 来源",
     "",

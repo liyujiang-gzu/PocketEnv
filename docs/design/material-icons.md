@@ -1,6 +1,6 @@
 # Material Icons 图标清单
 
-> 由 `docs/design/gen-material-icons-doc.py` 从锁定依赖自动生成，请勿手工增删条目；依赖升级后重跑该脚本。
+> 由 `scripts/gen-icons-doc.py` 从锁定依赖自动生成，请勿手工增删条目；依赖升级后重跑该脚本。
 
 ## 来源
 
@@ -2402,7 +2402,7 @@ Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(24
 | 图标 | 本项目使用的风格 |
 | --- | --- |
 | KeyboardArrowLeft | — |
-| KeyboardArrowRight | — |
+| KeyboardArrowRight | AutoMirrored.Filled |
 | KeyboardBackspace | — |
 | KeyboardReturn | — |
 | KeyboardTab | — |
@@ -2531,7 +2531,7 @@ Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(24
 | --- | --- |
 | ViewList | — |
 | ViewQuilt | — |
-| ViewSidebar | — |
+| ViewSidebar | AutoMirrored.Filled |
 | VolumeDown | — |
 | VolumeMute | — |
 | VolumeOff | — |
