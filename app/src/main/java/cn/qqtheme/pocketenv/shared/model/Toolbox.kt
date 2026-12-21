@@ -463,7 +463,7 @@ class Toolbox private constructor() {
         internal const val SECTION_DB_KEY = "section_db"
 
         /** 其他分区 key（RustFS、OpenSearch、RabbitMQ 等占位条目）。 */
-        internal const val SECTION_MIDDLEWARE_KEY = "section_middleware"
+        internal const val SECTION_OTHER_KEY = "section_other"
 
         @JvmField
         val SECTIONS =
@@ -554,7 +554,7 @@ class Toolbox private constructor() {
                     Tool("neo4j", "tool_neo4j_title", "tool_neo4j_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
-                    SECTION_MIDDLEWARE_KEY,
+                    SECTION_OTHER_KEY,
                     Tool("rustfs", "tool_rustfs_title", "tool_rustfs_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("opensearch", "tool_opensearch_title", "tool_opensearch_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("rabbitmq", "tool_rabbitmq_title", "tool_rabbitmq_summary", Kind.COMING_SOON, emptyArray(), null, null),

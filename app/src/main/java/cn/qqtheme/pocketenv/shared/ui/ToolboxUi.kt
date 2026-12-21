@@ -31,7 +31,7 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_CLIENT_KEY -> R.string.section_client
             Toolbox.SECTION_WEB_SERVER_KEY -> R.string.section_web_server
             Toolbox.SECTION_DB_KEY -> R.string.section_db
-            Toolbox.SECTION_MIDDLEWARE_KEY -> R.string.section_middleware
+            Toolbox.SECTION_OTHER_KEY -> R.string.section_other
             "group_android_sdk" -> R.string.group_android_sdk
             "group_openjdk" -> R.string.group_openjdk
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents

@@ -7,7 +7,7 @@
     <string name="section_build">构建与包管理</string>
     <string name="section_client">客户端开发</string>
     <string name="section_web_server">Web 服务器</string>
-    <string name="section_middleware">其他</string>
+    <string name="section_other">其他</string>
     <string name="section_db">数据库</string>
     <!-- 多版本工具分组 -->
     <string name="group_openjdk">OpenJDK</string>

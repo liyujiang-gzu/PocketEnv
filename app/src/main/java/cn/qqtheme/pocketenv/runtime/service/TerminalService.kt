@@ -232,7 +232,7 @@ class TerminalService :
             )
         val text =
             getString(R.string.terminal_notification_running, sessions.size) +
-                (if (isSshRunning()) " · SSH :$SSH_PORT" else "") +
+                (if (isSshRunning()) " · SSH :${SshApi.SSH_PORT}" else "") +
                 (if (isWakeLockHeld()) getString(R.string.terminal_notification_wakelock) else "")
         return Notification
             .Builder(this, CHANNEL)
@@ -252,9 +252,6 @@ class TerminalService :
 
         /** 会话通知点击进入终端页的标记；消费方为宿主 [cn.qqtheme.pocketenv.system.host.MainActivity]。 */
         const val EXTRA_TERMINAL = "extra_terminal"
-
-        @JvmField
-        val SSH_PORT = SshManager.SSH_PORT
 
         private const val CHANNEL = "sessions"
         private const val NOTIFICATION_ID = 1

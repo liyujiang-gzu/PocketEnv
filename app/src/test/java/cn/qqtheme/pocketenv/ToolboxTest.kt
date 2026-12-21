@@ -63,7 +63,7 @@ class ToolboxTest {
                 Toolbox.SECTION_CLIENT_KEY,
                 Toolbox.SECTION_WEB_SERVER_KEY,
                 Toolbox.SECTION_DB_KEY,
-                Toolbox.SECTION_MIDDLEWARE_KEY,
+                Toolbox.SECTION_OTHER_KEY,
             ),
             Toolbox.SECTIONS.map { it.titleKey() },
         )
@@ -127,13 +127,13 @@ class ToolboxTest {
 
     @Test
     fun `其他分区含三个占位条目`() {
-        val middleware = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MIDDLEWARE_KEY }
+        val other = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_OTHER_KEY }
         assertEquals(
             "其他分区含 RustFS、OpenSearch、RabbitMQ",
             listOf("rustfs", "opensearch", "rabbitmq"),
-            middleware.tools().map { it.id() },
+            other.tools().map { it.id() },
         )
-        middleware.tools().forEach { tool ->
+        other.tools().forEach { tool ->
             assertEquals("${tool.id()} 应为占位条目", Toolbox.Kind.COMING_SOON, tool.kind())
             assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
         }
