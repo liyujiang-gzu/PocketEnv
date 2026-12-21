@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -26,6 +27,8 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
  * 两边都在主线程更新，无需额外同步。
  */
 class SettingsUiState {
+    /** 应用主题模式：设置页「外观」选择，MainActivity 据此装配主题（默认跟随系统）。 */
+    var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     var tab by mutableIntStateOf(0)
 
     /** 软件源区：内核 / 发行版 / 当前 APT 源描述。 */
@@ -90,6 +93,9 @@ interface SettingsCallbacks {
     fun onBack()
 
     fun onSelectTab(index: Int)
+
+    /** 选择应用主题模式（暗夜/明亮/跟随系统），即时换肤并持久化。 */
+    fun onSelectTheme(mode: ThemeMode) = Unit
 
     /** 选择软件源：kind 为 apt/npm/pypi/go，id 为选项标识。 */
     fun onPickMirror(

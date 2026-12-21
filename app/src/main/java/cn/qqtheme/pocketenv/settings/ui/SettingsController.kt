@@ -32,6 +32,7 @@ import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -157,6 +158,12 @@ class SettingsController(
 
     override fun onSelectTab(index: Int) {
         ui.tab = maxOf(0, minOf(3, index))
+    }
+
+    /** 选择主题模式：状态即时换肤，持久化经 DataStore 异步落盘。 */
+    override fun onSelectTheme(mode: ThemeMode) {
+        ui.themeMode = mode
+        host.lifecycleScope.launch { viewModel.prefs.putThemeMode(mode) }
     }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */

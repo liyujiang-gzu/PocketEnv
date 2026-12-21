@@ -41,6 +41,7 @@ import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.Shell
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -106,6 +107,28 @@ class SettingsControllerTest {
         SnackbarManager.clearQueue()
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         runCatching { activityController.destroy() }
+    }
+
+    @Test
+    fun `选择三态持久化主题`() {
+        controller.onSelectTheme(ThemeMode.DARK)
+        await { runBlocking { Prefs(app).themeMode() } == ThemeMode.DARK }
+        assertEquals(ThemeMode.DARK, viewModel.ui.themeMode)
+
+        controller.onSelectTheme(ThemeMode.LIGHT)
+        await { runBlocking { Prefs(app).themeMode() } == ThemeMode.LIGHT }
+        assertEquals(ThemeMode.LIGHT, viewModel.ui.themeMode)
+
+        controller.onSelectTheme(ThemeMode.SYSTEM)
+        await { runBlocking { Prefs(app).themeMode() } == ThemeMode.SYSTEM }
+        assertEquals(ThemeMode.SYSTEM, viewModel.ui.themeMode)
+    }
+
+    @Test
+    fun `启动加载持久化主题`() {
+        runBlocking { Prefs(app).putThemeMode(ThemeMode.DARK) }
+        val fresh = SettingsViewModel(app)
+        await { fresh.ui.themeMode == ThemeMode.DARK }
     }
 
     @Test
