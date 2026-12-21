@@ -171,6 +171,12 @@ interface ProjectHubCallbacks {
     /** 暂存单个变动文件。 */
     fun onGitStage(path: String)
 
+    /** 查看修改文件的差异；kind 区分已暂存与工作区。 */
+    fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    )
+
     /** 取消暂存单个文件；重命名/复制同时带旧路径。 */
     fun onGitUnstage(
         path: String,

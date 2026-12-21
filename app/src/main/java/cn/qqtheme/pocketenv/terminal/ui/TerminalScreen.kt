@@ -123,6 +123,7 @@ fun TerminalScreen(
                         onQueryChange = callbacks::onGitQueryChange,
                         onSearch = callbacks::onGitSearch,
                         onOpenFile = callbacks::onOpenGitFile,
+                        onDiff = callbacks::onGitDiff,
                         onWorkspaceDir = callbacks::onGitWorkspaceDir,
                     ),
                 onClose = { callbacks.onDrawerChanged(false) },

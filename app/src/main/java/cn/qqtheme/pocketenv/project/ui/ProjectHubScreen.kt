@@ -92,6 +92,7 @@ fun ProjectHubScreen(
                         onQueryChange = callbacks::onGitQueryChange,
                         onSearch = callbacks::onGitSearch,
                         onOpenFile = callbacks::onOpenGitFile,
+                        onDiff = callbacks::onGitDiff,
                         onWorkspaceDir = callbacks::onGitWorkspaceDir,
                     ),
                 onClose = { callbacks.onDrawerChanged(false) },
@@ -458,6 +459,11 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onGitCommit() {}
 
     override fun onGitStage(path: String) {}
+
+    override fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    ) {}
 
     override fun onGitUnstage(
         path: String,

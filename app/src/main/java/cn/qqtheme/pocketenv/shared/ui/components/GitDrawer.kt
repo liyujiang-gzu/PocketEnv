@@ -126,6 +126,8 @@ data class GitDrawerCallbacks(
     val onQueryChange: (String) -> Unit,
     val onSearch: (String) -> Unit,
     val onOpenFile: (String) -> Unit,
+    /** 查看变动文件差异：按暂存/未暂存分组执行 `git diff`。 */
+    val onDiff: (String, GitChangeKind) -> Unit = { _, _ -> },
     /** 点击工作区目录：切换 Git 分组到该目录（非仓库目录由上层提示或初始化）。 */
     val onWorkspaceDir: (GitWorkspaceDir) -> Unit = {},
 )
@@ -136,6 +138,7 @@ internal class GitFileActions(
     val stage: (String) -> Unit,
     val unstage: (String, String?) -> Unit,
     val discard: (String, GitChangeKind, String?) -> Unit,
+    val diff: (String, GitChangeKind) -> Unit,
     val rename: (String) -> Unit,
     val delete: (String) -> Unit,
 )
@@ -685,6 +688,13 @@ private fun GitFileMenu(
                 actions.discard(path, GitChangeKind.UNTRACKED, null)
             }
         } else if (current != null && (current.staged || current.unstaged)) {
+            // 修改过的文件可先看差异再决定暂存或放弃；有工作区改动时看未暂存差异，否则看已暂存差异
+            if (current.marker == 'M') {
+                GitMenuItem("diff", path, R.string.terminal_git_view_diff, busy) {
+                    onAction()
+                    actions.diff(path, if (current.unstaged) GitChangeKind.UNSTAGED else GitChangeKind.STAGED)
+                }
+            }
             if (current.unstaged) {
                 GitMenuItem("stage", path, R.string.terminal_git_stage, busy) {
                     onAction()

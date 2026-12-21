@@ -382,6 +382,14 @@ class TerminalController(
         viewModel.commitGit(root, ui.repoCommitMessage)
     }
 
+    override fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        val root = ui.repoRoot ?: return
+        viewModel.showGitDiff(root, path, kind)
+    }
+
     override fun onGitStage(path: String) {
         val root = ui.repoRoot ?: return
         viewModel.stageGit(root, path)

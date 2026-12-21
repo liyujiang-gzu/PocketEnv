@@ -674,6 +674,14 @@ class ProjectController(
         viewModel.commitGit(root, ui.gitDrawer.commitMessage)
     }
 
+    override fun onGitDiff(
+        path: String,
+        kind: GitChangeKind,
+    ) {
+        val root = ui.gitDrawer.repoRoot ?: return
+        viewModel.showGitDiff(root, path, kind)
+    }
+
     override fun onGitStage(path: String) {
         val root = ui.gitDrawer.repoRoot ?: return
         viewModel.stageGit(root, path)

@@ -133,6 +133,18 @@ class SettingsControllerTest {
     }
 
     @Test
+    fun `恢复主题不覆盖用户已选模式`() =
+        runBlocking {
+            // 竞态守卫回归钉：init 慢加载不得覆盖用户在加载窗口内已做的选择。
+            Prefs(app).putThemeMode(ThemeMode.DARK)
+            val fresh = SettingsViewModel(app)
+            fresh.ui.themeMode = ThemeMode.LIGHT
+            fresh.restorePersistedTheme()
+            assertEquals(ThemeMode.LIGHT, fresh.ui.themeMode)
+            assertTrue(fresh.ui.themeLoaded)
+        }
+
+    @Test
     fun `主题加载完成后置位加载标记`() {
         // splash 钳制依据：标记翻转即主题已落定，MainActivity 据此放行 splash。
         val fresh = SettingsViewModel(app)
