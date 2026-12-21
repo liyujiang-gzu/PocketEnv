@@ -119,7 +119,11 @@ class BottomSheetDialogTest {
         compose.waitForIdle()
         // 诊断：dump sheet 内容子树的全部 tag
         val dump = StringBuilder()
-        fun walk(n: androidx.compose.ui.semantics.SemanticsNode, d: Int) {
+
+        fun walk(
+            n: androidx.compose.ui.semantics.SemanticsNode,
+            d: Int,
+        ) {
             val tag = n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "-" }
             dump.append("  ".repeat(d)).append(tag).append("\n")
             n.children.forEach { walk(it, d + 1) }
