@@ -28,13 +28,17 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.util.Prefs
 import io.ma7moud3ly.nemo.InternalNemoApi
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.Language
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,6 +90,34 @@ class EditorScreenTest {
 
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).assertIsSelected()
         compose.onNodeWithText(context.getString(R.string.editor_tool_read_only)).assertExists()
+    }
+
+    @Test
+    fun 明亮主题下编辑器默认配色为VSCodeLight() {
+        runBlocking { Prefs(context).clear() }
+        val rootfs = Rootfs(context).rootfs
+        val file = File(rootfs, "root/project/light.txt")
+        file.parentFile?.mkdirs()
+        file.writeText("val light = 1\n")
+
+        compose.setContent {
+            PocketEnvTheme(themeMode = ThemeMode.LIGHT) {
+                EditorScreen(
+                    route = EditorRoute("/root/project/light.txt", "project/light.txt"),
+                    context = context,
+                    onBack = {},
+                )
+            }
+        }
+        compose.waitUntil(5_000) {
+            compose
+                .onAllNodesWithTag(TestTags.EDITOR_MENU)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(EditorColorSchema.VS_CODE_LIGHT.themeName).assertExists()
     }
 
     @Test

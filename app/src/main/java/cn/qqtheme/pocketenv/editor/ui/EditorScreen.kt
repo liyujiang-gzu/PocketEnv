@@ -51,6 +51,7 @@ import cn.qqtheme.pocketenv.editor.model.toSettings
 import cn.qqtheme.pocketenv.editor.repository.EditorRepository
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
@@ -89,12 +90,14 @@ fun EditorScreen(
     var preferences by remember(route.guestPath) { mutableStateOf(EditorPreferences()) }
     var failure by remember(route.guestPath) { mutableStateOf<EditorFailure?>(null) }
     var loading by remember(route.guestPath) { mutableStateOf(true) }
+    // 未选过配色时按界面实际深浅取默认值；已选过的配色不受影响
+    val darkTheme = LocalPocketDarkTheme.current
 
     LaunchedEffect(route.guestPath) {
         loading = true
         failure = null
         try {
-            preferences = loadPreferencesOrDefault(repository)
+            preferences = loadPreferencesOrDefault(repository, darkTheme)
             document = withContext(Dispatchers.IO) { repository.read(route.guestPath) }
         } catch (error: EditorFileException) {
             failure = EditorFailure(error.error, null)
@@ -291,10 +294,13 @@ private fun EditorContent(
 }
 
 /** 偏好读取失败不拦住编辑器，回落到默认值；页面销毁导致的取消必须继续抛出。 */
-private suspend fun loadPreferencesOrDefault(repository: EditorRepository): EditorPreferences =
+private suspend fun loadPreferencesOrDefault(
+    repository: EditorRepository,
+    dark: Boolean,
+): EditorPreferences =
     withContext(Dispatchers.IO) {
         try {
-            repository.loadPreferences()
+            repository.loadPreferences(dark)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (error: Exception) {

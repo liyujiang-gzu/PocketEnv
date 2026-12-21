@@ -43,8 +43,14 @@ enum class EditorColorSchema(
     ;
 
     companion object {
-        /** 默认配色：与 Nemo 常见的 Dracula 一致。 */
+        /** 暗夜界面的默认配色：与 Nemo 常见的 Dracula 一致。 */
         val DEFAULT = DRACULA
+
+        /** 明亮界面的默认配色：与浅色代码高亮配套。 */
+        val DEFAULT_LIGHT = VS_CODE_LIGHT
+
+        /** 按界面实际深浅取默认配色；用户已显式选择过时不会走到这里。 */
+        fun defaultFor(dark: Boolean): EditorColorSchema = if (dark) DEFAULT else DEFAULT_LIGHT
 
         /** 按持久化的主题名还原；历史脏值或库改名一律回退 [DEFAULT]。 */
         fun fromThemeName(name: String): EditorColorSchema = entries.firstOrNull { it.themeName == name } ?: DEFAULT

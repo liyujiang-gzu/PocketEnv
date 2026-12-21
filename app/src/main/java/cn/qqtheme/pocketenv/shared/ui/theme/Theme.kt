@@ -32,6 +32,9 @@ import cn.qqtheme.pocketenv.shared.util.AndroidCompat
  */
 val LocalPocketWarning = staticCompositionLocalOf { PocketWarning }
 
+/** 界面解析后的深浅（含跟随系统）：供需要与观感保持一致的页面取用，如编辑器默认配色。 */
+val LocalPocketDarkTheme = staticCompositionLocalOf { true }
+
 /** 主题模式解析为深色：SYSTEM 跟随系统，其余显式。 */
 internal fun resolveDarkTheme(
     mode: ThemeMode,
@@ -67,7 +70,10 @@ fun PocketEnvTheme(
         } else {
             if (dark) PocketDarkColors else PocketLightColors
         }
-    CompositionLocalProvider(LocalPocketWarning provides if (dark) PocketWarning else PocketWarningLight) {
+    CompositionLocalProvider(
+        LocalPocketWarning provides if (dark) PocketWarning else PocketWarningLight,
+        LocalPocketDarkTheme provides dark,
+    ) {
         MaterialTheme(colorScheme = scheme, typography = PocketTypography, content = content)
     }
 }
