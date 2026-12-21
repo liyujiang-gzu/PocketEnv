@@ -60,7 +60,8 @@ import java.util.function.Consumer
 /**
  * 项目动作编排链的单测：注入 fake [ProjectRepository]，验证
  * build→install→refresh、release 检测→构建、git status→commit、删除→refresh
- * 各链的调用顺序与错误回调。script 内容由 Projects/GitOps 纯函数承担，不在此复测。
+ * 各链的调用顺序与错误回调。script 内容由 Projects 与 GitOps{Status,Diff,Credentials,Tree}
+ * 纯函数承担，不在此复测。
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])

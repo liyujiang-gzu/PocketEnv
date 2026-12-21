@@ -154,6 +154,21 @@ class ProjectControllerTest {
         }
     }
 
+    @Test
+    fun `Git 抽屉未识别动作键提示错误而不是静默无响应`() {
+        TestRootfs.fakeInstalled(app)
+        val controller = buildActivity().projectController
+        controller.ui.gitDrawer = controller.ui.gitDrawer.copy(repoRoot = "/root/work/demo")
+
+        controller.onGitAction("unknown-action")
+
+        assertEquals(
+            "未识别键必须给出可见反馈，否则与「按钮没反应」无法区分",
+            app.getString(R.string.terminal_git_unknown_action, "unknown-action"),
+            SnackbarManager.lastMessage?.message,
+        )
+    }
+
     private fun buildActivity(): MainActivity {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
         opened += controller
