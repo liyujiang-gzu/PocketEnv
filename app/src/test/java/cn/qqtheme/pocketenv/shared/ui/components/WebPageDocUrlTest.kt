@@ -68,4 +68,16 @@ class WebPageDocUrlTest {
         assertEquals("https://example.com/a?b=1", themeUrl("https://example.com/a?b=1", dark = false))
         assertEquals("not a url", themeUrl("not a url", dark = true))
     }
+
+    @Test
+    fun 官网判定只认自有域名() {
+        // 官网静态页要禁缓存，判定不能靠子串，否则被伪造域名绕过
+        assertTrue(isOfficialSite("https://pocketenv.qqtheme.cn"))
+        assertTrue(isOfficialSite("https://pocketenv.qqtheme.cn/privacy.html?app=1&theme=light"))
+        assertTrue(isOfficialSite("https://POCKETENV.QQTHEME.CN/"))
+        assertFalse(isOfficialSite("https://example.com"))
+        assertFalse(isOfficialSite("https://pocketenv.qqtheme.cn.evil.com/"))
+        assertFalse(isOfficialSite(""))
+        assertFalse(isOfficialSite("not a url"))
+    }
 }

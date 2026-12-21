@@ -21,6 +21,7 @@ import android.content.Intent
 import android.os.Build
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -86,6 +87,8 @@ fun WebPageScreen(
     // 其余 http(s) 页面作为内置浏览器。
     val isWeb = isHttpUrl(effectiveUrl)
     val browserMode = isWeb && !isAppDocUrl(effectiveUrl)
+    // 官网静态页（首页/隐私政策/协议）禁用缓存：正文更新后应用内必须立刻看到新版
+    val officialPage = isOfficialSite(effectiveUrl)
     val address = remember(effectiveUrl) { mutableStateOf(effectiveUrl) }
     val loading = remember(effectiveUrl) { mutableStateOf(true) }
     val error = remember(effectiveUrl) { mutableStateOf<String?>(null) }
@@ -136,8 +139,11 @@ fun WebPageScreen(
                             if (browserMode) {
                                 // 站内导航保留当前深浅：WebView 不会沿用 URL 参数
                                 val themed = themeUrl(url, darkTheme)
+                                // 官网内继续禁缓存；离开官网恢复默认缓存策略
+                                view.settings.cacheMode =
+                                    if (isOfficialSite(url)) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
                                 if (themed != url) {
-                                    view.loadUrl(themed)
+                                    view.loadUrl(themed, NO_CACHE_HEADERS)
                                     true
                                 } else {
                                     false
@@ -252,6 +258,7 @@ fun WebPageScreen(
                         client = client,
                         initialUrl = effectiveUrl,
                         javaScriptEnabled = isWeb,
+                        noCache = officialPage,
                     ).also { webView.value = it }
                 },
                 modifier =
@@ -267,6 +274,12 @@ fun WebPageScreen(
 /** 官网域名：只有它认识 `theme` 参数，外站地址不能乱加。 */
 private const val OFFICIAL_SITE_HOST = "pocketenv.qqtheme.cn"
 
+/** 官网静态页的请求头：跳过缓存，隐私政策/协议更新后立即生效。 */
+private val NO_CACHE_HEADERS = mapOf("Cache-Control" to "no-cache, no-store, max-age=0", "Pragma" to "no-cache")
+
+/** 是否官网地址（含子路径与查询参数）；解析失败一律按非官网处理。 */
+internal fun isOfficialSite(url: String): Boolean = runCatching { url.toUri().host?.equals(OFFICIAL_SITE_HOST, ignoreCase = true) == true }.getOrDefault(false)
+
 /**
  * 给官网地址补上当前深浅的 `theme` 参数（已有则替换），其余地址原样返回。
  *
@@ -277,7 +290,7 @@ internal fun themeUrl(
     dark: Boolean,
 ): String {
     val uri = runCatching { url.toUri() }.getOrNull() ?: return url
-    if (!OFFICIAL_SITE_HOST.equals(uri.host, ignoreCase = true)) return url
+    if (!isOfficialSite(url)) return url
     val query =
         (uri.query ?: "")
             .split('&')
@@ -356,10 +369,12 @@ private fun createWebView(
     client: WebViewClient,
     initialUrl: String,
     javaScriptEnabled: Boolean,
+    noCache: Boolean,
 ): WebView =
     WebView(context).apply {
         settings.javaScriptEnabled = javaScriptEnabled
         settings.domStorageEnabled = javaScriptEnabled
+        if (noCache) settings.cacheMode = WebSettings.LOAD_NO_CACHE
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.useWideViewPort = true
@@ -369,7 +384,7 @@ private fun createWebView(
         }
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
         webViewClient = client
-        loadUrl(initialUrl)
+        loadUrl(initialUrl, if (noCache) NO_CACHE_HEADERS else emptyMap())
     }
 
 private fun isHttpUrl(url: String): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
