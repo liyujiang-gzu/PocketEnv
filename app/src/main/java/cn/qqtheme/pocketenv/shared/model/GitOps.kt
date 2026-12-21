@@ -629,9 +629,14 @@ class GitOps private constructor() {
             }
         }
 
-        /** 仓库根目录（guest 绝对路径）脚本。 */
+        /**
+         * 仓库根目录（guest 绝对路径）脚本。
+         *
+         * <p>非仓库目录下 `git rev-parse` 退出码为 128，错误信息还会混进合并输出；
+         * 加 `2>/dev/null || true` 让它以空串表示「不是仓库」，与调用方的空根判断保持一致。
+         */
         @JvmStatic
-        fun topLevelScript(dir: String): String = "cd " + Shell.quote(dir) + " && git rev-parse --show-toplevel"
+        fun topLevelScript(dir: String): String = "cd " + Shell.quote(dir) + " && git rev-parse --show-toplevel 2>/dev/null || true"
 
         /** 列出受版本管理的文件（`-z` NUL 分隔，相对仓库根路径）脚本。 */
         @JvmStatic
