@@ -29,6 +29,9 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 class SettingsUiState {
     /** 应用主题模式：设置页「外观」选择，MainActivity 据此装配主题（默认跟随系统）。 */
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+
+    /** 持久化主题是否已加载完成：splash 据此钳制首帧，避免冷启动主题闪变。 */
+    var themeLoaded by mutableStateOf(false)
     var tab by mutableIntStateOf(0)
 
     /** 软件源区：内核 / 发行版 / 当前 APT 源描述。 */

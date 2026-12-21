@@ -24,6 +24,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -132,6 +133,14 @@ class SettingsControllerTest {
     }
 
     @Test
+    fun `主题加载完成后置位加载标记`() {
+        // splash 钳制依据：标记翻转即主题已落定，MainActivity 据此放行 splash。
+        val fresh = SettingsViewModel(app)
+        await { fresh.ui.themeLoaded }
+        assertEquals(ThemeMode.SYSTEM, fresh.ui.themeMode)
+    }
+
+    @Test
     fun `onAttach 绑定服务并初始化状态，连接后同步 SSH 运行态，onDetach 解绑并折叠分区`() {
         viewModel.expandGitSection()
 
@@ -222,12 +231,17 @@ class SettingsControllerTest {
         controller.onUbuntu()
 
         assertTrue(viewModel.ui.ubuntu)
-        await { SafAccess.granted() && persistedSafGranted() }
+        // 内存缓存由 setGranted 同步置位；DataStore 写的续体在主线程，先排空队列再读，避免 runBlocking 与挂起写互卡。
+        await { SafAccess.granted() }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        runBlocking { assertTrue(persistedSafGranted()) }
 
         controller.onUbuntu()
 
         assertFalse(viewModel.ui.ubuntu)
-        await { !SafAccess.granted() && !persistedSafGranted() }
+        await { !SafAccess.granted() }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        runBlocking { assertFalse(persistedSafGranted()) }
     }
 
     @Test

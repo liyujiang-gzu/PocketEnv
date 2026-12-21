@@ -166,7 +166,8 @@ class MainActivity :
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        // splash 钳制：主题持久化加载完成前不放行首帧，避免已选主题与系统相反的用户冷启动闪变。
+        installSplashScreen().setKeepOnScreenCondition { settingsVm.ui.themeLoaded }
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)
 

@@ -131,9 +131,11 @@ class SettingsViewModel(
             )
         // 启动即恢复持久化的主题模式，使首帧之外的换肤不依赖设置页是否被打开过；
         // 仅在仍是初始默认时应用，避免慢加载完成时覆盖用户已做的选择（加载完成早于交互才生效）。
+        // 加载完成即置位标记，MainActivity 的 splash 钳制据此放行首帧。
         viewModelScope.launch {
             val persisted = prefs.themeMode()
             if (ui.themeMode == ThemeMode.SYSTEM) ui.themeMode = persisted
+            ui.themeLoaded = true
         }
     }
 }
