@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -250,6 +251,8 @@ private fun EditorContent(
         // 标题栏下方一整条编辑工具栏，编辑器占余下全部高度（PageScaffold 已消费 padding）。
         // 键盘弹出时整列收缩，底部快捷符号栏始终留在键盘上方。
         Column(Modifier.fillMaxSize().imePadding()) {
+            // 标题栏与工具栏之间的分隔线（顶栏透明，用一条横线划出标题区边界）
+            HorizontalDivider()
             EditorToolbar(
                 codeState = codeState,
                 settings = settings,
