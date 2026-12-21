@@ -42,6 +42,11 @@
     --good: #2e7d32;
 }
 
+/* 品牌标两版：深色主题（默认）用浅底深图形 logo-inverse.svg，浅色主题切回黑底浅图形 logo.svg */
+.logo-on-light { display: none; }
+[data-theme="light"] .logo-on-light { display: inline; }
+[data-theme="light"] .logo-on-dark { display: none; }
+
 /* 终端演示块在两套主题下都保持深色画布，块内重设深色变量即可 */
 [data-theme="light"] .term {
     --surface: #16181b;
