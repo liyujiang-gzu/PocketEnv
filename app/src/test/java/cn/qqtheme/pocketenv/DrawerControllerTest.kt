@@ -155,6 +155,48 @@ class DrawerControllerTest {
     }
 
     @Test
+    fun `项目台抽屉可见时重新可见会刷新源码控制`() {
+        projectRepo.topLevels = mapOf("/root/drawer-work/web" to "/root/drawer-work/web\n")
+        projectRepo.listFiles = "package.json\u0000"
+        val activity = buildActivity()
+        val controller = activity.projectController
+        // 模拟从项目菜单进入源码控制后离开再回来：抽屉仍可见
+        activity.projectVm.openGitManagement("/root/drawer-work/web")
+        await {
+            controller.ui.gitDrawer.files
+                .any { it.path == "package.json" }
+        }
+        projectRepo.clear()
+
+        controller.onVisible()
+
+        await { projectRepo.calls().contains("gitTopLevel:/root/drawer-work/web") }
+        assertEquals("/root/drawer-work/web", controller.ui.gitDir)
+    }
+
+    @Test
+    fun `终端抽屉可见时重新可见会刷新源码控制`() {
+        terminalRepo.topLevel = "/root/work/visible\n"
+        terminalRepo.listFiles = "README.md\u0000"
+        val activity = buildActivity()
+        val controller = activity.terminalController
+        Shadows
+            .shadowOf(app)
+            .declareComponentUnbindable(ComponentName(app, TerminalService::class.java))
+        val route = TerminalRoute(dir = "/root/work/visible")
+        controller.onAttach(route)
+        controller.onDrawerChanged(true)
+        await { terminalRepo.calls().contains("gitTopLevel:/root/work/visible") }
+        terminalRepo.clear()
+
+        // 从编辑器返回：离开后重新 attach，抽屉仍打开
+        controller.onDetach()
+        controller.onAttach(route)
+
+        await { terminalRepo.calls().contains("gitTopLevel:/root/work/visible") }
+    }
+
+    @Test
     fun `项目台无会话时侧滑打开会话空态抽屉`() {
         val activity = buildActivity()
         val controller = activity.projectController

@@ -127,6 +127,14 @@ class TerminalController(
         AndroidCompat.requestNotificationPermission(activity, 1)
         sessionRouter.onRoute(route, fresh)
         startTerminal()
+        // 从编辑器/设置返回时抽屉可能仍打开，文件已在编辑页改动，重新可见即刷新 Git 分组
+        onVisible()
+    }
+
+    /** 页面重新可见（如从编辑器返回）时调用：抽屉仍打开就静默刷新 Git 分组，未打开时无动作。 */
+    fun onVisible() {
+        if (!ui.drawerOpen) return
+        viewModel.openGitManagement(gitWorkingDir(), silent = true) {}
     }
 
     /** 由宿主在离开 Terminal 目的地时调用：解绑服务并切换到空回调。 */

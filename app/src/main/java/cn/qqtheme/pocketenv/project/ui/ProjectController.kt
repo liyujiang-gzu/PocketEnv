@@ -151,7 +151,18 @@ class ProjectController(
             refreshGit(false)
             refreshSshState()
             refreshSessions()
+            // 从后台回来时抽屉可能仍可见，文件已在别处改动，顺带刷新 Git 分组
+            onVisible()
         }
+    }
+
+    /**
+     * 页面重新可见（如从编辑器/设置返回）时调用：抽屉仍打开就静默刷新 Git 分组，
+     * 让文件树跟上编辑后的状态；抽屉未打开时无动作。
+     */
+    fun onVisible() {
+        if (!ui.drawerOpen) return
+        viewModel.openGitManagement(ui.gitDir ?: Projects.resolveWorkspace(workspace), silent = true)
     }
 
     /** rootfs 已就绪：挂载 Compose 项目台。 */
