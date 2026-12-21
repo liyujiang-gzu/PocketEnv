@@ -210,7 +210,7 @@ PocketEnv 的界面是一套深色、模块化的随身工具包：每张卡片�
 
 ## Layout
 
-界面是单列、边到边的 Material 3 结构：`Scaffold` + `TopAppBar`，内容区水平边距 16dp，卡片之间 8dp，分区标题上 8dp / 下 2dp。设置页在顶栏下加 `PrimaryTabRow`（基础 / 环境 / 智能 / 关于），内容区继续使用同一套 16dp/8dp 节奏。
+界面是单列、边到边的 Material 3 结构：`Scaffold` + `CenterAlignedTopAppBar`（全部页面标题栏标题水平垂直居中），内容区水平边距 16dp，卡片之间 8dp，分区标题上 8dp / 下 2dp。设置页在顶栏下加 `PrimaryTabRow`（基础 / 环境 / 智能 / 关于），内容区继续使用同一套 16dp/8dp 节奏。
 
 首装向导是可滚动的单列表单，外层 16dp 内边距并消费 IME inset；设置页内容区独立滚动；项目台与许可列表使用 `LazyColumn`。终端页把剩余高度留给 `TerminalView`（画布底色跟随界面深浅：明亮模式深灰 `#1E1E1E`，暗夜模式深黑 `#000000`），底部固定两行 48dp 额外按键，键盘弹出时由 `imePadding` 收缩终端而不是遮住输入行。
 

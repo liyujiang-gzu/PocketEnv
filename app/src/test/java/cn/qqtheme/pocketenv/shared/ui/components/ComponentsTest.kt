@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -433,6 +434,28 @@ class ComponentsTest {
         }
         compose.onNodeWithText("透明").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.PAGE_CONTENT).assertExists()
+    }
+
+    @Test
+    fun 顶栏标题水平垂直居中() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PageScaffold(title = "标题居中", onBack = {}, actions = {}) { Text("内容") }
+            }
+        }
+        compose.onNodeWithText("标题居中").assertIsDisplayed()
+        val title = compose.onNodeWithText("标题居中").getBoundsInRoot()
+        // PAGE_CONTENT fillMaxSize，宽度即屏宽（免 activity 引用）
+        val page = compose.onNodeWithTag(TestTags.PAGE_CONTENT).getBoundsInRoot()
+        val screenWidth = page.right.value - page.left.value
+        // 水平：标题中心 ≈ 屏宽中心（±5%）
+        val titleCenterX = (title.left.value + title.right.value) / 2
+        assertTrue(
+            "标题中心x($titleCenterX)应接近屏宽中心(${screenWidth / 2f})",
+            kotlin.math.abs(titleCenterX - screenWidth / 2f) <= screenWidth * 0.05f,
+        )
+        // 垂直：M3 顶栏 64dp 高，标题中心应在顶栏内（top 之下、64dp+状态栏余量之内）
+        assertTrue("标题应垂直位于顶栏带内", title.top.value >= 0f && title.bottom.value <= 120f)
     }
 
     @Test

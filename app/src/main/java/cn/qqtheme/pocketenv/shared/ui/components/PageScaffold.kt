@@ -28,7 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -71,12 +71,12 @@ fun PageScaffold(
     Box(modifier = modifier) {
         Scaffold(
             topBar = {
-                TopAppBar(
+                CenterAlignedTopAppBar(
                     colors =
                         if (topBarTransparent) {
-                            TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                            TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
                         } else {
-                            TopAppBarDefaults.topAppBarColors()
+                            TopAppBarDefaults.centerAlignedTopAppBarColors()
                         },
                     title = {
                         // 标题只占一行：超长时先省略，再以跑马灯滚动展示全文。
