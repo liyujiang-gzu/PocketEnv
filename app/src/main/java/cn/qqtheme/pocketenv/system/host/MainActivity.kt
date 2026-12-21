@@ -25,7 +25,9 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import cn.qqtheme.pocketenv.api.SshApi
@@ -40,6 +42,7 @@ import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarOverlay
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.theme.enablePocketEdgeToEdge
+import cn.qqtheme.pocketenv.shared.ui.theme.resolveDarkTheme
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
@@ -173,7 +176,11 @@ class MainActivity :
         terminalVm.bindGitRepository(projectVm.repository)
 
         setContent {
-            PocketEnvTheme {
+            // 主题模式经 SettingsUiState 可观察字段下发：设置页选择后重组即时换肤，无需重建页面。
+            val themeMode = settingsVm.ui.themeMode
+            val darkTheme = resolveDarkTheme(themeMode, isSystemInDarkTheme())
+            LaunchedEffect(darkTheme) { enablePocketEdgeToEdge(darkTheme) }
+            PocketEnvTheme(themeMode = themeMode) {
                 Box {
                     MainNavHost(
                         // 导航层里的 LicenseSection/EditorRepository 无生命周期，只给应用级 Context
