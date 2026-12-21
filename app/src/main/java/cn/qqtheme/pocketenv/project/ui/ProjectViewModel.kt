@@ -548,6 +548,8 @@ class ProjectViewModel(
         if (trimmed.isEmpty()) return
         workspace = trimmed
         ui.workspace = trimmed
+        // 换工作区后旧项目目录不再有效，抽屉回到工作区级加载
+        ui.gitDir = null
         val prefs = Prefs(getApplication())
         prefs.putString(prefs.workspace, trimmed)
         refreshProjects(trimmed)

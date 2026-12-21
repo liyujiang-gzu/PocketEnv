@@ -564,9 +564,9 @@ class ProjectController(
     override fun onDrawerChanged(open: Boolean) {
         ui.drawerOpen = open
         if (open) {
-            // 物理打开时按当前工作区目录静默重载仓库（原地刷新，保留文件树与提交信息），
-            // 保证工作区改动后抽屉里看到的是最新状态；职责与终端页一致
-            viewModel.openGitManagement(Projects.resolveWorkspace(workspace), silent = true)
+            // 物理打开时静默重载当前跟踪目录（原地刷新，保留文件树与提交信息）：
+            // 项目菜单打开时是项目目录，未指定时回退工作区；职责与终端页按当前会话目录加载一致
+            viewModel.openGitManagement(ui.gitDir ?: Projects.resolveWorkspace(workspace), silent = true)
         }
     }
 

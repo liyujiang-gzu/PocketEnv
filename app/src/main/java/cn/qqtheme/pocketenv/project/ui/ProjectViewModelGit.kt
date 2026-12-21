@@ -377,6 +377,8 @@ fun ProjectViewModel.openGitManagement(
     silent: Boolean = false,
 ) {
     val previousRoot = ui.gitDrawer.repoRoot
+    // 记住跟踪目录：抽屉物理打开后会再次刷新，必须刷这里而不是工作区，否则项目文件树会被覆盖
+    ui.gitDir = dir
     // 打开 Git 分组即重新加载；已有文件树原地保留，仓库变化时才清空旧树与提交信息，避免打开抽屉闪烁并丢失输入
     ui.gitDrawer = ui.gitDrawer.copy(loading = true, busy = false, search = GitSearchState())
     ui.drawerOpen = true
