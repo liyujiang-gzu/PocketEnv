@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.NoScrollablePolicy
+import cn.qqtheme.pocketenv.shared.ui.components.ScrollShortcutTags
 
 /** 弹窗展开高度上限：屏高的 85%，避免全屏遮挡上下文。 */
 private const val SHEET_MAX_HEIGHT_RATIO = 0.85f
@@ -103,9 +105,8 @@ fun BottomSheetDialog(
                 ScrollShortcutsButtons(
                     modifier = Modifier.align(Alignment.BottomEnd),
                     backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = SHEET_BUTTON_ALPHA),
-                    topTag = TestTags.SHEET_SCROLL_TOP,
-                    bottomTag = TestTags.SHEET_SCROLL_BOTTOM,
-                    visibleIfNoScrollable = false,
+                    tags = ScrollShortcutTags(TestTags.SHEET_SCROLL_TOP, TestTags.SHEET_SCROLL_BOTTOM),
+                    noScrollablePolicy = NoScrollablePolicy.HIDE,
                 )
             }
         }

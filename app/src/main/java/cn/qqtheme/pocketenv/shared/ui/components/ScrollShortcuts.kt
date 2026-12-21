@@ -48,7 +48,7 @@ import kotlinx.coroutines.isActive
 private const val TAG = "ScrollShortcuts"
 
 /** 轮询节奏：到位检测无需逐帧，250ms 足够跟手。 */
-private const val POLL_MILLIS = 250L
+internal const val POLL_MILLIS = 250L
 
 /** 到位判定容差：滚动值为浮点，半像素内视为到位。 */
 private const val EPSILON = 0.5f
@@ -96,9 +96,24 @@ internal fun scrollVertically(
     return true
 }
 
+/** 回顶/回底按钮的 testTag 对。 */
+data class ScrollShortcutTags(
+    val top: String,
+    val bottom: String,
+)
+
+/** 找不到滚动节点时的显隐策略。 */
+enum class NoScrollablePolicy {
+    /** 安全降级：保持两按钮可见（编辑器——滚动节点可能暂未挂载）。 */
+    KEEP_VISIBLE,
+
+    /** 确定无滚动内容：两按钮隐藏（底部弹窗短内容）。 */
+    HIDE,
+}
+
 /**
  * 通用回顶/回底悬浮捷径：右下角竖排、到位即隐藏（顶部无回顶、底部无回底、
- * 内容不满一屏不显示），找不到滚动节点时保持可见安全降级。
+ * 内容不满一屏不显示）。
  *
  * <p>通过 Compose 语义树的 [SemanticsActions.ScrollBy] 驱动调用方内部的垂直滚动容器
  * （无障碍滚动走同一入口），只依赖公开语义 API，不依赖 ScrollState。
@@ -108,10 +123,8 @@ internal fun scrollVertically(
 fun ScrollShortcutsButtons(
     modifier: Modifier = Modifier,
     backgroundColor: Color,
-    topTag: String,
-    bottomTag: String,
-    /** 找不到滚动节点时的策略：编辑器 true（安全降级保持可见）；弹窗 false（短内容确定无滚动，隐藏）。 */
-    visibleIfNoScrollable: Boolean = true,
+    tags: ScrollShortcutTags,
+    noScrollablePolicy: NoScrollablePolicy = NoScrollablePolicy.KEEP_VISIBLE,
 ) {
     val view = LocalView.current
     var showTop by remember { mutableStateOf(true) }
@@ -121,8 +134,9 @@ fun ScrollShortcutsButtons(
             val pos = readScrollPosition(view)
             if (pos == null) {
                 // 位置未知：按调用方策略降级（编辑器保持可见，弹窗隐藏）
-                showTop = visibleIfNoScrollable
-                showBottom = visibleIfNoScrollable
+                val keep = noScrollablePolicy == NoScrollablePolicy.KEEP_VISIBLE
+                showTop = keep
+                showBottom = keep
             } else {
                 val visible = scrollButtonsVisible(pos.first, pos.second)
                 showTop = visible.first
@@ -143,7 +157,7 @@ fun ScrollShortcutsButtons(
             if (showTop) {
                 IconButton(
                     onClick = { scrollVertically(view, toEnd = false) },
-                    modifier = Modifier.testTag(topTag),
+                    modifier = Modifier.testTag(tags.top),
                 ) {
                     Icon(
                         imageVector = Icons.Default.VerticalAlignTop,
@@ -154,7 +168,7 @@ fun ScrollShortcutsButtons(
             if (showBottom) {
                 IconButton(
                     onClick = { scrollVertically(view, toEnd = true) },
-                    modifier = Modifier.testTag(bottomTag),
+                    modifier = Modifier.testTag(tags.bottom),
                 ) {
                     Icon(
                         imageVector = Icons.Default.VerticalAlignBottom,

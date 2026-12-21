@@ -114,7 +114,7 @@ class BottomSheetDialogTest {
         )
         // 滚动重排瞬态可能读到 max=0 使按钮短暂隐藏；推进时钟让 250ms 轮询跑稳再断言
         compose.mainClock.autoAdvance = false
-        compose.mainClock.advanceTimeBy(600)
+        compose.mainClock.advanceTimeBy(cn.qqtheme.pocketenv.shared.ui.components.POLL_MILLIS * 3)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
         // 上拉手势伴随内容滚动到顶，回顶按钮按「顶部无回顶」规则隐藏；回底必在
@@ -143,10 +143,10 @@ class BottomSheetDialogTest {
         compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
             swipe(Offset(center.x, bottom), Offset(center.x, 0f))
         }
-        compose.mainClock.advanceTimeBy(600)
+        compose.mainClock.advanceTimeBy(cn.qqtheme.pocketenv.shared.ui.components.POLL_MILLIS * 3)
         compose.waitForIdle()
         compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).performClick()
-        compose.mainClock.advanceTimeBy(600)
+        compose.mainClock.advanceTimeBy(cn.qqtheme.pocketenv.shared.ui.components.POLL_MILLIS * 3)
         compose.waitForIdle()
         compose.onNodeWithTag("tail").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
