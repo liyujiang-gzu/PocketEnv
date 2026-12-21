@@ -18,7 +18,9 @@ import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitCommit
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsDiff
+import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
+import cn.qqtheme.pocketenv.shared.model.GitOpsTree
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import java.util.function.Consumer
@@ -45,7 +47,7 @@ class GitCoordinator(
     fun topLevel(dir: String): String = repository.gitTopLevel(dir).trim()
 
     /** 加载受版本管理的文件树。 */
-    fun tree(root: String): List<GitFileNode> = GitOps.buildTree(GitOps.listFiles(repository.gitListFiles(root)))
+    fun tree(root: String): List<GitFileNode> = GitOpsTree.buildTree(GitOpsTree.listFiles(repository.gitListFiles(root)))
 
     /** 读取 porcelain 状态原始输出。 */
     fun status(root: String): String = repository.gitStatus(root)
@@ -55,10 +57,10 @@ class GitCoordinator(
         files: List<GitFileNode>,
         status: String?,
     ): GitSnapshot {
-        val statuses = status?.let { GitOps.parseFileStatuses(it) }
+        val statuses = status?.let { GitOpsStatus.parseFileStatuses(it) }
         return GitSnapshot(
-            files = if (statuses == null) files else GitOps.withFileStatuses(files, statuses),
-            changes = status?.let { GitOps.parseChanges(it) },
+            files = if (statuses == null) files else GitOpsTree.withFileStatuses(files, statuses),
+            changes = status?.let { GitOpsStatus.parseChanges(it) },
             statusKnown = status != null,
         )
     }
@@ -67,10 +69,10 @@ class GitCoordinator(
     fun search(
         root: String,
         query: String,
-    ): List<GitSearchHit> = GitOps.parseGrep(repository.gitGrep(root, query))
+    ): List<GitSearchHit> = GitOpsTree.parseGrep(repository.gitGrep(root, query))
 
     /** 最近提交流水。 */
-    fun log(dir: String): List<GitCommit> = GitOps.parseLog(repository.gitLog(dir))
+    fun log(dir: String): List<GitCommit> = GitOpsDiff.parseLog(repository.gitLog(dir))
 
     /** 单个提交补丁正文：空输出用 [emptyLabel]，超长按 [truncatedLabel] 截断。 */
     fun commitDiffBody(
@@ -79,7 +81,7 @@ class GitCoordinator(
         emptyLabel: String,
         truncatedLabel: String,
     ): String =
-        GitOps.commitDiffBody(
+        GitOpsDiff.commitDiffBody(
             repository.gitCommitDiff(dir, hash),
             emptyLabel,
             truncatedLabel,
@@ -94,7 +96,7 @@ class GitCoordinator(
         truncatedLabel: String,
     ): String {
         val text = repository.gitFileDiff(dir, path, kind).trim()
-        return if (text.isEmpty()) emptyLabel else GitOps.clipDiff(text, truncatedLabel)
+        return if (text.isEmpty()) emptyLabel else GitOpsDiff.clipDiff(text, truncatedLabel)
     }
 
     /** 查询 origin 远端地址；未配置时返回空串。 */
@@ -167,11 +169,11 @@ class GitCoordinator(
     fun commitCheck(
         changes: GitChanges?,
         message: String,
-    ): GitCommitCheck = GitOps.checkCommit(changes, message)
+    ): GitCommitCheck = GitOpsStatus.checkCommit(changes, message)
 
     /** 重命名目标路径校验。 */
     fun renameError(
         from: String,
         to: String,
-    ): GitRenameError? = GitOps.renamePathError(from, to)
+    ): GitRenameError? = GitOpsStatus.renamePathError(from, to)
 }

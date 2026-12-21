@@ -31,11 +31,12 @@ import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
-import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
+import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -359,17 +360,18 @@ class TerminalController(
     /** 依据 Git 工作目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
         val dir = gitWorkingDir()
-        viewModel.mutate { it.copy(isGitProject = GitOps.isInsideGitRepo(Rootfs(activity).rootfs, dir)) }
+        viewModel.mutate { it.copy(isGitProject = GitOpsStatus.isInsideGitRepo(Rootfs(activity).rootfs, dir)) }
     }
 
     /** Git 管理抽屉操作：刷新/拉取/推送/历史，动作在仓库根执行。 */
     override fun onGitAction(key: String) {
         val root = ui.repoRoot ?: return
         when (key) {
-            "refresh" -> viewModel.refreshGitDrawer()
-            "pull" -> viewModel.gitPull(root)
-            "push" -> viewModel.gitPush(root)
-            "log" -> viewModel.startGitLog(root)
+            GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
+            GitDrawerAction.PULL -> viewModel.gitPull(root)
+            GitDrawerAction.PUSH -> viewModel.gitPush(root)
+            GitDrawerAction.LOG -> viewModel.startGitLog(root)
+            else -> SnackbarManager.error(activity.getString(R.string.terminal_git_unknown_action, key))
         }
     }
 

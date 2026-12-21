@@ -81,15 +81,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitFileStatus
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsTree
 import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitTreeRow
+import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
+import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 
@@ -263,9 +264,9 @@ internal fun GitActionRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        GitActionButton(R.string.terminal_git_pull, Icons.Default.ArrowDownward, "pull", enabled, onGitAction)
-        GitActionButton(R.string.terminal_git_push, Icons.Default.ArrowUpward, "push", enabled, onGitAction)
-        GitActionButton(R.string.terminal_git_log, Icons.Default.History, "log", enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_pull, Icons.Default.ArrowDownward, GitDrawerAction.PULL, enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_push, Icons.Default.ArrowUpward, GitDrawerAction.PUSH, enabled, onGitAction)
+        GitActionButton(R.string.terminal_git_log, Icons.Default.History, GitDrawerAction.LOG, enabled, onGitAction)
     }
 }
 
@@ -406,7 +407,7 @@ internal fun LazyListScope.gitContentItems(
         }
 
         search.query.isNotBlank() -> {
-            val matched = flatFiles(GitOps.filterTree(state.files, search.query))
+            val matched = flatFiles(GitOpsTree.filterTree(state.files, search.query))
             if (matched.isEmpty()) {
                 item(key = "git-filter-empty") { DrawerHint(R.string.terminal_git_search_no_file) }
             } else {
@@ -424,7 +425,7 @@ internal fun LazyListScope.gitContentItems(
         }
 
         else -> {
-            val rows = GitOps.visibleRows(state.files, expanded.value)
+            val rows = GitOpsTree.visibleRows(state.files, expanded.value)
             items(rows, key = { "git-tree-${it.node.path}" }) { row ->
                 if (row.node.isDir) {
                     GitDirectoryRow(

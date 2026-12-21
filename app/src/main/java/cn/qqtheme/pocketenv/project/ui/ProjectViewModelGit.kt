@@ -15,14 +15,14 @@ package cn.qqtheme.pocketenv.project.ui
 import android.app.Application
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.git.GitDialogs
-import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDirs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommit
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsDiff
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
+import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDirs
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -39,7 +39,7 @@ fun ProjectViewModel.showGitLogDialog(
     output: String?,
     dir: String,
 ) {
-    showGitLog(GitOps.parseLog(output.orEmpty()), dir)
+    showGitLog(GitOpsDiff.parseLog(output.orEmpty()), dir)
 }
 
 private fun ProjectViewModel.showGitLog(

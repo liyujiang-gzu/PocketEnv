@@ -21,13 +21,13 @@ import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.shared.git.GitCoordinator
 import cn.qqtheme.pocketenv.shared.git.GitDialogs
-import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDir
-import cn.qqtheme.pocketenv.shared.git.GitWorkspaceDirs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
+import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
+import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDirs
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport

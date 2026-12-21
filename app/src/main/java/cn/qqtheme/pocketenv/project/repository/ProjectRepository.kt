@@ -19,7 +19,9 @@ import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.TemplateImport
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitOps
+import cn.qqtheme.pocketenv.shared.model.GitOpsDiff
+import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
+import cn.qqtheme.pocketenv.shared.model.GitOpsTree
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.Templates
@@ -54,34 +56,34 @@ open class ProjectRepository(
 
     /** 检测 git 安装状态的输出。 */
     override fun gitInstalledStatus(): String {
-        val git = Toolbox.find("git")!!
+        val git = Toolbox.require(Toolbox.GIT_ID)
         return runScript(git.statusCheck(), 15)
     }
 
     /** git 变更文件清单（porcelain -z）。 */
-    override fun gitStatus(dir: String): String = runScript(GitOps.statusScript(dir), 30)
+    override fun gitStatus(dir: String): String = runScript(GitOpsStatus.statusScript(dir), 30)
 
     /** 单个变动文件的差异内容。 */
     override fun gitFileDiff(
         dir: String,
         path: String,
         kind: GitChangeKind,
-    ): String = runScript(GitOps.fileDiffScript(dir, path, kind), 30)
+    ): String = runScript(GitOpsDiff.fileDiffScript(dir, path, kind), 30)
 
     /** 最近提交流水。 */
-    override fun gitLog(dir: String): String = runScript(GitOps.logScript(dir), 30)
+    override fun gitLog(dir: String): String = runScript(GitOpsDiff.logScript(dir), 30)
 
     /** 单个提交的完整补丁。 */
     override fun gitCommitDiff(
         dir: String,
         hash: String,
-    ): String = runScript(GitOps.commitDiffScript(dir, hash), 30)
+    ): String = runScript(GitOpsDiff.commitDiffScript(dir, hash), 30)
 
     /** 仓库根目录（guest 绝对路径）。 */
-    override fun gitTopLevel(dir: String): String = runScript(GitOps.topLevelScript(dir), 15)
+    override fun gitTopLevel(dir: String): String = runScript(GitOpsStatus.topLevelScript(dir), 15)
 
     /** 受版本管理文件清单（`git ls-files -z` 原样输出）。 */
-    override fun gitListFiles(dir: String): String = runScript(GitOps.listFilesScript(dir), 30)
+    override fun gitListFiles(dir: String): String = runScript(GitOpsTree.listFilesScript(dir), 30)
 
     /** 一级子目录名清单：无受版本管理文件时用工作区目录填补 Git 分组空态。 */
     override fun listWorkspaceDirs(dir: String): String =
@@ -94,7 +96,7 @@ open class ProjectRepository(
     override fun gitGrep(
         dir: String,
         keyword: String,
-    ): String = runScript(GitOps.grepScript(dir, keyword), 30)
+    ): String = runScript(GitOpsTree.grepScript(dir, keyword), 30)
 
     // ---------------- 动作 ----------------
 
@@ -105,14 +107,14 @@ open class ProjectRepository(
     ): String = runScript("cd " + Shell.quote(dir) + " && git pull", 120, onLine)
 
     /** 查询 origin 远端地址；未配置时为空串。 */
-    override fun gitRemoteUrl(dir: String): String = runScript(GitOps.remoteUrlScript(dir), 30)
+    override fun gitRemoteUrl(dir: String): String = runScript(GitOpsStatus.remoteUrlScript(dir), 30)
 
     /** 添加 origin 远端并首次推送当前分支。 */
     override fun gitPushToRemote(
         dir: String,
         url: String,
         onLine: Consumer<String>?,
-    ): String = runScript(GitOps.remoteAddPushScript(dir, url), 120, onLine)
+    ): String = runScript(GitOpsStatus.remoteAddPushScript(dir, url), 120, onLine)
 
     /** 推送本地提交到远端。 */
     override fun gitPush(
@@ -124,20 +126,20 @@ open class ProjectRepository(
     override fun stage(
         dir: String,
         path: String,
-    ): String = runScript(GitOps.stageScript(dir, path), 30)
+    ): String = runScript(GitOpsStatus.stageScript(dir, path), 30)
 
     /** 暂存全部变动。 */
-    override fun stageAll(dir: String): String = runScript(GitOps.stageAllScript(dir), 30)
+    override fun stageAll(dir: String): String = runScript(GitOpsStatus.stageAllScript(dir), 30)
 
     /** 取消暂存单个文件。 */
     override fun unstage(
         dir: String,
         path: String,
         originPath: String?,
-    ): String = runScript(GitOps.unstageScript(dir, path, originPath), 30)
+    ): String = runScript(GitOpsStatus.unstageScript(dir, path, originPath), 30)
 
     /** 取消暂存全部文件。 */
-    override fun unstageAll(dir: String): String = runScript(GitOps.unstageAllScript(dir), 30)
+    override fun unstageAll(dir: String): String = runScript(GitOpsStatus.unstageAllScript(dir), 30)
 
     /** 放弃单个文件的未提交改动。 */
     override fun discard(
@@ -145,27 +147,27 @@ open class ProjectRepository(
         path: String,
         kind: GitChangeKind,
         originPath: String?,
-    ): String = runScript(GitOps.discardScript(dir, path, kind, originPath), 30)
+    ): String = runScript(GitOpsStatus.discardScript(dir, path, kind, originPath), 30)
 
     /** 重命名/移动已跟踪文件。 */
     override fun renameFile(
         dir: String,
         path: String,
         newPath: String,
-    ): String = runScript(GitOps.renameScript(dir, path, newPath), 30)
+    ): String = runScript(GitOpsStatus.renameScript(dir, path, newPath), 30)
 
     /** 删除已跟踪文件并暂存删除。 */
     override fun deleteFile(
         dir: String,
         path: String,
-    ): String = runScript(GitOps.deleteScript(dir, path), 30)
+    ): String = runScript(GitOpsStatus.deleteScript(dir, path), 30)
 
     /** 提交已暂存内容。 */
     override fun commitStaged(
         dir: String,
         message: String,
         onLine: Consumer<String>?,
-    ): String = runScript(GitOps.commitStagedScript(dir, message), 120, onLine)
+    ): String = runScript(GitOpsStatus.commitStagedScript(dir, message), 120, onLine)
 
     /** 在项目目录初始化 Git 仓库。 */
     override fun gitInit(
