@@ -1,6 +1,6 @@
 # PocketEnv
 
-> **A complete agentic development environment in your pocket.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — seven coding agents, three databases and the common language runtimes ready out of the box. No root, no Termux, no VM, no PC.
+> **A complete agentic development environment in your pocket.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — nine coding agents, three databases and the common language runtimes ready out of the box. No root, no Termux, no VM, no PC.
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
@@ -22,7 +22,7 @@ There are several ways to code on a phone. Each has a price:
 PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.**
 
 - **A roughly 3MB APK**: The Ubuntu rootfs is downloaded on first launch. Comparable projects ship tens to hundreds of megabytes.
-- **Seven coding agents**: OpenCode, Claude Code, Codex, Copilot, Kilo Code, CodeBuddy, QwenCode — including those with free tiers in China.
+- **Nine coding agents**: OpenCode, Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot CLI, Kilo Code, CodeBuddy Code, QwenCode — including those with free tiers in China.
 - **Databases on device**: MySQL, PostgreSQL and Redis run locally, so backend work does not need a second machine.
 - **Termux's official terminal-view** underneath, so full-screen programs such as vim, htop and agent TUIs render correctly.
 - **It builds itself.** Since 2026.0.0, every public release has been edited, tested, built, packaged and verified on a real phone inside PocketEnv.
@@ -42,16 +42,17 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 - Android apps can browse the Ubuntu filesystem, and vice versa
 - Built-in SSH server for LAN access; sessions survive screen lock
 - I18N with Chinese as the default; one-tap switching to China-friendly mirrors (APT, NPM, PyPI and more)
+- Appearance themes (dark / light / follow system) that apply instantly; status-bar icons, terminal canvas and the editor's default color scheme follow the UI depth
 - Reset to a base system, plus incremental backup and restore
-- Quick commands and multiple sessions
+- Multiple sessions and terminal extra keys (ESC/TAB/SHIFT/CTRL/ALT/ENTER/BKSP/DEL, arrow keys, function keys and common symbols)
 - VS Code-style Git source control: a file tree marked added / modified / deleted / renamed, per-file diffs, long-press to stage, unstage, discard, rename or delete by status, and an inline commit box that commits only staged changes — plus file/content search, making agent-written code easy to review
-- Git operations (clone/pull/commit/push/log) and template-based new projects
-- Built-in code editor with syntax highlighting, editing and suggestions
+- Git operations (clone/pull/commit/push/log), HTTPS credential management, commit identity and default branch settings, plus Vue 3 / Android project templates
+- Built-in code editor with syntax highlighting, autocomplete, read-only protection and the usual editing tools; switchable color and language schemes, with a quick-symbol bar at the bottom
 - JavaScript/TypeScript, Python, Java/Kotlin, Go, PHP, Rust and C/C++ runtimes
-- OpenCode, Claude Code, Codex, Copilot, CodeBuddy, QwenCode and other coding agents
-- Engineering skill packs: superpowers, brooks-lint, jscpd, impeccable
-- MCP connectors such as gen-image and sculta-3d
-- MySQL, PostgreSQL and Redis databases
+- OpenCode, Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot CLI, Kilo Code, CodeBuddy Code and QwenCode coding agents
+- Engineering skill packs: superpowers (including the Chinese edition), brooks-lint, jscpd, impeccable
+- MCP connectors such as gen-image and sculta-3d, registered with or removed from selected agents
+- MySQL, PostgreSQL and Redis databases, with configurable default accounts for MySQL and PostgreSQL
 
 ## Screenshots
 

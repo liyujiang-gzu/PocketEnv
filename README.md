@@ -1,6 +1,6 @@
 # PocketEnv 口袋环境
 
-> **A complete agentic development environment in your pocket.** 手机上完整的智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，七个编程智能体、三种数据库、主流语言运行时开箱即用。免 root、免 Termux、免虚拟机、免远程电脑。
+> **A complete agentic development environment in your pocket.** 手机上完整的智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，九个编程智能体、三种数据库、主流语言运行时开箱即用。免 root、免 Termux、免虚拟机、免远程电脑。
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
@@ -22,7 +22,7 @@
 PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死。**
 
 - **约 3 MB 安装包**，Ubuntu rootfs 首次启动按需下载，同类项目普遍在几十到上百 MB。
-- **七个智能体**：OpenCode、Claude Code、Codex、Copilot、Kilo Code、CodeBuddy、QwenCode，国内有免费额度的也在里面。
+- **九个智能体**：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode，国内有免费额度的也在里面。
 - **数据库装在本机**：MySQL、PostgreSQL、Redis 直接跑，后端项目不用另找机器。
 - **终端是 Termux 官方 terminal-view**，vim、htop、智能体 TUI 这类全屏程序能正常显示。
 - **能自己编译自己**：2026.0.0 起，公开发布版本都是在 PocketEnv 里完成「编辑 → 测试 → 构建 → 打包 → 真机验证」的。
@@ -43,16 +43,17 @@ PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死�
 - 支持安卓文件管理器直接访问 Ubuntu 文件系统
 - 内置 SSH 服务，方便局域网远程访问，锁屏/熄屏不中断
 - 支持 I18N 国际化（默认中文），可切换中国大陆友好的软件源（APT、NPM、PyPI 等）
+- 支持外观主题切换（暗夜 / 明亮 / 跟随系统），选择即时生效；状态栏图标、终端画布与编辑器默认配色随界面深浅调整
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
-- 支持快捷命令与多会话切换
+- 支持多会话切换与终端额外按键（ESC/TAB/SHIFT/CTRL/ALT/ENTER/BKSP/DEL、方向键、功能键与常用符号）
 - 类 VS Code 的 Git 源码管理侧边栏：文件树标记新增 / 修改 / 删除 / 重命名状态，逐文件 diff，长按按状态暂存、取消暂存、放弃更改、重命名或删除，顶部填写提交信息只提交已暂存内容，支持按文件名或内容搜索，方便人工审查智能体写的代码
-- 支持项目 Git 操作（clone/pull/commit/push/log）及按模板新建项目
-- 内置代码编辑器，支持语法高亮、编辑、提示等常用功能
+- 支持项目 Git 操作（clone/pull/commit/push/log）、HTTPS 凭据管理、提交署名与默认分支配置，以及按 Vue 3 / Android 模板新建项目
+- 内置代码编辑器，支持语法高亮、自动补全、只读保护与常用编辑功能，可切换配色方案与语法方案，底部提供快捷符号栏
 - 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
-- 内置 OpenCode、ClaudeCode、Codex、Copilot、CodeBuddy、QwenCode 等编程智能体
-- 内置 superpowers、brooks-lint、jscpd、impeccable 等工程化技能包
-- 内置 gen-image、sculta-3d 等 MCP 服务连接器
-- 内置 MySQL、PostgreSQL、Redis 等数据库
+- 内置 OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode 等编程智能体
+- 内置 superpowers（含中文版）、brooks-lint、jscpd、impeccable 等工程化技能包
+- 内置 gen-image、sculta-3d MCP 服务连接器，可按所选智能体注册或移除
+- 内置 MySQL、PostgreSQL、Redis 等数据库，MySQL 与 PostgreSQL 支持配置默认账号
 
 ## 应用截图
 
