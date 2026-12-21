@@ -97,7 +97,8 @@ fun BottomSheetDialog(
                 )
                 actions()
             }
-            Box(Modifier.weight(1f)) {
+            // fill=false：85% 是上限不是定高，短内容按内容自然高 wrap
+            Box(Modifier.weight(1f, fill = false)) {
                 content()
                 ScrollShortcutsButtons(
                     modifier = Modifier.align(Alignment.BottomEnd),

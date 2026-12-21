@@ -67,6 +67,23 @@ class DialogOutputSheetTest {
     }
 
     @Test
+    fun `busy输出弹窗不显示滚动捷径`() {
+        // 执行中输出弹窗内容不满一屏（或已自动置底）时，滚动捷径按显隐规则不出现
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output("任务标题", "输出中…", true, busy = true, stoppable = true),
+                    onEvent = {},
+                )
+            }
+        }
+
+        compose.onNodeWithTag(TestTags.DIALOG_STOP).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_TOP).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
+    }
+
+    @Test
     fun `busy输出弹窗下滑收起手势后停止按钮仍可见`() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {

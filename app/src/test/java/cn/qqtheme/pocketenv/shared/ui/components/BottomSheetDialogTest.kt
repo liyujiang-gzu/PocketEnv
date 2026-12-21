@@ -117,33 +117,18 @@ class BottomSheetDialogTest {
         compose.mainClock.advanceTimeBy(600)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        // 诊断：dump sheet 内容子树的全部 tag
-        val dump = StringBuilder()
-
-        fun walk(
-            n: androidx.compose.ui.semantics.SemanticsNode,
-            d: Int,
-        ) {
-            val tag = n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "-" }
-            dump.append("  ".repeat(d)).append(tag).append("\n")
-            n.children.forEach { walk(it, d + 1) }
-        }
-        walk(compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).fetchSemanticsNode(), 0)
-        println("DUMP85=\n" + dump)
         // 上拉手势伴随内容滚动到顶，回顶按钮按「顶部无回顶」规则隐藏；回底必在
         compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertExists()
     }
 
     @Test
     fun `点回底末行可见且底部隐藏回底`() {
-        var viewRef: android.view.View? = null
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 BottomSheetDialog(
                     title = "标题",
                     onDismiss = {},
                     content = {
-                        viewRef = androidx.compose.ui.platform.LocalView.current
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             Spacer(Modifier.layoutHeight(2000.dp))
                             Text("末行", modifier = Modifier.testTag("tail"))
@@ -169,16 +154,23 @@ class BottomSheetDialogTest {
     }
 
     @Test
-    fun `短内容不显示滚动捷径`() {
+    fun `短内容不显示滚动捷径且不撑高`() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 BottomSheetDialog("标题", onDismiss = {}, content = { Text("一行") })
             }
         }
 
-        compose.onNodeWithText("一行").assertExists()
+        compose.onNodeWithText("一行").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.SHEET_SCROLL_TOP).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
+        // 85% 是上限不是定高：短内容按内容自然高 wrap，不得撑到上限
+        val sheet = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
+        val screenHeight = compose.activity.resources.configuration.screenHeightDp
+        assertTrue(
+            "短内容高度(${sheet.bottom.value - sheet.top.value})不应撑过50%屏高($screenHeight)",
+            (sheet.bottom.value - sheet.top.value) <= screenHeight * 0.5f,
+        )
     }
 
     @Test

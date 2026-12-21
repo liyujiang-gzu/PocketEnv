@@ -424,7 +424,7 @@ class ComponentsTest {
     }
 
     @Test
-    fun 顶栏透明开关渲染且默认不透明() {
+    fun 顶栏透明参数接线渲染() {
         // 透明是纯视觉属性（containerColor），Robolectric 不断言像素；钉参数接线与渲染不回归
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {

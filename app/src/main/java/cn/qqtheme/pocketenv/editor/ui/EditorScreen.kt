@@ -234,6 +234,7 @@ private fun EditorContent(
     PageScaffold(
         title = if (dirty) "${route.title} •" else route.title,
         onBack = requestBack,
+        topBarTransparent = true,
         actions = {
             if (dirty) {
                 Text(
