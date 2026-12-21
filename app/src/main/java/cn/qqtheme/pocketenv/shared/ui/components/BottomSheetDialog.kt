@@ -28,7 +28,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -62,7 +63,8 @@ fun BottomSheetDialog(
     actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val configuration = LocalConfiguration.current
+    // 窗口容器尺寸替代 Configuration.screenHeightDp：后者按 target SDK 有 insets 差异且取整失真（lint: ConfigurationScreenWidthHeight）
+    val windowHeightDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val sheetState =
         rememberModalBottomSheetState(
             skipPartiallyExpanded = false,
@@ -83,7 +85,7 @@ fun BottomSheetDialog(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = configuration.screenHeightDp.dp * SHEET_MAX_HEIGHT_RATIO)
+                    .heightIn(max = windowHeightDp * SHEET_MAX_HEIGHT_RATIO)
                     .testTag(TestTags.BOTTOM_SHEET_CONTENT)
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp),
