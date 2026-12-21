@@ -16,6 +16,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +58,7 @@ val DefaultMaxContentWidth: Dp = 720.dp
  *
  * @param onBack 返回入口，优先占据顶栏前置位
  * @param navigationIcon 无返回时的前置入口（如侧边栏），与 [onBack] 互斥
+ * @param leadingActions 返回箭头右侧的次级入口（如侧边栏、前进），仅在 [onBack] 存在时生效
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +67,7 @@ fun PageScaffold(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
+    leadingActions: (@Composable RowScope.() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     maxContentWidth: Dp? = DefaultMaxContentWidth,
@@ -94,11 +97,14 @@ fun PageScaffold(
                     navigationIcon = {
                         when {
                             onBack != null ->
-                                IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.action_back),
-                                    )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(onClick = onBack, modifier = Modifier.testTag(TestTags.BACK)) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = stringResource(R.string.action_back),
+                                        )
+                                    }
+                                    leadingActions?.invoke(this)
                                 }
                             navigationIcon != null -> navigationIcon()
                         }

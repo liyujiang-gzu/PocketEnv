@@ -13,7 +13,13 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
@@ -422,6 +428,29 @@ class ComponentsTest {
         compose.onNodeWithText("设置").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.BACK).performClick()
         assertTrue(back)
+    }
+
+    @Test
+    fun 返回箭头右侧紧挨次级入口() {
+        val probeTag = "page_scaffold_leading_probe"
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PageScaffold(
+                    title = "终端",
+                    onBack = {},
+                    leadingActions = {
+                        IconButton(onClick = {}, modifier = Modifier.testTag(probeTag)) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                        }
+                    },
+                ) { Text("内容") }
+            }
+        }
+        val back = compose.onNodeWithTag(TestTags.BACK).getBoundsInRoot()
+        val probe = compose.onNodeWithTag(probeTag).getBoundsInRoot()
+        assertTrue("次级入口应在返回箭头右侧", probe.left.value >= back.right.value)
+        val gap = probe.left.value - back.right.value
+        assertTrue("次级入口应紧挨返回箭头，实际间隔 $gap", gap <= with(compose.density) { 8.dp.toPx() })
     }
 
     @Test

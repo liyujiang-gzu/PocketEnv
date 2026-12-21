@@ -155,7 +155,8 @@ fun TerminalScreen(
                 onBack = callbacks::onBack,
                 // 终端是主工作区：宽屏也保持全宽，多出的列宽直接给终端
                 maxContentWidth = Dp.Infinity,
-                actions = {
+                // 侧边栏入口紧挨返回箭头，右侧留给标题与溢出菜单
+                leadingActions = {
                     IconButton(onClick = callbacks::onOpenDrawer) {
                         Icon(
                             Icons.AutoMirrored.Filled.ViewSidebar,
@@ -163,8 +164,8 @@ fun TerminalScreen(
                             tint = LocalContentColor.current,
                         )
                     }
-                    OverflowMenu(state, callbacks)
                 },
+                actions = { OverflowMenu(state, callbacks) },
             ) { padding ->
                 Column(
                     Modifier

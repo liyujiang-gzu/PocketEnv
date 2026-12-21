@@ -210,9 +210,9 @@ fun WebPageScreen(
     PageScaffold(
         title = if (browserMode) pageTitle.value ?: title else title,
         onBack = handleBack,
-        actions = {
+        // 布局：← 返回（兼后退）→ 前进　标题…　⋮ 菜单
+        leadingActions = {
             if (browserMode) {
-                // 布局：← 返回（兼后退） 标题… → 前进 ⋮ 菜单
                 IconButton(
                     onClick = { webView.value?.goForward() },
                     enabled = canGoForward.value,
@@ -220,6 +220,10 @@ fun WebPageScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = goForwardLabel)
                 }
+            }
+        },
+        actions = {
+            if (browserMode) {
                 WebPageMenu(
                     expanded = menuExpanded.value,
                     onExpandedChange = { menuExpanded.value = it },
