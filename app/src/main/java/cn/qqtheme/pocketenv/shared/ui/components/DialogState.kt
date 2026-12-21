@@ -430,7 +430,6 @@ private fun FormField(
 }
 
 /** 输出弹窗（命令日志与 git diff 共用）：半屏底部形态，执行中禁关、可停止，无文字关闭按钮。 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OutputDialog(
     state: DialogState.Output,
@@ -439,6 +438,7 @@ private fun OutputDialog(
     BottomSheetDialog(
         title = state.title,
         onDismiss = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
+        dismissEnabled = !state.busy,
         actions =
             if (state.busy && state.stoppable) {
                 {
@@ -671,7 +671,6 @@ private fun CredentialsListDialog(
 }
 
 /** 提交历史列表：半屏底部形态，整行可点击，右侧箭头提示进入详情；点击经事件回传 hash，无文字关闭按钮。 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GitLogListDialog(
     state: DialogState.GitLogList,

@@ -321,7 +321,7 @@ class ComponentsTest {
     }
 
     @Test
-    fun 输出弹窗展示全文并关闭() {
+    fun 输出弹窗展示全文且无文字关闭按钮() {
         var dismissed = false
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {

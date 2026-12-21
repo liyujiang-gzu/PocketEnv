@@ -13,10 +13,13 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -61,5 +64,24 @@ class DialogOutputSheetTest {
 
         compose.onNodeWithTag(TestTags.DIALOG_STOP).assertIsDisplayed()
         assertFalse(dismissed)
+    }
+
+    @Test
+    fun `busy输出弹窗下滑收起手势后停止按钮仍可见`() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output("任务标题", "输出中…", true, busy = true, stoppable = true),
+                    onEvent = {},
+                )
+            }
+        }
+
+        // M3 关闭路径先动画到 Hidden 再回调：busy 时必须连视觉收起一起拒绝，否则「停止」不可达
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(center, Offset(center.x, bottom + 800f))
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.DIALOG_STOP).assertIsDisplayed()
     }
 }

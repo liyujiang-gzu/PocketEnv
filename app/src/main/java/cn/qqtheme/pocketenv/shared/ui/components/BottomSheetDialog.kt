@@ -15,25 +15,29 @@ package cn.qqtheme.pocketenv.shared.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 
 /**
- * 可复用半屏底部弹窗：M3 [ModalBottomSheet] 封装，初始约半屏（内容上限 60% 屏高），
- * 可上拉近全屏、下拽（或点遮罩、系统返回）关闭；无文字关闭按钮。
- * 长内容请由调用方在 [content] 内自带滚动，容器只约束高度上限。
+ * 可复用半屏底部弹窗：M3 [ModalBottomSheet] 封装，原生两档——初始约半屏、上拉近全屏，
+ * 下拽（或点遮罩、系统返回）关闭；无文字关闭按钮。
+ * 长内容请由调用方在 [content] 内自带滚动。
+ *
+ * [dismissEnabled] 为 false 时（如输出弹窗执行中）同时拒绝下滑收起、遮罩点击与返回键：
+ * M3 的关闭路径是先把 sheet 动画到 Hidden 再回调 [onDismissRequest]，仅拦截回调会让
+ * 弹窗「视觉消失」而任务仍在执行，「停止」入口随之不可达，故必须从锚点与属性层禁关。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,21 +45,32 @@ fun BottomSheetDialog(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** false：禁用下滑/遮罩/返回三条关闭路径（busy 中的输出弹窗用）。 */
+    dismissEnabled: Boolean = true,
     /** 标题行行尾的动作位（如输出弹窗执行中的「停止」）。 */
     actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val configuration = LocalConfiguration.current
+    val sheetState =
+        rememberModalBottomSheetState(
+            skipPartiallyExpanded = false,
+            confirmValueChange = { dismissEnabled || it != SheetValue.Hidden },
+        )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(),
+        sheetState = sheetState,
+        properties =
+            if (dismissEnabled) {
+                ModalBottomSheetProperties()
+            } else {
+                ModalBottomSheetProperties(shouldDismissOnBackPress = false, shouldDismissOnClickOutside = false)
+            },
         modifier = modifier,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = configuration.screenHeightDp.dp * 0.6f)
                     .testTag(TestTags.BOTTOM_SHEET_CONTENT)
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp),
