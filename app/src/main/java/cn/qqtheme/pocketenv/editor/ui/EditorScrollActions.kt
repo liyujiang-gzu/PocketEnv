@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.BUTTON_ALPHA
 import cn.qqtheme.pocketenv.shared.ui.components.ScrollShortcutTags
 import cn.qqtheme.pocketenv.shared.ui.components.ScrollShortcutsButtons
 
@@ -27,7 +28,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.ScrollShortcutsButtons
 internal fun EditorScrollActions(modifier: Modifier = Modifier) {
     ScrollShortcutsButtons(
         modifier = modifier,
-        backgroundColor = MaterialTheme.colorScheme.surface,
+        backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = BUTTON_ALPHA),
         tags = ScrollShortcutTags(TestTags.EDITOR_SCROLL_TOP, TestTags.EDITOR_SCROLL_BOTTOM),
     )
 }

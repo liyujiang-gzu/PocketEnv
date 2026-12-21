@@ -50,6 +50,9 @@ private const val TAG = "ScrollShortcuts"
 /** 轮询节奏：到位检测无需逐帧，250ms 足够跟手。 */
 internal const val POLL_MILLIS = 250L
 
+/** 滚动捷径按钮背景不透明度：半透明可透出底下内容（编辑器与底部弹窗共用）。 */
+internal const val BUTTON_ALPHA = 0.7f
+
 /** 到位判定容差：滚动值为浮点，半像素内视为到位。 */
 private const val EPSILON = 0.5f
 
@@ -117,7 +120,7 @@ enum class NoScrollablePolicy {
  *
  * <p>通过 Compose 语义树的 [SemanticsActions.ScrollBy] 驱动调用方内部的垂直滚动容器
  * （无障碍滚动走同一入口），只依赖公开语义 API，不依赖 ScrollState。
- * [backgroundColor] 由调用方给定（编辑器不透明、底部弹窗半透明）。
+ * [backgroundColor] 由调用方给定，通常取主题色并按 [BUTTON_ALPHA] 半透明以透出底下内容。
  */
 @Composable
 fun ScrollShortcutsButtons(
