@@ -89,6 +89,11 @@
 
     <!-- 设置页：权限与数据管理 -->
     <string name="settings_section_permissions">应用权限</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_theme_row">主题</string>
+    <string name="settings_theme_dark">暗夜模式</string>
+    <string name="settings_theme_light">明亮模式</string>
+    <string name="settings_theme_follow_system">跟随系统</string>
     <string name="settings_section_data">数据管理</string>
     <string name="settings_storage_desc">开启后新会话可读写 SD 卡文件，用于操作外部项目、保存 Ubuntu 数据备份；关闭即撤销授权</string>
     <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件，实现 Ubuntu 数据共享；关闭即隐藏</string>

@@ -89,6 +89,11 @@
 
     <!-- 设置页：权限与数据管理 -->
     <string name="settings_section_permissions">App permissions</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_row">Theme</string>
+    <string name="settings_theme_dark">Dark theme</string>
+    <string name="settings_theme_light">Light theme</string>
+    <string name="settings_theme_follow_system">Follow system</string>
     <string name="settings_section_data">Data management</string>
     <string name="settings_storage_desc">When on, new sessions can read/write SD card files to open external projects and save Ubuntu data backups; turn off to revoke</string>
     <string name="settings_ubuntu_desc">When on, third-party apps can access Ubuntu files through a file manager for Ubuntu data sharing; turn off to hide</string>

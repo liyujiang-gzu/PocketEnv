@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -57,12 +58,17 @@ class SettingsScreenTest {
         var sshToggle = false
         var notificationClicked = false
         var checkUpdate = false
+        var selectedTheme: ThemeMode? = null
 
         override fun onBack() {
             back = true
         }
 
         override fun onSelectTab(index: Int) {}
+
+        override fun onSelectTheme(mode: ThemeMode) {
+            selectedTheme = mode
+        }
 
         override fun onInstallTool(tool: Toolbox.Tool) {
             installTool = tool
@@ -741,5 +747,36 @@ class SettingsScreenTest {
 
         // 用户行为：点击通知栏权限行应触发权限请求回调
         assertTrue("点击系统通知栏权限行应触发 onNotification，实际未触发", callbacks.notificationClicked)
+    }
+
+    @Test
+    fun 主题行显示当前模式() {
+        render(SettingsUiState().apply { tab = 0; themeMode = ThemeMode.SYSTEM })
+
+        compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.settings_theme_follow_system)).assertExists()
+    }
+
+    @Test
+    fun 点主题行弹锚定菜单三项且当前项打勾() {
+        render(SettingsUiState().apply { tab = 0; themeMode = ThemeMode.SYSTEM })
+
+        compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().performClick()
+        compose.onNodeWithTag("settings_menu_dark").assertExists()
+        compose.onNodeWithTag("settings_menu_light").assertExists()
+        compose.onNodeWithTag("settings_menu_system").assertExists()
+        compose.onNodeWithTag("settings_menu_selected_system", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun 选择暗夜模式触发回调并关闭菜单() {
+        val callbacks = RecordingCallbacks()
+        render(SettingsUiState().apply { tab = 0 }, callbacks)
+
+        compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().performClick()
+        compose.onNodeWithTag("settings_menu_dark").performClick()
+
+        assertEquals(ThemeMode.DARK, callbacks.selectedTheme)
+        compose.onNodeWithTag("settings_menu_dark").assertDoesNotExist()
     }
 }
