@@ -1,0 +1,20 @@
+{
+  "config": {
+    "config": "cb19decf2cbf0cb07e005052298d5c625879460c74fa7fc276564fc015ad1d8f"
+  },
+  "generated_at": "2026-12-21T15:27:15+00:00",
+  "tasks": {
+    "cases": {
+      "R01-rootfs-download": "3008b2de3f5459ad3f5da3f036753b43d61bbc5c458c84854596ea16b74129c4",
+      "R02-rootfs-normalize": "bce207830cb1e57a489910c0f1cfee98826d0c2ec2de902dde688733bbec9a98",
+      "R03-git-workspace": "63beb7d6ccfe5241478f46d3b4860d733e9e34ed05ecc5e4c31b5b7a919841de",
+      "R04-settings-prefs": "0bb9042ef3d0dc7442c211f44a51d2d6fc673a3620ba605154f9731b3eaf26ff",
+      "R05-license-report": "1bef388fd25bd0a530363ff6d28590dfcbdf99ef7cd68e213c1dc456d8b3063b",
+      "R06-onboarding": "1df59be75171e67297ba63b8e52c5485fde8024e6a7229662d7281a4133496a2",
+      "R07-terminal-project": "e80b673fba94278e34369ca41703f786086282384222709e441010d424d1b67a"
+    },
+    "suite": "pocketenv-executor-evals",
+    "version": "1.0"
+  },
+  "version": 1
+}

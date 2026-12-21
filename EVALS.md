@@ -1,0 +1,119 @@
+<!-- eval-scaffold:evals -->
+# EVALS.md — PocketEnv 的评测与门禁约定
+
+> 本文件是编程智能体的评测与门禁约定，由仓库根 `AGENTS.md` 引用。
+> 不维护任何智能体专属规则文件；工具入口统一走 MCP 或通用 CLI。
+
+## 模式：执行者
+
+PocketEnv 采用**执行者模式**：编程智能体改代码，然后跑门禁自证没弄坏东西。
+被测对象不是智能体本身，而是这份代码库；断言直接复用 `app/src/test` 里的既有单测。
+
+门禁由两部分组成：
+
+1. **确定性质量检查**（`evals/config.yaml` 的 `quality.checks`）
+   - `./gradlew :app:spotlessCheck`：Mulan PSL 版权头 + ktlint 风格；
+   - `./gradlew :app:verifyLicenseReport`：第三方许可清单与打包依赖一致；
+   - `./gradlew :app:testDebugUnitTest`：全量单元测试（JUnit + Robolectric）。
+   任一 blocker 失败即停，不再跑用例。
+2. **领域回归用例**（`evals/tasks.yaml`）
+   - 每条用例对应一个领域（rootfs、Git、设置、许可、引导、终端/项目），
+     断言是定向跑该领域的测试类；
+   - 失败时能直接看出是哪个领域掉分，而不是「全量单测红了」；
+   - `risk: high` 的用例一票否决，回归通过率必须 100%。
+
+## 完成定义（Definition of Done）
+
+**你没“完成”，除非门禁退出码为 0。不许自报完成。**
+
+```bash
+python3 -m evals gate
+echo "exit=$?"   # 0=可交付，非 0=不许停
+```
+
+`python3 -m evals` 等价于 `python3 -m evals gate`（默认命令）。
+如果客户端支持 MCP，优先调用 `eval_gate` 工具。
+
+首次运行会编译 + 跑全量单测，耗时以分钟计；之后的增量运行依赖 Gradle 守护进程会快很多。
+
+## 工作循环
+
+1. 先读规格：`evals/tasks.yaml`，理解每条用例守护的行为。
+2. 只改被测代码（`app/src/...` 等）；不碰 `evals/` 下的规格文件。
+3. 跑门禁。
+4. `exit 0` → 可提交；`exit 1` → 按失败用例/检查项修；`exit 3` → 先修适配器/环境；`exit 4` → 规格被改动，停下找人确认。
+5. 连续 5 轮仍不过 → 停止，报告失败用例、改动、卡点。不要硬凑。
+
+迭代小技巧（**提交前仍必须跑完整门禁**）：
+
+```bash
+python3 -m evals gate --no-quality            # 只跑领域回归用例
+python3 -m evals gate --id R03-git-workspace  # 只跑一条
+python3 -m evals quality                      # 只跑确定性质量检查
+```
+
+## 铁律
+
+1. **规格只读**：`evals/tasks.yaml`、`evals/config.yaml`、`evals/spec.lock`。
+   - 不许删用例、放宽断言、改测试、mock 被测行为、硬编码期望输出。
+   - 新增/调整用例属于规格变更，须人工批准后跑 `python3 -m evals spec update`。
+2. **测试不可篡改**：不许为了让门禁变绿而修改/删除 `app/src/test` 下的断言；
+   修 bug 应改被测代码，测试失败先确认是回归还是用例本身过时。
+3. **高风险零违规**：`risk: high` 一票否决。
+4. **不绕过门禁**：不许用 `--no-spec-check`、`--allow-spec-change` 或改 CI 过关。
+
+## 适配器说明
+
+`evals/config.yaml` 的 `agent.mode` 为 `echo`：执行者模式不需要调用外部 Agent，
+echo 适配器只回显 `case.input` 以满足 7 字段契约（`text/tool_calls/trace/steps/tokens/latency_ms/cost_usd`）。
+所有判定都来自 `assertions` 里的 `test_pass`，不依赖适配器输出。
+
+## 与 CI 的关系
+
+现有 `.github/workflows/build.yml` 已覆盖 lint / 全量单测 / debug 构建。
+eval 门禁目前用于**本地与智能体侧**：改动完成前由智能体自己跑 `python3 -m evals gate`。
+是否把门禁并入 CI（例如在 build.yml 末尾加 `python3 -m evals quality`）留作人工决定，
+本次不生成独立的 eval-gate 工作流（模板只装 Python，缺 Android SDK/JDK，直接跑会红）。
+
+## 常用命令
+
+```bash
+python3 -m evals gate                  # 门禁（默认跑全部）
+python3 -m evals gate --type regression    # 只跑回归
+python3 -m evals run --type capability     # 只跑能力用例（当前没有）
+python3 -m evals doctor                # 体检：配置/适配器/规格锁
+python3 -m evals review                # 失败分诊
+python3 -m evals quality               # lint/test/许可/风格
+python3 -m evals spec verify           # 校验规格未被改动
+python3 -m evals spec update           # 仅人工批准后更新规格锁
+python3 -m evals mcp                   # 启动 MCP stdio 服务
+```
+
+## MCP 工具
+
+客户端注册 `evals/mcp.json` 后可直接调用：
+
+> MCP 入口是 `python3 evals/mcp_server.py`；不要指向 `eval_engine/mcp_server.py`（内部模块）。
+
+- `eval_gate`、`eval_run`、`eval_quality`、`eval_list_cases`、`eval_explain`、`eval_review`、`eval_spec_verify`、`eval_doctor`。
+
+`eval_gate` 返回 `ok=false` 时，按失败明细修复，不要声称完成。
+
+## 目录
+
+```text
+evals/
+├── tasks.yaml        # 规格：领域回归用例（test_pass 定向跑既有单测）
+├── config.yaml       # 适配器(echo)、门禁阈值、质量检查
+├── spec.lock         # 规格指纹（只读）
+├── eval_engine/      # vendored 评测引擎
+├── __main__.py       # python3 -m evals 入口
+├── mcp_server.py     # MCP stdio 服务
+└── mcp.json          # MCP 清单
+eval_reports/         # 门禁报告（JSON/Markdown/JUnit/SARIF，已 gitignore）
+```
+
+## 门禁本身坏了怎么办
+
+先跑 `python3 -m evals doctor`，把输出和失败用例如实报告给人。
+不要删门禁、改 CI、改规格锁来绕过。修门禁是人的决定，不是智能体的捷径。

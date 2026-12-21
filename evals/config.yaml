@@ -1,0 +1,93 @@
+# ============================================================
+# PocketEnv Eval 配置（执行者模式）
+#
+# 本仓库的门禁 = 确定性质量检查（spotless / 许可清单 / 全量单测）
+# + 按领域拆分的既有单测回归用例（见 tasks.yaml）。
+# 不接外部被测智能体，适配器用 echo 只为满足 7 字段契约。
+# ============================================================
+version: 1
+
+# ---- 适配器 ----
+# 执行者模式下由编程智能体自己改代码、自己跑门禁，
+# 因此这里不调用任何外部 Agent；echo 只回显 case.input。
+agent:
+  mode: "echo"                      # command | http | function | echo
+  timeout_ms: 600000
+  strict_contract: true
+  cwd: "."
+  env: {}
+
+# ---- LLM 裁判（本仓库全部用代码/测试判定，不需要裁判）----
+judge:
+  enabled: false
+  provider: "openai"
+  model: "gpt-4o-mini"
+  base_url: "https://api.openai.com/v1"
+  api_key_env: "OPENAI_API_KEY"
+  temperature: 0
+  timeout_ms: 30000
+  max_retries: 2
+  json_mode: false
+  min_agreement: 0.8
+
+# ---- 门禁阈值 ----
+gates:
+  regression_min_pass_rate: 1.0      # 回归必须 100%
+  capability_min_pass_rate: 0.0      # 能力用例只追踪趋势
+  high_risk_must_pass: true
+  fail_on_adapter_error: true
+  fail_on_unknown_assertion: true
+  fail_on_judge_skip: false
+  fail_on_quality_blocker: true
+  fail_on_quality_warning: false
+  max_cost_usd_per_task: 1.00
+  max_latency_p95_ms: 900000
+  max_avg_steps: 120
+
+# ---- 确定性质量检查 ----
+# 先跑快的，再跑全量单测；任一 blocker 失败即停，不再跑用例。
+quality:
+  enabled: true
+  stop_on_blocker: true
+  checks:
+    - id: "spotless"
+      command: "./gradlew :app:spotlessCheck"
+      severity: blocker
+      timeout_ms: 600000
+      description: "Mulan PSL 版权头 + ktlint 风格（已挂到 check）"
+      tags: ["style"]
+    - id: "license-report"
+      command: "./gradlew :app:verifyLicenseReport"
+      severity: blocker
+      timeout_ms: 600000
+      description: "第三方许可清单与打包依赖一致（依赖增删后须重新 generate）"
+      tags: ["license"]
+    - id: "unit-tests"
+      command: "./gradlew :app:testDebugUnitTest"
+      severity: blocker
+      timeout_ms: 1800000
+      description: "全量单元测试（JUnit + Robolectric）"
+      tags: ["test"]
+
+# ---- 执行 ----
+run:
+  repeats: 1                         # 回归默认单次；需要看稳定性时用 --repeats 5
+  timeout_ms: 900000
+  parallel: 1                        # 用例共用 Gradle 守护进程，串行最稳
+  fail_fast: false
+  workspace_root: "eval_workspaces"
+  setup: ""
+  teardown: ""
+
+# ---- 报告 ----
+report:
+  dir: "eval_reports"
+  formats: ["console", "json", "markdown"]
+  junit: true
+  sarif: true
+  github_summary: true
+
+# ---- 规格完整性 ----
+spec:
+  lock: "evals/spec.lock"
+  verify: true
