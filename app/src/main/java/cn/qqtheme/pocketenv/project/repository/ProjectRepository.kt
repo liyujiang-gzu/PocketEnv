@@ -56,7 +56,7 @@ open class ProjectRepository(
 
     /** 检测 git 安装状态的输出。 */
     override fun gitInstalledStatus(): String {
-        val git = Toolbox.find("git")!!
+        val git = Toolbox.require(Toolbox.GIT_ID)
         return runScript(git.statusCheck(), 15)
     }
 
