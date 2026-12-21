@@ -12,9 +12,11 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -26,9 +28,16 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+
+/** 弹窗展开高度上限：屏高的 85%，避免全屏遮挡上下文。 */
+private const val SHEET_MAX_HEIGHT_RATIO = 0.85f
+
+/** 弹窗内滚动捷径按钮的背景不透明度：半透明可透出下方内容。 */
+private const val SHEET_BUTTON_ALPHA = 0.7f
 
 /**
  * 可复用半屏底部弹窗：M3 [ModalBottomSheet] 封装，原生两档——初始约半屏、上拉近全屏，
@@ -51,6 +60,7 @@ fun BottomSheetDialog(
     actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    val configuration = LocalConfiguration.current
     val sheetState =
         rememberModalBottomSheetState(
             skipPartiallyExpanded = false,
@@ -71,6 +81,7 @@ fun BottomSheetDialog(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(max = configuration.screenHeightDp.dp * SHEET_MAX_HEIGHT_RATIO)
                     .testTag(TestTags.BOTTOM_SHEET_CONTENT)
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp),
@@ -86,7 +97,17 @@ fun BottomSheetDialog(
                 )
                 actions()
             }
-            content()
+            // fill=false：85% 是上限不是定高，短内容按内容自然高 wrap
+            Box(Modifier.weight(1f, fill = false)) {
+                content()
+                ScrollShortcutsButtons(
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                    backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = SHEET_BUTTON_ALPHA),
+                    topTag = TestTags.SHEET_SCROLL_TOP,
+                    bottomTag = TestTags.SHEET_SCROLL_BOTTOM,
+                    visibleIfNoScrollable = false,
+                )
+            }
         }
     }
 }

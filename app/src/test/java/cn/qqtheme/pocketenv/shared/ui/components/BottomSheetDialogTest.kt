@@ -26,6 +26,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -84,6 +85,92 @@ class BottomSheetDialogTest {
         assertTrue("上拉后应近全屏(标题top=$pulledTop)", pulledTop <= screenHeight * 0.2f)
         // 长内容可滚到底
         compose.onNodeWithTag("tail").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `长内容展开上限85%屏高且显示滚动捷径`() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                BottomSheetDialog(
+                    title = "标题",
+                    onDismiss = {},
+                    content = {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            Spacer(Modifier.layoutHeight(2000.dp))
+                            Text("末行", modifier = Modifier.testTag("tail"))
+                        }
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("标题").performTouchInput { swipe(Offset(center.x, bottom), Offset(center.x, 0f)) }
+        compose.waitForIdle()
+        val screenHeight = compose.activity.resources.configuration.screenHeightDp
+        val sheet = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
+        assertTrue(
+            "展开高度(${sheet.bottom.value}→${sheet.top.value})应不超过85%屏高($screenHeight)",
+            (sheet.bottom.value - sheet.top.value) <= screenHeight * 0.85f + 2f,
+        )
+        // 滚动重排瞬态可能读到 max=0 使按钮短暂隐藏；推进时钟让 250ms 轮询跑稳再断言
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(600)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        // 上拉手势伴随内容滚动到顶，回顶按钮按「顶部无回顶」规则隐藏；回底必在
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertExists()
+    }
+
+    @Test
+    fun `点回底末行可见且底部隐藏回底`() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                BottomSheetDialog(
+                    title = "标题",
+                    onDismiss = {},
+                    content = {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            Spacer(Modifier.layoutHeight(2000.dp))
+                            Text("末行", modifier = Modifier.testTag("tail"))
+                        }
+                    },
+                )
+            }
+        }
+
+        // 先上拉展开：半屏态下 M3 嵌套滚动会把滚动手势先用于展开 sheet，点击回底到不了底；
+        // 展开后 delta 全部给内容，一次到位（与真实使用「先展开再看完整内容」一致）
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(Offset(center.x, bottom), Offset(center.x, 0f))
+        }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).performClick()
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.onNodeWithTag("tail").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_TOP).assertExists()
+    }
+
+    @Test
+    fun `短内容不显示滚动捷径且不撑高`() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                BottomSheetDialog("标题", onDismiss = {}, content = { Text("一行") })
+            }
+        }
+
+        compose.onNodeWithText("一行").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_TOP).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
+        // 85% 是上限不是定高：短内容按内容自然高 wrap，不得撑到上限
+        val sheet = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
+        val screenHeight = compose.activity.resources.configuration.screenHeightDp
+        assertTrue(
+            "短内容高度(${sheet.bottom.value - sheet.top.value})不应撑过50%屏高($screenHeight)",
+            (sheet.bottom.value - sheet.top.value) <= screenHeight * 0.5f,
+        )
     }
 
     @Test

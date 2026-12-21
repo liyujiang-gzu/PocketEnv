@@ -29,9 +29,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,12 +68,20 @@ fun PageScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     maxContentWidth: Dp? = DefaultMaxContentWidth,
+    /** 顶栏容器透明（无自身底色，布局占位不变）——代码编辑器等与内容色连续的页面用。 */
+    topBarTransparent: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Box(modifier = modifier) {
         Scaffold(
             topBar = {
                 TopAppBar(
+                    colors =
+                        if (topBarTransparent) {
+                            TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                        } else {
+                            TopAppBarDefaults.topAppBarColors()
+                        },
                     title = {
                         // 标题只占一行：超长时先省略，再以跑马灯滚动展示全文。
                         Text(

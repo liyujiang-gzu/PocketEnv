@@ -424,6 +424,18 @@ class ComponentsTest {
     }
 
     @Test
+    fun 顶栏透明参数接线渲染() {
+        // 透明是纯视觉属性（containerColor），Robolectric 不断言像素；钉参数接线与渲染不回归
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PageScaffold(title = "透明", onBack = {}, topBarTransparent = true) { Text("内容") }
+            }
+        }
+        compose.onNodeWithText("透明").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.PAGE_CONTENT).assertExists()
+    }
+
+    @Test
     @Config(qualifiers = "w800dp-h1200dp")
     fun 宽屏下页面内容限宽() {
         compose.setContent {

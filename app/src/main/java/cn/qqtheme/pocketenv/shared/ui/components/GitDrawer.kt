@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -208,7 +208,8 @@ private fun GitCompactTextField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colors = OutlinedTextFieldDefaults.colors()
-    val shape = RoundedCornerShape(16.dp)
+    // 椭圆角（完全圆角胶囊）：44dp 高两端呈半圆
+    val shape = CircleShape
     BasicTextField(
         value = value,
         onValueChange = onValueChange,

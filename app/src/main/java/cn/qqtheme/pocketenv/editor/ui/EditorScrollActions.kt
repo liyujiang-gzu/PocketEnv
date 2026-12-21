@@ -12,186 +12,22 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
-import android.util.Log
-import android.view.View
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VerticalAlignBottom
-import androidx.compose.material.icons.filled.VerticalAlignTop
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsOwner
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.unit.dp
-import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-
-private const val TAG = "EditorScroll"
-
-/** 轮询节奏：到位检测无需逐帧，250ms 足够跟手。 */
-private const val POLL_MILLIS = 250L
-
-/** 到位判定容差：滚动值为浮点，半像素内视为到位。 */
-private const val EPSILON = 0.5f
+import cn.qqtheme.pocketenv.shared.ui.components.ScrollShortcutsButtons
 
 /**
  * 编辑器右下角滚动捷径：回到顶部 / 回到底部，竖排悬浮在底部符号栏之上。
- *
- * <p>nemo 编辑器没有暴露内部 ScrollState，这里通过 Compose 语义树的 `ScrollBy`
- * 动作驱动它的垂直滚动容器（无障碍滚动走同一入口），只依赖公开语义 API。
- * 已到位的方向自动隐藏：顶部无回顶、底部无回底、内容不满一屏整体不显示。
+ * 语义树滚动与到位隐藏逻辑在共享组件 [ScrollShortcutsButtons]，此处仅定外观与 testTag。
  */
 @Composable
 internal fun EditorScrollActions(modifier: Modifier = Modifier) {
-    val view = LocalView.current
-    var showTop by remember { mutableStateOf(true) }
-    var showBottom by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        while (isActive) {
-            val pos = readEditorScroll(view)
-            if (pos == null) {
-                // 降级：位置未知时保持两按钮可见（与点击安全降级同哲学）
-                showTop = true
-                showBottom = true
-            } else {
-                val visible = scrollButtonsVisible(pos.first, pos.second)
-                showTop = visible.first
-                showBottom = visible.second
-            }
-            delay(POLL_MILLIS)
-        }
-    }
-    if (showTop || showBottom) {
-        Column(
-            modifier =
-                modifier
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
-                    .padding(4.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            if (showTop) {
-                IconButton(
-                    onClick = { scrollEditor(view, toEnd = false) },
-                    modifier = Modifier.testTag(TestTags.EDITOR_SCROLL_TOP),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.VerticalAlignTop,
-                        contentDescription = stringResource(R.string.editor_scroll_top),
-                    )
-                }
-            }
-            if (showBottom) {
-                IconButton(
-                    onClick = { scrollEditor(view, toEnd = true) },
-                    modifier = Modifier.testTag(TestTags.EDITOR_SCROLL_BOTTOM),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.VerticalAlignBottom,
-                        contentDescription = stringResource(R.string.editor_scroll_bottom),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 滚动增量：回顶为负当前值，回底为最大值减当前值。 */
-internal fun scrollDeltaTo(
-    current: Float,
-    max: Float,
-    toEnd: Boolean,
-): Float = if (toEnd) max - current else -current
-
-/** 是否显示回顶/回底：顶部隐藏回顶，底部隐藏回底，内容不满一屏全部隐藏。 */
-internal fun scrollButtonsVisible(
-    current: Float,
-    max: Float,
-): Pair<Boolean, Boolean> =
-    when {
-        max <= 0f -> false to false
-        current <= EPSILON -> false to true
-        current >= max - EPSILON -> true to false
-        else -> true to true
-    }
-
-/** 读取编辑器垂直滚动位置（当前值, 最大值）；找不到滚动节点时返回 null。 */
-internal fun readEditorScroll(view: View): Pair<Float, Float>? {
-    val node = findEditorScrollNode(view) ?: return null
-    val range = node.config[SemanticsProperties.VerticalScrollAxisRange]
-    return range.value() to range.maxValue()
-}
-
-/** 找到编辑器内部的垂直滚动容器并下发一次滚动增量；失败时记录原因。 */
-private fun scrollEditor(
-    view: View,
-    toEnd: Boolean,
-) {
-    val node = findEditorScrollNode(view)
-    if (node == null) {
-        Log.w(TAG, "未找到编辑器垂直滚动语义节点，回顶/回底不可用")
-        return
-    }
-    val range = node.config[SemanticsProperties.VerticalScrollAxisRange]
-    val delta = scrollDeltaTo(range.value(), range.maxValue(), toEnd)
-    if (delta == 0f) return
-    node.config[SemanticsActions.ScrollBy].action?.invoke(0f, delta)
-}
-
-/** 静默查找编辑器内部的垂直滚动容器节点；找不到时返回 null（轮询用，避免刷日志）。 */
-private fun findEditorScrollNode(view: View): SemanticsNode? {
-    val owner = findSemanticsOwner(view) ?: return null
-    return findVerticalScrollNode(owner.rootSemanticsNode)
-}
-
-/**
- * 取 Compose 宿主 View 的语义树入口。
- *
- * <p>`AndroidComposeView` 在 Kotlin 层是 internal，但 `getSemanticsOwner()` 来自公开的
- * `RootForTest` 接口，这里按方法名取用，取不到时按钮保持无操作而不是崩溃。
- */
-private fun findSemanticsOwner(view: View): SemanticsOwner? {
-    var current: View? = view
-    while (current != null) {
-        val owner =
-            runCatching {
-                current.javaClass.getMethod("getSemanticsOwner").invoke(current) as? SemanticsOwner
-            }.getOrNull()
-        if (owner != null) return owner
-        current = current.parent as? View
-    }
-    return null
-}
-
-private fun findVerticalScrollNode(node: SemanticsNode): SemanticsNode? {
-    val config = node.config
-    if (config.contains(SemanticsActions.ScrollBy) &&
-        config.contains(SemanticsProperties.VerticalScrollAxisRange)
-    ) {
-        return node
-    }
-    for (child in node.children) {
-        findVerticalScrollNode(child)?.let { return it }
-    }
-    return null
+    ScrollShortcutsButtons(
+        modifier = modifier,
+        backgroundColor = MaterialTheme.colorScheme.surface,
+        topTag = TestTags.EDITOR_SCROLL_TOP,
+        bottomTag = TestTags.EDITOR_SCROLL_BOTTOM,
+    )
 }
