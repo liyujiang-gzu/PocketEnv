@@ -31,7 +31,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,8 +66,8 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
  * WebView 页面：
  *  - 内置资产（`file:///android_asset/`）作为文档阅读页，不显示浏览器导航；
  *  - 官网隐私/协议等带 `app=1` 查询参数的 http(s) 文档页，按纯净阅读处理，也不显示浏览器导航；
- *  - 其余 http(s) 页面作为内置浏览器，标题栏为「← 标题… → ⋮」：左侧返回键兼作浏览器后退，
- *    右侧前进键，右上角菜单提供「刷新 / 用浏览器打开 / 复制 URL」；标题优先取网页标题。
+ *  - 其余 http(s) 页面作为内置浏览器，标题栏为「← → 标题… ⋮」：返回键兼作浏览器后退，
+ *    前进键紧挨其右；右上角菜单提供「刷新 / 用浏览器打开 / 复制 URL」（每项带前置图标）；标题优先取网页标题。
  *
  * <p>官网（[OfficialSite.HOST]）地址会按界面深浅补上 `theme=light|dark` 查询参数，
  * 由站点 `assets/js/theme.js` 切换配色；站内导航同样保持该参数。
@@ -356,15 +359,18 @@ private fun WebPageMenu(
     ) {
         DropdownMenuItem(
             text = { Text(reloadLabel) },
+            leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
             onClick = onReload,
         )
         DropdownMenuItem(
             text = { Text(openExternalLabel) },
+            leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
             enabled = currentUrl.isNotBlank(),
             onClick = onOpenExternal,
         )
         DropdownMenuItem(
             text = { Text(copyUrlLabel) },
+            leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
             enabled = currentUrl.isNotBlank(),
             onClick = onCopyUrl,
         )
