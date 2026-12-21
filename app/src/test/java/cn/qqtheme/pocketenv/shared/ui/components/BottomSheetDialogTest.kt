@@ -26,6 +26,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -84,6 +85,96 @@ class BottomSheetDialogTest {
         assertTrue("上拉后应近全屏(标题top=$pulledTop)", pulledTop <= screenHeight * 0.2f)
         // 长内容可滚到底
         compose.onNodeWithTag("tail").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `长内容展开上限85%屏高且显示滚动捷径`() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                BottomSheetDialog(
+                    title = "标题",
+                    onDismiss = {},
+                    content = {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            Spacer(Modifier.layoutHeight(2000.dp))
+                            Text("末行", modifier = Modifier.testTag("tail"))
+                        }
+                    },
+                )
+            }
+        }
+
+        compose.onNodeWithText("标题").performTouchInput { swipe(Offset(center.x, bottom), Offset(center.x, 0f)) }
+        compose.waitForIdle()
+        val screenHeight = compose.activity.resources.configuration.screenHeightDp
+        val sheet = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
+        assertTrue(
+            "展开高度(${sheet.bottom.value}→${sheet.top.value})应不超过85%屏高($screenHeight)",
+            (sheet.bottom.value - sheet.top.value) <= screenHeight * 0.85f + 2f,
+        )
+        // 滚动重排瞬态可能读到 max=0 使按钮短暂隐藏；推进时钟让 250ms 轮询跑稳再断言
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(600)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        // 诊断：dump sheet 内容子树的全部 tag
+        val dump = StringBuilder()
+        fun walk(n: androidx.compose.ui.semantics.SemanticsNode, d: Int) {
+            val tag = n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "-" }
+            dump.append("  ".repeat(d)).append(tag).append("\n")
+            n.children.forEach { walk(it, d + 1) }
+        }
+        walk(compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).fetchSemanticsNode(), 0)
+        println("DUMP85=\n" + dump)
+        // 上拉手势伴随内容滚动到顶，回顶按钮按「顶部无回顶」规则隐藏；回底必在
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertExists()
+    }
+
+    @Test
+    fun `点回底末行可见且底部隐藏回底`() {
+        var viewRef: android.view.View? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                BottomSheetDialog(
+                    title = "标题",
+                    onDismiss = {},
+                    content = {
+                        viewRef = androidx.compose.ui.platform.LocalView.current
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            Spacer(Modifier.layoutHeight(2000.dp))
+                            Text("末行", modifier = Modifier.testTag("tail"))
+                        }
+                    },
+                )
+            }
+        }
+
+        // 先上拉展开：半屏态下 M3 嵌套滚动会把滚动手势先用于展开 sheet，点击回底到不了底；
+        // 展开后 delta 全部给内容，一次到位（与真实使用「先展开再看完整内容」一致）
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(Offset(center.x, bottom), Offset(center.x, 0f))
+        }
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).performClick()
+        compose.mainClock.advanceTimeBy(600)
+        compose.waitForIdle()
+        compose.onNodeWithTag("tail").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_TOP).assertExists()
+    }
+
+    @Test
+    fun `短内容不显示滚动捷径`() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                BottomSheetDialog("标题", onDismiss = {}, content = { Text("一行") })
+            }
+        }
+
+        compose.onNodeWithText("一行").assertExists()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_TOP).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.SHEET_SCROLL_BOTTOM).assertDoesNotExist()
     }
 
     @Test

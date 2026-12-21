@@ -113,6 +113,8 @@ fun ScrollShortcutsButtons(
     backgroundColor: Color,
     topTag: String,
     bottomTag: String,
+    /** 找不到滚动节点时的策略：编辑器 true（安全降级保持可见）；弹窗 false（短内容确定无滚动，隐藏）。 */
+    visibleIfNoScrollable: Boolean = true,
 ) {
     val view = LocalView.current
     var showTop by remember { mutableStateOf(true) }
@@ -121,9 +123,9 @@ fun ScrollShortcutsButtons(
         while (isActive) {
             val pos = readScrollPosition(view)
             if (pos == null) {
-                // 降级：位置未知时保持两按钮可见（与点击安全降级同哲学）
-                showTop = true
-                showBottom = true
+                // 位置未知：按调用方策略降级（编辑器保持可见，弹窗隐藏）
+                showTop = visibleIfNoScrollable
+                showBottom = visibleIfNoScrollable
             } else {
                 val visible = scrollButtonsVisible(pos.first, pos.second)
                 showTop = visible.first

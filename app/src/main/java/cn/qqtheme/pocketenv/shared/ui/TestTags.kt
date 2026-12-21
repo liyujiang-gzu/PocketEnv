@@ -62,6 +62,8 @@ object TestTags {
     const val SNACKBAR_LOADING = "snackbar_loading"
     const val DIALOG_OUTPUT_LOG = "dialog_output_log"
     const val BOTTOM_SHEET_CONTENT = "bottom_sheet_content"
+    const val SHEET_SCROLL_TOP = "sheet_scroll_top"
+    const val SHEET_SCROLL_BOTTOM = "sheet_scroll_bottom"
     const val LICENSE_EMPTY = "license_empty"
     const val SSH_TOGGLE = "ssh_toggle"
     const val TERMINAL_VIEW = "terminal_view"
