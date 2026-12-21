@@ -54,7 +54,7 @@
     <string name="settings_gen_image_models_empty">No models returned; enter a model ID manually</string>
     <string name="settings_gen_image_models_failed">Failed to fetch models: %1$s</string>
     <string name="settings_gen_image_missing_credentials">Fill in the base URL and API key first</string>
-    <string name="settings_section_sources">Base system</string>
+    <string name="settings_section_sources">Root filesystem</string>
     <string name="settings_row_kernel">Kernel</string>
     <string name="settings_row_distro">Distribution</string>
     <string name="settings_row_apt">APT mirror</string>
