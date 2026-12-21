@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewSidebar
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenuItem
@@ -202,23 +201,13 @@ fun ProjectHubScreen(
                                 expanded = menu != null,
                                 onDismissRequest = callbacks::onProjectMenuDismiss,
                                 anchor = {
+                                    // trailing 留空：ItemCard 自动显示纯指示行尾箭头（不可点击/长按），
+                                    // 菜单统一由点击或长按整条触发
                                     ItemCard(
                                         title = project.name(),
                                         subtitle = project.type(),
-                                        trailing = {
-                                            IconButton(
-                                                onClick = { callbacks.onProjectLongClick(project) },
-                                                modifier = Modifier.testTag(TestTags.projectMenu(project.name())),
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.MoreVert,
-                                                    contentDescription = stringResource(R.string.menu_more),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        },
                                         modifier = Modifier.testTag(TestTags.project(project.name())),
-                                        onClick = { callbacks.onProjectClick(project) },
+                                        onClick = { callbacks.onProjectLongClick(project) },
                                         onLongClick = { callbacks.onProjectLongClick(project) },
                                     )
                                 },
@@ -426,8 +415,6 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onNewProjectTemplate(key: String) {}
 
     override fun onNewProjectMenuDismiss() {}
-
-    override fun onProjectClick(project: Projects.Project) {}
 
     override fun onProjectLongClick(project: Projects.Project) {}
 

@@ -247,16 +247,6 @@ class ProjectController(
         viewModel.dismissNewProjectMenu()
     }
 
-    override fun onProjectClick(project: Projects.Project) {
-        // 仅一个 Agent 时单击直开；多个（或尚未检测完）时仍弹操作菜单让用户选。
-        val agents = viewModel.installedAgents.values.toList()
-        if (agents.size == 1) {
-            launchAgent(project, agents.single())
-        } else {
-            onProjectLongClick(project)
-        }
-    }
-
     override fun onProjectLongClick(project: Projects.Project) {
         viewModel.openProjectMenu(project) { key, target ->
             handleOpenWithAction(key, target, projectDir(target))

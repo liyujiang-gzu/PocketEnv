@@ -69,7 +69,6 @@ class ProjectHubScreenTest {
         var restart = false
         var exit = false
         var longClicked: Projects.Project? = null
-        var clicked: Projects.Project? = null
         var drawerOpen: Boolean? = null
         var drawerOpens = 0
         var switched = -1
@@ -95,10 +94,6 @@ class ProjectHubScreenTest {
 
         override fun onNewProjectMenuDismiss() {
             newMenuDismissed = true
-        }
-
-        override fun onProjectClick(project: Projects.Project) {
-            clicked = project
         }
 
         override fun onProjectLongClick(project: Projects.Project) {
@@ -341,7 +336,7 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 项目列表单击直接打开长按与菜单弹出操作() {
+    fun 项目列表点击整条弹菜单且行尾箭头为纯指示() {
         val callbacks = RecordingCallbacks()
         val project = Projects.Project("web", "Git 仓库 · Node.js")
         val state =
@@ -353,19 +348,17 @@ class ProjectHubScreenTest {
         render(state, callbacks)
 
         compose.onNodeWithText("web").assertIsDisplayed()
-        compose.onNodeWithText("Git 仓库 · Node.js").assertIsDisplayed()
 
-        // 单击直接打开 Agent
+        // 单击整条：统一打开「打开方式」菜单（不再区分单/多 Agent 直开）
         compose.onNodeWithTag(TestTags.project("web")).performClick()
-        assertEquals(project, callbacks.clicked)
-
-        // 长按打开「打开方式」菜单
-        compose.onNodeWithTag(TestTags.project("web")).performTouchInput { longClick() }
         assertEquals(project, callbacks.longClicked)
 
-        // MoreVert 按钮同样打开「打开方式」菜单
+        // 行尾箭头为纯指示：原 MoreVert 按钮不再存在
+        compose.onNodeWithTag(TestTags.projectMenu("web")).assertDoesNotExist()
+
+        // 长按同样弹菜单
         callbacks.longClicked = null
-        compose.onNodeWithTag(TestTags.projectMenu("web")).performClick()
+        compose.onNodeWithTag(TestTags.project("web")).performTouchInput { longClick() }
         assertEquals(project, callbacks.longClicked)
     }
 

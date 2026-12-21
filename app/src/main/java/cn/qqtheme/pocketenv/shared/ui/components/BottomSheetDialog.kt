@@ -64,7 +64,11 @@ fun BottomSheetDialog(
     content: @Composable () -> Unit,
 ) {
     // 窗口容器尺寸替代 Configuration.screenHeightDp：后者按 target SDK 有 insets 差异且取整失真（lint: ConfigurationScreenWidthHeight）
-    val windowHeightDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val windowHeightDp =
+        with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.height
+                .toDp()
+        }
     val sheetState =
         rememberModalBottomSheetState(
             skipPartiallyExpanded = false,
