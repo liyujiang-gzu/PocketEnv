@@ -13,14 +13,12 @@
 package cn.qqtheme.pocketenv.terminal.ui
 
 import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.content.ServiceConnection
 import android.graphics.Typeface
 import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
-import android.view.MotionEvent
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.FileProvider
 import cn.qqtheme.pocketenv.R
@@ -45,9 +43,7 @@ import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.ToGuestPath
 import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import com.termux.terminal.TerminalSession
-import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
-import com.termux.view.TerminalViewClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -85,7 +81,7 @@ class TerminalController(
 
     /** 终端状态流：Compose 侧经 collectAsState 收集，[ui] 仅供同步读取。 */
     val uiState: kotlinx.coroutines.flow.StateFlow<TerminalUiState> get() = viewModel.ui
-    private val activity get() = host.activity
+    internal val activity get() = host.activity
 
     /** 宿主事件与瞬时反馈的收集协程：进入终端目的地时启动，离开时取消。 */
     private var collectorJob: Job? = null
@@ -105,7 +101,7 @@ class TerminalController(
     private val sessionRouter = TerminalSessionRouter()
 
     /** 正在执行项目一次性命令的会话；仅该会话结束后重绑事件。 */
-    private var installAfterBuildSession: TerminalSession? = null
+    internal var installAfterBuildSession: TerminalSession? = null
 
     /** 会话 → 项目目录：agent 拉起的会话记录项目路径，Git 管理按当前会话定位仓库。 */
     private val sessionDirs = SessionDirectories<TerminalSession>()
@@ -114,11 +110,11 @@ class TerminalController(
     private var attachedRoute: TerminalRoute? = null
     private var service: TerminalSessionApi? = null
     private var bound: Boolean = false
-    private var textSize: Int =
+    internal var textSize: Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, host.activity.resources.displayMetrics).toInt()
-    private var ctrlDown: Boolean = false
-    private var altDown: Boolean = false
-    private var shiftDown: Boolean = false
+    internal var ctrlDown: Boolean = false
+    internal var altDown: Boolean = false
+    internal var shiftDown: Boolean = false
 
     /** 由宿主在进入 Terminal 目的地时调用：首次进入消费路由命令，返回复用时只重绑服务。 */
     fun onAttach(route: TerminalRoute) {
@@ -269,7 +265,7 @@ class TerminalController(
         refreshIsGitProject()
     }
 
-    private fun updateTitle() {
+    internal fun updateTitle() {
         val session = terminalView.currentSession ?: return
         val name = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
         viewModel.mutate { it.copy(title = if (session.isRunning()) name else activity.getString(R.string.terminal_title_exited, name)) }
@@ -294,7 +290,7 @@ class TerminalController(
     }
 
     /** 已退出的会话保留输出，按回车后才关闭，便于看到错误信息。 */
-    private fun closeIfFinished(session: TerminalSession?): Boolean {
+    internal fun closeIfFinished(session: TerminalSession?): Boolean {
         val svc = service
         if (session == null || session.isRunning() || svc == null) return false
         svc.removeSession(session)
@@ -461,7 +457,7 @@ class TerminalController(
     }
 
     /** 构建会话结束：安装脚本标记的本次构建产物（`UBOX_APK=` 行），不按目录里最新的包猜。 */
-    private fun installBuiltApk(output: String) {
+    internal fun installBuiltApk(output: String) {
         val apk = Projects.apkFromOutput(output) ?: return
         try {
             val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", File(apk))
@@ -481,7 +477,7 @@ class TerminalController(
     // ---------------------------------------------------------------- 会话
 
     /** 刷新抽屉会话快照与唤醒状态。 */
-    private fun refreshSessions() {
+    internal fun refreshSessions() {
         val items = ArrayList<SessionItem>()
         val svc = service
         if (svc != null) {
@@ -564,7 +560,7 @@ class TerminalController(
         }
     }
 
-    private fun showKeyboard() {
+    internal fun showKeyboard() {
         terminalView.requestFocus()
         activity.getSystemService(InputMethodManager::class.java).showSoftInput(terminalView, 0)
     }
@@ -625,249 +621,12 @@ class TerminalController(
         terminalView.onKeyDown(keyCode, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
     }
 
-    private fun refreshModifiers() {
+    internal fun refreshModifiers() {
         viewModel.mutate { it.copy(ctrlDown = ctrlDown, altDown = altDown, shiftDown = shiftDown) }
     }
 
     // ---------------------------------------------------------------- Termux 回调
 
-    private val viewClient =
-        object : TerminalViewClient {
-            override fun onScale(scale: Float): Float {
-                if (scale < 0.9f || scale > 1.1f) {
-                    val step =
-                        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, host.activity.resources.displayMetrics).toInt()
-                    val min = step * 6
-                    val max = step * 32
-                    textSize = maxOf(min, minOf(max, textSize + (if (scale > 1f) step else -step)))
-                    terminalView.setTextSize(textSize)
-                    return 1.0f
-                }
-                return scale
-            }
-
-            override fun onSingleTapUp(e: MotionEvent) {
-                showKeyboard()
-            }
-
-            override fun shouldBackButtonBeMappedToEscape(): Boolean = false
-
-            override fun shouldEnforceCharBasedInput(): Boolean = true
-
-            override fun shouldUseCtrlSpaceWorkaround(): Boolean = false
-
-            override fun isTerminalViewSelected(): Boolean = true
-
-            override fun copyModeChanged(copyMode: Boolean) {}
-
-            override fun onKeyDown(
-                keyCode: Int,
-                e: KeyEvent,
-                session: TerminalSession,
-            ): Boolean {
-                if (keyCode == KeyEvent.KEYCODE_ENTER && closeIfFinished(session)) return true
-                return false
-            }
-
-            override fun onKeyUp(
-                keyCode: Int,
-                e: KeyEvent,
-            ): Boolean = false
-
-            override fun onLongPress(event: MotionEvent): Boolean = false
-
-            // 与 Termux 一致：读取即消费，粘滞键只作用于下一次按键
-            override fun readControlKey(): Boolean {
-                val value = ctrlDown
-                if (value) {
-                    ctrlDown = false
-                    refreshModifiers()
-                }
-                return value
-            }
-
-            override fun readAltKey(): Boolean {
-                val value = altDown
-                if (value) {
-                    altDown = false
-                    refreshModifiers()
-                }
-                return value
-            }
-
-            override fun readShiftKey(): Boolean {
-                val value = shiftDown
-                if (value) {
-                    shiftDown = false
-                    refreshModifiers()
-                }
-                return value
-            }
-
-            override fun readFnKey(): Boolean = false
-
-            override fun onCodePoint(
-                codePoint: Int,
-                ctrlDown: Boolean,
-                session: TerminalSession,
-            ): Boolean = (codePoint == '\r'.code || codePoint == '\n'.code) && closeIfFinished(session)
-
-            override fun onEmulatorSet() {}
-
-            override fun logError(
-                tag: String,
-                message: String,
-            ) {
-                Log.e(tag, message)
-            }
-
-            override fun logWarn(
-                tag: String,
-                message: String,
-            ) {
-                Log.w(tag, message)
-            }
-
-            override fun logInfo(
-                tag: String,
-                message: String,
-            ) {
-                Log.i(tag, message)
-            }
-
-            override fun logDebug(
-                tag: String,
-                message: String,
-            ) {}
-
-            override fun logVerbose(
-                tag: String,
-                message: String,
-            ) {}
-
-            override fun logStackTraceWithMessage(
-                tag: String,
-                message: String,
-                e: Exception,
-            ) {
-                Log.e(tag, message, e)
-            }
-
-            override fun logStackTrace(
-                tag: String,
-                e: Exception,
-            ) {
-                Log.e(tag, "error", e)
-            }
-        }
-
-    private val sessionClient =
-        object : SilentSessionClient() {
-            override fun onTextChanged(session: TerminalSession) {
-                if (session == terminalView.currentSession) terminalView.onScreenUpdated()
-            }
-
-            override fun onTitleChanged(session: TerminalSession) {
-                if (session == terminalView.currentSession) updateTitle()
-            }
-
-            override fun onSessionFinished(session: TerminalSession) {
-                if (session == terminalView.currentSession) updateTitle()
-                if (session == installAfterBuildSession) {
-                    installAfterBuildSession = null
-                    installBuiltApk(session.emulator?.screen?.getTranscriptText() ?: "")
-                }
-                refreshSessions()
-            }
-
-            override fun onCopyTextToClipboard(
-                session: TerminalSession,
-                text: String,
-            ) {
-                activity
-                    .getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("terminal", text))
-            }
-
-            override fun onPasteTextFromClipboard(session: TerminalSession?) {
-                val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip ?: return
-                if (clip.itemCount == 0 || session == null) return
-                val text = clip.getItemAt(0).coerceToText(activity)
-                if (text != null && session.emulator != null) {
-                    session.emulator.paste(text.toString())
-                }
-            }
-
-            override fun onColorsChanged(session: TerminalSession) {
-                if (session == terminalView.currentSession) terminalView.invalidate()
-            }
-        }
-}
-
-/** 会话不在前台时使用的空回调。 */
-open class SilentSessionClient : TerminalSessionClient {
-    override fun onTextChanged(session: TerminalSession) {}
-
-    override fun onTitleChanged(session: TerminalSession) {}
-
-    override fun onSessionFinished(session: TerminalSession) {}
-
-    override fun onCopyTextToClipboard(
-        session: TerminalSession,
-        text: String,
-    ) {}
-
-    override fun onPasteTextFromClipboard(session: TerminalSession?) {}
-
-    override fun onBell(session: TerminalSession) {}
-
-    override fun onColorsChanged(session: TerminalSession) {}
-
-    override fun onTerminalCursorStateChange(state: Boolean) {}
-
-    override fun getTerminalCursorStyle(): Int? = null
-
-    override fun logError(
-        tag: String,
-        message: String,
-    ) {
-        Log.e(tag, message)
-    }
-
-    override fun logWarn(
-        tag: String,
-        message: String,
-    ) {
-        Log.w(tag, message)
-    }
-
-    override fun logInfo(
-        tag: String,
-        message: String,
-    ) {}
-
-    override fun logDebug(
-        tag: String,
-        message: String,
-    ) {}
-
-    override fun logVerbose(
-        tag: String,
-        message: String,
-    ) {}
-
-    override fun logStackTraceWithMessage(
-        tag: String,
-        message: String,
-        e: Exception,
-    ) {
-        Log.e(tag, message, e)
-    }
-
-    override fun logStackTrace(
-        tag: String,
-        e: Exception,
-    ) {
-        Log.e(tag, "error", e)
-    }
+    private val viewClient = terminalViewClient(this)
+    private val sessionClient = terminalSessionClient(this)
 }
