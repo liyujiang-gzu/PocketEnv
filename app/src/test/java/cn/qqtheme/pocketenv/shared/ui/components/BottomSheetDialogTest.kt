@@ -19,10 +19,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height as layoutHeight
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -60,5 +63,22 @@ class BottomSheetDialogTest {
         val sheetHeight = sheet.bottom - sheet.top
         val rootHeight = compose.activity.resources.configuration.screenHeightDp
         assertTrue("内容高度($sheetHeight)应受半屏上限约束(屏高${rootHeight}dp)", sheetHeight.value <= rootHeight * 0.65f)
+    }
+
+    @Test
+    fun `把手下滑收起触发关闭`() {
+        var dismissed = false
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                BottomSheetDialog("标题", onDismiss = { dismissed = true }, content = {})
+            }
+        }
+
+        // 空内容时 sheet 很矮，默认 swipeDown 行程不足，拖到节点外下方确保超过收起阈值
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(center, Offset(center.x, bottom + 800f))
+        }
+        compose.waitForIdle()
+        assertTrue(dismissed)
     }
 }

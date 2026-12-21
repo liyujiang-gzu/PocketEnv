@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -335,8 +336,9 @@ class ComponentsTest {
             }
         }
         compose.onNodeWithText("line-1\nline-2").assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
-        assertTrue(dismissed)
+        // 底部弹窗形态：无文字关闭按钮；关闭路径（返回键/下拽/遮罩）由 BottomSheetDialogTest 钉
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).assertDoesNotExist()
+        assertFalse(dismissed)
     }
 
     @Test
