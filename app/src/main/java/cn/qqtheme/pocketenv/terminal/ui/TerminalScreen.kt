@@ -37,7 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
@@ -210,7 +210,7 @@ private fun OverflowMenu(
         onDismissRequest = { expanded = false },
         anchor = {
             IconButton(onClick = { expanded = true }, modifier = Modifier.testTag(TestTags.TERMINAL_MENU)) {
-                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+                Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.menu_more))
             }
         },
     ) {

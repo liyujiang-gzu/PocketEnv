@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -270,7 +271,7 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
                 onClick = { expanded = true },
                 modifier = Modifier.testTag(TestTags.HUB_MENU),
             ) {
-                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.menu_more))
+                Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.menu_more))
             }
         },
     ) {

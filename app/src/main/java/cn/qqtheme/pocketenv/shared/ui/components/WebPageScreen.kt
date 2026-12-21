@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -346,7 +346,7 @@ private fun WebPageMenu(
         onDismissRequest = { onExpandedChange(false) },
         anchor = {
             IconButton(onClick = { onExpandedChange(true) }, modifier = Modifier.testTag(TestTags.WEB_MENU)) {
-                Icon(Icons.Default.MoreVert, contentDescription = menuLabel)
+                Icon(Icons.Default.MoreHoriz, contentDescription = menuLabel)
             }
         },
     ) {
