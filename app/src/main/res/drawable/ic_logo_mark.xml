@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 品牌图形（六边形 + 代码符），不含应用名。
+<!-- 品牌图形（六边形 + 代码符），不含应用名。几何与 ic_launcher_foreground / splash_logo 同源，改动需三处同步。
      关于页身份卡按界面深浅着色（ColorFilter）；通知栏小图标由系统按通知底色着色，
      故此处统一用白色，颜色交给使用方决定。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

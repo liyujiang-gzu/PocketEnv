@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 品牌应用名（PocketEnv 轮廓），与 ic_logo_mark 叠放组成关于页身份卡图标；
+<!-- 品牌应用名（PocketEnv 轮廓），与 ic_logo_mark 叠放组成关于页身份卡图标；轮廓与 ic_launcher_foreground / splash_logo 同源。
      使用方按主题着色，故此处统一用白色。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:tools="http://schemas.android.com/tools"
