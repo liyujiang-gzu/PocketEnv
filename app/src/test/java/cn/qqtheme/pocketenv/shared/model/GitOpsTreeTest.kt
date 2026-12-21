@@ -82,7 +82,11 @@ class GitOpsTreeTest {
 
     @Test
     fun `脚本生成包含目标命令`() {
-        assertTrue(GitOps.topLevelScript("/root/work").contains("git rev-parse --show-toplevel"))
+        // 非仓库目录要按空根处理：退出码与 stderr 都不能被当成执行失败或仓库路径
+        assertEquals(
+            "cd '/root/work' && git rev-parse --show-toplevel 2>/dev/null || true",
+            GitOps.topLevelScript("/root/work"),
+        )
         assertEquals(
             "cd '/root/work' && git ls-files -z --cached --others",
             GitOps.listFilesScript("/root/work"),
