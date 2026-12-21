@@ -3,7 +3,7 @@
     <!-- 设置页：软件源 -->
     <string name="settings_status_check_failed">Failed to check installation status: %1$s</string>
     <string name="settings_tab_env">Environment</string>
-    <string name="settings_tab_system">System</string>
+    <string name="settings_tab_system">General</string>
     <string name="settings_tab_smart">Smart</string>
     <string name="settings_tab_about">About</string>
     <string name="settings_section_ai_agents">AI Agent</string>

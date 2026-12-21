@@ -57,6 +57,32 @@ internal fun SystemTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
+    // 外观与个人观感相关，放在首位；系统信息、权限等紧随其后
+    SectionHeader(stringResource(R.string.settings_section_appearance))
+    var themeMenu by remember { mutableStateOf(false) }
+    SettingsMenu(
+        expanded = themeMenu,
+        onDismiss = { themeMenu = false },
+        choices =
+            listOf(
+                MenuChoice(ThemeMode.DARK.name, stringResource(R.string.settings_theme_dark), selected = state.themeMode == ThemeMode.DARK),
+                MenuChoice(ThemeMode.LIGHT.name, stringResource(R.string.settings_theme_light), selected = state.themeMode == ThemeMode.LIGHT),
+                MenuChoice(ThemeMode.SYSTEM.name, stringResource(R.string.settings_theme_follow_system), selected = state.themeMode == ThemeMode.SYSTEM),
+            ),
+        onPick = { key ->
+            themeMenu = false
+            callbacks.onSelectTheme(ThemeMode.valueOf(key))
+        },
+        anchor = {
+            ItemCard(
+                title = stringResource(R.string.settings_theme_row),
+                subtitle = stringResource(themeLabelRes(state.themeMode)),
+                modifier = Modifier.testTag(TestTags.settingsRow("theme")),
+                onClick = { themeMenu = true },
+            )
+        },
+    )
+
     SectionHeader(stringResource(R.string.settings_section_sources))
     InfoCard(R.string.settings_row_kernel, state.kernel)
     InfoCard(R.string.settings_row_distro, state.distro)
@@ -110,31 +136,6 @@ internal fun SystemTab(
         checked = state.ubuntu,
         tag = "ubuntu",
         onClick = callbacks::onUbuntu,
-    )
-
-    SectionHeader(stringResource(R.string.settings_section_appearance))
-    var themeMenu by remember { mutableStateOf(false) }
-    SettingsMenu(
-        expanded = themeMenu,
-        onDismiss = { themeMenu = false },
-        choices =
-            listOf(
-                MenuChoice(ThemeMode.DARK.name, stringResource(R.string.settings_theme_dark), selected = state.themeMode == ThemeMode.DARK),
-                MenuChoice(ThemeMode.LIGHT.name, stringResource(R.string.settings_theme_light), selected = state.themeMode == ThemeMode.LIGHT),
-                MenuChoice(ThemeMode.SYSTEM.name, stringResource(R.string.settings_theme_follow_system), selected = state.themeMode == ThemeMode.SYSTEM),
-            ),
-        onPick = { key ->
-            themeMenu = false
-            callbacks.onSelectTheme(ThemeMode.valueOf(key))
-        },
-        anchor = {
-            ItemCard(
-                title = stringResource(R.string.settings_theme_row),
-                subtitle = stringResource(themeLabelRes(state.themeMode)),
-                modifier = Modifier.testTag(TestTags.settingsRow("theme")),
-                onClick = { themeMenu = true },
-            )
-        },
     )
 
     SectionHeader(stringResource(R.string.settings_section_data))

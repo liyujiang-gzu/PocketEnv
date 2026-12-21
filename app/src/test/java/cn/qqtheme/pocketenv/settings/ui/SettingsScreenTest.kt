@@ -581,13 +581,15 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 系统页按基础系统应用权限数据管理分区排列() {
+    fun 基础页按外观基础系统应用权限数据管理分区排列() {
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState().apply { tab = 0 })
 
+        val appearance = compose.onNodeWithText(context.getString(R.string.settings_section_appearance)).getBoundsInRoot()
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
         val ssh = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
         val permissions = compose.onNodeWithText(context.getString(R.string.settings_section_permissions)).getBoundsInRoot()
+        assertTrue("外观应在基础系统之前", appearance.top < base.top)
         assertTrue("基础系统应在局域网访问之前", base.top < ssh.top)
         assertTrue("局域网访问应在应用权限之前", ssh.top < permissions.top)
 
