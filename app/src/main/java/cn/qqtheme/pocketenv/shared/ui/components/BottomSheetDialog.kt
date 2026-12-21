@@ -33,6 +33,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 
+/** 弹窗展开高度上限：屏高的 85%，避免全屏遮挡上下文。 */
+private const val SHEET_MAX_HEIGHT_RATIO = 0.85f
+
+/** 弹窗内滚动捷径按钮的背景不透明度：半透明可透出下方内容。 */
+private const val SHEET_BUTTON_ALPHA = 0.7f
+
 /**
  * 可复用半屏底部弹窗：M3 [ModalBottomSheet] 封装，原生两档——初始约半屏、上拉近全屏，
  * 下拽（或点遮罩、系统返回）关闭；无文字关闭按钮。
@@ -42,12 +48,6 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
  * M3 的关闭路径是先把 sheet 动画到 Hidden 再回调 [onDismissRequest]，仅拦截回调会让
  * 弹窗「视觉消失」而任务仍在执行，「停止」入口随之不可达，故必须从锚点与属性层禁关。
  */
-/** 弹窗展开高度上限：屏高的 85%，避免全屏遮挡上下文。 */
-private const val SHEET_MAX_HEIGHT_RATIO = 0.85f
-
-/** 弹窗内滚动捷径按钮的背景不透明度：半透明可透出下方内容。 */
-private const val SHEET_BUTTON_ALPHA = 0.7f
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetDialog(
