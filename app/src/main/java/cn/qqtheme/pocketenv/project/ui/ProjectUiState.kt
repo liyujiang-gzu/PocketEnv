@@ -102,6 +102,9 @@ class ProjectUiState {
     /** Git 管理抽屉内容：仓库根与受版本管理的文件树。 */
     var gitDrawer by mutableStateOf(GitDrawerState())
 
+    /** Git 分组跟踪的目录：项目菜单打开时为项目目录，为空时回退工作区；抽屉重开按它刷新。 */
+    var gitDir by mutableStateOf<String?>(null)
+
     /** 会话快照；由 TerminalService 的会话列表生成，项目台没有挂载终端视图，故无「当前」会话。 */
     var sessions by mutableStateOf<List<SessionItem>>(emptyList())
 }

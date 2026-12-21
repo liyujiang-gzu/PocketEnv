@@ -18,6 +18,7 @@ import android.os.Looper
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.project.ui.openGitManagement
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
@@ -125,6 +126,32 @@ class DrawerControllerTest {
         controller.onDrawerChanged(true)
         await { projectRepo.calls().count { it == "gitTopLevel:/root/drawer-work" } > before }
         assertNull("自动加载始终静默：${SnackbarManager.lastMessage}", SnackbarManager.lastMessage)
+    }
+
+    @Test
+    fun `项目台源码控制打开抽屉后重开仍按项目目录加载`() {
+        projectRepo.topLevels = mapOf("/root/drawer-work/web" to "/root/drawer-work/web\n")
+        projectRepo.listFiles = "package.json\u0000"
+        val activity = buildActivity()
+        val controller = activity.projectController
+        projectRepo.clear()
+
+        // 项目菜单「源码控制」先按项目目录加载
+        activity.projectVm.openGitManagement("/root/drawer-work/web")
+        // 抽屉物理打开会再次刷新，必须沿用项目目录而不是覆盖成工作区
+        controller.onDrawerChanged(true)
+
+        await {
+            controller.ui.gitDrawer.files
+                .any { it.path == "package.json" } &&
+                !controller.ui.gitDrawer.loading
+        }
+        assertEquals("/root/drawer-work/web", controller.ui.gitDrawer.repoRoot)
+        assertEquals("/root/drawer-work/web", controller.ui.gitDir)
+        assertFalse(
+            "物理打开不应退回工作区加载：${projectRepo.calls()}",
+            projectRepo.calls().contains("gitTopLevel:/root/drawer-work"),
+        )
     }
 
     @Test
@@ -342,6 +369,9 @@ class DrawerControllerTest {
     ) : ProjectRepository(context) {
         private val queue = ConcurrentLinkedQueue<String>()
         var topLevel: String = ""
+
+        // 按目录区分仓库根：项目目录是仓库、工作区不是时，用于验证抽屉重开不会退回工作区
+        var topLevels: Map<String, String> = emptyMap()
         var listFiles: String = ""
         var workspaceDirs: String = ""
         var status: String = ""
@@ -381,7 +411,7 @@ class DrawerControllerTest {
             hash: String,
         ): String = ""
 
-        override fun gitTopLevel(dir: String): String = record("gitTopLevel:$dir", topLevel)
+        override fun gitTopLevel(dir: String): String = record("gitTopLevel:$dir", topLevels[dir] ?: topLevel)
 
         override fun gitListFiles(dir: String): String = record("gitListFiles:$dir", listFiles)
 
