@@ -126,10 +126,10 @@ class ToolboxTest {
     }
 
     @Test
-    fun `中间件分区含三个占位条目`() {
+    fun `其他分区含三个占位条目`() {
         val middleware = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_MIDDLEWARE_KEY }
         assertEquals(
-            "中间件含 RustFS、OpenSearch、RabbitMQ",
+            "其他分区含 RustFS、OpenSearch、RabbitMQ",
             listOf("rustfs", "opensearch", "rabbitmq"),
             middleware.tools().map { it.id() },
         )

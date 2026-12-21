@@ -7,7 +7,7 @@
     <string name="section_build">Build &amp; packages</string>
     <string name="section_client">Client development</string>
     <string name="section_web_server">Web servers</string>
-    <string name="section_middleware">Middleware</string>
+    <string name="section_middleware">Other</string>
     <string name="section_db">Databases</string>
     <!-- 多版本工具分组 -->
     <string name="group_openjdk">OpenJDK</string>

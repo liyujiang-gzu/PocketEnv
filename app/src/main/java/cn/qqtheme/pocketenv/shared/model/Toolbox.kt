@@ -462,7 +462,7 @@ class Toolbox private constructor() {
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
-        /** 中间件分区 key。 */
+        /** 其他分区 key（RustFS、OpenSearch、RabbitMQ 等占位条目）。 */
         internal const val SECTION_MIDDLEWARE_KEY = "section_middleware"
 
         @JvmField
