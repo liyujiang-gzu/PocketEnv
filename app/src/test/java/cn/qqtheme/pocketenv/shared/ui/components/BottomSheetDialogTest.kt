@@ -15,13 +15,12 @@ package cn.qqtheme.pocketenv.shared.ui.components
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height as layoutHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -30,7 +29,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -40,6 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.compose.foundation.layout.height as layoutHeight
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
@@ -66,14 +65,22 @@ class BottomSheetDialogTest {
         compose.onNodeWithText("标题").assertExists()
         val screenHeight = compose.activity.resources.configuration.screenHeightDp
         // 初始半屏档：标题（sheet 顶部）位于约 50% 屏高处，长内容不全展
-        val titleTop = compose.onNodeWithText("标题").getBoundsInRoot().top.value
+        val titleTop =
+            compose
+                .onNodeWithText("标题")
+                .getBoundsInRoot()
+                .top.value
         assertTrue("初始应在半屏档(标题top=$titleTop, 屏高=$screenHeight)", titleTop >= screenHeight * 0.4f)
         // 上拉近全屏：sheet 顶部顶到屏幕上部
         compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
             swipe(Offset(center.x, bottom), Offset(center.x, 0f))
         }
         compose.waitForIdle()
-        val pulledTop = compose.onNodeWithText("标题").getBoundsInRoot().top.value
+        val pulledTop =
+            compose
+                .onNodeWithText("标题")
+                .getBoundsInRoot()
+                .top.value
         assertTrue("上拉后应近全屏(标题top=$pulledTop)", pulledTop <= screenHeight * 0.2f)
         // 长内容可滚到底
         compose.onNodeWithTag("tail").performScrollTo().assertIsDisplayed()
