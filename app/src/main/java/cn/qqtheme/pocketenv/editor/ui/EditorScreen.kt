@@ -114,6 +114,7 @@ fun EditorScreen(
         PageScaffold(
             title = route.title,
             onBack = onBack,
+            topBarTransparent = true,
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (loading) {
