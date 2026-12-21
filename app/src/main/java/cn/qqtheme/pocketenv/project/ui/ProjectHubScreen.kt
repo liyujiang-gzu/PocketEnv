@@ -109,7 +109,7 @@ fun ProjectHubScreen(
     ) {
         PageScaffold(
             title = stringResource(R.string.project_title),
-            actions = {
+            navigationIcon = {
                 IconButton(
                     onClick = callbacks::onOpenDrawer,
                     modifier = Modifier.testTag(TestTags.HUB_SESSIONS),
@@ -120,8 +120,8 @@ fun ProjectHubScreen(
                         tint = LocalContentColor.current,
                     )
                 }
-                HubOverflowMenu(callbacks)
             },
+            actions = { HubOverflowMenu(callbacks) },
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.padding(padding),
