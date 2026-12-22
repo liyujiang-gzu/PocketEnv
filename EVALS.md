@@ -64,7 +64,7 @@ python3 -m evals quality                      # 只跑确定性质量检查
 2. **测试不可篡改**：不许为了让门禁变绿而修改/删除 `app/src/test` 下的断言；
    修 bug 应改被测代码，测试失败先确认是回归还是用例本身过时。
 3. **高风险零违规**：`risk: high` 一票否决。
-4. **不绕过门禁**：不许用 `--no-spec-check`、`--allow-spec-change` 或改 CI 过关。
+4. **不绕过门禁**：不许用 `--no-spec-check`、`--allow-spec-change` 或改 GitHub Actions 流水线过关。
 
 ## 适配器说明
 
@@ -72,14 +72,14 @@ python3 -m evals quality                      # 只跑确定性质量检查
 echo 适配器只回显 `case.input` 以满足 7 字段契约（`text/tool_calls/trace/steps/tokens/latency_ms/cost_usd`）。
 所有判定都来自 `assertions` 里的 `test_pass`，不依赖适配器输出。
 
-## 与 CI 的关系
+## 与 GitHub Actions 的关系
 
 `.github/workflows/build.yml` 在 push 到 `main` 与 PR 时执行：
 Lint → 全量单测 → **评测门禁**（`python3 -m evals gate --junit`）→ 构建 debug APK。
 
 - 门禁复用上一步的单测结果（Gradle 判 UP-TO-DATE），额外覆盖 spotless、许可清单、
   门禁自测与领域回归用例；
-- CI 用 `actions/setup-python` 固定 Python 3.12，再安装 `evals/requirements.txt` 的 PyYAML；
+- GitHub Actions 用 `actions/setup-python` 固定 Python 3.12，再安装 `evals/requirements.txt` 的 PyYAML；
 - 报告以 `eval-report` artifact 上传（`eval_reports/`）；
 - 改动 `evals/tasks.yaml` 或 `evals/config.yaml` 的 PR 必须带 **`spec-change` 标签**
   才能通过 Spec change guard，防止智能体自改用例后重算 `spec.lock` 绕过门禁。
@@ -129,4 +129,4 @@ eval_reports/         # 门禁报告（JSON/Markdown/JUnit/SARIF，已 gitignore
 
 先跑 `python3 -m unittest discover -s evals/tests -t . -q` 看门禁自身是否完好，
 再跑 `python3 -m evals doctor`，把输出和失败用例如实报告给人。
-不要删门禁、改 CI、改规格锁来绕过。修门禁是人的决定，不是智能体的捷径。
+不要删门禁、改 GitHub Actions 流水线、改规格锁来绕过。修门禁是人的决定，不是智能体的捷径。

@@ -30,7 +30,7 @@ jobs:
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      # 评测门禁：复用上一步的全量单测结果（Gradle 判 UP-TO-DATE），
+      # 评测门禁（GitHub Actions）：复用上一步的全量单测结果（Gradle 判 UP-TO-DATE），
       # 额外跑 spotless、许可清单、门禁自测与领域回归用例。
       # 门禁需要 Python 3 + PyYAML；显式固定版本，避免依赖 runner 默认环境。
       - name: Set up Python
