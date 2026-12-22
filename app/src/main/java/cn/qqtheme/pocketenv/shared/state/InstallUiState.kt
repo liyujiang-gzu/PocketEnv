@@ -38,8 +38,8 @@ enum class InstallPhase {
     /** 确认安装常用工具。 */
     TOOLS,
 
-    /** 常用工具装完后，引导安装 OpenCode。 */
-    OPENCODE,
+    /** 常用工具装完后，按需安装 Node.js、Python 与一个编程智能体。 */
+    ENV_BUNDLE,
 
     /** 安装或初始化失败，可重试。 */
     FAILED,
@@ -93,8 +93,22 @@ class InstallUiState {
     /** 初始化阶段选中的 APT 源 id（见 Mirrors.APT）；默认清华。 */
     var aptMirror by mutableStateOf("tuna")
 
-    /** RUNNING 阶段（工具/OpenCode 安装）的实时日志尾部（最近 N 行）。 */
+    /** 编程环境：选中的编程智能体 id；null 表示不选。 */
+    var pickedAgent by mutableStateOf<String?>(DEFAULT_AGENT)
+
+    /** 编程环境：是否安装 Node.js；选中 npm 类智能体时由 ViewModel 强制勾选。 */
+    var nodeEnabled by mutableStateOf(true)
+
+    /** 编程环境：是否安装 Python 3。 */
+    var pythonEnabled by mutableStateOf(true)
+
+    /** RUNNING 阶段（工具/编程环境安装）的实时日志尾部（最近 N 行）。 */
     var logTail by mutableStateOf("")
+
+    companion object {
+        /** 默认推荐的编程智能体 id（curl 类，不依赖 node）。 */
+        const val DEFAULT_AGENT = "opencode"
+    }
 }
 
 /** 安装流程交互入口，由宿主 Controller 实现。 */
@@ -126,11 +140,20 @@ interface InstallCallbacks {
     /** 从工具确认页返回重新选择 APT 源。 */
     fun onChangeAptSource()
 
-    /** 常用工具装完后，安装推荐的 OpenCode。 */
-    fun onInstallOpencode()
+    /** 编程环境：选择编程智能体（null 表示不选）。 */
+    fun onPickAgent(agentId: String?)
 
-    /** 跳过 OpenCode 安装，直接进入项目台。 */
-    fun onSkipOpencode()
+    /** 编程环境：切换 Node.js 勾选（npm 类智能体选中时忽略）。 */
+    fun onToggleNode()
+
+    /** 编程环境：切换 Python 勾选。 */
+    fun onTogglePython()
+
+    /** 编程环境：安装所选运行时与编程智能体。 */
+    fun onInstallEnvBundle()
+
+    /** 跳过编程环境安装，直接进入项目台。 */
+    fun onSkipEnvBundle()
 
     /** 权限步骤：跳系统页忽略电池优化。 */
     fun onRequestBattery()

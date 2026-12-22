@@ -53,9 +53,15 @@ interface InstallFlowApi {
 
     fun onContinuePermissions()
 
-    fun onInstallOpencode()
+    fun onPickAgent(agentId: String?)
 
-    fun onSkipOpencode()
+    fun onToggleNode()
+
+    fun onTogglePython()
+
+    fun onInstallEnvBundle()
+
+    fun onSkipEnvBundle()
 
     fun onDialogEvent(event: DialogEvent)
 }

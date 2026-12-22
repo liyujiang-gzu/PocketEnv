@@ -96,11 +96,17 @@ class InstallScreenTest {
             aptChanged = true
         }
 
-        override fun onInstallOpencode() {
+        override fun onPickAgent(agentId: String?) {}
+
+        override fun onToggleNode() {}
+
+        override fun onTogglePython() {}
+
+        override fun onInstallEnvBundle() {
             opencodeStarted = true
         }
 
-        override fun onSkipOpencode() {
+        override fun onSkipEnvBundle() {
             opencodeSkipped = true
         }
 
@@ -375,27 +381,27 @@ class InstallScreenTest {
     }
 
     @Test
-    fun OpenCode阶段可安装或跳过() {
+    fun 编程环境阶段可安装或跳过() {
         val callbacks = RecordingCallbacks()
-        val state = InstallUiState().apply { phase = InstallPhase.OPENCODE }
+        val state = InstallUiState().apply { phase = InstallPhase.ENV_BUNDLE }
         render(callbacks, state)
-        compose.onNodeWithTag(TestTags.INSTALL_OPENCODE_SKIP).performScrollTo().performClick()
-        compose.onNodeWithTag(TestTags.INSTALL_OPENCODE_START).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_SKIP).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_START).performScrollTo().performClick()
         assertTrue(callbacks.opencodeSkipped)
         assertTrue(callbacks.opencodeStarted)
     }
 
     @Test
-    fun OpenCode失败阶段可跳过() {
+    fun 编程环境失败阶段可跳过() {
         val callbacks = RecordingCallbacks()
         val state =
             InstallUiState().apply {
                 phase = InstallPhase.FAILED
-                failedFrom = InstallPhase.OPENCODE
-                status = "OpenCode 安装失败：boom"
+                failedFrom = InstallPhase.ENV_BUNDLE
+                status = "编程环境安装失败：boom"
             }
         render(callbacks, state)
-        compose.onNodeWithTag(TestTags.INSTALL_OPENCODE_SKIP).performClick()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_SKIP).performClick()
         assertTrue(callbacks.opencodeSkipped)
     }
 

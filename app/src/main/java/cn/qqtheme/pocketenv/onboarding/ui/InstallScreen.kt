@@ -105,7 +105,7 @@ fun InstallScreen(
                     InstallPhase.PERMISSIONS -> PermissionsSetup(state, callbacks)
                     InstallPhase.APT_SOURCE -> AptSourcePicker(state, callbacks)
                     InstallPhase.TOOLS -> ToolsSetup(state, callbacks)
-                    InstallPhase.OPENCODE -> OpenCodeSetup(state, callbacks)
+                    InstallPhase.ENV_BUNDLE -> EnvBundleSetup(state, callbacks)
                     InstallPhase.FAILED -> FailedContent(state, callbacks)
                 }
             }
@@ -129,11 +129,11 @@ private fun getStepIndex(
         InstallPhase.RUNNING ->
             when (runningFrom) {
                 InstallPhase.SOURCE, InstallPhase.BACKUP -> 2
-                else -> 5 // TOOLS / OPENCODE 触发的 RUNNING 属于步骤 5
+                else -> 5 // TOOLS / ENV_BUNDLE 触发的 RUNNING 属于步骤 5
             }
         InstallPhase.PERMISSIONS -> 3
         InstallPhase.APT_SOURCE -> 4
-        InstallPhase.TOOLS, InstallPhase.OPENCODE -> 5
+        InstallPhase.TOOLS, InstallPhase.ENV_BUNDLE -> 5
         InstallPhase.FAILED -> 5
     }
 
@@ -508,7 +508,7 @@ private fun PermissionRow(
 
 /** 常用工具装完后引导安装 OpenCode：推荐但可跳过。 */
 @Composable
-private fun OpenCodeSetup(
+private fun EnvBundleSetup(
     state: InstallUiState,
     callbacks: InstallCallbacks,
 ) {
@@ -531,12 +531,12 @@ private fun OpenCodeSetup(
         horizontalArrangement = Arrangement.End,
     ) {
         TextButton(
-            onClick = callbacks::onSkipOpencode,
-            modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_SKIP),
+            onClick = callbacks::onSkipEnvBundle,
+            modifier = Modifier.testTag(TestTags.INSTALL_ENV_SKIP),
         ) { Text(stringResource(R.string.project_setup_tools_skip), color = LocalPocketWarning.current) }
         Button(
-            onClick = callbacks::onInstallOpencode,
-            modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_START),
+            onClick = callbacks::onInstallEnvBundle,
+            modifier = Modifier.testTag(TestTags.INSTALL_ENV_START),
         ) { Text(stringResource(R.string.project_setup_opencode_install)) }
     }
 }
@@ -608,7 +608,7 @@ private fun RunningContent(state: InstallUiState) {
                             .testTag(TestTags.INSTALL_LOG),
                 )
             }
-            // 下载详情只属于 rootfs 下载/解压阶段；工具与 OpenCode 安装沿用旧的
+            // 下载详情只属于 rootfs 下载/解压阶段；工具与编程环境安装沿用旧的
             // 字节数，不能把上一次 Ubuntu 下载的进度显示到第五步。
             val downloadingRootfs =
                 state.runningFrom == InstallPhase.SOURCE || state.runningFrom == InstallPhase.BACKUP
@@ -709,10 +709,10 @@ private fun FailedContent(
                     onClick = callbacks::onSkipTools,
                     modifier = Modifier.testTag(TestTags.INSTALL_TOOLS_SKIP),
                 ) { Text(stringResource(R.string.project_setup_tools_skip), color = LocalPocketWarning.current) }
-            } else if (state.failedFrom == InstallPhase.OPENCODE) {
+            } else if (state.failedFrom == InstallPhase.ENV_BUNDLE) {
                 TextButton(
-                    onClick = callbacks::onSkipOpencode,
-                    modifier = Modifier.testTag(TestTags.INSTALL_OPENCODE_SKIP),
+                    onClick = callbacks::onSkipEnvBundle,
+                    modifier = Modifier.testTag(TestTags.INSTALL_ENV_SKIP),
                 ) { Text(stringResource(R.string.project_setup_tools_skip), color = LocalPocketWarning.current) }
             }
         }
@@ -741,9 +741,15 @@ private object NoOpInstallCallbacks : InstallCallbacks {
 
     override fun onChangeAptSource() {}
 
-    override fun onInstallOpencode() {}
+    override fun onPickAgent(agentId: String?) {}
 
-    override fun onSkipOpencode() {}
+    override fun onToggleNode() {}
+
+    override fun onTogglePython() {}
+
+    override fun onInstallEnvBundle() {}
+
+    override fun onSkipEnvBundle() {}
 
     override fun onRequestNotification() {}
 

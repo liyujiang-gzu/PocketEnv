@@ -38,7 +38,7 @@ import java.util.concurrent.TimeUnit
  * 首次安装与初始化流程的 ViewModel。
  *
  * <p>从 [OnboardingFlow] 迁入：持有安装向导状态 [installUi]（与 ProjectViewModel 共享同一可变实例），
- * 承载源选择、权限、APT 源、常用工具、OpenCode 等流程的状态与协程编排。
+ * 承载源选择、权限、APT 源、常用工具、编程环境等流程的状态与协程编排。
  * rootfs 下载/解压仍在 [ProjectViewModel.install]。Activity 只做 Compose 挂载、系统意图跳转与薄转发，
  * 状态与后台脚本全部收口在这里，旋转后经 viewModelScope 保留。
  */
@@ -59,6 +59,9 @@ class OnboardingViewModel(
 
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
     private var intent: DialogIntent? = null
+
+    /** 用户自己勾选的 node 偏好；被 npm 类智能体强制勾选时不覆盖该值。 */
+    private var nodeWanted = true
 
     // --------------------------------------------------------------- 状态写入
 
@@ -134,7 +137,7 @@ class OnboardingViewModel(
             it.phase =
                 when (it.failedFrom) {
                     InstallPhase.TOOLS -> InstallPhase.TOOLS
-                    InstallPhase.OPENCODE -> InstallPhase.OPENCODE
+                    InstallPhase.ENV_BUNDLE -> InstallPhase.ENV_BUNDLE
                     InstallPhase.APT_SOURCE -> InstallPhase.APT_SOURCE
                     else -> InstallPhase.SOURCE
                 }
@@ -219,7 +222,7 @@ class OnboardingViewModel(
                     it.progress = 0f
                     it.status = ""
                     it.logTail = ""
-                    it.phase = InstallPhase.OPENCODE
+                    it.phase = InstallPhase.ENV_BUNDLE
                 }
             } catch (error: Exception) {
                 if (!viewModelScope.isActive) return@launch
@@ -233,29 +236,50 @@ class OnboardingViewModel(
         }
     }
 
-    // ---------------------------------------------------------------- OpenCode 引导
+    // ---------------------------------------------------------------- 编程环境引导
 
-    override fun onInstallOpencode() {
-        startOpencodeInstall()
+    override fun onPickAgent(agentId: String?) {
+        val needsNode = agentId?.let { Toolbox.find(it)?.needsNode() } == true
+        mutate {
+            it.pickedAgent = agentId
+            it.nodeEnabled = nodeWanted || needsNode
+        }
     }
 
-    override fun onSkipOpencode() {
+    override fun onToggleNode() {
+        val picked = installUi.pickedAgent?.let { Toolbox.find(it) }
+        // npm 类智能体依赖 node，选中期间不允许取消勾选
+        if (picked?.needsNode() == true) return
+        nodeWanted = !installUi.nodeEnabled
+        mutate { it.nodeEnabled = nodeWanted }
+    }
+
+    override fun onTogglePython() {
+        mutate { it.pythonEnabled = !it.pythonEnabled }
+    }
+
+    override fun onInstallEnvBundle() {
+        startEnvBundleInstall()
+    }
+
+    override fun onSkipEnvBundle() {
         completeSetup()
     }
 
-    /** 常用工具装完后，引导安装推荐的 AI 编程助手 OpenCode。 */
-    private fun startOpencodeInstall() {
-        val opencode = Toolbox.find("opencode")
-        if (opencode == null) {
+    /** 常用工具装完后，按需安装 Node.js、Python 与所选编程智能体。 */
+    private fun startEnvBundleInstall() {
+        val agentId = installUi.pickedAgent ?: InstallUiState.DEFAULT_AGENT
+        val agent = Toolbox.find(agentId)
+        if (agent == null) {
             mutate {
-                it.failedFrom = InstallPhase.OPENCODE
+                it.failedFrom = InstallPhase.ENV_BUNDLE
                 it.phase = InstallPhase.FAILED
                 it.status = app.getString(R.string.project_setup_opencode_missing)
             }
             return
         }
         mutate {
-            it.runningFrom = InstallPhase.OPENCODE
+            it.runningFrom = InstallPhase.ENV_BUNDLE
             it.phase = InstallPhase.RUNNING
             it.indeterminate = true
             it.progress = 0f
@@ -266,7 +290,7 @@ class OnboardingViewModel(
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    repository.installOpencode(opencode.installCommand(), TimeUnit.SECONDS.toMillis(1800), onLine)
+                    repository.installOpencode(agent.installCommand(), TimeUnit.SECONDS.toMillis(1800), onLine)
                 }
                 if (!viewModelScope.isActive) return@launch
                 mutate { it.logTail = "" }
@@ -274,7 +298,7 @@ class OnboardingViewModel(
             } catch (error: Exception) {
                 if (!viewModelScope.isActive) return@launch
                 mutate {
-                    it.failedFrom = InstallPhase.OPENCODE
+                    it.failedFrom = InstallPhase.ENV_BUNDLE
                     it.phase = InstallPhase.FAILED
                     it.indeterminate = false
                     it.logTail = ""
@@ -286,10 +310,15 @@ class OnboardingViewModel(
 
     /** 初始化完成或跳过后：清理进度态并进入项目台。 */
     private fun completeSetup() {
+        nodeWanted = true
         mutate {
             it.dialog = null
             it.indeterminate = false
             it.progress = 0f
+            it.logTail = ""
+            it.pickedAgent = InstallUiState.DEFAULT_AGENT
+            it.nodeEnabled = true
+            it.pythonEnabled = true
         }
         onSetupDone?.invoke()
     }

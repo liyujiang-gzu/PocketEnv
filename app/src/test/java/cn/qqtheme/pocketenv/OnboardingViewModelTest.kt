@@ -55,10 +55,10 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `工具装完进入OpenCode阶段`() {
+    fun `工具装完进入编程环境阶段`() {
         viewModel.onInstallTools()
 
-        await { viewModel.installUi.phase == InstallPhase.OPENCODE }
+        await { viewModel.installUi.phase == InstallPhase.ENV_BUNDLE }
         // 先切 APT 源脚本，再装工具
         assertEquals(listOf("installTools", "installTools"), repo.calls())
     }
@@ -79,16 +79,16 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `OpenCode装完后进入完成回调`() {
+    fun `编程智能体装完后进入完成回调`() {
         var done = false
         viewModel.onSetupDone = { done = true }
-        // 先进入 OPENCODE 阶段
+        // 先进入编程环境阶段
         viewModel.onAptSourceSelected("tuna")
         viewModel.onInstallTools()
-        await { viewModel.installUi.phase == InstallPhase.OPENCODE }
+        await { viewModel.installUi.phase == InstallPhase.ENV_BUNDLE }
 
         repo.reset()
-        viewModel.onInstallOpencode()
+        viewModel.onInstallEnvBundle()
         await { done }
         assertEquals(listOf("installOpencode"), repo.calls())
     }
@@ -160,10 +160,10 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `重试OpenCode或APT源阶段回到对应阶段`() {
-        viewModel.installUi.failedFrom = InstallPhase.OPENCODE
+    fun `重试编程环境或APT源阶段回到对应阶段`() {
+        viewModel.installUi.failedFrom = InstallPhase.ENV_BUNDLE
         viewModel.onRetryInstall()
-        assertEquals(InstallPhase.OPENCODE, viewModel.installUi.phase)
+        assertEquals(InstallPhase.ENV_BUNDLE, viewModel.installUi.phase)
 
         viewModel.installUi.failedFrom = InstallPhase.APT_SOURCE
         viewModel.onRetryInstall()
@@ -172,6 +172,81 @@ class OnboardingViewModelTest {
         viewModel.installUi.failedFrom = InstallPhase.BACKUP
         viewModel.onRetryInstall()
         assertEquals(InstallPhase.SOURCE, viewModel.installUi.phase)
+    }
+
+    @Test
+    fun `编程环境默认勾选node与python并推荐opencode`() {
+        assertEquals("opencode", viewModel.installUi.pickedAgent)
+        assertTrue(viewModel.installUi.nodeEnabled)
+        assertTrue(viewModel.installUi.pythonEnabled)
+    }
+
+    @Test
+    fun `选中npm类智能体强制勾选node且不可取消`() {
+        // 用户先取消 node（默认选中的 opencode 不依赖 node）
+        viewModel.onToggleNode()
+        assertFalse(viewModel.installUi.nodeEnabled)
+
+        viewModel.onPickAgent("claude")
+        assertEquals("claude", viewModel.installUi.pickedAgent)
+        assertTrue(viewModel.installUi.nodeEnabled)
+
+        // npm 类智能体选中期间取消 node 应被忽略
+        viewModel.onToggleNode()
+        assertTrue(viewModel.installUi.nodeEnabled)
+    }
+
+    @Test
+    fun `切回curl类智能体恢复node原选择`() {
+        viewModel.onToggleNode()
+        assertFalse(viewModel.installUi.nodeEnabled)
+
+        viewModel.onPickAgent("claude")
+        assertTrue(viewModel.installUi.nodeEnabled)
+
+        viewModel.onPickAgent("opencode")
+        assertFalse(viewModel.installUi.nodeEnabled)
+    }
+
+    @Test
+    fun `取消选择智能体不改变node偏好`() {
+        viewModel.onToggleNode()
+        viewModel.onPickAgent("codex")
+        assertTrue(viewModel.installUi.nodeEnabled)
+
+        viewModel.onPickAgent(null)
+        assertEquals(null, viewModel.installUi.pickedAgent)
+        assertFalse(viewModel.installUi.nodeEnabled)
+    }
+
+    @Test
+    fun `可切换python勾选`() {
+        viewModel.onTogglePython()
+        assertFalse(viewModel.installUi.pythonEnabled)
+        viewModel.onTogglePython()
+        assertTrue(viewModel.installUi.pythonEnabled)
+    }
+
+    @Test
+    fun `跳过编程环境直接进入项目台`() {
+        var done = 0
+        viewModel.onSetupDone = { done++ }
+
+        viewModel.onSkipEnvBundle()
+
+        await { done == 1 }
+        assertEquals(1, done)
+    }
+
+    @Test
+    fun `完成引导后编程环境选择重置为默认`() {
+        viewModel.onTogglePython()
+        viewModel.onPickAgent("claude")
+        viewModel.onSkipEnvBundle()
+
+        assertEquals("opencode", viewModel.installUi.pickedAgent)
+        assertTrue(viewModel.installUi.nodeEnabled)
+        assertTrue(viewModel.installUi.pythonEnabled)
     }
 
     @Test

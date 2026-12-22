@@ -555,12 +555,24 @@ class ProjectController(
         installFlow.onContinuePermissions()
     }
 
-    override fun onInstallOpencode() {
-        installFlow.onInstallOpencode()
+    override fun onPickAgent(agentId: String?) {
+        installFlow.onPickAgent(agentId)
     }
 
-    override fun onSkipOpencode() {
-        installFlow.onSkipOpencode()
+    override fun onToggleNode() {
+        installFlow.onToggleNode()
+    }
+
+    override fun onTogglePython() {
+        installFlow.onTogglePython()
+    }
+
+    override fun onInstallEnvBundle() {
+        installFlow.onInstallEnvBundle()
+    }
+
+    override fun onSkipEnvBundle() {
+        installFlow.onSkipEnvBundle()
     }
 
     override fun onDrawerChanged(open: Boolean) {
