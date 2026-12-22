@@ -67,8 +67,9 @@ object TerminalSupport {
     /**
      * 额外按键标签 → Android keyCode，仅含「直接发送按键」的项。
      *
-     * 标签必须与 `TerminalScreen` 的 ROW1/ROW2 完全一致（尤其箭头 ←↓↑→ 无空格），
-     * 否则点击会落入 default 被静默忽略。修饰键 SHIFT/CTRL/ALT 与 SIGINT 及 `/` 不在此组。
+     * 标签必须与 `TerminalScreen` 的 ROW1/ROW2 完全一致（尤其符号 ↵⌫⌦ 与箭头 ←↓↑→，
+     * 均为单字符、无空格），否则点击会落入 default 被静默忽略。
+     * 修饰键 SHIFT/CTRL/ALT 与 SIGINT 及直接输入字符 `/`、`-` 不在此组。
      * 返回 -1 表示不是直接发送按键的标签。
      */
     @JvmStatic
@@ -76,9 +77,9 @@ object TerminalSupport {
         when (label) {
             "ESC" -> KeyEvent.KEYCODE_ESCAPE
             "TAB" -> KeyEvent.KEYCODE_TAB
-            "ENTER" -> KeyEvent.KEYCODE_ENTER
-            "BKSP" -> KeyEvent.KEYCODE_DEL
-            "DEL" -> KeyEvent.KEYCODE_FORWARD_DEL
+            "↵" -> KeyEvent.KEYCODE_ENTER
+            "⌫" -> KeyEvent.KEYCODE_DEL
+            "⌦" -> KeyEvent.KEYCODE_FORWARD_DEL
             "←" -> KeyEvent.KEYCODE_DPAD_LEFT
             "↓" -> KeyEvent.KEYCODE_DPAD_DOWN
             "↑" -> KeyEvent.KEYCODE_DPAD_UP

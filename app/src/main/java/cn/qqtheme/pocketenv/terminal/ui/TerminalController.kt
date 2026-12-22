@@ -590,6 +590,8 @@ class TerminalController(
                 }
             "/" ->
                 terminalView.inputCodePoint('/'.code, false, false)
+            "-" ->
+                terminalView.inputCodePoint('-'.code, false, false)
             else -> {
                 val keyCode = TerminalSupport.extraKeyKeyCode(label)
                 if (keyCode != -1) {

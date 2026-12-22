@@ -238,6 +238,13 @@ class TerminalScreenTest {
         render(TerminalUiState())
 
         compose.onNodeWithTag(TestTags.extraKey("ESC")).assertHeightIsAtLeast(48.dp)
+        // ROW1 的 ENTER/BKSP/DEL 以键盘符号显示，语义标签随 ROW 定义同步为符号
+        compose.onNodeWithTag(TestTags.extraKey("↵")).assertExists()
+        compose.onNodeWithTag(TestTags.extraKey("⌫")).assertExists()
+        compose.onNodeWithTag(TestTags.extraKey("⌦")).assertExists()
+        // ROW2 的 "/" 与 "-" 为直接输入字符键
+        compose.onNodeWithTag(TestTags.extraKey("/")).assertExists()
+        compose.onNodeWithTag(TestTags.extraKey("-")).assertExists()
     }
 
     @Test
