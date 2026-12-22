@@ -96,6 +96,7 @@ private fun ConfigAction(
 ) {
     val context = LocalContext.current
     val comingSoon = stringResource(R.string.tool_coming_soon)
+    val needPlaywrightCli = stringResource(R.string.settings_playwright_mcp_need_cli)
     val kind = MirrorKinds.of(tool.id())
     var expanded by remember { mutableStateOf(false) }
     when {
@@ -124,7 +125,7 @@ private fun ConfigAction(
                 TestTags.toolConfig(tool.id()),
                 color = MaterialTheme.colorScheme.outline,
             ) {
-                SnackbarManager.info(context.getString(R.string.settings_playwright_mcp_need_cli))
+                SnackbarManager.info(needPlaywrightCli)
             }
         tool.id() == "playwright-mcp" ->
             // 本体已装：走通用连接器配置（勾选智能体注册 playwright mcp）
