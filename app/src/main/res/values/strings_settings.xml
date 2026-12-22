@@ -14,7 +14,7 @@
     <string name="settings_skill_superpowers_zh_title">超能力工作流 | superpowers-zh</string>
     <string name="settings_skill_superpowers_zh_summary">完整开发方法论（中文版）：头脑风暴、计划、TDD、代码审查等</string>
     <string name="settings_skill_brooks_title">代码质量审查 | brooks-lint</string>
-    <string name="settings_skill_brooks_summary">基于经典工程书籍的技能，覆盖架构、技术债与测试质量</string>
+    <string name="settings_skill_brooks_summary">对照 12 本经典软件工程书诊断六类代码腐化风险</string>
     <string name="settings_skill_impeccable_title">界面设计规范 | impeccable</string>
     <string name="settings_skill_impeccable_summary">界面设计技能与 UI 反模式检测，提升界面质感</string>
     <string name="settings_skill_jscpd_title">代码复用治理 | jscpd</string>

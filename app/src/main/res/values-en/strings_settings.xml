@@ -14,7 +14,7 @@
     <string name="settings_skill_superpowers_zh_title">Superpowers (Chinese)</string>
     <string name="settings_skill_superpowers_zh_summary">Complete development methodology, Chinese edition</string>
     <string name="settings_skill_brooks_title">Code Quality</string>
-    <string name="settings_skill_brooks_summary">Skills grounded in classic engineering books: architecture, tech debt, test quality</string>
+    <string name="settings_skill_brooks_summary">Diagnose six code decay risks against 12 classic software engineering books</string>
     <string name="settings_skill_impeccable_title">Impeccable</string>
     <string name="settings_skill_impeccable_summary">Design skills and UI anti-pattern detection for higher-quality interfaces</string>
     <string name="settings_skill_jscpd_title">Jscpd</string>
