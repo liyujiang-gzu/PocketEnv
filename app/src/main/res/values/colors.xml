@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 窗口/闪屏底色：默认（明亮模式）取 Compose 明亮主题的 background，避免冷启动闪色 -->
+    <color name="window_background">#F4FAFB</color>
+</resources>
