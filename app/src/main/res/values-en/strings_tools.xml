@@ -49,7 +49,7 @@
     <string name="tool_flutter_title">Flutter</string>
     <string name="tool_flutter_summary">Google’s cross-platform UI toolkit: one Dart codebase for Android, iOS, web, Windows, macOS and Linux; installation is in development</string>
     <string name="tool_nginx_title">nginx</string>
-    <string name="tool_nginx_summary">High-performance HTTP server and reverse proxy; installation is in development</string>
+    <string name="tool_nginx_summary">High-performance HTTP server and reverse proxy; installed via apt, site configuration managed from Config (in development)</string>
     <string name="tool_apache_title">Apache</string>
     <string name="tool_apache_summary">Apache HTTP Server (httpd), a modular web server; installation is in development</string>
     <string name="tool_caddy_title">Caddy</string>

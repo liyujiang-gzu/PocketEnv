@@ -535,7 +535,7 @@ class Toolbox private constructor() {
                 ),
                 Section(
                     SECTION_WEB_SERVER_KEY,
-                    Tool("nginx", "tool_nginx_title", "tool_nginx_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    apt("nginx", "tool_nginx_title", "tool_nginx_summary", "nginx"),
                     Tool("apache", "tool_apache_title", "tool_apache_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("caddy", "tool_caddy_title", "tool_caddy_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),

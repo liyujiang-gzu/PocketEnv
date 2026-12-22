@@ -568,6 +568,24 @@ class SettingsScreenTest {
         assertEquals(null, callbacks.configuredTool)
     }
 
+
+    @Test
+    fun 环境页nginx配置占位不回调() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("nginx" to true)
+            },
+            callbacks,
+        )
+
+        // 已安装：配置按钮占位，点击仅提示开发中，不触发任何配置流程
+        compose.onNodeWithTag(TestTags.tool("nginx")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.toolConfig("nginx")).performScrollTo().performClick()
+        assertEquals(null, callbacks.configuredTool)
+    }
+
     @Test
     fun 环境页playwright配置菜单选浏览器() {
         val callbacks = RecordingCallbacks()
@@ -680,19 +698,22 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun Web服务器安装入口提示开发中() {
+    fun Web服务器nginx可直接安装apache占位提示开发中() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()
         render(SettingsUiState().apply { tab = 1 }, callbacks)
 
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_web_server)).assertExists()
+        // nginx 已实现安装：点击直接回调
         compose.onNodeWithTag(TestTags.toolInstall("nginx")).performScrollTo().performClick()
-
+        assertEquals("nginx", callbacks.installTool?.id())
+        // apache 仍为占位：点击提示开发中
+        compose.onNodeWithTag(TestTags.toolInstall("apache")).performScrollTo().performClick()
         assertEquals(
             RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
             SnackbarManager.lastMessage?.message,
         )
-        assertNull("占位工具不应触发安装回调", callbacks.installTool)
+        assertEquals("占位工具不应触发安装回调", "nginx", callbacks.installTool?.id())
     }
 
     @Test

@@ -49,7 +49,7 @@
     <string name="tool_flutter_title">Flutter</string>
     <string name="tool_flutter_summary">Google 跨平台 UI 框架，一套 Dart 代码构建 Android / iOS / Web 与 Windows / macOS / Linux 应用；安装能力开发中</string>
     <string name="tool_nginx_title">nginx</string>
-    <string name="tool_nginx_summary">高性能 HTTP 服务器与反向代理；安装能力开发中</string>
+    <string name="tool_nginx_summary">高性能 HTTP 服务器与反向代理；apt 安装，站点配置在「配置」里管理（开发中）</string>
     <string name="tool_apache_title">Apache</string>
     <string name="tool_apache_summary">Apache HTTP Server（httpd），模块化 Web 服务器；安装能力开发中</string>
     <string name="tool_caddy_title">Caddy</string>

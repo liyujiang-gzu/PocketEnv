@@ -108,6 +108,18 @@ class ToolboxTest {
     }
 
     @Test
+    fun `nginx 走apt安装且配置入口占位`() {
+        val nginx = tool("nginx")
+        assertEquals(Toolbox.Kind.APT, nginx.kind())
+        assertEquals("ubox-install apt nginx", nginx.installCommand())
+        assertEquals("ubox-install apt-remove nginx", nginx.removeCommand())
+        val web = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_WEB_SERVER_KEY }
+        assertEquals("nginx 应为 Web 服务器分区第一位", "nginx", web.tools().first().id())
+        // 已安装可配置（入口占位，点击仅提示开发中）
+        assertTrue("nginx" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+    }
+
+    @Test
     fun `客户端开发合并移动桌面跨平台并移除 Kuikly`() {
         val client = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
         assertEquals(
@@ -125,10 +137,11 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Web服务器分区含三个占位条目`() {
+    fun `Web服务器分区nginx可装其余占位`() {
         val web = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_WEB_SERVER_KEY }
         assertEquals("Web 服务器含 nginx、Apache、Caddy", listOf("nginx", "apache", "caddy"), web.tools().map { it.id() })
-        web.tools().forEach { tool ->
+        assertEquals(Toolbox.Kind.APT, tool("nginx").kind())
+        web.tools().drop(1).forEach { tool ->
             assertEquals("${tool.id()} 应为占位条目", Toolbox.Kind.COMING_SOON, tool.kind())
             assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
         }
