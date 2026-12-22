@@ -81,7 +81,7 @@ class TerminalController(
 
     /** 终端状态流：Compose 侧经 collectAsState 收集，[ui] 仅供同步读取。 */
     val uiState: kotlinx.coroutines.flow.StateFlow<TerminalUiState> get() = viewModel.ui
-    internal val activity get() = host.activity
+    private val activity get() = host.activity
 
     /** 宿主事件与瞬时反馈的收集协程：进入终端目的地时启动，离开时取消。 */
     private var collectorJob: Job? = null
@@ -101,7 +101,7 @@ class TerminalController(
     private val sessionRouter = TerminalSessionRouter()
 
     /** 正在执行项目一次性命令的会话；仅该会话结束后重绑事件。 */
-    internal var installAfterBuildSession: TerminalSession? = null
+    private var installAfterBuildSession: TerminalSession? = null
 
     /** 会话 → 项目目录：agent 拉起的会话记录项目路径，Git 管理按当前会话定位仓库。 */
     private val sessionDirs = SessionDirectories<TerminalSession>()
@@ -110,11 +110,11 @@ class TerminalController(
     private var attachedRoute: TerminalRoute? = null
     private var service: TerminalSessionApi? = null
     private var bound: Boolean = false
-    internal var textSize: Int =
+    private var textSize: Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, host.activity.resources.displayMetrics).toInt()
-    internal var ctrlDown: Boolean = false
-    internal var altDown: Boolean = false
-    internal var shiftDown: Boolean = false
+    private var ctrlDown: Boolean = false
+    private var altDown: Boolean = false
+    private var shiftDown: Boolean = false
 
     /** 由宿主在进入 Terminal 目的地时调用：首次进入消费路由命令，返回复用时只重绑服务。 */
     fun onAttach(route: TerminalRoute) {
@@ -265,7 +265,7 @@ class TerminalController(
         refreshIsGitProject()
     }
 
-    internal fun updateTitle() {
+    private fun updateTitle() {
         val session = terminalView.currentSession ?: return
         val name = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
         viewModel.mutate { it.copy(title = if (session.isRunning()) name else activity.getString(R.string.terminal_title_exited, name)) }
@@ -457,7 +457,7 @@ class TerminalController(
     }
 
     /** 构建会话结束：安装脚本标记的本次构建产物（`UBOX_APK=` 行），不按目录里最新的包猜。 */
-    internal fun installBuiltApk(output: String) {
+    private fun installBuiltApk(output: String) {
         val apk = Projects.apkFromOutput(output) ?: return
         try {
             val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", File(apk))
@@ -477,7 +477,7 @@ class TerminalController(
     // ---------------------------------------------------------------- 会话
 
     /** 刷新抽屉会话快照与唤醒状态。 */
-    internal fun refreshSessions() {
+    private fun refreshSessions() {
         val items = ArrayList<SessionItem>()
         val svc = service
         if (svc != null) {
@@ -621,12 +621,72 @@ class TerminalController(
         terminalView.onKeyDown(keyCode, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
     }
 
-    internal fun refreshModifiers() {
+    private fun refreshModifiers() {
         viewModel.mutate { it.copy(ctrlDown = ctrlDown, altDown = altDown, shiftDown = shiftDown) }
     }
 
     // ---------------------------------------------------------------- Termux 回调
 
+    /** 双指缩放：按 1sp 步进调整字号，夹在 6–32sp 之间，避免缩到不可读或撑破行宽。 */
+    internal fun applyTextScale(scale: Float): Float {
+        if (scale < 0.9f || scale > 1.1f) {
+            val step =
+                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, activity.resources.displayMetrics).toInt()
+            val min = step * 6
+            val max = step * 32
+            textSize = maxOf(min, minOf(max, textSize + (if (scale > 1f) step else -step)))
+            terminalView.setTextSize(textSize)
+            return 1.0f
+        }
+        return scale
+    }
+
+    /** 读取并消费粘滞修饰键；消费后立即同步界面上的按键状态。 */
+    internal fun readModifier(key: ModifierKey): Boolean {
+        val down =
+            when (key) {
+                ModifierKey.CONTROL -> ctrlDown
+                ModifierKey.ALT -> altDown
+                ModifierKey.SHIFT -> shiftDown
+            }
+        if (!down) return false
+        when (key) {
+            ModifierKey.CONTROL -> ctrlDown = false
+            ModifierKey.ALT -> altDown = false
+            ModifierKey.SHIFT -> shiftDown = false
+        }
+        refreshModifiers()
+        return true
+    }
+
+    /** 当前会话的屏幕内容更新；非当前会话忽略。 */
+    internal fun onSessionTextChanged(session: TerminalSession) {
+        if (session == terminalView.currentSession) terminalView.onScreenUpdated()
+    }
+
+    /** 当前会话标题变化；非当前会话忽略。 */
+    internal fun onSessionTitleChanged(session: TerminalSession) {
+        if (session == terminalView.currentSession) updateTitle()
+    }
+
+    /** 会话结束：刷新标题、处理安装后构建的一次性命令，并重排会话列表。 */
+    internal fun onSessionFinished(session: TerminalSession) {
+        if (session == terminalView.currentSession) updateTitle()
+        if (session == installAfterBuildSession) {
+            installAfterBuildSession = null
+            installBuiltApk(session.emulator?.screen?.getTranscriptText() ?: "")
+        }
+        refreshSessions()
+    }
+
+    /** 当前会话颜色方案变化；非当前会话忽略。 */
+    internal fun invalidateIfCurrent(session: TerminalSession) {
+        if (session == terminalView.currentSession) terminalView.invalidate()
+    }
+
     private val viewClient = terminalViewClient(this)
-    private val sessionClient = terminalSessionClient(this)
+    private val sessionClient = terminalSessionClient(this, host.activity)
 }
+
+/** 粘滞修饰键：读取即消费，只作用于下一次按键。 */
+internal enum class ModifierKey { CONTROL, ALT, SHIFT }

@@ -12,10 +12,10 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.util.Log
-import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.MotionEvent
 import com.termux.terminal.TerminalSession
@@ -24,18 +24,7 @@ import com.termux.view.TerminalViewClient
 
 internal fun terminalViewClient(c: TerminalController): TerminalViewClient =
     object : TerminalViewClient {
-        override fun onScale(scale: Float): Float {
-            if (scale < 0.9f || scale > 1.1f) {
-                val step =
-                    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 1f, c.activity.resources.displayMetrics).toInt()
-                val min = step * 6
-                val max = step * 32
-                c.textSize = maxOf(min, minOf(max, c.textSize + (if (scale > 1f) step else -step)))
-                c.terminalView.setTextSize(c.textSize)
-                return 1.0f
-            }
-            return scale
-        }
+        override fun onScale(scale: Float): Float = c.applyTextScale(scale)
 
         override fun onSingleTapUp(e: MotionEvent) {
             c.showKeyboard()
@@ -68,32 +57,11 @@ internal fun terminalViewClient(c: TerminalController): TerminalViewClient =
         override fun onLongPress(event: MotionEvent): Boolean = false
 
         // 与 Termux 一致：读取即消费，粘滞键只作用于下一次按键
-        override fun readControlKey(): Boolean {
-            val value = c.ctrlDown
-            if (value) {
-                c.ctrlDown = false
-                c.refreshModifiers()
-            }
-            return value
-        }
+        override fun readControlKey(): Boolean = c.readModifier(ModifierKey.CONTROL)
 
-        override fun readAltKey(): Boolean {
-            val value = c.altDown
-            if (value) {
-                c.altDown = false
-                c.refreshModifiers()
-            }
-            return value
-        }
+        override fun readAltKey(): Boolean = c.readModifier(ModifierKey.ALT)
 
-        override fun readShiftKey(): Boolean {
-            val value = c.shiftDown
-            if (value) {
-                c.shiftDown = false
-                c.refreshModifiers()
-            }
-            return value
-        }
+        override fun readShiftKey(): Boolean = c.readModifier(ModifierKey.SHIFT)
 
         override fun readFnKey(): Boolean = false
 
@@ -152,44 +120,42 @@ internal fun terminalViewClient(c: TerminalController): TerminalViewClient =
         }
     }
 
-internal fun terminalSessionClient(c: TerminalController): TerminalSessionClient =
+internal fun terminalSessionClient(
+    c: TerminalController,
+    activity: Activity,
+): TerminalSessionClient =
     object : SilentSessionClient() {
         override fun onTextChanged(session: TerminalSession) {
-            if (session == c.terminalView.currentSession) c.terminalView.onScreenUpdated()
+            c.onSessionTextChanged(session)
         }
 
         override fun onTitleChanged(session: TerminalSession) {
-            if (session == c.terminalView.currentSession) c.updateTitle()
+            c.onSessionTitleChanged(session)
         }
 
         override fun onSessionFinished(session: TerminalSession) {
-            if (session == c.terminalView.currentSession) c.updateTitle()
-            if (session == c.installAfterBuildSession) {
-                c.installAfterBuildSession = null
-                c.installBuiltApk(session.emulator?.screen?.getTranscriptText() ?: "")
-            }
-            c.refreshSessions()
+            c.onSessionFinished(session)
         }
 
         override fun onCopyTextToClipboard(
             session: TerminalSession,
             text: String,
         ) {
-            c.activity
+            activity
                 .getSystemService(ClipboardManager::class.java)
                 .setPrimaryClip(ClipData.newPlainText("terminal", text))
         }
 
         override fun onPasteTextFromClipboard(session: TerminalSession?) {
-            val clip = c.activity.getSystemService(ClipboardManager::class.java).primaryClip ?: return
+            val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip ?: return
             if (clip.itemCount == 0 || session == null) return
-            val text = clip.getItemAt(0).coerceToText(c.activity)
+            val text = clip.getItemAt(0).coerceToText(activity)
             if (text != null && session.emulator != null) {
                 session.emulator.paste(text.toString())
             }
         }
 
         override fun onColorsChanged(session: TerminalSession) {
-            if (session == c.terminalView.currentSession) c.terminalView.invalidate()
+            c.invalidateIfCurrent(session)
         }
     }
