@@ -119,7 +119,7 @@ class SshManager(
         listener.onSshChanged()
     }
 
-    /** 停止 sshd；返回 8022 是否已释放，false 表示端口仍被其他程序占用。 */
+    /** 停止 sshd；返回 SSH 端口是否已释放，false 表示端口仍被其他程序占用。 */
     @Synchronized
     fun stop(): Boolean {
         val freed = stopProcess()
@@ -279,7 +279,7 @@ class SshManager(
         }
     }
 
-    /** 尝试绑定 8022：绑定失败说明已有进程在监听。 */
+    /** 尝试绑定 SSH 端口：绑定失败说明已有进程在监听。 */
     private fun isPortListening(): Boolean =
         try {
             ServerSocket().use { socket ->
