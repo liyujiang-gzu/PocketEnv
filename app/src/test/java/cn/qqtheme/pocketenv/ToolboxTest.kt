@@ -100,6 +100,9 @@ class ToolboxTest {
         )
         assertFalse("curl 类不依赖 node", ocr.needsNode())
         assertTrue("状态检测走 ocr 命令", ocr.statusCheck().contains("command -v ocr"))
+        // 卸载：官方脚本只落 /usr/local/bin/ocr 单个二进制；运行时数据 ~/.ocr 交弹窗清理
+        assertEquals(listOf("\$HOME/.ocr"), ocr.userData()?.toList())
+        assertEquals("rm -f /usr/local/bin/ocr && echo 已卸载 Open Code Review", ocr.removeCommand())
         // 配置入口占位：进 CONFIGURABLE 后已安装可显示配置按钮
         assertTrue("open-code-review" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }

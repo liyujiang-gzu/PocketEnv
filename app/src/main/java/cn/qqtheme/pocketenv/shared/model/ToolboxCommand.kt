@@ -190,6 +190,10 @@ fun Toolbox.Tool.removeCommand(): String =
                     // 官方脚本无卸载命令，本体只是 ~/.local/bin/agy 单个二进制（不改 shell 配置）；
                     // 用户数据 ~/.cache/antigravity（含安装 staging）交 userData 弹窗决定是否清理。
                     "rm -f \"\$HOME/.local/bin/agy\" && echo 已卸载 Antigravity CLI"
+                "open-code-review" ->
+                    // 官方脚本（OCR_INSTALL_DIR 默认 /usr/local/bin）只落单个二进制 ocr，
+                    // 不改 shell 配置；运行时数据 ~/.ocr 交 userData 弹窗决定是否清理。
+                    "rm -f /usr/local/bin/ocr && echo 已卸载 Open Code Review"
                 "opencode" ->
                     // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
                     // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为

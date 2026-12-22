@@ -198,7 +198,7 @@ class Toolbox private constructor() {
                     "tool_open_code_review_summary",
                     "https://open-codereview.ai/install.sh",
                     "ocr",
-                    null,
+                    arrayOf("\$HOME/.ocr"),
                 ),
             )
 
