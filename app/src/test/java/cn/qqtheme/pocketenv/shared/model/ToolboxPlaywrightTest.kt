@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.shared.ui.title
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +77,17 @@ class ToolboxPlaywrightTest {
             "PLAYWRIGHT_DOWNLOAD_HOST='" + mirror.url + "' playwright install --with-deps webkit",
             playwrightBrowserInstallCommand("webkit", mirror.url),
         )
+    }
+
+    @Test
+    fun `非法浏览器名拒绝生成命令`() {
+        // browser 直接拼进 shell 命令，白名单外的值一律拒绝（防未来输入域扩大时注入）
+        assertThrows(IllegalStateException::class.java) {
+            playwrightBrowserInstallCommand("chromium; rm -rf /", null)
+        }
+        assertThrows(IllegalStateException::class.java) {
+            playwrightBrowserInstallCommand("", null)
+        }
     }
 
     @Test

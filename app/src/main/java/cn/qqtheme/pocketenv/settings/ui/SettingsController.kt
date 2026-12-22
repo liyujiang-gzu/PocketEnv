@@ -252,6 +252,8 @@ class SettingsController(
 
     override fun onPlaywrightBrowserAction(key: String) {
         val browser = key.substringBefore('_')
+        // 白名单外的浏览器名直接忽略，防止把不可预期的值拼进终端命令
+        if (browser !in PLAYWRIGHT_BROWSERS) return
         val mirror = ToolSource.PLAYWRIGHT_MIRRORS.firstOrNull { it.id == key.substringAfter('_') } ?: return
         viewModel.rememberPlaywrightChoice(key)
         val title =

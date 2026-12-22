@@ -127,6 +127,26 @@ class SettingsControllerTest {
         }
 
     @Test
+    fun `Playwright配置动作忽略非法key不执行`() =
+        runBlocking {
+            // 恶意/残缺 key：mirror 查不到或浏览器名不在白名单，都不应生成命令
+            controller.onPlaywrightBrowserAction("chromium; rm -rf /_npmmirror")
+            controller.onPlaywrightBrowserAction("evil")
+
+            assertTrue(navigator.routes.isEmpty())
+        }
+
+    @Test
+    fun `进入设置页恢复Playwright上次下载组合`() =
+        runBlocking {
+            Prefs(app).putPlaywrightBrowserChoice("firefox_npmmirror")
+
+            controller.onAttach()
+
+            await { viewModel.ui.playwrightBrowserChoice == "firefox_npmmirror" }
+        }
+
+    @Test
     fun `重置经两次确认后触发宿主重置动作`() {
         var resetCalled = false
         controller.onResetEnvironment = { resetCalled = true }

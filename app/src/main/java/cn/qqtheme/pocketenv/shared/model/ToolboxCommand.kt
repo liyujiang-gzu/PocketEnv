@@ -94,6 +94,9 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
     }
 }
 
+/** Playwright 支持的浏览器白名单（配置菜单与命令生成共用同一取值域）。 */
+private val PLAYWRIGHT_BROWSER_WHITELIST = setOf("chromium", "firefox", "webkit")
+
 /**
  * Playwright 浏览器下载命令（配置入口用）：安装只装 CLI，浏览器按「浏览器 × 源」在此下载。
  * [mirrorHost] 为镜像地址（npmmirror），空/blank 走官方 CDN；--with-deps 用 apt 补系统库，guest 里是 root。
@@ -104,6 +107,8 @@ fun playwrightBrowserInstallCommand(
     browser: String,
     mirrorHost: String?,
 ): String {
+    // browser 直接拼进 shell 命令，白名单外的值一律拒绝（当前输入域封闭，防未来扩大时注入）
+    check(browser in PLAYWRIGHT_BROWSER_WHITELIST) { "未支持的 Playwright 浏览器: " + browser }
     val env = if (mirrorHost.isNullOrBlank()) "" else "PLAYWRIGHT_DOWNLOAD_HOST=" + Shell.quote(mirrorHost) + " "
     val channel = if (browser == "chromium") "--only-shell " else ""
     return env + "playwright install --with-deps " + channel + browser
