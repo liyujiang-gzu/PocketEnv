@@ -17,4 +17,15 @@ enum class ThemeMode {
     SYSTEM,
     LIGHT,
     DARK,
+    ;
+
+    companion object {
+        /**
+         * 偏好镜像约定（shared 层所有方）：深浅选择写 SharedPreferences 供
+         * attachBaseContext 同步读（DataStore 异步，闪屏资源在其加载前解析），
+         * 读取方为 system/host 的 ThemeOverride。
+         */
+        const val MIRROR_SP = "theme"
+        const val MIRROR_KEY = "theme_mode"
+    }
 }

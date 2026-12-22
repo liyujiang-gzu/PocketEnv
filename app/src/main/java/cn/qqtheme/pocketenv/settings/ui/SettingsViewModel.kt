@@ -141,6 +141,8 @@ class SettingsViewModel(
     internal suspend fun restorePersistedTheme() {
         val persisted = prefs.themeMode()
         if (ui.themeMode == ThemeMode.SYSTEM) ui.themeMode = persisted
+        // 回填闪屏镜像：老用户 DataStore 已有偏好而镜像缺失，从下次冷启动起闪屏按偏好解析
+        prefs.mirrorThemeModeToSp(ui.themeMode)
         ui.themeLoaded = true
     }
 }

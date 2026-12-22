@@ -165,6 +165,11 @@ class MainActivity :
         TerminalController(this, navigator, terminalVm) { projectVm.workspace }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        // 闪屏主题偏好：镜像 SP 同步可读，attach 时覆盖 uiMode，让 night 资源按应用内选择解析
+        super.attachBaseContext(ThemeOverride.newBaseContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // splash 钳制：主题持久化加载完成前不放行首帧，避免已选主题与系统相反的用户冷启动闪变。
         installSplashScreen().setKeepOnScreenCondition { settingsVm.ui.themeLoaded }

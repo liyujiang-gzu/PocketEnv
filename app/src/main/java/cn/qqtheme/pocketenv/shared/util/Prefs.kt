@@ -85,8 +85,12 @@ private val Context.prefsDataStore by preferencesDataStore(
 class Prefs(
     context: Context,
 ) {
+    // applicationContext 供主题偏好镜像写 SharedPreferences（ThemeOverride 同步读）；
+    // 其余场景不使用，且不保留对入参 Activity 的引用，规避长生命周期泄漏。
+    private val appContext: Context = context.applicationContext
+
     // 只取自 applicationContext，且不保留对入参的引用，规避长生命周期泄漏。
-    private val dataStore = context.applicationContext.prefsDataStore
+    private val dataStore = appContext.prefsDataStore
 
     /** 隐私与数据收集同意状态。 */
     val consentGranted: Preferences.Key<Boolean> = K_CONSENT
@@ -120,8 +124,18 @@ class Prefs(
             else -> ThemeMode.SYSTEM
         }
 
-    /** 持久化应用主题模式。 */
-    suspend fun putThemeMode(mode: ThemeMode) = putString(K_THEME_MODE, mode.name)
+    /** 持久化应用主题模式，并同步镜像到 SharedPreferences（闪屏在 attachBaseContext 时同步读，见 ThemeOverride）。 */
+    suspend fun putThemeMode(mode: ThemeMode) {
+        putString(K_THEME_MODE, mode.name)
+        mirrorThemeModeToSp(mode)
+    }
+
+    /** 把主题模式回填到 SharedPreferences 镜像（老用户 DataStore 已有值而镜像缺失时，由 restorePersistedTheme 调用）。 */
+    fun mirrorThemeModeToSp(mode: ThemeMode) {
+        appContext
+            .getSharedPreferences(ThemeMode.MIRROR_SP, Context.MODE_PRIVATE)
+            .edit { putString(ThemeMode.MIRROR_KEY, mode.name) }
+    }
 
     /** 读取 Gen Image 配置；未保存的项为空串，便于表单原样预填。 */
     suspend fun genImageConfig(): GenImageConfig {
