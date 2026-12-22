@@ -17,8 +17,7 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
@@ -120,7 +119,8 @@ enum class NoScrollablePolicy {
  *
  * <p>通过 Compose 语义树的 [SemanticsActions.ScrollBy] 驱动调用方内部的垂直滚动容器
  * （无障碍滚动走同一入口），只依赖公开语义 API，不依赖 ScrollState。
- * [backgroundColor] 由调用方给定，通常取主题色并按 [BUTTON_ALPHA] 半透明以透出底下内容。
+ * [backgroundColor] 由调用方给定，通常取主题色并按 [BUTTON_ALPHA] 半透明以透出底下内容；
+ * 两按钮各自独立、各配半透明圆背景（非共用圆角矩形），到位隐藏时互不影响。
  */
 @Composable
 fun ScrollShortcutsButtons(
@@ -149,18 +149,16 @@ fun ScrollShortcutsButtons(
         }
     }
     if (showTop || showBottom) {
+        // 两按钮各自独立：半透明圆背景贴按钮（而非共用一块圆角矩形），竖排留 4dp 间隙
         Column(
-            modifier =
-                modifier
-                    .background(backgroundColor, RoundedCornerShape(8.dp))
-                    .padding(4.dp),
+            modifier = modifier,
             horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (showTop) {
                 IconButton(
                     onClick = { scrollVertically(view, toEnd = false) },
-                    modifier = Modifier.testTag(tags.top),
+                    modifier = Modifier.background(backgroundColor, CircleShape).testTag(tags.top),
                 ) {
                     Icon(
                         imageVector = Icons.Default.VerticalAlignTop,
@@ -171,7 +169,7 @@ fun ScrollShortcutsButtons(
             if (showBottom) {
                 IconButton(
                     onClick = { scrollVertically(view, toEnd = true) },
-                    modifier = Modifier.testTag(tags.bottom),
+                    modifier = Modifier.background(backgroundColor, CircleShape).testTag(tags.bottom),
                 ) {
                     Icon(
                         imageVector = Icons.Default.VerticalAlignBottom,
