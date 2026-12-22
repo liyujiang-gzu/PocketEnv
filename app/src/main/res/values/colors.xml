@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 窗口/闪屏底色：默认（明亮模式）取 Compose 明亮主题的 background，避免冷启动闪色 -->
+    <!-- 窗口底色：与 Compose 主题 background 一致（明亮浅青白），避免冷启动首帧闪色 -->
     <color name="window_background">#F4FAFB</color>
+    <!-- 闪屏底色：品牌展示位用反色（明亮模式黑底白图形，与启动器一致），values-night 里反转 -->
+    <color name="splash_background">#000000</color>
 </resources>

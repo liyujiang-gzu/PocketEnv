@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 窗口/闪屏底色：暗夜模式取 Compose 暗夜主题的 background（纯黑） -->
+    <!-- 窗口底色：暗夜模式与 Compose 暗夜主题 background（纯黑）一致 -->
     <color name="window_background">#000000</color>
+    <!-- 闪屏底色：品牌展示位反色（暗夜模式浅青白底深图形，与暗夜品牌卡一致） -->
+    <color name="splash_background">#F4FAFB</color>
 </resources>
