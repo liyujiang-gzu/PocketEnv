@@ -104,6 +104,8 @@ object TestTags {
 
     fun envAgent(id: String) = "install_env_agent_$id"
 
+    fun envTask(id: String) = "install_env_task_$id"
+
     fun project(name: String) = "project_$name"
 
     /** 项目条目原「打开方式」菜单按钮 tag：按钮已移除（行尾箭头纯指示），仅用于断言不存在。 */

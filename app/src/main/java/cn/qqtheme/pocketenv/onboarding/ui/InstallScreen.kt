@@ -53,6 +53,8 @@ import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.EnvTaskState
+import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
@@ -733,6 +735,39 @@ private fun SourceCard(
     }
 }
 
+/** 编程环境安装子项行：按状态显示符号与标题。 */
+@Composable
+private fun EnvTaskRow(task: EnvTaskState) {
+    val symbol: String
+    val color =
+        when (task.status) {
+            EnvTaskStatus.DONE -> {
+                symbol = "✓"
+                MaterialTheme.colorScheme.primary
+            }
+            EnvTaskStatus.RUNNING -> {
+                symbol = "⟳"
+                MaterialTheme.colorScheme.primary
+            }
+            EnvTaskStatus.FAILED -> {
+                symbol = "✕"
+                MaterialTheme.colorScheme.error
+            }
+            EnvTaskStatus.PENDING -> {
+                symbol = "○"
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        }
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(TestTags.envTask(task.id)),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = symbol, style = MaterialTheme.typography.bodyMedium, color = color)
+        Text(text = task.title, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 @Composable
 private fun RunningContent(state: InstallUiState) {
     ContentCard(modifier = Modifier.padding(top = 16.dp)) {
@@ -742,6 +777,11 @@ private fun RunningContent(state: InstallUiState) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(state.status, style = MaterialTheme.typography.bodyMedium)
+            if (state.runningFrom == InstallPhase.ENV_BUNDLE && state.envTasks.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    state.envTasks.forEach { task -> EnvTaskRow(task) }
+                }
+            }
             if (state.logTail.isNotEmpty()) {
                 CliLogView(
                     text = state.logTail,

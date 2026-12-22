@@ -144,13 +144,6 @@
     <string name="project_setup_env_installing_python">正在安装 Python 3…</string>
     <string name="project_setup_env_installing_agent">正在安装编程智能体…</string>
     <string name="project_setup_env_failed">编程环境安装失败：%1$s</string>
-    <string name="project_setup_opencode_title">安装 OpenCode</string>
-    <string name="project_setup_opencode_hint">常用工具已安装完成。OpenCode 是内置推荐的 AI 编程助手。</string>
-    <string name="project_setup_opencode_desc">将下载官方安装脚本并安装到环境里，之后可在项目页直接用 OpenCode 打开项目。</string>
-    <string name="project_setup_opencode_install">安装 OpenCode</string>
-    <string name="project_setup_installing_opencode">正在安装 OpenCode，可能需要一两分钟…</string>
-    <string name="project_setup_opencode_missing">OpenCode 工具定义缺失，请重试或跳过。</string>
-    <string name="project_setup_opencode_failed">OpenCode 安装失败：%1$s</string>
     <string name="project_install_cancel_title">取消安装</string>
     <string name="project_install_cancel_message">确定要取消安装吗？已下载的部分将被丢弃。</string>
     <string name="project_install_cancel_confirm">确认取消</string>

@@ -33,8 +33,8 @@ open class OnboardingRepository(
         onLine: Consumer<String>,
     ): String = runStreaming(script, timeoutMs, onLine)
 
-    /** 安装 OpenCode（输出节流后交给 [onLine]）。 */
-    open fun installOpencode(
+    /** 安装编程环境子项：Node.js / Python / 编程智能体（输出节流后交给 [onLine]）。 */
+    open fun installEnv(
         script: String,
         timeoutMs: Long,
         onLine: Consumer<String>,

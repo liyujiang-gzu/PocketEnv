@@ -24,6 +24,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.model.Mirrors
+import cn.qqtheme.pocketenv.shared.state.EnvTaskState
+import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
@@ -467,6 +469,26 @@ class InstallScreenTest {
         render(callbacks, state)
         compose.onNodeWithTag(TestTags.INSTALL_ENV_SKIP).performClick()
         assertTrue(callbacks.envSkipped)
+    }
+
+    @Test
+    fun 编程环境安装中逐项展示进度() {
+        val state =
+            InstallUiState().apply {
+                phase = InstallPhase.RUNNING
+                runningFrom = InstallPhase.ENV_BUNDLE
+                status = "正在安装 Python 3…"
+                envTasks =
+                    listOf(
+                        EnvTaskState("node", "Node.js 22", EnvTaskStatus.DONE),
+                        EnvTaskState("python", "Python 3", EnvTaskStatus.RUNNING),
+                        EnvTaskState("agent", "OpenCode", EnvTaskStatus.PENDING),
+                    )
+            }
+        render(RecordingCallbacks(), state)
+        compose.onNodeWithTag(TestTags.envTask("node")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.envTask("python")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.envTask("agent")).assertIsDisplayed()
     }
 
     @Test

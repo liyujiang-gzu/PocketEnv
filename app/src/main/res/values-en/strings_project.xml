@@ -140,13 +140,6 @@
     <string name="project_setup_env_installing_python">Installing Python 3…</string>
     <string name="project_setup_env_installing_agent">Installing coding agent…</string>
     <string name="project_setup_env_failed">Coding environment install failed: %1$s</string>
-    <string name="project_setup_opencode_title">Install OpenCode</string>
-    <string name="project_setup_opencode_hint">Common tools are installed. OpenCode is the AI coding assistant recommended.</string>
-    <string name="project_setup_opencode_desc">Downloads the official installer into the environment. You can then open projects with OpenCode from the project page.</string>
-    <string name="project_setup_opencode_install">Install OpenCode</string>
-    <string name="project_setup_installing_opencode">Installing OpenCode, this may take a minute or two…</string>
-    <string name="project_setup_opencode_missing">OpenCode tool definition is missing. Retry or skip.</string>
-    <string name="project_setup_opencode_failed">OpenCode install failed: %1$s</string>
     <string name="project_setup_failed">Setup failed: %1$s</string>
     <!-- Install wizard UI -->
     <string name="install_step_progress">Step %1$d of %2$d</string>

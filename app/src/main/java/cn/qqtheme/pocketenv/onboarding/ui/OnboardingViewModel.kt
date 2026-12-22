@@ -24,8 +24,11 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.EnvTaskState
+import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
+import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -268,45 +271,99 @@ class OnboardingViewModel(
 
     /** 常用工具装完后，按需安装 Node.js、Python 与所选编程智能体。 */
     private fun startEnvBundleInstall() {
-        val agentId = installUi.pickedAgent ?: InstallUiState.DEFAULT_AGENT
-        val agent = Toolbox.find(agentId)
-        if (agent == null) {
-            mutate {
-                it.failedFrom = InstallPhase.ENV_BUNDLE
-                it.phase = InstallPhase.FAILED
-                it.status = app.getString(R.string.project_setup_opencode_missing)
+        val agent = installUi.pickedAgent?.let { Toolbox.find(it) }
+        // 兜底：npm 类智能体必须带 node（UI 已强制勾选，这里防御直接调用的情况）
+        val withNode = installUi.nodeEnabled || agent?.needsNode() == true
+        val tasks =
+            buildList {
+                if (withNode) add(ENV_TASK_NODE)
+                if (installUi.pythonEnabled) add(ENV_TASK_PYTHON)
+                if (agent != null) add(ENV_TASK_AGENT)
             }
+        if (tasks.isEmpty()) {
+            completeSetup()
             return
         }
+        val titles =
+            mapOf(
+                ENV_TASK_NODE to app.getString(R.string.tool_node_title),
+                ENV_TASK_PYTHON to app.getString(R.string.tool_python_title),
+                ENV_TASK_AGENT to (agent?.title(app) ?: ""),
+            )
         mutate {
             it.runningFrom = InstallPhase.ENV_BUNDLE
             it.phase = InstallPhase.RUNNING
             it.indeterminate = true
             it.progress = 0f
             it.logTail = ""
-            it.status = app.getString(R.string.project_setup_installing_opencode)
+            it.status = ""
+            it.envTasks = tasks.map { id -> EnvTaskState(id, titles.getValue(id), EnvTaskStatus.PENDING) }
         }
         val onLine = logSink()
         viewModelScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    repository.installOpencode(agent.installCommand(), TimeUnit.SECONDS.toMillis(1800), onLine)
+            var failure: Exception? = null
+            for (id in tasks) {
+                markEnvTask(id, EnvTaskStatus.RUNNING)
+                mutate { it.status = app.getString(envStatusRes(id)) }
+                try {
+                    val script = envInstallScript(id, agent)
+                    withContext(Dispatchers.IO) {
+                        repository.installEnv(script, TimeUnit.SECONDS.toMillis(1800), onLine)
+                    }
+                    if (!viewModelScope.isActive) return@launch
+                    markEnvTask(id, EnvTaskStatus.DONE)
+                } catch (error: Exception) {
+                    if (viewModelScope.isActive) {
+                        failure = error
+                        markEnvTask(id, EnvTaskStatus.FAILED)
+                    }
+                    break
                 }
-                if (!viewModelScope.isActive) return@launch
-                mutate { it.logTail = "" }
-                completeSetup()
-            } catch (error: Exception) {
-                if (!viewModelScope.isActive) return@launch
+            }
+            val error = failure
+            if (error != null) {
                 mutate {
                     it.failedFrom = InstallPhase.ENV_BUNDLE
                     it.phase = InstallPhase.FAILED
                     it.indeterminate = false
                     it.logTail = ""
-                    it.status = app.getString(R.string.project_setup_opencode_failed, error.message)
+                    it.status = app.getString(R.string.project_setup_env_failed, error.message)
                 }
+            } else {
+                mutate { it.logTail = "" }
+                completeSetup()
             }
         }
     }
+
+    /** 更新单个编程环境子项状态。 */
+    private fun markEnvTask(
+        id: String,
+        status: EnvTaskStatus,
+    ) {
+        mutate { state ->
+            state.envTasks = state.envTasks.map { if (it.id == id) it.copy(status = status) else it }
+        }
+    }
+
+    /** 编程环境子项安装中的提示文案。 */
+    private fun envStatusRes(id: String): Int =
+        when (id) {
+            ENV_TASK_NODE -> R.string.project_setup_env_installing_node
+            ENV_TASK_PYTHON -> R.string.project_setup_env_installing_python
+            else -> R.string.project_setup_env_installing_agent
+        }
+
+    /** 编程环境子项的安装命令：node/python 用工具定义，智能体用选中项。 */
+    private fun envInstallScript(
+        id: String,
+        agent: Toolbox.Tool?,
+    ): String =
+        when (id) {
+            ENV_TASK_NODE -> Toolbox.require("node").installCommand()
+            ENV_TASK_PYTHON -> Toolbox.require("python").installCommand()
+            else -> agent?.installCommand() ?: throw IllegalStateException("缺少编程智能体")
+        }
 
     /** 初始化完成或跳过后：清理进度态并进入项目台。 */
     private fun completeSetup() {
@@ -393,6 +450,15 @@ class OnboardingViewModel(
 
     companion object {
         private const val TAG = "Onboarding"
+
+        /** 编程环境安装子项 id：Node.js。 */
+        internal const val ENV_TASK_NODE = "node"
+
+        /** 编程环境安装子项 id：Python。 */
+        internal const val ENV_TASK_PYTHON = "python"
+
+        /** 编程环境安装子项 id：所选编程智能体。 */
+        internal const val ENV_TASK_AGENT = "agent"
     }
 }
 

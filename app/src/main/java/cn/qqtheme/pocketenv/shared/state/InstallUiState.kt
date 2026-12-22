@@ -105,11 +105,36 @@ class InstallUiState {
     /** RUNNING 阶段（工具/编程环境安装）的实时日志尾部（最近 N 行）。 */
     var logTail by mutableStateOf("")
 
+    /** 编程环境安装子项进度（RUNNING 阶段逐项展示）。 */
+    var envTasks by mutableStateOf<List<EnvTaskState>>(emptyList())
+
     companion object {
         /** 默认推荐的编程智能体 id（curl 类，不依赖 node）。 */
         const val DEFAULT_AGENT = "opencode"
     }
 }
+
+/** 编程环境安装子项状态。 */
+enum class EnvTaskStatus {
+    /** 等待安装。 */
+    PENDING,
+
+    /** 安装中。 */
+    RUNNING,
+
+    /** 安装完成。 */
+    DONE,
+
+    /** 安装失败，可整体重试。 */
+    FAILED,
+}
+
+/** 编程环境单个安装子项：id（node/python/agent）、已本地化标题与状态。 */
+data class EnvTaskState(
+    val id: String,
+    val title: String,
+    val status: EnvTaskStatus,
+)
 
 /** 安装流程交互入口，由宿主 Controller 实现。 */
 interface InstallCallbacks {

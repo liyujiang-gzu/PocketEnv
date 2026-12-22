@@ -15,8 +15,12 @@ package cn.qqtheme.pocketenv
 import android.content.Context
 import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
+import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus.DONE
+import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus.FAILED
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,7 +83,7 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `编程智能体装完后进入完成回调`() {
+    fun `按node到python到智能体顺序安装所选`() {
         var done = false
         viewModel.onSetupDone = { done = true }
         // 先进入编程环境阶段
@@ -88,9 +92,80 @@ class OnboardingViewModelTest {
         await { viewModel.installUi.phase == InstallPhase.ENV_BUNDLE }
 
         repo.reset()
+        viewModel.onPickAgent("claude")
         viewModel.onInstallEnvBundle()
         await { done }
-        assertEquals(listOf("installOpencode"), repo.calls())
+        assertEquals(
+            listOf(
+                Toolbox.require("node").installCommand(),
+                Toolbox.require("python").installCommand(),
+                Toolbox.require("claude").installCommand(),
+            ),
+            repo.scripts(),
+        )
+        assertEquals(listOf(DONE, DONE, DONE), viewModel.installUi.envTasks.map { it.status })
+    }
+
+    @Test
+    fun `只选智能体时跳过node与python`() {
+        var done = false
+        viewModel.onSetupDone = { done = true }
+        viewModel.onToggleNode()
+        viewModel.onTogglePython()
+
+        viewModel.onInstallEnvBundle()
+        await { done }
+        assertEquals(listOf(Toolbox.require("opencode").installCommand()), repo.scripts())
+    }
+
+    @Test
+    fun `全不勾选时视为跳过直接完成`() {
+        var done = false
+        viewModel.onSetupDone = { done = true }
+        viewModel.onToggleNode()
+        viewModel.onTogglePython()
+        viewModel.onPickAgent(null)
+
+        viewModel.onInstallEnvBundle()
+        await { done }
+        assertTrue(repo.scripts().isEmpty())
+    }
+
+    @Test
+    fun `编程环境安装失败可重试且不继续后续任务`() {
+        var done = false
+        viewModel.onSetupDone = { done = true }
+        repo.installEnvError = IllegalStateException("npm boom")
+        viewModel.onPickAgent("claude")
+
+        viewModel.onInstallEnvBundle()
+        await { viewModel.installUi.phase == InstallPhase.FAILED }
+        assertEquals(InstallPhase.ENV_BUNDLE, viewModel.installUi.failedFrom)
+        assertTrue(viewModel.installUi.status.contains("npm boom"))
+        // node 失败后不再继续 python / 智能体
+        assertEquals(listOf(Toolbox.require("node").installCommand()), repo.scripts())
+        assertEquals(
+            FAILED,
+            viewModel.installUi.envTasks
+                .first { it.id == "node" }
+                .status,
+        )
+
+        // 重试回到编程环境阶段，再次安装全部选中项
+        repo.installEnvError = null
+        repo.reset()
+        viewModel.onRetryInstall()
+        assertEquals(InstallPhase.ENV_BUNDLE, viewModel.installUi.phase)
+        viewModel.onInstallEnvBundle()
+        await { done }
+        assertEquals(
+            listOf(
+                Toolbox.require("node").installCommand(),
+                Toolbox.require("python").installCommand(),
+                Toolbox.require("claude").installCommand(),
+            ),
+            repo.scripts(),
+        )
     }
 
     @Test
@@ -263,10 +338,13 @@ class OnboardingViewModelTest {
     ) : OnboardingRepository(context) {
         val queue = ConcurrentLinkedQueue<String>()
         var installToolsError: Exception? = null
+        var installEnvError: Exception? = null
 
         fun reset() = queue.clear()
 
         fun calls(): List<String> = ArrayList(queue)
+
+        fun scripts(): List<String> = queue.filter { it.startsWith("installEnv:") }.map { it.removePrefix("installEnv:") }
 
         override fun installTools(
             script: String,
@@ -278,12 +356,13 @@ class OnboardingViewModelTest {
             return ""
         }
 
-        override fun installOpencode(
+        override fun installEnv(
             script: String,
             timeoutMs: Long,
             onLine: Consumer<String>,
         ): String {
-            queue.add("installOpencode")
+            queue.add("installEnv:" + script)
+            installEnvError?.let { throw it }
             return ""
         }
     }
