@@ -15,9 +15,12 @@ package cn.qqtheme.pocketenv.shared.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -36,13 +39,21 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.NoScrollablePolicy
 import cn.qqtheme.pocketenv.shared.ui.components.ScrollShortcutTags
 
-/** 弹窗展开高度上限：屏高的 80%，到顶即锚点尽头拉不动，避免过度遮挡上下文。 */
+/** 弹窗展开高度上限：窗口高的 80%，到顶即锚点尽头拉不动，避免过度遮挡上下文。 */
 private const val SHEET_MAX_HEIGHT_RATIO = 0.80f
+
+/**
+ * M3 默认拖动把手的总高度：4dp 圆条 + 上下各 22dp padding（material3 1.4.0 内部值）。
+ * 用于从内容高度上限中扣减，使「把手 + 内容」恰好不超过 [SHEET_MAX_HEIGHT_RATIO]；
+ * 若后续 M3 版本调整把手尺寸，仅影响顶部空隙比例，底对齐行为不变。
+ */
+internal val DRAG_HANDLE_HEIGHT = 48.dp
 
 /**
  * 可复用半屏底部弹窗：M3 [ModalBottomSheet] 封装，原生两档——初始约半屏，
  * 上拉最大 [SHEET_MAX_HEIGHT_RATIO] 窗口高（到顶拉不动），下拽（或点遮罩、系统返回）关闭；
- * 无文字关闭按钮。
+ * 无文字关闭按钮。弹窗**底对齐**：拉到顶底端贴屏幕底（内容经 [WindowInsets.navigationBars]
+ * 避让系统导航栏），高度不足 80% 的空隙全部留在顶部。
  * 长内容请由调用方在 [content] 内自带滚动。
  *
  * [dismissEnabled] 为 false 时（如输出弹窗执行中）同时拒绝下滑收起、遮罩点击与返回键：
@@ -75,23 +86,27 @@ fun BottomSheetDialog(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        // 弃用 M3 默认 safeDrawing(Top+Bottom) insets：它会把状态栏/导航栏高度计入 sheet 高度，
+        // 真机上导致拉满逼近全屏；导航栏避让改由下方内容层精确控制
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         properties =
             if (dismissEnabled) {
                 ModalBottomSheetProperties()
             } else {
                 ModalBottomSheetProperties(shouldDismissOnBackPress = false, shouldDismissOnClickOutside = false)
             },
-        // 限高直接夹 sheet 本体（含把手与 insets）：锚点 Expanded = 屏高 - sheet 高，
-        // sheet 被夹矮后拉到顶即锚点尽头，无法继续拉向全屏；内容高度由约束自然传播收紧
-        modifier =
-            modifier
-                .testTag(TestTags.BOTTOM_SHEET)
-                .heightIn(max = windowHeightDp * SHEET_MAX_HEIGHT_RATIO),
+        // 注意：不可在此处用 heightIn 夹 sheet 本体——user modifier 在 M3 内部 modifier 之前，
+        // 会把传给 M3 的 constraints.maxHeight（即它计算锚点用的 fullHeight）一并夹小，
+        // sheet 恰好填满「假窗口」导致 Expanded 锚点=0、顶端贴屏顶（底对齐失效）。
+        // 限高改由下方内容层精确控制。
+        modifier = modifier,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .heightIn(max = windowHeightDp * SHEET_MAX_HEIGHT_RATIO - DRAG_HANDLE_HEIGHT)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
                     .testTag(TestTags.BOTTOM_SHEET_CONTENT)
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 24.dp),

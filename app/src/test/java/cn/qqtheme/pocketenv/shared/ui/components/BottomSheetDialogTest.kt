@@ -82,7 +82,10 @@ class BottomSheetDialogTest {
                 .onNodeWithText("标题")
                 .getBoundsInRoot()
                 .top.value
-        assertTrue("上拉后应近全屏(标题top=$pulledTop)", pulledTop <= screenHeight * 0.2f)
+        assertTrue(
+            "上拉到顶后标题应在顶端空隙与把手之下(标题top=$pulledTop)",
+            pulledTop <= screenHeight * 0.20f + DRAG_HANDLE_HEIGHT.value + 2f,
+        )
         // 长内容可滚到底
         compose.onNodeWithTag("tail").performScrollTo().assertIsDisplayed()
     }
@@ -104,20 +107,27 @@ class BottomSheetDialogTest {
             }
         }
 
-        compose.onNodeWithText("标题").performTouchInput { swipe(Offset(center.x, bottom), Offset(center.x, 0f)) }
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(Offset(center.x, bottom), Offset(center.x, 0f))
+        }
         compose.waitForIdle()
         val screenHeight = compose.activity.resources.configuration.screenHeightDp
-        // sheet 本体（含把手与 insets）不得超过 80% 屏高：拉到顶也不能接近全屏
-        val container =
-            compose.onNodeWithTag(TestTags.BOTTOM_SHEET).getBoundsInRoot()
+        // 以可见内容节点为基准（Surface 的语义 bounds 不含绘制位移，不可靠）：
+        // 弹窗顶端 = 内容顶 − 把手高
+        val content = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
+        // 拉到顶应为底对齐：底端贴屏底、空隙全部留在顶部（而非顶对齐底部空屏）
         assertTrue(
-            "弹窗本体(${container.bottom.value}→${container.top.value})应不超过80%屏高($screenHeight)",
-            (container.bottom.value - container.top.value) <= screenHeight * 0.80f + 2f,
+            "拉满后弹窗底端(${content.bottom.value})应贴屏底($screenHeight)",
+            content.bottom.value >= screenHeight - 2f,
         )
-        val sheet = compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).getBoundsInRoot()
         assertTrue(
-            "展开高度(${sheet.bottom.value}→${sheet.top.value})应不超过80%屏高($screenHeight)",
-            (sheet.bottom.value - sheet.top.value) <= screenHeight * 0.80f + 2f,
+            "拉满后弹窗顶端(${content.top.value - DRAG_HANDLE_HEIGHT.value})应至少留出20%屏高空隙",
+            content.top.value - DRAG_HANDLE_HEIGHT.value >= screenHeight * 0.20f - 2f,
+        )
+        // 把手 + 内容总高不超过 80% 屏高：到顶即锚点尽头，拉不过 80%
+        assertTrue(
+            "弹窗总高(${content.bottom.value - content.top.value + DRAG_HANDLE_HEIGHT.value})应不超过80%屏高($screenHeight)",
+            content.bottom.value - content.top.value + DRAG_HANDLE_HEIGHT.value <= screenHeight * 0.80f + 2f,
         )
         // 滚动重排瞬态可能读到 max=0 使按钮短暂隐藏；推进时钟让 250ms 轮询跑稳再断言
         compose.mainClock.autoAdvance = false
