@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 docs/design/material-icons.md：从锁定的依赖 AAR 提取图标清单。"""
+"""生成 docs/reference/material-icons.md：从锁定的依赖 AAR 提取图标清单。"""
 
 import io
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "app/src/main/java"
 LOCKFILE = ROOT / "app/gradle.lockfile"
-OUT = ROOT / "docs/design/material-icons.md"
+OUT = ROOT / "docs/reference/material-icons.md"
 GRADLE_CACHE = (
     Path(os.environ.get("GRADLE_USER_HOME", "~/.gradle")).expanduser() / "caches/modules-2/files-2.1"
 )

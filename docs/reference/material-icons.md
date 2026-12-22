@@ -429,7 +429,7 @@ Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(24
 | ContactPhone | — |
 | Contacts | — |
 | ContactSupport | — |
-| ContentCopy | — |
+| ContentCopy | Filled |
 | ContentCut | — |
 | ContentPaste | — |
 | ContentPasteGo | — |
@@ -1242,9 +1242,9 @@ Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(24
 | MoodBad | — |
 | Moped | — |
 | More | — |
-| MoreHoriz | — |
+| MoreHoriz | Filled |
 | MoreTime | — |
-| MoreVert | Filled |
+| MoreVert | — |
 | Mosque | — |
 | MotionPhotosAuto | — |
 | MotionPhotosOff | — |
@@ -2455,7 +2455,7 @@ Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(24
 | 图标 | 本项目使用的风格 |
 | --- | --- |
 | OfflineShare | — |
-| OpenInNew | — |
+| OpenInNew | AutoMirrored.Filled |
 | Outbound | — |
 
 ### P
