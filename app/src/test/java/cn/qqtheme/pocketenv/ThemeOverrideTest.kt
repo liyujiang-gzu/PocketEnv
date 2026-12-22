@@ -78,6 +78,13 @@ class ThemeOverrideTest {
         val night =
             (overridden.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK)
         assertTrue("覆盖后应为夜模式，实际=$night", night == Configuration.UI_MODE_NIGHT_YES)
+        // 只改夜间位：uiMode 其余字段（如 UI_MODE_TYPE_*）必须原样保留
+        val highMask = Configuration.UI_MODE_NIGHT_MASK.inv()
+        assertEquals(
+            "夜间位之外的字段不应被改动",
+            app.resources.configuration.uiMode and highMask,
+            overridden.resources.configuration.uiMode and highMask,
+        )
     }
 
     @Test
