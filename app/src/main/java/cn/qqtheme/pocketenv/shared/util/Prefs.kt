@@ -135,6 +135,8 @@ class Prefs(
         appContext
             .getSharedPreferences(ThemeMode.MIRROR_SP, Context.MODE_PRIVATE)
             .edit { putString(ThemeMode.MIRROR_KEY, mode.name) }
+        // API 31+ 同步系统侧应用夜间模式，保证冷启动系统闪屏也按偏好解析
+        applyApplicationNightMode(appContext, mode)
     }
 
     /** 读取 Gen Image 配置；未保存的项为空串，便于表单原样预填。 */

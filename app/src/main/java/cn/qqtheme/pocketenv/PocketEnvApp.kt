@@ -16,7 +16,9 @@ import android.app.Application
 import cn.qqtheme.pocketenv.crash.handler.CrashHandler
 import cn.qqtheme.pocketenv.runtime.container.GuestRepair
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
+import cn.qqtheme.pocketenv.shared.util.syncApplicationNightMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +41,12 @@ class PocketEnvApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
+        // 启动即按偏好镜像同步系统夜间模式（API 31+），让下次冷启动闪屏与偏好一致
+        syncApplicationNightMode(
+            this,
+            getSharedPreferences(ThemeMode.MIRROR_SP, MODE_PRIVATE)
+                .getString(ThemeMode.MIRROR_KEY, null),
+        )
         // 同意状态需在首个 Activity 的 onCreate 前同步就绪：MainActivity 的同意弹窗
         // 与 git 缺失引导都同步读 ConsentSection，若异步加载，冷启动会读到「未同意」默认值，
         // 导致已同意用户每次冷启动都弹隐私政策弹窗、git 缺失引导被错误抑制。

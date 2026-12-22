@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 闪屏专用标志（暗夜模式）：深描边图形与深青文字，配 values-night 的浅青白底
-     （与暗夜品牌卡同一反色规则；明亮版见 drawable/）。替换复用启动器图标的做法，去掉彩色方块，只保留品牌图形。透明底 + 淡青辉光，
-     图形沿用启动器前景的路径，保证与桌面图标完全一致。
-     288dp 画布符合 Android 12+ SplashScreen 图标区域，内容约 184dp，落在 192dp 安全区内。 -->
+<!-- 闪屏专用标志（暗夜模式）：浅青白徽章圆底 + 深图形与深青文字，
+     徽章与纯黑窗口底反差（跟内容主题）；明亮版见 drawable/。
+     替换复用启动器图标的做法，去掉彩色方块，只保留品牌图形。淡青辉光保留在徽章外圈。
+     288dp 画布符合 Android 12+ SplashScreen 图标区域，徽章+文字落在 192dp 安全区内。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:aapt="http://schemas.android.com/aapt"
         xmlns:tools="http://schemas.android.com/tools"
@@ -25,6 +25,8 @@
             </gradient>
         </aapt:attr>
     </path>
+    <!-- 品牌徽章底：实色圆与窗口底色反差（明亮=黑圆、暗夜=浅圆），直径约 169dp 落在 192dp 安全区 -->
+    <path android:fillColor="#FFF4FAFB" android:pathData="M256,256m-150,0a150,150 0 1,0 300,0a150,150 0 1,0 -300,0Z"/>
 
     <group
         android:pivotX="256"

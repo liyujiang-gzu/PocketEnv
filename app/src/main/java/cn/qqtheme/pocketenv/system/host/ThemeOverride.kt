@@ -25,6 +25,10 @@ import cn.qqtheme.pocketenv.shared.model.ThemeMode
  * <p>跟随系统（[ThemeMode.SYSTEM]）或镜像缺失时不覆盖，行为与未引入本机制前一致。
  * 镜像的写入点见 [Prefs.putThemeMode]（切换即时写）与 restorePersistedTheme（老用户
  * 首次加载后回填，从下次启动起生效）。
+ *
+ * <p>Android 12+ 的系统启动窗口在进程创建前由系统按应用级夜间模式绘制，
+ * 另由 [applyApplicationNightMode] 把偏好同步给 [android.app.UiModeManager] 持久化，
+ * 使下一轮冷启动的系统闪屏同样符合应用内选择。
  */
 object ThemeOverride {
     /**

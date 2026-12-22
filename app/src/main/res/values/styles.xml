@@ -8,11 +8,11 @@
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 
-    <!-- 启动页闪屏主题：SplashScreen API，专用透明底标志 + 品牌反色底
-         （闪屏为品牌展示位：明亮黑底白图形、暗夜浅底深图形，见 values-night/colors.xml；
-          退出闪屏后的窗口背景由 AppTheme 的 window_background 与内容背景延续） -->
+    <!-- 启动页闪屏主题：SplashScreen API，专用透明底标志 + 跟随内容主题的底色
+         （window_background 按 night 限定符切换：明亮浅青白/暗夜纯黑，与 Compose 首帧背景一致；
+          闪屏图形同样深浅两版，见 drawable/ 与 drawable-night/ 的 splash_logo） -->
     <style name="Theme.PocketSplash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenBackground">@color/window_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@style/AppTheme</item>
     </style>
