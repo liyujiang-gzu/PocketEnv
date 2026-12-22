@@ -103,6 +103,8 @@
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
     <string name="tool_codebuddy_title">CodeBuddy Code</string>
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
+    <string name="tool_open_code_review_title">Open Code Review</string>
+    <string name="tool_open_code_review_summary">Alibaba · official install script (ocr command); AI code review with deterministic pipelines + LLM Agent and built-in multi-language rulesets</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · official install script (includes the Qoder runtime base)</string>
     <!-- MCP 连接器 -->

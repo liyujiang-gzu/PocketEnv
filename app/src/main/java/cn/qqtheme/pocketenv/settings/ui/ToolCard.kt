@@ -39,7 +39,7 @@ import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 
 /** Git / Node / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
-internal val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image", "playwright")
+internal val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image", "playwright", "open-code-review")
 
 /** 已安装且可配置：弹窗式工具或 MCP 连接器。 */
 internal fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || Toolbox.isConnector(tool.id())
@@ -90,6 +90,7 @@ private fun ConfigAction(
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
+    val comingSoon = stringResource(R.string.tool_coming_soon)
     val kind = MirrorKinds.of(tool.id())
     var expanded by remember { mutableStateOf(false) }
     when {
@@ -106,6 +107,11 @@ private fun ConfigAction(
                     ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) { expanded = true }
                 },
             )
+        tool.id() == "open-code-review" ->
+            // 配置先占位：仅提示开发中，不回调任何配置流程
+            ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
+                SnackbarManager.info(comingSoon)
+            }
         tool.id() == "playwright" && state.installed["playwright"] == true ->
             SettingsMenu(
                 expanded = expanded,

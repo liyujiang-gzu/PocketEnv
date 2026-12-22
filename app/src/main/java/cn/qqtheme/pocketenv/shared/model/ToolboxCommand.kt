@@ -87,7 +87,9 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             if (id() == "rust") {
                 "ubox-rust" + source
             } else {
-                "curl -fsSL " + packages()[0] + " | bash"
+                // Open Code Review 的官方安装脚本按 POSIX sh 设计（文档安装命令为 | sh）
+                val shell = if (id() == "open-code-review") "sh" else "bash"
+                "curl -fsSL " + packages()[0] + " | " + shell
             }
         Toolbox.Kind.COMING_SOON -> throw IllegalStateException("工具尚未开放安装: " + id())
         else -> throw IllegalStateException("未处理的安装类型: " + kind())

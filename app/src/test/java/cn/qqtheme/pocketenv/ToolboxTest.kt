@@ -86,6 +86,25 @@ class ToolboxTest {
     }
 
     @Test
+    fun `Open Code Review 用官方脚本装在智能体分区末尾`() {
+        val ocr = tool("open-code-review")
+        assertEquals(Toolbox.Kind.CURL, ocr.kind())
+        // QwenCode 之后（AI Agent 分区末位）
+        val agents = Toolbox.aiAgents().map { it.id() }
+        assertEquals("qwen", agents[agents.size - 2])
+        assertEquals("open-code-review", agents.last())
+        // 官方安装命令逐字一致（sh 而非 bash）
+        assertEquals(
+            "curl -fsSL https://open-codereview.ai/install.sh | sh",
+            ocr.installCommand(),
+        )
+        assertFalse("curl 类不依赖 node", ocr.needsNode())
+        assertTrue("状态检测走 ocr 命令", ocr.statusCheck().contains("command -v ocr"))
+        // 配置入口占位：进 CONFIGURABLE 后已安装可显示配置按钮
+        assertTrue("open-code-review" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+    }
+
+    @Test
     fun `客户端开发合并移动桌面跨平台并移除 Kuikly`() {
         val client = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
         assertEquals(

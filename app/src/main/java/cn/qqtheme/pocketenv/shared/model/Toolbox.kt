@@ -192,6 +192,14 @@ class Toolbox private constructor() {
                     "qwen",
                     arrayOf("\$HOME/.qwen"),
                 ),
+                curlData(
+                    "open-code-review",
+                    "tool_open_code_review_title",
+                    "tool_open_code_review_summary",
+                    "https://open-codereview.ai/install.sh",
+                    "ocr",
+                    null,
+                ),
             )
 
         /** AI Agent 分区（独立持有，设置页「智能」标签页据此渲染，不与 [SECTIONS] 混排）。 */

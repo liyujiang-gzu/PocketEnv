@@ -550,6 +550,25 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 智能页open_code_review配置占位不回调() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                installed = mapOf("open-code-review" to true)
+            },
+            callbacks,
+        )
+
+        // 已安装：重装/卸载/配置（占位）三按钮；点配置仅提示开发中，不触发任何配置流程
+        compose.onNodeWithTag(TestTags.tool("open-code-review")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.toolReinstall("open-code-review")).assertExists()
+        compose.onNodeWithTag(TestTags.toolUninstall("open-code-review")).assertExists()
+        compose.onNodeWithTag(TestTags.toolConfig("open-code-review")).performScrollTo().performClick()
+        assertEquals(null, callbacks.configuredTool)
+    }
+
+    @Test
     fun 环境页playwright配置菜单选浏览器() {
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
