@@ -72,6 +72,9 @@ class Toolbox private constructor() {
 
         fun kind(): Kind = kind
 
+        /** 该工具是否通过 npm 安装并因此依赖 Node.js。 */
+        fun needsNode(): Boolean = kind == Kind.NPM
+
         fun packages(): Array<out String> = packages
 
         fun check(): String? = check
