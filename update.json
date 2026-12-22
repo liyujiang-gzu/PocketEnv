@@ -1,7 +1,7 @@
 {
   "versionCode": 26020002,
   "versionName": "2026.2.2",
-  "releaseNotes": "新增应用级明亮/暗夜/跟随系统主题，终端、编辑器、官网与闪屏全面适配；重构源码管理抽屉与项目工作台交互，支持 Git 凭据管理、提交历史补丁、文件状态色标与差异查看；改进编辑器工具栏、配色语法方案与只读保护；新增半屏底部弹窗与全局等待提示，优化设置分区、会话抽屉和上下文菜单体验；升级 proot 至 v5.1.107.105，完善评测门禁与构建流程。",
-  "releaseUrlGitee": "https://gitee.com/li_yu_jiang/PocketEnv/releases",
-  "releaseUrlGithub": "https://github.com/liyujiang-gzu/PocketEnv/releases"
+  "releaseNotes": "新增应用级明亮/暗夜/跟随系统主题，终端、编辑器、官网与闪屏全面适配；\n重构源码管理抽屉与项目工作台交互，支持 Git 凭据管理、提交历史补丁、文件状态色标与差异查看；\n改进编辑器工具栏、配色语法方案与只读保护；\n新增半屏底部弹窗与全局等待提示；\n优化设置分区、会话抽屉和上下文菜单体验；\n完善评测门禁与构建流程。",
+  "releaseUrlGitee": "https://gitee.com/li_yu_jiang/PocketEnv/releases/tag/2026.2.2",
+  "releaseUrlGithub": "https://github.com/liyujiang-gzu/PocketEnv/releases/tag/2026.2.2"
 }
