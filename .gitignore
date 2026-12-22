@@ -47,6 +47,8 @@
 **/.uploads/
 **/.scratch/
 **/.brooks-lint-history.json
+**/eval_reports/
+**/eval_workspaces/
 **/temp/
 !**/src/**/temp/
 **/tmp/

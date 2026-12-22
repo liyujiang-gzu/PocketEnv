@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "eval-gate": {
+      "command": "python3",
+      "args": [
+        "evals/mcp_server.py"
+      ],
+      "env": {}
+    }
+  }
+}

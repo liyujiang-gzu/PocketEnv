@@ -1,0 +1,136 @@
+# ============================================================
+# PocketEnv 评测集（执行者模式）
+#
+# 每条用例 = 一个领域的关键行为。全量单测只由质量检查
+# `unit-tests` 执行一次；这里不重复跑 Gradle，而是读取该次结果
+# （app/build/test-results/testDebugUnitTest/*.xml）做确定性校验：
+#   - 测试类确实执行过（防用例被悄悄删掉）；
+#   - 结果不比源码旧（防 --no-quality 时读到陈旧结果而假绿）。
+#
+# 约定：
+# - regression 必须 100% 通过，掉分就是回归；
+# - risk: high 的用例一票否决；
+# - 新增/修改用例属于规格变更，须人工批准后跑 python3 -m evals spec update；
+# - 智能体只改被测代码，不许改这里的用例来过关。
+# ============================================================
+version: "1.0"
+suite: "pocketenv-executor-evals"
+
+cases:
+  # ---------- rootfs：下载、源选择、校验 ----------
+  - id: "R01-rootfs-download"
+    type: regression
+    risk: high
+    tags: ["rootfs", "download"]
+    difficulty: easy
+    input: "rootfs 下载器与下载源选择的行为保持不变（校验、镜像与兜底源）"
+    assertions:
+      - type: test_pass
+        command: >-
+          python3 evals/check_test_report.py
+          cn.qqtheme.pocketenv.RootfsDownloaderTest
+          cn.qqtheme.pocketenv.RootfsSourcesTest
+        timeout_ms: 60000
+
+  # ---------- rootfs：解压归一化、GID 映射、宿主路径转换 ----------
+  - id: "R02-rootfs-normalize"
+    type: regression
+    risk: high
+    tags: ["rootfs", "filesystem"]
+    difficulty: medium
+    input: "rootfs 解压归一化、组 GID 映射与安卓/Ubuntu 路径转换行为保持不变"
+    assertions:
+      - type: test_pass
+        command: >-
+          python3 evals/check_test_report.py
+          cn.qqtheme.pocketenv.RootfsNormalizeTest
+          cn.qqtheme.pocketenv.RootfsGroupGidsTest
+          cn.qqtheme.pocketenv.RootfsToGuestPathTest
+          cn.qqtheme.pocketenv.RootfsSetupTest
+        timeout_ms: 60000
+
+  # ---------- Git 工作区：状态、diff、暂存、搜索 ----------
+  - id: "R03-git-workspace"
+    type: regression
+    risk: high
+    tags: ["git", "workspace"]
+    difficulty: medium
+    input: "Git 源码管理（文件状态、树、搜索、重命名、工作区目录）行为保持不变"
+    assertions:
+      - type: test_pass
+        command: >-
+          python3 evals/check_test_report.py
+          cn.qqtheme.pocketenv.shared.model.GitOpsTest
+          cn.qqtheme.pocketenv.shared.model.GitOpsTreeTest
+          cn.qqtheme.pocketenv.shared.model.GitOpsSearchTest
+          cn.qqtheme.pocketenv.shared.model.GitOpsRenameGitTest
+          cn.qqtheme.pocketenv.shared.model.GitOpsGitDirTest
+          cn.qqtheme.pocketenv.shared.model.GitWorkspaceDirsTest
+        timeout_ms: 60000
+
+  # ---------- 设置与偏好持久化 ----------
+  - id: "R04-settings-prefs"
+    type: regression
+    risk: high
+    tags: ["settings", "datastore"]
+    difficulty: medium
+    input: "设置项读写、默认值与备份恢复行为保持不变"
+    assertions:
+      - type: test_pass
+        command: >-
+          python3 evals/check_test_report.py
+          cn.qqtheme.pocketenv.PrefsRobolectricTest
+          cn.qqtheme.pocketenv.settings.repository.SettingsRepositoryTest
+          cn.qqtheme.pocketenv.SettingsViewModelTest
+          cn.qqtheme.pocketenv.SettingsRestoreTest
+        timeout_ms: 60000
+
+  # ---------- 第三方许可清单 ----------
+  - id: "R05-license-report"
+    type: regression
+    risk: medium
+    tags: ["license", "compliance"]
+    difficulty: easy
+    input: "第三方许可清单、许可分节与资产文件保持一致"
+    assertions:
+      - type: test_pass
+        command: >-
+          python3 evals/check_test_report.py
+          cn.qqtheme.pocketenv.AppLicenseAssetTest
+          cn.qqtheme.pocketenv.LicenseSectionTest
+          cn.qqtheme.pocketenv.settings.ui.license.ThirdPartyViewModelTest
+        timeout_ms: 60000
+
+  # ---------- 首次启动安装引导 ----------
+  - id: "R06-onboarding"
+    type: regression
+    risk: high
+    tags: ["onboarding", "install"]
+    difficulty: medium
+    input: "首次启动的同意、安装与下载引导流程行为保持不变"
+    assertions:
+      - type: test_pass
+        command: >-
+          python3 evals/check_test_report.py
+          cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepositoryTest
+          cn.qqtheme.pocketenv.OnboardingViewModelTest
+          cn.qqtheme.pocketenv.onboarding.ui.InstallScreenTest
+        timeout_ms: 60000
+
+  # ---------- 终端会话与项目编排 ----------
+  - id: "R07-terminal-project"
+    type: regression
+    risk: medium
+    tags: ["terminal", "project"]
+    difficulty: medium
+    input: "终端会话标签与项目编排（创建、运行路由）行为保持不变"
+    assertions:
+      - type: test_pass
+        command: >-
+          python3 evals/check_test_report.py
+          cn.qqtheme.pocketenv.TerminalViewModelTest
+          cn.qqtheme.pocketenv.SessionLabelTest
+          cn.qqtheme.pocketenv.ProjectViewModelTest
+          cn.qqtheme.pocketenv.ProjectOrchestrationTest
+          cn.qqtheme.pocketenv.project.ui.ProjectRunRouteTest
+        timeout_ms: 60000
