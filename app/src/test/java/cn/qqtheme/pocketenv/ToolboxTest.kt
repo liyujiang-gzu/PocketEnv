@@ -159,6 +159,16 @@ class ToolboxTest {
     }
 
     @Test
+    fun `配置占位集合是CONFIGURABLE子集`() {
+        // 占位配置入口只应出现在 CONFIGURABLE（已安装可配置）成员上，防两集合漂移
+        assertTrue(
+            cn.qqtheme.pocketenv.settings.ui.CONFIG_PLACEHOLDER.all {
+                it in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE
+            },
+        )
+    }
+
+    @Test
     fun `客户端开发合并移动桌面跨平台并移除 Kuikly`() {
         val client = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
         assertEquals(
