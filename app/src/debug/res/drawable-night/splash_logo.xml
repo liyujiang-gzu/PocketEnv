@@ -1,33 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- debug 构建专属闪屏标志（暗夜模式）：白描边图形与品牌青文字，配 values-night 的纯黑底
      （与内容主题 background 一致；明亮版见 drawable/）。替换复用启动器图标的做法，
-     去掉彩色方块，只保留品牌图形。透明底 + 淡青辉光，图形沿用启动器前景的路径，
+     去掉彩色方块，只保留品牌图形。透明底无背景色，图形沿用启动器前景的路径，
      保证与桌面图标完全一致。288dp 画布符合 Android 12+ SplashScreen 图标区域，
      内容约 184dp，落在 192dp 安全区内。 -->
 <!-- debug 构建专属：复用主源集闪屏图形，右上角叠青色字母 D 角标，
      与 debug 桌面图标（青色 D）同款标记，与 release 一眼区分。仅存在于 src/debug。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:aapt="http://schemas.android.com/aapt"
         xmlns:tools="http://schemas.android.com/tools"
         android:width="288dp"
         android:height="288dp"
         android:viewportWidth="512"
         android:viewportHeight="512"
         tools:ignore="VectorRaster">
-    <!-- 品牌青蓝径向辉光：中心 15% 透明度，向外完全淡出 -->
-    <path android:pathData="M256,256m-256,0a256,256 0 1,0 512,0a256,256 0 1,0 -512,0Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                    android:type="radial"
-                    android:centerX="256"
-                    android:centerY="256"
-                    android:gradientRadius="240">
-                <item android:offset="0" android:color="#264DD0E1" />
-                <item android:offset="0.6" android:color="#124DD0E1" />
-                <item android:offset="1" android:color="#004DD0E1" />
-            </gradient>
-        </aapt:attr>
-    </path>
 
     <group
         android:pivotX="256"
