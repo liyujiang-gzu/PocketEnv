@@ -26,6 +26,7 @@ private fun Context.toolboxString(key: String): String =
     getString(
         when (key) {
             Toolbox.SECTION_COMMON_KEY -> R.string.section_common
+            Toolbox.SECTION_VCS_KEY -> R.string.section_vcs
             Toolbox.SECTION_LANGUAGE_KEY -> R.string.section_language
             Toolbox.SECTION_BUILD_KEY -> R.string.section_build
             Toolbox.SECTION_CLIENT_KEY -> R.string.section_client
@@ -70,10 +71,14 @@ private fun Context.toolboxString(key: String): String =
             "tool_garble_title" -> R.string.tool_garble_title
             "tool_gemini_summary" -> R.string.tool_gemini_summary
             "tool_gemini_title" -> R.string.tool_gemini_title
+            "tool_forgejo_summary" -> R.string.tool_forgejo_summary
+            "tool_forgejo_title" -> R.string.tool_forgejo_title
             "tool_gen_image_summary" -> R.string.tool_gen_image_summary
             "tool_gen_image_title" -> R.string.tool_gen_image_title
             "tool_git_summary" -> R.string.tool_git_summary
             "tool_git_title" -> R.string.tool_git_title
+            "tool_gitea_summary" -> R.string.tool_gitea_summary
+            "tool_gitea_title" -> R.string.tool_gitea_title
             "tool_golang_summary" -> R.string.tool_golang_summary
             "tool_golang_title" -> R.string.tool_golang_title
             "tool_gradle9_summary" -> R.string.tool_gradle9_summary

@@ -86,6 +86,11 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             // 按固定 SHA-256 校验自定义地址，并切国内 dist 源加速工具链下载。
             if (id() == "rust") {
                 "ubox-rust" + source
+            } else if (id() == "gitea") {
+                // 官方无安装脚本：下载 arm64 单二进制（版本升级需同步 Toolbox 里的 url），
+                // 落 /usr/local/bin 并以 --version 自检可执行；运行数据目录待真机验证后补 userData。
+                "curl -fsSL " + packages()[0] +
+                    " -o /usr/local/bin/gitea && chmod +x /usr/local/bin/gitea && gitea --version && echo 已安装 Gitea"
             } else {
                 // Open Code Review 的官方安装脚本按 POSIX sh 设计（文档安装命令为 | sh）
                 val shell = if (id() == "open-code-review") "sh" else "bash"
@@ -194,6 +199,10 @@ fun Toolbox.Tool.removeCommand(): String =
                     // 官方脚本（OCR_INSTALL_DIR 默认 /usr/local/bin）只落单个二进制 ocr，
                     // 不改 shell 配置；运行时数据 ~/.ocr 交 userData 弹窗决定是否清理。
                     "rm -f /usr/local/bin/ocr && echo 已卸载 Open Code Review"
+                "gitea" ->
+                    // 本体只是 /usr/local/bin/gitea 单个二进制；运行数据目录（首次运行时自选
+                    // WORK_PATH）待真机验证后按需补 userData 弹窗清理。
+                    "rm -f /usr/local/bin/gitea && echo 已卸载 Gitea"
                 "opencode" ->
                     // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
                     // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为

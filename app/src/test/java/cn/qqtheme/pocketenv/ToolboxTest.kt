@@ -58,6 +58,7 @@ class ToolboxTest {
             "环境页分区顺序",
             listOf(
                 Toolbox.SECTION_COMMON_KEY,
+                Toolbox.SECTION_VCS_KEY,
                 Toolbox.SECTION_LANGUAGE_KEY,
                 Toolbox.SECTION_BUILD_KEY,
                 Toolbox.SECTION_CLIENT_KEY,
@@ -68,17 +69,31 @@ class ToolboxTest {
             Toolbox.SECTIONS.map { it.titleKey() },
         )
         assertEquals(
-            "常用工具依次为常用命令、网络命令、编辑器、Git",
-            listOf("cli", "net", "editor", "git"),
+            "常用工具依次为常用命令、网络命令、编辑器（Git 移到版本工具分区）",
+            listOf("cli", "net", "editor"),
             Toolbox.SECTIONS[0].tools().map { it.id() },
         )
-        val language = Toolbox.SECTIONS[1].tools().map { it.id() }
-        val build = Toolbox.SECTIONS[2].tools().map { it.id() }
+        assertEquals(
+            "版本工具依次为 Git、Gitea、Forgejo",
+            listOf("git", "gitea", "forgejo"),
+            Toolbox.SECTIONS[1].tools().map { it.id() },
+        )
+        val language =
+            Toolbox.SECTIONS
+                .first { it.titleKey() == Toolbox.SECTION_LANGUAGE_KEY }
+                .tools()
+                .map { it.id() }
+        val build =
+            Toolbox.SECTIONS
+                .first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
+                .tools()
+                .map { it.id() }
         assertTrue("uv 应归入构建与包管理", "uv" in build)
         assertFalse("uv 不应留在语言运行时", "uv" in language)
         assertTrue(
             "Android SDK 应归入客户端开发",
-            Toolbox.SECTIONS[3]
+            Toolbox.SECTIONS
+                .first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
                 .tools()
                 .map { it.id() }
                 .containsAll(listOf("androidsdk", "androidsdk37")),
@@ -117,6 +132,30 @@ class ToolboxTest {
         assertEquals("nginx 应为 Web 服务器分区第一位", "nginx", web.tools().first().id())
         // 已安装可配置（入口占位，点击仅提示开发中）
         assertTrue("nginx" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+    }
+
+    @Test
+    fun `Gitea 下载官方arm64二进制且配置占位`() {
+        val gitea = tool("gitea")
+        assertEquals(Toolbox.Kind.CURL, gitea.kind())
+        // 官方无安装脚本：下载 latest 版本 arm64 单二进制并自检可执行；版本升级需同步 url
+        assertEquals(
+            "curl -fsSL https://dl.gitea.com/gitea/28.5.0/gitea-28.5.0-linux-arm64" +
+                " -o /usr/local/bin/gitea && chmod +x /usr/local/bin/gitea && gitea --version && echo 已安装 Gitea",
+            gitea.installCommand(),
+        )
+        assertFalse("curl 类不依赖 node", gitea.needsNode())
+        assertTrue("状态检测走 gitea 命令", gitea.statusCheck().contains("command -v gitea"))
+        assertEquals("卸载只删本体二进制，运行数据目录待真机验证后补 userData", "rm -f /usr/local/bin/gitea && echo 已卸载 Gitea", gitea.removeCommand())
+        assertTrue("gitea 已安装可配置（入口占位）", "gitea" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+    }
+
+    @Test
+    fun `Forgejo 为安装占位条目`() {
+        val forgejo = tool("forgejo")
+        assertEquals(Toolbox.Kind.COMING_SOON, forgejo.kind())
+        assertTrue(forgejo.statusCheck().contains("forgejo=0"))
+        assertFalse("占位工具不进配置入口", "forgejo" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }
 
     @Test

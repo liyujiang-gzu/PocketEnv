@@ -473,6 +473,9 @@ class Toolbox private constructor() {
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
+        /** 版本工具分区 key：Git 客户端与自托管 Git 服务。 */
+        internal const val SECTION_VCS_KEY = "section_vcs"
+
         /** 其他分区 key（Playwright 与 RustFS、OpenSearch、RabbitMQ 等条目）。 */
         internal const val SECTION_OTHER_KEY = "section_other"
 
@@ -484,7 +487,19 @@ class Toolbox private constructor() {
                     apt("cli", "tool_cli_title", "tool_cli_summary", "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file", "procps", "tmux"),
                     apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
                     apt("editor", "tool_editor_title", "tool_editor_summary", "nano", "vim"),
+                ),
+                Section(
+                    SECTION_VCS_KEY,
                     apt("git", "tool_git_title", "tool_git_summary", "git", "ca-certificates"),
+                    curlData(
+                        "gitea",
+                        "tool_gitea_title",
+                        "tool_gitea_summary",
+                        "https://dl.gitea.com/gitea/28.5.0/gitea-28.5.0-linux-arm64",
+                        "gitea",
+                        null,
+                    ),
+                    Tool("forgejo", "tool_forgejo_title", "tool_forgejo_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
                     SECTION_LANGUAGE_KEY,

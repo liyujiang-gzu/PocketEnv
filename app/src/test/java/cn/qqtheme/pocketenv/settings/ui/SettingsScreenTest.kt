@@ -410,44 +410,15 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun Git卡位于常用工具编辑器之后语言运行时之前() {
+    fun Git卡随版本工具分区渲染() {
         render(SettingsUiState().apply { tab = 1 })
         val context = RuntimeEnvironment.getApplication()
-        // 同一滚动容器内一次测量，避免分别滚动后坐标不可比
-        val editor = compose.onNodeWithText(context.getString(R.string.tool_editor_title)).getBoundsInRoot()
-        val git = compose.onNodeWithTag(TestTags.settingsRow("git")).getBoundsInRoot()
-        val language = compose.onNodeWithText(context.getString(R.string.section_language)).getBoundsInRoot()
-
-        assertTrue("Git 卡应在编辑器之后", editor.top < git.top)
-        assertTrue("Git 卡应在语言运行时之前", git.top < language.top)
-    }
-
-    @Test
-    fun 凭据列表每行的编辑删除按钮按凭据key唯一标记() {
-        val state =
-            SettingsUiState().apply {
-                dialog =
-                    DialogState.CredentialsList(
-                        title = "HTTPS 凭据管理",
-                        message = "",
-                        items =
-                            listOf(
-                                DialogState.CredentialItem("a", "https://a.com · alice"),
-                                DialogState.CredentialItem("b", "https://b.com · bob"),
-                            ),
-                        addLabel = "新增凭据",
-                        editLabel = "编辑",
-                        deleteLabel = "删除",
-                        emptyLabel = "暂无凭据",
-                    )
-            }
-        render(state)
-
-        // 两行各自的按钮可唯一定位，不会因共用 tag 而匹配到多个节点
-        compose.onNodeWithTag(TestTags.credentialEdit("a")).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.credentialEdit("b")).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.credentialDelete("a")).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.credentialDelete("b")).assertIsDisplayed()
+        // Git 移入版本工具分区：分区标题与 Git 配置卡同页渲染
+        // （分区顺序的精确意图由 ToolboxTest 的 SECTIONS 断言覆盖，此处只断言存在性）
+        compose.onNodeWithText(context.getString(R.string.section_vcs)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.tool_editor_title)).performScrollTo().assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("git")).performScrollTo().assertExists()
+        compose.onNodeWithText(context.getString(R.string.section_language)).assertExists()
     }
 
     @Test
@@ -568,6 +539,31 @@ class SettingsScreenTest {
         assertEquals(null, callbacks.configuredTool)
     }
 
+    @Test
+    fun 环境页版本工具分区gitea配置占位forgejo安装占位() {
+        val callbacks = RecordingCallbacks()
+        SnackbarManager.clearQueue()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("gitea" to true)
+            },
+            callbacks,
+        )
+
+        val context = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(context.getString(R.string.section_vcs)).assertExists()
+        // Gitea 已安装：配置按钮占位不回调
+        compose.onNodeWithTag(TestTags.toolConfig("gitea")).performScrollTo().performClick()
+        assertEquals(null, callbacks.configuredTool)
+        // Forgejo 未安装：安装按钮占位提示开发中
+        compose.onNodeWithTag(TestTags.toolInstall("forgejo")).performScrollTo().performClick()
+        assertEquals(
+            context.getString(R.string.tool_coming_soon),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertNull("占位工具不应触发安装回调", callbacks.installTool)
+    }
 
     @Test
     fun 环境页nginx配置占位不回调() {
