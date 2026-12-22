@@ -74,16 +74,17 @@ echo 适配器只回显 `case.input` 以满足 7 字段契约（`text/tool_calls
 
 ## 与 GitHub Actions 的关系
 
-`.github/workflows/build.yml` 在 push 到 `main` 与 PR 时执行：
+`.github/workflows/build.yml`（GitHub Actions）在 push 到 `main` 与 PR 时执行：
 Lint → 全量单测 → **评测门禁**（`python3 -m evals gate --junit`）→ 构建 debug APK。
+Gitea / Forgejo 使用同内容的 `.gitea/workflows/build.yml`，runner 要求写在文件头注释里。
 
 - 门禁复用上一步的单测结果（Gradle 判 UP-TO-DATE），额外覆盖 spotless、许可清单、
   门禁自测与领域回归用例；
-- GitHub Actions 用 `actions/setup-python` 固定 Python 3.12，再安装 `evals/requirements.txt` 的 PyYAML；
+- 两条流水线都用 `actions/setup-python` 固定 Python 3.12，再安装 `evals/requirements.txt` 的 PyYAML；
 - 报告以 `eval-report` artifact 上传（`eval_reports/`）；
 - 改动 `evals/tasks.yaml` 或 `evals/config.yaml` 的 PR 必须带 **`spec-change` 标签**
   才能通过 Spec change guard，防止智能体自改用例后重算 `spec.lock` 绕过门禁。
-  标签由维护者审查后添加。
+  标签由维护者审查后添加；若 Gitea 版本不提供 PR 标签上下文，用仓库审批规则替代。
 
 ## 常用命令
 

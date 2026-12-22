@@ -1,3 +1,4 @@
+# GitHub Actions 流水线：内容与 .gitea/workflows/build.yml 保持一致，修改时请同步。
 name: build
 
 on:
