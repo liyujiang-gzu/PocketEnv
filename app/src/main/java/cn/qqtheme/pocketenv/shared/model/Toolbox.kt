@@ -216,14 +216,16 @@ class Toolbox private constructor() {
          * <p>安装只装本体，不自动注册；注册在用户点击「配置」并勾选智能体后执行。
          * 新增连接器需在此追加一项，并在 Toolbox / SettingsController 中提供对应的注册流程。
          *
-         * <p>连接器本体有 npm 包（sculta-3d）与应用内置脚本（gen-image）两类：后者随
-         * rootfs 安装时写入 `/usr/local/lib/ubox/`，安装步骤只校验 Node 与脚本存在。
+         * <p>连接器本体有 npm 包（sculta-3d）、应用内置脚本（gen-image）与复用
+         * 环境页工具（playwright-mcp 复用 Playwright >=1.62 主包自带的 `playwright mcp`）三类：
+         * gen-image 随 rootfs 安装时写入 `/usr/local/lib/ubox/`，安装步骤只校验 Node 与脚本存在。
          */
         @JvmField
         val MCP_SECTION =
             Section(
                 "settings_section_mcp",
                 script("gen-image", "tool_gen_image_title", "tool_gen_image_summary"),
+                script("playwright-mcp", "tool_playwright_mcp_title", "tool_playwright_mcp_summary"),
                 npmData(
                     "sculta-3d",
                     "tool_sculta_3d_title",

@@ -601,6 +601,36 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 智能页playwright_mcp本体未装时配置仅提示() {
+        val callbacks = RecordingCallbacks()
+        // 环境页 Playwright 未装：连接器复用它，配置按钮存在但仅提示先装
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                installed = emptyMap()
+            },
+            callbacks,
+        )
+        compose.onNodeWithTag(TestTags.tool("playwright-mcp")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.toolConfig("playwright-mcp")).performScrollTo().performClick()
+        assertEquals(null, callbacks.configuredTool)
+    }
+
+    @Test
+    fun 智能页playwright_mcp本体已装可点配置() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                installed = mapOf("playwright" to true)
+            },
+            callbacks,
+        )
+        compose.onNodeWithTag(TestTags.toolConfig("playwright-mcp")).performScrollTo().performClick()
+        assertEquals("playwright-mcp", callbacks.configuredTool)
+    }
+
+    @Test
     fun 智能页gen_image仅展示配置按钮() {
         val callbacks = RecordingCallbacks()
         render(

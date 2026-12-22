@@ -89,6 +89,8 @@
     <string name="tool_gitea_summary">Lightweight self-hosted Git service; downloads the official arm64 binary into /usr/local/bin, data directory chosen on first run</string>
     <string name="tool_forgejo_title">Forgejo</string>
     <string name="tool_forgejo_summary">Community-driven self-hosted Git service (Gitea fork); installation is in development</string>
+    <string name="tool_playwright_mcp_title">Playwright MCP</string>
+    <string name="tool_playwright_mcp_summary">Microsoft\'s official Playwright MCP server; reuses the Playwright tool from the Environment tab (same CLI and browsers), register to agents to drive browser automation</string>
     <string name="tool_rabbitmq_title">RabbitMQ</string>
     <string name="tool_rabbitmq_summary">Erlang-based message broker supporting AMQP and more; installation is in development</string>
     <!-- 智能体 -->

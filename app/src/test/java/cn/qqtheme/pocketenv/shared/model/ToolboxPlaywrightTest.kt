@@ -102,6 +102,13 @@ class ToolboxPlaywrightTest {
     }
 
     @Test
+    fun `playwrightMcp连接器文案已映射到资源`() {
+        val mcp = Toolbox.require("playwright-mcp")
+        assertEquals("Playwright MCP", mcp.title(app))
+        assertNotEquals("tool_playwright_mcp_summary", mcp.summary(app))
+    }
+
+    @Test
     fun `playwright 文案已映射到资源且不再提示开发中`() {
         assertEquals("Playwright", tool.title(app))
         assertNotEquals("tool_playwright_summary", tool.summary(app))

@@ -111,6 +111,7 @@
     <string name="settings_playwright_firefox">Firefox</string>
     <string name="settings_playwright_webkit">WebKit</string>
     <string name="settings_playwright_browser_action">下载 %1$s</string>
+    <string name="settings_playwright_mcp_need_cli">请先在环境页安装 Playwright</string>
     <string name="settings_row_reset">重置 Ubuntu 环境</string>
     <string name="settings_reset_desc">结束所有会话并删除整个 Ubuntu 环境后重置到初始的 Base 系统，数据不可恢复</string>
     <string name="settings_backup_pick_hint">请选择 .tar.gz 或 .tgz 格式的备份文件</string>

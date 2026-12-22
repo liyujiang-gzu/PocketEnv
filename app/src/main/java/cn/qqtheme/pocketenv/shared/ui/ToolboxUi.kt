@@ -107,6 +107,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_nginx_title" -> R.string.tool_nginx_title
             "tool_node_summary" -> R.string.tool_node_summary
             "tool_node_title" -> R.string.tool_node_title
+            "tool_playwright_mcp_summary" -> R.string.tool_playwright_mcp_summary
+            "tool_playwright_mcp_title" -> R.string.tool_playwright_mcp_title
             "tool_playwright_summary" -> R.string.tool_playwright_summary
             "tool_playwright_title" -> R.string.tool_playwright_title
             "tool_open_code_review_summary" -> R.string.tool_open_code_review_summary

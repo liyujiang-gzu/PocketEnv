@@ -78,9 +78,16 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk" + source
         Toolbox.Kind.NODE -> "ubox-install node" + source
         Toolbox.Kind.SCRIPT ->
-            "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「语言运行时」安装 Node.js' >&2; exit 1; }\n" +
-                "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo '未找到 Gen Image 服务脚本，请重装应用'; exit 1; }\n" +
-                "echo 已安装 Gen Image（应用内置服务脚本）"
+            when (id()) {
+                "playwright-mcp" ->
+                    // 本体复用环境页 Playwright（>=1.62 主包自带 `playwright mcp`），无独立安装；
+                    // isConfigOnly 不会渲染安装按钮，防御性拦截避免误用 gen-image 的校验逻辑。
+                    throw IllegalStateException("Playwright MCP 复用环境页 Playwright，无需单独安装")
+                else ->
+                    "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「语言运行时」安装 Node.js' >&2; exit 1; }\n" +
+                        "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo '未找到 Gen Image 服务脚本，请重装应用'; exit 1; }\n" +
+                        "echo 已安装 Gen Image（应用内置服务脚本）"
+            }
         Toolbox.Kind.CURL ->
             // rust 走 ubox-rust：优先使用所选源（默认 rsproxy），下载 rustup 脚本后
             // 按固定 SHA-256 校验自定义地址，并切国内 dist 源加速工具链下载。
@@ -232,10 +239,16 @@ fun Toolbox.Tool.removeCommand(): String =
                 " /usr/local/bin/corepack /usr/local/lib/node_modules/npm /usr/local/include/node" +
                 " && echo 已卸载 Node.js"
         Toolbox.Kind.SCRIPT ->
-            // 连接器服务脚本随 rootfs 常驻（每次会话刷新），卸载只清启动器、旧 npm 包残留与各智能体注册。
-            "rm -f /usr/local/bin/gen-image-mcp /usr/local/bin/gen-image-mcp-run" +
-                " ; ubox-install npm-remove gen-image-mcp" +
-                " ; " + Toolbox.mcpRemoveScript("gen-image")
+            when (id()) {
+                "playwright-mcp" ->
+                    // 本体复用环境页 Playwright，无独立卸载；isConfigOnly 不会渲染卸载按钮，防御性拦截。
+                    throw IllegalStateException("Playwright MCP 复用环境页 Playwright，无独立卸载")
+                else ->
+                    // 连接器服务脚本随 rootfs 常驻（每次会话刷新），卸载只清启动器、旧 npm 包残留与各智能体注册。
+                    "rm -f /usr/local/bin/gen-image-mcp /usr/local/bin/gen-image-mcp-run" +
+                        " ; ubox-install npm-remove gen-image-mcp" +
+                        " ; " + Toolbox.mcpRemoveScript("gen-image")
+            }
         else -> throw IllegalStateException("未处理的卸载类型: " + kind())
     }
 
@@ -343,6 +356,10 @@ fun Toolbox.Tool.statusCheck(): String {
             "=0; fi"
     }
     if (kind() == Toolbox.Kind.SCRIPT) {
+        if (id() == "playwright-mcp") {
+            // 复用环境页 Playwright：可用性 = playwright 命令是否存在（CLI 与浏览器同一份）。
+            return "command -v playwright >/dev/null 2>&1 && echo " + id() + "=1 || echo " + id() + "=0"
+        }
         // 脚本连接器随 rootfs 常驻，可用性取决于服务脚本与 Node 运行时是否都在。
         return "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] && command -v node >/dev/null 2>&1" +
             " && echo " +

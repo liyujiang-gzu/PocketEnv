@@ -89,6 +89,8 @@
     <string name="tool_gitea_summary">轻量级自托管 Git 服务；下载官方 arm64 单二进制到 /usr/local/bin，数据目录首次运行时自选</string>
     <string name="tool_forgejo_title">Forgejo</string>
     <string name="tool_forgejo_summary">社区驱动的自托管 Git 服务（Gitea 分支）；安装能力开发中</string>
+    <string name="tool_playwright_mcp_title">Playwright MCP</string>
+    <string name="tool_playwright_mcp_summary">微软官方的 Playwright MCP 服务；复用环境页 Playwright（CLI 与浏览器同一份），注册到智能体后可驱动浏览器自动化</string>
     <string name="tool_rabbitmq_title">RabbitMQ</string>
     <string name="tool_rabbitmq_summary">基于 Erlang 的消息队列，支持 AMQP 等协议；安装能力开发中</string>
     <!-- 智能体 -->

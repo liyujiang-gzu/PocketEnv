@@ -169,6 +169,31 @@ class ToolboxTest {
     }
 
     @Test
+    fun `PlaywrightMCP连接器复用环境页Playwright且注册映射齐备`() {
+        val mcp = Toolbox.MCP_SECTION.tools()
+        assertEquals("MCP 连接器依次为 Gen Image、Playwright MCP、Sculta 3D", listOf("gen-image", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
+        val connector = tool("playwright-mcp")
+        // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器不装独立 npm 包，
+        // 本体复用环境页 Playwright（CLI 与浏览器同一份），对齐 gen-image 的 configOnly 模式
+        assertEquals(Toolbox.Kind.SCRIPT, connector.kind())
+        assertTrue(
+            "仅配置入口（复用环境页本体）",
+            cn.qqtheme.pocketenv.settings.ui
+                .isConfigOnly(connector),
+        )
+        assertFalse("复用模式不独立安装，不应有下载源", connector.sources().isNotEmpty())
+        // id 不得与环境页 Playwright 工具撞车：find 应返回环境页工具（NPM 本体）
+        assertEquals(Toolbox.Kind.NPM, Toolbox.find("playwright")?.kind())
+        // 状态 = 环境页 Playwright 是否已装（playwright 命令存在）
+        assertTrue(connector.statusCheck().contains("command -v playwright"))
+        // 状态 key 即工具 id（连字符），与 installed map 的 key 一致
+        assertTrue(connector.statusCheck().contains("playwright-mcp="))
+        // 注册映射：注册名 playwright（官方约定）、命令复用环境页全局 bin 的 `playwright mcp`
+        val script = Toolbox.connectorConfigScript("playwright-mcp", setOf("opencode"))
+        assertTrue("应生成注册脚本", script != null && script.contains("playwright mcp"))
+    }
+
+    @Test
     fun `客户端开发合并移动桌面跨平台并移除 Kuikly`() {
         val client = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
         assertEquals(
@@ -244,12 +269,13 @@ class ToolboxTest {
     @Test
     fun `MCP 分区独立且连接器可识别`() {
         assertEquals("settings_section_mcp", Toolbox.MCP_SECTION.titleKey())
-        assertEquals(2, Toolbox.MCP_SECTION.tools().size)
-        assertEquals("Gen Image 应排在 Sculta 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
+        assertEquals(3, Toolbox.MCP_SECTION.tools().size)
+        assertEquals("Gen Image 应排在 Playwright MCP、Sculta 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
         for (section in Toolbox.SECTIONS) {
             assertFalse("MCP 分区不应混入环境标签", section.titleKey() == "settings_section_mcp")
         }
         assertTrue(Toolbox.isConnector("sculta-3d"))
+        assertTrue(Toolbox.isConnector("playwright-mcp"))
         assertTrue(Toolbox.isConnector("gen-image"))
         assertFalse(Toolbox.isConnector("git"))
         assertNotNull(Toolbox.find("sculta-3d"))

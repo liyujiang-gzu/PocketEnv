@@ -111,6 +111,7 @@
     <string name="settings_playwright_firefox">Firefox</string>
     <string name="settings_playwright_webkit">WebKit</string>
     <string name="settings_playwright_browser_action">Download %1$s</string>
+    <string name="settings_playwright_mcp_need_cli">Install Playwright from the Environment tab first</string>
     <string name="settings_row_reset">Reset Ubuntu environment</string>
     <string name="settings_reset_desc">Ends all sessions and deletes the entire Ubuntu environment, resetting to the base system. This cannot be undone</string>
     <string name="settings_backup_pick_hint">Choose a .tar.gz or .tgz backup file</string>

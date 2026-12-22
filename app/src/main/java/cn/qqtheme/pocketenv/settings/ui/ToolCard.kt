@@ -48,7 +48,7 @@ internal val CONFIG_PLACEHOLDER = setOf("open-code-review", "nginx", "gitea")
 internal fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || Toolbox.isConnector(tool.id())
 
 /** 仅保留「配置」入口的连接器：本体随 rootfs 常驻，无需安装/重装/卸载。 */
-internal fun isConfigOnly(tool: Toolbox.Tool) = tool.id() == "gen-image"
+internal fun isConfigOnly(tool: Toolbox.Tool) = tool.id() == "gen-image" || tool.id() == "playwright-mcp"
 
 @Composable
 internal fun ToolCard(
@@ -114,6 +114,20 @@ private fun ConfigAction(
             // 配置先占位：仅提示开发中，不回调任何配置流程
             ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
                 SnackbarManager.info(comingSoon)
+            }
+        tool.id() == "playwright-mcp" && state.installed["playwright"] != true ->
+            // 复用环境页 Playwright：本体未装时不可配置，点击提示先装
+            ToolAction(
+                R.string.settings_tool_config,
+                TestTags.toolConfig(tool.id()),
+                color = MaterialTheme.colorScheme.outline,
+            ) {
+                SnackbarManager.info(context.getString(R.string.settings_playwright_mcp_need_cli))
+            }
+        tool.id() == "playwright-mcp" ->
+            // 本体已装：走通用连接器配置（勾选智能体注册 playwright mcp）
+            ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
+                callbacks.onConfigureTool(tool.id())
             }
         tool.id() == "playwright" && state.installed["playwright"] == true ->
             SettingsMenu(
