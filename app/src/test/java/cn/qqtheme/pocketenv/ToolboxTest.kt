@@ -126,14 +126,16 @@ class ToolboxTest {
     }
 
     @Test
-    fun `其他分区含三个占位条目`() {
+    fun `其他分区首位为Playwright其余为占位条目`() {
         val other = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_OTHER_KEY }
         assertEquals(
-            "其他分区含 RustFS、OpenSearch、RabbitMQ",
-            listOf("rustfs", "opensearch", "rabbitmq"),
+            "其他分区依次为 Playwright、RustFS、OpenSearch、RabbitMQ",
+            listOf("playwright", "rustfs", "opensearch", "rabbitmq"),
             other.tools().map { it.id() },
         )
-        other.tools().forEach { tool ->
+        // Playwright 已实现安装（NPM），其余仍是占位
+        assertEquals(Toolbox.Kind.NPM, other.tools().first().kind())
+        other.tools().drop(1).forEach { tool ->
             assertEquals("${tool.id()} 应为占位条目", Toolbox.Kind.COMING_SOON, tool.kind())
             assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
         }

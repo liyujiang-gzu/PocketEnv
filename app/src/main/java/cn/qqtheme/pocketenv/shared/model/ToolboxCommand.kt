@@ -61,7 +61,10 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
                     " 创建命令链接" +
                     " || { echo 未找到 " +
                     bin +
-                    " 二进制; false; }; }"
+                    " 二进制; false; }; }" +
+                    // Playwright 装完 CLI 还需下载 Chromium 并补系统库（apt），Vue 3 等
+                    // Web 项目的 E2E 才能直接跑；--with-deps 内部走 apt，guest 里是 root。
+                    if (id() == "playwright") " && playwright install --with-deps chromium" else ""
             }
         Toolbox.Kind.UV -> "ubox-install uv" + source
         Toolbox.Kind.GO -> "ubox-install go" + source

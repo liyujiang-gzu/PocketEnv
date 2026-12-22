@@ -465,7 +465,7 @@ class Toolbox private constructor() {
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
-        /** 其他分区 key（RustFS、OpenSearch、RabbitMQ 等占位条目）。 */
+        /** 其他分区 key（Playwright 与 RustFS、OpenSearch、RabbitMQ 等条目）。 */
         internal const val SECTION_OTHER_KEY = "section_other"
 
         @JvmField
@@ -558,6 +558,14 @@ class Toolbox private constructor() {
                 ),
                 Section(
                     SECTION_OTHER_KEY,
+                    npmData(
+                        "playwright",
+                        "tool_playwright_title",
+                        "tool_playwright_summary",
+                        "playwright",
+                        arrayOf("\$HOME/.cache/ms-playwright"),
+                        "playwright",
+                    ),
                     Tool("rustfs", "tool_rustfs_title", "tool_rustfs_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("opensearch", "tool_opensearch_title", "tool_opensearch_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("rabbitmq", "tool_rabbitmq_title", "tool_rabbitmq_summary", Kind.COMING_SOON, emptyArray(), null, null),

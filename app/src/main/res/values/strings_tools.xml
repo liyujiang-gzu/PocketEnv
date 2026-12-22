@@ -78,6 +78,8 @@
     <string name="tool_redis_summary">内存键值数据库；apt 自带，装完即作为服务运行</string>
     <string name="tool_neo4j_title">Neo4j</string>
     <string name="tool_neo4j_summary">原生图数据库，使用 Cypher 查询图关系；安装能力开发中</string>
+    <string name="tool_playwright_title">Playwright</string>
+    <string name="tool_playwright_summary">微软出品的浏览器自动化与 E2E 测试框架；npm 安装并下载 Chromium 与系统依赖，Vue 3 等 Web 项目端到端测试用</string>
     <string name="tool_rustfs_title">RustFS</string>
     <string name="tool_rustfs_summary">Rust 编写的 S3 兼容分布式对象存储；安装能力开发中</string>
     <string name="tool_opensearch_title">OpenSearch</string>

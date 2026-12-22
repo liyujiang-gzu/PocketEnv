@@ -78,6 +78,8 @@
     <string name="tool_redis_summary">In-memory key-value store (from apt); runs as a service right after install</string>
     <string name="tool_neo4j_title">Neo4j</string>
     <string name="tool_neo4j_summary">Native graph database with Cypher queries; installation is in development</string>
+    <string name="tool_playwright_title">Playwright</string>
+    <string name="tool_playwright_summary">Microsoft\'s browser automation and E2E testing framework; installed via npm with Chromium and system dependencies, for end-to-end tests of Vue 3 and other web projects</string>
     <string name="tool_rustfs_title">RustFS</string>
     <string name="tool_rustfs_summary">S3-compatible distributed object storage written in Rust; installation is in development</string>
     <string name="tool_opensearch_title">OpenSearch</string>
