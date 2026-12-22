@@ -104,6 +104,9 @@ class OnboardingViewModelTest {
             repo.scripts(),
         )
         assertEquals(listOf(DONE, DONE, DONE), viewModel.installUi.envTasks.map { it.status })
+        // 组件目录单一来源：任务 id 与标题均由目录派生
+        assertEquals(listOf("node", "python", "agent"), viewModel.installUi.envTasks.map { it.id })
+        assertEquals(listOf("Node.js 22", "Python 3", "Claude Code"), viewModel.installUi.envTasks.map { it.title })
     }
 
     @Test

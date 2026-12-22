@@ -273,23 +273,18 @@ class OnboardingViewModel(
     private fun startEnvBundleInstall() {
         val agent = installUi.pickedAgent?.let { Toolbox.find(it) }
         // 兜底：npm 类智能体必须带 node（UI 已强制勾选，这里防御直接调用的情况）
-        val withNode = installUi.nodeEnabled || agent?.needsNode() == true
-        val tasks =
-            buildList {
-                if (withNode) add(ENV_TASK_NODE)
-                if (installUi.pythonEnabled) add(ENV_TASK_PYTHON)
-                if (agent != null) add(ENV_TASK_AGENT)
+        val components =
+            envComponents().filter {
+                when (it.id) {
+                    ENV_TASK_NODE -> installUi.nodeEnabled || agent?.needsNode() == true
+                    ENV_TASK_PYTHON -> installUi.pythonEnabled
+                    else -> agent != null
+                }
             }
-        if (tasks.isEmpty()) {
+        if (components.isEmpty()) {
             completeSetup()
             return
         }
-        val titles =
-            mapOf(
-                ENV_TASK_NODE to app.getString(R.string.tool_node_title),
-                ENV_TASK_PYTHON to app.getString(R.string.tool_python_title),
-                ENV_TASK_AGENT to (agent?.title(app) ?: ""),
-            )
         mutate {
             it.runningFrom = InstallPhase.ENV_BUNDLE
             it.phase = InstallPhase.RUNNING
@@ -297,25 +292,25 @@ class OnboardingViewModel(
             it.progress = 0f
             it.logTail = ""
             it.status = ""
-            it.envTasks = tasks.map { id -> EnvTaskState(id, titles.getValue(id), EnvTaskStatus.PENDING) }
+            it.envTasks = components.map { c -> EnvTaskState(c.id, c.title(agent), EnvTaskStatus.PENDING) }
         }
         val onLine = logSink()
         viewModelScope.launch {
             var failure: Exception? = null
-            for (id in tasks) {
-                markEnvTask(id, EnvTaskStatus.RUNNING)
-                mutate { it.status = app.getString(envStatusRes(id)) }
+            for (component in components) {
+                markEnvTask(component.id, EnvTaskStatus.RUNNING)
+                mutate { it.status = app.getString(component.statusRes) }
                 try {
-                    val script = envInstallScript(id, agent)
+                    val script = component.script(agent)
                     withContext(Dispatchers.IO) {
                         repository.installEnv(script, TimeUnit.SECONDS.toMillis(1800), onLine)
                     }
                     if (!viewModelScope.isActive) return@launch
-                    markEnvTask(id, EnvTaskStatus.DONE)
+                    markEnvTask(component.id, EnvTaskStatus.DONE)
                 } catch (error: Exception) {
                     if (viewModelScope.isActive) {
                         failure = error
-                        markEnvTask(id, EnvTaskStatus.FAILED)
+                        markEnvTask(component.id, EnvTaskStatus.FAILED)
                     }
                     break
                 }
@@ -346,24 +341,26 @@ class OnboardingViewModel(
         }
     }
 
-    /** 编程环境子项安装中的提示文案。 */
-    private fun envStatusRes(id: String): Int =
-        when (id) {
-            ENV_TASK_NODE -> R.string.project_setup_env_installing_node
-            ENV_TASK_PYTHON -> R.string.project_setup_env_installing_python
-            else -> R.string.project_setup_env_installing_agent
-        }
-
-    /** 编程环境子项的安装命令：node/python 用工具定义，智能体用选中项。 */
-    private fun envInstallScript(
-        id: String,
-        agent: Toolbox.Tool?,
-    ): String =
-        when (id) {
-            ENV_TASK_NODE -> Toolbox.require("node").installCommand()
-            ENV_TASK_PYTHON -> Toolbox.require("python").installCommand()
-            else -> agent?.installCommand() ?: throw IllegalStateException("缺少编程智能体")
-        }
+    /**
+     * 编程环境组件目录：任务构建、标题、进度文案与安装脚本的单一来源，
+     * 新增组件只需在此加一项（并在 [startEnvBundleInstall] 补一条启用条件）。
+     */
+    private fun envComponents(): List<EnvComponent> =
+        listOf(
+            EnvComponent(ENV_TASK_NODE, R.string.project_setup_env_installing_node, { app.getString(R.string.tool_node_title) }, { Toolbox.require("node").installCommand() }),
+            EnvComponent(
+                ENV_TASK_PYTHON,
+                R.string.project_setup_env_installing_python,
+                { app.getString(R.string.tool_python_title) },
+                { Toolbox.require("python").installCommand() },
+            ),
+            EnvComponent(
+                ENV_TASK_AGENT,
+                R.string.project_setup_env_installing_agent,
+                { picked -> picked?.title(app) ?: "" },
+                { picked -> picked?.installCommand() ?: throw IllegalStateException("缺少编程智能体") },
+            ),
+        )
 
     /** 初始化完成或跳过后：清理进度态并进入项目台。 */
     private fun completeSetup() {
@@ -461,6 +458,14 @@ class OnboardingViewModel(
         internal const val ENV_TASK_AGENT = "agent"
     }
 }
+
+/** 编程环境组件：id、安装中文案资源、展示标题与安装脚本（智能体取选中项，其余按同 id 工具定义）。 */
+private class EnvComponent(
+    val id: String,
+    val statusRes: Int,
+    val title: (Toolbox.Tool?) -> String,
+    val script: (Toolbox.Tool?) -> String,
+)
 
 /** 当前弹窗对应的动作上下文；与 [InstallUiState.dialog] 变体一一对应。 */
 private sealed interface DialogIntent {
