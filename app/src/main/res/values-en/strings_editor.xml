@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Code editor: loading, saving, discard confirmation and errors -->
     <string name="editor_loading">Opening…</string>
     <string name="editor_save">Save</string>
@@ -22,7 +22,7 @@
     <string name="editor_menu_indent_guides">Indent guides</string>
     <string name="editor_menu_autocomplete">Autocomplete</string>
     <string name="editor_menu_spaces">Indent with spaces</string>
-    <string name="editor_menu_read_only">Read-only</string>
+    <string name="editor_menu_read_only" tools:ignore="UnusedResources">Read-only</string>
     <string name="editor_menu_save_failed">Failed to save editor settings</string>
     <string name="editor_tool_undo">Undo</string>
     <string name="editor_tool_redo">Redo</string>
