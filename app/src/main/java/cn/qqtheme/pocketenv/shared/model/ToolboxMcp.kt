@@ -27,8 +27,9 @@ internal object ToolboxMcp {
         if (connectorId == "playwright-mcp") {
             // 注册名 playwright（官方约定）；命令复用环境页 Playwright 全局 bin 的
             // `playwright mcp` 子命令（>=1.62 主包内置 MCP server），浏览器与 CLI 同一份。
-            // `--` 之后的两个词由各宿主 CLI 解析为 command=playwright args=[mcp]。
-            return mcpConfigureScript("playwright", "playwright mcp", selected)
+            // `--` 之后的词由各宿主 CLI 解析为 command=playwright args=[mcp, --headless]；
+            // 必须 --headless——环境页只装无头 shell，MCP 默认 headed 会找不到完整 Chromium。
+            return mcpConfigureScript("playwright", "playwright mcp --headless", selected)
         }
         if (connectorId == "sculta-3d") return mcpConfigureScript("sculta", "sculta-3d-mcp", selected)
         return null

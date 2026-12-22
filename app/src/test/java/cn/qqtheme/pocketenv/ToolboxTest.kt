@@ -188,9 +188,10 @@ class ToolboxTest {
         assertTrue(connector.statusCheck().contains("command -v playwright"))
         // 状态 key 即工具 id（连字符），与 installed map 的 key 一致
         assertTrue(connector.statusCheck().contains("playwright-mcp="))
-        // 注册映射：注册名 playwright（官方约定）、命令复用环境页全局 bin 的 `playwright mcp`
+        // 注册映射：注册名 playwright（官方约定）、命令复用环境页全局 bin 的 `playwright mcp`；
+        // 必须 --headless——环境页只装无头 shell，MCP 默认 headed 会找不到完整 Chromium
         val script = Toolbox.connectorConfigScript("playwright-mcp", setOf("opencode"))
-        assertTrue("应生成注册脚本", script != null && script.contains("playwright mcp"))
+        assertTrue("应生成注册脚本", script != null && script.contains("playwright mcp --headless"))
     }
 
     @Test
