@@ -123,6 +123,13 @@ class SettingsControllerTest {
                 "PLAYWRIGHT_DOWNLOAD_HOST='" + mirror.url + "' playwright install --with-deps firefox",
                 navigator.routes.single().command,
             )
+            // DataStore 异步写，轮询等待落盘后再断言（await 的条件 lambda 非 suspend）
+            val deadline = System.currentTimeMillis() + 10_000
+            while (System.currentTimeMillis() < deadline &&
+                Prefs(app).playwrightBrowserChoice() != "firefox_npmmirror"
+            ) {
+                kotlinx.coroutines.delay(10)
+            }
             assertEquals("firefox_npmmirror", Prefs(app).playwrightBrowserChoice())
         }
 
@@ -144,6 +151,9 @@ class SettingsControllerTest {
             controller.onAttach()
 
             await { viewModel.ui.playwrightBrowserChoice == "firefox_npmmirror" }
+
+            // 清理避免污染同 DataStore 的后续用例
+            Prefs(app).putPlaywrightBrowserChoice("")
         }
 
     @Test
