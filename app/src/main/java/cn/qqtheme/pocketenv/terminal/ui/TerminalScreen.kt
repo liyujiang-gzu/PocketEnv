@@ -282,9 +282,9 @@ private fun InstallPanel(state: TerminalUiState) {
     }
 }
 
-// ENTER/BKSP/DEL 用键盘符号显示（↵⌫⌦，字体覆盖广）；语义标签与 TerminalSupport 映射、
+// ENTER/BKSP/DEL 用键盘符号显示（⏎⌫⌦）；语义标签与 TerminalSupport 映射、
 // TerminalController 分支保持一致，改动任一侧必须同步。
-private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "↵", "⌫", "⌦")
+private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "⏎", "⌫", "⌦")
 private val ROW2 = listOf("/", "-", "←", "↓", "↑", "→", "HOME", "END", "SIGINT")
 
 @Composable

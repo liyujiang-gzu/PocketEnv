@@ -22,7 +22,7 @@ class TerminalSupportRestoreTest {
     @Test
     fun `符号标签映射到对应keyCode`() {
         assertEquals(KeyEvent.KEYCODE_ESCAPE, TerminalSupport.extraKeyKeyCode("ESC"))
-        assertEquals(KeyEvent.KEYCODE_ENTER, TerminalSupport.extraKeyKeyCode("↵"))
+        assertEquals(KeyEvent.KEYCODE_ENTER, TerminalSupport.extraKeyKeyCode("⏎"))
         assertEquals(KeyEvent.KEYCODE_DEL, TerminalSupport.extraKeyKeyCode("⌫"))
         assertEquals(KeyEvent.KEYCODE_FORWARD_DEL, TerminalSupport.extraKeyKeyCode("⌦"))
         assertEquals(KeyEvent.KEYCODE_DPAD_LEFT, TerminalSupport.extraKeyKeyCode("←"))
