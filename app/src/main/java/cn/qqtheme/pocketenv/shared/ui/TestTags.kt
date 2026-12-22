@@ -40,6 +40,9 @@ object TestTags {
     const val INSTALL_TOOLS_CHANGE_APT = "install_tools_change_apt"
     const val INSTALL_ENV_START = "install_env_start"
     const val INSTALL_ENV_SKIP = "install_env_skip"
+    const val INSTALL_ENV_NODE = "install_env_node"
+    const val INSTALL_ENV_NODE_REQUIRED = "install_env_node_required"
+    const val INSTALL_ENV_PYTHON = "install_env_python"
     const val INSTALL_PERM_BATTERY = "install_perm_battery"
     const val INSTALL_PERM_NOTIFICATION = "install_perm_notification"
     const val INSTALL_PERM_STORAGE = "install_perm_storage"
@@ -98,6 +101,8 @@ object TestTags {
     fun source(index: Int) = "install_source_$index"
 
     fun aptSource(index: Int) = "install_apt_source_$index"
+
+    fun envAgent(id: String) = "install_env_agent_$id"
 
     fun project(name: String) = "project_$name"
 

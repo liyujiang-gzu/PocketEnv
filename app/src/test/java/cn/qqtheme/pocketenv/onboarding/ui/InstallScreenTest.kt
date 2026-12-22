@@ -13,7 +13,9 @@
 package cn.qqtheme.pocketenv.onboarding.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -51,8 +53,12 @@ class InstallScreenTest {
         var toolsStarted = false
         var toolsSkipped = false
         var aptChanged = false
-        var opencodeStarted = false
-        var opencodeSkipped = false
+        var envStarted = false
+        var envSkipped = false
+        var nodeToggled = false
+        var pythonToggled = false
+        var agentPicked = false
+        var pickedAgent: String? = null
         var batteryRequested = false
         var storageRequested = false
         var ubuntuGranted = false
@@ -96,18 +102,25 @@ class InstallScreenTest {
             aptChanged = true
         }
 
-        override fun onPickAgent(agentId: String?) {}
+        override fun onPickAgent(agentId: String?) {
+            agentPicked = true
+            pickedAgent = agentId
+        }
 
-        override fun onToggleNode() {}
+        override fun onToggleNode() {
+            nodeToggled = true
+        }
 
-        override fun onTogglePython() {}
+        override fun onTogglePython() {
+            pythonToggled = true
+        }
 
         override fun onInstallEnvBundle() {
-            opencodeStarted = true
+            envStarted = true
         }
 
         override fun onSkipEnvBundle() {
-            opencodeSkipped = true
+            envSkipped = true
         }
 
         override fun onRequestBattery() {
@@ -387,8 +400,59 @@ class InstallScreenTest {
         render(callbacks, state)
         compose.onNodeWithTag(TestTags.INSTALL_ENV_SKIP).performScrollTo().performClick()
         compose.onNodeWithTag(TestTags.INSTALL_ENV_START).performScrollTo().performClick()
-        assertTrue(callbacks.opencodeSkipped)
-        assertTrue(callbacks.opencodeStarted)
+        assertTrue(callbacks.envSkipped)
+        assertTrue(callbacks.envStarted)
+    }
+
+    @Test
+    fun 编程环境阶段可勾选运行时与单选智能体() {
+        val callbacks = RecordingCallbacks()
+        val state = InstallUiState().apply { phase = InstallPhase.ENV_BUNDLE }
+        render(callbacks, state)
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_NODE).performScrollTo().assertIsOn()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_PYTHON).performScrollTo().assertIsOn()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_NODE).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_PYTHON).performScrollTo().performClick()
+        assertTrue(callbacks.nodeToggled)
+        assertTrue(callbacks.pythonToggled)
+
+        compose.onNodeWithTag(TestTags.envAgent("claude")).performScrollTo().performClick()
+        assertTrue(callbacks.agentPicked)
+        assertEquals("claude", callbacks.pickedAgent)
+
+        // 再次点击已选中的智能体取消选择
+        compose.onNodeWithTag(TestTags.envAgent("opencode")).performScrollTo().performClick()
+        assertTrue(callbacks.agentPicked)
+        assertEquals(null, callbacks.pickedAgent)
+    }
+
+    @Test
+    fun 选中npm类智能体时node复选框禁用并提示依赖() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            InstallUiState().apply {
+                phase = InstallPhase.ENV_BUNDLE
+                pickedAgent = "claude"
+            }
+        render(callbacks, state)
+        compose
+            .onNodeWithTag(TestTags.INSTALL_ENV_NODE)
+            .performScrollTo()
+            .assertIsOn()
+            .assertIsNotEnabled()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_NODE_REQUIRED).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_PYTHON).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun 选中curl类智能体时node复选框可用() {
+        val state =
+            InstallUiState().apply {
+                phase = InstallPhase.ENV_BUNDLE
+                pickedAgent = "opencode"
+            }
+        render(RecordingCallbacks(), state)
+        compose.onNodeWithTag(TestTags.INSTALL_ENV_NODE).performScrollTo().assertIsEnabled()
     }
 
     @Test
@@ -402,7 +466,7 @@ class InstallScreenTest {
             }
         render(callbacks, state)
         compose.onNodeWithTag(TestTags.INSTALL_ENV_SKIP).performClick()
-        assertTrue(callbacks.opencodeSkipped)
+        assertTrue(callbacks.envSkipped)
     }
 
     @Test

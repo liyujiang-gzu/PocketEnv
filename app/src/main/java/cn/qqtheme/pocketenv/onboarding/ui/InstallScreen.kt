@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.model.Mirrors
+import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
@@ -61,8 +63,10 @@ import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.label
+import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.title
 import java.util.Locale
 
 /** SHA-256 的十六进制形式：64 位，大小写均可。 */
@@ -506,26 +510,72 @@ private fun PermissionRow(
     }
 }
 
-/** 常用工具装完后引导安装 OpenCode：推荐但可跳过。 */
+/** 编程环境：按需安装 Node.js、Python 与一个编程智能体；npm 类智能体强制带 node。 */
 @Composable
 private fun EnvBundleSetup(
     state: InstallUiState,
     callbacks: InstallCallbacks,
 ) {
-    SectionHeader(stringResource(R.string.project_setup_opencode_title))
+    val context = LocalContext.current
+    val node = Toolbox.find("node")
+    val python = Toolbox.find("python")
+    val picked = state.pickedAgent?.let { Toolbox.find(it) }
+    val nodeLocked = picked?.needsNode() == true
+
+    SectionHeader(stringResource(R.string.project_setup_env_title))
+    Text(
+        text = stringResource(R.string.project_setup_env_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    SectionHeader(
+        title = stringResource(R.string.project_setup_env_runtime_title),
+        modifier = Modifier.padding(top = 8.dp),
+    )
     ContentCard {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = stringResource(R.string.project_setup_opencode_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            EnvRuntimeRow(
+                title = node?.title(context) ?: stringResource(R.string.tool_node_title),
+                summary = node?.summary(context) ?: "",
+                checked = state.nodeEnabled,
+                enabled = !nodeLocked,
+                tag = TestTags.INSTALL_ENV_NODE,
+                onToggle = callbacks::onToggleNode,
             )
-            Text(
-                text = stringResource(R.string.project_setup_opencode_desc),
-                style = MaterialTheme.typography.bodyMedium,
+            if (nodeLocked) {
+                Text(
+                    text = stringResource(R.string.project_setup_env_node_required),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 12.dp).testTag(TestTags.INSTALL_ENV_NODE_REQUIRED),
+                )
+            }
+            EnvRuntimeRow(
+                title = python?.title(context) ?: stringResource(R.string.tool_python_title),
+                summary = python?.summary(context) ?: "",
+                checked = state.pythonEnabled,
+                enabled = true,
+                tag = TestTags.INSTALL_ENV_PYTHON,
+                onToggle = callbacks::onTogglePython,
             )
         }
     }
+
+    SectionHeader(
+        title = stringResource(R.string.project_setup_env_agent_title),
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    Toolbox.aiAgents().forEach { agent ->
+        val selected = state.pickedAgent == agent.id()
+        EnvAgentCard(
+            agent = agent,
+            selected = selected,
+            tag = TestTags.envAgent(agent.id()),
+            onClick = { callbacks.onPickAgent(if (selected) null else agent.id()) },
+        )
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.End,
@@ -537,7 +587,101 @@ private fun EnvBundleSetup(
         Button(
             onClick = callbacks::onInstallEnvBundle,
             modifier = Modifier.testTag(TestTags.INSTALL_ENV_START),
-        ) { Text(stringResource(R.string.project_setup_opencode_install)) }
+        ) { Text(stringResource(R.string.project_setup_env_install)) }
+    }
+}
+
+/** 运行时复选框行：标题 + 简介，禁用态用于 npm 类智能体强制依赖 node。 */
+@Composable
+private fun EnvRuntimeRow(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    enabled: Boolean,
+    tag: String,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+            enabled = enabled,
+            modifier = Modifier.testTag(tag),
+        )
+        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color =
+                    if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+            )
+            if (summary.isNotEmpty()) {
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** 编程智能体单选卡片：标题、简介、安装方式与是否依赖 node。 */
+@Composable
+private fun EnvAgentCard(
+    agent: Toolbox.Tool,
+    selected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+        shape = RoundedCornerShape(16.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (selected) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+            ),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = selected, onClick = onClick)
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(text = agent.title(context), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = agent.summary(context),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text =
+                        stringResource(
+                            if (agent.needsNode()) {
+                                R.string.project_setup_env_agent_npm
+                            } else {
+                                R.string.project_setup_env_agent_curl
+                            },
+                        ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
     }
 }
 
