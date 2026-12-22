@@ -76,7 +76,7 @@ class AppNavigator : Navigator {
         backStack?.add(EditorRoute(guestPath, title))
     }
 
-    /** 重置环境：回到根项目页，由根目的地触发重装。 */
+    /** 重置环境的第一步：回到根项目页（删除 rootfs 与重建由组合根注入的重置动作执行）。 */
     override fun navigateToProjectReset() {
         // 回到根：清空后重建 Project 根路由
         val stack = backStack ?: return

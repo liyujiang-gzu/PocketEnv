@@ -43,6 +43,7 @@ import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -108,6 +109,30 @@ class SettingsControllerTest {
         SnackbarManager.clearQueue()
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         runCatching { activityController.destroy() }
+    }
+
+    @Test
+    fun `重置经两次确认后触发宿主重置动作`() {
+        var resetCalled = false
+        controller.onResetEnvironment = { resetCalled = true }
+
+        // 第一层确认
+        controller.onReset()
+        assertEquals(app.getString(R.string.settings_row_reset), (viewModel.ui.dialog as DialogState.Confirm).title)
+
+        // 取消不触发
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+        assertFalse("取消不应触发重置", resetCalled)
+        assertNull(viewModel.ui.dialog)
+
+        // 二次确认后才触发
+        controller.onReset()
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        assertEquals(app.getString(R.string.settings_reset_risk_title), (viewModel.ui.dialog as DialogState.Confirm).title)
+        assertFalse("风险确认前不应触发重置", resetCalled)
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        assertTrue("二次确认后应触发宿主重置动作", resetCalled)
+        assertNull(viewModel.ui.dialog)
     }
 
     @Test

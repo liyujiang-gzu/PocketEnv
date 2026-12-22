@@ -157,8 +157,15 @@ class MainActivity :
     /** 项目台/安装向导控制器（根目的地业务）。 */
     val projectController: ProjectController by lazy { ProjectController(this, navigator, projectVm, onboardingVm) }
 
-    /** 设置页控制器（设置目的地业务）。 */
-    val settingsController: SettingsController by lazy { SettingsController(this, navigator, settingsVm) }
+    /** 设置页控制器（设置目的地业务）；重置确认后回根目的地并删除 rootfs 走重装。 */
+    val settingsController: SettingsController by lazy {
+        SettingsController(this, navigator, settingsVm).also {
+            it.onResetEnvironment = {
+                navigator.navigateToProjectReset()
+                projectController.resetEnvironment()
+            }
+        }
+    }
 
     /** 终端页控制器（终端目的地业务）。 */
     val terminalController: TerminalController by lazy {

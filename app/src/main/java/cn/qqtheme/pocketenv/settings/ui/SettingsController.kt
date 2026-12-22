@@ -63,6 +63,12 @@ class SettingsController(
     private val viewModel: SettingsViewModel,
 ) : SettingsCallbacks,
     SshHost {
+    /**
+     * 宿主注入的重置动作：确认链走完后由组合根执行「导航回根 + 删除 rootfs 重建」。
+     * 与 [cn.qqtheme.pocketenv.api.InstallFlowApi] 的 var 回调同一注入模式。
+     */
+    var onResetEnvironment: (() -> Unit)? = null
+
     companion object {
         /** 只接受 gzip 备份，避免把任意文件复制进恢复目录。 */
         @JvmStatic
@@ -346,7 +352,7 @@ class SettingsController(
 
     override fun onReset() {
         viewModel.confirmReset {
-            navigator.navigateToProjectReset()
+            onResetEnvironment?.invoke()
         }
     }
 

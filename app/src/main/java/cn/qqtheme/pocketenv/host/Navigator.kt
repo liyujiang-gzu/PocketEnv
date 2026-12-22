@@ -37,7 +37,7 @@ interface Navigator : TerminalLauncherApi {
         title: String,
     )
 
-    /** 重置环境：回到根项目页，由根目的地触发重装。 */
+    /** 重置环境的第一步：回到根项目页（删除 rootfs 与重建由组合根注入的重置动作执行）。 */
     fun navigateToProjectReset()
 
     /** 返回上一目的地；已在根则无操作。 */
