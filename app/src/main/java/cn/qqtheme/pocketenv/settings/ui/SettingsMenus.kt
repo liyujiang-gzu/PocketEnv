@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
+import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.label
@@ -115,6 +116,35 @@ internal fun mirrorChoices(
         )
     }
 }
+
+/** Playwright 配置菜单的浏览器（均按无头自动化使用；顺序即菜单展示顺序）。 */
+internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
+
+internal fun playwrightBrowserName(browser: String): Int =
+    when (browser) {
+        "chromium" -> R.string.settings_playwright_chromium
+        "firefox" -> R.string.settings_playwright_firefox
+        else -> R.string.settings_playwright_webkit
+    }
+
+/**
+ * Playwright 配置菜单：浏览器 × 下载源组合，仅 label + 勾选（上次下载的组合）。
+ * key 形如 firefox_npmmirror；无自定义源、无兼容性描述。
+ */
+internal fun playwrightBrowserChoices(
+    state: SettingsUiState,
+    context: Context,
+): List<MenuChoice> =
+    PLAYWRIGHT_BROWSERS.flatMap { browser ->
+        ToolSource.PLAYWRIGHT_MIRRORS.map { mirror ->
+            val key = browser + "_" + mirror.id
+            MenuChoice(
+                key = key,
+                label = context.getString(playwrightBrowserName(browser)) + " · " + mirror.label(context),
+                selected = key == state.playwrightBrowserChoice,
+            )
+        }
+    }
 
 internal fun sourceChoices(
     tool: Toolbox.Tool,

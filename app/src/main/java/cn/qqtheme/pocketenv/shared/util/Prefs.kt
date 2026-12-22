@@ -47,6 +47,7 @@ private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
 private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
 private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
 private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
+private const val KEY_PLAYWRIGHT_BROWSER = "playwright_browser_choice"
 private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
 
 private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
@@ -58,6 +59,7 @@ private val K_GEN_IMAGE_BASE: Preferences.Key<String> = stringPreferencesKey(KEY
 private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_API_KEY)
 private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
 private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_LEGACY_MIGRATED)
+private val K_PLAYWRIGHT_BROWSER: Preferences.Key<String> = stringPreferencesKey(KEY_PLAYWRIGHT_BROWSER)
 
 // 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例（preferencesDataStore 最简写法），
 // 底层为 protobuf 文件，而非 SharedPreferences XML；并导入旧 SharedPreferences 数据。
@@ -116,6 +118,9 @@ class Prefs(
     /** 某连接器上次勾选的智能体 id 集合。 */
     fun mcpAgents(toolId: String): Preferences.Key<Set<String>> = stringSetPreferencesKey(KEY_MCP_AGENTS_PREFIX + toolId)
 
+    /** Playwright 上次下载的浏览器组合（配置菜单勾选用）。 */
+    val playwrightBrowserChoice: Preferences.Key<String> = K_PLAYWRIGHT_BROWSER
+
     /** 读取应用主题模式；缺失或非法值一律回退跟随系统，不抛异常。 */
     suspend fun themeMode(): ThemeMode =
         when (string(K_THEME_MODE)) {
@@ -123,6 +128,14 @@ class Prefs(
             "DARK" -> ThemeMode.DARK
             else -> ThemeMode.SYSTEM
         }
+
+    /** 读取 Playwright 上次下载的浏览器组合；未选过返回空串。 */
+    suspend fun playwrightBrowserChoice(): String = string(K_PLAYWRIGHT_BROWSER).orEmpty()
+
+    /** 持久化 Playwright 上次下载的浏览器组合。 */
+    suspend fun putPlaywrightBrowserChoice(key: String) {
+        putString(K_PLAYWRIGHT_BROWSER, key)
+    }
 
     /** 持久化应用主题模式，并同步镜像到 SharedPreferences（闪屏在 attachBaseContext 时同步读，见 ThemeOverride）。 */
     suspend fun putThemeMode(mode: ThemeMode) {

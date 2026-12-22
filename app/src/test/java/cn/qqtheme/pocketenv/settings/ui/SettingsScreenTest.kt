@@ -51,6 +51,7 @@ class SettingsScreenTest {
         var configuredTool: String? = null
         var installWithSource: Pair<Toolbox.Tool, String>? = null
         var pickedMirror: Pair<String, String>? = null
+        var playwrightAction: String? = null
         var skillId: String? = null
         var skillTitle: String? = null
         var skillUninstallId: String? = null
@@ -101,6 +102,10 @@ class SettingsScreenTest {
             id: String,
         ) {
             pickedMirror = kind to id
+        }
+
+        override fun onPlaywrightBrowserAction(key: String) {
+            playwrightAction = key
         }
 
         val gitConfigActions = mutableListOf<String>()
@@ -542,6 +547,24 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag(TestTags.toolConfig("sculta-3d")).performScrollTo().performClick()
         assertEquals("sculta-3d", callbacks.configuredTool)
+    }
+
+    @Test
+    fun 环境页playwright配置菜单选浏览器() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                installed = mapOf("playwright" to true)
+            },
+            callbacks,
+        )
+
+        compose.onNodeWithTag(TestTags.toolConfig("playwright")).performScrollTo().performClick()
+        val mirrorLabel = context.getString(R.string.mirror_npm_alibaba)
+        compose.onNodeWithText("Firefox · $mirrorLabel").performClick()
+        assertEquals("firefox_npmmirror", callbacks.playwrightAction)
     }
 
     @Test

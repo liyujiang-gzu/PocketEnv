@@ -73,6 +73,18 @@ class ToolSource(
                 ToolSource("official", "source_official", "https://sh.rustup.rs"),
             )
 
+        /**
+         * Playwright 浏览器二进制下载源（配置菜单用）。
+         * 安装不下载浏览器，故不进 [forTool]；official 的 url 为空表示不注入
+         * PLAYWRIGHT_DOWNLOAD_HOST、直连官方 CDN。
+         */
+        @JvmField
+        val PLAYWRIGHT_MIRRORS =
+            arrayOf(
+                ToolSource("npmmirror", "mirror_npm_alibaba", "https://cdn.npmmirror.com/binaries/playwright"),
+                ToolSource("official", "source_official", ""),
+            )
+
         private val ANDROID_SDK =
             arrayOf(
                 ToolSource("tencent", "mirror_tencent", "https://mirrors.cloud.tencent.com/AndroidSDK"),

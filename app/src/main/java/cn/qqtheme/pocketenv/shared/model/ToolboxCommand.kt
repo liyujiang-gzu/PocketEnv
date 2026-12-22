@@ -61,10 +61,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
                     " 创建命令链接" +
                     " || { echo 未找到 " +
                     bin +
-                    " 二进制; false; }; }" +
-                    // Playwright 装完 CLI 还需下载 Chromium 并补系统库（apt），Vue 3 等
-                    // Web 项目的 E2E 才能直接跑；--with-deps 内部走 apt，guest 里是 root。
-                    if (id() == "playwright") " && playwright install --with-deps chromium" else ""
+                    " 二进制; false; }; }"
             }
         Toolbox.Kind.UV -> "ubox-install uv" + source
         Toolbox.Kind.GO -> "ubox-install go" + source
@@ -95,6 +92,21 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.COMING_SOON -> throw IllegalStateException("工具尚未开放安装: " + id())
         else -> throw IllegalStateException("未处理的安装类型: " + kind())
     }
+}
+
+/**
+ * Playwright 浏览器下载命令（配置入口用）：安装只装 CLI，浏览器按「浏览器 × 源」在此下载。
+ * [mirrorHost] 为镜像地址（npmmirror），空/blank 走官方 CDN；--with-deps 用 apt 补系统库，guest 里是 root。
+ * 统一跑无头自动化：Chromium 只装无头 shell（--only-shell，完整版在 arm64 上有兼容风险，见
+ * docs/pitfalls/playwright-arm64-chromium.md）；Firefox/WebKit 无独立 shell 组件，运行时默认无头。
+ */
+fun playwrightBrowserInstallCommand(
+    browser: String,
+    mirrorHost: String?,
+): String {
+    val env = if (mirrorHost.isNullOrBlank()) "" else "PLAYWRIGHT_DOWNLOAD_HOST=" + Shell.quote(mirrorHost) + " "
+    val channel = if (browser == "chromium") "--only-shell " else ""
+    return env + "playwright install --with-deps " + channel + browser
 }
 
 fun Toolbox.Tool.removeCommand(): String =

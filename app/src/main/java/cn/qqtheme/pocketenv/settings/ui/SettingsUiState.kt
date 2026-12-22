@@ -39,6 +39,9 @@ class SettingsUiState {
     var distro by mutableStateOf("")
     var mirror by mutableStateOf("")
 
+    /** Playwright 上次通过配置菜单下载的「浏览器_源id」组合；空表示未选过。 */
+    var playwrightBrowserChoice by mutableStateOf("")
+
     /** 各软件源当前原始值：上下文菜单据此勾选当前项。 */
     var apt by mutableStateOf("")
     var npm by mutableStateOf("")
@@ -121,6 +124,9 @@ interface SettingsCallbacks {
 
     /** Gen Image 配置菜单动作：model / agents。 */
     fun onGenImageConfigAction(key: String) = Unit
+
+    /** Playwright 配置菜单动作：key 为「浏览器_源id」组合（如 firefox_npmmirror）。 */
+    fun onPlaywrightBrowserAction(key: String) = Unit
 
     /** 卸载：keepData 为 true 时保留用户数据。 */
     fun onUninstallTool(

@@ -107,6 +107,10 @@
     <string name="settings_backup_confirm_label">开始备份</string>
     <string name="settings_row_restore">恢复 Ubuntu 备份</string>
     <string name="settings_restore_desc">从 .tar.gz 备份文件恢复，覆盖现有同名文件，请先授权访问 /sdcard</string>
+    <string name="settings_playwright_chromium">Chromium</string>
+    <string name="settings_playwright_firefox">Firefox</string>
+    <string name="settings_playwright_webkit">WebKit</string>
+    <string name="settings_playwright_browser_action">下载 %1$s</string>
     <string name="settings_row_reset">重置 Ubuntu 环境</string>
     <string name="settings_reset_desc">结束所有会话并删除整个 Ubuntu 环境后重置到初始的 Base 系统，数据不可恢复</string>
     <string name="settings_backup_pick_hint">请选择 .tar.gz 或 .tgz 格式的备份文件</string>

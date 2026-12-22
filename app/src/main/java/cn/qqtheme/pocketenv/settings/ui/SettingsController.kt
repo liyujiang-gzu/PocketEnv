@@ -33,8 +33,10 @@ import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
+import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -121,6 +123,7 @@ class SettingsController(
     /** 由宿主在进入设置目的地时调用：初始化状态、绑定服务。 */
     fun onAttach() {
         host.lifecycleScope.launch { SafAccess.load(activity) }
+        host.lifecycleScope.launch { viewModel.restorePlaywrightChoice() }
         ui.kernel = activity.getString(R.string.settings_reading)
         ui.distro = activity.getString(R.string.settings_reading)
         ui.mirror = activity.getString(R.string.settings_reading)
@@ -245,6 +248,18 @@ class SettingsController(
 
     override fun onGitConfigAction(key: String) {
         viewModel.onGitConfigAction(key)
+    }
+
+    override fun onPlaywrightBrowserAction(key: String) {
+        val browser = key.substringBefore('_')
+        val mirror = ToolSource.PLAYWRIGHT_MIRRORS.firstOrNull { it.id == key.substringAfter('_') } ?: return
+        viewModel.rememberPlaywrightChoice(key)
+        val title =
+            activity.getString(
+                R.string.settings_playwright_browser_action,
+                activity.getString(playwrightBrowserName(browser)),
+            )
+        runInTerminal(title, playwrightBrowserInstallCommand(browser, mirror.url.ifBlank { null }))
     }
 
     override fun onConfigureTool(toolId: String) {

@@ -43,6 +43,7 @@ import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
+import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -110,6 +111,20 @@ class SettingsControllerTest {
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         runCatching { activityController.destroy() }
     }
+
+    @Test
+    fun `Playwright配置动作执行终端命令并记录勾选`() =
+        runBlocking {
+            controller.onPlaywrightBrowserAction("firefox_npmmirror")
+
+            await { navigator.routes.isNotEmpty() }
+            val mirror = ToolSource.PLAYWRIGHT_MIRRORS.first { it.id == "npmmirror" }
+            assertEquals(
+                "PLAYWRIGHT_DOWNLOAD_HOST='" + mirror.url + "' playwright install --with-deps firefox",
+                navigator.routes.single().command,
+            )
+            assertEquals("firefox_npmmirror", Prefs(app).playwrightBrowserChoice())
+        }
 
     @Test
     fun `重置经两次确认后触发宿主重置动作`() {

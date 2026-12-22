@@ -10,6 +10,7 @@
 |---|---|---|
 | Release APK 静默丢资源 ★ 最坑 | [release-apk-missing-resources.md](release-apk-missing-resources.md) | ARM64 aapt2 资源优化 bug，`BUILD SUCCESSFUL` 却打出空壳 APK（2026-12 当前工具链未复现，资源优化已重新开启，见文内状态更新） |
 | ARM64 上搭建 Android SDK | [arm64-android-sdk.md](arm64-android-sdk.md) | 官方 build-tools 只发 x86_64；37 的 platform 目录/package.xml 有坑，目录名两处硬编码需同步 |
+| Playwright Chromium arm64 兼容 | [playwright-arm64-chromium.md](playwright-arm64-chromium.md) | 另一项目实测最新版跑不起来、老版本才行；Firefox 正常，升级后需重验 |
 | 编辑器反引号崩溃 | [nemo-editor-tokenizer-crash.md](nemo-editor-tokenizer-crash.md) | 落单反引号让 `KotlinTokenizer` 取空串下标；任何语言都会命中 |
 | 增量备份 tar 符号链接循环 ★ 运行时最坑 | [backup-tar-l2s-loop.md](backup-tar-l2s-loop.md) | proot `/.l2s` 私有目录是符号链接环重灾区 |
 | proot 升级与运行时 ★ 升级最坑 | [proot-runtime.md](proot-runtime.md) | `proot` 与 `loader` 必须成对换；16KB 对齐看 ELF 自身 `p_align`；seccomp 静默降级拖慢一个量级；退出码变 `128+N` |

@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** Playwright 工具：Vue 3 等 Web 项目 E2E 测试用，位于「其他」分区第一位。 */
+/** Playwright 工具：安装只装 CLI，浏览器（Chromium/Firefox）由配置入口按源下载。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ToolboxPlaywrightTest {
@@ -41,14 +41,46 @@ class ToolboxPlaywrightTest {
     }
 
     @Test
-    fun `playwright 安装命令先npm装包再下载浏览器与系统依赖`() {
+    fun `playwright 安装命令仅装CLI不下载浏览器`() {
         val install = tool.installCommand()
         assertTrue("应通过 npm 安装 playwright 包", install.startsWith("ubox-install npm playwright"))
-        assertTrue("应下载 Chromium 并补系统依赖", install.contains("playwright install --with-deps chromium"))
-        assertTrue(
-            "浏览器下载应在 npm 装包之后",
-            install.indexOf("npm playwright") < install.indexOf("--with-deps"),
+        assertFalse("浏览器下载移到配置入口，安装不得包含", install.contains("playwright install"))
+        assertFalse("安装不应有下载源选择", tool.sources().isNotEmpty())
+    }
+
+    @Test
+    fun `chromium下载命令注入镜像变量且仅装无头shell`() {
+        val mirror = ToolSource.PLAYWRIGHT_MIRRORS.first { it.id == "npmmirror" }
+        assertEquals(
+            "PLAYWRIGHT_DOWNLOAD_HOST='" + mirror.url + "' playwright install --with-deps --only-shell chromium",
+            playwrightBrowserInstallCommand("chromium", mirror.url),
         )
+    }
+
+    @Test
+    fun `firefox与webkit官方源不注入变量`() {
+        assertEquals(
+            "playwright install --with-deps firefox",
+            playwrightBrowserInstallCommand("firefox", null),
+        )
+        assertEquals(
+            "playwright install --with-deps webkit",
+            playwrightBrowserInstallCommand("webkit", null),
+        )
+    }
+
+    @Test
+    fun `webkit镜像源同样注入变量`() {
+        val mirror = ToolSource.PLAYWRIGHT_MIRRORS.first { it.id == "npmmirror" }
+        assertEquals(
+            "PLAYWRIGHT_DOWNLOAD_HOST='" + mirror.url + "' playwright install --with-deps webkit",
+            playwrightBrowserInstallCommand("webkit", mirror.url),
+        )
+    }
+
+    @Test
+    fun `浏览器下载源含镜像与官方两项`() {
+        assertEquals(listOf("npmmirror", "official"), ToolSource.PLAYWRIGHT_MIRRORS.map { it.id })
     }
 
     @Test
