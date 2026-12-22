@@ -12,13 +12,16 @@ PocketEnv 采用**执行者模式**：编程智能体改代码，然后跑门禁
 门禁由两部分组成：
 
 1. **确定性质量检查**（`evals/config.yaml` 的 `quality.checks`）
+   - `python3 -m unittest discover -s evals/tests -t . -q`：门禁自身单测（结果读取与汇总口径）；
    - `./gradlew :app:spotlessCheck`：Mulan PSL 版权头 + ktlint 风格；
    - `./gradlew :app:verifyLicenseReport`：第三方许可清单与打包依赖一致；
    - `./gradlew :app:testDebugUnitTest`：全量单元测试（JUnit + Robolectric）。
    任一 blocker 失败即停，不再跑用例。
 2. **领域回归用例**（`evals/tasks.yaml`）
-   - 每条用例对应一个领域（rootfs、Git、设置、许可、引导、终端/项目），
-     断言是定向跑该领域的测试类；
+   - 每条用例对应一个领域（rootfs、Git、设置、许可、引导、终端/项目）；
+   - **全量单测只执行一次**：用例不重复跑 Gradle，而是由
+     `evals/check_test_report.py` 读取上面那次运行的 JUnit XML，校验指定测试类
+     确实执行且通过；源码比结果新时判为过期并失败，防止 `--no-quality` 时读到陈旧结果；
    - 失败时能直接看出是哪个领域掉分，而不是「全量单测红了」；
    - `risk: high` 的用例一票否决，回归通过率必须 100%。
 
@@ -34,7 +37,8 @@ echo "exit=$?"   # 0=可交付，非 0=不许停
 `python3 -m evals` 等价于 `python3 -m evals gate`（默认命令）。
 如果客户端支持 MCP，优先调用 `eval_gate` 工具。
 
-首次运行会编译 + 跑全量单测，耗时以分钟计；之后的增量运行依赖 Gradle 守护进程会快很多。
+冷启动（首次编译 + 全量 841 个单测）约 10 分钟；热运行（Gradle 守护进程已就绪）实测约 79 秒，
+领域用例本身只读结果，合计约 2 秒。
 
 ## 工作循环
 
@@ -47,7 +51,7 @@ echo "exit=$?"   # 0=可交付，非 0=不许停
 迭代小技巧（**提交前仍必须跑完整门禁**）：
 
 ```bash
-python3 -m evals gate --no-quality            # 只跑领域回归用例
+python3 -m evals gate --no-quality            # 只读上次全量结果跑领域用例（源码改动后会判过期）
 python3 -m evals gate --id R03-git-workspace  # 只跑一条
 python3 -m evals quality                      # 只跑确定性质量检查
 ```
@@ -103,10 +107,12 @@ python3 -m evals mcp                   # 启动 MCP stdio 服务
 
 ```text
 evals/
-├── tasks.yaml        # 规格：领域回归用例（test_pass 定向跑既有单测）
+├── tasks.yaml        # 规格：领域回归用例（读取全量单测的 JUnit XML）
 ├── config.yaml       # 适配器(echo)、门禁阈值、质量检查
 ├── spec.lock         # 规格指纹（只读）
-├── eval_engine/      # vendored 评测引擎
+├── check_test_report.py  # 领域用例的结果读取与过期校验
+├── tests/            # 门禁自身单测（stdlib unittest）
+├── eval_engine/      # vendored 评测引擎 2.1.0（capability 空集显示 — 的本地补丁）
 ├── __main__.py       # python3 -m evals 入口
 ├── mcp_server.py     # MCP stdio 服务
 └── mcp.json          # MCP 清单
@@ -115,5 +121,6 @@ eval_reports/         # 门禁报告（JSON/Markdown/JUnit/SARIF，已 gitignore
 
 ## 门禁本身坏了怎么办
 
-先跑 `python3 -m evals doctor`，把输出和失败用例如实报告给人。
+先跑 `python3 -m unittest discover -s evals/tests -t . -q` 看门禁自身是否完好，
+再跑 `python3 -m evals doctor`，把输出和失败用例如实报告给人。
 不要删门禁、改 CI、改规格锁来绕过。修门禁是人的决定，不是智能体的捷径。

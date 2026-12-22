@@ -17,6 +17,11 @@ def _json_default(value):
     return str(value)
 
 
+def _rate_text(value) -> str:
+    """空集合的比率（None）显示为 —，避免把“未评估”读成 100%。"""
+    return "—" if value is None else f"{value:.0%}"
+
+
 def to_json(report: Report) -> dict:
     return report.to_dict()
 
@@ -46,7 +51,7 @@ def render_console(report: Report, verbose: bool = False) -> str:
     lines.append(
         f"pass_rate={summary.get('pass_rate', 0):.0%} "
         f"regression={summary.get('regression_pass_rate', 0):.0%} "
-        f"capability={summary.get('capability_pass_rate', 0):.0%} "
+        f"capability={_rate_text(summary.get('capability_pass_rate'))} "
         f"p95={summary.get('p95_latency_ms', 0)}ms "
         f"cost=${summary.get('total_cost_usd', 0):.4f}"
     )
@@ -248,7 +253,7 @@ def to_markdown(report: Report) -> str:
         f"| Errors | {summary.get('errors', 0)} |",
         f"| Skipped | {summary.get('skipped', 0)} |",
         f"| Regression pass rate | {summary.get('regression_pass_rate', 0):.0%} |",
-        f"| Capability pass rate | {summary.get('capability_pass_rate', 0):.0%} |",
+        f"| Capability pass rate | {_rate_text(summary.get('capability_pass_rate'))} |",
         f"| P95 latency | {summary.get('p95_latency_ms', 0)}ms |",
         f"| Total cost | ${summary.get('total_cost_usd', 0):.4f} |",
         "",

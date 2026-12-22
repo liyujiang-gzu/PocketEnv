@@ -40,16 +40,21 @@ gates:
   fail_on_judge_skip: false
   fail_on_quality_blocker: true
   fail_on_quality_warning: false
-  max_cost_usd_per_task: 1.00
-  max_latency_p95_ms: 900000
-  max_avg_steps: 120
+  # echo 适配器没有真实成本/延迟/步数指标，暂不设预算阈值；
+  # 接真实 Agent 适配器时再加 max_cost_usd_per_task / max_latency_p95_ms / max_avg_steps。
 
 # ---- 确定性质量检查 ----
-# 先跑快的，再跑全量单测；任一 blocker 失败即停，不再跑用例。
+# 先跑快的，再跑全量单测（领域用例只读这次结果，不重复执行）；任一 blocker 失败即停。
 quality:
   enabled: true
   stop_on_blocker: true
   checks:
+    - id: "eval-selftest"
+      command: "python3 -m unittest discover -s evals/tests -t . -q"
+      severity: blocker
+      timeout_ms: 120000
+      description: "门禁自身单测：结果读取脚本与空集合汇总口径"
+      tags: ["selftest"]
     - id: "spotless"
       command: "./gradlew :app:spotlessCheck"
       severity: blocker

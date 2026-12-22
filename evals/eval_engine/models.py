@@ -225,7 +225,8 @@ def summarize(cases: list) -> dict:
         "regression_total": len(reg),
         "regression_pass_rate": round(rate(reg), 4),
         "capability_total": len(cap),
-        "capability_pass_rate": round(rate(cap), 4),
+        # 本地补丁：没有 capability 用例时报 null（报告渲染为 —），不冒充 100%。
+        "capability_pass_rate": round(rate(cap), 4) if cap else None,
         "high_risk_failures": [c.case_id for c in cases if c.risk == "high" and c.status != PASS],
         "p95_latency_ms": p95,
         "total_cost_usd": round(sum(c.metrics.cost_usd for c in cases), 6),
