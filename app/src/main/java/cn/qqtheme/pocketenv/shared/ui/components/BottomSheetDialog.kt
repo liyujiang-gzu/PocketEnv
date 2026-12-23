@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -63,12 +63,11 @@ internal val DRAG_HANDLE_HEIGHT = 48.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomSheetDialog(
-    title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     /** false：禁用下滑/遮罩/返回三条关闭路径（busy 中的输出弹窗用）。 */
     dismissEnabled: Boolean = true,
-    /** 标题行行尾的动作位（如输出弹窗执行中的「停止」）。 */
+    /** 行尾动作位（如输出弹窗执行中的「停止」）；无动作时该行高度为 0。 */
     actions: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -113,13 +112,9 @@ fun BottomSheetDialog(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
                 actions()
             }
             // fill=false：80% 是上限不是定高，短内容按内容自然高 wrap

@@ -25,6 +25,7 @@ import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
 import cn.qqtheme.pocketenv.shared.git.GitCoordinator
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.model.Templates
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -289,6 +290,45 @@ class ProjectViewModel(
         )
     }
 
+    /** 重命名项目：输入新名称并校验，合法且确有变化时移动目录并刷新列表。 */
+    fun showRenameProjectDialog(
+        name: String,
+        dir: String,
+    ) {
+        showDialog(
+            DialogState.Input(
+                app.getString(R.string.project_action_rename),
+                app.getString(R.string.project_name_hint),
+                name,
+                app.getString(R.string.project_action_rename_menu),
+                null,
+                app.getString(R.string.project_name_label),
+            ),
+        ) { event ->
+            if (event !is DialogEvent.InputSubmitted) return@showDialog
+            val target = event.value.trim()
+            if (!Templates.isValidName(target)) {
+                emitSnack(app.getString(R.string.project_name_invalid), SnackbarType.WARNING)
+                return@showDialog
+            }
+            clearDialog()
+            if (target != name) renameProject(dir, target)
+        }
+    }
+
+    /** 移动项目目录到新名称并刷新列表；目标已存在时由 guest 脚本报错退出。 */
+    fun renameProject(
+        dir: String,
+        newName: String,
+    ) {
+        val target = dir.substringBeforeLast('/') + "/" + newName
+        runCommandDialog(
+            app.getString(R.string.project_action_rename_started),
+            { onLine -> repository.renameProject(dir, target, onLine) },
+            { refreshProjects(workspace) },
+        )
+    }
+
     /** 投递瞬时提示；[type] 决定配色与默认停留时长。 */
     internal fun emitSnack(
         message: String,
@@ -458,7 +498,8 @@ class ProjectViewModel(
                     } else {
                         items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_INIT, app.getString(R.string.project_action_git_init)))
                     }
-                    for (agent in installedAgents.values) {
+                    for (agent in Toolbox.projectAgents()) {
+                        if (!installedAgents.containsKey(agent.id())) continue
                         items.add(
                             DialogState.MenuItem(
                                 ProjectMenuKeys.agent(agent.id()),
@@ -466,6 +507,7 @@ class ProjectViewModel(
                             ),
                         )
                     }
+                    items.add(DialogState.MenuItem(ProjectMenuKeys.RENAME, app.getString(R.string.project_action_rename_menu)))
                     items.add(DialogState.MenuItem(ProjectMenuKeys.DELETE, app.getString(R.string.project_action_delete_menu)))
                 }
             }
@@ -572,7 +614,7 @@ class ProjectViewModel(
             onDone = { output ->
                 installedAgents.clear()
                 val installed = Toolbox.parseInstalled(output)
-                for (tool in Toolbox.aiAgents()) {
+                for (tool in Toolbox.projectAgents()) {
                     if (installed[tool.id()] == true) installedAgents[tool.id()] = tool
                 }
                 agentLoadState = AgentLoadState.DONE

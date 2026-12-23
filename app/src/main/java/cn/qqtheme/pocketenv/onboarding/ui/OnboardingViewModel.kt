@@ -23,6 +23,7 @@ import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.EnvTaskState
@@ -339,12 +340,12 @@ class OnboardingViewModel(
      */
     private fun envComponents(): List<EnvComponent> =
         listOf(
-            EnvComponent(ENV_TASK_NODE, R.string.project_setup_env_installing_node, { app.getString(R.string.tool_node_title) }, { Toolbox.require("node").installCommand() }),
+            EnvComponent(ENV_TASK_NODE, R.string.project_setup_env_installing_node, { app.getString(R.string.tool_node_title) }, { Toolbox.require("node").installIfMissingCommand() }),
             EnvComponent(
                 ENV_TASK_PYTHON,
                 R.string.project_setup_env_installing_python,
                 { app.getString(R.string.tool_python_title) },
-                { Toolbox.require("python").installCommand() },
+                { Toolbox.require("python").installIfMissingCommand() },
             ),
             EnvComponent(
                 ENV_TASK_AGENT,

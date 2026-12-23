@@ -568,7 +568,7 @@ private fun EnvBundleSetup(
         title = stringResource(R.string.project_setup_env_agent_title),
         modifier = Modifier.padding(top = 8.dp),
     )
-    Toolbox.aiAgents().forEach { agent ->
+    Toolbox.projectAgents().forEach { agent ->
         val selected = state.pickedAgent == agent.id()
         EnvAgentCard(
             agent = agent,

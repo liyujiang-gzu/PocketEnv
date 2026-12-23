@@ -110,6 +110,9 @@ class Toolbox private constructor() {
         /** userData 里标记散文件（非目录）的前缀，purge 时用 rm -f 而非 rm -rf。 */
         internal const val FILE_MARKER = ":file:"
 
+        /** Open Code Review 的 id：它是代码审查 CLI，不作为项目启动器或安装向导的智能体选项。 */
+        private const val OPEN_CODE_REVIEW_ID = "open-code-review"
+
         /**
          * AI Agent 分区的工具集，单独持有以便 [aiAgents] 按引用取用，
          * 避免用展示标题「AI Agent」作查找键（标题改动会静默失效）。须先于
@@ -193,7 +196,7 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.qwen"),
                 ),
                 curlData(
-                    "open-code-review",
+                    OPEN_CODE_REVIEW_ID,
                     "tool_open_code_review_title",
                     "tool_open_code_review_summary",
                     "https://open-codereview.ai/install.sh",
@@ -206,9 +209,16 @@ class Toolbox private constructor() {
         @JvmField
         val AI_AGENT_SECTION = Section("settings_section_ai_agents", *AI_AGENT_TOOLS)
 
-        /** AI Agent 分区里的工具（项目启动页据此列出可用来打开项目的 agent）。 */
+        /** AI Agent 分区里的工具（设置页据此展示全部可安装项）。 */
         @JvmStatic
         fun aiAgents(): List<Tool> = AI_AGENT_SECTION.tools().toList()
+
+        /**
+         * 可作为项目启动器的编程智能体：排除 Open Code Review 这类只在终端使用的
+         * 代码审查 CLI，供项目菜单与安装向导的智能体单选使用。
+         */
+        @JvmStatic
+        fun projectAgents(): List<Tool> = AI_AGENT_TOOLS.filter { it.id() != OPEN_CODE_REVIEW_ID }
 
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
@@ -330,7 +340,19 @@ class Toolbox private constructor() {
                 val tool = find(id) ?: throw IllegalStateException("缺少初始化工具分组: " + id)
                 packages.addAll(tool.packages().asIterable())
             }
-            return "ubox-install apt " + packages.joinToString(" ")
+            val list = packages.joinToString(" ")
+            // 逐个包探测：已安装的不再交给 apt，避免首次安装时重复升级/下载；
+            // 全部就绪直接跳过，只有缺失的包才触发一次 apt-get update + install。
+            return "missing=\"\"\n" +
+                "for p in " + list + "; do\n" +
+                "  if dpkg-query -W -f='\${db:Status-Status}' \"\$p\" 2>/dev/null | grep -q '^installed\$'; then\n" +
+                "    echo \"\$p 已安装，跳过\"\n" +
+                "  else\n" +
+                "    missing=\"\$missing \$p\"\n" +
+                "  fi\n" +
+                "done\n" +
+                "[ -z \"\$missing\" ] && { echo '所需命令已全部安装'; exit 0; }\n" +
+                "ubox-install apt \$missing"
         }
 
         private fun apt(

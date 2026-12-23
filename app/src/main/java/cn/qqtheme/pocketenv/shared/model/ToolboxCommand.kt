@@ -108,6 +108,15 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
     }
 }
 
+/**
+ * 安装前先探测：已安装则打印跳过提示并成功退出，未安装才执行 [installCommand]。
+ *
+ * <p>供安装向导的 Node.js / Python 使用，避免用户已经装好运行时仍重复安装。
+ */
+fun Toolbox.Tool.installIfMissingCommand(): String =
+    "if { " + statusCheck() + "; } | grep -q '^" + id() + "=1$'; then " +
+        "echo '已安装，跳过'; else " + installCommand() + "; fi"
+
 /** Playwright 支持的浏览器白名单（配置菜单与命令生成共用同一取值域）。 */
 private val PLAYWRIGHT_BROWSER_WHITELIST = setOf("chromium", "firefox", "webkit")
 
