@@ -76,23 +76,31 @@ fun SettingsViewModel.configureMcp(tool: Toolbox.Tool?) {
         // AI 搜索：先选区域（决定是否注入 SEARCH_REGION），再勾选智能体注册
         viewModelScope.launch {
             showAiSearchRegionPicker(tool) { region ->
-                viewModelScope.launch { configureAiSearchAgents(tool, region) }
+                viewModelScope.launch { runMcpConfigure(tool, aiSearchEnv(region)) }
             }
         }
         return
     }
     viewModelScope.launch {
-        showMcpAgentPicker(tool) { ids ->
-            val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids))
-            if (script == null) return@showMcpAgentPicker
-            runConnectorScript(
-                "configure-" + tool.id(),
-                script,
-                if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
-                R.string.settings_mcp_config_failed,
-                false,
-            )
-        }
+        runMcpConfigure(tool)
+    }
+}
+
+/** 连接器注册公共执行：勾选智能体生成脚本并执行，[env] 注入运行环境变量，空勾选视为仅清理。 */
+internal suspend fun SettingsViewModel.runMcpConfigure(
+    tool: Toolbox.Tool,
+    env: List<String> = emptyList(),
+) {
+    showMcpAgentPicker(tool) { ids ->
+        val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids), env)
+        if (script == null) return@showMcpAgentPicker
+        runConnectorScript(
+            "configure-" + tool.id(),
+            script,
+            if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
+            R.string.settings_mcp_config_failed,
+            false,
+        )
     }
 }
 
@@ -128,28 +136,10 @@ internal suspend fun SettingsViewModel.showAiSearchRegionPicker(
             clearDialog()
             // 二选一：只勾「国际」才算国际，多勾/漏勾一律兜底中国大陆
             val region = if (event.selectedIds.singleOrNull() == AI_SEARCH_REGION_INTL) AI_SEARCH_REGION_INTL else AI_SEARCH_REGION_CN
+            // 选择即保存：即便后续取消智能体勾选，区域偏好也不丢
+            viewModelScope.launch { prefs.putString(prefs.mcpAiSearchRegion(), region) }
             onConfirm(region)
         }
-    }
-}
-
-/** AI 搜索：保存区域后按同一流程勾选智能体，生成带 env 的注册脚本。 */
-internal suspend fun SettingsViewModel.configureAiSearchAgents(
-    tool: Toolbox.Tool,
-    region: String,
-) {
-    prefs.putString(prefs.mcpAiSearchRegion(), region)
-    val env = aiSearchEnv(region)
-    showMcpAgentPicker(tool) { ids ->
-        val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids), env)
-        if (script == null) return@showMcpAgentPicker
-        runConnectorScript(
-            "configure-" + tool.id(),
-            script,
-            if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
-            R.string.settings_mcp_config_failed,
-            false,
-        )
     }
 }
 

@@ -34,6 +34,7 @@ import cn.qqtheme.pocketenv.settings.ui.mirrorChoices
 import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
 import cn.qqtheme.pocketenv.settings.ui.refreshStatus
 import cn.qqtheme.pocketenv.settings.ui.saveMcpAgents
+import cn.qqtheme.pocketenv.settings.ui.showAiSearchRegionPicker
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
 import cn.qqtheme.pocketenv.settings.ui.showGenImageConfigForm
@@ -384,6 +385,58 @@ class SettingsViewModelTest {
             viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
             viewModel.showMcpAgentPicker(Toolbox.find("sculta-3d")!!) { }
             assertNull("无已安装智能体时不应弹窗", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showAiSearchRegionPicker 未保存时默认勾中国大陆`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            viewModel.showAiSearchRegionPicker(Toolbox.find("ai-search-mcp")!!) { }
+            val dialog = viewModel.ui.dialog as DialogState.MultiSelect
+            assertEquals("区域应为二选一", 2, dialog.options.size)
+            assertEquals("从未保存时应默认勾中国大陆", setOf(0), dialog.initialSelected)
+        }
+
+    @Test
+    fun `showAiSearchRegionPicker 保存过intl时默认勾国际`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            viewModel.prefs.putString(viewModel.prefs.mcpAiSearchRegion(), "intl")
+            viewModel.showAiSearchRegionPicker(Toolbox.find("ai-search-mcp")!!) { }
+            val dialog = viewModel.ui.dialog as DialogState.MultiSelect
+            assertEquals("保存过 intl 应默认勾国际", setOf(1), dialog.initialSelected)
+        }
+
+    @Test
+    fun `showAiSearchRegionPicker 确认国际后持久化intl`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            viewModel.showAiSearchRegionPicker(Toolbox.find("ai-search-mcp")!!) { }
+            viewModel.onDialogEvent(DialogEvent.MultiSelectConfirmed(listOf("intl")))
+            // putString 在 viewModelScope 异步落盘：轮询等待（同 idleUntil 的主 Looper idle 机制）
+            var saved: String? = null
+            var waits = 0
+            while (saved == null && waits < 100) {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                saved = viewModel.prefs.string(viewModel.prefs.mcpAiSearchRegion())
+                if (saved == null) Thread.sleep(10)
+                waits++
+            }
+            assertEquals(
+                "确认后应持久化区域",
+                "intl",
+                saved,
+            )
+        }
+
+    @Test
+    fun `showAiSearchRegionPicker 都勾时兜底中国大陆`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            var picked: String? = null
+            viewModel.showAiSearchRegionPicker(Toolbox.find("ai-search-mcp")!!) { picked = it }
+            viewModel.onDialogEvent(DialogEvent.MultiSelectConfirmed(listOf("cn", "intl")))
+            assertEquals("二选一异常勾选应兜底中国大陆", "cn", picked)
         }
 
     @Test
