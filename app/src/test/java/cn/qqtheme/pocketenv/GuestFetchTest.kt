@@ -47,14 +47,13 @@ class GuestFetchTest {
     @Test
     fun `guest 脚本里的 curl 下载都带进度条`() {
         val dir = guestDir ?: return
-        val invocation = Regex("""\bcurl\s+-""")
         val offenders =
             (dir.listFiles() ?: emptyArray())
                 .filter { it.isFile }
                 .flatMap { file ->
                     file
                         .readLines()
-                        .filter { invocation.containsMatchIn(it) && !it.contains("--progress-bar") }
+                        .filter(::lacksProgressBar)
                         .map { "${file.name}: ${it.trim()}" }
                 }
         org.junit.Assert.assertTrue("以下 curl 下载缺少 --progress-bar：$offenders", offenders.isEmpty())

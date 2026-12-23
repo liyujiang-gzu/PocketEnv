@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv
 
+import cn.qqtheme.pocketenv.settings.ui.isConfigOnly
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
@@ -144,13 +145,15 @@ class ToolboxTest {
 
     @Test
     fun `终端执行的 curl 安装命令都显示进度`() {
-        // 终端里 curl 默认在非 tty 下不打印进度，安装脚本必须显式 --progress-bar
+        // 终端里 curl 默认在非 tty 下不打印进度，安装脚本必须显式 --progress-bar；
+        // 不按 kind 过滤：Task 等非 CURL 类型的安装命令同样会调 curl。
+        // 未开放安装（COMING_SOON）与仅配置的连接器没有安装命令，不参与断言。
         val offenders =
             Toolbox.SECTIONS
                 .flatMap { it.tools().toList() }
-                .filter { it.kind() == Toolbox.Kind.CURL }
+                .filter { it.kind() != Toolbox.Kind.COMING_SOON && !isConfigOnly(it) }
                 .map { it.id() to it.installCommand() }
-                .filter { (_, command) -> command.contains("curl ") && !command.contains("--progress-bar") }
+                .filter { (_, command) -> command.lines().any(::lacksProgressBar) }
         assertTrue("以下 curl 安装命令缺少 --progress-bar：$offenders", offenders.isEmpty())
     }
 
