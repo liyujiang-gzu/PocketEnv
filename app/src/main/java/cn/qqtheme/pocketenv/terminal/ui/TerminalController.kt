@@ -278,21 +278,24 @@ class TerminalController(
         return if (index < 0) 1 else index + 1
     }
 
-    /** 结束会话后统一选择接替会话；返回是否因没有剩余会话而新建了会话。 */
-    private fun afterSessionRemoved(wasCurrent: Boolean): Boolean {
+    /** 结束会话后统一选择接替会话；没有剩余会话时关闭终端页返回项目台，不再自动新建。 */
+    private fun afterSessionRemoved(wasCurrent: Boolean) {
         val sessions = service?.sessions() ?: emptyList()
         if (sessions.isEmpty()) {
-            newSession()
-            return true
+            // 最后一个会话结束：收起抽屉并关闭终端页，而不是自动新建会话
+            closeDrawers()
+            navigator.back()
+            return
         }
         if (wasCurrent) attach(sessions[sessions.size - 1])
-        return false
     }
 
-    /** 已退出的会话保留输出，按回车后才关闭，便于看到错误信息。 */
+    /** 已退出的会话保留输出，按回车后才关闭，便于看到错误信息；关闭最后一个会话时返回项目台。 */
     internal fun closeIfFinished(session: TerminalSession?): Boolean {
         val svc = service
         if (session == null || session.isRunning() || svc == null) return false
+        // 幂等：会话已从服务移除（回车自动重复/连点触发二次调用）时不再回退，避免弹出栈底项目台
+        if (session !in svc.sessions()) return true
         svc.removeSession(session)
         sessionDirs.forget(session)
         afterSessionRemoved(true)
@@ -536,7 +539,7 @@ class TerminalController(
         val current = session == terminalView.currentSession
         svc.removeSession(session)
         sessionDirs.forget(session)
-        if (afterSessionRemoved(current)) setDrawerOpen(false)
+        afterSessionRemoved(current)
         refreshSessions()
     }
 
