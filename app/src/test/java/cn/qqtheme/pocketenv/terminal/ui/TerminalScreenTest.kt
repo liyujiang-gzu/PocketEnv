@@ -14,7 +14,9 @@ package cn.qqtheme.pocketenv.terminal.ui
 
 import android.graphics.drawable.ColorDrawable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -245,6 +247,44 @@ class TerminalScreenTest {
         // ROW2 的 "/" 与 "-" 为直接输入字符键
         compose.onNodeWithTag(TestTags.extraKey("/")).assertExists()
         compose.onNodeWithTag(TestTags.extraKey("-")).assertExists()
+    }
+
+    /** w320dp 下 ROW2 共 9 键 × 48dp 超出屏宽：视口外键的语义 bounds 被裁剪为空（width=0）。 */
+    private fun assertSigintInitiallyOffscreen() {
+        val bounds = compose.onNodeWithTag(TestTags.extraKey("SIGINT")).fetchSemanticsNode().boundsInRoot
+        assertTrue("前置：SIGINT 初始应在屏外（bounds 被视口裁剪为空）", bounds.width == 0f)
+    }
+
+    @Test
+    fun 快捷键行纯水平拖动可滚动() {
+        render(TerminalUiState())
+        assertSigintInitiallyOffscreen()
+
+        // 向左拖查看右端内容（SIGINT）：horizontalScroll 基础能力
+        compose.onNodeWithTag(TestTags.extraKey("HOME")).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(x = -30f, y = 0f)) }
+            up()
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.extraKey("SIGINT")).assertIsDisplayed()
+    }
+
+    @Test
+    fun 快捷键行斜向拖动仍可水平滚动() {
+        render(TerminalUiState())
+        assertSigintInitiallyOffscreen()
+
+        // 真实手指几乎不可能纯水平：横向主导但带少量纵向分量（超出 touchSlop）也必须能滚
+        compose.onNodeWithTag(TestTags.extraKey("HOME")).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(x = -30f, y = -3f)) }
+            up()
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(TestTags.extraKey("SIGINT")).assertIsDisplayed()
     }
 
     @Test

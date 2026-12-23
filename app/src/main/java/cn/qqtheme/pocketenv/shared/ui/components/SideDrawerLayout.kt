@@ -51,6 +51,8 @@ fun SideDrawerLayout(
     onDrawerChanged: (Boolean) -> Unit,
     drawerContent: @Composable () -> Unit,
     scrimModifier: Modifier = Modifier,
+    /** 内容层是否挂整屏侧滑手势：含横向滚动子组件（如终端快捷键行）的页面应置 false，自行在画布上挂 [drawerSwipe]。 */
+    swipeEnabled: Boolean = true,
     overlay: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -73,9 +75,15 @@ fun SideDrawerLayout(
         Box(
             Modifier
                 .fillMaxSize()
-                .drawerSwipe(drawerState.isOpen) {
-                    if (drawerState.isOpen) onClose() else onOpen()
-                },
+                .then(
+                    if (swipeEnabled) {
+                        Modifier.drawerSwipe(drawerState.isOpen) {
+                            if (drawerState.isOpen) onClose() else onOpen()
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             ModalNavigationDrawer(
                 drawerState = drawerState,
@@ -89,14 +97,15 @@ fun SideDrawerLayout(
             ) {
                 content()
             }
-            // 抽屉打开时覆盖面板外区域：点击即关闭。放在手势祖先内部，
-            // 保证左滑关闭仍由 drawerSwipe 优先处理。
+            // 抽屉打开时覆盖面板外区域：点击即关闭；左滑关闭由 scrim 自带的 drawerSwipe 承接
+            // （内容层未挂整屏手势的页面也保留该能力）。
             if (drawerState.isOpen) {
                 Box(
                     Modifier
                         .fillMaxSize()
                         .padding(start = GitDrawerWidth)
                         .pointerInput(Unit) { detectTapGestures { onClose() } }
+                        .drawerSwipe(drawerState.isOpen) { onClose() }
                         .then(scrimModifier),
                 )
             }

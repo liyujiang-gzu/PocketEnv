@@ -80,6 +80,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerLayout
+import cn.qqtheme.pocketenv.shared.ui.components.drawerSwipe
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
@@ -102,6 +103,8 @@ fun TerminalScreen(
         onOpen = callbacks::onOpenDrawer,
         onClose = { callbacks.onDrawerChanged(false) },
         onDrawerChanged = callbacks::onDrawerChanged,
+        // 快捷键行有横向滚动：整屏侧滑会黑洞其手势，侧滑只挂在终端画布上
+        swipeEnabled = false,
         drawerContent = {
             SideDrawerContent(
                 sessions = state.sessions,
@@ -188,6 +191,9 @@ fun TerminalScreen(
                                 Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
+                                    // 侧滑开抽屉只挂画布：Initial 阶段先于终端 View 接管水平侧滑，
+                                    // 又不波及下方快捷键行的横向滚动
+                                    .drawerSwipe(state.drawerOpen) { callbacks.onOpenDrawer() }
                                     .padding(horizontal = 4.dp)
                                     .testTag(TestTags.TERMINAL_VIEW),
                             update = { it.setBackgroundColor(terminalBackground.toArgb()) },
