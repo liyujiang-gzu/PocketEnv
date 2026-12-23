@@ -27,6 +27,7 @@ import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.Templates
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.statusCheck
+import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import java.util.function.Consumer
 
 /**
@@ -53,6 +54,9 @@ open class ProjectRepository(
 
     /** 检测 release 签名配置的输出（`SIGNING=1/0/?`），见 [Projects.signingCheckScript]。 */
     open fun releaseSigningCheck(dir: String): String = runScript(Projects.signingCheckScript(dir), 15)
+
+    /** 拉取版本元数据 JSON 文本（复用 [UpdateSupport] 共用实现，open 便于测试注入）。 */
+    open fun fetchUpdateMetaText(url: String): String = UpdateSupport.fetch(url)
 
     /** 检测 git 安装状态的输出。 */
     override fun gitInstalledStatus(): String {

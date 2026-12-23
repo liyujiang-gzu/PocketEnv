@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.UpdateMeta
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
@@ -91,6 +92,9 @@ class ProjectUiState {
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
 
+    /** 启动后台检查发现的更新；null 表示无新版本或本次启动已读隐藏。 */
+    var newVersion by mutableStateOf<UpdateMeta?>(null)
+
     /** 当前项目上下文菜单；null 表示关闭。 */
     var projectMenu by mutableStateOf<ProjectContextMenu?>(null)
 
@@ -137,6 +141,9 @@ interface ProjectHubCallbacks {
     fun onOpenTerminal()
 
     fun onOpenSettings()
+
+    /** 点击「发现新版本」徽标：打开更新详情弹窗。 */
+    fun onOpenUpdate()
 
     fun onRestartEnvironment()
 

@@ -248,6 +248,11 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 - **Border:** 默认无；选中态通过容器色层级表达，不加描边。
 - **Internal Padding:** 条目卡 16dp 水平 / 14dp 垂直；内容卡 16dp；安装源卡 12dp 水平 / 6dp 垂直（因为内含 RadioButton 的自身留白）。
 
+### Status Chips（项目台环境状态条）
+- **布局:** 项目台首项为环境状态条，用 `FlowRow`：每个状态 chip 自带全圆角（`RoundedCornerShape(50)`）`surfaceContainer` 背景，不共用整条背景；超宽自动换行，chip 间距 8dp（横/纵）。
+- **chip 结构:** 行首 6dp 状态圆点（`CircleShape`）+ `labelSmall` 文案；圆点色表状态——就绪/运行中 `tertiary`、检测中/未运行 `onSurfaceVariant`、异常 `error`，文案统一 `onSurfaceVariant`。
+- **发现新版本徽标:** 启动后台检查到新版本时在 chip 序列末尾追加一枚可点击徽标：`errorContainer` 圆角底 + 6dp 红点 + 「发现新版本」文案，点击打开更新详情弹窗；打开弹窗即视为已读，徽标本次启动内不再渲染。
+
 ### Inputs / Fields
 - **Style:** `OutlinedTextField`，4dp 圆角，1dp outline，透明/表面底色；label 常驻，placeholder 只作示例。
 - **Label:** 全应用输入框一律「label + 输入框」组合，label 走在款内（浮动标签）。页面输入同首装页自定义下载地址；弹窗 `Input` 需显式传字段名 label（不用标题代替），`Form` 的字段名直接作为 label，`Checklist` 的文本输入框用其提示作为 label，不再在校外另起小标题。

@@ -37,6 +37,7 @@ import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.model.UpdateMeta
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
@@ -66,6 +67,7 @@ class ProjectHubScreenTest {
         var newMenuDismissed = false
         var terminal = false
         var settings = false
+        var openUpdate = false
         var restart = false
         var exit = false
         var longClicked: Projects.Project? = null
@@ -114,6 +116,10 @@ class ProjectHubScreenTest {
 
         override fun onOpenSettings() {
             settings = true
+        }
+
+        override fun onOpenUpdate() {
+            openUpdate = true
         }
 
         override fun onRestartEnvironment() {
@@ -277,6 +283,29 @@ class ProjectHubScreenTest {
         assertTrue(callbacks.edited)
         assertTrue(callbacks.cloned)
         assertTrue(callbacks.created)
+    }
+
+    @Test
+    fun 发现新版本徽标渲染并可点击打开更新() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                newVersion = UpdateMeta(99, "9.9", "说明", "https://gitee.com/x", "https://github.com/x")
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_NEW_VERSION).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.HUB_NEW_VERSION).performClick()
+        assertTrue("点击徽标应路由 onOpenUpdate", callbacks.openUpdate)
+    }
+
+    @Test
+    fun 无新版本时不渲染徽标() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { newVersion = null }, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_NEW_VERSION).assertDoesNotExist()
+        assertFalse(callbacks.openUpdate)
     }
 
     @Test

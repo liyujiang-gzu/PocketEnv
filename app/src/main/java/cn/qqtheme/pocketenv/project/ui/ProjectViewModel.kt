@@ -18,6 +18,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import cn.qqtheme.pocketenv.BuildConfig
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
@@ -37,6 +38,7 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.Prefs
+import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import cn.qqtheme.pocketenv.shared.util.mergeLogTail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -197,6 +199,56 @@ class ProjectViewModel(
             handler(event)
         } else {
             handler(event)
+        }
+    }
+
+    // ---------------- 版本更新 ----------------
+
+    /** 启动检查守卫：每次进程启动只查一次。 */
+    private val updateChecked = AtomicBoolean(false)
+
+    /**
+     * 启动后台检查新版本（每次启动仅一次，由 [updateChecked] 守卫）：
+     * 由项目控制器根入口（onCreate，覆盖项目台与终端恢复两条首帧路径，不绑定具体页面）触发，
+     * 经 [ProjectRepository.fetchUpdateMetaText] 拉 Gitee 版本元数据，
+     * 远端 [UpdateMeta.isNewer] 时置 [ProjectUiState.newVersion] 以展示「发现新版本」徽标。
+     * 拉取/解析失败静默吞掉（启动检查不阻塞、不报错）。
+     */
+    fun checkUpdateOnStartup() {
+        if (!updateChecked.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            val json =
+                withContext(Dispatchers.IO) {
+                    try {
+                        repository.fetchUpdateMetaText(UpdateSupport.META_URL_GITEE)
+                    } catch (e: Exception) {
+                        null
+                    }
+                } ?: return@launch
+            withContext(Dispatchers.Main) {
+                try {
+                    val meta = UpdateSupport.parse(json)
+                    if (meta.isNewer(BuildConfig.VERSION_CODE)) ui.newVersion = meta
+                } catch (e: Exception) {
+                    // 解析失败静默，避免打断启动体验
+                }
+            }
+        }
+    }
+
+    /**
+     * 打开更新详情弹窗（与设置页「关于」共用 [UpdateSupport.updateDialog]）；
+     * 打开即视为本次启动已读（[ProjectUiState.newVersion] 置空，徽标随之隐藏）。
+     * 「立即更新」经 [onOpenUrl] 跳 Gitee 发布页。
+     */
+    fun showUpdateDialog(onOpenUrl: (String) -> Unit) {
+        val meta = ui.newVersion ?: return
+        ui.newVersion = null
+        showDialog(UpdateSupport.updateDialog(app, meta, BuildConfig.VERSION_NAME)) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                onOpenUrl(meta.releaseUrlGitee())
+            }
         }
     }
 

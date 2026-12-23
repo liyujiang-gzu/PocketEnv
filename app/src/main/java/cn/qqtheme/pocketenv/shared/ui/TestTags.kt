@@ -21,6 +21,7 @@ object TestTags {
     const val HUB_NEW = "hub_new"
     const val HUB_EMPTY = "hub_empty"
     const val HUB_RETRY_AGENTS = "hub_retry_agents"
+    const val HUB_NEW_VERSION = "hub_new_version"
 
     const val INSTALL_NEXT = "install_next"
     const val INSTALL_CANCEL = "install_cancel"

@@ -133,6 +133,8 @@ class ProjectController(
         installFlow.onCancelExit = { AppExit.exit(activity, host.terminalSessionApi) }
         viewModel.onInstalled = { installFlow.refreshPermissions() }
         viewModel.onOpenGitInstall = { openSettingsForGit() }
+        // 每次启动检查一次新版本（守卫保证仅首次调用生效）：根入口覆盖项目台与终端恢复两条首帧路径
+        viewModel.checkUpdateOnStartup()
         val r = rootfs()
         if (r.isInstalled()) {
             if (r.isSetupPending()) showSetup() else showHub()
@@ -317,6 +319,18 @@ class ProjectController(
     override fun onOpenSettings() {
         // 不指定分区：回到上次停留的 tab，保留滚动位置
         navigator.openSettings()
+    }
+
+    override fun onOpenUpdate() {
+        viewModel.showUpdateDialog { url -> openUrl(url) }
+    }
+
+    private fun openUrl(url: String) {
+        try {
+            host.startActivity(Intent(Intent.ACTION_VIEW).setData(url.toUri()))
+        } catch (error: Exception) {
+            SnackbarManager.error(activity.getString(R.string.settings_open_link_failed, url))
+        }
     }
 
     override fun onRestartEnvironment() {
