@@ -70,7 +70,7 @@
 
 ### 构建前置自检
 
-无需本地 rootfs 资产。rootfs 由 `RootfsDownloader` 在应用首次启动时从内置源（清华镜像 + 官方兜底）或用户自定义地址下载，SHA256 校验后解压，APK 本身不含 rootfs。
+无需本地 rootfs 资产。rootfs 由 `RootfsDownloader` 在应用首次启动时从内置源（齐鲁工业大学、南京大学、南阳理工学院、清华大学、华为云、阿里云、官方，官方源最后兜底）或用户自定义地址下载。内置源按固定 SHA-256 校验后再解压；自定义地址的 SHA-256 为可选字段，填写时校验，留空才跳过完整性校验并在首次安装页提示风险。APK 本身不含 rootfs。
 
 ### 版本目录与 Kotlin DSL
 
@@ -109,6 +109,9 @@
 # 单元测试（app 模块，JUnit 4 + Robolectric 4.18）
 ./gradlew :app:testDebugUnitTest
 
+# 只跑单个测试类（--tests 过滤，改动定位时常用）
+./gradlew :app:testDebugUnitTest --tests 'cn.qqtheme.pocketenv.ToolboxTest'
+
 # 单测报告
 app/build/reports/tests/testDebugUnitTest/index.html
 
@@ -126,6 +129,14 @@ app/build/reports/tests/testDebugUnitTest/index.html
   - 多顶层定义文件（如 `LicenseModels.kt`、`InstallUiState.kt`）的测试文件包名与文件主定义的类名一致。
   - 此规范确保测试文件与被测文件物理位置对齐，便于维护与导航。
 - **Robolectric 版本限制**：构建环境 JVM 为 Java 17（arm64），而 Robolectric 测 SDK 36/37 需 Java 21，故 Robolectric 测试统一 `@Config(sdk = 35)`。仅当被测行为确实依赖特定 SDK 时才需提高版本（并同步升级构建 JVM）。
+
+### Compose UI 测试坑（Robolectric）
+
+- **同一测试类共享 Activity，一个用例只能 render/setContent 一次**：需要在两种状态下断言就拆成两个用例，二次 setContent 直接崩。
+- **DataStore / `viewModelScope.launch` 异步落盘在断言前不可见**：固定 `Thread.sleep` 会 flaky，用主 Looper idle 轮询等待（见 `SettingsViewModelTest` 的 `idleUntil`）。
+- **测试屏宽由 `@Config(qualifiers = ...)` 控制**（如 `w320dp-h891dp`）：可稳定触发窄屏布局分支（如快捷键行滚动）。
+- **horizontalScroll 视口外的子节点，语义 bounds 被裁剪为可见区**（完全屏外则 width=0），不报告布局位置：断言滚动用「拖动前 width==0 → 拖动后 `assertIsDisplayed`」或比较拖动前后 bounds 偏移。
+- **祖先层在 Initial pass 消费手势会黑洞子级 scrollable/clickable**：如整屏 `drawerSwipe` 消费横向拖动后，子 `horizontalScroll` 收到的永远是已消费事件、永远不滚。新增全屏手势组件前必须确认不覆盖子组件需要的方向（现有豁免：终端页 `swipeEnabled = false`、侧滑只挂画布）。
 - **已知限制**：JaCoCo 不统计 Robolectric 加载的类——Robolectric 用独立 classloader 加载被测类，agent 不插桩；此类代码的功能正确性以测试通过为准，覆盖率报告会略低。
 - **覆盖率范围**：`jacocoTestReport` 统计 debug 单测，生产代码排除 `R`/`BuildConfig`/`Manifest`/测试类等生成代码；报告输出见上。
 
@@ -142,7 +153,9 @@ app/build/reports/lint-results-debug.txt
 
 - 判定口径：**0 issue 视为通过**。`app/build.gradle.kts` 已开启 `warningsAsErrors true`，且 `assembleDebug` / `assembleRelease` / `bundleRelease` 会先跑对应变体的 lint，任何 lint 问题都会中断构建。
 - 定向忽略放在 `app/lint.xml`，每条需注明原因（当前为上游 AAR 无法修复的 `Aligned16KB`、有意裁剪的 `ChromeOsAbiSupport`、暂缓升级的 `androidx.activity`）。其余问题不设基线、不静默忽略。
-- 多语言：`values/strings.xml` 为默认中文，`values-en/strings.xml` 为英文；新增文案两处键必须一一对应。
+- 多语言：`values/strings.xml` 为默认中文，`values-en/strings.xml` 为英文；新增文案两处键必须一一对应，`values-en` 文件内注释用英文。
+- **新增工具/连接器文案资源必须同步 `ToolboxUi.kt` 的 titleKey→`R.string` 显式映射表**：模型层只存 key，映射表是 lint 判定 used 的依据，漏加则 `UnusedResources`（error）拦截 `assembleDebug`。
+- **Compose 点击回调内不得 `context.getString`**（lint `LocalContextGetResourceValueCall` error）：须组合期 `stringResource` 预取局部 val 再在回调里使用。
 
 ### 代码格式（Spotless + ktlint）
 
