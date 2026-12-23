@@ -160,7 +160,7 @@ class SettingsControllerTest {
                     .single()
                     .command
                     .orEmpty()
-            assertTrue("应重写启动器", command.contains("cat > /usr/local/bin/gen-image-mcp-run"))
+            assertTrue("应重写启动器", command.contains("cat > " + Toolbox.genImageLauncherPath()))
             assertTrue("应带已保存的配置", command.contains("GEN_IMAGE_BASE_URL='https://x'"))
             assertFalse("安装不应改动智能体注册", command.contains("mcp add"))
         }

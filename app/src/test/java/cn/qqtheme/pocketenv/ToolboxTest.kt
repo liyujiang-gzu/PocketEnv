@@ -379,11 +379,12 @@ class ToolboxTest {
             cn.qqtheme.pocketenv.shared.model
                 .GenImageConfig("https://x", "k", "m")
         val script = Toolbox.genImageConfigureScript(config, setOf("claude"))
-        assertTrue(script.contains("cat > /usr/local/bin/gen-image-mcp-run"))
-        assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run"))
+        val launcher = Toolbox.genImageLauncherPath()
+        assertTrue(script.contains("cat > " + launcher))
+        assertTrue(script.contains("chmod 700 " + launcher))
         assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"))
         assertTrue(script.contains("claude mcp add"))
-        assertTrue(script.contains("gen-image -- /usr/local/bin/gen-image-mcp-run"))
+        assertTrue(script.contains("gen-image -- " + launcher))
     }
 
     @Test
@@ -392,8 +393,9 @@ class ToolboxTest {
             cn.qqtheme.pocketenv.shared.model
                 .GenImageConfig("https://x", "k", "m")
         val script = Toolbox.genImageLauncherScript(config)
-        assertTrue(script.contains("cat > /usr/local/bin/gen-image-mcp-run"))
-        assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run"))
+        val launcher = Toolbox.genImageLauncherPath()
+        assertTrue(script.contains("cat > " + launcher))
+        assertTrue(script.contains("chmod 700 " + launcher))
         assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"))
         assertFalse("重写启动器不应碰智能体注册", script.contains("mcp add") || script.contains("mcp remove"))
     }
@@ -401,7 +403,10 @@ class ToolboxTest {
     @Test
     fun `gen-image 状态检查要求启动器存在`() {
         val status = Toolbox.find("gen-image")!!.statusCheck()
-        assertTrue("缺少启动器时应判定未就绪，卡片退回安装", status.contains("/usr/local/bin/gen-image-mcp-run"))
+        assertTrue(
+            "缺少启动器时应判定未就绪，卡片退回安装",
+            status.contains(Toolbox.genImageLauncherPath()),
+        )
         assertTrue("仍应校验服务脚本与 Node", status.contains("gen-image-mcp.cjs") && status.contains("command -v node"))
     }
 
