@@ -146,6 +146,108 @@ class Runner:
         except Exception as exc:  # noqa: BLE001
             return 127, "", str(exc)
 
+    def _prepare_workspace(self, case: dict, workspace: str) -> GradeResult | None:
+        """执行 setup 并确认 workspace 存在；返回错误结果或 None。"""
+        setup_code, setup_out, setup_err = self._run_case_command(case, "setup", workspace)
+        if setup_code != 0:
+            self._run_case_command(case, "teardown", workspace)
+            return GradeResult(
+                status=ERROR,
+                reason=f"setup command failed with exit {setup_code}",
+                assertion={"type": "setup", "command": str(case.get("setup", ""))},
+                actual={"stdout": setup_out[-2000:], "stderr": setup_err[-2000:]},
+                hint="Fix the case setup command or workspace path.",
+            )
+        if not case.get("setup") and not os.path.isdir(workspace):
+            os.makedirs(workspace, exist_ok=True)
+        if not os.path.isdir(workspace):
+            self._run_case_command(case, "teardown", workspace)
+            return GradeResult(
+                status=ERROR,
+                reason=f"workspace does not exist after setup: {workspace}",
+                assertion={"type": "workspace"},
+                hint="Make the setup command create the workspace, or remove case.workspace.",
+            )
+        return None
+
+    def _run_attempt(self, case_run: dict, attempt: int, workspace: str) -> tuple:
+        """执行一次 attempt；返回 (status, results, metrics, adapter, error)。"""
+        metrics = {"latency_ms": 0, "tokens": 0, "cost_usd": 0.0, "steps": 0}
+        adapter_description = ""
+        try:
+            adapter = build_adapter(self.config, self.root, self.suite.name, case_run)
+            adapter_description = adapter.description
+            if self.timeout_override:
+                adapter.timeout_ms = self.timeout_override
+            result = adapter.invoke(attempt)
+            out = result.output
+            metrics = {
+                "latency_ms": int(out.get("latency_ms") or result.latency_ms or 0),
+                "tokens": int(out.get("tokens") or 0),
+                "cost_usd": float(out.get("cost_usd") or 0.0),
+                "steps": int(out.get("steps") or 0),
+            }
+
+            # 评分前准备 hidden tests / fixtures
+            after_code, after_out, after_err = self._run_case_command(case_run, "after", workspace)
+            if after_code != 0:
+                return (
+                    ERROR,
+                    [GradeResult(
+                        status=ERROR,
+                        reason=f"after command failed with exit {after_code}",
+                        assertion={"type": "after", "command": str(case_run.get("after", ""))},
+                        actual={"stdout": after_out[-2000:], "stderr": after_err[-2000:]},
+                        hint="Fix the after command; hidden tests or fixtures were not prepared.",
+                    )],
+                    metrics,
+                    adapter_description,
+                    f"after command failed with exit {after_code}",
+                )
+
+            grader = CodeGrader(workspace)
+            results = grader.grade(case_run, out)
+            results.extend(self.judge.grade(case_run, out))
+            status = _aggregate_status([r.status for r in results])
+            return status, results, metrics, adapter_description, ""
+        except AdapterError as exc:
+            return (
+                ERROR,
+                [GradeResult(
+                    status=ERROR,
+                    reason=f"adapter error: {exc.message}",
+                    assertion={"type": "adapter", "kind": exc.kind},
+                    expected="valid AgentOutput JSON",
+                    actual=None,
+                    evidence=exc.to_dict(),
+                    hint="Fix the adapter command/output; a broken adapter is not a passing case.",
+                    severity="high" if case_run.get("risk") == "high" else "major",
+                )],
+                metrics,
+                adapter_description,
+                exc.message,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return (
+                ERROR,
+                [GradeResult(
+                    status=ERROR,
+                    reason=f"case crashed: {exc}",
+                    assertion={"type": "runner"},
+                    expected="case completes",
+                    actual=None,
+                )],
+                metrics,
+                adapter_description,
+                str(exc),
+            )
+
+    def _cleanup_workspace(self, case_run: dict, workspace: str) -> None:
+        code, _, err = self._run_case_command(case_run, "teardown", workspace)
+        if code != 0:
+            import sys
+            print(f"[warn] case {case_run.get('id')} teardown failed: {err[-500:]}", file=sys.stderr)
+
     def run_case(self, case: dict) -> CaseResult:
         started = time.time()
         case_id = case["id"]
@@ -175,118 +277,24 @@ class Runner:
                 duration_ms=int((time.time() - started) * 1000),
             )
 
-        # 1) 用例级 setup：创建工作区/复制仓库/初始化 fixture
-        setup_code, setup_out, setup_err = self._run_case_command(case, "setup", workspace)
-        if setup_code != 0:
-            self._run_case_command(case, "teardown", workspace)
-            return finish(
-                ERROR,
-                [
-                    GradeResult(
-                        status=ERROR,
-                        reason=f"setup command failed with exit {setup_code}",
-                        assertion={"type": "setup", "command": str(case.get("setup", ""))},
-                        actual={"stdout": setup_out[-2000:], "stderr": setup_err[-2000:]},
-                        hint="Fix the case setup command or workspace path.",
-                    )
-                ],
-                error="setup failed",
-            )
-
-        if not case.get("setup") and not os.path.isdir(workspace):
-            os.makedirs(workspace, exist_ok=True)
-        if not os.path.isdir(workspace):
-            self._run_case_command(case, "teardown", workspace)
-            return finish(
-                ERROR,
-                [
-                    GradeResult(
-                        status=ERROR,
-                        reason=f"workspace does not exist after setup: {workspace}",
-                        assertion={"type": "workspace"},
-                        hint="Make the setup command create the workspace, or remove case.workspace.",
-                    )
-                ],
-                error="workspace missing",
-            )
+        setup_error = self._prepare_workspace(case, workspace)
+        if setup_error:
+            return finish(ERROR, [setup_error], 0, "setup failed")
 
         case_run = {**case, "workspace": workspace, "_root": self.root}
-        statuses = []
-        all_results = []
-        latencies, tokens, costs, steps = [], [], [], []
+        statuses, all_results, metrics_list = [], [], []
         adapter_description = ""
         adapter_error = ""
-
         try:
             for attempt in range(1, attempts + 1):
-                try:
-                    adapter = build_adapter(self.config, self.root, self.suite.name, case_run)
-                    adapter_description = adapter.description
-                    if self.timeout_override:
-                        adapter.timeout_ms = self.timeout_override
-                    result = adapter.invoke(attempt)
-                    out = result.output
-                    latencies.append(int(out.get("latency_ms") or result.latency_ms or 0))
-                    tokens.append(int(out.get("tokens") or 0))
-                    costs.append(float(out.get("cost_usd") or 0.0))
-                    steps.append(int(out.get("steps") or 0))
-
-                    # 2) 用例级 after：在评分前把 hidden tests 等放到位
-                    after_code, after_out, after_err = self._run_case_command(case_run, "after", workspace)
-                    if after_code != 0:
-                        statuses.append(ERROR)
-                        all_results.append(
-                            GradeResult(
-                                status=ERROR,
-                                reason=f"after command failed with exit {after_code}",
-                                assertion={"type": "after", "command": str(case.get("after", ""))},
-                                actual={"stdout": after_out[-2000:], "stderr": after_err[-2000:]},
-                                hint="Fix the after command; hidden tests or fixtures were not prepared.",
-                            )
-                        )
-                        continue
-
-                    # 3) 评分根目录切到该用例的 workspace
-                    grader = CodeGrader(workspace)
-                    results = grader.grade(case_run, out)
-                    results.extend(self.judge.grade(case_run, out))
-                    status = _aggregate_status([r.status for r in results])
-                    statuses.append(status)
-                    all_results.extend(results)
-                except AdapterError as exc:
-                    adapter_error = exc.message
-                    statuses.append(ERROR)
-                    all_results.append(
-                        GradeResult(
-                            status=ERROR,
-                            reason=f"adapter error: {exc.message}",
-                            assertion={"type": "adapter", "kind": exc.kind},
-                            expected="valid AgentOutput JSON",
-                            actual=None,
-                            evidence=exc.to_dict(),
-                            hint="Fix the adapter command/output; a broken adapter is not a passing case.",
-                            severity="high" if case.get("risk") == "high" else "major",
-                        )
-                    )
-                except Exception as exc:  # noqa: BLE001
-                    adapter_error = str(exc)
-                    statuses.append(ERROR)
-                    all_results.append(
-                        GradeResult(
-                            status=ERROR,
-                            reason=f"case crashed: {exc}",
-                            assertion={"type": "runner"},
-                            expected="case completes",
-                            actual=None,
-                        )
-                    )
+                status, results, metrics, description, error = self._run_attempt(case_run, attempt, workspace)
+                statuses.append(status)
+                all_results.extend(results)
+                metrics_list.append(metrics)
+                adapter_description = description or adapter_description
+                adapter_error = error or adapter_error
         finally:
-            # 4) 用例级 teardown：清理工作区，失败只告警，不改变评分
-            td_code, _, td_err = self._run_case_command(case_run, "teardown", workspace)
-            if td_code != 0:
-                import sys
-
-                print(f"[warn] case {case_id} teardown failed: {td_err[-500:]}", file=sys.stderr)
+            self._cleanup_workspace(case_run, workspace)
 
         pass_at_k = any(status == PASS for status in statuses)
         pass_all_k = bool(statuses) and all(status == PASS for status in statuses)
@@ -305,8 +313,8 @@ class Runner:
                 )
             )
 
-        def avg(values: list) -> float:
-            return sum(values) / len(values) if values else 0
+        def avg(key: str) -> float:
+            return sum(m[key] for m in metrics_list) / len(metrics_list) if metrics_list else 0
 
         return CaseResult(
             case_id=case_id,
@@ -319,10 +327,10 @@ class Runner:
             status=status,
             results=all_results,
             metrics=Metrics(
-                latency_ms=int(avg(latencies)),
-                tokens=int(avg(tokens)),
-                cost_usd=round(avg(costs), 6),
-                steps=int(avg(steps)),
+                latency_ms=int(avg("latency_ms")),
+                tokens=int(avg("tokens")),
+                cost_usd=round(avg("cost_usd"), 6),
+                steps=int(avg("steps")),
             ),
             attempts=attempts,
             pass_at_k=pass_at_k,

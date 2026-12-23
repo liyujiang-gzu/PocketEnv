@@ -55,7 +55,7 @@ cases:
     risk: high
     tags: ["git", "workspace"]
     difficulty: medium
-    input: "Git 源码管理（文件状态、树、搜索、重命名、工作区目录）行为保持不变"
+    input: "Git 源码控制（文件状态、树、搜索、重命名、工作区目录）行为保持不变"
     assertions:
       - type: test_pass
         command: >-

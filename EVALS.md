@@ -72,6 +72,26 @@ python3 -m evals quality                      # 只跑确定性质量检查
 echo 适配器只回显 `case.input` 以满足 7 字段契约（`text/tool_calls/trace/steps/tokens/latency_ms/cost_usd`）。
 所有判定都来自 `assertions` 里的 `test_pass`，不依赖适配器输出。
 
+## 新版引擎能力（coding profile）
+
+当前引擎（`eval_engine/`，2.1.0）在保留执行者模式的同时，补上了被测系统模式所需的用例生命周期。
+PocketEnv 目前仍走执行者模式，不启用下面这些能力；需要时可在 `evals/tasks.yaml` 里按 case 声明。
+
+- **被测系统模式**：把编程智能体本身当被测对象，每个 case 一个独立 workspace，
+  隐藏测试、diff 范围、sandbox、pass@k 决定它到底能不能写对代码。
+- **case 生命周期**：
+  - `setup`：在 Agent 运行前创建工作区（`git worktree` 或临时副本）；
+  - `after`：Agent 结束后、评分前放入 hidden tests 或 fixtures；
+  - `teardown`：清理工作区，失败只告警，不改变评分；
+  - `test_pass`、`file_exists`、`file_contains` 默认在该 case 的 workspace 里执行；
+  - 环境变量：`EVAL_WORKSPACE`、`EVAL_ROOT`、`EVAL_CASE_ID`。
+- **diff 范围**：`git_diff_scope` 检查改动文件，越界或改测试直接失败。
+- **hidden tests**：不放进 Agent 可见的 workspace，Agent 结束后才放入。
+- **安全护栏**：用容器或沙箱跑被测智能体，关网络、非 root、限 CPU/内存/时间、不挂密钥；
+  禁止 `git push`、`rm -rf`、发布包、改 CI。
+- **`check_test_report.py` 新参数**：默认适配 Android/Gradle，其他测试栈可用
+  `--results` 指定 JUnit XML 目录、`--source` 指定源码路径（可重复），用于判断结果是否过期。
+
 ## 与 GitHub Actions 的关系
 
 `.github/workflows/build.yml`（GitHub Actions）在 push 到 `main` 与 PR 时执行：

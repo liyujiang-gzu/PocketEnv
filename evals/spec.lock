@@ -2,12 +2,12 @@
   "config": {
     "config": "cabd2ef441a005e90c563897b8fdf16f424347d45aa5451a1d5e883869ca94db"
   },
-  "generated_at": "2026-12-22T00:03:10+00:00",
+  "generated_at": "2026-12-22T15:53:28+00:00",
   "tasks": {
     "cases": {
       "R01-rootfs-download": "145b059c69e2dd59fee7481f86123b9ddf3f20e1d13d9b86e10aaed88c5b9e28",
       "R02-rootfs-normalize": "d9024b3cf73b0e1373662f39e63e4bcfb624fcb8965f72779a0651bf5420b43e",
-      "R03-git-workspace": "81a9e3f8b5462f9ecc99d10ecda8cedc3474422fa6d4f3990765cb6244255c16",
+      "R03-git-workspace": "bbe2c1087ee66c1f3421510df1e8f3e4bfe1fb0b499274af1366999b8a32277e",
       "R04-settings-prefs": "568f9577c54814488292606410a062e932273c1ac534010bb9b9cbfa32379e89",
       "R05-license-report": "015e0ed2aa9287f8db53603b274e0b7807377f1f44e3b45a679ddf9e7e72459a",
       "R06-onboarding": "083b797e17313dda6854370dcce4ea0e909459f0dcce75d1ba580ca986f19f17",
