@@ -335,7 +335,7 @@ object GitOpsStatus {
     @JvmStatic
     fun remoteUrlScript(dir: String): String = "cd " + Shell.quote(dir) + " && git remote get-url origin 2>/dev/null || true"
 
-    /** 添加 origin 远端并首次推送当前分支（`-u` 建立 upstream，否则无 upstream 时 `git push` 会失败）。 */
+    /** 添加 origin 远端并首次推送当前分支（`-u` 建立 upstream，否则无 upstream 时 `git push` 会失败；`--progress` 管道下也打印进度）。 */
     @JvmStatic
     fun remoteAddPushScript(
         dir: String,
@@ -345,7 +345,7 @@ object GitOpsStatus {
             Shell.quote(dir) +
             " && git remote add origin " +
             Shell.quote(url) +
-            " && git push -u origin HEAD"
+            " && git push --progress -u origin HEAD"
 
     /**
      * 判断 guest 目录是否位于某个 Git 仓库内：目录自身或其任一上级含 `.git`。
