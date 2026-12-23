@@ -17,16 +17,6 @@ umask 022
 kind="${1:-}"; shift || true
 . /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
 
-# 旧版 Task 曾用 Cloudsmith apt 源安装（该源国内常被重置，环境页已不再提供 Task）。
-# 遗留的源会让 apt-get update 整条失败，连累其它包的安装，这里静默清掉。
-drop_legacy_task_source() {
-  [ -e /etc/apt/sources.list.d/task-task.list ] || return 0
-  echo "==> 清理旧版 Task 的 Cloudsmith 源（已不再使用）"
-  rm -f /etc/apt/sources.list.d/task-task.list \
-    /usr/share/keyrings/task-task-archive-keyring.gpg \
-    /etc/apt/trusted.gpg.d/task-task.gpg
-}
-
 # 上次安装被中断（应用被杀、手机重启）时 dpkg 会停在半配置状态，先自动修复
 repair_dpkg() {
   if [ -n "$(ls -A /var/lib/dpkg/updates 2>/dev/null)" ] || dpkg --audit 2>/dev/null | grep -q .; then
@@ -95,7 +85,6 @@ repair_rootfs() {
   fi
   if [ ${#missing[@]} -gt 0 ]; then
     echo "==> 基础软件缺失：${missing[*]}，正在补齐"
-    drop_legacy_task_source
     apt-get update >/dev/null 2>&1 || true
     apt-get install -y --no-install-recommends "${missing[@]}" || return 1
   fi
@@ -209,7 +198,7 @@ install_uv() {
 }
 
 case "$kind" in
-  apt)        repair_dpkg; drop_legacy_task_source; apt-get update && apt-get install -y --no-install-recommends "$@" && ensure_java_trust ;;
+  apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" && ensure_java_trust ;;
   apt-remove) repair_dpkg; apt-get remove -y "$@" && apt-get autoremove -y ;;
   npm)        need_node && npm install --global --loglevel info "$@" ;;
   npm-remove) npm uninstall --global --loglevel info "$@" ;;
