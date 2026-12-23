@@ -18,6 +18,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.InstallFlowApi
+import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -116,22 +117,13 @@ class OnboardingViewModel(
 
     override fun onCancelInstall() {
         intent = DialogIntent.CancelConfirm
-        mutate {
-            it.dialog =
-                DialogState.Confirm(
-                    app.getString(R.string.project_install_cancel_title),
-                    app.getString(R.string.project_install_cancel_message),
-                    app.getString(R.string.project_install_cancel_confirm),
-                    true,
-                    app.getString(R.string.dialog_cancel),
-                )
-        }
+        mutate { it.dialog = AppExit.confirmDialog(app) }
     }
 
     /** 备份提示的放弃：用户仅退出当前页（finish），由 Activity 注入。 */
     override var onExitApp: (() -> Unit)? = null
 
-    /** 取消安装确认：彻底退出应用（含移除最近任务/杀进程），由 Activity 注入。 */
+    /** 退出确认：结束服务并彻底退出应用（含移除最近任务/杀进程），由 Activity 注入。 */
     override var onCancelExit: (() -> Unit)? = null
 
     override fun onRetryInstall() {
@@ -476,6 +468,6 @@ private sealed interface DialogIntent {
         val customSha256: String,
     ) : DialogIntent
 
-    /** 取消安装确认。 */
+    /** 退出确认（安装向导取消/返回共用）。 */
     data object CancelConfirm : DialogIntent
 }

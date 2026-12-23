@@ -19,16 +19,10 @@ import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.shared.state.DialogState
 
 /**
- * 应用退出：项目启动页与终端页共用同一套确认弹窗与结束流程。
+ * 应用退出：安装向导、项目台与终端页共用同一套确认弹窗与结束流程。
  * 弹窗统一走 Compose 的 [DialogState.Confirm]，由调用方设置到 ui 状态上。
  */
 object AppExit {
-    /** 不弹确认框直接退出应用（首次安装页「取消」使用）。 */
-    @JvmStatic
-    fun exitNow(activity: Activity) {
-        kill(activity)
-    }
-
     /**
      * 纯数据「退出确认」弹窗；确认后真正结束进程（[exit]）的副作用由调用方在收到
      * [cn.qqtheme.pocketenv.shared.state.DialogEvent.ConfirmPressed] 后自行执行。

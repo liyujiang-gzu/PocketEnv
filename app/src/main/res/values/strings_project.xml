@@ -144,9 +144,6 @@
     <string name="project_setup_env_installing_python">正在安装 Python 3…</string>
     <string name="project_setup_env_installing_agent">正在安装编程智能体…</string>
     <string name="project_setup_env_failed">编程环境安装失败：%1$s</string>
-    <string name="project_install_cancel_title">取消安装</string>
-    <string name="project_install_cancel_message">确定要取消安装吗？已下载的部分将被丢弃。</string>
-    <string name="project_install_cancel_confirm">确认取消</string>
     <string name="project_setup_failed">初始化失败：%1$s</string>
 
     <!-- 安装向导 UI -->

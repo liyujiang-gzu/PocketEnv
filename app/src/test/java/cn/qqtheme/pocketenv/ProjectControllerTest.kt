@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -152,6 +153,57 @@ class ProjectControllerTest {
             projectRepo.calls().any { it.startsWith("scanProjects") } &&
                 projectRepo.calls().contains("gitInstalledStatus")
         }
+    }
+
+    @Test
+    fun `未安装时取消与返回键直接弹AppExit退出确认`() {
+        TestRootfs.reset(app)
+        val activity = buildActivity()
+        val controller = activity.projectController
+        controller.onCreate()
+
+        controller.onCancelInstall()
+        val cancelDialog = controller.installUi.dialog as DialogState.Confirm
+        assertEquals("退出弹窗标题", app.getString(R.string.terminal_exit_title), cancelDialog.title)
+        assertEquals("退出弹窗消息", app.getString(R.string.terminal_exit_message), cancelDialog.message)
+        assertEquals("退出弹窗确认文案", app.getString(R.string.terminal_exit), cancelDialog.confirmLabel)
+        assertTrue("退出弹窗应为危险样式", cancelDialog.danger)
+
+        // 关闭弹窗不退出、不残留
+        controller.onDialogEvent(DialogEvent.Dismiss)
+        assertNull(controller.installUi.dialog)
+
+        // 选源区取消按钮同属取消安装，也直接弹 AppExit 确认
+        controller.showCancelConfirm()
+        assertEquals(
+            "选源区取消应直接弹 AppExit 确认",
+            app.getString(R.string.terminal_exit_title),
+            (controller.installUi.dialog as DialogState.Confirm).title,
+        )
+        controller.onDialogEvent(DialogEvent.Dismiss)
+
+        // 物理返回键：直接弹同一个退出确认，不直接结束页面
+        controller.setBackInterceptEnabled(true)
+        activity.onBackPressedDispatcher.onBackPressed()
+        val backDialog = controller.installUi.dialog as DialogState.Confirm
+        assertEquals("返回键应直接弹 AppExit 确认", app.getString(R.string.terminal_exit_title), backDialog.title)
+        assertFalse("返回键只弹确认框，不应直接结束页面", activity.isFinishing)
+    }
+
+    @Test
+    fun `项目台返回键仍弹AppExit退出确认`() {
+        TestRootfs.fakeInstalled(app)
+        val activity = buildActivity()
+        val controller = activity.projectController
+        controller.onCreate()
+        controller.setBackInterceptEnabled(true)
+
+        activity.onBackPressedDispatcher.onBackPressed()
+
+        val dialog = controller.ui.dialog as DialogState.Confirm
+        assertEquals("项目台返回键弹退出确认", app.getString(R.string.terminal_exit_title), dialog.title)
+        assertNull("退出确认挂在项目台状态上", controller.installUi.dialog)
+        assertFalse("返回键只弹确认框，不应直接结束页面", activity.isFinishing)
     }
 
     @Test

@@ -219,22 +219,28 @@ class OnboardingViewModelTest {
     }
 
     @Test
-    fun `取消安装确认触发彻底退出回调`() {
+    fun `取消安装直接弹AppExit确认弹窗`() {
         var exited = false
         var dismissed = false
         viewModel.onCancelExit = { exited = true }
         viewModel.onExitApp = { dismissed = true }
 
         viewModel.onCancelInstall()
-        assertTrue(viewModel.installUi.dialog is DialogState.Confirm)
+        val dialog = viewModel.installUi.dialog as DialogState.Confirm
+        assertEquals("退出弹窗标题", app.getString(R.string.terminal_exit_title), dialog.title)
+        assertEquals("退出弹窗消息", app.getString(R.string.terminal_exit_message), dialog.message)
+        assertEquals("退出弹窗确认文案", app.getString(R.string.terminal_exit), dialog.confirmLabel)
+        assertTrue("退出弹窗应为危险样式", dialog.danger)
 
         viewModel.onDialogEvent(DialogEvent.Dismiss) // 点取消关闭
         assertFalse(exited)
         assertFalse(dismissed)
+        assertEquals(null, viewModel.installUi.dialog)
 
         viewModel.onCancelInstall()
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed) // 确认退出
         assertTrue(exited)
+        assertEquals(null, viewModel.installUi.dialog)
     }
 
     @Test

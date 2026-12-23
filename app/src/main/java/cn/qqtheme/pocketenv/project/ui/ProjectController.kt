@@ -78,7 +78,7 @@ class ProjectController(
     /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
     private var hubReady = false
 
-    /** 项目台返回键回调；仅在项目台可见时 enabled，离开即禁用（交还 Navigation 返回）。 */
+    /** 项目台/安装向导返回键回调；仅在根目的地显示时 enabled，离开即禁用（交还 Navigation 返回）。 */
     private var backCallback: androidx.activity.OnBackPressedCallback? = null
 
     /** 最近一次返回拦截门控值：首帧直接进项目台时门控早于 callback 创建，创建时按它初始化。 */
@@ -128,8 +128,9 @@ class ProjectController(
         installFlow.onStartRootfsInstall = { sourceIndex, customUrl, customSha256 ->
             install(sourceIndex, customUrl, customSha256)
         }
+        ensureBackCallback()
         installFlow.onExitApp = { finish() }
-        installFlow.onCancelExit = { AppExit.exitNow(activity) }
+        installFlow.onCancelExit = { AppExit.exit(activity, host.terminalSessionApi) }
         viewModel.onInstalled = { installFlow.refreshPermissions() }
         viewModel.onOpenGitInstall = { openSettingsForGit() }
         val r = rootfs()
@@ -171,18 +172,7 @@ class ProjectController(
         hubReady = true
         hubVisible = true
         host.lifecycleScope.launch { viewModel.loadWorkspace() }
-        // 返回键等同右上角「退出」：拦截与否由 setBackInterceptEnabled 随当前目的地（栈顶是否项目台）门控。
-        if (backCallback == null) {
-            val act = host.activity as androidx.activity.ComponentActivity
-            val cb =
-                object : androidx.activity.OnBackPressedCallback(backInterceptEnabled) {
-                    override fun handleOnBackPressed() {
-                        viewModel.showExitConfirm { AppExit.exit(activity, host.terminalSessionApi) }
-                    }
-                }
-            act.onBackPressedDispatcher.addCallback(act, cb)
-            backCallback = cb
-        }
+        ensureBackCallback()
         refreshAgents()
         refreshProjects()
         refreshGit(true)
@@ -190,7 +180,28 @@ class ProjectController(
         refreshSessions()
     }
 
-    /** 按当前目的地门控项目台返回拦截：仅在栈顶为项目台（含安装向导）时启用。 */
+    /**
+     * 注册根目的地（项目台/安装向导）的返回键回调：拦截与否由 [setBackInterceptEnabled] 随栈顶门控。
+     * 项目台返回键等同右上角「退出」，安装向导返回键等同右上角「取消」，都直接弹 AppExit 退出确认。
+     */
+    private fun ensureBackCallback() {
+        if (backCallback != null) return
+        val act = host.activity as androidx.activity.ComponentActivity
+        val cb =
+            object : androidx.activity.OnBackPressedCallback(backInterceptEnabled) {
+                override fun handleOnBackPressed() {
+                    if (hubVisible) {
+                        viewModel.showExitConfirm { AppExit.exit(activity, host.terminalSessionApi) }
+                    } else {
+                        installFlow.onCancelInstall()
+                    }
+                }
+            }
+        act.onBackPressedDispatcher.addCallback(act, cb)
+        backCallback = cb
+    }
+
+    /** 按当前目的地门控根目的地返回拦截：仅在栈顶为项目根目的地（项目台或安装向导）时启用。 */
     fun setBackInterceptEnabled(enabled: Boolean) {
         backInterceptEnabled = enabled
         backCallback?.isEnabled = enabled
