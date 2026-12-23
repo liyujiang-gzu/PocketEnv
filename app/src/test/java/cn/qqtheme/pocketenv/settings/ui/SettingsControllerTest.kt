@@ -42,9 +42,11 @@ import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.ToolSource
+import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -142,6 +144,36 @@ class SettingsControllerTest {
             controller.onPlaywrightBrowserAction("evil")
 
             assertTrue(navigator.routes.isEmpty())
+        }
+
+    @Test
+    fun `gen-image 启动器缺失时安装按已保存配置重写启动器`() =
+        runBlocking {
+            Prefs(app).putGenImageConfig(GenImageConfig("https://x", "k", "m"))
+            viewModel.ui.installed = mapOf("node" to true, "gen-image" to false)
+
+            controller.onInstallTool(Toolbox.find("gen-image")!!)
+
+            await { navigator.routes.isNotEmpty() }
+            val command =
+                navigator.routes
+                    .single()
+                    .command
+                    .orEmpty()
+            assertTrue("应重写启动器", command.contains("cat > /usr/local/bin/gen-image-mcp-run"))
+            assertTrue("应带已保存的配置", command.contains("GEN_IMAGE_BASE_URL='https://x'"))
+            assertFalse("安装不应改动智能体注册", command.contains("mcp add"))
+        }
+
+    @Test
+    fun `gen-image 未配置时安装回到配置入口`() =
+        runBlocking {
+            viewModel.ui.installed = mapOf("node" to true, "gen-image" to false)
+
+            controller.onInstallTool(Toolbox.find("gen-image")!!)
+
+            await { viewModel.ui.dialog is DialogState.Form }
+            assertTrue("配置缺失时应先弹配置表单", navigator.routes.isEmpty())
         }
 
     @Test
