@@ -223,6 +223,11 @@ class SettingsController(
         tool: Toolbox.Tool,
         source: String,
     ) {
+        if (tool.id() == "gen-image") {
+            // 连接器本体随 rootfs 常驻，「安装」只负责把丢失的启动器按已保存配置写回来
+            viewModel.installGenImageLauncher(::runInTerminal)
+            return
+        }
         val title = activity.getString(R.string.settings_install_action, tool.title(activity))
         runInTerminal(title, tool.installCommand(source))
     }
