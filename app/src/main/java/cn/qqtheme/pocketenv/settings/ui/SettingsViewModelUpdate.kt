@@ -19,24 +19,10 @@ import cn.qqtheme.pocketenv.shared.model.UpdateMeta
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
-
-private const val RELEASES_URL = "https://github.com/liyujiang-gzu/PocketEnv/releases/"
-
-/** 解析版本元数据 JSON（org.json），字段缺失时给出兜底值。 */
-private fun parseUpdateMeta(json: String): UpdateMeta {
-    val jsonObj = JSONObject(json)
-    return UpdateMeta(
-        jsonObj.optInt("versionCode", 0),
-        jsonObj.optString("versionName", ""),
-        jsonObj.optString("releaseNotes", ""),
-        jsonObj.optString("releaseUrlGitee", RELEASES_URL),
-        jsonObj.optString("releaseUrlGithub", RELEASES_URL),
-    )
-}
 
 /** 更新源枚举，决定有新版本时跳转哪个平台的发布页。 */
 private enum class UpdateSource { GITEE, GITHUB }
@@ -108,7 +94,7 @@ private fun SettingsViewModel.handleUpdateChecked(
     onOpenUrl: (String) -> Unit,
 ) {
     try {
-        val meta = parseUpdateMeta(json)
+        val meta = UpdateSupport.parse(json)
         if (!meta.isNewer(BuildConfig.VERSION_CODE)) {
             SnackbarManager.info(context.getString(R.string.settings_already_latest, BuildConfig.VERSION_NAME))
             return
@@ -126,16 +112,8 @@ private fun SettingsViewModel.showUpdateDialog(
     onOpenUrl: (String) -> Unit,
 ) {
     val url = if (source == UpdateSource.GITHUB) meta.releaseUrlGithub() else meta.releaseUrlGitee()
-    val notes = if (meta.releaseNotes().isEmpty()) context.getString(R.string.settings_no_release_notes) else meta.releaseNotes()
     showDialog(
-        DialogState.Confirm(
-            context.getString(R.string.settings_new_version_title, meta.versionName()),
-            notes + "\n\n" + context.getString(R.string.settings_current_version, BuildConfig.VERSION_NAME) +
-                "\n" + context.getString(R.string.settings_latest_version, meta.versionName()),
-            context.getString(R.string.settings_update_now),
-            false,
-            context.getString(R.string.settings_update_later),
-        ),
+        UpdateSupport.updateDialog(context, meta, BuildConfig.VERSION_NAME),
     ) { event ->
         if (event is DialogEvent.ConfirmPressed) {
             clearDialog()

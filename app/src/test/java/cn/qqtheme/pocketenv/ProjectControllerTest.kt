@@ -257,6 +257,9 @@ class ProjectControllerTest {
 
         override fun agentsStatus(): String = record("agentsStatus")
 
+        /** 启动检查走本 fake 的固定输出，避免真实网络。 */
+        override fun fetchUpdateMetaText(url: String): String = record("fetchUpdateMetaText:$url")
+
         override fun gitInstalledStatus(): String = record("gitInstalledStatus").let { "git=1" }
 
         override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs:$dir")

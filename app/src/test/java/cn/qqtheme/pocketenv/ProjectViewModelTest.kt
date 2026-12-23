@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv
 
+import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
@@ -24,6 +25,7 @@ import cn.qqtheme.pocketenv.project.ui.showGitMissingDialog
 import cn.qqtheme.pocketenv.project.ui.showNewProjectMenu
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.UpdateMeta
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -31,6 +33,7 @@ import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -406,6 +409,97 @@ class ProjectViewModelTest {
         assertEquals(app.getString(R.string.project_git_init_title), dialog.title)
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue(confirmed)
+        assertNull(viewModel.ui.dialog)
+    }
+
+    // ---------------- 版本更新（启动检查 + 详情弹窗） ----------------
+
+    /** 构造返回固定 update.json 的 fake repository，避免真实网络；仅用于版本检查用例，勿在调用其他 repository 方法的测试中复用。 */
+    private fun fakeUpdateRepo(
+        json: String,
+        onFetch: ((String) -> Unit)? = null,
+    ) {
+        viewModel.repository =
+            object : ProjectRepository(app) {
+                override fun fetchUpdateMetaText(url: String): String {
+                    onFetch?.invoke(url)
+                    return json
+                }
+            }
+    }
+
+    @Test
+    fun `checkUpdateOnStartup 远端更高时置 newVersion`() {
+        fakeUpdateRepo("""{"versionCode":${BuildConfig.VERSION_CODE + 1},"versionName":"9.9.9","releaseNotes":"说明","releaseUrlGitee":"https://gitee.com/x/releases","releaseUrlGithub":"https://github.com/x/releases"}""")
+        viewModel.checkUpdateOnStartup()
+        await { viewModel.ui.newVersion != null }
+        assertEquals("9.9.9", viewModel.ui.newVersion!!.versionName())
+    }
+
+    @Test
+    fun `checkUpdateOnStartup 远端不高于本地时 newVersion 保持空`() {
+        var fetched = false
+        fakeUpdateRepo(
+            """{"versionCode":${BuildConfig.VERSION_CODE},"versionName":"9.9.9"}""",
+        ) { fetched = true }
+        viewModel.checkUpdateOnStartup()
+        await { fetched }
+        assertNull(viewModel.ui.newVersion)
+    }
+
+    @Test
+    fun `checkUpdateOnStartup 拉取失败时静默不置 newVersion`() {
+        var attempts = 0
+        viewModel.repository =
+            object : ProjectRepository(app) {
+                override fun fetchUpdateMetaText(url: String): String {
+                    attempts++
+                    throw java.io.IOException("net down")
+                }
+            }
+        viewModel.checkUpdateOnStartup()
+        await { attempts >= 1 }
+        assertNull(viewModel.ui.newVersion)
+        assertNull("启动检查失败静默处理，不弹错误提示", SnackbarManager.lastMessage)
+    }
+
+    @Test
+    fun `checkUpdateOnStartup 每次启动只查一次`() {
+        var fetches = 0
+        fakeUpdateRepo("{}") { fetches++ }
+        viewModel.checkUpdateOnStartup()
+        viewModel.checkUpdateOnStartup()
+        viewModel.checkUpdateOnStartup()
+        await { fetches == 1 }
+    }
+
+    @Test
+    fun `showUpdateDialog 打开确认弹窗并隐藏徽标，确认跳 Gitee 发布页`() {
+        val meta =
+            UpdateMeta(
+                BuildConfig.VERSION_CODE + 1,
+                "9.9.9",
+                "说明",
+                "https://gitee.com/x/releases",
+                "https://github.com/x/releases",
+            )
+        viewModel.ui.newVersion = meta
+        var opened: String? = null
+        viewModel.showUpdateDialog { opened = it }
+
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.settings_new_version_title, "9.9.9"), dialog.title)
+        assertNull("打开弹窗即视为已读，徽标隐藏", viewModel.ui.newVersion)
+
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        assertEquals("https://gitee.com/x/releases", opened)
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `showUpdateDialog 无新版本时不弹窗`() {
+        viewModel.ui.newVersion = null
+        viewModel.showUpdateDialog { assertNotNull(it) }
         assertNull(viewModel.ui.dialog)
     }
 }

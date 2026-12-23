@@ -12,13 +12,19 @@
  */
 package cn.qqtheme.pocketenv.project.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -134,6 +140,8 @@ fun ProjectHubScreen(
                         agentState = state.agentState,
                         installedAgents = state.installedAgents.size,
                         sshRunning = state.sshRunning,
+                        hasNewVersion = state.newVersion != null,
+                        onOpenUpdate = callbacks::onOpenUpdate,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     )
                 }
@@ -328,80 +336,129 @@ private fun NewProjectMenuButton(
 /** 新建项目模板菜单高度上限：14 个模板超过一屏，限高后由菜单组件滚动。 */
 private val NewProjectMenuMaxHeight = 360.dp
 
-/** 环境状态条：显示 Ubuntu 就绪状态、已装智能体数量、SSH 运行状态 */
+/**
+ * 环境状态条：Ubuntu 就绪 / 智能体数量 / SSH 运行状态 / 发现新版本徽标。
+ * 每个 chip 自带圆角背景，超宽时经 [FlowRow] 自动换行。
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EnvironmentStatusBar(
     agentState: AgentLoadState,
     installedAgents: Int,
     sshRunning: Boolean,
+    hasNewVersion: Boolean,
+    onOpenUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    FlowRow(
         modifier = modifier,
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Ubuntu 状态
+        StatusChip(
+            text =
+                when (agentState) {
+                    AgentLoadState.LOADING -> stringResource(R.string.status_ubuntu_loading)
+                    AgentLoadState.DONE -> stringResource(R.string.status_ubuntu_ready)
+                    AgentLoadState.FAILED -> stringResource(R.string.status_ubuntu_error)
+                },
+            color =
+                when (agentState) {
+                    AgentLoadState.LOADING -> MaterialTheme.colorScheme.onSurfaceVariant
+                    AgentLoadState.DONE -> MaterialTheme.colorScheme.tertiary
+                    AgentLoadState.FAILED -> MaterialTheme.colorScheme.error
+                },
+        )
+
+        // 智能体数量
+        StatusChip(
+            text = stringResource(R.string.status_agents_count, installedAgents),
+            color = if (installedAgents > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // SSH 状态
+        StatusChip(
+            text = if (sshRunning) stringResource(R.string.status_ssh_running) else stringResource(R.string.status_ssh_stopped),
+            color = if (sshRunning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // 发现新版本徽标（启动检查到新版本且本次启动未读过时渲染）
+        if (hasNewVersion) NewVersionChip(onOpenUpdate)
+    }
+}
+
+/**
+ * chip 公共骨架：圆角背景 + 6dp 状态点 + labelSmall 文案（项目台环境状态条共用）。
+ *
+ * <p>[onClick] 非 null 时整块可点击；点、文案间距 6dp，水平/垂直内边距 10/5dp。
+ */
+@Composable
+private fun ChipScaffold(
+    text: String,
+    dotColor: Color,
+    background: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    Surface(
+        modifier =
+            modifier
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(50),
+        color = background,
+        contentColor = contentColor,
     ) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // Ubuntu 状态
-            StatusChip(
-                text =
-                    when (agentState) {
-                        AgentLoadState.LOADING -> stringResource(R.string.status_ubuntu_loading)
-                        AgentLoadState.DONE -> stringResource(R.string.status_ubuntu_ready)
-                        AgentLoadState.FAILED -> stringResource(R.string.status_ubuntu_error)
-                    },
-                color =
-                    when (agentState) {
-                        AgentLoadState.LOADING -> MaterialTheme.colorScheme.onSurfaceVariant
-                        AgentLoadState.DONE -> MaterialTheme.colorScheme.tertiary
-                        AgentLoadState.FAILED -> MaterialTheme.colorScheme.error
-                    },
-                modifier = Modifier.weight(1f),
-            )
-
-            // 智能体数量
-            StatusChip(
-                text = stringResource(R.string.status_agents_count, installedAgents),
-                color = if (installedAgents > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-
-            // SSH 状态
-            StatusChip(
-                text = if (sshRunning) stringResource(R.string.status_ssh_running) else stringResource(R.string.status_ssh_stopped),
-                color = if (sshRunning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
+            Surface(
+                modifier = Modifier.size(6.dp),
+                shape = CircleShape,
+                color = dotColor,
+            ) {}
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Medium,
             )
         }
     }
 }
 
-/** 状态小部件：文字 */
+/** 状态小部件：圆角背景 + 状态点 + 文案，宽度由内容决定（供 [FlowRow] 换行）。 */
 @Composable
 private fun StatusChip(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    ChipScaffold(
+        text = text,
+        dotColor = color,
+        background = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            fontWeight = FontWeight.Medium,
-        )
-    }
+    )
+}
+
+/** 发现新版本徽标：红点 + 文案，整块可点击，打开更新详情弹窗。 */
+@Composable
+private fun NewVersionChip(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ChipScaffold(
+        text = stringResource(R.string.status_new_version),
+        dotColor = MaterialTheme.colorScheme.error,
+        background = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = modifier.testTag(TestTags.HUB_NEW_VERSION),
+        onClick = onClick,
+    )
 }
 
 /** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
@@ -425,6 +482,8 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onOpenTerminal() {}
 
     override fun onOpenSettings() {}
+
+    override fun onOpenUpdate() {}
 
     override fun onRestartEnvironment() {}
 

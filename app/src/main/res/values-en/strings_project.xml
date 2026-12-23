@@ -156,6 +156,7 @@
     <string name="status_agents_count">Agents: %1$d</string>
     <string name="status_ssh_running">SSH running</string>
     <string name="status_ssh_stopped">SSH stopped</string>
+    <string name="status_new_version">New version</string>
 
     <!-- Terminal key state -->
     <string name="state_activated">Activated</string>

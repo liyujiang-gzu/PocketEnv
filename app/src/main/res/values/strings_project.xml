@@ -158,9 +158,10 @@
     <string name="status_ubuntu_loading">Ubuntu 检测中</string>
     <string name="status_ubuntu_ready">Ubuntu 就绪</string>
     <string name="status_ubuntu_error">Ubuntu 异常</string>
-    <string name="status_agents_count">%1$d 智能体</string>
+    <string name="status_agents_count">%1$d 个智能体</string>
     <string name="status_ssh_running">SSH 运行中</string>
     <string name="status_ssh_stopped">SSH 未运行</string>
+    <string name="status_new_version">发现新版本</string>
 
     <!-- 终端按键状态 -->
     <string name="state_activated">已激活</string>

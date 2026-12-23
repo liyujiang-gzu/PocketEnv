@@ -32,13 +32,11 @@ import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.util.Io
-import java.io.ByteArrayOutputStream
+import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 
 /**
@@ -285,28 +283,8 @@ open class SettingsRepository(
 
     // ---------------- 版本更新 ----------------
 
-    /** 拉取版本元数据 JSON 文本。 */
-    fun fetchUpdateMetaText(url: String): String {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 8000
-        connection.readTimeout = 8000
-        connection.setRequestProperty("User-Agent", "PocketEnv-UpdateCheck")
-        return try {
-            val code = connection.responseCode
-            if (code != 200) throw IOException("HTTP $code")
-            val out = ByteArrayOutputStream()
-            val buffer = ByteArray(4096)
-            connection.inputStream.use { input ->
-                var read: Int
-                while (input.read(buffer).also { read = it } != -1) {
-                    out.write(buffer, 0, read)
-                }
-            }
-            out.toString("UTF-8")
-        } finally {
-            connection.disconnect()
-        }
-    }
+    /** 拉取版本元数据 JSON 文本（复用 [UpdateSupport] 的共用实现）。 */
+    fun fetchUpdateMetaText(url: String): String = UpdateSupport.fetch(url)
 
     companion object {
         private const val AUTHORITY_EXTERNAL = "com.android.externalstorage.documents"

@@ -43,6 +43,7 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -99,10 +100,6 @@ class SettingsController(
 
         /** 作者邮箱，用于版权声明。 */
         private const val AUTHOR_EMAIL = "1032694760@qq.com"
-
-        /** 版本元数据地址，按更新源选择。 */
-        private const val META_URL_GITEE = "https://gitee.com/li_yu_jiang/PocketEnv/raw/main/update.json"
-        private const val META_URL_GITHUB = "https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/update.json"
     }
 
     val ui get() = viewModel.ui
@@ -548,8 +545,8 @@ class SettingsController(
         viewModel.showPlatformPicker(
             R.string.settings_pick_update_source,
             R.string.settings_check_update,
-            META_URL_GITEE,
-            META_URL_GITHUB,
+            UpdateSupport.META_URL_GITEE,
+            UpdateSupport.META_URL_GITHUB,
         ) { url ->
             openUrl(url)
         }

@@ -436,6 +436,9 @@ class DrawerControllerTest {
 
         override fun releaseSigningCheck(dir: String): String = "SIGNING=1"
 
+        /** 启动检查走本 fake 的固定输出，避免真实网络。 */
+        override fun fetchUpdateMetaText(url: String): String = record("fetchUpdateMetaText:$url")
+
         override fun gitInstalledStatus(): String = "git=1"
 
         override fun gitStatus(dir: String): String = record("gitStatus:$dir", status)
