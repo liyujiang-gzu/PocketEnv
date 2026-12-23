@@ -38,17 +38,11 @@
 **/.opencodereview/
 **/.worktrees/
 **/.agents/worktrees/
-**/docs/superpowers/
-**/docs/reports/
-**/docs/ccopyright/
-**/docs/promo/
 **/.superpowers/
 **/.impeccable/
 **/.uploads/
 **/.scratch/
 **/.brooks-lint-history.json
-**/eval_reports/
-**/eval_workspaces/
 **/temp/
 !**/src/**/temp/
 **/tmp/
@@ -58,8 +52,6 @@
 **/wget-log*
 **/__pycache__/
 **/*.pyc
-**/_work/
-**/.agentscope/
 **/io/
 !**/src/**/io/
 !**/docs/**/io/
@@ -135,7 +127,17 @@
 !**/test/**/*test.y*ml
 **/main/**/*prod.y*ml
 
-# Others
+# 本仓库扩展规则
 **/uploads/
 **/data/
 !**/src/**/data/
+**/eval_reports/
+**/eval_workspace/
+**/docs/superpowers/
+**/docs/ccopyright/
+**/docs/reports/
+**/docs/promo/
+**/.agentscope/
+**/_work/
+**/脱敏报告*.txt
+**/版权头扫描*.txt
