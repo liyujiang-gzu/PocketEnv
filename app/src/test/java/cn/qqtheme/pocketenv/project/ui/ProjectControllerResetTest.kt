@@ -60,7 +60,12 @@ class ProjectControllerResetTest {
         // peek 轮询等待（nextStartedActivity 是 pop 语义，await 里直接取会消费掉）
         await { Shadows.shadowOf(activity).peekNextStartedActivity() != null }
         assertFalse("重置应删除整个 rootfs 目录", TestRootfs.path(app).exists())
-        assertFalse("重置后应判定未安装", cn.qqtheme.pocketenv.runtime.container.Rootfs(app).isInstalled())
+        assertFalse(
+            "重置后应判定未安装",
+            cn.qqtheme.pocketenv.runtime.container
+                .Rootfs(app)
+                .isInstalled(),
+        )
         // 必须重启 MainActivity 而非 recreate：同进程内存态不清理，重置不会生效
         assertEquals("重置应重启宿主而非 recreate", 0, host.recreateCount)
         val intent = Shadows.shadowOf(activity).nextStartedActivity
