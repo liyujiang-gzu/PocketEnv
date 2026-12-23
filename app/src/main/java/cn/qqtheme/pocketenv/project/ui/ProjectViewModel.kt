@@ -316,16 +316,25 @@ class ProjectViewModel(
         }
     }
 
-    /** 移动项目目录到新名称并刷新列表；目标已存在时由 guest 脚本报错退出。 */
+    /** 移动项目目录到新名称并刷新列表；目标已存在时由 guest 脚本报错退出，结果以 snackbar 提示。 */
     fun renameProject(
         dir: String,
         newName: String,
     ) {
         val target = dir.substringBeforeLast('/') + "/" + newName
-        runCommandDialog(
-            app.getString(R.string.project_action_rename_started),
-            { onLine -> repository.renameProject(dir, target, onLine) },
-            { refreshProjects(workspace) },
+        runTask(
+            "rename-project",
+            { repository.renameProject(dir, target) },
+            onDone = {
+                refreshProjects(workspace)
+                emitSnack(app.getString(R.string.project_action_rename_done, newName), SnackbarType.SUCCESS)
+            },
+            onError = { error ->
+                emitSnack(
+                    app.getString(R.string.project_run_failed, error.message ?: error.toString()),
+                    SnackbarType.ERROR,
+                )
+            },
         )
     }
 

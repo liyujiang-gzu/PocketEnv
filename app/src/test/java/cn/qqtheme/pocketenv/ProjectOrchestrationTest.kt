@@ -42,6 +42,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -319,6 +320,36 @@ class ProjectOrchestrationTest {
 
         await { repo.calls().contains("scanProjects") }
         assertEquals(listOf("deleteProject", "scanProjects"), repo.calls())
+    }
+
+    @Test
+    fun `renameProject 成功后提示 snackbar 并刷新列表`() {
+        viewModel.renameProject("/work/app", "site")
+
+        await { SnackbarManager.lastMessage != null }
+        assertEquals(
+            listOf("renameProject:/work/app:/work/site", "scanProjects"),
+            repo.calls(),
+        )
+        assertNull("重命名不应再弹底部半屏", viewModel.ui.dialog)
+        assertEquals(app.getString(R.string.project_action_rename_done, "site"), SnackbarManager.lastMessage?.message)
+        assertEquals(SnackbarType.SUCCESS, SnackbarManager.lastMessage?.type)
+    }
+
+    @Test
+    fun `renameProject 失败时提示错误且不刷新列表`() {
+        repo.renameError = IllegalStateException("目标目录已存在")
+
+        viewModel.renameProject("/work/app", "site")
+
+        await { SnackbarManager.lastMessage != null }
+        assertEquals(listOf("renameProject:/work/app:/work/site"), repo.calls())
+        assertNull("失败也不弹底部半屏", viewModel.ui.dialog)
+        assertEquals(
+            app.getString(R.string.project_run_failed, "目标目录已存在"),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
     }
 
     @Test
@@ -717,6 +748,7 @@ class ProjectOrchestrationTest {
         val discardOrigins = ArrayList<String?>()
         val commitMessages = ArrayList<String>()
         var commitError: Exception? = null
+        var renameError: Exception? = null
 
         fun reset() {
             queue.clear()
@@ -728,6 +760,7 @@ class ProjectOrchestrationTest {
             discardOrigins.clear()
             commitMessages.clear()
             commitError = null
+            renameError = null
             gitFileDiffResult = ""
         }
 
@@ -844,6 +877,16 @@ class ProjectOrchestrationTest {
             dir: String,
             onLine: Consumer<String>?,
         ): String = record("deleteProject", "")
+
+        override fun renameProject(
+            from: String,
+            to: String,
+            onLine: Consumer<String>?,
+        ): String {
+            val result = record("renameProject:$from:$to", "")
+            renameError?.let { throw it }
+            return result
+        }
 
         override fun scanProjects(workspace: String?): String = record("scanProjects", "")
 
