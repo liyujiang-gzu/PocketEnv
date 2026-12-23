@@ -483,41 +483,10 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Task 独立安装且归入构建与包管理`() {
-        val task = tool("task")
-        assertEquals(Toolbox.Kind.TASK, task.kind())
-        val install = task.installCommand()
-        assertTrue(
-            "Task 应通过官方 Cloudsmith apt 源安装",
-            install.contains("dl.cloudsmith.io/public/task/task/setup.deb.sh"),
-        )
-        assertTrue("Task 走 apt 安装", install.contains("ubox-install apt task"))
-        assertFalse("不再走 go install", install.contains("go install"))
-        assertTrue("状态应检查 task", task.statusCheck().contains("command -v task"))
-        assertTrue("卸载应移除 apt 包", task.removeCommand().contains("ubox-install apt-remove task"))
-        assertTrue(
-            "卸载应先移除 apt 包再清理源",
-            task.removeCommand().indexOf("apt-remove") <
-                task.removeCommand().indexOf("sources.list.d"),
-        )
-        assertTrue(
-            "卸载应清理 Cloudsmith 源",
-            task.removeCommand().contains("/etc/apt/sources.list.d/task-task.list"),
-        )
-        assertTrue(
-            "卸载应清理源 GPG key",
-            task.removeCommand().contains("/usr/share/keyrings/task-task-archive-keyring.gpg"),
-        )
-        assertTrue(
-            "卸载应清理 trusted.gpg.d 兜底 key",
-            task.removeCommand().contains("/etc/apt/trusted.gpg.d/task-task.gpg"),
-        )
-        assertFalse(
-            "未发布过 go install 版本，无需清理其残留",
-            task.removeCommand().contains("rm -f /usr/local/bin/task"),
-        )
-        val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
-        assertTrue("Task 应归入构建与包管理", task in build.tools())
+    fun `Task 不再提供安装入口`() {
+        // Cloudsmith apt 源国内常被重置（curl 35），整条安装链路已从环境页移除。
+        val ids = Toolbox.SECTIONS.flatMap { section -> section.tools().map { it.id() } }
+        assertFalse("环境页不应再出现 Task", "task" in ids)
     }
 
     /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */

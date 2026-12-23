@@ -36,8 +36,6 @@ class Toolbox private constructor() {
         /** `go install` 安装的 Go 模块（如 Garble）：依赖已装 Go，产物落到 GOBIN。 */
         GO_INSTALL,
 
-        /** Task 任务运行器：官方 Cloudsmith apt 源安装（Ubuntu 官方源的 task 是 taskwarrior）。 */
-        TASK,
         CURL,
         GRADLE,
         ANDROID_SDK,
@@ -455,18 +453,6 @@ class Toolbox private constructor() {
                 null,
             )
 
-        /** Task 任务运行器：官方 Cloudsmith apt 源安装（Ubuntu 官方源的 task 是 taskwarrior）。 */
-        private fun task(): Tool =
-            Tool(
-                "task",
-                "tool_task_title",
-                "tool_task_summary",
-                Kind.TASK,
-                emptyArray(),
-                "task",
-                null,
-            )
-
         /** curl 官方脚本安装（packages[0] = 安装脚本 URL），check = 装完的命令名。 */
         private fun curl(): Tool =
             curlData(
@@ -561,7 +547,6 @@ class Toolbox private constructor() {
                     SECTION_BUILD_KEY,
                     Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
                     apt("make", "tool_make_title", "tool_make_summary", "make"),
-                    task(),
                     aptData(
                         "composer",
                         "tool_composer_title",
