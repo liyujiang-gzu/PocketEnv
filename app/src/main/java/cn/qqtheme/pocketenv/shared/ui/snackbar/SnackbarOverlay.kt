@@ -12,6 +12,8 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.snackbar
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -20,6 +22,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -62,7 +65,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -257,7 +265,11 @@ private fun SnackbarRow(
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .testTag(TestTags.SNACKBAR_MESSAGE)
+                    .copyOnLongPress(snack.message),
         )
         if (remainingSeconds > 0) {
             Spacer(modifier = Modifier.width(8.dp))
@@ -306,10 +318,35 @@ private fun LoadingRow(snack: SnackbarMessage) {
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .testTag(TestTags.SNACKBAR_MESSAGE)
+                    .copyOnLongPress(snack.message),
         )
     }
 }
+
+/**
+ * 长按复制全文到剪贴板：只接管长按手势，单击行为不变（仍穿透遮罩关闭）。
+ * 触觉反馈确认操作；Android 13+ 系统自带「已复制」提示，此处不再额外弹出。
+ * 复制 [text] 为完整消息，而非 maxLines 截断后的显示文本。
+ */
+private fun Modifier.copyOnLongPress(
+    text: String,
+): Modifier =
+    composed {
+        val haptic = LocalHapticFeedback.current
+        val clipboard = LocalContext.current.getSystemService(ClipboardManager::class.java)
+        pointerInput(text) {
+            detectTapGestures(
+                onLongPress = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("message", text))
+                },
+            )
+        }
+    }
 
 @Composable
 private fun SnackbarSurface(

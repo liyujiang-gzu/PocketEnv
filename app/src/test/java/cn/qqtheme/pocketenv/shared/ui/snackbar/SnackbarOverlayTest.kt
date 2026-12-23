@@ -12,14 +12,18 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.snackbar
 
+import android.content.ClipboardManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -27,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -144,6 +149,29 @@ class SnackbarOverlayTest {
         compose.onNodeWithTag(TestTags.SNACKBAR_CLOSE).performClick()
         // dismiss 后还有淡出动画，等 currentSnackbarData 真正清空
         compose.waitUntil(5_000) { SnackbarManager.snackbarHostState.currentSnackbarData == null }
+    }
+
+    @Test
+    fun 长按消息复制全文到剪贴板() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        // 超过 maxLines=3 的长文案：复制应为完整消息而非显示截断
+        val message = "第一行\n第二行\n第三行\n第四行超出显示范围仍应完整复制"
+        SnackbarManager.info(message)
+        compose.onNodeWithTag(TestTags.SNACKBAR_MESSAGE).performTouchInput { longClick() }
+
+        val clipboard =
+            RuntimeEnvironment.getApplication().getSystemService(ClipboardManager::class.java)
+        assertEquals(
+            message,
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                ?.toString(),
+        )
     }
 
     @Test

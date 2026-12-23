@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.model
 
+import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 import org.junit.Assert.assertEquals
@@ -104,7 +105,8 @@ class ToolboxPlaywrightTest {
     @Test
     fun `playwrightMcp连接器文案已映射到资源`() {
         val mcp = Toolbox.require("playwright-mcp")
-        assertEquals("Playwright MCP", mcp.title(app))
+        // 断言映射的 key 指向正确资源，而非具体文案（文案随产品迭代，字面断言会在改名时误报）
+        assertEquals(app.getString(R.string.tool_playwright_mcp_title), mcp.title(app))
         assertNotEquals("tool_playwright_mcp_summary", mcp.summary(app))
     }
 

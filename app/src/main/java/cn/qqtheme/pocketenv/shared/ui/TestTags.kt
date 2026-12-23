@@ -56,6 +56,7 @@ object TestTags {
     const val WEB_FORWARD = "web_forward"
     const val WEB_MENU = "web_menu"
     const val SNACKBAR_CLOSE = "snackbar_close"
+    const val SNACKBAR_MESSAGE = "snackbar_message"
     const val CONTEXT_MENU = "context_menu"
     const val INFO_POPUP = "info_popup"
     const val INFO_POPUP_COUNTDOWN = "info_popup_countdown"

@@ -76,10 +76,10 @@ fun SideDrawerLayout(
             Modifier
                 .fillMaxSize()
                 .then(
+                    // 整屏层只管「右滑开」；打开态「左滑关」统一由 scrim 的 drawerSwipe 承接，
+                    // 避免两层手势对同一左滑各关一次。
                     if (swipeEnabled) {
-                        Modifier.drawerSwipe(drawerState.isOpen) {
-                            if (drawerState.isOpen) onClose() else onOpen()
-                        }
+                        Modifier.drawerSwipe(open = false) { onOpen() }
                     } else {
                         Modifier
                     },
