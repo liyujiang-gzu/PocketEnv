@@ -23,26 +23,29 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import cn.qqtheme.pocketenv.await
 import cn.qqtheme.pocketenv.host.AppHost
+import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** 项目台重置环境的端到端行为：停服务、删除 rootfs、重建宿主回安装向导。 */
+/** 项目台重置环境的端到端行为：停服务、删除 rootfs、重启 MainActivity 直达设置系统页。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ProjectControllerResetTest {
     private val app = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `重置环境删除rootfs并重建宿主`() {
+    fun `重置环境删除rootfs并重启宿主到设置系统页`() {
         val activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = activityController.get()
         // 预置已安装的 rootfs 目录
@@ -56,8 +59,15 @@ class ProjectControllerResetTest {
 
         controller.resetEnvironment()
 
-        await { host.recreateCount >= 1 }
+        // peek 轮询等待（nextStartedActivity 是 pop 语义，await 里直接取会消费掉）
+        await { Shadows.shadowOf(activity).peekNextStartedActivity() != null }
         assertTrue("重置应删除整个 rootfs 目录", !rootfsDir.exists())
+        // 必须重启 MainActivity 而非 recreate：同进程内存态不清理会导致环境变化不生效
+        assertEquals("重置应重启宿主而非 recreate", 0, host.recreateCount)
+        // 重启意图携带 EXTRA_TAB=0：落设置系统页，跳过安装向导
+        val intent = Shadows.shadowOf(activity).nextStartedActivity
+        assertEquals(0, intent?.getIntExtra(AppRestart.EXTRA_TAB, -1))
+        assertEquals(ComponentActivity::class.java.name, intent?.component?.className)
         activityController.destroy()
     }
 

@@ -32,6 +32,9 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
  * 表现为「点了重启没反应」；先启动后清理则启动时当前页仍在前台，天然豁免。
  */
 object AppRestart {
+    /** 启动意图携带的设置页分区 tab 键；宿主 MainActivity 据此落对应分区。 */
+    const val EXTRA_TAB = "extra_tab"
+
     /**
      * 纯数据「重启环境确认」弹窗；确认后真正重启（[restart]）的副作用由调用方在收到
      * [cn.qqtheme.pocketenv.shared.state.DialogEvent.ConfirmPressed] 后自行执行。
@@ -71,17 +74,21 @@ object AppRestart {
         }
     }
 
-    /** 重启入口意图：新建任务、清空旧任务、无动画。抽成静态方法便于单测。 */
+    /** 重启入口意图：新建任务、清空旧任务、无动画；[tab] 非空时携带设置页分区。抽成静态方法便于单测。 */
     @JvmStatic
     fun restartIntent(
         context: Context,
         target: Class<out Activity>,
+        tab: Int? = null,
     ): Intent =
-        Intent(context, target).addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK
-                or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                or Intent.FLAG_ACTIVITY_NO_ANIMATION,
-        )
+        Intent(context, target)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                    or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    or Intent.FLAG_ACTIVITY_NO_ANIMATION,
+            ).also { intent ->
+                if (tab != null) intent.putExtra(EXTRA_TAB, tab)
+            }
 
     /**
      * 用 [restartIntent] 拉起全新目标页，再关掉当前页所在任务栈。
