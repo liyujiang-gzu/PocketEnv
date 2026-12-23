@@ -23,6 +23,7 @@ import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.project.ui.showGitMissingDialog
 import cn.qqtheme.pocketenv.project.ui.showNewProjectMenu
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -335,7 +336,7 @@ class ProjectViewModelTest {
             viewModel.ui.projectMenu!!
                 .items
                 .map { it.key }
-        // Vite+Git：run 在前，Git 管理一项，delete 末尾
+        // Vite+Git：run 在前，Git 管理一项，重命名紧邻删除之前，delete 末尾
         assertEquals(keys.first(), "run")
         assertTrue(keys.contains("git-manage"))
         assertEquals(
@@ -346,10 +347,36 @@ class ProjectViewModelTest {
                 .label,
         )
         assertFalse("Git 管理已合并，不应再出现独立 Git 动作", keys.any { it.startsWith("git-") && it != "git-manage" })
+        assertEquals("重命名应在删除之前", "rename", keys[keys.size - 2])
         assertEquals(keys.last(), "delete")
         viewModel.onProjectMenuAction("git-manage")
         assertEquals("git-manage", actions.single())
         assertNull("选择后菜单应关闭", viewModel.ui.projectMenu)
+    }
+
+    @Test
+    fun `showRenameProjectDialog 预填当前名称`() {
+        viewModel.showRenameProjectDialog("web", "/root/work/web")
+        val dialog = viewModel.ui.dialog as DialogState.Input
+        assertEquals(app.getString(R.string.project_action_rename), dialog.title)
+        assertEquals("web", dialog.initial)
+        assertEquals(app.getString(R.string.project_name_label), dialog.label)
+    }
+
+    @Test
+    fun `openProjectMenu 过滤非项目启动器`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.installedAgents["open-code-review"] = Toolbox.require("open-code-review")
+        viewModel.installedAgents["claude"] = Toolbox.require("claude")
+        viewModel.workspace = "~/work"
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _ -> }
+        val keys =
+            viewModel.ui.projectMenu!!
+                .items
+                .map { it.key }
+        assertFalse("代码审查 CLI 不应出现在项目菜单", keys.contains("agent:open-code-review"))
+        assertTrue("编程智能体应正常出现", keys.contains("agent:claude"))
     }
 
     @Test

@@ -43,6 +43,9 @@
     <string name="project_action_delete">Delete project</string>
     <string name="project_action_delete_menu">Delete</string>
     <string name="project_action_delete_button">Confirm delete</string>
+    <string name="project_action_rename">Rename project</string>
+    <string name="project_action_rename_menu">Rename</string>
+    <string name="project_action_rename_started">Renaming project…</string>
     <string name="project_action_pull_started">Pulling…</string>
     <string name="project_action_push_started">Pushing…</string>
     <string name="project_menu_git_manage">Git source control</string>

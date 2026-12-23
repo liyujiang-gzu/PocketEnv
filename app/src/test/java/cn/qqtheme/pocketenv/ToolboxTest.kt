@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.model.statusCheck
 import org.junit.Assert.assertEquals
@@ -39,12 +40,19 @@ class ToolboxTest {
 
     @Test
     fun `初始化命令合并三组并去重`() {
-        // 常用命令 + 网络命令 + Git 合成一次 apt 安装；ca-certificates 重复出现只保留一次
-        assertEquals(
-            "ubox-install apt curl wget ca-certificates dnsutils net-tools" +
-                " less htop tree zip unzip xz-utils jq ripgrep file procps tmux git",
-            Toolbox.onboardingInstallCommand(),
+        // 常用命令 + 网络命令 + Git 合成一次安装清单；ca-certificates 重复出现只保留一次
+        val command = Toolbox.onboardingInstallCommand()
+        assertTrue(
+            "应按包逐个探测，已安装的跳过",
+            command.contains(
+                "for p in curl wget ca-certificates dnsutils net-tools" +
+                    " less htop tree zip unzip xz-utils jq ripgrep file procps tmux git;",
+            ),
         )
+        assertTrue("ca-certificates 应去重", Regex("ca-certificates").findAll(command).count() == 1)
+        assertTrue("只安装缺失的包", command.contains("ubox-install apt \$missing"))
+        assertTrue("逐包提示已安装", command.contains("echo \"\$p 已安装，跳过\""))
+        assertTrue("全部已安装时跳过", command.contains("[ -z \"\$missing\" ] && { echo '所需命令已全部安装'; exit 0; }"))
     }
 
     @Test
@@ -265,6 +273,26 @@ class ToolboxTest {
     @Test
     fun `aiAgents 取自独立分区`() {
         assertEquals(Toolbox.AI_AGENT_SECTION.tools().toList(), Toolbox.aiAgents())
+    }
+
+    @Test
+    fun `projectAgents 排除代码审查 CLI`() {
+        val ids = Toolbox.projectAgents().map { it.id() }
+        assertEquals(9, ids.size)
+        assertEquals("opencode", ids.first())
+        assertFalse("open-code-review" in ids)
+        assertEquals("设置页仍展示全部智能体", 10, Toolbox.aiAgents().size)
+    }
+
+    @Test
+    fun `installIfMissingCommand 先探测再安装`() {
+        val node = tool("node")
+        val script = node.installIfMissingCommand()
+        assertTrue("应先执行状态检测", script.startsWith("if { " + node.statusCheck() + "; }"))
+        assertTrue("应按 node=1 判断已安装", script.contains("grep -q '^node=1$'"))
+        assertTrue("未安装时执行安装命令", script.contains("else " + node.installCommand()))
+        val python = tool("python")
+        assertTrue("Python 同样先探测", python.installIfMissingCommand().contains(python.statusCheck()))
     }
 
     @Test

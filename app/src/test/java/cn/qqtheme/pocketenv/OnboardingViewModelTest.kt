@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus.DONE
@@ -97,8 +98,8 @@ class OnboardingViewModelTest {
         await { done }
         assertEquals(
             listOf(
-                Toolbox.require("node").installCommand(),
-                Toolbox.require("python").installCommand(),
+                Toolbox.require("node").installIfMissingCommand(),
+                Toolbox.require("python").installIfMissingCommand(),
                 Toolbox.require("claude").installCommand(),
             ),
             repo.scripts(),
@@ -146,7 +147,7 @@ class OnboardingViewModelTest {
         assertEquals(InstallPhase.ENV_BUNDLE, viewModel.installUi.failedFrom)
         assertTrue(viewModel.installUi.status.contains("npm boom"))
         // node 失败后不再继续 python / 智能体
-        assertEquals(listOf(Toolbox.require("node").installCommand()), repo.scripts())
+        assertEquals(listOf(Toolbox.require("node").installIfMissingCommand()), repo.scripts())
         assertEquals(
             FAILED,
             viewModel.installUi.envTasks
@@ -163,8 +164,8 @@ class OnboardingViewModelTest {
         await { done }
         assertEquals(
             listOf(
-                Toolbox.require("node").installCommand(),
-                Toolbox.require("python").installCommand(),
+                Toolbox.require("node").installIfMissingCommand(),
+                Toolbox.require("python").installIfMissingCommand(),
                 Toolbox.require("claude").installCommand(),
             ),
             repo.scripts(),

@@ -342,6 +342,26 @@ class Projects private constructor() {
         ): String = resolveWorkspace(workspace) + "/" + project.name()
 
         /**
+         * 生成重命名项目目录的 guest 脚本：目标已存在时报错退出，避免 `mv` 把目录搬进目标里。
+         */
+        @JvmStatic
+        fun renameScript(
+            from: String,
+            to: String,
+        ): String {
+            val target = Shell.quote(to)
+            return "[ -e " +
+                target +
+                " ] && { echo " +
+                Shell.quote("目标目录已存在：" + to) +
+                "; exit 1; };\n" +
+                "mv " +
+                Shell.quote(from) +
+                " " +
+                target
+        }
+
+        /**
          * 生成枚举工作区子目录项目的 guest 脚本：确保目录存在，遍历一级非隐藏子目录，
          * 每个输出一行 `标记1,标记2,…|名称`（无标记则标记段为空）。
          *

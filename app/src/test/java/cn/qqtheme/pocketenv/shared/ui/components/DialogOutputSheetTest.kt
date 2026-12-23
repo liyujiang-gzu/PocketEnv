@@ -44,7 +44,7 @@ class DialogOutputSheetTest {
             }
         }
 
-        compose.onNodeWithText("差异标题").assertExists()
+        compose.onNodeWithText("差异标题").assertDoesNotExist()
         compose.onNodeWithTag(TestTags.DIALOG_OUTPUT_LOG).assertExists()
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.DIALOG_CANCEL).assertDoesNotExist()

@@ -429,6 +429,13 @@ class InstallScreenTest {
     }
 
     @Test
+    fun 编程环境不展示代码审查CLI() {
+        val state = InstallUiState().apply { phase = InstallPhase.ENV_BUNDLE }
+        render(RecordingCallbacks(), state)
+        compose.onNodeWithTag(TestTags.envAgent("open-code-review")).assertDoesNotExist()
+    }
+
+    @Test
     fun 选中npm类智能体时node复选框禁用并提示依赖() {
         val callbacks = RecordingCallbacks()
         val state =

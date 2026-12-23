@@ -239,6 +239,14 @@ class ProjectsTest {
         assertTrue(script.contains("m=\"\${m}Makefile,\""))
     }
 
+    @Test
+    fun `重命名脚本目标已存在时退出`() {
+        val script = Projects.renameScript("/root/work/a", "/root/work/b")
+        assertTrue("目标存在应先判断", script.contains("[ -e '/root/work/b' ]"))
+        assertTrue("命中后应报错退出", script.contains("exit 1"))
+        assertTrue("未命中时移动目录", script.contains("mv '/root/work/a' '/root/work/b'"))
+    }
+
     // ---------------------------------------------------------- parse
 
     @Test

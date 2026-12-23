@@ -436,7 +436,6 @@ private fun OutputDialog(
     onEvent: (DialogEvent) -> Unit,
 ) {
     BottomSheetDialog(
-        title = state.title,
         onDismiss = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
         dismissEnabled = !state.busy,
         actions =
@@ -677,7 +676,6 @@ private fun GitLogListDialog(
     onEvent: (DialogEvent) -> Unit,
 ) {
     BottomSheetDialog(
-        title = state.title,
         onDismiss = { onEvent(DialogEvent.Dismiss) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState())) {

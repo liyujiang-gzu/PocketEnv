@@ -51,10 +51,10 @@ class BottomSheetDialogTest {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 BottomSheetDialog(
-                    title = "标题",
                     onDismiss = {},
                     content = {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
+                            Text("首行", modifier = Modifier.testTag("head"))
                             Spacer(Modifier.layoutHeight(2000.dp))
                             Text("末行", modifier = Modifier.testTag("tail"))
                         }
@@ -63,15 +63,15 @@ class BottomSheetDialogTest {
             }
         }
 
-        compose.onNodeWithText("标题").assertExists()
+        compose.onNodeWithTag("head").assertExists()
         val screenHeight = compose.activity.resources.configuration.screenHeightDp
-        // 初始半屏档：标题（sheet 顶部）位于约 50% 屏高处，长内容不全展
+        // 初始半屏档：内容首行（sheet 顶部）位于约 50% 屏高处，长内容不全展
         val titleTop =
             compose
-                .onNodeWithText("标题")
+                .onNodeWithTag("head")
                 .getBoundsInRoot()
                 .top.value
-        assertTrue("初始应在半屏档(标题top=$titleTop, 屏高=$screenHeight)", titleTop >= screenHeight * 0.4f)
+        assertTrue("初始应在半屏档(首行top=$titleTop, 屏高=$screenHeight)", titleTop >= screenHeight * 0.4f)
         // 上拉近全屏：sheet 顶部顶到屏幕上部
         compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
             swipe(Offset(center.x, bottom), Offset(center.x, 0f))
@@ -79,11 +79,11 @@ class BottomSheetDialogTest {
         compose.waitForIdle()
         val pulledTop =
             compose
-                .onNodeWithText("标题")
+                .onNodeWithTag("head")
                 .getBoundsInRoot()
                 .top.value
         assertTrue(
-            "上拉到顶后标题应在顶端空隙与把手之下(标题top=$pulledTop)",
+            "上拉到顶后首行应在顶端空隙与把手之下(首行top=$pulledTop)",
             pulledTop <= screenHeight * 0.20f + DRAG_HANDLE_HEIGHT.value + 2f,
         )
         // 长内容可滚到底
@@ -95,7 +95,6 @@ class BottomSheetDialogTest {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 BottomSheetDialog(
-                    title = "标题",
                     onDismiss = {},
                     content = {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -143,7 +142,6 @@ class BottomSheetDialogTest {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 BottomSheetDialog(
-                    title = "标题",
                     onDismiss = {},
                     content = {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -174,7 +172,7 @@ class BottomSheetDialogTest {
     fun `短内容不显示滚动捷径且不撑高`() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
-                BottomSheetDialog("标题", onDismiss = {}, content = { Text("一行") })
+                BottomSheetDialog(onDismiss = {}, content = { Text("一行") })
             }
         }
 
@@ -195,7 +193,7 @@ class BottomSheetDialogTest {
         var dismissed = false
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
-                BottomSheetDialog("标题", onDismiss = { dismissed = true }, content = {})
+                BottomSheetDialog(onDismiss = { dismissed = true }, content = {})
             }
         }
 

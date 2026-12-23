@@ -188,6 +188,13 @@ open class ProjectRepository(
         onLine: Consumer<String>? = null,
     ): String = runScript("rm -rf " + Shell.quote(dir), 120, onLine)
 
+    /** 重命名项目目录；目标已存在时脚本报错退出。 */
+    open fun renameProject(
+        from: String,
+        to: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript(Projects.renameScript(from, to), 120, onLine)
+
     /** 解压 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     open fun createVue3(
         rootfs: Rootfs,

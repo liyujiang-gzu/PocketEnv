@@ -54,6 +54,7 @@ internal object ProjectMenuKeys {
     const val GIT_MANAGE = "git-manage"
     const val GIT_INIT = "git-init"
     const val SETTINGS = "settings"
+    const val RENAME = "rename"
     const val DELETE = "delete"
 
     /** 缺少 release 签名菜单：放弃 / 先生成签名。 */
