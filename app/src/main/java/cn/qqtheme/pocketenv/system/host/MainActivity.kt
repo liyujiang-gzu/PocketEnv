@@ -33,7 +33,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppHost
-import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.project.ui.ProjectController
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
@@ -61,7 +60,7 @@ class MainActivity :
     AppHost {
     companion object {
         /** 打开设置页时定位到的分区 tab（通知/跨页经此拉起 MainActivity 进设置）。 */
-        const val EXTRA_TAB = AppRestart.EXTRA_TAB
+        const val EXTRA_TAB = "extra_tab"
     }
 
     /** 通知跳转终端的请求计数；递增即触发导航图切到终端目的地。 */

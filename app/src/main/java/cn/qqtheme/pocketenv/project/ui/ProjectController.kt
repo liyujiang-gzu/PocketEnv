@@ -330,8 +330,8 @@ class ProjectController(
             },
             onDone = {
                 // 必须重启 MainActivity 而非 recreate：同进程内存态不清理，重置不会生效。
-                // 重启意图携带 EXTRA_TAB=0：落设置系统页，跳过安装向导。
-                activity.startActivity(AppRestart.restartIntent(activity, host.restartTarget, tab = 0))
+                // 不带 tab：rootfs 已删，重启后由根路由按未安装状态渲染安装向导。
+                activity.startActivity(AppRestart.restartIntent(activity, host.restartTarget))
             },
             onError = { error ->
                 SnackbarManager.error(activity.getString(R.string.terminal_delete_failed, error.message))

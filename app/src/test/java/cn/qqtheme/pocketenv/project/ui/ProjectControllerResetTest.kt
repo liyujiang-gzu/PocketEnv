@@ -23,10 +23,10 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import cn.qqtheme.pocketenv.await
 import cn.qqtheme.pocketenv.host.AppHost
-import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
+import cn.qqtheme.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,14 +38,14 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** 项目台重置环境的端到端行为：停服务、删除 rootfs、重启 MainActivity 直达设置系统页。 */
+/** 项目台重置环境的端到端行为：停服务、删除 rootfs、重启 MainActivity 回安装向导。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ProjectControllerResetTest {
     private val app = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `重置环境删除rootfs并重启宿主到设置系统页`() {
+    fun `重置环境删除rootfs并重启宿主回安装向导`() {
         val activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = activityController.get()
         // 预置已安装的 rootfs 目录
@@ -64,10 +64,13 @@ class ProjectControllerResetTest {
         assertTrue("重置应删除整个 rootfs 目录", !rootfsDir.exists())
         // 必须重启 MainActivity 而非 recreate：同进程内存态不清理会导致环境变化不生效
         assertEquals("重置应重启宿主而非 recreate", 0, host.recreateCount)
-        // 重启意图携带 EXTRA_TAB=0：落设置系统页，跳过安装向导
+        // 不携带 tab：rootfs 已删，重启后由根路由按未安装状态渲染安装向导
         val intent = Shadows.shadowOf(activity).nextStartedActivity
-        assertEquals(0, intent?.getIntExtra(AppRestart.EXTRA_TAB, -1))
-        assertEquals(ComponentActivity::class.java.name, intent?.component?.className)
+        assertEquals(-1, intent?.getIntExtra(MainActivity.EXTRA_TAB, -1))
+        assertTrue(
+            "重启意图应清空旧任务，同进程内存态才会全部重建",
+            intent?.flags?.and(Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0,
+        )
         activityController.destroy()
     }
 
