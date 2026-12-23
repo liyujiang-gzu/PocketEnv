@@ -20,7 +20,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SHOTS = ROOT / "site/assets/img/screens"
+SHOTS = ROOT / "site/public/assets/img/screens"
 BACKUP_DIR = ROOT / "tmp"
 
 TARGET_WIDTH = 810

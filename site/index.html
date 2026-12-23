@@ -6,10 +6,8 @@
 <title id="doc-title" data-zh="口袋环境 PocketEnv | 手机上完整的智能体开发环境" data-en="PocketEnv | A complete agentic development environment on your phone">口袋环境 PocketEnv | 手机上完整的智能体开发环境</title>
 <meta name="description" content="在 arm64 Android 手机上直接跑编程智能体干活：完整 Ubuntu 24.04、多语言运行时、数据库、类 VS Code 的 Git 源码控制与 AI 编程智能体，免 root。数据只留在本机。" data-zh="在 arm64 Android 手机上直接跑编程智能体干活：完整 Ubuntu 24.04、多语言运行时、数据库、类 VS Code 的 Git 源码控制与 AI 编程智能体，免 root。数据只留在本机。" data-en="Run coding agents directly on your arm64 Android phone: a full Ubuntu 24.04 with language runtimes, databases, VS Code-style Git source control and AI coding agents, no root. Data stays on device.">
 <link rel="canonical" href="https://pocketenv.qqtheme.cn/">
-<link rel="icon" type="image/svg+xml" href="assets/img/logo.svg" media="(prefers-color-scheme: light)">
-<link rel="icon" type="image/svg+xml" href="assets/img/logo-inverse.svg" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="assets/css/site.css">
-<script src="assets/js/theme.js"></script>
+<link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="/assets/img/logo-inverse.svg" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="PocketEnv">
 <meta property="og:title" content="口袋环境 PocketEnv | 手机上完整的智能体开发环境">
@@ -25,16 +23,13 @@
 <header class="nav">
   <div class="nav-inner">
     <a class="brand" href="#">
-      <img class="logo-on-light" src="assets/img/logo.svg" alt="PocketEnv">
-      <img class="logo-on-dark" src="assets/img/logo-inverse.svg" alt="">
+      <img class="logo-on-light" src="/assets/img/logo.svg" alt="PocketEnv">
+      <img class="logo-on-dark" src="/assets/img/logo-inverse.svg" alt="">
       <span>PocketEnv</span>
       <span class="brand-sub" data-zh="口袋环境" data-en="Pocket Environment">口袋环境</span>
     </a>
     <div class="nav-actions">
-      <div class="lang-switch" role="group" aria-label="语言">
-        <button data-lang="zh" aria-pressed="true" onclick="setLang('zh')">中</button>
-        <button data-lang="en" aria-pressed="false" onclick="setLang('en')">EN</button>
-      </div>
+      <div class="lang-switch" id="lang-switch-root" role="group" aria-label="语言"></div>
       <a class="btn btn-primary btn-sm" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
         <span data-zh="下载" data-en="Download">下载</span>
       </a>
@@ -74,7 +69,7 @@
           </div>
           <div class="term-body" id="term-body" aria-live="polite"></div>
           <div class="term-controls">
-            <button onclick="togglePlayback()" data-zh="重播 / 暂停" data-en="Replay / Pause">重播 / 暂停</button>
+            <button id="term-toggle" data-zh="重播 / 暂停" data-en="Replay / Pause">重播 / 暂停</button>
             <span class="term-status" id="term-status"></span>
           </div>
           <p class="term-note" data-zh="示意演示：还原手机上的真实操作（截图与仓库 CI 可验证）。" data-en="Illustrative re-enactment of a real on-device session (see screenshots and CI).">示意演示：还原手机上的真实操作（截图与仓库 CI 可验证）。</p>
@@ -128,12 +123,12 @@
     </div>
     <div class="carousel">
       <div class="carousel-track" id="carousel-track">
-        <figure class="shot"><img src="assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
-        <figure class="shot"><img src="assets/img/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
-        <figure class="shot"><img src="assets/img/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
-        <figure class="shot"><img src="assets/img/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
-        <figure class="shot"><img src="assets/img/screens/5.jpg" alt="开发环境配置页"><figcaption data-zh="多语言运行时开箱即用" data-en="Multi-language runtimes ready">多语言运行时开箱即用</figcaption></figure>
-        <figure class="shot"><img src="assets/img/screens/6.jpg" alt="智能体管理页"><figcaption data-zh="智能体按需安装管理" data-en="Agents on demand">智能体按需安装管理</figcaption></figure>
+        <figure class="shot"><img src="/assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
+        <figure class="shot"><img src="/assets/img/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
+        <figure class="shot"><img src="/assets/img/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
+        <figure class="shot"><img src="/assets/img/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
+        <figure class="shot"><img src="/assets/img/screens/5.jpg" alt="开发环境配置页"><figcaption data-zh="多语言运行时开箱即用" data-en="Multi-language runtimes ready">多语言运行时开箱即用</figcaption></figure>
+        <figure class="shot"><img src="/assets/img/screens/6.jpg" alt="智能体管理页"><figcaption data-zh="智能体按需安装管理" data-en="Agents on demand">智能体按需安装管理</figcaption></figure>
       </div>
       <div class="carousel-nav">
         <button class="carousel-arrow" id="carousel-prev" aria-label="上一张">
@@ -223,7 +218,7 @@
   <div class="wrap">
     <div class="footer-inner">
       <div class="footer-col">
-        <a class="f-brand" href="#"><img class="logo-on-light" src="assets/img/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="assets/img/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
+        <a class="f-brand" href="#"><img class="logo-on-light" src="/assets/img/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/assets/img/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
         <span style="color:var(--faint);font-size:0.85rem;" data-zh="A complete agentic development environment in your pocket" data-en="A complete agentic development environment in your pocket">A complete agentic development environment in your pocket</span>
       </div>
       <div class="footer-col">
@@ -249,6 +244,7 @@
   </div>
 </footer>
 
-<script src="assets/js/site.js"></script>
+<div id="app"></div>
+<script type="module" src="/src/index.ts"></script>
 </body>
 </html>

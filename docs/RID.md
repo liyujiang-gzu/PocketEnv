@@ -37,6 +37,7 @@
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | Gradle 内置 `jacoco` 插件（非 AGP 自带） |
 | 代码编辑器 | nemo-editor（Compose Multiplatform） | 2.0.1（1.0.2 的反引号崩溃见 `docs/pitfalls/nemo-editor-tokenizer-crash.md`；集成经验见 `docs/pitfalls/nemo-editor-integration.md`） |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
+| 官网前端（`site/`） | Vite + Vue 3 + TypeScript | Vite 8.4 / Vue 3.5 / TS 6.0 |
 
 > 仓库镜像：`settings.gradle.kts` 用 Aliyun 镜像 + `repositoriesMode=PREFER_SETTINGS`（统一走 settings 的仓库列表；旧版设置页曾往 `~/.gradle/init.gradle` 注入项目级仓库，可能残留，`FAIL_ON_PROJECT_REPOS` 会因此报错，而 `PREFER_SETTINGS` 忽略这类注入、构建最稳，勿改）。Gradle wrapper 走腾讯镜像。
 
@@ -66,6 +67,9 @@
 
 # 3) 清理
 ./gradlew clean
+
+# 4) 官网前端（site/）构建：Vite 多页应用（三入口），产物在 site/dist/，部署到官网
+cd site && npm install && npm run build
 ```
 
 ### 构建前置自检

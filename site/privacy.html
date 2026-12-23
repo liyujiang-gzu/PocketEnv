@@ -5,15 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>口袋环境（PocketEnv）隐私政策</title>
     <link rel="canonical" href="https://pocketenv.qqtheme.cn/privacy.html">
-    <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg" media="(prefers-color-scheme: light)">
-    <link rel="icon" type="image/svg+xml" href="assets/img/logo-inverse.svg" media="(prefers-color-scheme: dark)">
-    <link rel="stylesheet" href="assets/css/doc.css">
-    <script src="assets/js/theme.js"></script>
+    <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/svg+xml" href="/assets/img/logo-inverse.svg" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <nav class="doc-nav">
     <div class="inner">
-        <a class="brand" href="index.html"><img class="logo-on-light" src="assets/img/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="assets/img/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
+        <a class="brand" href="index.html"><img class="logo-on-light" src="/assets/img/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/assets/img/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
         <a class="back" href="index.html">← 返回官网</a>
     </div>
 </nav>
@@ -84,12 +82,7 @@
 
     <p>—— 口袋环境（PocketEnv）</p>
 </main>
-<script>
-  // 通过 PocketEnv 应用内 WebView 加载时（URL 带 app=1），隐藏顶部导航
-  if (/[?&]app=1/.test(location.search)) {
-    var nav = document.querySelector('.doc-nav');
-    if (nav) nav.style.display = 'none';
-  }
-</script>
+<div id="app"></div>
+<script type="module" src="/src/doc.ts"></script>
 </body>
 </html>

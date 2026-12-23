@@ -2,7 +2,7 @@
 """PocketEnv 群宣传海报生成：3:4 明亮、1:1 暗夜，配色取自 site。
 
 用法：./scripts/gen-posters.py
-产物：site/assets/img/poster-community.jpg（3:4 明亮）、site/assets/img/poster-square.jpg（1:1 暗夜）
+产物：site/public/assets/img/poster-community.jpg（3:4 明亮）、site/public/assets/img/poster-square.jpg（1:1 暗夜）
 """
 
 import io
@@ -13,8 +13,8 @@ import re
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHOTS = f"{ROOT}/site/assets/img/screens"
-OUT = f"{ROOT}/site/assets/img"
+SHOTS = f"{ROOT}/site/public/assets/img/screens"
+OUT = f"{ROOT}/site/public/assets/img"
 
 SITE = "pocketenv.qqtheme.cn"
 
@@ -136,7 +136,7 @@ def logo(size, dark=False):
         import cairosvg
     except ImportError:
         return _logo_manual(size, dark)
-    with open(f"{ROOT}/site/assets/img/{name}", encoding="utf-8") as f:
+    with open(f"{ROOT}/site/public/assets/img/{name}", encoding="utf-8") as f:
         svg = f.read()
     svg = re.sub(r"\s*<!-- 应用徽标 -->.*?</g>", "", svg, flags=re.S)
     png = cairosvg.svg2png(bytestring=svg.encode(), output_width=size * SS, output_height=size * SS)
