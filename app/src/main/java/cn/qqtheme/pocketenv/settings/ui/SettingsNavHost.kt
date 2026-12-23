@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,7 +26,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.settings.ui.license.LicenseDetailScreen
+import cn.qqtheme.pocketenv.settings.ui.license.LicenseComponent
+import cn.qqtheme.pocketenv.settings.ui.license.LicenseSheet
 import cn.qqtheme.pocketenv.settings.ui.license.ThirdPartyScreen
 import cn.qqtheme.pocketenv.settings.ui.license.ThirdPartyViewModel
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
@@ -45,15 +47,6 @@ data class SettingsRoute(
 /** 第三方开源许可列表。 */
 @Serializable
 data object ThirdPartyRoute : NavKey
-
-/**
- * 许可详情：只带组件名，正文由 [LicenseSection] 组装，避免长文本进出 saved state。
- * [componentName] 为 null 表示 APP 自身许可。
- */
-@Serializable
-data class LicenseDetailRoute(
-    val componentName: String? = null,
-) : NavKey
 
 /** 隐私政策 / 用户服务协议全文阅读页；key 为 privacy 或 agreement，正文由 WebView 加载内置 HTML。 */
 @Serializable
@@ -80,16 +73,17 @@ private val SAVED_STATE_CONFIGURATION =
                 polymorphic(NavKey::class) {
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(ThirdPartyRoute::class, ThirdPartyRoute.serializer())
-                    subclass(LicenseDetailRoute::class, LicenseDetailRoute.serializer())
                     subclass(DocRoute::class, DocRoute.serializer())
                     subclass(OfficialSiteRoute::class, OfficialSiteRoute.serializer())
                 }
             }
     }
 
-/** 设置页导航图：设置（根）→ 第三方许可列表 → 许可详情。
+/**
+ * 设置页导航图：设置（根）→ 第三方许可列表；许可详情（APP 自身与第三方组件）为半屏底部弹窗，
+ * 在所在页之上弹出（不再作为独立导航目的地）。
  *
- * 根页系统返回由 Activity 默认处理（finish），二级页由 [NavDisplay] 内部返回处理弹栈。
+ * <p>根页系统返回由 Activity 默认处理（finish），二级页由 [NavDisplay] 内部返回处理弹栈。
  */
 @Composable
 fun SettingsNavHost(
@@ -103,44 +97,39 @@ fun SettingsNavHost(
         entryProvider =
             entryProvider {
                 entry<SettingsRoute> {
+                    // 许可详情为半屏底部弹窗（纯内容展示），不再导航到独立全页；「源码许可协议」行在根页上弹
+                    var showAppLicense by remember { mutableStateOf(false) }
                     SettingsScreen(
                         state = state,
                         callbacks = callbacks,
-                        onLicense = { backStack.add(LicenseDetailRoute()) },
+                        onLicense = { showAppLicense = true },
                         onThirdParty = { backStack.add(ThirdPartyRoute) },
                         onPrivacy = { backStack.add(DocRoute("privacy")) },
                         onAgreement = { backStack.add(DocRoute("agreement")) },
                         onOfficialSite = { backStack.add(OfficialSiteRoute) },
                     )
+                    if (showAppLicense) {
+                        val title = remember { section.appLicenseTitle() }
+                        val body = remember { section.appLicenseBody() }
+                        LicenseSheet(title = title, body = body, onDismiss = { showAppLicense = false })
+                    }
                 }
                 entry<ThirdPartyRoute> {
                     // Activity 作为 ViewModelStoreOwner：清单只加载一次，配置变更后复用
                     val viewModel: ThirdPartyViewModel = viewModel { ThirdPartyViewModel(section) }
                     val thirdPartyState by viewModel.uiState.collectAsStateWithLifecycle()
+                    // 组件详情为半屏底部弹窗（纯内容展示），在列表页上弹出，不再导航到独立全页
+                    var selected by remember { mutableStateOf<LicenseComponent?>(null) }
                     ThirdPartyScreen(
                         state = thirdPartyState,
                         onBack = { backStack.removeLastOrNull() },
-                        onComponentClick = { component ->
-                            backStack.add(LicenseDetailRoute(component.name))
-                        },
+                        onComponentClick = { selected = it },
                     )
-                }
-                entry<LicenseDetailRoute> { route ->
-                    val componentName = route.componentName
-                    // 正文含许可全文，按组件名缓存，避免动画/重组时重复读 assets
-                    val title =
-                        remember(componentName) {
-                            componentName ?: section.appLicenseTitle()
-                        }
-                    val body =
-                        remember(componentName) {
-                            componentName?.let(section::componentBody) ?: section.appLicenseBody()
-                        }
-                    LicenseDetailScreen(
-                        title = title,
-                        body = body,
-                        onBack = { backStack.removeLastOrNull() },
-                    )
+                    val component = selected
+                    if (component != null) {
+                        val body = remember(component) { section.componentBody(component.name) }
+                        LicenseSheet(title = component.name, body = body, onDismiss = { selected = null })
+                    }
                 }
                 entry<DocRoute> { route ->
                     val title =

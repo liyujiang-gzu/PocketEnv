@@ -12,12 +12,19 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -33,7 +40,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
 class SettingsNavHostTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context = RuntimeEnvironment.getApplication()
     private val section = LicenseSection(context)
@@ -123,15 +130,23 @@ class SettingsNavHostTest {
         compose.onNodeWithText(context.getString(R.string.title_settings)).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.title_licenses)).assertIsDisplayed()
 
+        // 组件详情为半屏底部弹窗：在列表页上弹出（不导航），系统返回收起后仍在列表页
         val first = section.components()[0]
         compose.onNodeWithTag(TestTags.license(0)).performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
-        compose.onNodeWithText(first.name).assertIsDisplayed()
+        // 列表卡片与弹窗标题同文，需限定在弹窗内容内断言
+        compose
+            .onNode(hasText(first.name) and hasAnyAncestor(hasTestTag(TestTags.BOTTOM_SHEET_CONTENT)))
+            .assertIsDisplayed()
 
-        compose.onNodeWithTag(TestTags.BACK).performClick()
+        // 下滑收起弹窗（M3 关闭路径），仍在列表页
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(center, Offset(center.x, bottom + 800f))
+        }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.title_licenses)).assertIsDisplayed()
 
         compose.onNodeWithTag(TestTags.BACK).performClick()
@@ -141,17 +156,24 @@ class SettingsNavHostTest {
     }
 
     @Test
-    fun APP许可详情可返回() {
+    fun APP许可详情为半屏弹窗可关闭() {
         render(SettingsUiState().apply { tab = 3 })
 
         compose.onNodeWithTag(TestTags.settingsRow("license")).performScrollTo().performClick()
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
-        compose.onNodeWithText(context.getString(R.string.title_app_license)).assertIsDisplayed()
+        // 设置根页的「源码许可协议」行与弹窗标题同文（title_app_license），需限定在弹窗内容内断言
+        compose
+            .onNode(hasText(context.getString(R.string.title_app_license)) and hasAnyAncestor(hasTestTag(TestTags.BOTTOM_SHEET_CONTENT)))
+            .assertIsDisplayed()
 
-        compose.onNodeWithTag(TestTags.BACK).performClick()
+        // 下滑收起弹窗（M3 关闭路径），仍在设置根页（无独立全页）
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(center, Offset(center.x, bottom + 800f))
+        }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.settingsRow("license")).assertExists()
     }
 

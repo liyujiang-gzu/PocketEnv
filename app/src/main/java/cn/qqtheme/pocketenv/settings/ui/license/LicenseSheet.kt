@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.settings.ui.license
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -23,43 +24,49 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
-import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
+import cn.qqtheme.pocketenv.shared.ui.components.BottomSheetDialog
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 
-/** 许可详情：标题 + 可滚动、可复制的正文（APP 自身许可与第三方组件共用）。 */
+/**
+ * 许可详情（半屏底部弹窗）：标题 + 可滚动、可复制的正文（APP 自身许可与第三方组件共用）。
+ *
+ * <p>纯内容展示（无操作），按「浮层选型」约定使用半屏底部弹窗；「源码许可协议」行与
+ * 第三方组件卡片点击都由调用方在本页之上弹出本弹窗，不再导航到独立全页。
+ */
 @Composable
-fun LicenseDetailScreen(
+fun LicenseSheet(
     title: String,
     body: String,
-    onBack: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    PageScaffold(title = title, onBack = onBack) { padding ->
-        Column(
-            modifier =
-                Modifier
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            ContentCard {
-                SelectionContainer {
-                    Text(
-                        text = body,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+    BottomSheetDialog(onDismiss = onDismiss) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            SelectionContainer {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                            .verticalScroll(rememberScrollState()),
+                )
             }
         }
     }
 }
 
-@Preview(name = "LicenseDetail")
+@Preview(name = "LicenseSheet")
 @Composable
-private fun LicenseDetailPreview() {
+private fun LicenseSheetPreview() {
     PocketEnvTheme(useDynamicColor = false) {
-        LicenseDetailScreen(
+        LicenseSheet(
             title = "libandroid-runtime",
             body = """GNU GENERAL PUBLIC LICENSE
 Version 2, June 1991
@@ -71,7 +78,7 @@ modify it under the terms of the GNU Library General Public
 License as published by the Free Software Foundation; either
 version 2 of the License, or (at your option) any later version.
 """,
-            onBack = {},
+            onDismiss = {},
         )
     }
 }
