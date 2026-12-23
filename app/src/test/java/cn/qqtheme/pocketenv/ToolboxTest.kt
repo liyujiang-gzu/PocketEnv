@@ -387,6 +387,25 @@ class ToolboxTest {
     }
 
     @Test
+    fun `gen-image 启动器脚本只写启动器不改注册`() {
+        val config =
+            cn.qqtheme.pocketenv.shared.model
+                .GenImageConfig("https://x", "k", "m")
+        val script = Toolbox.genImageLauncherScript(config)
+        assertTrue(script.contains("cat > /usr/local/bin/gen-image-mcp-run"))
+        assertTrue(script.contains("chmod 700 /usr/local/bin/gen-image-mcp-run"))
+        assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x'"))
+        assertFalse("重写启动器不应碰智能体注册", script.contains("mcp add") || script.contains("mcp remove"))
+    }
+
+    @Test
+    fun `gen-image 状态检查要求启动器存在`() {
+        val status = Toolbox.find("gen-image")!!.statusCheck()
+        assertTrue("缺少启动器时应判定未就绪，卡片退回安装", status.contains("/usr/local/bin/gen-image-mcp-run"))
+        assertTrue("仍应校验服务脚本与 Node", status.contains("gen-image-mcp.cjs") && status.contains("command -v node"))
+    }
+
+    @Test
     fun `sculta-3d 卸载撤销注册并清理旧版 forma-3d`() {
         val remove = Toolbox.find("sculta-3d")!!.removeCommand()
         assertTrue("应撤销智能体里的注册", remove.contains("mcp remove"))

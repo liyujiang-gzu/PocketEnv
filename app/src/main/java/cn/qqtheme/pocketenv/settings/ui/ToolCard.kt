@@ -66,7 +66,10 @@ internal fun ToolCard(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (isConfigOnly(tool)) {
+            if (tool.id() == "gen-image" && !installed) {
+                // 启动器由「配置」写入，缺失时智能体一启动就 spawn ENOENT，先给「安装」按已保存配置重写
+                InstallAction(tool, false, callbacks, comingSoonMessage)
+            } else if (isConfigOnly(tool)) {
                 ConfigAction(tool, state, callbacks)
             } else if (installed) {
                 InstallAction(tool, installed = true, callbacks)

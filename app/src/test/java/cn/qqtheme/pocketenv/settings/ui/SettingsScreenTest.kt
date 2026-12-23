@@ -700,20 +700,25 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 智能页gen_image仅展示配置按钮() {
+    fun 智能页gen_image按启动器状态切换安装与配置() {
         val callbacks = RecordingCallbacks()
-        render(
+        val state =
             SettingsUiState().apply {
                 tab = 2
                 installed = emptyMap()
-            },
-            callbacks,
-        )
+            }
+        render(state, callbacks)
 
-        // 内置脚本连接器无需安装/重装/卸载，未安装状态下也直接配置
-        compose.onNodeWithTag(TestTags.toolInstall("gen-image")).assertDoesNotExist()
+        // 启动器未写（智能体 spawn 会 ENOENT）：给「安装」按已保存配置重写；本体无需重装/卸载
+        compose.onNodeWithTag(TestTags.toolInstall("gen-image")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.toolReinstall("gen-image")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.toolUninstall("gen-image")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.toolConfig("gen-image")).assertDoesNotExist()
+
+        // 启动器就绪后回到「配置」入口
+        state.installed = mapOf("gen-image" to true)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.toolInstall("gen-image")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.toolConfig("gen-image")).performScrollTo().performClick()
         assertEquals("gen-image", callbacks.configuredTool)
     }

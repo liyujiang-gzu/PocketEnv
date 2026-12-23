@@ -279,6 +279,10 @@ class Toolbox private constructor() {
             selected: Set<String>?,
         ): String = ToolboxMcp.mcpConfigureScript(name, command, selected)
 
+        /** Gen Image 启动器脚本生成（只写启动器，不注册智能体），实现见 [ToolboxMcp]。 */
+        @JvmStatic
+        fun genImageLauncherScript(config: GenImageConfig): String = ToolboxMcp.genImageLauncherScript(config)
+
         @JvmStatic
         fun genImageConfigureScript(
             config: GenImageConfig,

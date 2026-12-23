@@ -73,6 +73,25 @@ fun SettingsViewModel.configureGenImage(onRunInTerminal: (String, String) -> Uni
     }
 }
 
+/**
+ * Gen Image 启动器丢失时的「安装」：按已保存配置重写启动器，智能体里已有的注册保持不变。
+ * 配置不完整或 Node 未装时退回配置入口，避免写出一个不可用的连接器。
+ */
+fun SettingsViewModel.installGenImageLauncher(onRunInTerminal: (String, String) -> Unit) {
+    viewModelScope.launch {
+        val config = prefs.genImageConfig()
+        if (!config.isComplete() || !isInstalled("node")) {
+            configureGenImage(onRunInTerminal)
+            return@launch
+        }
+        val tool = Toolbox.find("gen-image") ?: return@launch
+        onRunInTerminal(
+            context.getString(R.string.settings_install_action, tool.title(context)),
+            Toolbox.genImageLauncherScript(config),
+        )
+    }
+}
+
 /** 生图模型配置：读取已保存配置后弹表单（无保存则为空）。 */
 internal fun SettingsViewModel.showGenImageModelConfig() {
     viewModelScope.launch {

@@ -253,6 +253,27 @@ internal object ToolboxMcp {
             "done; " +
             "else echo 未找到 node，跳过 opencode/kilo 的 MCP 配置清理; fi"
 
+    /** Gen Image 启动器路径：启动器带环境变量，各智能体统一注册这个文件。 */
+    const val GEN_IMAGE_LAUNCHER = "/usr/local/bin/gen-image-mcp-run"
+
+    /**
+     * 只写 Gen Image 启动器，不碰智能体注册。
+     *
+     * <p>启动器只由设置页「配置」写入，rootfs 重置或误删后智能体启动即 `spawn ENOENT`；
+     * 用已保存配置单独重写启动器即可恢复，已有的注册无需重建。
+     */
+    fun genImageLauncherScript(config: GenImageConfig): String =
+        "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo 未找到 Gen Image 服务脚本，请先安装; exit 1; }\n" +
+            "mkdir -p /usr/local/bin && cat > " +
+            GEN_IMAGE_LAUNCHER +
+            " <<'__UBOX_GEN_IMAGE__' || exit 1\n" +
+            config.launcherScript() +
+            "__UBOX_GEN_IMAGE__\n" +
+            "chmod 700 " +
+            GEN_IMAGE_LAUNCHER +
+            " || exit 1\n" +
+            "echo 已写入 Gen Image 启动器"
+
     /**
      * 生成 Gen Image 连接器的完整配置脚本：先写带环境变量的启动器，再按勾选注册到智能体。
      *
@@ -262,12 +283,9 @@ internal object ToolboxMcp {
         config: GenImageConfig,
         selected: Set<String>?,
     ): String =
-        "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo 未找到 Gen Image 服务脚本，请先安装; exit 1; }\n" +
-            "mkdir -p /usr/local/bin && cat > /usr/local/bin/gen-image-mcp-run <<'__UBOX_GEN_IMAGE__' || exit 1\n" +
-            config.launcherScript() +
-            "__UBOX_GEN_IMAGE__\n" +
-            "chmod 700 /usr/local/bin/gen-image-mcp-run || exit 1\n" +
-            mcpConfigureScript("gen-image", "/usr/local/bin/gen-image-mcp-run", selected)
+        genImageLauncherScript(config) +
+            "\n" +
+            mcpConfigureScript("gen-image", GEN_IMAGE_LAUNCHER, selected)
 
     /** 从全部智能体移除指定连接器；未安装的智能体跳过，失败静默。 */
     fun mcpRemoveScript(name: String): String {

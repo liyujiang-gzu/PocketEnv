@@ -175,7 +175,7 @@ fun Toolbox.Tool.removeCommand(): String =
                 if (id() == "gen-image") {
                     // 启动器是绝对路径且可能含 API Key，先于 npm 卸载删除；随后撤销各智能体的注册。
                     npmRemove =
-                        "rm -f /usr/local/bin/gen-image-mcp-run ; " +
+                        "rm -f " + ToolboxMcp.GEN_IMAGE_LAUNCHER + " ; " +
                         npmRemove +
                         " ; " +
                         Toolbox.mcpRemoveScript("gen-image")
@@ -255,7 +255,7 @@ fun Toolbox.Tool.removeCommand(): String =
                     throw IllegalStateException("Playwright MCP 复用环境页 Playwright，无独立卸载")
                 else ->
                     // 连接器服务脚本随 rootfs 常驻（每次会话刷新），卸载只清启动器、旧 npm 包残留与各智能体注册。
-                    "rm -f /usr/local/bin/gen-image-mcp /usr/local/bin/gen-image-mcp-run" +
+                    "rm -f /usr/local/bin/gen-image-mcp " + ToolboxMcp.GEN_IMAGE_LAUNCHER +
                         " ; ubox-install npm-remove gen-image-mcp" +
                         " ; " + Toolbox.mcpRemoveScript("gen-image")
             }
@@ -361,8 +361,11 @@ fun Toolbox.Tool.statusCheck(): String {
             // 复用环境页 Playwright：可用性 = playwright 命令是否存在（CLI 与浏览器同一份）。
             return "command -v playwright >/dev/null 2>&1 && echo " + id() + "=1 || echo " + id() + "=0"
         }
-        // 脚本连接器随 rootfs 常驻，可用性取决于服务脚本与 Node 运行时是否都在。
+        // 脚本连接器随 rootfs 常驻，可用性取决于服务脚本与 Node 运行时是否都在；
+        // gen-image 另需启动器存在——启动器只由「配置」写入，缺失时智能体启动即 spawn ENOENT。
+        val launcher = if (id() == "gen-image") " && [ -x " + ToolboxMcp.GEN_IMAGE_LAUNCHER + " ]" else ""
         return "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] && command -v node >/dev/null 2>&1" +
+            launcher +
             " && echo " +
             id() +
             "=1 || echo " +
