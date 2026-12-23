@@ -326,7 +326,8 @@ class ProjectOrchestrationTest {
     fun `renameProject 成功后提示 snackbar 并刷新列表`() {
         viewModel.renameProject("/work/app", "site")
 
-        await { SnackbarManager.lastMessage != null }
+        // 等待被断言的后果本身：刷新列表是异步 runTask，snackbar 先于它投递
+        await { repo.calls().contains("scanProjects") }
         assertEquals(
             listOf("renameProject:/work/app:/work/site", "scanProjects"),
             repo.calls(),
