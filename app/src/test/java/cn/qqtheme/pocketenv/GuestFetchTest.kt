@@ -43,6 +43,23 @@ class GuestFetchTest {
         }
     }
 
+    /** 终端里执行的 curl 下载都必须显示进度条，避免长时间静默让人误以为卡死。 */
+    @Test
+    fun `guest 脚本里的 curl 下载都带进度条`() {
+        val dir = guestDir ?: return
+        val invocation = Regex("""\bcurl\s+-""")
+        val offenders =
+            (dir.listFiles() ?: emptyArray())
+                .filter { it.isFile }
+                .flatMap { file ->
+                    file
+                        .readLines()
+                        .filter { invocation.containsMatchIn(it) && !it.contains("--progress-bar") }
+                        .map { "${file.name}: ${it.trim()}" }
+                }
+        org.junit.Assert.assertTrue("以下 curl 下载缺少 --progress-bar：$offenders", offenders.isEmpty())
+    }
+
     /** 源地址归一、去重追加，以及下载失败 / 校验失败时的回退语义。 */
     @Test
     fun `ubox-fetch 归一源地址并按源回退`() {

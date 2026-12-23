@@ -116,9 +116,9 @@ class ToolboxTest {
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("qwen", agents[agents.size - 2])
         assertEquals("open-code-review", agents.last())
-        // 官方安装命令逐字一致（sh 而非 bash）
+        // 官方安装命令逐字一致（sh 而非 bash），并显示下载进度
         assertEquals(
-            "curl -fsSL https://open-codereview.ai/install.sh | sh",
+            "curl -fL --progress-bar https://open-codereview.ai/install.sh | sh",
             ocr.installCommand(),
         )
         assertFalse("curl 类不依赖 node", ocr.needsNode())
@@ -143,15 +143,33 @@ class ToolboxTest {
     }
 
     @Test
+    fun `终端执行的 curl 安装命令都显示进度`() {
+        // 终端里 curl 默认在非 tty 下不打印进度，安装脚本必须显式 --progress-bar
+        val offenders =
+            Toolbox.SECTIONS
+                .flatMap { it.tools().toList() }
+                .filter { it.kind() == Toolbox.Kind.CURL }
+                .map { it.id() to it.installCommand() }
+                .filter { (_, command) -> command.contains("curl ") && !command.contains("--progress-bar") }
+        assertTrue("以下 curl 安装命令缺少 --progress-bar：$offenders", offenders.isEmpty())
+    }
+
+    @Test
     fun `Gitea 下载官方arm64二进制且配置占位`() {
         val gitea = tool("gitea")
         assertEquals(Toolbox.Kind.CURL, gitea.kind())
         // 官方无安装脚本：下载 latest 版本 arm64 单二进制并自检可执行；版本升级需同步 url
-        assertEquals(
-            "curl -fsSL https://dl.gitea.com/gitea/28.5.0/gitea-28.5.0-linux-arm64" +
-                " -o /usr/local/bin/gitea && chmod +x /usr/local/bin/gitea && gitea --version && echo 已安装 Gitea",
-            gitea.installCommand(),
+        // 安装命令在终端执行，需打印下载进度与前后提示，不再静默下载
+        val command = gitea.installCommand()
+        assertTrue("应先提示开始下载", command.startsWith("echo '开始下载 Gitea（官方 arm64 二进制）…'"))
+        assertTrue(
+            "应显示下载进度且保留错误信息",
+            command.contains("curl -fL --progress-bar https://dl.gitea.com/gitea/28.5.0/gitea-28.5.0-linux-arm64"),
         )
+        assertTrue("落 /usr/local/bin 并赋予执行权限", command.contains("chmod +x /usr/local/bin/gitea"))
+        assertTrue("应自检版本", command.contains("gitea --version"))
+        assertTrue("应打印安装产物大小", command.contains("ls -lh /usr/local/bin/gitea"))
+        assertTrue("应提示安装完成", command.endsWith("echo 已安装 Gitea"))
         assertFalse("curl 类不依赖 node", gitea.needsNode())
         assertTrue("状态检测走 gitea 命令", gitea.statusCheck().contains("command -v gitea"))
         assertEquals("卸载只删本体二进制，运行数据目录待真机验证后补 userData", "rm -f /usr/local/bin/gitea && echo 已卸载 Gitea", gitea.removeCommand())

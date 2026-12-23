@@ -71,7 +71,8 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
                 "GOBIN=/usr/local/bin go install " + packages()[0] + "@latest"
         Toolbox.Kind.TASK ->
             // Task 用官方 Cloudsmith apt 源（Ubuntu 官方源的 task 是 taskwarrior）；make 是独立 apt 包。
-            "curl -1sLf 'https://dl.cloudsmith.io/public/task/task/setup.deb.sh' | bash && " +
+            // 终端执行时用 --progress-bar 显示脚本下载进度，去掉 -s 让 HTTP 错误原因也可见。
+            "curl -1Lf --progress-bar 'https://dl.cloudsmith.io/public/task/task/setup.deb.sh' | bash && " +
                 "ubox-install apt task"
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
@@ -96,12 +97,20 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             } else if (id() == "gitea") {
                 // 官方无安装脚本：下载 arm64 单二进制（版本升级需同步 Toolbox 里的 url），
                 // 落 /usr/local/bin 并以 --version 自检可执行；运行数据目录待真机验证后补 userData。
-                "curl -fsSL " + packages()[0] +
-                    " -o /usr/local/bin/gitea && chmod +x /usr/local/bin/gitea && gitea --version && echo 已安装 Gitea"
+                // 安装命令在终端里执行：--progress-bar 打印下载进度，去掉 -s 让 HTTP/网络错误原因也可见，
+                // 下载前后各留一行提示，避免长时间静默让人误以为卡死。
+                "echo '开始下载 Gitea（官方 arm64 二进制）…' &&\n" +
+                    "curl -fL --progress-bar " + packages()[0] + " -o /usr/local/bin/gitea &&\n" +
+                    "chmod +x /usr/local/bin/gitea &&\n" +
+                    "echo '正在校验可执行文件…' &&\n" +
+                    "gitea --version &&\n" +
+                    "ls -lh /usr/local/bin/gitea &&\n" +
+                    "echo 已安装 Gitea"
             } else {
-                // Open Code Review 的官方安装脚本按 POSIX sh 设计（文档安装命令为 | sh）
+                // Open Code Review 的官方安装脚本按 POSIX sh 设计（文档安装命令为 | sh）；
+                // 终端执行时用 --progress-bar 显示脚本下载进度，去掉 -s 让 HTTP 错误原因也可见。
                 val shell = if (id() == "open-code-review") "sh" else "bash"
-                "curl -fsSL " + packages()[0] + " | " + shell
+                "curl -fL --progress-bar " + packages()[0] + " | " + shell
             }
         Toolbox.Kind.COMING_SOON -> throw IllegalStateException("工具尚未开放安装: " + id())
         else -> throw IllegalStateException("未处理的安装类型: " + kind())
