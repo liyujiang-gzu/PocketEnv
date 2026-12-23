@@ -227,13 +227,60 @@ class TerminalControllerTest {
         fixture.controller.onDetach()
     }
 
+    @Test
+    fun `回车关闭最后一个已退出会话时返回项目台且不新建会话`() {
+        val finished = newSession(name = "shell", running = false)
+        val fixture = fixture(FakeTerminalApi { error("不应新建会话") }.apply { sessions += finished })
+        fixture.controller.onAttach(TerminalRoute(session = 0))
+        fixture.connect()
+        assertSame(finished, fixture.controller.terminalView.currentSession)
+
+        val handled = fixture.controller.closeIfFinished(finished)
+
+        assertTrue(handled)
+        assertEquals(1, fixture.navigator.backCount)
+        assertEquals(0, fixture.api.defaultCreates)
+        assertTrue(fixture.api.sessions.isEmpty())
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `重复回车关闭同一已退出会话只回退一次`() {
+        val finished = newSession(name = "shell", running = false)
+        val fixture = fixture(FakeTerminalApi { error("不应新建会话") }.apply { sessions += finished })
+        fixture.controller.onAttach(TerminalRoute(session = 0))
+        fixture.connect()
+
+        assertTrue(fixture.controller.closeIfFinished(finished))
+        assertTrue(fixture.controller.closeIfFinished(finished))
+
+        assertEquals(1, fixture.navigator.backCount)
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `手动结束最后一个会话时返回项目台且不新建会话`() {
+        val finished = newSession(name = "shell", running = false)
+        val fixture = fixture(FakeTerminalApi { error("不应新建会话") }.apply { sessions += finished })
+        fixture.controller.onAttach(TerminalRoute(session = 0))
+        fixture.connect()
+        assertSame(finished, fixture.controller.terminalView.currentSession)
+
+        fixture.controller.onStopSession(0)
+
+        assertEquals(1, fixture.navigator.backCount)
+        assertEquals(0, fixture.api.defaultCreates)
+        assertTrue(fixture.api.sessions.isEmpty())
+        fixture.controller.onDetach()
+    }
+
     private fun fixture(api: FakeTerminalApi): Fixture {
         val activity = activity()
         val host = FakeHost(activity).apply { sessionApi = api }
         val navigator = FakeNavigator()
         val viewModel = TerminalViewModel(activity.application)
         val controller = TerminalController(host, navigator, viewModel) { "/root/work" }
-        return Fixture(host, api, controller)
+        return Fixture(host, api, controller, navigator)
     }
 
     private fun activity(): ComponentActivity =
@@ -259,6 +306,7 @@ class TerminalControllerTest {
         val host: FakeHost,
         val api: FakeTerminalApi,
         val controller: TerminalController,
+        val navigator: FakeNavigator,
     ) {
         fun connect() {
             host.connect()
@@ -346,6 +394,8 @@ class TerminalControllerTest {
     }
 
     private class FakeNavigator : Navigator {
+        var backCount = 0
+
         override fun openSettings(
             tab: Int,
             openGitConfig: Boolean,
@@ -360,7 +410,9 @@ class TerminalControllerTest {
 
         override fun navigateToProjectReset() {}
 
-        override fun back() {}
+        override fun back() {
+            backCount++
+        }
 
         override fun open(
             name: String?,
