@@ -80,7 +80,7 @@
     <string name="tool_neo4j_title">Neo4j</string>
     <string name="tool_neo4j_summary">Native graph database with Cypher queries; installation is in development</string>
     <string name="tool_playwright_title">Playwright</string>
-    <string name="tool_playwright_summary">Microsoft\'s browser automation and E2E testing framework; npm installs the CLI, headless browsers (Chromium/Firefox/WebKit) are downloaded from Config, for end-to-end tests of Vue 3 and other web projects</string>
+    <string name="tool_playwright_summary">Browser automation and E2E testing; CLI via npm, headless browsers via Config</string>
     <string name="tool_rustfs_title">RustFS</string>
     <string name="tool_rustfs_summary">S3-compatible distributed object storage written in Rust; installation is in development</string>
     <string name="tool_opensearch_title">OpenSearch</string>
@@ -89,8 +89,8 @@
     <string name="tool_gitea_summary">Lightweight self-hosted Git service; downloads the official arm64 binary into /usr/local/bin, data directory chosen on first run</string>
     <string name="tool_forgejo_title">Forgejo</string>
     <string name="tool_forgejo_summary">Community-driven self-hosted Git service (Gitea fork); installation is in development</string>
-    <string name="tool_playwright_mcp_title">Playwright MCP</string>
-    <string name="tool_playwright_mcp_summary">Microsoft\'s official Playwright MCP server; reuses the Playwright tool from the Environment tab (same CLI and browsers), register to agents to drive browser automation</string>
+    <string name="tool_playwright_mcp_title">Browser Automation</string>
+    <string name="tool_playwright_mcp_summary">playwright-mcp · reuses the Playwright tool (Environment tab) to drive browsers for agents</string>
     <string name="tool_rabbitmq_title">RabbitMQ</string>
     <string name="tool_rabbitmq_summary">Erlang-based message broker supporting AMQP and more; installation is in development</string>
     <!-- 智能体 -->
@@ -115,10 +115,10 @@
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · official install script (includes the Qoder runtime base)</string>
     <!-- MCP 连接器 -->
-    <string name="tool_gen_image_title">Gen Image</string>
-    <string name="tool_gen_image_summary">OpenAI-compatible image generation · text-to-image and editing (model configurable)</string>
-    <string name="tool_sculta_3d_title">Sculta 3D</string>
-    <string name="tool_sculta_3d_summary">3D modeling · a pure-Rust headless engine similar to Blender</string>
+    <string name="tool_gen_image_title">Image Generation</string>
+    <string name="tool_gen_image_summary">gen-image · OpenAI-compatible image generation, text-to-image and editing (model configurable)</string>
+    <string name="tool_sculta_3d_title">3D Modeling</string>
+    <string name="tool_sculta_3d_summary">sculta-3d · a pure-Rust headless engine similar to Blender</string>
     <string name="tool_ai_search_mcp_title">AI Search</string>
     <string name="tool_ai_search_mcp_summary">ai-search-mcp · free multi-engine web search (Bing/360/Baidu/Sogou etc., no API key), with a China-mainland/international region switch</string>
 </resources>

@@ -80,7 +80,7 @@
     <string name="tool_neo4j_title">Neo4j</string>
     <string name="tool_neo4j_summary">原生图数据库，使用 Cypher 查询图关系；安装能力开发中</string>
     <string name="tool_playwright_title">Playwright</string>
-    <string name="tool_playwright_summary">微软出品的浏览器自动化与 E2E 测试框架；npm 安装 CLI，无头浏览器（Chromium/Firefox/WebKit）在「配置」里选择下载，Vue 3 等 Web 项目端到端测试用</string>
+    <string name="tool_playwright_summary">浏览器自动化与 E2E 测试框架；npm 装 CLI，无头浏览器经「配置」下载</string>
     <string name="tool_rustfs_title">RustFS</string>
     <string name="tool_rustfs_summary">Rust 编写的 S3 兼容分布式对象存储；安装能力开发中</string>
     <string name="tool_opensearch_title">OpenSearch</string>
@@ -89,8 +89,8 @@
     <string name="tool_gitea_summary">轻量级自托管 Git 服务；下载官方 arm64 单二进制到 /usr/local/bin，数据目录首次运行时自选</string>
     <string name="tool_forgejo_title">Forgejo</string>
     <string name="tool_forgejo_summary">社区驱动的自托管 Git 服务（Gitea 分支）；安装能力开发中</string>
-    <string name="tool_playwright_mcp_title">Playwright MCP</string>
-    <string name="tool_playwright_mcp_summary">微软官方的 Playwright MCP 服务；复用环境页 Playwright（CLI 与浏览器同一份），注册到智能体后可驱动浏览器自动化</string>
+    <string name="tool_playwright_mcp_title">浏览器自动化</string>
+    <string name="tool_playwright_mcp_summary">playwright-mcp · 复用环境页 Playwright，注册后为智能体驱动浏览器</string>
     <string name="tool_rabbitmq_title">RabbitMQ</string>
     <string name="tool_rabbitmq_summary">基于 Erlang 的消息队列，支持 AMQP 等协议；安装能力开发中</string>
     <!-- 智能体 -->
@@ -111,14 +111,14 @@
     <string name="tool_codebuddy_title">CodeBuddy Code</string>
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
     <string name="tool_open_code_review_title">Open Code Review</string>
-    <string name="tool_open_code_review_summary">Alibaba · 官方脚本安装（ocr 命令）；AI 代码审查，确定性管道 + LLM Agent，内置多语言规则集</string>
+    <string name="tool_open_code_review_summary">Alibaba · 官方脚本安装（ocr 命令审查代码）</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · 官方脚本安装（融合了 Qoder 运行底座）</string>
     <!-- MCP 连接器 -->
-    <string name="tool_gen_image_title">Gen Image</string>
-    <string name="tool_gen_image_summary">OpenAI 兼容生图 · 文生图/改图（可配置模型）</string>
-    <string name="tool_sculta_3d_title">Sculta 3D</string>
-    <string name="tool_sculta_3d_summary">3D 建模 · 类似于 Blender 的纯 Rust 无头建模引擎</string>
+    <string name="tool_gen_image_title">图像生成</string>
+    <string name="tool_gen_image_summary">gen-image · OpenAI 兼容生图，文生图/改图（模型可配）</string>
+    <string name="tool_sculta_3d_title">3D 建模</string>
+    <string name="tool_sculta_3d_summary">sculta-3d · 类似 Blender 的纯 Rust 无头建模引擎</string>
     <string name="tool_ai_search_mcp_title">搜索引擎</string>
     <string name="tool_ai_search_mcp_summary">ai-search-mcp · 免费多引擎上网搜索（Bing/360/百度/搜狗等，无需 API Key），可切换中国大陆/国际区域</string>
 </resources>
