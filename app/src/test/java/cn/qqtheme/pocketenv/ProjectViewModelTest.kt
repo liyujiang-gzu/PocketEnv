@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
+import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.dismissGitMissingDialog
@@ -294,6 +295,55 @@ class ProjectViewModelTest {
         viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _ -> }
         val message = viewModel.ui.projectMenu!!.message!!
         assertFalse("空错误消息不应渲染成 null：$message", message.contains("null"))
+    }
+
+    @Test
+    fun `openProjectMenu Maven 项目前两位是运行与生成发布包`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.openProjectMenu(Projects.Project("svc", "Spring Boot · Maven")) { _, _ -> }
+        val keys =
+            viewModel.ui.projectMenu!!
+                .items
+                .map { it.key }
+        assertEquals(listOf(ProjectMenuKeys.RUN, ProjectMenuKeys.GENERATE_RELEASE), keys.take(2))
+    }
+
+    @Test
+    fun `openProjectMenu 导出位于重命名之前`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.openProjectMenu(Projects.Project("svc", "Maven")) { _, _ -> }
+        val keys =
+            viewModel.ui.projectMenu!!
+                .items
+                .map { it.key }
+        assertEquals("导出应紧邻重命名之前", keys.indexOf(ProjectMenuKeys.RENAME) - 1, keys.indexOf(ProjectMenuKeys.EXPORT))
+    }
+
+    @Test
+    fun `openExportMenu 选择格式后回调`() {
+        val formats = ArrayList<Boolean>()
+        viewModel.openExportMenu(Projects.Project("svc", "Maven")) { formats.add(it) }
+        val menu = viewModel.ui.projectMenu!!
+        assertEquals(listOf(ProjectMenuKeys.EXPORT_TAR, ProjectMenuKeys.EXPORT_ZIP), menu.items.map { it.key })
+        assertEquals(app.getString(R.string.project_export_format), menu.message)
+        viewModel.onProjectMenuAction(ProjectMenuKeys.EXPORT_ZIP)
+        assertEquals(listOf(true), formats)
+        assertNull("选择后关闭菜单", viewModel.ui.projectMenu)
+    }
+
+    @Test
+    fun `openProjectMenu 普通项目没有运行项`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.openProjectMenu(Projects.Project("docs", "通用目录")) { _, _ -> }
+        val keys =
+            viewModel.ui.projectMenu!!
+                .items
+                .map { it.key }
+        assertFalse(keys.contains(ProjectMenuKeys.RUN))
+        assertFalse(keys.contains(ProjectMenuKeys.GENERATE_RELEASE))
     }
 
     @Test

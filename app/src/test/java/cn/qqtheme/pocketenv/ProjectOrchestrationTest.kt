@@ -22,6 +22,8 @@ import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
 import cn.qqtheme.pocketenv.project.ui.commitGit
 import cn.qqtheme.pocketenv.project.ui.confirmGitDelete
 import cn.qqtheme.pocketenv.project.ui.discardGit
+import cn.qqtheme.pocketenv.project.ui.ensureBuildEnv
+import cn.qqtheme.pocketenv.project.ui.exportProject
 import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
@@ -727,6 +729,123 @@ class ProjectOrchestrationTest {
         assertNull(SnackbarManager.lastMessage)
     }
 
+    // ---------------- 构建环境预检 ----------------
+
+    @Test
+    fun `缺 JDK 时弹窗且不启动构建`() {
+        repo.buildEnvStatusResult = "DIR=1\nJDK=0\nMVNW=1\nMVN=0\nGRADLEW=0\ngradle9=0"
+        var started = false
+
+        viewModel.ensureBuildEnv(Projects.Project("svc", "Spring Boot · Maven")) { started = true }
+
+        await { viewModel.ui.dialog is DialogState.Confirm }
+        assertFalse("缺 JDK 不应启动构建", started)
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.build_env_missing_title), dialog.title)
+        assertTrue("正文应列出缺失的 JDK", dialog.message.contains(app.getString(R.string.build_env_jdk)))
+        assertEquals(app.getString(R.string.build_env_missing_install), dialog.confirmLabel)
+        assertEquals(listOf("buildEnvStatus"), repo.calls())
+    }
+
+    @Test
+    fun `有 wrapper 时 JDK 就绪直接启动`() {
+        repo.buildEnvStatusResult = "DIR=1\nJDK=1\nMVNW=1\nMVN=0\nGRADLEW=0\ngradle9=0"
+        var started = 0
+
+        viewModel.ensureBuildEnv(Projects.Project("svc", "Maven")) { started++ }
+
+        await { started == 1 }
+        assertNull("环境就绪不应弹窗", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `无 wrapper 且未装 Maven 时提示安装 Maven 3`() {
+        repo.buildEnvStatusResult = "DIR=1\nJDK=1\nMVNW=0\nMVN=0\nGRADLEW=0\ngradle9=0"
+
+        viewModel.ensureBuildEnv(Projects.Project("svc", "Maven")) {}
+
+        await { viewModel.ui.dialog is DialogState.Confirm }
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertTrue(dialog.message.contains(app.getString(R.string.tool_maven3_title)))
+    }
+
+    @Test
+    fun `Gradle 项目无 gradlew 且未装 Gradle 时提示安装`() {
+        repo.buildEnvStatusResult = "DIR=1\nJDK=1\nMVNW=0\nMVN=0\nGRADLEW=0\ngradle9=0"
+        var started = false
+
+        viewModel.ensureBuildEnv(Projects.Project("app", "Android · Gradle")) { started = true }
+
+        await { viewModel.ui.dialog is DialogState.Confirm }
+        assertFalse(started)
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertTrue(dialog.message.contains(app.getString(R.string.tool_gradle9_title)))
+    }
+
+    @Test
+    fun `Gradle 项目有 gradlew 时无需系统 Gradle`() {
+        repo.buildEnvStatusResult = "DIR=1\nJDK=1\nMVNW=0\nMVN=0\nGRADLEW=1\ngradle9=0"
+        var started = 0
+
+        viewModel.ensureBuildEnv(Projects.Project("app", "Android · Gradle")) { started++ }
+
+        await { started == 1 }
+        assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `预检失败不拦构建`() {
+        repo.buildEnvError = IllegalStateException("boom")
+        var started = 0
+
+        viewModel.ensureBuildEnv(Projects.Project("svc", "Maven")) { started++ }
+
+        await { started == 1 }
+        assertNull("检测失败交给终端脚本兜底", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `项目目录不存在时不做安装引导`() {
+        repo.buildEnvStatusResult = "DIR=0"
+        var started = 0
+
+        viewModel.ensureBuildEnv(Projects.Project("svc", "Maven")) { started++ }
+
+        await { started == 1 }
+        assertNull("目录不存在应由终端脚本报告，不弹安装引导", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `构建环境弹窗确认后跳去安装`() {
+        var installed = false
+        viewModel.onOpenBuildInstall = { installed = true }
+        repo.buildEnvStatusResult = "DIR=1\nJDK=0\nMVNW=1\nMVN=0"
+
+        viewModel.ensureBuildEnv(Projects.Project("svc", "Maven")) {}
+        await { viewModel.ui.dialog is DialogState.Confirm }
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        assertTrue("确认后应触发去安装", installed)
+    }
+
+    // ---------------- 导出 ----------------
+
+    @Test
+    fun `导出项目展示归档路径并提示完成`() {
+        repo.exportResult = "/sdcard/Download/backups/demo-20261223-120000.tar.gz"
+
+        viewModel.exportProject(Projects.Project("demo", "Maven"), false)
+
+        await { repo.calls().contains("exportProject:false") }
+        await { viewModel.ui.dialog is DialogState.Output }
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertTrue("弹窗应展示归档路径", dialog.text.contains("demo-20261223-120000.tar.gz"))
+        assertEquals(
+            app.getString(R.string.project_export_done, Projects.EXPORT_DIR),
+            SnackbarManager.lastMessage?.message,
+        )
+    }
+
     // ---------------- 测试替身 ----------------
 
     /** 记录调用顺序的 fake repository；未覆盖的方法会抛错，避免误调真实 IO。 */
@@ -741,6 +860,9 @@ class ProjectOrchestrationTest {
         var gitListFilesResult: String = ""
         var listWorkspaceDirsResult: String = ""
         var releaseSigningResult: String = "SIGNING=1"
+        var buildEnvStatusResult: String = "DIR=1\nJDK=1\nMVNW=1\nMVN=1\nGRADLEW=1\ngradle9=1"
+        var buildEnvError: Exception? = null
+        var exportResult: String = ""
         var gitFileDiffResult: String = ""
         val staged = ArrayList<String>()
         val unstaged = ArrayList<String>()
@@ -754,6 +876,7 @@ class ProjectOrchestrationTest {
         fun reset() {
             queue.clear()
             gitStatusError = null
+            buildEnvError = null
             staged.clear()
             unstaged.clear()
             discarded.clear()
@@ -896,5 +1019,17 @@ class ProjectOrchestrationTest {
         override fun agentsStatus(): String = record("agentsStatus", "")
 
         override fun releaseSigningCheck(dir: String): String = record("releaseSigningCheck", releaseSigningResult)
+
+        override fun buildEnvStatus(dir: String): String {
+            queue.add("buildEnvStatus")
+            buildEnvError?.let { throw it }
+            return buildEnvStatusResult
+        }
+
+        override fun exportProject(
+            dir: String,
+            zip: Boolean,
+            onLine: Consumer<String>?,
+        ): String = record("exportProject:$zip", exportResult)
     }
 }

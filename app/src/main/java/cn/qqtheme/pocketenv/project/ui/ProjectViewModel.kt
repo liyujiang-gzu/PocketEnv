@@ -515,8 +515,8 @@ class ProjectViewModel(
     private var projectMenuHandler: ((key: String, project: Projects.Project) -> Unit)? = null
 
     /**
-     * 打开项目上下文菜单（长按卡片或 MoreVert）：Android/Vite 首列「运行」「生成发布包」，
-     * Git 仓库列「源码控制」、非 Git 项目列「Git 初始化」，然后 Agent 打开，末尾删除。
+     * 打开项目上下文菜单（长按卡片或 MoreVert）：Android/Vite/Maven 首列「运行」「生成发布包」，
+     * Git 仓库列「源码控制」、非 Git 项目列「Git 初始化」，然后 Agent 打开、导出、重命名，末尾删除。
      * 智能体检测中/失败/未安装并入菜单顶部提示与重试/设置项，不再弹居中对话框；
      * 动作经 [onAction] 回调交给宿主执行。
      */
@@ -539,13 +539,14 @@ class ProjectViewModel(
                 val isGit = Projects.isGitType(project.type())
                 val isAndroid = Projects.isAndroidType(project.type())
                 val isVite = Projects.isViteType(project.type())
+                val isMaven = Projects.isMavenType(project.type())
                 // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
-                if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
+                if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite && !isMaven) {
                     message = app.getString(R.string.project_no_agent)
                     items.add(DialogState.MenuItem(ProjectMenuKeys.SETTINGS, app.getString(R.string.menu_settings)))
                 } else {
                     message = project.name()
-                    if (isAndroid || isVite) {
+                    if (isAndroid || isVite || isMaven) {
                         items.add(DialogState.MenuItem(ProjectMenuKeys.RUN, app.getString(R.string.project_action_run)))
                         items.add(
                             DialogState.MenuItem(
@@ -568,6 +569,7 @@ class ProjectViewModel(
                             ),
                         )
                     }
+                    items.add(DialogState.MenuItem(ProjectMenuKeys.EXPORT, app.getString(R.string.project_action_export)))
                     items.add(DialogState.MenuItem(ProjectMenuKeys.RENAME, app.getString(R.string.project_action_rename_menu)))
                     items.add(DialogState.MenuItem(ProjectMenuKeys.DELETE, app.getString(R.string.project_action_delete_menu)))
                 }
@@ -575,6 +577,29 @@ class ProjectViewModel(
         }
         projectMenuHandler = onAction
         ui.projectMenu = ProjectContextMenu(project, items, ProjectMenuKeys.DELETE, message)
+    }
+
+    /** 导出格式菜单：复用项目卡片菜单锚点，先选 tar.gz / zip，再由宿主执行打包。 */
+    internal fun openExportMenu(
+        project: Projects.Project,
+        onFormat: (zip: Boolean) -> Unit,
+    ) {
+        projectMenuHandler = { key, _ ->
+            when (key) {
+                ProjectMenuKeys.EXPORT_ZIP -> onFormat(true)
+                ProjectMenuKeys.EXPORT_TAR -> onFormat(false)
+            }
+        }
+        ui.projectMenu =
+            ProjectContextMenu(
+                project = project,
+                items =
+                    listOf(
+                        DialogState.MenuItem(ProjectMenuKeys.EXPORT_TAR, app.getString(R.string.project_export_tar)),
+                        DialogState.MenuItem(ProjectMenuKeys.EXPORT_ZIP, app.getString(R.string.project_export_zip)),
+                    ),
+                message = app.getString(R.string.project_export_format),
+            )
     }
 
     /** 缺少 release 签名：复用项目卡片菜单锚点，展示「放弃 / 先生成签名」。 */
@@ -664,6 +689,13 @@ class ProjectViewModel(
     /** 「去安装」回调，由 Activity 注入以带环境 Tab 打开设置页。 */
     @JvmField
     var onOpenGitInstall: (() -> Unit)? = null
+
+    /** 「构建环境未就绪」弹窗引用：预检通过后据此关闭，避免残留。 */
+    internal var buildEnvDialog: DialogState? = null
+
+    /** 构建环境缺失时的「去安装」回调，由 Activity 注入以带环境 Tab 打开设置页。 */
+    @JvmField
+    var onOpenBuildInstall: (() -> Unit)? = null
 
     /** 检测已安装的 AI Agent 并刷新 [ui]。 */
     fun refreshAgents() {

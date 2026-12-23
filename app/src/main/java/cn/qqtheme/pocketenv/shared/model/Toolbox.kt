@@ -314,6 +314,12 @@ class Toolbox private constructor() {
         /** Git 工具的 id：需要直接定位该工具的调用方统一引用它，避免在多个模块重复字面量。 */
         const val GIT_ID = "git"
 
+        /** Gradle 解压目录：安装脚本落到这里并软链到 /usr/local/bin/gradle，检测方统一引用。 */
+        const val GRADLE_HOME = "/usr/local/gradle"
+
+        /** Gradle 工具的 id：预检与安装状态检测共用同一键，避免字面量漂移。 */
+        const val GRADLE_ID = "gradle9"
+
         /** 按 id 查找工具（跨全部分区，含 AI Agent），未找到返回 null。 */
         @JvmStatic
         fun find(id: String): Tool? {
@@ -424,7 +430,7 @@ class Toolbox private constructor() {
 
         private fun gradle(): Tool =
             Tool(
-                "gradle9",
+                GRADLE_ID,
                 "tool_gradle9_title",
                 "tool_gradle9_summary",
                 Kind.GRADLE,

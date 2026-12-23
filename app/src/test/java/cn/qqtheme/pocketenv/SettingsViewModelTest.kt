@@ -160,7 +160,9 @@ class SettingsViewModelTest {
         val job = vm.refreshStatus()
         assertTrue(started.await(5, TimeUnit.SECONDS))
         // 检测在跑时重置环境：持久化状态转为未安装
-        cn.qqtheme.pocketenv.runtime.container.Rootfs(app).delete()
+        cn.qqtheme.pocketenv.runtime.container
+            .Rootfs(app)
+            .delete()
         release.countDown()
         await(timeoutMs = 3_000) { job.isCompleted }
         Shadows.shadowOf(Looper.getMainLooper()).idle()

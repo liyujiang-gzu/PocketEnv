@@ -86,6 +86,22 @@ class Projects private constructor() {
         @Suppress("SdCardPath") // 这是 guest 内路径，宿主侧不做文件访问，不能换成 Context API
         const val DOWNLOAD_DIR = "/sdcard/Download"
 
+        /** 项目导出（备份）目录：放在公共下载目录下，便于用文件管理器取走。 */
+        const val EXPORT_DIR = DOWNLOAD_DIR + "/backups"
+
+        /** 构建环境预检输出的键：与 [buildEnvCheckScript] 一一对应，避免脚本与解析漂移。 */
+        const val BUILD_ENV_DIR = "DIR"
+        const val BUILD_ENV_JDK = "JDK"
+        const val BUILD_ENV_MVNW = "MVNW"
+        const val BUILD_ENV_MVN = "MVN"
+        const val BUILD_ENV_GRADLEW = "GRADLEW"
+
+        /** maven-wrapper-plugin 版本：生成 mvnw 用完整坐标，避开 prefix 解析对仓库元数据的依赖。 */
+        private const val MAVEN_WRAPPER_VERSION = "3.3.2"
+
+        /** 项目目录不可用时脚本统一输出：预检与终端脚本共用同一句提示。 */
+        private const val DIR_MISSING = "项目目录不存在"
+
         /** 从终端输出里取构建脚本最后输出的 APK 路径；没有标记返回 null。 */
         @JvmStatic
         fun apkFromOutput(output: String?): String? =
@@ -288,6 +304,29 @@ class Projects private constructor() {
         @JvmStatic
         fun isViteType(type: String?): Boolean = type != null && type.contains("Vite")
 
+        /** 项目类型是否为 Maven 项目（pom.xml 或 mvnw 标记）。 */
+        @JvmStatic
+        fun isMavenType(type: String?): Boolean = type != null && type.contains("Maven")
+
+        /** 项目类型是否为 Gradle 项目（build.gradle(.kts) 或 gradlew 标记，含 Android 模板）。 */
+        @JvmStatic
+        fun isGradleType(type: String?): Boolean = type != null && type.contains("Gradle")
+
+        /** 项目类型是否为 Spring Boot：Maven「运行」据此选择 spring-boot:run。 */
+        @JvmStatic
+        fun isSpringBootType(type: String?): Boolean = type != null && type.contains("Spring Boot")
+
+        /** 运行/发布前是否需要预检构建环境：Maven 与 Gradle（含 Android）项目依赖 JDK 与 wrapper/工具。 */
+        @JvmStatic
+        fun needsBuildEnvCheck(type: String?): Boolean = isMavenType(type) || isAndroidType(type) || isGradleType(type)
+
+        /** 发布前是否需要检查 Android release 签名：只有 Android（Gradle）项目产出 APK。 */
+        @JvmStatic
+        fun needsSigningCheck(
+            type: String?,
+            release: Boolean,
+        ): Boolean = release && isAndroidType(type)
+
         /** 项目类型是否为 Git 仓库。type 是组合标签且 Git 排末尾，故用包含判断而非前缀匹配。 */
         @JvmStatic
         fun isGitType(type: String?): Boolean = type != null && type.contains(GIT_LABEL)
@@ -462,14 +501,162 @@ class Projects private constructor() {
             return projects
         }
 
+        /**
+         * 构建环境预检脚本：输出项目目录、JDK、wrapper 与构建工具是否可用，供点击「运行」「生成发布包」
+         * 前决定是否引导安装。JDK 用 `javac` 判断（apt、headless 与 Android SDK 流程装的 JDK 都能命中）；
+         * wrapper 存在即视为就绪，wrapper 会自行下载对应发行包；Gradle 检测复用工具状态脚本。
+         */
+        @JvmStatic
+        fun buildEnvCheckScript(dir: String): String =
+            "cd " + Shell.quote(dir) + " 2>/dev/null || { echo $BUILD_ENV_DIR=0; exit 0; }\n" +
+                "echo \"$BUILD_ENV_DIR=1\"\n" +
+                "echo \"$BUILD_ENV_JDK=\$(command -v javac >/dev/null 2>&1 && echo 1 || echo 0)\"\n" +
+                "echo \"$BUILD_ENV_MVNW=\$([ -f mvnw ] && echo 1 || echo 0)\"\n" +
+                "echo \"$BUILD_ENV_MVN=\$(command -v mvn >/dev/null 2>&1 && echo 1 || echo 0)\"\n" +
+                "echo \"$BUILD_ENV_GRADLEW=\$([ -f gradlew ] && echo 1 || echo 0)\"\n" +
+                Toolbox.require(Toolbox.GRADLE_ID).statusCheck()
+
+        /**
+         * 构建环境预检结果：[dirExists] 项目目录是否还在、[jdk] JDK 可用、
+         * [wrapper] 项目自带 wrapper、[tool] mvn/gradle 可用。
+         */
+        class BuildEnv(
+            @JvmField
+            val dirExists: Boolean,
+            @JvmField
+            val jdk: Boolean,
+            @JvmField
+            val wrapper: Boolean,
+            @JvmField
+            val tool: Boolean,
+        )
+
+        /** 解析 [buildEnvCheckScript] 的输出；[maven] 为 true 时读 mvn 相关键，否则读 gradle 相关键。 */
+        @JvmStatic
+        fun parseBuildEnv(
+            output: String?,
+            maven: Boolean,
+        ): BuildEnv {
+            val installed = Toolbox.parseInstalled(output.orEmpty())
+            val wrapperKey = if (maven) BUILD_ENV_MVNW else BUILD_ENV_GRADLEW
+            val toolKey = if (maven) BUILD_ENV_MVN else Toolbox.GRADLE_ID
+            return BuildEnv(
+                installed[BUILD_ENV_DIR] == true,
+                installed[BUILD_ENV_JDK] == true,
+                installed[wrapperKey] == true,
+                installed[toolKey] == true,
+            )
+        }
+
+        /**
+         * mvnw 兜底：项目没有 wrapper 时用已装的 mvn 生成；未装 mvn 时给出可执行的安装指引后退出。
+         */
+        private fun ensureMavenWrapper(): String =
+            "if [ ! -f ./mvnw ]; then\n" +
+                "  command -v mvn >/dev/null 2>&1 || " +
+                "{ echo '未找到 mvnw，且未安装 Maven 3：请先在「设置 → 环境 → 常用工具」安装 Maven 3'; exit 1; }\n" +
+                "  echo '未找到 mvnw，正在生成 Maven Wrapper…'\n" +
+                "  mvn -N org.apache.maven.plugins:maven-wrapper-plugin:$MAVEN_WRAPPER_VERSION:wrapper || " +
+                "{ echo '生成 mvnw 失败，详见上方日志'; exit 1; }\n" +
+                "fi\n" +
+                "chmod +x ./mvnw\n"
+
+        /** gradlew 兜底：项目没有 wrapper 时用已装的 gradle 生成；未装 gradle 时给出指引后退出。 */
+        private fun ensureGradleWrapper(): String =
+            "if [ ! -f ./gradlew ]; then\n" +
+                "  command -v gradle >/dev/null 2>&1 || " +
+                "{ echo '未找到 gradlew，且未安装 Gradle：请先在「设置 → 环境 → 常用工具」安装 Gradle 9'; exit 1; }\n" +
+                "  echo '未找到 gradlew，正在生成 Gradle Wrapper…'\n" +
+                "  gradle wrapper || { echo '生成 gradlew 失败，详见上方日志'; exit 1; }\n" +
+                "fi\n" +
+                "chmod +x ./gradlew\n"
+
+        /**
+         * 运行 Maven 项目：Spring Boot 起开发服务器（前台常驻），其余项目执行 package
+         * （普通 Maven 没有统一的运行目标，打包即最小可验证动作）。
+         */
+        @JvmStatic
+        fun mavenRunScript(
+            dir: String,
+            springBoot: Boolean,
+        ): String =
+            "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
+                ensureMavenWrapper() +
+                if (springBoot) {
+                    "./mvnw spring-boot:run"
+                } else {
+                    "echo '非 Spring Boot 项目，执行 package'\n./mvnw package"
+                }
+
+        /**
+         * 生成 Maven 发布包：clean package（跳过测试），把 jar 拷到下载目录并打印路径。
+         *
+         * <p>先看根 `target/`（单模块），找不到再全仓找（多模块产物在子模块 target 下）；
+         * 排除 sources/javadoc 与 Spring Boot 的 original 备份，取第一个可交付 jar。
+         */
+        @JvmStatic
+        fun mavenReleaseScript(dir: String): String =
+            "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
+                ensureMavenWrapper() +
+                "./mvnw clean package -DskipTests\n" +
+                "rc=\$?\n" +
+                "[ \$rc -eq 0 ] || { echo \"构建失败：mvnw 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
+                "JAR=\"\$(find target -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' " +
+                "! -name '*-javadoc.jar' ! -name '*.original' 2>/dev/null | head -1)\"\n" +
+                "[ -n \"\$JAR\" ] || JAR=\"\$(find . -path '*/target/*.jar' ! -name '*-sources.jar' " +
+                "! -name '*-javadoc.jar' ! -name '*.original' 2>/dev/null | head -1)\"\n" +
+                "[ -n \"\$JAR\" ] || { echo '构建失败：mvnw 成功但未找到 jar 产物'; exit 1; }\n" +
+                "NAME=\"\$(basename \"\$JAR\")\"\n" +
+                "cp \"\$JAR\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝产物到下载目录失败'; exit 1; }\n" +
+                "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"\$NAME\""
+
+        /**
+         * 项目导出脚本：把项目打包到 [EXPORT_DIR]，文件名带时间戳。
+         *
+         * <p>排除依赖与构建产物（.git/node_modules/build/target/.gradle/.idea/dist），归档内保留
+         * 项目目录名；[zip] 为 true 用 zip（需 CLI 常用工具），否则用基础包自带的 tar.gz。
+         */
+        @JvmStatic
+        fun exportScript(
+            dir: String,
+            zip: Boolean,
+        ): String {
+            val quoted = Shell.quote(dir)
+            val header =
+                "cd " + quoted + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
+                    "OUT=" + EXPORT_DIR + "\n" +
+                    "mkdir -p \"\$OUT\" || { echo '创建备份目录失败'; exit 1; }\n" +
+                    "STAMP=\"\$(date +%Y%m%d-%H%M%S)\"\n" +
+                    "PARENT=\"\$(dirname " + quoted + ")\"\n" +
+                    "BASE=\"\$(basename " + quoted + ")\"\n"
+            val pack =
+                if (zip) {
+                    "command -v zip >/dev/null 2>&1 || " +
+                        "{ echo '未安装 zip：请先在「设置 → 环境 → 常用工具」安装 CLI 常用工具'; exit 1; }\n" +
+                        "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.zip\"\n" +
+                        "( cd \"\$PARENT\" && zip -qr \"\$ARCHIVE\" \"\$BASE\" " +
+                        "-x '*/node_modules/*' '*/build/*' '*/target/*' '*/dist/*' " +
+                        "'*/.gradle/*' '*/.idea/*' '*/.git/*' ) || { echo '导出失败'; exit 1; }\n"
+                } else {
+                    "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.tar.gz\"\n" +
+                        "tar -czf \"\$ARCHIVE\" -C \"\$PARENT\" " +
+                        "--exclude=.git --exclude=node_modules --exclude=build --exclude=target " +
+                        "--exclude=.gradle --exclude=.idea --exclude=dist \"\$BASE\" || " +
+                        "{ echo '导出失败'; exit 1; }\n"
+                }
+            return header + pack + "echo \"已导出到 \$ARCHIVE\"\necho \"\$ARCHIVE\""
+        }
+
         /** 生成构建 debug APK 并拷贝到 [DOWNLOAD_DIR] 的 guest 脚本（返回 APK 文件名）。 */
         @JvmStatic
         fun debugBuildScript(dir: String): String =
-            "cd " + Shell.quote(dir) + "\n" +
+            "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
                 // 老环境里的 profile 脚本可能没带自检，构建前补一次；修不好就直接失败，
                 // 否则 gradle 只会抛出看不懂的 trustAnchors SSL 异常
                 "ubox-install java-trust || { echo '构建失败：JVM 信任库不可用，gradle 无法通过 HTTPS 下载依赖'; exit 1; }\n" +
+                ensureGradleWrapper() +
                 "./gradlew assembleDebug --info\n" +
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
@@ -535,11 +722,12 @@ class Projects private constructor() {
          */
         @JvmStatic
         fun releaseBuildScript(dir: String): String =
-            "cd " + Shell.quote(dir) + "\n" +
+            "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
                 "grep -q \"signingConfig\" app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts 2>/dev/null || " +
                 "{ echo '构建失败：未配置 release 签名，请在 app/build.gradle(.kts) 中添加 signingConfig 后重试'; exit 1; }\n" +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
                 "ubox-install java-trust || { echo '构建失败：JVM 信任库不可用，gradle 无法通过 HTTPS 下载依赖'; exit 1; }\n" +
+                ensureGradleWrapper() +
                 "./gradlew clean assembleRelease --info\n" +
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
@@ -557,7 +745,7 @@ class Projects private constructor() {
          */
         @JvmStatic
         fun viteDevScript(dir: String): String =
-            "cd " + Shell.quote(dir) + "\n" +
+            "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
                 "echo '安装依赖…'\n" +
                 "npm install --loglevel info || { echo 'npm install 失败'; exit 1; }\n" +
                 "npm run dev -- --logLevel info"
@@ -568,21 +756,32 @@ class Projects private constructor() {
          */
         @JvmStatic
         fun viteBuildScript(dir: String): String =
-            "cd " + Shell.quote(dir) + "\n" +
+            "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
                 "npm run build -- --logLevel info"
 
-        /** 项目页「运行」：Vite 起开发服务器；其余构建 debug APK，结束后安装。 */
+        /** 项目页「运行」：Vite 起开发服务器；Maven 跑 Boot/package；其余构建 debug APK，结束后安装。 */
         @JvmStatic
         fun runLaunch(
             project: Project,
             dir: String,
-        ): Launch = if (isViteType(project.type())) Launch("运行", viteDevScript(dir), false) else Launch("构建", debugBuildScript(dir), true)
+        ): Launch =
+            when {
+                isViteType(project.type()) -> Launch("运行", viteDevScript(dir), false)
+                isMavenType(project.type()) ->
+                    Launch("运行", mavenRunScript(dir, isSpringBootType(project.type())), false)
+                else -> Launch("构建", debugBuildScript(dir), true)
+            }
 
-        /** 项目页「生成发布包」：Vite 构建 dist；Android 构建 release APK，结束后安装。 */
+        /** 项目页「生成发布包」：Vite 构建 dist；Maven 打包 jar；Android 构建 release APK，结束后安装。 */
         @JvmStatic
         fun releaseLaunch(
             project: Project,
             dir: String,
-        ): Launch = if (isViteType(project.type())) Launch("发布", viteBuildScript(dir), false) else Launch("发布", releaseBuildScript(dir), true)
+        ): Launch =
+            when {
+                isViteType(project.type()) -> Launch("发布", viteBuildScript(dir), false)
+                isMavenType(project.type()) -> Launch("发布", mavenReleaseScript(dir), false)
+                else -> Launch("发布", releaseBuildScript(dir), true)
+            }
     }
 }
