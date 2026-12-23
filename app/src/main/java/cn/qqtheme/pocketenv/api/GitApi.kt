@@ -59,6 +59,7 @@ interface GitApi {
         keyword: String,
     ): String
 
+    /** 拉取远端更新（`git pull --progress`，输出被管道接管时仍打印进度）。 */
     fun gitPull(
         dir: String,
         onLine: Consumer<String>?,
@@ -67,13 +68,14 @@ interface GitApi {
     /** 查询 origin 远端地址；未配置时为空串。 */
     fun gitRemoteUrl(dir: String): String
 
-    /** 添加 origin 远端（`git remote add`）并首次推送当前分支（`git push -u origin HEAD`）。 */
+    /** 添加 origin 远端（`git remote add`）并首次推送当前分支（`git push --progress -u origin HEAD`）。 */
     fun gitPushToRemote(
         dir: String,
         url: String,
         onLine: Consumer<String>?,
     ): String
 
+    /** 推送本地提交到远端（`git push --progress`，输出被管道接管时仍打印进度）。 */
     fun gitPush(
         dir: String,
         onLine: Consumer<String>?,

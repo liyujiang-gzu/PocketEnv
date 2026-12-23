@@ -104,7 +104,7 @@ open class ProjectRepository(
     override fun gitPull(
         dir: String,
         onLine: Consumer<String>?,
-    ): String = runScript("cd " + Shell.quote(dir) + " && git pull", 120, onLine)
+    ): String = runScript("cd " + Shell.quote(dir) + " && git pull --progress", 120, onLine)
 
     /** 查询 origin 远端地址；未配置时为空串。 */
     override fun gitRemoteUrl(dir: String): String = runScript(GitOpsStatus.remoteUrlScript(dir), 30)
@@ -120,7 +120,7 @@ open class ProjectRepository(
     override fun gitPush(
         dir: String,
         onLine: Consumer<String>?,
-    ): String = runScript("cd " + Shell.quote(dir) + " && git push", 120, onLine)
+    ): String = runScript("cd " + Shell.quote(dir) + " && git push --progress", 120, onLine)
 
     /** 暂存单个文件。 */
     override fun stage(
@@ -175,12 +175,12 @@ open class ProjectRepository(
         onLine: Consumer<String>?,
     ): String = runScript("cd " + Shell.quote(dir) + " && git init", 30, onLine)
 
-    /** 克隆仓库到工作区。 */
+    /** 克隆仓库到工作区；`--progress` 让输出被管道接管时仍打印进度。 */
     override fun clone(
         dir: String,
         url: String,
         onLine: Consumer<String>?,
-    ): String = runScript("cd " + Shell.quote(dir) + " && git clone " + Shell.quote(url), 120, onLine)
+    ): String = runScript("cd " + Shell.quote(dir) + " && git clone --progress " + Shell.quote(url), 120, onLine)
 
     /** 删除项目目录。 */
     open fun deleteProject(

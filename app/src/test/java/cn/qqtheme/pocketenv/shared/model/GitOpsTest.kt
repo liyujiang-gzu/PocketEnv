@@ -266,7 +266,7 @@ class GitOpsTest {
             GitOpsStatus.remoteUrlScript("/root/work/web"),
         )
         assertEquals(
-            "cd '/root/work/web' && git remote add origin 'git@github.com:me/repo.git' && git push -u origin HEAD",
+            "cd '/root/work/web' && git remote add origin 'git@github.com:me/repo.git' && git push --progress -u origin HEAD",
             GitOpsStatus.remoteAddPushScript("/root/work/web", "git@github.com:me/repo.git"),
         )
     }

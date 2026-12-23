@@ -70,6 +70,25 @@ class ProjectRepositoryTest {
         assertEquals(20_000L, api.lastTimeoutMs)
     }
 
+    @Test
+    fun `拉取推送克隆强制打印进度`() {
+        val api = RecordingScriptApi()
+        val repository = ProjectRepository(context, api)
+        val onLine = Consumer<String> { }
+
+        repository.gitPull("/root/work/web", onLine)
+        assertEquals("cd '/root/work/web' && git pull --progress", api.lastScript)
+
+        repository.gitPush("/root/work/web", onLine)
+        assertEquals("cd '/root/work/web' && git push --progress", api.lastScript)
+
+        repository.clone("/root/work", "https://github.com/me/repo.git", onLine)
+        assertEquals(
+            "cd '/root/work' && git clone --progress 'https://github.com/me/repo.git'",
+            api.lastScript,
+        )
+    }
+
     private class RecordingScriptApi : GuestScriptApi {
         var lastContext: Context? = null
         var lastScript: String? = null
