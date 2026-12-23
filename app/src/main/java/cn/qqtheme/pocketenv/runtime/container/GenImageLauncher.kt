@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.runtime.container
 
 import android.content.Context
 import android.util.Log
+import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.util.Prefs
@@ -33,8 +34,8 @@ object GenImageLauncher {
     /** 只写一个小脚本，超时给足；正常几百毫秒返回。 */
     private const val TIMEOUT_MS = 60 * 1000L
 
-    /** 启动器在 rootfs 内的相对路径，与 [Toolbox.genImageLauncherScript] 写入的位置一致。 */
-    private const val LAUNCHER = "usr/local/bin/gen-image-mcp-run"
+    /** 启动器在 rootfs 内的相对路径：由脚本写入用的绝对路径派生，避免两处各写一份。 */
+    private val LAUNCHER = Toolbox.genImageLauncherPath().removePrefix("/")
 
     /** 启动阶段调用：未同意隐私政策、rootfs 未安装或配置不完整时跳过。 */
     @JvmStatic
@@ -42,11 +43,11 @@ object GenImageLauncher {
         if (!ConsentSection.consentGranted()) return
         val rootfs = Rootfs(context)
         if (!rootfs.isInstalled()) return
-        if (File(rootfs.rootfs, LAUNCHER).exists()) return
+        val launcher = File(rootfs.rootfs, LAUNCHER)
         val config = runBlocking { Prefs(context).genImageConfig() }
-        if (!config.isComplete()) return
+        val script = launcherScriptIfNeeded(launcher, config) ?: return
         try {
-            UbuntuProcess.runScript(context, Toolbox.genImageLauncherScript(config), TIMEOUT_MS)
+            UbuntuProcess.runScript(context, script, TIMEOUT_MS)
             Log.i(TAG, "已按已保存配置补回 Gen Image 启动器")
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
@@ -54,4 +55,13 @@ object GenImageLauncher {
             Log.w(TAG, "补回 Gen Image 启动器失败", error)
         }
     }
+
+    /**
+     * 需要补写时返回启动器脚本，否则返回 null：只在启动器缺失且已保存配置完整时补，
+     * 用户没配过不该凭空生成一个指向空地址的连接器。
+     */
+    internal fun launcherScriptIfNeeded(
+        launcher: File,
+        config: GenImageConfig,
+    ): String? = if (!launcher.exists() && config.isComplete()) Toolbox.genImageLauncherScript(config) else null
 }
