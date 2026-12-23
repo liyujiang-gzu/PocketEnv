@@ -69,6 +69,10 @@
     <string name="git_missing_title">Git not installed</string>
     <string name="git_missing_message">Git operations require Git. Install it from Settings → Environment → Common tools, then retry.</string>
     <string name="git_missing_install">Install</string>
+    <string name="build_env_missing_title">Build environment not ready</string>
+    <string name="build_env_missing_message">Missing: %1$s. Install it, then tap Run or Generate release package again.</string>
+    <string name="build_env_missing_install">Install</string>
+    <string name="build_env_jdk">OpenJDK 17 or 21</string>
     <string name="project_action_run">Run</string>
     <string name="project_action_generate_release">Generate release package</string>
     <string name="project_signing_missing_message">A release APK must be signed to install. Configure signingConfigs.release and storeFile in app/build.gradle(.kts), then retry.</string>

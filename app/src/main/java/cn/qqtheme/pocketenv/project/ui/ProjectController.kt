@@ -133,6 +133,7 @@ class ProjectController(
         installFlow.onCancelExit = { AppExit.exit(activity, host.terminalSessionApi) }
         viewModel.onInstalled = { installFlow.refreshPermissions() }
         viewModel.onOpenGitInstall = { openSettingsForGit() }
+        viewModel.onOpenBuildInstall = { openSettingsForBuild() }
         // 每次启动检查一次新版本（守卫保证仅首次调用生效）：根入口覆盖项目台与终端恢复两条首帧路径
         viewModel.checkUpdateOnStartup()
         val r = rootfs()
@@ -290,25 +291,41 @@ class ProjectController(
         )
     }
 
-    fun onProjectRun(project: Projects.Project) {
-        val dir = projectDir(project)
-        val launch = Projects.runLaunch(project, dir)
-        enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
-    }
+    fun onProjectRun(project: Projects.Project) = startProjectTask(project, release = false)
 
-    /** 生成发布包：与 debug 一致走一次性终端；Android 先确认 release 签名配置，缺失时弹窗。 */
-    fun onGenerateRelease(project: Projects.Project) {
+    /** 生成发布包：与 debug 一致走一次性终端；Android 先确认 release 签名，Maven/Gradle 先预检构建环境。 */
+    fun onGenerateRelease(project: Projects.Project) = startProjectTask(project, release = true)
+
+    /**
+     * 运行/发布统一入口：按项目类型取脚本后开一次性终端。
+     *
+     * <p>Maven/Gradle（含 Android）先预检 JDK 与 wrapper/工具，缺失时弹「去安装」而不进终端；
+     * 签名检查只对 Android 发布生效，Maven 的 jar 与 Vite 的 dist 不涉及 APK 签名。
+     */
+    private fun startProjectTask(
+        project: Projects.Project,
+        release: Boolean,
+    ) {
         val dir = projectDir(project)
-        val launch = Projects.releaseLaunch(project, dir)
+        val type = project.type()
+        val launch = if (release) Projects.releaseLaunch(project, dir) else Projects.runLaunch(project, dir)
         val start =
             Runnable {
                 enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
             }
-        if (Projects.isViteType(project.type())) {
-            start.run()
-            return
+        val afterEnvCheck =
+            Runnable {
+                if (Projects.needsSigningCheck(type, release)) {
+                    viewModel.checkReleaseSigning(project) { start.run() }
+                } else {
+                    start.run()
+                }
+            }
+        if (Projects.needsBuildEnvCheck(type)) {
+            viewModel.ensureBuildEnv(project, afterEnvCheck)
+        } else {
+            afterEnvCheck.run()
         }
-        viewModel.checkReleaseSigning(project) { start.run() }
     }
 
     override fun onOpenTerminal() {
@@ -477,6 +494,12 @@ class ProjectController(
     /** 「去安装」：先关弹窗，再带环境 Tab 打开设置页。 */
     private fun openSettingsForGit() {
         viewModel.dismissGitMissingDialog()
+        navigator.openSettings(1)
+    }
+
+    /** 「去安装」：关闭构建环境弹窗后带环境 Tab 打开设置页（Maven/Gradle/JDK 都在常用工具）。 */
+    private fun openSettingsForBuild() {
+        viewModel.dismissBuildEnvDialog()
         navigator.openSettings(1)
     }
 

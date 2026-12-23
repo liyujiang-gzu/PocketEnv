@@ -429,4 +429,73 @@ class ProjectsTest {
         assertNull(Projects.signingCheck("").signed)
         assertNull(Projects.signingCheck(null).signed)
     }
+
+    // ---------------------------------------------------------- Maven / Gradle 构建
+
+    @Test
+    fun `Maven 项目运行与发布走 mvnw 且不装 APK`() {
+        assertTrue(Projects.isMavenType("Spring Boot · Maven"))
+        assertFalse(Projects.isMavenType("Android · Gradle"))
+        val boot = Projects.Project("svc", "Spring Boot · Maven · Git 仓库")
+        val runBoot = Projects.runLaunch(boot, "/root/work/svc")
+        assertEquals("运行", runBoot.label)
+        assertTrue("Spring Boot 起开发服务器", runBoot.script.contains("./mvnw spring-boot:run"))
+        assertFalse("Maven 产物不是 APK", runBoot.installApk)
+        assertFalse("Maven 项目不得走 gradlew", runBoot.script.contains("gradlew"))
+        val plain = Projects.Project("lib", "Maven")
+        val runPlain = Projects.runLaunch(plain, "/root/work/lib")
+        assertTrue("普通 Maven 项目执行 package", runPlain.script.contains("./mvnw package"))
+        val release = Projects.releaseLaunch(boot, "/root/work/svc")
+        assertEquals("发布", release.label)
+        assertTrue(release.script.contains("./mvnw clean package -DskipTests"))
+        assertTrue("发布产物拷到下载目录", release.script.contains("/sdcard/Download"))
+        assertTrue("排除 sources/javadoc 与 original 备份", release.script.contains("! -name '*.original'"))
+        assertFalse(release.installApk)
+    }
+
+    @Test
+    fun `缺 wrapper 时用 mvn 或 gradle 生成并提示安装`() {
+        val maven = Projects.mavenRunScript("/root/work/svc", true)
+        assertTrue("用完整坐标生成 mvnw", maven.contains("maven-wrapper-plugin:3.3.2:wrapper"))
+        assertTrue(maven.contains("未安装 Maven 3"))
+        assertTrue(maven.contains("chmod +x ./mvnw"))
+        val gradle = Projects.debugBuildScript("/root/work/app")
+        assertTrue("缺 gradlew 时自动生成", gradle.contains("gradle wrapper"))
+        assertTrue(gradle.contains("未安装 Gradle"))
+        assertTrue(gradle.contains("chmod +x ./gradlew"))
+    }
+
+    @Test
+    fun `构建环境预检脚本输出并解析`() {
+        val script = Projects.buildEnvCheckScript("/root/work/svc")
+        assertTrue(script.contains("cd '/root/work/svc'"))
+        for (key in listOf("JDK=", "MVNW=", "MVN=", "GRADLEW=", "GRADLE=")) {
+            assertTrue("预检脚本应输出 $key", script.contains(key))
+        }
+        val maven = Projects.parseBuildEnv("JDK=1\nMVNW=1\nMVN=0\nGRADLEW=0\nGRADLE=0", true)
+        assertTrue(maven.jdk)
+        assertTrue("有 mvnw 即视为就绪", maven.wrapper)
+        assertFalse("有 mvnw 时不再要求 mvn", maven.tool)
+        val gradle = Projects.parseBuildEnv("JDK=0\nMVNW=0\nMVN=0\nGRADLEW=0\nGRADLE=1", false)
+        assertFalse(gradle.jdk)
+        assertFalse(gradle.wrapper)
+        assertTrue(gradle.tool)
+        // 检测失败（空输出）按全缺解析，由调用方决定放行
+        val empty = Projects.parseBuildEnv(null, true)
+        assertFalse(empty.jdk)
+    }
+
+    @Test
+    fun `只有 Maven 与 Gradle 项目需要预检构建环境`() {
+        assertTrue(Projects.needsBuildEnvCheck("Spring Boot · Maven"))
+        assertTrue(Projects.needsBuildEnvCheck("Android · Gradle"))
+        assertTrue(Projects.needsBuildEnvCheck("Gradle"))
+        assertFalse(Projects.needsBuildEnvCheck("Vite · Node.js"))
+        assertFalse(Projects.needsBuildEnvCheck("通用目录"))
+        // 签名检查只对 Android 发布生效
+        assertTrue(Projects.needsSigningCheck("Android · Gradle", true))
+        assertFalse(Projects.needsSigningCheck("Android · Gradle", false))
+        assertFalse(Projects.needsSigningCheck("Spring Boot · Maven", true))
+        assertFalse(Projects.needsSigningCheck("Vite", true))
+    }
 }

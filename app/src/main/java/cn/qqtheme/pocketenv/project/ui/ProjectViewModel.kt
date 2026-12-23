@@ -515,7 +515,7 @@ class ProjectViewModel(
     private var projectMenuHandler: ((key: String, project: Projects.Project) -> Unit)? = null
 
     /**
-     * 打开项目上下文菜单（长按卡片或 MoreVert）：Android/Vite 首列「运行」「生成发布包」，
+     * 打开项目上下文菜单（长按卡片或 MoreVert）：Android/Vite/Maven 首列「运行」「生成发布包」，
      * Git 仓库列「源码控制」、非 Git 项目列「Git 初始化」，然后 Agent 打开，末尾删除。
      * 智能体检测中/失败/未安装并入菜单顶部提示与重试/设置项，不再弹居中对话框；
      * 动作经 [onAction] 回调交给宿主执行。
@@ -539,13 +539,14 @@ class ProjectViewModel(
                 val isGit = Projects.isGitType(project.type())
                 val isAndroid = Projects.isAndroidType(project.type())
                 val isVite = Projects.isViteType(project.type())
+                val isMaven = Projects.isMavenType(project.type())
                 // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
-                if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite) {
+                if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite && !isMaven) {
                     message = app.getString(R.string.project_no_agent)
                     items.add(DialogState.MenuItem(ProjectMenuKeys.SETTINGS, app.getString(R.string.menu_settings)))
                 } else {
                     message = project.name()
-                    if (isAndroid || isVite) {
+                    if (isAndroid || isVite || isMaven) {
                         items.add(DialogState.MenuItem(ProjectMenuKeys.RUN, app.getString(R.string.project_action_run)))
                         items.add(
                             DialogState.MenuItem(
@@ -664,6 +665,13 @@ class ProjectViewModel(
     /** 「去安装」回调，由 Activity 注入以带环境 Tab 打开设置页。 */
     @JvmField
     var onOpenGitInstall: (() -> Unit)? = null
+
+    /** 「构建环境未就绪」弹窗引用：预检通过后据此关闭，避免残留。 */
+    internal var buildEnvDialog: DialogState? = null
+
+    /** 构建环境缺失时的「去安装」回调，由 Activity 注入以带环境 Tab 打开设置页。 */
+    @JvmField
+    var onOpenBuildInstall: (() -> Unit)? = null
 
     /** 检测已安装的 AI Agent 并刷新 [ui]。 */
     fun refreshAgents() {

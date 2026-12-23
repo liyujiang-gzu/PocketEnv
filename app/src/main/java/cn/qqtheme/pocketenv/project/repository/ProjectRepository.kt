@@ -55,6 +55,9 @@ open class ProjectRepository(
     /** 检测 release 签名配置的输出（`SIGNING=1/0/?`），见 [Projects.signingCheckScript]。 */
     open fun releaseSigningCheck(dir: String): String = runScript(Projects.signingCheckScript(dir), 15)
 
+    /** 构建环境预检输出（JDK 与 mvnw/gradlew、mvn/gradle 是否就绪），见 [Projects.buildEnvCheckScript]。 */
+    open fun buildEnvStatus(dir: String): String = runScript(Projects.buildEnvCheckScript(dir), 15)
+
     /** 拉取版本元数据 JSON 文本（复用 [UpdateSupport] 共用实现，open 便于测试注入）。 */
     open fun fetchUpdateMetaText(url: String): String = UpdateSupport.fetch(url)
 
