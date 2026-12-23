@@ -310,6 +310,30 @@ class ProjectViewModelTest {
     }
 
     @Test
+    fun `openProjectMenu 导出位于重命名之前`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.openProjectMenu(Projects.Project("svc", "Maven")) { _, _ -> }
+        val keys =
+            viewModel.ui.projectMenu!!
+                .items
+                .map { it.key }
+        assertEquals("导出应紧邻重命名之前", keys.indexOf(ProjectMenuKeys.RENAME) - 1, keys.indexOf(ProjectMenuKeys.EXPORT))
+    }
+
+    @Test
+    fun `openExportMenu 选择格式后回调`() {
+        val formats = ArrayList<Boolean>()
+        viewModel.openExportMenu(Projects.Project("svc", "Maven")) { formats.add(it) }
+        val menu = viewModel.ui.projectMenu!!
+        assertEquals(listOf(ProjectMenuKeys.EXPORT_TAR, ProjectMenuKeys.EXPORT_ZIP), menu.items.map { it.key })
+        assertEquals(app.getString(R.string.project_export_format), menu.message)
+        viewModel.onProjectMenuAction(ProjectMenuKeys.EXPORT_ZIP)
+        assertEquals(listOf(true), formats)
+        assertNull("选择后关闭菜单", viewModel.ui.projectMenu)
+    }
+
+    @Test
     fun `openProjectMenu 普通项目没有运行项`() {
         viewModel.agentLoadState = AgentLoadState.DONE
         viewModel.installedAgents.clear()

@@ -516,7 +516,7 @@ class ProjectViewModel(
 
     /**
      * 打开项目上下文菜单（长按卡片或 MoreVert）：Android/Vite/Maven 首列「运行」「生成发布包」，
-     * Git 仓库列「源码控制」、非 Git 项目列「Git 初始化」，然后 Agent 打开，末尾删除。
+     * Git 仓库列「源码控制」、非 Git 项目列「Git 初始化」，然后 Agent 打开、导出、重命名，末尾删除。
      * 智能体检测中/失败/未安装并入菜单顶部提示与重试/设置项，不再弹居中对话框；
      * 动作经 [onAction] 回调交给宿主执行。
      */
@@ -569,6 +569,7 @@ class ProjectViewModel(
                             ),
                         )
                     }
+                    items.add(DialogState.MenuItem(ProjectMenuKeys.EXPORT, app.getString(R.string.project_action_export)))
                     items.add(DialogState.MenuItem(ProjectMenuKeys.RENAME, app.getString(R.string.project_action_rename_menu)))
                     items.add(DialogState.MenuItem(ProjectMenuKeys.DELETE, app.getString(R.string.project_action_delete_menu)))
                 }
@@ -576,6 +577,29 @@ class ProjectViewModel(
         }
         projectMenuHandler = onAction
         ui.projectMenu = ProjectContextMenu(project, items, ProjectMenuKeys.DELETE, message)
+    }
+
+    /** 导出格式菜单：复用项目卡片菜单锚点，先选 tar.gz / zip，再由宿主执行打包。 */
+    internal fun openExportMenu(
+        project: Projects.Project,
+        onFormat: (zip: Boolean) -> Unit,
+    ) {
+        projectMenuHandler = { key, _ ->
+            when (key) {
+                ProjectMenuKeys.EXPORT_ZIP -> onFormat(true)
+                ProjectMenuKeys.EXPORT_TAR -> onFormat(false)
+            }
+        }
+        ui.projectMenu =
+            ProjectContextMenu(
+                project = project,
+                items =
+                    listOf(
+                        DialogState.MenuItem(ProjectMenuKeys.EXPORT_TAR, app.getString(R.string.project_export_tar)),
+                        DialogState.MenuItem(ProjectMenuKeys.EXPORT_ZIP, app.getString(R.string.project_export_zip)),
+                    ),
+                message = app.getString(R.string.project_export_format),
+            )
     }
 
     /** 缺少 release 签名：复用项目卡片菜单锚点，展示「放弃 / 先生成签名」。 */

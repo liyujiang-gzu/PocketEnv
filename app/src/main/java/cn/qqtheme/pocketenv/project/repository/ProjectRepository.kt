@@ -58,6 +58,13 @@ open class ProjectRepository(
     /** 构建环境预检输出（JDK 与 mvnw/gradlew、mvn/gradle 是否就绪），见 [Projects.buildEnvCheckScript]。 */
     open fun buildEnvStatus(dir: String): String = runScript(Projects.buildEnvCheckScript(dir), 15)
 
+    /** 导出项目为归档（zip 或 tar.gz），归档落 [Projects.EXPORT_DIR]；大项目给足超时。 */
+    open fun exportProject(
+        dir: String,
+        zip: Boolean,
+        onLine: Consumer<String>?,
+    ): String = runScript(Projects.exportScript(dir, zip), 600_000, onLine)
+
     /** 拉取版本元数据 JSON 文本（复用 [UpdateSupport] 共用实现，open 便于测试注入）。 */
     open fun fetchUpdateMetaText(url: String): String = UpdateSupport.fetch(url)
 

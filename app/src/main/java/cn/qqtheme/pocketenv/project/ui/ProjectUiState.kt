@@ -58,6 +58,11 @@ internal object ProjectMenuKeys {
     const val RENAME = "rename"
     const val DELETE = "delete"
 
+    /** 项目导出：先选格式（tar.gz / zip），再执行打包。 */
+    const val EXPORT = "export"
+    const val EXPORT_TAR = "export-tar"
+    const val EXPORT_ZIP = "export-zip"
+
     /** 缺少 release 签名菜单：放弃 / 先生成签名。 */
     const val SIGNING_CANCEL = "signing-cancel"
     const val SIGNING_GENERATE = "signing-generate"

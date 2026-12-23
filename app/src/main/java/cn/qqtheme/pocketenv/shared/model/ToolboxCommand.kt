@@ -192,7 +192,7 @@ fun Toolbox.Tool.removeCommand(): String =
             "rm -rf /usr/local/go /usr/local/bin/go /usr/local/bin/gofmt" +
                 " && echo 已卸载 Go"
         Toolbox.Kind.GO_INSTALL -> "rm -f /usr/local/bin/" + check() + " && echo 已卸载 Garble"
-        Toolbox.Kind.GRADLE -> "rm -rf /usr/local/gradle /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
+        Toolbox.Kind.GRADLE -> "rm -rf " + Toolbox.GRADLE_HOME + " /usr/local/bin/gradle" + " && echo 已卸载 Gradle"
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + " remove"
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk remove"
         Toolbox.Kind.CURL ->
@@ -328,7 +328,7 @@ fun Toolbox.Tool.statusCheck(): String {
     if (kind() == Toolbox.Kind.GRADLE) {
         // Gradle 解压到 /usr/local/gradle 并软链 gradle 到 /usr/local/bin。软链在
         // PATH 里，command -v gradle 通常能命中；再回退检查实际目录兜底。
-        return "if command -v gradle >/dev/null 2>&1 || [ -x /usr/local/gradle/bin/gradle ]; " +
+        return "if command -v gradle >/dev/null 2>&1 || [ -x " + Toolbox.GRADLE_HOME + "/bin/gradle ]; " +
             "then echo " +
             id() +
             "=1; else echo " +

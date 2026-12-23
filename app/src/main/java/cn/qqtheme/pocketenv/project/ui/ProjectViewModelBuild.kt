@@ -36,9 +36,12 @@ fun ProjectViewModel.ensureBuildEnv(
         onDone = { output ->
             val env = Projects.parseBuildEnv(output, maven)
             val missing = ArrayList<String>()
-            if (!env.jdk) missing.add(app.getString(R.string.build_env_jdk))
-            if (!env.wrapper && !env.tool) {
-                missing.add(app.getString(if (maven) R.string.tool_maven3_title else R.string.tool_gradle9_title))
+            // 目录已不存在时不做安装引导（missing 保持空，直接放行）：真正原因由终端脚本报告
+            if (env.dirExists) {
+                if (!env.jdk) missing.add(app.getString(R.string.build_env_jdk))
+                if (!env.wrapper && !env.tool) {
+                    missing.add(app.getString(if (maven) R.string.tool_maven3_title else R.string.tool_gradle9_title))
+                }
             }
             if (missing.isEmpty()) {
                 dismissBuildEnvDialog()

@@ -469,20 +469,71 @@ class ProjectsTest {
     fun `构建环境预检脚本输出并解析`() {
         val script = Projects.buildEnvCheckScript("/root/work/svc")
         assertTrue(script.contains("cd '/root/work/svc'"))
-        for (key in listOf("JDK=", "MVNW=", "MVN=", "GRADLEW=", "GRADLE=")) {
+        for (key in listOf("DIR=", "JDK=", "MVNW=", "MVN=", "GRADLEW=", "gradle9=")) {
             assertTrue("预检脚本应输出 $key", script.contains(key))
         }
-        val maven = Projects.parseBuildEnv("JDK=1\nMVNW=1\nMVN=0\nGRADLEW=0\nGRADLE=0", true)
+        val maven = Projects.parseBuildEnv("DIR=1\nJDK=1\nMVNW=1\nMVN=0\nGRADLEW=0\ngradle9=0", true)
+        assertTrue(maven.dirExists)
         assertTrue(maven.jdk)
         assertTrue("有 mvnw 即视为就绪", maven.wrapper)
         assertFalse("有 mvnw 时不再要求 mvn", maven.tool)
-        val gradle = Projects.parseBuildEnv("JDK=0\nMVNW=0\nMVN=0\nGRADLEW=0\nGRADLE=1", false)
+        val gradle = Projects.parseBuildEnv("DIR=1\nJDK=0\nMVNW=0\nMVN=0\nGRADLEW=0\ngradle9=1", false)
         assertFalse(gradle.jdk)
         assertFalse(gradle.wrapper)
-        assertTrue(gradle.tool)
+        assertTrue("复用工具状态脚本的 gradle9 键", gradle.tool)
+        // 目录不存在：只输出 DIR=0，其余视为不可用
+        val gone = Projects.parseBuildEnv("DIR=0", true)
+        assertFalse("目录不存在应可识别", gone.dirExists)
         // 检测失败（空输出）按全缺解析，由调用方决定放行
         val empty = Projects.parseBuildEnv(null, true)
         assertFalse(empty.jdk)
+    }
+
+    @Test
+    fun `项目脚本进入目录失败即退出`() {
+        val scripts =
+            mapOf(
+                "/root/work/svc" to
+                    listOf(
+                        Projects.mavenRunScript("/root/work/svc", true),
+                        Projects.mavenReleaseScript("/root/work/svc"),
+                    ),
+                "/root/work/app" to
+                    listOf(
+                        Projects.debugBuildScript("/root/work/app"),
+                        Projects.releaseBuildScript("/root/work/app"),
+                    ),
+                "/root/work/web" to
+                    listOf(
+                        Projects.viteDevScript("/root/work/web"),
+                        Projects.viteBuildScript("/root/work/web"),
+                    ),
+            )
+        for ((dir, list) in scripts) {
+            for (script in list) {
+                val first = script.lineSequence().first()
+                assertEquals("$dir 的脚本应带 cd 守卫：$first", "cd '$dir' || { echo '项目目录不存在'; exit 1; }", first)
+            }
+        }
+    }
+
+    @Test
+    fun `导出脚本按格式打包到备份目录并排除依赖与构建产物`() {
+        val tar = Projects.exportScript("/root/work/demo", false)
+        assertTrue(tar.startsWith("cd '/root/work/demo' || {"))
+        assertTrue("备份目录在下载目录下", tar.contains("OUT=" + Projects.EXPORT_DIR))
+        assertTrue(tar.contains("mkdir -p \"\$OUT\""))
+        assertTrue("文件名带时间戳", tar.contains("date +%Y%m%d-%H%M%S"))
+        assertTrue(tar.contains("tar -czf"))
+        for (skip in listOf(".git", "node_modules", "build", "target", ".gradle", ".idea", "dist")) {
+            assertTrue("tar 应排除 $skip", tar.contains("--exclude=$skip"))
+        }
+        assertTrue(tar.contains("已导出到"))
+        val zip = Projects.exportScript("/root/work/demo", true)
+        assertTrue("缺 zip 时给出安装指引", zip.contains("未安装 zip"))
+        assertTrue(zip.contains("zip -qr"))
+        assertTrue(zip.contains("'*/.git/*'"))
+        assertTrue(zip.contains("-\$STAMP.zip"))
     }
 
     @Test

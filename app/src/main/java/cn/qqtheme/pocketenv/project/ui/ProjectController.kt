@@ -428,6 +428,8 @@ class ProjectController(
             key == ProjectMenuKeys.GIT_INIT ->
                 ensureGit(Runnable { viewModel.showGitInitConfirm(project.name()) { viewModel.gitInit(dir) } })
             key == ProjectMenuKeys.SETTINGS -> onOpenSettings()
+            key == ProjectMenuKeys.EXPORT ->
+                viewModel.openExportMenu(project) { zip -> viewModel.exportProject(project, zip) }
             key == ProjectMenuKeys.RENAME -> viewModel.showRenameProjectDialog(project.name(), dir)
             key.startsWith(ProjectMenuKeys.AGENT_PREFIX) -> {
                 val agent = viewModel.installedAgents[key.removePrefix(ProjectMenuKeys.AGENT_PREFIX)]
