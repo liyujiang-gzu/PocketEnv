@@ -171,7 +171,7 @@ class ToolboxTest {
     @Test
     fun `PlaywrightMCP连接器复用环境页Playwright且注册映射齐备`() {
         val mcp = Toolbox.MCP_SECTION.tools()
-        assertEquals("MCP 连接器依次为 Gen Image、Playwright MCP、Sculta 3D", listOf("gen-image", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
+        assertEquals("MCP 连接器依次为 AI 搜索、Gen Image、Playwright MCP、Sculta 3D", listOf("ai-search-mcp", "gen-image", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
         val connector = tool("playwright-mcp")
         // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器不装独立 npm 包，
         // 本体复用环境页 Playwright（CLI 与浏览器同一份），对齐 gen-image 的 configOnly 模式
@@ -270,8 +270,8 @@ class ToolboxTest {
     @Test
     fun `MCP 分区独立且连接器可识别`() {
         assertEquals("settings_section_mcp", Toolbox.MCP_SECTION.titleKey())
-        assertEquals(3, Toolbox.MCP_SECTION.tools().size)
-        assertEquals("Gen Image 应排在 Playwright MCP、Sculta 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[0].id())
+        assertEquals(4, Toolbox.MCP_SECTION.tools().size)
+        assertEquals("Gen Image 应排在 Playwright MCP、Sculta 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[1].id())
         for (section in Toolbox.SECTIONS) {
             assertFalse("MCP 分区不应混入环境标签", section.titleKey() == "settings_section_mcp")
         }
@@ -281,6 +281,35 @@ class ToolboxTest {
         assertFalse(Toolbox.isConnector("git"))
         assertNotNull(Toolbox.find("sculta-3d"))
         assertNotNull(Toolbox.find("gen-image"))
+    }
+
+    @Test
+    fun `AI搜索引擎连接器是npm包且注册名取短`() {
+        val connector = tool("ai-search-mcp")
+        assertEquals(Toolbox.Kind.NPM, connector.kind())
+        assertTrue(Toolbox.isConnector("ai-search-mcp"))
+        assertEquals(Toolbox.find("ai-search-mcp"), connector)
+        // 纯搜索无本地数据目录
+        assertEquals(null, connector.userData())
+        // 安装走 npm、状态检测就是全局 bin 本身
+        assertTrue(connector.installCommand().contains("ubox-install npm ai-search-mcp"))
+        assertEquals("ai-search-mcp", connector.check())
+        // 卸载要撤销各智能体里的注册（注册名 ai-search），避免智能体拉起已删除的命令
+        val remove = connector.removeCommand()
+        assertTrue("应清理 npm 包", remove.contains("ubox-install npm-remove ai-search-mcp"))
+        assertTrue("应撤销智能体里的注册", remove.contains("mcp remove ai-search"))
+    }
+
+    @Test
+    fun `AI搜索引擎注册命令按区域注入env`() {
+        // 国际：不设 SEARCH_REGION，auto 直接走海外链，命令直连
+        val intl = Toolbox.connectorConfigScript("ai-search-mcp", setOf("claude"), emptyList())
+        assertTrue("国际区域应直连命令", intl!!.contains("-- ai-search-mcp"))
+        assertFalse("国际区域不应注入区域变量", intl.contains("SEARCH_REGION"))
+        assertTrue("注册名应取短为 ai-search", intl.contains("claude mcp add --scope user ai-search"))
+        // 中国大陆：SEARCH_REGION=cn-zh（env 包装，宿主按 command=env 解析，零宿主差异）
+        val cn = Toolbox.connectorConfigScript("ai-search-mcp", setOf("claude"), listOf("SEARCH_REGION=cn-zh"))
+        assertTrue(cn!!.contains("-- env SEARCH_REGION=cn-zh ai-search-mcp"))
     }
 
     @Test

@@ -47,6 +47,7 @@ private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
 private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
 private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
 private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
+private const val KEY_MCP_AI_SEARCH_REGION = "mcp_ai_search_region"
 private const val KEY_PLAYWRIGHT_BROWSER = "playwright_browser_choice"
 private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
 
@@ -117,6 +118,9 @@ class Prefs(
 
     /** 某连接器上次勾选的智能体 id 集合。 */
     fun mcpAgents(toolId: String): Preferences.Key<Set<String>> = stringSetPreferencesKey(KEY_MCP_AGENTS_PREFIX + toolId)
+
+    /** AI 搜索连接器的区域（"cn"=中国大陆 / "intl"=国际），决定注入 SEARCH_REGION 与否。 */
+    fun mcpAiSearchRegion(): Preferences.Key<String> = stringPreferencesKey(KEY_MCP_AI_SEARCH_REGION)
 
     /** Playwright 上次下载的浏览器组合（配置菜单勾选用）。 */
     val playwrightBrowserChoice: Preferences.Key<String> = K_PLAYWRIGHT_BROWSER

@@ -119,4 +119,6 @@
     <string name="tool_gen_image_summary">OpenAI-compatible image generation · text-to-image and editing (model configurable)</string>
     <string name="tool_sculta_3d_title">Sculta 3D</string>
     <string name="tool_sculta_3d_summary">3D modeling · a pure-Rust headless engine similar to Blender</string>
+    <string name="tool_ai_search_mcp_title">AI Search</string>
+    <string name="tool_ai_search_mcp_summary">ai-search-mcp · free multi-engine web search (Bing/360/Baidu/Sogou etc., no API key), with a China-mainland/international region switch</string>
 </resources>

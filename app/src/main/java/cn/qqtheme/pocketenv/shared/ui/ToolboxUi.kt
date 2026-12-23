@@ -37,6 +37,8 @@ private fun Context.toolboxString(key: String): String =
             "group_openjdk" -> R.string.group_openjdk
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
+            "tool_ai_search_mcp_summary" -> R.string.tool_ai_search_mcp_summary
+            "tool_ai_search_mcp_title" -> R.string.tool_ai_search_mcp_title
             "tool_androidndk_summary" -> R.string.tool_androidndk_summary
             "tool_androidndk_title" -> R.string.tool_androidndk_title
             "tool_androidsdk37_summary" -> R.string.tool_androidsdk37_summary

@@ -27,6 +27,11 @@
     <string name="settings_mcp_config_failed">Failed to configure the connector: %1$s</string>
     <string name="settings_mcp_no_agents">No installed agents found; the connector cannot be registered</string>
     <string name="settings_mcp_agents_title">Configure the %1$s connector</string>
+    <string name="settings_mcp_ai_search_region_title">Configure the %1$s region</string>
+    <string name="settings_mcp_ai_search_region_message">China mainland uses directly reachable engines (Bing→360→Baidu→Sogou); international uses the overseas chain (Google→Bing→DuckDuckGo).</string>
+    <string name="settings_mcp_ai_search_region_cn">China mainland</string>
+    <string name="settings_mcp_ai_search_region_intl">International</string>
+    <string name="settings_mcp_ai_search_region_next">Next</string>
     <string name="settings_mcp_agents_message">Checked agents will register the connector; unchecking removes an existing registration.</string>
     <string name="settings_mcp_agents_confirm">Apply</string>
     <string name="settings_gen_image_config_title">Gen Image configuration</string>

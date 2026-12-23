@@ -521,6 +521,37 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 智能页ai_search_mcp已安装可点配置() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                installed = mapOf("ai-search-mcp" to true)
+            },
+            callbacks,
+        )
+
+        // 已安装：配置走通用入口（区域+智能体两弹窗在 ViewModel 层编排）
+        compose.onNodeWithTag(TestTags.toolConfig("ai-search-mcp")).performScrollTo().performClick()
+        assertEquals("ai-search-mcp", callbacks.configuredTool)
+    }
+
+    @Test
+    fun 智能页ai_search_mcp未安装由安装按钮触发() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                installed = emptyMap()
+            },
+            callbacks,
+        )
+
+        compose.onNodeWithTag(TestTags.toolInstall("ai-search-mcp")).performScrollTo().performClick()
+        assertEquals("ai-search-mcp", callbacks.installTool?.id())
+    }
+
+    @Test
     fun 智能页open_code_review配置占位不回调() {
         val callbacks = RecordingCallbacks()
         render(

@@ -72,6 +72,15 @@ internal fun SettingsViewModel.showCustomSourceInput(
 /** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除。 */
 fun SettingsViewModel.configureMcp(tool: Toolbox.Tool?) {
     if (tool == null) return
+    if (tool.id() == "ai-search-mcp") {
+        // AI 搜索：先选区域（决定是否注入 SEARCH_REGION），再勾选智能体注册
+        viewModelScope.launch {
+            showAiSearchRegionPicker(tool) { region ->
+                viewModelScope.launch { configureAiSearchAgents(tool, region) }
+            }
+        }
+        return
+    }
     viewModelScope.launch {
         showMcpAgentPicker(tool) { ids ->
             val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids))
@@ -84,6 +93,63 @@ fun SettingsViewModel.configureMcp(tool: Toolbox.Tool?) {
                 false,
             )
         }
+    }
+}
+
+/** AI 搜索区域取值：中国大陆（默认，注入 SEARCH_REGION=cn-zh）/ 国际（不设变量，auto 走海外链）。 */
+internal const val AI_SEARCH_REGION_CN = "cn"
+internal const val AI_SEARCH_REGION_INTL = "intl"
+
+/** 按 [region] 生成注册 env：仅中国大陆注入 SEARCH_REGION=cn-zh。 */
+private fun aiSearchEnv(region: String): List<String> = if (region == AI_SEARCH_REGION_CN) listOf("SEARCH_REGION=cn-zh") else emptyList()
+
+/** 弹出 AI 搜索的区域选择（二选一，MultiSelect 无互斥能力，异常勾选兜底中国大陆）。 */
+internal suspend fun SettingsViewModel.showAiSearchRegionPicker(
+    tool: Toolbox.Tool,
+    onConfirm: (String) -> Unit,
+) {
+    val saved = prefs.string(prefs.mcpAiSearchRegion())
+    val choices =
+        listOf(
+            DialogState.Choice(AI_SEARCH_REGION_CN, context.getString(R.string.settings_mcp_ai_search_region_cn)),
+            DialogState.Choice(AI_SEARCH_REGION_INTL, context.getString(R.string.settings_mcp_ai_search_region_intl)),
+        )
+    showDialog(
+        DialogState.MultiSelect(
+            context.getString(R.string.settings_mcp_ai_search_region_title, tool.title(context)),
+            context.getString(R.string.settings_mcp_ai_search_region_message),
+            choices,
+            // 从未保存过时默认中国大陆；否则勾住已存项
+            setOf(if (saved == AI_SEARCH_REGION_INTL) 1 else 0),
+            context.getString(R.string.settings_mcp_ai_search_region_next),
+        ),
+    ) { event ->
+        if (event is DialogEvent.MultiSelectConfirmed) {
+            clearDialog()
+            // 二选一：只勾「国际」才算国际，多勾/漏勾一律兜底中国大陆
+            val region = if (event.selectedIds.singleOrNull() == AI_SEARCH_REGION_INTL) AI_SEARCH_REGION_INTL else AI_SEARCH_REGION_CN
+            onConfirm(region)
+        }
+    }
+}
+
+/** AI 搜索：保存区域后按同一流程勾选智能体，生成带 env 的注册脚本。 */
+internal suspend fun SettingsViewModel.configureAiSearchAgents(
+    tool: Toolbox.Tool,
+    region: String,
+) {
+    prefs.putString(prefs.mcpAiSearchRegion(), region)
+    val env = aiSearchEnv(region)
+    showMcpAgentPicker(tool) { ids ->
+        val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids), env)
+        if (script == null) return@showMcpAgentPicker
+        runConnectorScript(
+            "configure-" + tool.id(),
+            script,
+            if (ids.isEmpty()) R.string.settings_mcp_removed else R.string.settings_mcp_configured,
+            R.string.settings_mcp_config_failed,
+            false,
+        )
     }
 }
 

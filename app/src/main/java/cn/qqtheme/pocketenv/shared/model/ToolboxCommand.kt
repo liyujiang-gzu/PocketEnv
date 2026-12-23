@@ -148,6 +148,10 @@ fun Toolbox.Tool.removeCommand(): String =
                 if (id() == "codebuddy") {
                     npmRemove += " ; rm -rf \"\$HOME/.local/share/codebuddy\""
                 }
+                if (id() == "ai-search-mcp") {
+                    // 连接器卸载后撤销各智能体里的 MCP 注册，避免智能体拉起已删除的命令。
+                    npmRemove += " ; " + Toolbox.mcpRemoveScript("ai-search")
+                }
                 if (id() == "sculta-3d") {
                     // 连接器卸载后撤销各智能体里的 MCP 注册，避免智能体拉起已删除的二进制。
                     // 旧版 forma-3d 已改名，顺带撤销旧注册并移除旧包与遗留软链。

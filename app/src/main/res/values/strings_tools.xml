@@ -119,4 +119,6 @@
     <string name="tool_gen_image_summary">OpenAI 兼容生图 · 文生图/改图（可配置模型）</string>
     <string name="tool_sculta_3d_title">Sculta 3D</string>
     <string name="tool_sculta_3d_summary">3D 建模 · 类似于 Blender 的纯 Rust 无头建模引擎</string>
+    <string name="tool_ai_search_mcp_title">搜索引擎</string>
+    <string name="tool_ai_search_mcp_summary">ai-search-mcp · 免费多引擎上网搜索（Bing/360/百度/搜狗等，无需 API Key），可切换中国大陆/国际区域</string>
 </resources>

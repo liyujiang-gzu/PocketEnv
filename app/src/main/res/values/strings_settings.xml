@@ -27,6 +27,11 @@
     <string name="settings_mcp_config_failed">配置连接器失败：%1$s</string>
     <string name="settings_mcp_no_agents">未发现已安装的智能体，无法注册连接器</string>
     <string name="settings_mcp_agents_title">配置 %1$s 连接器</string>
+    <string name="settings_mcp_ai_search_region_title">配置 %1$s 区域</string>
+    <string name="settings_mcp_ai_search_region_message">中国大陆走国内可直连的引擎链（Bing→360→百度→搜狗）；国际走海外链（Google→Bing→DuckDuckGo）。</string>
+    <string name="settings_mcp_ai_search_region_cn">中国大陆</string>
+    <string name="settings_mcp_ai_search_region_intl">国际</string>
+    <string name="settings_mcp_ai_search_region_next">下一步</string>
     <string name="settings_mcp_agents_message">勾选的智能体将注册连接器；取消勾选会移除已有注册。</string>
     <string name="settings_mcp_agents_confirm">应用</string>
     <string name="settings_gen_image_config_title">Gen Image 配置</string>

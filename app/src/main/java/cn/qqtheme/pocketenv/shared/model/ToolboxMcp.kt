@@ -19,11 +19,20 @@ internal object ToolboxMcp {
     /**
      * 生成连接器的注册脚本。连接器 id 与 MCP 注册名可能不同，映射集中在此，
      * 避免 Activity 另存一份。需要额外准备启动器的连接器（gen-image）返回 null。
+     * [env] 为注入运行环境变量（如 SEARCH_REGION=cn-zh），经 coreutils `env` 包装进
+     * 命令——`--` 之后宿主按 command=env 解析，execvp 语义下各宿主零差异。
      */
     fun connectorConfigScript(
         connectorId: String,
         selected: Set<String>,
+        env: List<String> = emptyList(),
     ): String? {
+        if (connectorId == "ai-search-mcp") {
+            // 注册名取短为 ai-search（对齐 sculta 先例）；命令即 npm 全局 bin 本体。
+            // env 非空时用 `env KEY=VALUE` 前缀包装（ai-search-mcp 无 env 时 auto 按区域选链）。
+            val command = if (env.isEmpty()) "ai-search-mcp" else "env " + env.joinToString(" ") + " ai-search-mcp"
+            return mcpConfigureScript("ai-search", command, selected)
+        }
         if (connectorId == "playwright-mcp") {
             // 注册名 playwright（官方约定）；命令复用环境页 Playwright 全局 bin 的
             // `playwright mcp` 子命令（>=1.62 主包内置 MCP server），浏览器与 CLI 同一份。
