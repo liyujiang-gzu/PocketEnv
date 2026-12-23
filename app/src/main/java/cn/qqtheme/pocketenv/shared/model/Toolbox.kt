@@ -279,6 +279,10 @@ class Toolbox private constructor() {
             selected: Set<String>?,
         ): String = ToolboxMcp.mcpConfigureScript(name, command, selected)
 
+        /** Gen Image 启动器路径（rootfs 内绝对路径）：guest 脚本写入位置与宿主侧自愈共用这一份。 */
+        @JvmStatic
+        fun genImageLauncherPath(): String = ToolboxMcp.GEN_IMAGE_LAUNCHER
+
         /** Gen Image 启动器脚本生成（只写启动器，不注册智能体），实现见 [ToolboxMcp]。 */
         @JvmStatic
         fun genImageLauncherScript(config: GenImageConfig): String = ToolboxMcp.genImageLauncherScript(config)
