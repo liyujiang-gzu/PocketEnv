@@ -22,7 +22,7 @@ download_checked() {
   for src in "$@"; do
     [ -n "$src" ] || continue
     echo "==> 下载 $(basename "$dest")（${src#https://}）"
-    if curl -fL --connect-timeout 15 --retry 2 --retry-delay 1 -o "$dest" "$src"; then
+    if curl -fL --progress-bar --connect-timeout 15 --retry 2 --retry-delay 1 -o "$dest" "$src"; then
       if [ -z "$want" ] || echo "${want}  $dest" | "${algo}sum" -c --quiet -; then
         return 0
       fi

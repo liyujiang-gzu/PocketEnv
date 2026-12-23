@@ -14,7 +14,7 @@ run_rustup() {
   local url="$1" verify="$2" dist="$3" tmp rc
   tmp=$(mktemp)
   echo "==> 下载 rustup 脚本（${url#https://}）"
-  if ! curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --retry-delay 1 --retry-all-errors "$url" -o "$tmp"; then
+  if ! curl --proto '=https' --tlsv1.2 -fL --progress-bar --retry 3 --retry-delay 1 --retry-all-errors "$url" -o "$tmp"; then
     rm -f "$tmp"
     return 1
   fi
