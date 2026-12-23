@@ -144,7 +144,7 @@ class ProjectControllerResetTest {
 
     private class FakeNavigator : Navigator {
         override fun openSettings(
-            tab: Int,
+            tab: Int?,
             openGitConfig: Boolean,
         ) = Unit
 

@@ -306,7 +306,8 @@ class TerminalController(
     // ---------------------------------------------------------------- 回调
 
     override fun onOpenSettings() {
-        navigator.openSettings(0)
+        // 不指定分区：回到上次停留的 tab
+        navigator.openSettings()
     }
 
     override fun onStopCurrentSession() {

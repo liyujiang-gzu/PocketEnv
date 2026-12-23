@@ -37,7 +37,7 @@ class AppNavigator : Navigator {
     private var pendingGitConfigOpen = false
 
     override fun openSettings(
-        tab: Int,
+        tab: Int?,
         openGitConfig: Boolean,
     ) {
         val stack = backStack ?: return

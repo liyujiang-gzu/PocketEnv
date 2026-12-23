@@ -397,7 +397,7 @@ class TerminalControllerTest {
         var backCount = 0
 
         override fun openSettings(
-            tab: Int,
+            tab: Int?,
             openGitConfig: Boolean,
         ) {}
 

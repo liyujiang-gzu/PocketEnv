@@ -12,6 +12,9 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -216,6 +219,41 @@ class SettingsScreenTest {
         compose.onNodeWithText("Linux 6.8").assertIsDisplayed()
         compose.onNodeWithText("Ubuntu 24.04.5 LTS").assertIsDisplayed()
         compose.onNodeWithText("清华大学 mirrors.tuna.tsinghua.edu.cn").assertIsDisplayed()
+    }
+
+    @Test
+    fun 离开再进入设置页保留滚动位置() {
+        val state = SettingsUiState()
+        var visible by mutableStateOf(true)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                if (visible) {
+                    SettingsScreen(
+                        state = state,
+                        callbacks = RecordingCallbacks(),
+                        onLicense = {},
+                        onThirdParty = {},
+                        onPrivacy = {},
+                        onAgreement = {},
+                        onOfficialSite = {},
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithTag(TestTags.settingsRow("reset")).performScrollTo()
+        compose.waitForIdle()
+        val offset = state.scroll.value
+        assertTrue("滚动位置应写入 ui 持有的滚动状态", offset > 0)
+
+        // 模拟离开设置页再回来：内容区销毁后重建，应停在原处而不是回到顶部
+        compose.runOnUiThread { visible = false }
+        compose.waitForIdle()
+        compose.runOnUiThread { visible = true }
+        compose.waitForIdle()
+
+        assertEquals(offset, state.scroll.value)
+        compose.onNodeWithTag(TestTags.settingsRow("reset")).assertIsDisplayed()
     }
 
     @Test

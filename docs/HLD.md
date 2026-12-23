@@ -72,7 +72,7 @@ cn.qqtheme.pocketenv
 - **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用；连接后的会话路由决策（新建/指定下标/命令复用或新建/恢复）由纯状态机 `TerminalSessionRouter` 承担，Controller 仅做视图与宿主胶水。设置页体量最大：`SettingsViewModel` 只保留状态、弹窗基础设施与连接器执行，业务按域拆到同包扩展函数文件 `SettingsViewModel{Mirror,Tool,Ssh,Genimage,Backup,Update,Status}.kt`。项目台同理：`ProjectViewModel` 只保留状态、弹窗基础设施与编排入口，业务按域拆到 `ProjectViewModel{Git,Templates,Install}.kt`，Git 管理流程与终端页共用 `shared/git/GitCoordinator`。
 - **导航单向依赖宿主**：`system/nav` 不反向引用 `system/host`；业务层重启应用经 `AppHost.restartTarget` 取目标 Activity，不直接依赖 `MainActivity`。
 - **瞬时反馈全局统一用 Snackbar，禁用 Toast**：`MainActivity` 在应用根节点挂一次 `SnackbarOverlay`，用模态 Dialog（`FLAG_DIM_BEHIND` 遮罩，遮罩期间下层不可交互，点遮罩或返回键收起）承载 `SnackbarHost`。投递端是进程单例 `SnackbarManager`（`shared/ui/snackbar`）：任意层直接投递，无需向宿主注入实例，故不存在「忘接线导致提示静默消失」；展示端独占消费，不随页面切换丢失。消息带语义类型（INFO/SUCCESS/WARNING/ERROR）与三档停留时长（短 4s/中 7s/长 10s，按类型给默认值），配色与图标按类型区分；高优先级消息（如终端中断键的二次确认）立即打断当前提示，同一条消息正在展示时不重复入队、收起后可再次提示。没有展示端时投递的提示在展示端销毁时丢弃，不会在之后某个时刻回放。内嵌网页浏览 `WebPageScreen`：内置资产页不显示地址栏，http(s) 页显示地址栏与右上角菜单，复制反馈走全局 Snackbar。
-- **设置页导航**用 Navigation 3：`SettingsNavHost` 显式注册 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取。
+- **设置页导航**用 Navigation 3：`SettingsNavHost` 显式注册 `@Serializable` 路由 key，回退栈由 `rememberNavBackStack` 持久化；许可详情路由只带组件名，正文由 `LicenseSection` 从 assets 按需读取。设置路由的 tab 可空：为空表示沿用上次分区，返回设置页不重置 tab 与滚动位置，只有显式入口（Git 未安装引导、通知深链）才指定分区。
 
 ---
 

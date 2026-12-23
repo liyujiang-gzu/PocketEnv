@@ -169,6 +169,16 @@ class SettingsController(
         ui.tab = maxOf(0, minOf(3, index))
     }
 
+    /**
+     * 按路由定位分区：只有显式指定 tab 时才生效，null 表示沿用上次分区。
+     *
+     * <p>从终端/编辑器等目的地返回设置页时入口会重新生效，若无条件覆盖 tab，
+     * 用户切过的分区会被重置回默认值。
+     */
+    fun applyRouteTab(tab: Int?) {
+        if (tab != null) onSelectTab(tab)
+    }
+
     /** 选择主题模式：状态即时换肤，持久化经 DataStore 异步落盘。 */
     override fun onSelectTheme(mode: ThemeMode) {
         ui.themeMode = mode
