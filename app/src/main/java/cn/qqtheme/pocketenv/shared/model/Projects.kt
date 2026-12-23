@@ -34,13 +34,20 @@ class Projects private constructor() {
 
     /**
      * 识别规则：标签 + 相对根路径（可含子目录）+ 是否目录标记。
-     * 仅按路径存在性判断，不读内容。
+     *
+     * <p>默认只看路径存在性；[contains] 非空时改为读文件内容：路径存在且内容含该关键字
+     * 才记 [marker]，用于 pom.xml 这类只能靠依赖坐标判断框架的场景。
      */
     private class Rule(
         val label: String,
         val paths: Array<out String>,
         val isDir: Boolean,
-    )
+        val contains: String? = null,
+    ) {
+        /** 内容规则写进标记段的标识：`路径#关键字`。 */
+        val marker: String
+            get() = paths[0] + CONTENT_MARKER_SEPARATOR + contains
+    }
 
     /**
      * 项目页一次性终端动作：会话名后缀、要执行的 guest 脚本、结束后是否安装 APK。
@@ -95,6 +102,9 @@ class Projects private constructor() {
         /** 签名检测脚本输出的原因标记前缀。 */
         const val SIGNING_DETAIL = "DETAIL="
 
+        /** 内容标记分隔符：枚举脚本把「路径#关键字」写入标记段，供 [detectType] 匹配。 */
+        const val CONTENT_MARKER_SEPARATOR = "#"
+
         /** 解析 [signingCheckScript] 的输出：1 已具备、0 缺失、其余（含无输出）视为判断不了。 */
         @JvmStatic
         fun signingCheck(output: String?): SigningCheck {
@@ -133,6 +143,16 @@ class Projects private constructor() {
             vararg paths: String,
         ): Rule = Rule(label, paths, true)
 
+        /** 内容规则：文件存在且内容含 [contains] 才命中（如 pom.xml 的 Spring Boot 坐标）。 */
+        private fun content(
+            label: String,
+            path: String,
+            contains: String,
+        ): Rule = Rule(label, arrayOf(path), false, contains)
+
+        /** Spring Boot 的依赖坐标前缀：pom.xml 内容含它即视为 Spring Boot 项目。 */
+        private const val SPRING_BOOT_COORDINATE = "org.springframework.boot"
+
         /** 主流框架（高优先级），按序收集命中项。 */
         private val FRAMEWORKS: List<Rule> =
             listOf(
@@ -147,6 +167,8 @@ class Projects private constructor() {
                     "src/main/resources/application.properties",
                     "src/main/resources/application.yaml",
                 ),
+                // Maven 项目没有配置文件时也能识别：pom.xml 引了 Spring Boot 依赖即命中
+                content("Spring Boot", "pom.xml", SPRING_BOOT_COORDINATE),
                 file("Spring Cloud", "src/main/resources/bootstrap.yml", "src/main/resources/bootstrap.properties"),
                 file("Spring MVC", "src/main/webapp/WEB-INF/web.xml"),
                 file("Micronaut", "micronaut-cli.yml"),
@@ -290,6 +312,7 @@ class Projects private constructor() {
             rule: Rule,
             markers: Collection<String>,
         ): Boolean {
+            if (rule.contains != null) return markers.contains(rule.marker)
             for (path in rule.paths) {
                 if (markers.contains(path)) return true
             }
@@ -326,6 +349,9 @@ class Projects private constructor() {
          * 目录标记（.git / wp-content / wp-includes）用 `-d` 判断存在性；命中即把
          * 规范路径追加进标记段。文件标记含大写字符时，再探测一次小写变体（大小写统一），
          * 命中仍记规范路径，供 [detectType] 匹配。
+         *
+         * <p>内容标记（如 pom.xml 引了 Spring Boot）不能只看存在性：文件存在后还要
+         * `grep -q -F` 读内容，命中记 `路径#关键字`，同样由 [detectType] 匹配。
          */
         @JvmStatic
         fun listingScript(resolvedDir: String): String {
@@ -349,8 +375,9 @@ class Projects private constructor() {
                 "done\n"
         }
 
-        /** 一条规则的全部路径判断语句：命中把规范路径 append 进标记段 m。 */
+        /** 一条规则的全部判断语句：命中把标记 append 进标记段 m。 */
         private fun ruleLines(rule: Rule): String {
+            if (rule.contains != null) return contentLines(rule)
             val sb = StringBuilder()
             for (path in rule.paths) {
                 val test = if (rule.isDir) "-d" else "-e"
@@ -379,6 +406,20 @@ class Projects private constructor() {
                 }
             }
             return sb.toString()
+        }
+
+        /** 内容规则的判断语句：文件存在且含关键字时记 `路径#关键字` 标记（grep -F 按字面量匹配）。 */
+        private fun contentLines(rule: Rule): String {
+            val file = "\"\${d}" + rule.paths[0] + "\""
+            return "  [ -f " +
+                file +
+                " ] && grep -q -F '" +
+                rule.contains +
+                "' " +
+                file +
+                " 2>/dev/null && m=\"\${m}" +
+                rule.marker +
+                ",\"\n"
         }
 
         /** 解析枚举脚本输出（仅 标记|名称 行）为项目列表。按第一个 | 切分，名字段取其后全部。 */

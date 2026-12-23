@@ -97,6 +97,22 @@ class ProjectsTest {
     }
 
     @Test
+    fun `pom 内容含 Spring Boot 坐标才识别为 Spring Boot`() {
+        val marker = "pom.xml" + Projects.CONTENT_MARKER_SEPARATOR + "org.springframework.boot"
+        assertEquals("Spring Boot · Maven", Projects.detectType(setOf("pom.xml", marker)))
+        // 只有 pom.xml、内容没有 Boot 坐标：普通 Maven 项目
+        assertEquals("Maven", Projects.detectType(setOf("pom.xml")))
+    }
+
+    @Test
+    fun `解析脚本输出的 Spring Boot 内容标记`() {
+        val marker = "pom.xml" + Projects.CONTENT_MARKER_SEPARATOR + "org.springframework.boot"
+        val projects = Projects.parse("pom.xml,$marker,|demo\n")
+        assertEquals(1, projects.size)
+        assertEquals("Spring Boot · Maven", projects.single().type())
+    }
+
+    @Test
     fun `子目录标记命中`() {
         assertEquals("Next.js", Projects.detectType(setOf("next.config.mjs")))
         assertEquals("Android", Projects.detectType(setOf("app/src/main/AndroidManifest.xml")))
@@ -187,6 +203,19 @@ class ProjectsTest {
         val script = Projects.listingScript("/root/work")
         assertTrue("子路径应拼到 \${d} 后", script.contains("\"\${d}src/main/resources/application.yml\""))
         assertTrue("根级标记同样带 \${d}", script.contains("\"\${d}package.json\""))
+    }
+
+    @Test
+    fun `pom 内容标记用 grep 读内容`() {
+        val script = Projects.listingScript("/root/work")
+        assertTrue(
+            "pom.xml 存在后应 grep 内容",
+            script.contains("[ -f \"\${d}pom.xml\" ] && grep -q -F 'org.springframework.boot' \"\${d}pom.xml\""),
+        )
+        assertTrue(
+            "命中后记 路径#关键字 标记",
+            script.contains("m=\"\${m}pom.xml#org.springframework.boot,\""),
+        )
     }
 
     @Test
