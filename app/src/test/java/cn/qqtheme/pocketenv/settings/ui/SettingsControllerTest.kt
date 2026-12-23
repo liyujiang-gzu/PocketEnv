@@ -416,6 +416,20 @@ class SettingsControllerTest {
         assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
     }
 
+    @Test
+    fun `applyRouteTab 只在显式指定分区时切换`() {
+        controller.onSelectTab(2)
+
+        controller.applyRouteTab(null)
+        assertEquals("返回设置页不应重置分区", 2, controller.ui.tab)
+
+        controller.applyRouteTab(1)
+        assertEquals("显式分区应生效", 1, controller.ui.tab)
+
+        controller.applyRouteTab(9)
+        assertEquals("越界分区收敛到最后一个 tab", 3, controller.ui.tab)
+    }
+
     private fun backupUri(displayName: String): Uri {
         val authority = "cn.qqtheme.pocketenv.test.${displayName.hashCode()}"
         val provider =
@@ -512,7 +526,7 @@ class SettingsControllerTest {
         val events = mutableListOf<String>()
 
         override fun openSettings(
-            tab: Int,
+            tab: Int?,
             openGitConfig: Boolean,
         ) = Unit
 

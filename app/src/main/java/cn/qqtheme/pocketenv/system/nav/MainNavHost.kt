@@ -134,7 +134,7 @@ fun MainNavHost(
                         LaunchedEffect(route) {
                             settingsController.onAttach()
                             settingsController.onResume()
-                            settingsController.onSelectTab(route.tab)
+                            settingsController.applyRouteTab(route.tab)
                             if (navigator.consumeGitConfigOpen()) settingsController.openGitConfig()
                         }
                         DisposableEffect(Unit) {

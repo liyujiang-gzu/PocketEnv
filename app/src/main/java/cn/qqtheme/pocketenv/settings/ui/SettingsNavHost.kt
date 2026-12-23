@@ -36,10 +36,10 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
-/** 设置页（Navigation 3 路由）；tab 为打开时定位到的分区（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
+/** 设置页（Navigation 3 路由）；tab 为 null 表示沿用上次分区，非 null 时定位到该分区（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
 @Serializable
 data class SettingsRoute(
-    val tab: Int = 0,
+    val tab: Int? = null,
 ) : NavKey
 
 /** 第三方开源许可列表。 */

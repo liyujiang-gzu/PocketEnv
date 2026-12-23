@@ -44,4 +44,15 @@ class AppNavigatorTest {
 
         assertFalse(navigator.consumeGitConfigOpen())
     }
+
+    @Test
+    fun `不指定分区进入设置页时路由不覆盖分区`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.openSettings()
+
+        assertEquals("未指定分区时应由页面沿用上次分区", SettingsRoute(), stack.last())
+    }
 }

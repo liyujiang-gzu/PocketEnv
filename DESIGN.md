@@ -256,7 +256,7 @@ Snackbar 是临时浮层：用比卡片更高的 `surfaceSnackbar` 色、12dp �
 
 ### Navigation
 - **Top app bar:** 一级页面标题 + 可选返回箭头 + 右侧图标动作（更多、会话）。系统 Back 始终可用。
-- **Tabs:** 设置页四项 `PrimaryTabRow`，选中项主色文字与指示条；不把 Tab 做成卡片或底部导航。
+- **Tabs:** 设置页四项 `PrimaryTabRow`，选中项主色文字与指示条；不把 Tab 做成卡片或底部导航。离开设置页再回来（如去终端执行安装后返回）沿用上次分区与滚动位置，只有 Git 未安装引导等显式入口才定位到指定分区。
 - **About tab:** 顶部身份卡（居中：应用图标 + 名称 + 版本号，图标随界面深浅反色，卡内「检查更新」动作），随后是「官方渠道 → 用户条款 → 开源许可」三分区的卡片流；版权小字作为无分区头的页脚收尾。
 - **Basics tab:** 按「外观 → 根文件系统 → 局域网访问 → 应用权限 → 数据管理」五分区排列；重置 Ubuntu 环境是破坏性操作，固定在数据管理末位并用 error 色标题提示风险。外观分区提供「主题」行：行尾箭头指示可点击，点击弹锚定上下文菜单三选一（暗夜模式/明亮模式/跟随系统，当前项打 ✓），选择经 DataStore 持久化并即时换肤（不重建页面）；浅色板由品牌青蓝按 M3 色调规则推导；状态栏/导航栏系统图标随解析深浅翻转（浅色主题深图标）。
 - **Environment tab:** 按「常用工具 → 语言运行时 → 构建与包管理 → 客户端开发 → Web 服务器 → 数据库 → 其他」七分区排列，分区与顺序来自 `Toolbox.SECTIONS`；常用工具依次为常用命令、网络命令、编辑器与 Git，Git 用可展开的配置卡替代普通工具卡（安装/卸载 + 提交署名/默认分支/HTTPS 凭据）。构建与包管理含 uv、GNU Make、Task、Composer、Maven、Gradle 与 Garble，Make 与 Task 各自独立安装/卸载（Task 走官方 Cloudsmith apt 源）。客户端开发合并原移动/桌面/跨平台：含 Android SDK 36/37、Android NDK 31、MinGW-w64 与 Flutter；多版本工具（OpenJDK 17/21、Android SDK 36/37）折叠为一张分组卡，默认折叠，标题显示版本数与已安装摘要，点击展开后逐个显示版本卡；Android NDK 31 保持独立卡片。Web 服务器含 nginx、Apache、Caddy；数据库含 MySQL、PostgreSQL、Redis 与 Neo4j（Neo4j 为占位条目）；其他含 RustFS、OpenSearch、RabbitMQ。占位条目（`COMING_SOON`）点击安装提示「开发中，敬请期待」，安装按钮使用深灰（`outline`）。

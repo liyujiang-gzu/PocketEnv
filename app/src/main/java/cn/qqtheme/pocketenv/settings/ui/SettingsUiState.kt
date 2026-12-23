@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,9 @@ class SettingsUiState {
     /** 持久化主题是否已加载完成：splash 据此钳制首帧，避免冷启动主题闪变。 */
     var themeLoaded by mutableStateOf(false)
     var tab by mutableIntStateOf(0)
+
+    /** 设置页内容区滚动状态：随 ui 存活，离开设置页再回来时停在原处。 */
+    val scroll = ScrollState(0)
 
     /** 软件源区：内核 / 发行版 / 当前 APT 源描述。 */
     var kernel by mutableStateOf("")

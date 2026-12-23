@@ -315,7 +315,8 @@ class ProjectController(
     }
 
     override fun onOpenSettings() {
-        navigator.openSettings(0)
+        // 不指定分区：回到上次停留的 tab，保留滚动位置
+        navigator.openSettings()
     }
 
     override fun onRestartEnvironment() {
