@@ -79,6 +79,8 @@ class UbuntuProcess private constructor() {
         @Throws(IOException::class)
         fun newProot(context: Context): Proot {
             val rootfs = Rootfs(context)
+            // 未安装时不得刷新脚本：否则会在空 rootfs 下落骨架，后续 proot 报 /usr/bin/env 不存在
+            if (!rootfs.isInstalled()) throw IOException(UNINSTALLED_MESSAGE)
             rootfs.refreshGuestFiles(context)
             val proot = Proot(context, rootfs)
             proot.prepare()
@@ -100,5 +102,7 @@ class UbuntuProcess private constructor() {
 
         @JvmStatic
         fun timeoutMs(seconds: Long): Long = TimeUnit.SECONDS.toMillis(seconds)
+
+        private const val UNINSTALLED_MESSAGE = "Ubuntu 环境尚未安装"
     }
 }

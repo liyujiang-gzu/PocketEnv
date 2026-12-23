@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.settings.ui
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,8 @@ import java.util.HashMap
 /** 状态刷新：后台执行状态检测脚本，解析后更新 UI 状态。 */
 fun SettingsViewModel.refreshStatus(): Job {
     return viewModelScope.launch {
+        // 环境未安装（首装或重置后）：不跑 proot，避免在空 rootfs 上落骨架并报状态检测失败
+        if (!Rootfs(context).isInstalled()) return@launch
         val output =
             try {
                 withContext(Dispatchers.IO) { repository.statusScriptOutput() }
@@ -38,6 +41,8 @@ fun SettingsViewModel.refreshStatus(): Job {
             } catch (error: Exception) {
                 // 阻塞脚本在被取消后仍可能抛出普通异常：协程已非活跃就不再投递全局提示
                 if (!isActive) return@launch
+                // 检测期间环境被重置：视为已优雅中断，旧检测失败不再报错打扰用户
+                if (!Rootfs(context).isInstalled()) return@launch
                 Log.e("Settings", "status check failed", error)
                 SnackbarManager.error(context.getString(R.string.settings_status_check_failed, error.message))
                 return@launch

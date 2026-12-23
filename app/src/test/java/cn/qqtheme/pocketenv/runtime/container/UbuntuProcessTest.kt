@@ -48,6 +48,16 @@ class UbuntuProcessTest {
     }
 
     @Test
+    fun `没有已安装环境时 newProot 直接报错且不落骨架目录`() {
+        TestRootfs.reset(context)
+
+        val error = runCatching { UbuntuProcess.newProot(context) }.exceptionOrNull()
+
+        assertTrue("应抛出 IOException：$error", error is java.io.IOException)
+        assertFalse("不得在空 rootfs 下创建骨架目录", File(TestRootfs.path(context), "usr").exists())
+    }
+
+    @Test
     fun `applyEnvironment 清空宿主继承变量并注入 proot 变量`() {
         val builder = ProcessBuilder("bash", "-c", "true")
         builder.environment()["LEAKED_FROM_HOST"] = "1"

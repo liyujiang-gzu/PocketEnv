@@ -33,6 +33,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.TestRootfs
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.await
@@ -325,6 +326,7 @@ class SettingsControllerTest {
 
     @Test
     fun `onResume 回读权限与授权开关并触发状态刷新`() {
+        TestRootfs.fakeInstalled(app)
         Shadows.shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val power = app.getSystemService(Context.POWER_SERVICE) as PowerManager
         Shadows.shadowOf(power).setIgnoringBatteryOptimizations(app.packageName, true)
@@ -339,6 +341,15 @@ class SettingsControllerTest {
         assertTrue(viewModel.ui.ubuntu)
         assertEquals(storage, viewModel.ui.storage)
         await { repository.statusCalls > 0 }
+    }
+
+    @Test
+    fun `未安装环境时 onResume 不触发状态检测`() {
+        TestRootfs.reset(app)
+        controller.onResume()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, repository.statusCalls)
     }
 
     @Test

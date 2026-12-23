@@ -329,8 +329,8 @@ class ProjectController(
                 ""
             },
             onDone = {
-                // 必须重启 MainActivity 而非 recreate：同进程内存态不清理，重置不会生效。
-                // 不带 tab：rootfs 已删，重启后由根路由按未安装状态渲染安装向导。
+                // 重启 MainActivity 而非 recreate：同进程内存态不清理，重置不会生效。
+                // 不带设置页 tab：新宿主根目的地按「未安装」展示安装向导。
                 activity.startActivity(AppRestart.restartIntent(activity, host.restartTarget))
             },
             onError = { error ->

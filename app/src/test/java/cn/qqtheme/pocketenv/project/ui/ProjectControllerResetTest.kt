@@ -21,13 +21,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
+import cn.qqtheme.pocketenv.TestRootfs
 import cn.qqtheme.pocketenv.await
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
+import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,23 +39,18 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import java.io.File
 
-/** 项目台重置环境的端到端行为：停服务、删除 rootfs、重启 MainActivity 回安装向导。 */
+/** 项目台重置环境的端到端行为：停服务、删除 rootfs、重启 MainActivity 后回到安装向导。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ProjectControllerResetTest {
     private val app = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `重置环境删除rootfs并重启宿主回安装向导`() {
+    fun `重置环境删除rootfs并重启宿主不带设置页tab`() {
         val activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = activityController.get()
-        // 预置已安装的 rootfs 目录
-        val rootfsDir = File(File(activity.filesDir, "ubox"), "rootfs")
-        rootfsDir.mkdirs()
-        File(rootfsDir, "bin").mkdirs()
-        File(rootfsDir, "marker").writeText("1")
+        TestRootfs.fakeInstalled(app)
         val host = FakeProjectHost(activity)
         val controller =
             ProjectController(host, FakeNavigator(), ProjectViewModel(app), OnboardingViewModel(app))
@@ -61,16 +59,36 @@ class ProjectControllerResetTest {
 
         // peek 轮询等待（nextStartedActivity 是 pop 语义，await 里直接取会消费掉）
         await { Shadows.shadowOf(activity).peekNextStartedActivity() != null }
-        assertTrue("重置应删除整个 rootfs 目录", !rootfsDir.exists())
-        // 必须重启 MainActivity 而非 recreate：同进程内存态不清理会导致环境变化不生效
+        assertFalse("重置应删除整个 rootfs 目录", TestRootfs.path(app).exists())
+        assertFalse("重置后应判定未安装", cn.qqtheme.pocketenv.runtime.container.Rootfs(app).isInstalled())
+        // 必须重启 MainActivity 而非 recreate：同进程内存态不清理，重置不会生效
         assertEquals("重置应重启宿主而非 recreate", 0, host.recreateCount)
-        // 不携带 tab：rootfs 已删，重启后由根路由按未安装状态渲染安装向导
         val intent = Shadows.shadowOf(activity).nextStartedActivity
+        // 不带 EXTRA_TAB 才不会跳到设置页，新宿主根目的地按未安装走安装向导
         assertEquals(-1, intent?.getIntExtra(MainActivity.EXTRA_TAB, -1))
+        assertEquals(ComponentActivity::class.java.name, intent?.component?.className)
         assertTrue(
             "重启意图应清空旧任务，同进程内存态才会全部重建",
             intent?.flags?.and(Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0,
         )
+        activityController.destroy()
+    }
+
+    @Test
+    fun `重置删除后新宿主进入安装向导`() {
+        val activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = activityController.get()
+        TestRootfs.fakeInstalled(app)
+        val host = FakeProjectHost(activity)
+        val old = ProjectController(host, FakeNavigator(), ProjectViewModel(app), OnboardingViewModel(app))
+        old.resetEnvironment()
+        await { !TestRootfs.path(app).exists() }
+
+        val fresh = ProjectController(host, FakeNavigator(), ProjectViewModel(app), OnboardingViewModel(app))
+        fresh.onCreate()
+
+        assertFalse("重启后应隐藏项目台", fresh.hubVisible)
+        assertEquals("重启后应停在安装向导选源阶段", InstallPhase.SOURCE, fresh.installUi.phase)
         activityController.destroy()
     }
 

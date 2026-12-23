@@ -59,7 +59,17 @@ class Rootfs(
     @JvmField
     val tmp: File = File(base, "tmp")
 
-    fun isInstalled(): Boolean = File(rootfs, MARKER).isFile && File(rootfs, "bin/bash").exists()
+    /** 持久化安装状态文件：放在 rootfs 外，重置半删残留目录或进程被杀时仍能判定真实状态。 */
+    @JvmField
+    val installState: File = File(base, INSTALL_STATE_FILE)
+
+    fun isInstalled(): Boolean {
+        val state = if (installState.isFile) read(installState).trim() else null
+        if (state == STATE_RESETTING) return false
+        // 状态文件存在时必须是 installed；缺失仅为升级前老环境，按目录布局兼容识别
+        if (state != null && state != STATE_INSTALLED) return false
+        return File(rootfs, MARKER).isFile && File(rootfs, "bin/bash").exists()
+    }
 
     /** rootfs 已解压但初始化未完成：用于应用被杀/重启后回到初始化步骤。 */
     fun isSetupPending(): Boolean = isInstalled() && File(rootfs, SETUP_MARKER).isFile
@@ -177,7 +187,11 @@ class Rootfs(
         writeBaseManifest(context, staging)
         write(File(staging, MARKER), "Ubuntu 24.04")
 
+        // 替换前先落重置中：删除旧环境半途失败也不会被当成已安装
+        write(installState, STATE_RESETTING)
         deleteRecursively(rootfs)
+        // 先标记已安装再启用新目录：rename 失败时 rootfs 不存在仍判定未安装
+        write(installState, STATE_INSTALLED)
         if (!staging.renameTo(rootfs)) throw IOException("无法启用新的 rootfs")
     }
 
@@ -357,6 +371,8 @@ class Rootfs(
 
     @Throws(IOException::class)
     fun delete() {
+        // 先持久化重置状态再删目录：半删残留或进程被杀后仍按未安装处理
+        write(installState, STATE_RESETTING)
         deleteRecursively(File(base, "rootfs.staging"))
         deleteRecursively(rootfs)
     }
@@ -365,6 +381,11 @@ class Rootfs(
 
     companion object {
         private const val MARKER = ".ubox-installed"
+
+        /** 持久化安装状态文件名：值见 [STATE_INSTALLED] / [STATE_RESETTING]。 */
+        private const val INSTALL_STATE_FILE = ".ubox-install-state"
+        internal const val STATE_INSTALLED = "installed"
+        internal const val STATE_RESETTING = "resetting"
 
         /** 600: 所有者读写，组和其他人无权限 -> rw------- */
         private const val ALL_RWX = 511

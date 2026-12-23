@@ -89,6 +89,8 @@ class SettingsViewModelTest {
     @Test
     fun `取消状态刷新后不投递错误提示`() {
         val store = ViewModelStore()
+        // 未安装时刷新会被跳过，这里需预置已安装 rootfs 才走到取消路径
+        TestRootfs.fakeInstalled(app)
         val vm = SettingsViewModel(app)
         store.put("settings", vm)
         SnackbarManager.clearQueue()
@@ -111,6 +113,59 @@ class SettingsViewModelTest {
         assertTrue("取消后的状态刷新应及时完成", job.isCompleted)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertNull("取消后的状态刷新不应投递全局错误提示", SnackbarManager.lastMessage)
+    }
+
+    @Test
+    fun `未安装环境时跳过状态检测不投递错误提示`() {
+        TestRootfs.reset(app)
+        SnackbarManager.clearQueue()
+        var calls = 0
+        val vm =
+            SettingsViewModel(app).also { model ->
+                model.repository =
+                    object : SettingsRepository(app) {
+                        override fun statusScriptOutput(): String {
+                            calls++
+                            throw IllegalStateException("未安装时不应执行状态脚本")
+                        }
+                    }
+            }
+
+        val job = vm.refreshStatus()
+        await(timeoutMs = 3_000) { job.isCompleted }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("未安装时不应执行状态脚本", 0, calls)
+        assertNull("未安装时不应投递全局错误提示", SnackbarManager.lastMessage)
+    }
+
+    @Test
+    fun `状态检测进行中环境被重置时不投递错误提示`() {
+        TestRootfs.fakeInstalled(app)
+        SnackbarManager.clearQueue()
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val vm =
+            SettingsViewModel(app).also { model ->
+                model.repository =
+                    object : SettingsRepository(app) {
+                        override fun statusScriptOutput(): String {
+                            started.countDown()
+                            release.await(5, TimeUnit.SECONDS)
+                            throw IllegalStateException("environment reset")
+                        }
+                    }
+            }
+
+        val job = vm.refreshStatus()
+        assertTrue(started.await(5, TimeUnit.SECONDS))
+        // 检测在跑时重置环境：持久化状态转为未安装
+        cn.qqtheme.pocketenv.runtime.container.Rootfs(app).delete()
+        release.countDown()
+        await(timeoutMs = 3_000) { job.isCompleted }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertNull("重置引起的检测失败不应提示检查安装状态失败", SnackbarManager.lastMessage)
     }
 
     @Test
