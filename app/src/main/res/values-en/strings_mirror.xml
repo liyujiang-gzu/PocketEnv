@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 镜像源标签（MirrorOption.labelRes） -->
+    <!-- Mirror labels (MirrorOption.labelRes) -->
     <string name="mirror_official">Official (default)</string>
     <string name="mirror_tuna">Tsinghua (recommended)</string>
     <string name="mirror_ustc">USTC</string>

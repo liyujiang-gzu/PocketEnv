@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 设置页：软件源 -->
+    <!-- Settings: mirrors -->
     <string name="settings_status_check_failed">Failed to check installation status: %1$s</string>
     <string name="settings_tab_env">Environment</string>
     <string name="settings_tab_system">General</string>
@@ -75,7 +75,7 @@
     <string name="settings_mirror_switched">Switched to %1$s</string>
     <string name="settings_mirror_switch_failed">Switch failed: %1$s</string>
 
-    <!-- 设置页：工具安装 / 卸载 -->
+    <!-- Settings: tool install / uninstall -->
     <string name="settings_install">Install</string>
     <string name="settings_install_action">Install %1$s</string>
     <string name="settings_reinstall">Reinstall/update</string>
@@ -92,7 +92,7 @@
     <string name="settings_install_extracting">Extracting Ubuntu…</string>
     <string name="settings_install_configuring">Configuring environment…</string>
 
-    <!-- 设置页：权限与数据管理 -->
+    <!-- Settings: permissions and data management -->
     <string name="settings_section_permissions">App permissions</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme_row">Theme</string>
@@ -143,7 +143,7 @@
     <string name="settings_battery_warn_later">Later</string>
     <string name="settings_battery_warn_go">Settings</string>
 
-    <!-- 设置页：关于 -->
+    <!-- Settings: about -->
     <string name="settings_section_channels">Official channels</string>
     <string name="settings_section_terms">User terms</string>
     <string name="settings_section_licenses">Open-source licenses</string>
@@ -225,7 +225,7 @@
     <string name="settings_git_credential_token_required">Enter a token or password</string>
     <string name="settings_git_credentials_read_failed">Failed to read credentials: %1$s</string>
 
-    <!-- 设置页：数据库默认用户名 / 密码（MySQL / PostgreSQL） -->
+    <!-- Settings: default database user / password (MySQL / PostgreSQL) -->
     <string name="settings_db_config_title">%1$s account</string>
     <string name="settings_db_config_message">Set the default user name and password for TCP password login. The service must be running; the account is created if absent, otherwise its password is updated.</string>
     <string name="settings_db_config_user_label">User name</string>

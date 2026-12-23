@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Installable tools: section and tool titles/summaries (the model layer only stores keys) -->
-    <!-- 分区 -->
+    <!-- Sections -->
     <string name="section_common">Common tools</string>
     <string name="section_language">Language runtimes</string>
     <string name="section_build">Build &amp; packages</string>
@@ -10,17 +10,17 @@
     <string name="section_web_server">Web servers</string>
     <string name="section_other">Other</string>
     <string name="section_db">Databases</string>
-    <!-- 多版本工具分组 -->
+    <!-- Multi-version tool groups -->
     <string name="group_openjdk">OpenJDK</string>
     <string name="group_android_sdk">Android SDK</string>
-    <!-- 常用工具 -->
+    <!-- Common tools -->
     <string name="tool_net_title">Network commands</string>
     <string name="tool_net_summary">curl, wget, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>
     <string name="tool_cli_title">CLI basics</string>
     <string name="tool_cli_summary">tree, zip/unzip, ripgrep, file and more; AI agents often use zip/unzip to pack and unpack</string>
     <string name="tool_editor_title">Editor</string>
     <string name="tool_editor_summary">nano and vim, the hand-edit tools of the ancients</string>
-    <!-- 开发工具 -->
+    <!-- Dev tools -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">Source code version control; nearly every AI agent code change needs it</string>
     <string name="tool_node_title">Node.js 22</string>
@@ -70,7 +70,7 @@
     <string name="tool_make_summary">GNU make build tool for Makefile-based builds</string>
     <string name="tool_task_title">Task</string>
     <string name="tool_task_summary">Task runner for Taskfile-based task workflows; installed from the official Cloudsmith apt repository</string>
-    <!-- 数据库 -->
+    <!-- Databases -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database (from apt); initialize and start the service after install</string>
     <string name="tool_postgres_title">PostgreSQL 16</string>
@@ -93,7 +93,7 @@
     <string name="tool_playwright_mcp_summary">playwright-mcp · reuses the Playwright tool (Environment tab) to drive browsers for agents</string>
     <string name="tool_rabbitmq_title">RabbitMQ</string>
     <string name="tool_rabbitmq_summary">Erlang-based message broker supporting AMQP and more; installation is in development</string>
-    <!-- 智能体 -->
+    <!-- AI agents -->
     <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · official install script (bundles background service dependencies)</string>
     <string name="tool_claude_title">Claude Code</string>
@@ -114,7 +114,7 @@
     <string name="tool_open_code_review_summary">Alibaba · official install script (ocr command); AI code review with deterministic pipelines + LLM Agent and built-in multi-language rulesets</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · official install script (includes the Qoder runtime base)</string>
-    <!-- MCP 连接器 -->
+    <!-- MCP connectors -->
     <string name="tool_gen_image_title">Image Generation</string>
     <string name="tool_gen_image_summary">gen-image · OpenAI-compatible image generation, text-to-image and editing (model configurable)</string>
     <string name="tool_sculta_3d_title">3D Modeling</string>

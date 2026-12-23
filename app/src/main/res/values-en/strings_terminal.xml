@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 终端界面：抽屉、会话、菜单 -->
+    <!-- Terminal UI: drawer, sessions, menus -->
     <string name="terminal_drawer_title">Sessions</string>
     <string name="terminal_drawer_title_combined">Sessions &amp; Source Control</string>
     <string name="terminal_drawer_close">Close</string>

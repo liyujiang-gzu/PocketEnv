@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- SSH 分区（SshSection） -->
+    <!-- SSH sections (SshSection) -->
     <string name="ssh_section_title">LAN access</string>
     <string name="ssh_service_row">SSH service (port %1$d)</string>
     <string name="ssh_copy">Copy</string>
