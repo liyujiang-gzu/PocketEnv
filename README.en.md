@@ -26,7 +26,7 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 - **Databases on device**: MySQL, PostgreSQL and Redis run locally, so backend work does not need a second machine.
 - **Termux's official terminal-view** underneath, so full-screen programs such as vim, htop and agent TUIs render correctly.
 - **It builds itself.** Since 2026.0.0, every public release has been edited, tested, built, packaged and verified on a real phone inside PocketEnv.
-- **Full project workflows.** The complete Android (Kotlin) and Vue 3 (TypeScript) pipelines — new project, edit, test, build, package — are ready today; SpringBoot 4 (Java) and Wails 3 (Go) support is on the way.
+- **Full project workflows.** The complete Android (Kotlin) and Vue 3 (TypeScript) pipelines — new project, edit, test, build, package — are ready today; SpringBoot 4 (Java) and Wails 3 (Go) verification is on the way.
 
 ## Technical approach
 
