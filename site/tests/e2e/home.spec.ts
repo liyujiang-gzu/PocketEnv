@@ -50,10 +50,21 @@ test('首页支持暗/明主题切换，偏好跨刷新保持且不影响语言�
 
   await expect(langButton).toHaveAttribute('data-lang-active', 'zh')
   await langButton.click()
+  await expect(page.locator('.lang-menu')).toBeVisible()
+  await expect(page.locator('.lang-menu-item[data-lang="zh"]')).toHaveAttribute('aria-checked', 'true')
+
+  await page.locator('.hero').click()
+  await expect(page.locator('.lang-menu')).toBeHidden()
+
+  await langButton.click()
+  await page.locator('.lang-menu-item[data-lang="en"]').click()
   await expect(html).toHaveAttribute('lang', 'en')
   await expect(langButton).toHaveAttribute('data-lang-active', 'en')
+  await expect(page.locator('.lang-menu')).toBeHidden()
   await expect(html).toHaveAttribute('data-theme', 'dark')
+
   await langButton.click()
+  await page.locator('.lang-menu-item[data-lang="zh"]').click()
   await expect(html).toHaveAttribute('lang', 'zh-CN')
   await expect(langButton).toHaveAttribute('data-lang-active', 'zh')
   await expect(html).toHaveAttribute('data-theme', 'dark')
