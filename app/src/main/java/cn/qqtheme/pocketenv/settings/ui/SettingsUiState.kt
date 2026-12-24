@@ -62,7 +62,7 @@ class SettingsUiState {
     /** Agent Skills：技能包 id -> 是否已安装。 */
     var skillInstalled by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
-    /** 中日韩字体：字体 id -> 是否已安装（键为 CjkFonts.FONTS 的 id）。 */
+    /** 中日韩字体：已安装字体 id -> true（未安装项不出现，与 ui.installed 同语义）。 */
     var fonts by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
     /** 权限开关。 */

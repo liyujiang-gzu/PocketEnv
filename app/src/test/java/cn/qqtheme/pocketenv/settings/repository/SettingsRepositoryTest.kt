@@ -18,7 +18,9 @@ import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,8 +43,33 @@ class SettingsRepositoryTest {
 
         assertEquals("status=ok", output)
         assertSame(context, api.lastContext)
-        assertEquals(Toolbox.statusScript() + SkillPacks.statusScript() + CjkFonts.statusScript(), api.lastScript)
+        assertEquals(
+            listOf(Toolbox.statusScript(), SkillPacks.statusScript(), CjkFonts.statusScript()).joinToString("\n"),
+            api.lastScript,
+        )
         assertEquals(30_000L, api.lastTimeoutMs)
+    }
+
+    /** 各段生成器结尾未必有换行：拼接后不得把下一段首行粘到上一行末尾。 */
+    @Test
+    fun `状态检测脚本分段不粘连`() {
+        val api = RecordingScriptApi()
+        SettingsRepository(context, api).statusScriptOutput()
+
+        val script = api.lastScript.orEmpty()
+        assertTrue("脚本不应为空", script.isNotEmpty())
+        val lines = script.split("\n")
+        for (line in lines) {
+            val glued =
+                line.contains("sshpw=0[") ||
+                    line.contains("=0[") ||
+                    (line.contains("echo sshpw=") && line.contains("skill_")) ||
+                    (line.contains("skill_") && line.contains("font_"))
+            assertFalse("脚本存在粘连行：$line", glued)
+        }
+        // 每段首行都应独占一行（不依赖具体技能包顺序）
+        assertTrue("技能段首行应独占一行", lines.any { it.startsWith("[ -d \"\$HOME/.agents/skills/") })
+        assertTrue("字体段首行应独占一行", lines.any { it.startsWith("n=\$(dpkg-query") && it.contains("fonts-noto-cjk") })
     }
 
     @Test

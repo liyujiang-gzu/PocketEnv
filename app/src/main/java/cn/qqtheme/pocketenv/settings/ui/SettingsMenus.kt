@@ -121,22 +121,21 @@ internal fun mirrorChoices(
 /** Playwright 配置菜单的浏览器（均按无头自动化使用；顺序即菜单展示顺序）。 */
 internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
 
-/** 中日韩字体名的 string 资源映射（model 层只存 key，UI 层取本地化文案）。 */
-internal fun fontTitleRes(key: String): Int =
-    when (key) {
-        "font_noto_cjk" -> R.string.font_noto_cjk
-        "font_wqy_microhei" -> R.string.font_wqy_microhei
-        "font_lxgw_wenkai" -> R.string.font_lxgw_wenkai
-        else -> R.string.font_arphic_uming
-    }
+/** 中日韩字体文案表：字体名与简介共用一张表，键即 `CjkFonts.Font` 的 titleKey/summaryKey。 */
+private val FONT_STRINGS =
+    mapOf(
+        "font_noto_cjk" to R.string.font_noto_cjk,
+        "font_noto_cjk_summary" to R.string.font_noto_cjk_summary,
+        "font_wqy_microhei" to R.string.font_wqy_microhei,
+        "font_wqy_microhei_summary" to R.string.font_wqy_microhei_summary,
+        "font_lxgw_wenkai" to R.string.font_lxgw_wenkai,
+        "font_lxgw_wenkai_summary" to R.string.font_lxgw_wenkai_summary,
+        "font_arphic_uming" to R.string.font_arphic_uming,
+        "font_arphic_uming_summary" to R.string.font_arphic_uming_summary,
+    )
 
-internal fun fontSummaryRes(key: String): Int =
-    when (key) {
-        "font_noto_cjk_summary" -> R.string.font_noto_cjk_summary
-        "font_wqy_microhei_summary" -> R.string.font_wqy_microhei_summary
-        "font_lxgw_wenkai_summary" -> R.string.font_lxgw_wenkai_summary
-        else -> R.string.font_arphic_uming_summary
-    }
+/** 未知 key 回退到「未知字体」，避免漏配时冒充某个具体字体。 */
+internal fun fontStringRes(key: String): Int = FONT_STRINGS[key] ?: R.string.font_unknown
 
 /** 中日韩字体菜单：字体名 + 覆盖范围说明，已安装项打勾。 */
 internal fun fontChoices(
@@ -146,13 +145,13 @@ internal fun fontChoices(
     CjkFonts.FONTS.map { font ->
         MenuChoice(
             key = font.id(),
-            label = context.getString(fontTitleRes(font.titleKey())),
-            detail = context.getString(fontSummaryRes(font.summaryKey())),
+            label = context.getString(fontStringRes(font.titleKey())),
+            detail = context.getString(fontStringRes(font.summaryKey())),
             selected = state.fonts[font.id()] == true,
         )
     }
 
-/** 中日韩字体行的副标题：已装字体名列表，未装时提示。 */
+/** 中日韩字体行的副标题：已装字体名列表，未装时提示；连接符按语言取，英文界面不出现顿号。 */
 internal fun fontSubtitle(
     state: SettingsUiState,
     context: Context,
@@ -160,12 +159,20 @@ internal fun fontSubtitle(
     val installed =
         CjkFonts.FONTS
             .filter { state.fonts[it.id()] == true }
-            .map { context.getString(fontTitleRes(it.titleKey())) }
+            .map { context.getString(fontStringRes(it.titleKey())) }
     return if (installed.isEmpty()) {
         context.getString(R.string.settings_fonts_none)
     } else {
-        context.getString(R.string.settings_fonts_installed, installed.joinToString("、"))
+        context.getString(R.string.settings_fonts_installed, installed.joinToString(fontListSeparator(context)))
     }
+}
+
+/** 列表连接符：中文用顿号，其他语言用逗号加空格。 */
+internal fun fontListSeparator(context: Context): String {
+    val language =
+        context.resources.configuration.locales[0]
+            .language
+    return if (language.startsWith("zh")) "、" else ", "
 }
 
 internal fun playwrightBrowserName(browser: String): Int =

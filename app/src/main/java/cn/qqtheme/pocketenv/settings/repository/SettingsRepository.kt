@@ -54,7 +54,11 @@ open class SettingsRepository(
 
     /** 运行状态检测脚本（工具 + 技能包 + 中日韩字体安装状态），返回脚本原始输出。 */
     open fun statusScriptOutput(): String {
-        val script = Toolbox.statusScript() + SkillPacks.statusScript() + CjkFonts.statusScript()
+        // 各段生成器不保证以换行结尾（Toolbox 结尾是 sshpw=0），直接相加会把下一段首行粘到上一行，
+        // 变成 `... || echo sshpw=0[ -d "$HOME/..." ] && echo skill_x=1` 这类错误命令，故显式以换行拼接。
+        val script =
+            listOf(Toolbox.statusScript(), SkillPacks.statusScript(), CjkFonts.statusScript())
+                .joinToString("\n")
         return scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(30))
     }
 

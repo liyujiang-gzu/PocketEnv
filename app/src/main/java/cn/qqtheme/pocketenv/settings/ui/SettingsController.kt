@@ -200,8 +200,8 @@ class SettingsController(
 
     /** 安装中日韩字体：与其他工具一致，跳终端执行 apt 安装，返回设置页后刷新状态。 */
     override fun onInstallFont(font: CjkFonts.Font) {
-        val title = activity.getString(R.string.settings_install_action, activity.getString(fontTitleRes(font.titleKey())))
-        runInTerminal(title, font.installCommand())
+        val name = activity.getString(fontStringRes(font.titleKey()))
+        runInTerminal(activity.getString(R.string.settings_install_action, name), font.installCommand())
     }
 
     // ---------------------------------------------------------------- 工具
