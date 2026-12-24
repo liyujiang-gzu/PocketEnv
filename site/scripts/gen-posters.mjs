@@ -16,7 +16,7 @@ import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SITE_ROOT = resolve(__dirname, '..')
-const SHOTS = join(SITE_ROOT, 'public/assets/img/screens')
+const SHOTS = join(SITE_ROOT, 'public/screens')
 const OUT = join(SITE_ROOT, 'public/posters')
 
 const SITE = 'pocketenv.qqtheme.cn'
@@ -298,7 +298,7 @@ export async function poster11() {
   ctx.fillRect(0, 0, W, H)
   hexPattern(ctx, W, H, c.hex.slice(0, 3), c.hex[3])
 
-  const shot = await phone('6.jpg', 320, 0.105, 0.022, true)
+  const shot = await phone('3.jpg', 320, 0.105, 0.022, true)
   // 让手机可见右缘距右边 80dp，给左侧清单让出宽度
   const shotX = W - 80 - (shot.width - 70)
   ctx.drawImage(shot, shotX, 115)
@@ -340,7 +340,7 @@ export async function poster11() {
     ['MCP 连接器', 'Gen Image · Sculta 3D · Playwright'],
     ['语言运行时', 'Node.js · Python · OpenJDK · Go · Rust · PHP · C/C++'],
     ['数据库', 'MySQL · PostgreSQL · Redis'],
-    ['客户端开发', 'Android SDK · NDK · Gradle · Maven'],
+    ['构建工具链', 'Android SDK · NDK · Gradle · Maven · GNU Make · Garble'],
     ['其他', 'Gitea · NGINX · RustFS · OpenSearch'],
   ]
   const labelSize = 18
