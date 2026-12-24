@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import LangSwitch from '../components/LangSwitch.vue'
+import ThemeSwitch from '../components/ThemeSwitch.vue'
 import { restoreLang } from '../composables/useI18n'
+import { restoreTheme } from '../composables/useTheme'
 import { initReveal } from '../composables/useReveal'
 import { initCarousel } from '../composables/useCarousel'
 import { initTerminal } from '../composables/useTerminal'
@@ -10,6 +12,7 @@ import { initTerminal } from '../composables/useTerminal'
 // 语言状态在 onMounted 从 localStorage 恢复（SSR 渲染为默认中文，避免 hydration 不匹配）。
 onMounted(() => {
   restoreLang()
+  restoreTheme()
   initReveal()
   initCarousel()
   initTerminal()
@@ -28,9 +31,7 @@ onMounted(() => {
       </a>
       <div class="nav-actions">
         <LangSwitch />
-        <a class="btn btn-primary btn-sm" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
-          <span data-zh="下载" data-en="Download">下载</span>
-        </a>
+        <ThemeSwitch />
       </div>
     </div>
   </header>

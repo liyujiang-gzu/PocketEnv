@@ -119,8 +119,9 @@ body {
 }
 .nav-actions { display: flex; align-items: center; gap: 12px; }
 
-/* 语言切换 */
-.lang-switch {
+/* 语言与主题切换 */
+.lang-switch,
+.theme-switch {
     display: flex;
     align-items: center;
     border: 1px solid var(--line);
@@ -128,7 +129,8 @@ body {
     overflow: hidden;
     background: var(--surface);
 }
-.lang-switch button {
+.lang-switch button,
+.theme-switch button {
     border: 0;
     background: transparent;
     color: var(--muted);
@@ -137,7 +139,8 @@ body {
     padding: 6px 12px;
     cursor: pointer;
 }
-.lang-switch button[aria-pressed="true"] {
+.lang-switch button[aria-pressed="true"],
+.theme-switch button[aria-pressed="true"] {
     background: var(--accent);
     color: var(--on-accent);
     font-weight: 600;
