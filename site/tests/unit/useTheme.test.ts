@@ -145,7 +145,7 @@ void test('initTheme：读取本地偏好失败时回退系统主题', () => {
   assert.equal(useTheme().theme.value, 'light')
 })
 
-void test('initTheme：缺少 matchMedia 时保持默认深色', () => {
+void test('环境不支持系统主题检测时保持默认深色', () => {
   const env = setupEnv({ stored: '', hasMatchMedia: false })
   initTheme()
   restoreTheme()
@@ -154,7 +154,7 @@ void test('initTheme：缺少 matchMedia 时保持默认深色', () => {
   assert.equal(useTheme().theme.value, 'dark')
 })
 
-void test('initTheme：重复初始化会移除旧的系统监听', () => {
+void test('重复初始化主题时系统主题监听不叠加', () => {
   const first = setupEnv({ systemLight: false })
   initTheme()
   assert.equal(first.media.listeners.size, 1)
@@ -169,7 +169,7 @@ void test('initTheme：重复初始化会移除旧的系统监听', () => {
   assert.equal(useTheme().theme.value, 'light')
 })
 
-void test('setTheme：更新 DOM/状态、持久化，并停止跟随系统', () => {
+void test('手动选择主题后持久化，并停止响应系统主题变化', () => {
   const env = setupEnv({ systemLight: false })
   initTheme()
   restoreTheme()
@@ -186,7 +186,7 @@ void test('setTheme：更新 DOM/状态、持久化，并停止跟随系统', ()
   assert.equal(useTheme().theme.value, 'light')
 })
 
-void test('setTheme：未初始化时可直接切换；写入失败仍更新页面', () => {
+void test('写入本地偏好失败时仍完成主题切换与页面更新', () => {
   const env = setupEnv({ writeThrows: true, systemLight: false })
   setTheme('light')
 
@@ -195,7 +195,7 @@ void test('setTheme：未初始化时可直接切换；写入失败仍更新页�
   assert.equal(env.storage.has('pocketenv-theme'), false)
 })
 
-void test('restoreTheme：以 initTheme 写入 DOM 的主题为准同步状态', () => {
+void test('客户端挂载后，主题切换状态同步页面实际生效主题', () => {
   const env = setupEnv({ search: '?theme=light', systemLight: false })
   initTheme()
   restoreTheme()

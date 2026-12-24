@@ -15,13 +15,14 @@ function extractNavActions(html: string): string {
   return html.slice(start, end)
 }
 
-void test('SSG 首页导航：主题切换替换下载，语言切换保留', () => {
+void test('首页顶部导航操作区由语言与主题偏好切换构成', () => {
   const nav = extractNavActions(indexHtml)
 
   assert.match(nav, /class="lang-switch"/)
   assert.match(nav, /class="theme-switch"[^>]*aria-label="主题"/)
-  assert.doesNotMatch(nav, /releases/)
-  assert.doesNotMatch(nav, />\s*下载\s*</)
+  assert.doesNotMatch(nav, /<a\b/)
+  const groups = nav.match(/class="(?:lang-switch|theme-switch)"/g) ?? []
+  assert.equal(groups.length, 2)
 
   const darkButton = nav.match(/<button[^>]*data-theme-choice="dark"[^>]*>/)
   const lightButton = nav.match(/<button[^>]*data-theme-choice="light"[^>]*>/)
@@ -33,7 +34,7 @@ void test('SSG 首页导航：主题切换替换下载，语言切换保留', ()
   assert.match(nav, />\s*明\s*<\/button>/)
 })
 
-void test('SSG 首页正文仍保留下载入口与中英文内容', () => {
+void test('首页默认渲染中文产品介绍与下载入口', () => {
   assert.match(indexHtml, /码云下载/)
   assert.match(indexHtml, /GitHub 下载/)
   assert.match(indexHtml, /手机上<em>完整的智能体开发环境<\/em>/)

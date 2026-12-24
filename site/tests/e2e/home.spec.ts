@@ -15,7 +15,7 @@ test.afterEach(async ({ page }) => {
   expect(pageErrors.get(page)).toEqual([])
 })
 
-test('首页主题切换核心链路：替换下载、切换持久化、语言兼容', async ({ page }) => {
+test('首页支持暗/明主题切换，偏好跨刷新保持且不影响语言切换', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
 
@@ -23,7 +23,6 @@ test('首页主题切换核心链路：替换下载、切换持久化、语言�
   await expect(navActions.locator('.lang-switch')).toBeVisible()
   await expect(navActions.locator('.theme-switch')).toBeVisible()
   await expect(navActions.locator('.theme-switch button')).toHaveText(['暗', '明'])
-  await expect(navActions.locator('a')).toHaveCount(0)
 
   const html = page.locator('html')
   const darkButton = page.locator('.theme-switch button[data-theme-choice="dark"]')
@@ -58,7 +57,7 @@ test('首页主题切换核心链路：替换下载、切换持久化、语言�
   await expect(html).toHaveAttribute('data-theme', 'dark')
 })
 
-test('?theme= 查询参数优先于本地偏好，首页与文档页均生效', async ({ page }) => {
+test('URL 的 ?theme= 参数优先于本地主题偏好，在首页与文档页一致生效', async ({ page }) => {
   const html = page.locator('html')
 
   await page.goto('/?theme=dark')
