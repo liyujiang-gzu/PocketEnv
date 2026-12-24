@@ -77,7 +77,7 @@ cd site && npm install && npm run build
 #    - 集成：构建后断言 SSG 产物的导航/正文结构。
 cd site && npm run test:coverage && npm run test:integration
 
-# 6) 官网前端少量 E2E（Playwright 核心链路；自动 build 并启动 preview，首次需安装 Chromium）
+# 6) 官网前端少量 E2E（Playwright 关键用户场景；自动 build 并启动 preview，首次需安装 Chromium）
 cd site && npx playwright install chromium && npm run test:e2e
 ```
 
@@ -132,6 +132,15 @@ app/build/reports/tests/testDebugUnitTest/index.html
 ./gradlew :app:jacocoTestReport
 # 报告：app/build/reports/jacoco/jacocoTestReport/html/index.html
 ```
+
+### 测试设计规范（全仓库）
+
+- **从长期行为契约出发**：测试名称与断言描述系统稳定能力（用户可观察行为、公共接口语义、构建产物契约），禁止按本次改动视角命名或断言（如「替换下载」「保留下载入口」「核心链路」等变更日志式表述）。断言应保护长期成立的行为，而非只验证本次 diff。
+- **测试金字塔**：大量单元测试 + 适量集成测试 + 少量 E2E。能由单测验证的逻辑不上集成，能由集成验证的不堆 E2E；E2E 仅保留关键用户链路与高风险跨页约定。
+- **官网前端分层**（`site/tests/`）：
+  - `unit/`：主题偏好等纯逻辑与异常分支，覆盖率门禁见上方命令；
+  - `integration/`：构建产物 `site/dist/*.html` 的 SSG 导航/正文/初始状态结构；
+  - `e2e/`：Playwright 仅覆盖少量关键交互与 URL 约定（如 `?theme=`、WebView 语义）。
 
 ### 单测技术栈与规范
 
