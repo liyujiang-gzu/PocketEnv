@@ -8,7 +8,7 @@ onMounted(initAppDoc)
 <template>
   <nav class="doc-nav">
     <div class="inner">
-      <a class="brand" href="index.html"><img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/logo/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
+      <a class="brand" href="index.html"><img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/logo/logo-inverse.svg" alt=""><span class="brand-name"><span class="brand-name-zh">口袋环境</span><span class="brand-name-sub">PocketEnv</span></span></a>
       <a class="back" href="index.html">← 返回官网</a>
     </div>
   </nav>
