@@ -19,9 +19,9 @@ import java.util.LinkedHashSet
  *
  * <p>纯数据 + 纯函数，无 Android 依赖，可单元测试。[SECTIONS] 是
  * 设置页「环境」标签的分区；AI Agent 与 MCP Server 单列为
- * [AI_AGENT_SECTION] / [MCP_SECTION]（设置页「智能」标签）。
+ * [AI_AGENT_SECTION] / [OTHER_AGENT_SECTION] / [MCP_SECTION]（设置页「智能」标签）。
  * 查找、状态检测等跨全部分区的逻辑走 ALL_SECTIONS。新增通用工具加到
- * [SECTIONS]；AI agent 加到 [AI_AGENT_TOOLS]；MCP 连接器加到
+ * [SECTIONS]；AI agent 加到 [AI_AGENT_TOOLS]（分区归属由 [AGENT_SECTIONS] 决定）；MCP 连接器加到
  * [MCP_SECTION]，并在 [Toolbox.mcpConfigureScript] 系列方法里维护注册命令。
  * [Tool] 的安装/卸载/清理/状态/启动命令生成见 ToolboxCommand.kt。
  */
@@ -203,20 +203,35 @@ class Toolbox private constructor() {
                 ),
             )
 
-        /** AI Agent 分区（独立持有，设置页「智能」标签页据此渲染，不与 [SECTIONS] 混排）。 */
-        @JvmField
-        val AI_AGENT_SECTION = Section("settings_section_ai_agents", *AI_AGENT_TOOLS)
+        /** 其他智能体清单：只在终端使用的 AI CLI（如代码审查），不作为项目启动器。 */
+        private val OTHER_AGENT_IDS = setOf(OPEN_CODE_REVIEW_ID)
 
-        /** AI Agent 分区里的工具（设置页据此展示全部可安装项）。 */
+        /** 编程智能体分区（独立持有，设置页「智能」标签页据此渲染，不与 [SECTIONS] 混排）。 */
+        @JvmField
+        val AI_AGENT_SECTION = Section("settings_section_ai_agents", *projectAgents().toTypedArray())
+
+        /** 其他智能体分区：[OTHER_AGENT_IDS] 的归属处，与编程智能体分区互斥。 */
+        @JvmField
+        val OTHER_AGENT_SECTION =
+            Section(
+                "settings_section_other_agents",
+                *AI_AGENT_TOOLS.filter { it.id() in OTHER_AGENT_IDS }.toTypedArray(),
+            )
+
+        /** 智能页智能体分区的渲染顺序：编程智能体在前，其他智能体紧随其后。 */
+        @JvmField
+        val AGENT_SECTIONS = arrayOf(AI_AGENT_SECTION, OTHER_AGENT_SECTION)
+
+        /** 全部智能体（编程智能体 + 其他智能体）：状态检测与安装计数用全集，与分区归属无关。 */
         @JvmStatic
-        fun aiAgents(): List<Tool> = AI_AGENT_SECTION.tools().toList()
+        fun aiAgents(): List<Tool> = AI_AGENT_TOOLS.toList()
 
         /**
-         * 可作为项目启动器的编程智能体：排除 Open Code Review 这类只在终端使用的
-         * 代码审查 CLI，供项目菜单与安装向导的智能体单选使用。
+         * 可作为项目启动器的编程智能体：排除「其他智能体」（[OTHER_AGENT_IDS]），
+         * 供项目菜单与安装向导的智能体单选使用。
          */
         @JvmStatic
-        fun projectAgents(): List<Tool> = AI_AGENT_TOOLS.filter { it.id() != OPEN_CODE_REVIEW_ID }
+        fun projectAgents(): List<Tool> = AI_AGENT_TOOLS.filter { it.id() !in OTHER_AGENT_IDS }
 
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
@@ -628,7 +643,7 @@ class Toolbox private constructor() {
             )
 
         /** 全部分区（含 AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
-        internal val ALL_SECTIONS = arrayOf(*SECTIONS, AI_AGENT_SECTION, MCP_SECTION)
+        internal val ALL_SECTIONS = arrayOf(*SECTIONS, AI_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
 
         /** 多版本工具分组：组内工具在环境页折叠为一张卡，成员须存在于 [SECTIONS]。 */
         @JvmField

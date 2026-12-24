@@ -113,7 +113,7 @@ class ToolboxTest {
     fun `Open Code Review 用官方脚本装在智能体分区末尾`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // QwenCode 之后（AI Agent 分区末位）
+        // QwenCode 之后（编程智能体分区末位）
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("qwen", agents[agents.size - 2])
         assertEquals("open-code-review", agents.last())
@@ -281,19 +281,31 @@ class ToolboxTest {
     }
 
     @Test
-    fun `AI 分区独立且 find 跨全部分区`() {
+    fun `智能体分区独立且 find 跨全部分区`() {
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())
         for (section in Toolbox.SECTIONS) {
             assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
+        // 分区归属：编程智能体不含 Open Code Review，其他智能体恰含它
+        val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
+        assertEquals(9, codingIds.size)
+        assertFalse("open-code-review" in codingIds)
+        assertEquals(
+            listOf("open-code-review"),
+            Toolbox.OTHER_AGENT_SECTION.tools().map { it.id() },
+        )
+        assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
+        // find 跨全部分区（含其他智能体分区）
         assertNotNull(Toolbox.find("claude"))
         assertNotNull(Toolbox.find("git"))
+        assertNotNull(Toolbox.find("open-code-review"))
     }
 
     @Test
-    fun `aiAgents 取自独立分区`() {
-        assertEquals(Toolbox.AI_AGENT_SECTION.tools().toList(), Toolbox.aiAgents())
+    fun `aiAgents 为两个智能体分区合集`() {
+        val merged = Toolbox.AGENT_SECTIONS.flatMap { section -> section.tools().map { it.id() } }
+        assertEquals(merged, Toolbox.aiAgents().map { it.id() })
     }
 
     @Test
