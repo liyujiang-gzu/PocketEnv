@@ -340,7 +340,7 @@ export async function poster11() {
     ['MCP 连接器', 'Gen Image · Sculta 3D · Playwright'],
     ['语言运行时', 'Node.js · Python · OpenJDK · Go · Rust · PHP · C/C++'],
     ['数据库', 'MySQL · PostgreSQL · Redis'],
-    ['构建工具链', 'Android SDK · NDK · Gradle · Maven · GNU Make · Garble'],
+    ['构建工具链', 'Android SDK · NDK · Gradle · Maven · GNU Make'],
     ['其他', 'Gitea · NGINX · RustFS · OpenSearch'],
   ]
   const labelSize = 18
