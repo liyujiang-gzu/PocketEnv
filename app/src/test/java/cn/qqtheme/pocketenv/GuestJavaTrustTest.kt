@@ -33,7 +33,7 @@ class GuestJavaTrustTest {
             .firstOrNull { it.isDirectory }
 
     @Test
-    fun `安装入口在重建前补回触发目录`() {
+    fun `JDK 安装后重建信任库且构建前自检`() {
         val script = File(guestDir ?: return, "ubox-install").readText()
         assertTrue("需提供 java-trust 子命令", script.contains("java-trust)"))
         assertTrue("postinst 依赖该目录，缺失时会直接失败", script.contains("mkdir -p /var/lib/ca-certificates-java"))

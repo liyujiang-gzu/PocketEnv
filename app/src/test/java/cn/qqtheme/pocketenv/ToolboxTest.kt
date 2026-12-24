@@ -127,19 +127,19 @@ class ToolboxTest {
         // 卸载：官方脚本只落 /usr/local/bin/ocr 单个二进制；运行时数据 ~/.ocr 交弹窗清理
         assertEquals(listOf("\$HOME/.ocr"), ocr.userData()?.toList())
         assertEquals("rm -f /usr/local/bin/ocr && echo 已卸载 Open Code Review", ocr.removeCommand())
-        // 配置入口占位：进 CONFIGURABLE 后已安装可显示配置按钮
+        // 配置入口为占位：进 CONFIGURABLE 后已安装可显示配置按钮
         assertTrue("open-code-review" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }
 
     @Test
-    fun `nginx 走apt安装且配置入口占位`() {
+    fun `nginx 走apt安装且已安装后可配置`() {
         val nginx = tool("nginx")
         assertEquals(Toolbox.Kind.APT, nginx.kind())
         assertEquals("ubox-install apt nginx", nginx.installCommand())
         assertEquals("ubox-install apt-remove nginx", nginx.removeCommand())
         val web = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_WEB_SERVER_KEY }
         assertEquals("nginx 应为 Web 服务器分区第一位", "nginx", web.tools().first().id())
-        // 已安装可配置（入口占位，点击仅提示开发中）
+        // 已安装后可配置（点击仅提示开发中）
         assertTrue("nginx" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }
 
@@ -158,7 +158,7 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Gitea 下载官方arm64二进制且配置占位`() {
+    fun `Gitea 下载官方arm64二进制且已安装后可配置`() {
         val gitea = tool("gitea")
         assertEquals(Toolbox.Kind.CURL, gitea.kind())
         // 官方无安装脚本：下载 latest 版本 arm64 单二进制并自检可执行；版本升级需同步 url
@@ -176,20 +176,20 @@ class ToolboxTest {
         assertFalse("curl 类不依赖 node", gitea.needsNode())
         assertTrue("状态检测走 gitea 命令", gitea.statusCheck().contains("command -v gitea"))
         assertEquals("卸载只删本体二进制，运行数据目录待真机验证后补 userData", "rm -f /usr/local/bin/gitea && echo 已卸载 Gitea", gitea.removeCommand())
-        assertTrue("gitea 已安装可配置（入口占位）", "gitea" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+        assertTrue("gitea 已安装后可配置", "gitea" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }
 
     @Test
-    fun `Forgejo 为安装占位条目`() {
+    fun `Forgejo 未实装且不进配置入口`() {
         val forgejo = tool("forgejo")
         assertEquals(Toolbox.Kind.COMING_SOON, forgejo.kind())
         assertTrue(forgejo.statusCheck().contains("forgejo=0"))
-        assertFalse("占位工具不进配置入口", "forgejo" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+        assertFalse("未实装条目不进配置入口", "forgejo" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }
 
     @Test
-    fun `配置占位集合是CONFIGURABLE子集`() {
-        // 占位配置入口只应出现在 CONFIGURABLE（已安装可配置）成员上，防两集合漂移
+    fun `配置占位入口是已安装可配置子集`() {
+        // 配置占位入口只应出现在 CONFIGURABLE（已安装可配置）成员上，防两集合漂移
         assertTrue(
             cn.qqtheme.pocketenv.settings.ui.CONFIG_PLACEHOLDER.all {
                 it in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE
@@ -224,35 +224,35 @@ class ToolboxTest {
     }
 
     @Test
-    fun `客户端开发合并移动桌面跨平台并移除 Kuikly`() {
+    fun `客户端开发分区含 Android 与桌面跨平台工具`() {
         val client = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_CLIENT_KEY }
         assertEquals(
             "客户端开发依次为 Android SDK 36/37、NDK、MinGW、Flutter",
             listOf("androidsdk", "androidsdk37", "androidndk", "mingw", "flutter"),
             client.tools().map { it.id() },
         )
-        assertNull("Kuikly 已移除", Toolbox.find("kuikly"))
+        assertNull("工具清单不含 Kuikly", Toolbox.find("kuikly"))
         val mingw = Toolbox.find("mingw")!!
         val flutter = Toolbox.find("flutter")!!
         assertEquals(Toolbox.Kind.COMING_SOON, mingw.kind())
         assertEquals(Toolbox.Kind.COMING_SOON, flutter.kind())
-        assertTrue("占位条目状态应为未安装", mingw.statusCheck().contains("mingw=0"))
-        assertTrue("占位条目状态应为未安装", flutter.statusCheck().contains("flutter=0"))
+        assertTrue("未实装条目状态应为未安装", mingw.statusCheck().contains("mingw=0"))
+        assertTrue("未实装条目状态应为未安装", flutter.statusCheck().contains("flutter=0"))
     }
 
     @Test
-    fun `Web服务器分区nginx可装其余占位`() {
+    fun `Web服务器分区仅nginx可安装其余未实装`() {
         val web = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_WEB_SERVER_KEY }
         assertEquals("Web 服务器含 nginx、Apache、Caddy", listOf("nginx", "apache", "caddy"), web.tools().map { it.id() })
         assertEquals(Toolbox.Kind.APT, tool("nginx").kind())
         web.tools().drop(1).forEach { tool ->
-            assertEquals("${tool.id()} 应为占位条目", Toolbox.Kind.COMING_SOON, tool.kind())
+            assertEquals("${tool.id()} 应为未实装条目", Toolbox.Kind.COMING_SOON, tool.kind())
             assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
         }
     }
 
     @Test
-    fun `数据库分区含 Neo4j 占位条目`() {
+    fun `数据库分区含 Neo4j 未实装条目`() {
         val db = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DB_KEY }
         assertEquals(
             "数据库分区顺序",
@@ -265,17 +265,17 @@ class ToolboxTest {
     }
 
     @Test
-    fun `其他分区首位为Playwright其余为占位条目`() {
+    fun `其他分区仅Playwright可安装其余未实装`() {
         val other = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_OTHER_KEY }
         assertEquals(
             "其他分区依次为 Playwright、RustFS、OpenSearch、RabbitMQ",
             listOf("playwright", "rustfs", "opensearch", "rabbitmq"),
             other.tools().map { it.id() },
         )
-        // Playwright 已实现安装（NPM），其余仍是占位
+        // Playwright 已实现安装（NPM），其余未实装
         assertEquals(Toolbox.Kind.NPM, other.tools().first().kind())
         other.tools().drop(1).forEach { tool ->
-            assertEquals("${tool.id()} 应为占位条目", Toolbox.Kind.COMING_SOON, tool.kind())
+            assertEquals("${tool.id()} 应为未实装条目", Toolbox.Kind.COMING_SOON, tool.kind())
             assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
         }
     }
@@ -507,10 +507,10 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Task 不再提供安装入口`() {
-        // Cloudsmith apt 源国内常被重置（curl 35），整条安装链路已从环境页移除。
+    fun `环境页工具清单不含 Task`() {
+        // Cloudsmith apt 源国内常被重置（curl 35），Task 依赖该源，环境页不提供安装。
         val ids = Toolbox.SECTIONS.flatMap { section -> section.tools().map { it.id() } }
-        assertFalse("环境页不应再出现 Task", "task" in ids)
+        assertFalse("环境页工具清单不含 Task", "task" in ids)
     }
 
     /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */

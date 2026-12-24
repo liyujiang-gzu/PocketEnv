@@ -111,9 +111,9 @@ class ToolboxPlaywrightTest {
     }
 
     @Test
-    fun `playwright 文案已映射到资源且不再提示开发中`() {
+    fun `playwright 安装后摘要来自资源且不含开发中文案`() {
         assertEquals("Playwright", tool.title(app))
         assertNotEquals("tool_playwright_summary", tool.summary(app))
-        assertFalse("已实现安装，不应再提示开发中", tool.summary(app).contains("开发中"))
+        assertFalse("摘要应来自资源映射，不应含开发中占位文案", tool.summary(app).contains("开发中"))
     }
 }

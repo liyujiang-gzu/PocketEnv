@@ -625,7 +625,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 智能页open_code_review配置占位不回调() {
+    fun 智能页open_code_review未实装配置点击不回调() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -635,7 +635,7 @@ class SettingsScreenTest {
             callbacks,
         )
 
-        // 已安装：重装/卸载/配置（占位）三按钮；点配置仅提示开发中，不触发任何配置流程
+        // 已安装：重装/卸载/配置（未实装）三按钮；点配置仅提示开发中，不触发任何配置流程
         compose.onNodeWithTag(TestTags.tool("open-code-review")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.toolReinstall("open-code-review")).assertExists()
         compose.onNodeWithTag(TestTags.toolUninstall("open-code-review")).assertExists()
@@ -644,7 +644,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 环境页版本工具分区gitea配置占位forgejo安装占位() {
+    fun 环境页版本工具分区gitea未实装配置forgejo未实装安装() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()
         render(
@@ -657,20 +657,20 @@ class SettingsScreenTest {
 
         val context = RuntimeEnvironment.getApplication()
         compose.onNodeWithText(context.getString(R.string.section_vcs)).assertExists()
-        // Gitea 已安装：配置按钮占位不回调
+        // Gitea 已安装：未实装配置按钮点击不回调
         compose.onNodeWithTag(TestTags.toolConfig("gitea")).performScrollTo().performClick()
         assertEquals(null, callbacks.configuredTool)
-        // Forgejo 未安装：安装按钮占位提示开发中
+        // Forgejo 未安装：未实装安装按钮提示开发中
         compose.onNodeWithTag(TestTags.toolInstall("forgejo")).performScrollTo().performClick()
         assertEquals(
             context.getString(R.string.tool_coming_soon),
             SnackbarManager.lastMessage?.message,
         )
-        assertNull("占位工具不应触发安装回调", callbacks.installTool)
+        assertNull("未实装条目不触发安装回调", callbacks.installTool)
     }
 
     @Test
-    fun 环境页nginx配置占位不回调() {
+    fun 环境页nginx未实装配置点击不回调() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -680,7 +680,7 @@ class SettingsScreenTest {
             callbacks,
         )
 
-        // 已安装：配置按钮占位，点击仅提示开发中，不触发任何配置流程
+        // 已安装：未实装配置按钮，点击仅提示开发中，不触发任何配置流程
         compose.onNodeWithTag(TestTags.tool("nginx")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.toolConfig("nginx")).performScrollTo().performClick()
         assertEquals(null, callbacks.configuredTool)
@@ -819,7 +819,7 @@ class SettingsScreenTest {
             RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
             SnackbarManager.lastMessage?.message,
         )
-        assertNull("占位工具不应触发安装回调", callbacks.installTool)
+        assertNull("未实装条目不触发安装回调", callbacks.installTool)
     }
 
     @Test
@@ -834,11 +834,11 @@ class SettingsScreenTest {
             RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
             SnackbarManager.lastMessage?.message,
         )
-        assertNull("占位工具不应触发安装回调", callbacks.installTool)
+        assertNull("未实装条目不触发安装回调", callbacks.installTool)
     }
 
     @Test
-    fun Web服务器nginx可直接安装apache占位提示开发中() {
+    fun Web服务器nginx可直接安装apache未实装提示开发中() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()
         render(SettingsUiState().apply { tab = 1 }, callbacks)
@@ -847,13 +847,13 @@ class SettingsScreenTest {
         // nginx 已实现安装：点击直接回调
         compose.onNodeWithTag(TestTags.toolInstall("nginx")).performScrollTo().performClick()
         assertEquals("nginx", callbacks.installTool?.id())
-        // apache 仍为占位：点击提示开发中
+        // apache 未实装：点击提示开发中
         compose.onNodeWithTag(TestTags.toolInstall("apache")).performScrollTo().performClick()
         assertEquals(
             RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
             SnackbarManager.lastMessage?.message,
         )
-        assertEquals("占位工具不应触发安装回调", "nginx", callbacks.installTool?.id())
+        assertEquals("未实装条目不应覆盖已触发的安装回调", "nginx", callbacks.installTool?.id())
     }
 
     @Test
