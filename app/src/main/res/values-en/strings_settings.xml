@@ -63,6 +63,17 @@
     <string name="settings_row_kernel">Kernel</string>
     <string name="settings_row_distro">Distribution</string>
     <string name="settings_row_apt">APT mirror</string>
+    <string name="settings_row_fonts">CJK fonts</string>
+    <string name="settings_fonts_none">Not installed; Chinese may render as boxes</string>
+    <string name="settings_fonts_installed">Installed: %1$s</string>
+    <string name="font_noto_cjk">Noto Sans CJK</string>
+    <string name="font_noto_cjk_summary">Covers Chinese, Japanese and Korean; close to system default</string>
+    <string name="font_wqy_microhei">WenQuanYi Micro Hei</string>
+    <string name="font_wqy_microhei_summary">Compact sans-serif Chinese font</string>
+    <string name="font_lxgw_wenkai">LXGW WenKai</string>
+    <string name="font_lxgw_wenkai_summary">Kai style, comfortable for reading and writing</string>
+    <string name="font_arphic_uming">AR PL UMing</string>
+    <string name="font_arphic_uming_summary">Traditional Ming style, good for print layout</string>
     <string name="settings_tool_config">Configure</string>
     <string name="settings_reading">Reading…</string>
     <string name="settings_switching">Switching…</string>

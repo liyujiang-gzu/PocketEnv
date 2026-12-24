@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
@@ -104,6 +105,7 @@ internal fun SystemTab(
             )
         },
     )
+    FontsRow(state, callbacks)
 
     SectionHeader(stringResource(R.string.ssh_section_title))
     SshRows(state, callbacks)
@@ -158,6 +160,34 @@ internal fun SystemTab(
         titleColor = MaterialTheme.colorScheme.error,
         modifier = Modifier.testTag(TestTags.settingsRow("reset")),
         onClick = callbacks::onReset,
+    )
+}
+
+@Composable
+private fun FontsRow(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    val context = LocalContext.current
+    var fontMenu by remember { mutableStateOf(false) }
+    SettingsMenu(
+        expanded = fontMenu,
+        onDismiss = { fontMenu = false },
+        choices = fontChoices(state, context),
+        onPick = { id ->
+            fontMenu = false
+            CjkFonts.find(id)?.let(callbacks::onInstallFont)
+        },
+        anchor = {
+            ItemCard(
+                title = stringResource(R.string.settings_row_fonts),
+                subtitle = fontSubtitle(state, context),
+                trailing = {
+                    ToolAction(R.string.settings_install, TestTags.settingsRow("fonts_install")) { fontMenu = true }
+                },
+                modifier = Modifier.testTag(TestTags.settingsRow("fonts")),
+            )
+        },
     )
 }
 

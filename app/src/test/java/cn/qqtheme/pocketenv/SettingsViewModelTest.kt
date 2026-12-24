@@ -192,6 +192,28 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `状态检测解析中日韩字体安装状态`() {
+        TestRootfs.fakeInstalled(app)
+        val vm =
+            SettingsViewModel(app).also { model ->
+                model.repository =
+                    object : SettingsRepository(app) {
+                        override fun statusScriptOutput(): String = "font_noto_cjk=1\nfont_wqy_microhei=0\nfont_lxgw_wenkai=1\nfont_arphic_uming=0"
+                    }
+            }
+
+        val job = vm.refreshStatus()
+        await(timeoutMs = 3_000) { job.isCompleted }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(
+            "只记录已安装的字体",
+            mapOf("noto_cjk" to true, "wqy_microhei" to false, "lxgw_wenkai" to true, "arphic_uming" to false),
+            vm.ui.fonts,
+        )
+    }
+
+    @Test
     fun `applyStatus 无 SSH 回调时安全`() {
         viewModel.applyStatus(mapOf("git" to true), "m", "n", "p", "g", 0)
 

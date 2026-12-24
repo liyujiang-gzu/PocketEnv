@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
@@ -195,6 +196,12 @@ class SettingsController(
     ) {
         val option = mirrorOptions(kind).firstOrNull { it.id == id } ?: return
         viewModel.switchMirror(option)
+    }
+
+    /** 安装中日韩字体：与其他工具一致，跳终端执行 apt 安装，返回设置页后刷新状态。 */
+    override fun onInstallFont(font: CjkFonts.Font) {
+        val title = activity.getString(R.string.settings_install_action, activity.getString(fontTitleRes(font.titleKey())))
+        runInTerminal(title, font.installCommand())
     }
 
     // ---------------------------------------------------------------- 工具

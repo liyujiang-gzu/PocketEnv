@@ -24,6 +24,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GuestScriptApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageModels
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.GitOpsCredentials
@@ -51,9 +52,9 @@ open class SettingsRepository(
 ) {
     // ---------------- 状态检测（guest 脚本） ----------------
 
-    /** 运行状态检测脚本（工具 + 技能包安装状态），返回脚本原始输出。 */
+    /** 运行状态检测脚本（工具 + 技能包 + 中日韩字体安装状态），返回脚本原始输出。 */
     open fun statusScriptOutput(): String {
-        val script = Toolbox.statusScript() + SkillPacks.statusScript()
+        val script = Toolbox.statusScript() + SkillPacks.statusScript() + CjkFonts.statusScript()
         return scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(30))
     }
 
