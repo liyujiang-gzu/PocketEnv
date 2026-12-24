@@ -17,6 +17,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.net.Uri
 import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
@@ -27,6 +28,10 @@ import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
+import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.Projects
 import com.termux.terminal.TerminalBuffer
 import com.termux.terminal.TerminalEmulator
 import com.termux.terminal.TerminalSession
@@ -46,6 +51,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.InputStream
 
 /** 终端 Controller 级编排：服务启动/绑定/解绑、连接后路由分支与安装产物触发。 */
 @RunWith(RobolectricTestRunner::class)
@@ -190,6 +196,55 @@ class TerminalControllerTest {
         assertEquals(Intent.ACTION_VIEW, started.action)
         assertTrue(started.data.toString().endsWith("built.apk"))
         fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `会话结束把导出标记交给下载目录`() {
+        val created = newSession(name = "backup", title = "backup")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        val fixture = fixture(FakeTerminalApi { created })
+        val downloads = RecordingDownloads()
+        val storage = StorageBridge(activity(), downloads)
+        storage.prepareGuestDirs()
+        val backup = storage.guestToHost("/sdcard/Download/backups/ubuntu-delta-1.tar.gz")!!.apply { writeText("backup") }
+        Mockito.`when`(screen.transcriptText).thenReturn("done\n${Projects.EXPORT_MARKER}/sdcard/Download/backups/ubuntu-delta-1.tar.gz\n")
+        fixture.controller.storage = storage
+
+        fixture.controller.onAttach(TerminalRoute(command = "ubox-backup", name = "backup", dir = "/root"))
+        fixture.connect()
+        fixture.api.lastClient!!.onSessionFinished(created)
+
+        org.robolectric.shadows.ShadowLooper
+            .idleMainLooper()
+        assertEquals(1, downloads.exported.size)
+        assertTrue("导出后删除本地副本", !backup.exists())
+        fixture.controller.onDetach()
+    }
+
+    private class RecordingDownloads : DownloadsStore {
+        val exported = mutableListOf<String>()
+
+        override fun export(
+            source: File,
+            relativePath: String,
+            mime: String,
+        ): Uri {
+            exported.add(source.name)
+            return Uri.parse("content://downloads/${source.name}")
+        }
+
+        override fun list(
+            relativePath: String,
+            namePrefix: String,
+            suffix: String,
+        ): List<ExportedFile> = emptyList()
+
+        override fun open(uri: Uri): InputStream? = null
+
+        override fun delete(uri: Uri): Boolean = true
     }
 
     @Test

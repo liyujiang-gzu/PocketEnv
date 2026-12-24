@@ -208,3 +208,5 @@ echo
 echo "✅ 增量备份完成"
 ls -lh "$out" "$out.sha256" 2>/dev/null
 echo "包含：$count 个新增/修改文件、$(wc -l < "$ADDED_PACKAGES") 个新增软件包（清单见归档内 added-packages.txt）"
+echo "UBOX_EXPORT=$out"
+[ -f "$out.sha256" ] && echo "UBOX_EXPORT=$out.sha256"

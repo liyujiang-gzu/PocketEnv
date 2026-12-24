@@ -29,6 +29,7 @@ import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
@@ -102,6 +103,11 @@ class TerminalController(
 
     /** 正在执行项目一次性命令的会话；仅该会话结束后重绑事件。 */
     private var installAfterBuildSession: TerminalSession? = null
+
+    /** 下载目录导出桥；单测可替换。 */
+    internal var storage: StorageBridge? = null
+
+    private fun storage(): StorageBridge = storage ?: StorageBridge(activity.applicationContext).also { storage = it }
 
     /** 会话 → 项目目录：agent 拉起的会话记录项目路径，Git 管理按当前会话定位仓库。 */
     private val sessionDirs = SessionDirectories<TerminalSession>()
@@ -678,11 +684,34 @@ class TerminalController(
     /** 会话结束：刷新标题、处理安装后构建的一次性命令，并重排会话列表。 */
     internal fun onSessionFinished(session: TerminalSession) {
         if (session == terminalView.currentSession) updateTitle()
+        val output = session.emulator?.screen?.getTranscriptText() ?: ""
         if (session == installAfterBuildSession) {
             installAfterBuildSession = null
-            installBuiltApk(session.emulator?.screen?.getTranscriptText() ?: "")
+            installBuiltApk(output)
         }
+        exportArtifacts(output)
         refreshSessions()
+    }
+
+    /** 把脚本输出的 `UBOX_EXPORT=` 产物导出到公共 Download；备份/导出归档导出后删除本地副本。 */
+    private fun exportArtifacts(output: String) {
+        val paths = Projects.exportsFromOutput(output)
+        if (paths.isEmpty()) return
+        val bridge = storage()
+        host.lifecycleScope.launch(Dispatchers.IO) {
+            var exported = 0
+            for (path in paths) {
+                val keepLocal = path.endsWith(".apk", ignoreCase = true) || path.endsWith(".jar", ignoreCase = true)
+                if (bridge.exportGuest(path, deleteLocal = !keepLocal) != null) exported++
+            }
+            if (exported > 0) {
+                withContext(Dispatchers.Main) {
+                    SnackbarManager.success(
+                        activity.getString(R.string.project_export_done, StorageBridge.DOWNLOAD_RELATIVE_PATH),
+                    )
+                }
+            }
+        }
     }
 
     /** 当前会话颜色方案变化；非当前会话忽略。 */

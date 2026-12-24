@@ -343,6 +343,30 @@ class ProjectsTest {
     }
 
     @Test
+    fun `导出标记按行解析并去重`() {
+        val output =
+            "构建中\n${Projects.EXPORT_MARKER}/sdcard/Download/a.apk\n" +
+                "${Projects.EXPORT_MARKER}/sdcard/Download/backups/b.tar.gz\n" +
+                "${Projects.EXPORT_MARKER}/sdcard/Download/a.apk\n"
+        assertEquals(
+            listOf("/sdcard/Download/a.apk", "/sdcard/Download/backups/b.tar.gz"),
+            Projects.exportsFromOutput(output),
+        )
+        assertTrue(Projects.exportsFromOutput("").isEmpty())
+        assertTrue(Projects.exportsFromOutput(null).isEmpty())
+    }
+
+    @Test
+    fun `构建与导出脚本输出导出标记`() {
+        for (script in listOf(Projects.debugBuildScript("/root/work/app"), Projects.releaseBuildScript("/root/work/app"))) {
+            assertTrue("构建脚本应输出导出标记", script.contains(Projects.EXPORT_MARKER))
+        }
+        assertTrue(Projects.mavenReleaseScript("/root/work/svc").contains(Projects.EXPORT_MARKER))
+        assertTrue(Projects.exportScript("/root/work/demo", false).contains(Projects.EXPORT_MARKER))
+        assertTrue(Projects.exportScript("/root/work/demo", true).contains(Projects.EXPORT_MARKER))
+    }
+
+    @Test
     fun `运行与发布按项目类型选择脚本与是否安装`() {
         val android = Projects.Project("app", "Android · Gradle")
         val vite = Projects.Project("web", "Vite")

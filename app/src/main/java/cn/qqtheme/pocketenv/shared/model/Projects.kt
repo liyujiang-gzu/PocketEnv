@@ -82,6 +82,9 @@ class Projects private constructor() {
         /** 构建脚本输出 APK 路径的机器标记前缀；终端页据此安装本次构建产物，不再匹配中文提示。 */
         const val APK_MARKER = "UBOX_APK="
 
+        /** 需要导出到公共 Download 的产物路径标记前缀。 */
+        const val EXPORT_MARKER = "UBOX_EXPORT="
+
         /** 构建产物统一落到宿主的公共下载目录；guest 内经 proot 映射为同一路径。 */
         @Suppress("SdCardPath") // 这是 guest 内路径，宿主侧不做文件访问，不能换成 Context API
         const val DOWNLOAD_DIR = "/sdcard/Download"
@@ -104,6 +107,18 @@ class Projects private constructor() {
 
         /** 项目目录不可用时脚本统一输出：预检与终端脚本共用同一句提示。 */
         private const val DIR_MISSING = "项目目录不存在"
+
+        /** 从终端输出里取需要导出到公共 Download 的路径（按出现顺序去重）。 */
+        @JvmStatic
+        fun exportsFromOutput(output: String?): List<String> =
+            output
+                ?.lineSequence()
+                ?.filter { it.startsWith(EXPORT_MARKER) }
+                ?.map { it.removePrefix(EXPORT_MARKER).trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.distinct()
+                ?.toList()
+                .orEmpty()
 
         /** 从终端输出里取构建脚本最后输出的 APK 路径；没有标记返回 null。 */
         @JvmStatic
@@ -612,6 +627,7 @@ class Projects private constructor() {
                 "NAME=\"\$(basename \"\$JAR\")\"\n" +
                 "cp \"\$JAR\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝产物到下载目录失败'; exit 1; }\n" +
                 "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"$EXPORT_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
                 "echo \"\$NAME\""
 
         /**
@@ -648,7 +664,7 @@ class Projects private constructor() {
                         "--exclude=.gradle --exclude=.idea --exclude=dist \"\$BASE\" || " +
                         "{ echo '导出失败'; exit 1; }\n"
                 }
-            return header + pack + "echo \"已导出到 \$ARCHIVE\"\necho \"\$ARCHIVE\""
+            return header + pack + "echo \"已导出到 \$ARCHIVE\"\necho \"$EXPORT_MARKER\$ARCHIVE\"\necho \"\$ARCHIVE\""
         }
 
         /** 生成构建 debug APK 并拷贝到 [DOWNLOAD_DIR] 的 guest 脚本（返回 APK 文件名）。 */
@@ -670,6 +686,7 @@ class Projects private constructor() {
                 "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
                 // 机器标记：终端页只认这一行，提示文案怎么改都不影响自动安装
                 "echo \"$APK_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"$EXPORT_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
                 "echo \"\$NAME\""
 
         /**
@@ -740,6 +757,7 @@ class Projects private constructor() {
                 "cp \"\$APK\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝 APK 到下载目录失败'; exit 1; }\n" +
                 "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
                 "echo \"$APK_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"$EXPORT_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
                 "echo \"\$NAME\""
 
         /**
@@ -773,6 +791,7 @@ class Projects private constructor() {
                 "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.tar.gz\"\n" +
                 "tar -czf \"\$ARCHIVE\" -C " + Shell.quote(dir) + " dist || { echo '构建失败：打包 dist 到下载目录失败'; exit 1; }\n" +
                 "echo \"已拷贝到 \$ARCHIVE\"\n" +
+                "echo \"$EXPORT_MARKER\$ARCHIVE\"\n" +
                 "echo \"\$ARCHIVE\""
 
         /** 项目页「运行」：Vite 起开发服务器；Maven 跑 Boot/package；其余构建 debug APK，结束后安装。 */
