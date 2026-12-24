@@ -751,13 +751,26 @@ class Projects private constructor() {
                 "npm run dev -- --logLevel info"
 
         /**
-         * 生成 Vue3/Vite 发布产物的 guest 脚本：执行 npm run build，并让 Vite 以 info 级日志输出，
-         * 便于在终端里看到构建过程。
+         * 生成 Vue3/Vite 发布产物的 guest 脚本：执行 npm run build，成功后把 dist 打包成
+         * `<项目名>-<时间戳>.tar.gz` 拷到下载目录，像 APK 一样可从 Download 取走分发。
+         *
+         * <p>构建失败先报真实退出码，再检查 dist 产物；归档内保留 dist 目录名。
          */
         @JvmStatic
         fun viteBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
-                "npm run build -- --logLevel info"
+                "npm run build -- --logLevel info\n" +
+                "rc=\$?\n" +
+                "[ \$rc -eq 0 ] || { echo \"构建失败：npm run build 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
+                "[ -d dist ] || { echo '构建失败：npm run build 成功但未找到 dist 产物'; exit 1; }\n" +
+                "OUT=" + DOWNLOAD_DIR + "\n" +
+                "mkdir -p \"\$OUT\" || { echo '创建下载目录失败'; exit 1; }\n" +
+                "STAMP=\"\$(date +%Y%m%d-%H%M%S)\"\n" +
+                "BASE=\"\$(basename " + Shell.quote(dir) + ")\"\n" +
+                "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.tar.gz\"\n" +
+                "tar -czf \"\$ARCHIVE\" -C " + Shell.quote(dir) + " dist || { echo '构建失败：打包 dist 到下载目录失败'; exit 1; }\n" +
+                "echo \"已拷贝到 \$ARCHIVE\"\n" +
+                "echo \"\$ARCHIVE\""
 
         /** 项目页「运行」：Vite 起开发服务器；Maven 跑 Boot/package；其余构建 debug APK，结束后安装。 */
         @JvmStatic

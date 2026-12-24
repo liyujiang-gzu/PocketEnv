@@ -393,10 +393,26 @@ class ProjectsTest {
     }
 
     @Test
-    fun `vite构建脚本执行npm run build并以info级日志输出`() {
+    fun `vite构建脚本构建成功后打包dist到下载目录`() {
         val script = Projects.viteBuildScript("/root/work/web")
         assertTrue(script.contains("cd '/root/work/web'"))
         assertTrue(script.contains("npm run build -- --logLevel info"))
+        // 构建失败必须带真实退出码退出，不能被「未找到 dist 产物」掩盖
+        assertFalse(script.contains("npm run build -- --logLevel info &&"))
+        assertTrue(script.contains("rc=\$?"))
+        assertTrue(script.contains("npm run build 退出码"))
+        // 构建成功后才检查 dist 产物
+        assertTrue(script.contains("[ -d dist ]"))
+        assertTrue(script.contains("未找到 dist 产物"))
+        // 打包到下载目录，文件名带项目名与时间戳，归档内保留 dist 目录名
+        assertTrue(script.contains("OUT=" + Projects.DOWNLOAD_DIR))
+        assertTrue(script.contains("mkdir -p \"\$OUT\""))
+        assertTrue(script.contains("date +%Y%m%d-%H%M%S"))
+        assertTrue(script.contains("basename"))
+        assertTrue(script.contains("tar -czf"))
+        assertTrue(script.contains("-C '/root/work/web' dist"))
+        assertTrue(script.contains("已拷贝到"))
+        assertTrue(script.contains("\$ARCHIVE"))
     }
 
     // ---------------------------------------------------------- release 签名检测
