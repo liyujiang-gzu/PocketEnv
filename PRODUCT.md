@@ -31,7 +31,7 @@ android
 - rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。
 - 按需安装的 JavaScript/TypeScript（Node.js 22）、Python 3（含 uv）、Java/Kotlin（OpenJDK 17/21、Maven、Gradle 9）、Go、PHP（含 Composer）、Rust、C/C++ 运行时，以及 Android SDK 36/37、Android NDK 31、Playwright、Gitea 等开发工具；MySQL/PostgreSQL/Redis 数据库；十个智能体：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode 与 Open Code Review（AI 代码审查）。
 - 终端支持多会话、额外按键（ESC/TAB/SHIFT/CTRL/ALT、⏎/⌫/⌦、/、-、方向键、HOME、END、SIGINT）。
-- 设置页「基础」提供外观主题三态（暗夜 / 明亮 / 跟随系统），选择经 DataStore 持久化并即时换肤；状态栏与导航栏图标随深浅翻转，终端画布底色与编辑器默认配色方案随之调整。
+- 设置页「基础」提供外观主题三态（暗夜 / 明亮 / 跟随系统），选择经 DataStore 持久化并即时换肤；状态栏与导航栏图标随深浅翻转，终端画布底色与终端配色（默认前景/背景、ANSI 16 色）以及编辑器默认配色方案随之调整。
 - 内置代码编辑器支持语法高亮、自动补全、只读保护、字号与缩进调节、配色方案与语法方案切换，底部提供两行快捷符号栏。
 - 提供 SSH 服务（密码与公钥登录、局域网地址查看）、SAF 文件访问、APT/NPM/PyPI/GO 软件源切换、工具与技能包安装/更新/卸载、MCP 连接器注册/移除、备份恢复与重置。
 - 提供技能包（superpowers 中英文版、brooks-lint、impeccable、jscpd）与 MCP 连接器（图像生成、三维建模、搜索引擎、浏览器自动化）；技能包装到 `~/.agents/skills`，连接器按所选智能体注册或移除。

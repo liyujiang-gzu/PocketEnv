@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.terminal.ui
 import android.content.ClipData
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.util.Log
 import android.util.TypedValue
@@ -115,6 +116,11 @@ class TerminalController(
     private var ctrlDown: Boolean = false
     private var altDown: Boolean = false
     private var shiftDown: Boolean = false
+
+    /** 当前界面解析深浅；冷启动初值取窗口配置，运行期由 [onTerminalThemeChanged] 更新。 */
+    private var darkTheme: Boolean =
+        (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
 
     /** 由宿主在进入 Terminal 目的地时调用：首次进入消费路由命令，返回复用时只重绑服务。 */
     fun onAttach(route: TerminalRoute) {
@@ -627,6 +633,20 @@ class TerminalController(
     }
 
     // ---------------------------------------------------------------- Termux 回调
+
+    /** 按当前界面深浅给模拟器套用终端色板；会话挂载与主题切换后调用。 */
+    internal fun applyTerminalTheme() {
+        terminalView.mEmulator?.let {
+            TerminalPalette.apply(it.mColors, darkTheme)
+            // 只换色不产生新输出：用 invalidate 重绘，避免 onScreenUpdated 把滚动位置拉回底部
+            terminalView.invalidate()
+        }
+    }
+
+    override fun onTerminalThemeChanged(dark: Boolean) {
+        darkTheme = dark
+        applyTerminalTheme()
+    }
 
     /** 双指缩放：按 1sp 步进调整字号，夹在 6–32sp 之间，避免缩到不可读或撑破行宽。 */
     internal fun applyTextScale(scale: Float): Float {

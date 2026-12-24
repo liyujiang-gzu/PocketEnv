@@ -28,9 +28,12 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import com.termux.terminal.TerminalBuffer
+import com.termux.terminal.TerminalColors
 import com.termux.terminal.TerminalEmulator
+import com.termux.terminal.TerminalOutput
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
+import com.termux.view.TerminalView
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +48,7 @@ import org.mockito.Mockito
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /** 终端 Controller 级编排：服务启动/绑定/解绑、连接后路由分支与安装产物触发。 */
@@ -283,12 +287,93 @@ class TerminalControllerTest {
         return Fixture(host, api, controller, navigator)
     }
 
+    @Test
+    @Config(qualifiers = "notnight")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `明亮主题下会话挂载应用浅色终端色板`() {
+        val emulator = realEmulator()
+        val created = newSession(title = "bash")
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        val fixture = fixture(FakeTerminalApi { created })
+
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+        layout(fixture.controller.terminalView)
+
+        assertEquals(
+            TerminalPalette.LIGHT_BACKGROUND,
+            emulator.mColors.mCurrentColors[TerminalPalette.INDEX_BACKGROUND],
+        )
+        assertEquals(
+            TerminalPalette.LIGHT_FOREGROUND,
+            emulator.mColors.mCurrentColors[TerminalPalette.INDEX_FOREGROUND],
+        )
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `暗夜主题下会话挂载保持termux默认色板`() {
+        val emulator = realEmulator()
+        val created = newSession(title = "bash")
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        val fixture = fixture(FakeTerminalApi { created })
+
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+        layout(fixture.controller.terminalView)
+
+        assertEquals(
+            TerminalPalette.DARK_BACKGROUND,
+            emulator.mColors.mCurrentColors[TerminalPalette.INDEX_BACKGROUND],
+        )
+        assertEquals(
+            TerminalColors().mCurrentColors[TerminalPalette.INDEX_FOREGROUND],
+            emulator.mColors.mCurrentColors[TerminalPalette.INDEX_FOREGROUND],
+        )
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `主题切换不改变终端滚动位置`() {
+        val emulator = realEmulator()
+        val created = newSession(title = "bash")
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        val fixture = fixture(FakeTerminalApi { created })
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+        layout(fixture.controller.terminalView)
+        fixture.controller.terminalView.setTopRow(-5)
+
+        fixture.controller.onTerminalThemeChanged(false)
+
+        assertEquals(-5, fixture.controller.terminalView.topRow)
+        fixture.controller.onDetach()
+    }
+
     private fun activity(): ComponentActivity =
         Robolectric
             .buildActivity(ComponentActivity::class.java)
             .setup()
             .get()
             .also { activities += it }
+
+    private fun realEmulator(): TerminalEmulator =
+        TerminalEmulator(
+            Mockito.mock(TerminalOutput::class.java),
+            1,
+            1,
+            null,
+            Mockito.mock(TerminalSessionClient::class.java),
+        )
+
+    /** 给 TerminalView 真实尺寸后触发 updateSize：模拟器就绪会回调 onEmulatorSet。 */
+    private fun layout(view: TerminalView) {
+        view.layout(0, 0, 800, 600)
+        view.updateSize()
+    }
 
     private fun newSession(
         name: String? = null,

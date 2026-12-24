@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
@@ -92,6 +94,11 @@ class TerminalScreenTest {
         var switched = -1
         var newSession = 0
         var opens = 0
+        var darkTheme: Boolean? = null
+
+        override fun onTerminalThemeChanged(dark: Boolean) {
+            darkTheme = dark
+        }
 
         override fun onBack() {
             back = true
@@ -308,7 +315,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 明亮主题下终端画布为深灰() {
+    fun 明亮主题下终端画布为白色() {
         val view = TerminalView(RuntimeEnvironment.getApplication(), null)
         compose.setContent {
             PocketEnvTheme(themeMode = ThemeMode.LIGHT) {
@@ -331,6 +338,26 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         assertEquals(TerminalBackgroundDark.toArgb(), (view.background as ColorDrawable).color)
+    }
+
+    @Test
+    fun 主题切换把解析深浅回传给终端控制器() {
+        var mode by mutableStateOf(ThemeMode.LIGHT)
+        val callbacks = RecordingCallbacks()
+        val view = TerminalView(RuntimeEnvironment.getApplication(), null)
+        compose.setContent {
+            PocketEnvTheme(themeMode = mode) {
+                TerminalScreen(state = TerminalUiState(), callbacks = callbacks, terminalView = view)
+            }
+        }
+        compose.waitForIdle()
+
+        assertEquals(false, callbacks.darkTheme)
+
+        mode = ThemeMode.DARK
+        compose.waitForIdle()
+
+        assertEquals(true, callbacks.darkTheme)
     }
 
     private fun render(

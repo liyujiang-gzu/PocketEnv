@@ -137,4 +137,7 @@ interface TerminalCallbacks {
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)
+
+    /** 界面解析深浅变化：终端色板据此切换；默认空实现，纯展示测试桩无需关心。 */
+    fun onTerminalThemeChanged(dark: Boolean) {}
 }
