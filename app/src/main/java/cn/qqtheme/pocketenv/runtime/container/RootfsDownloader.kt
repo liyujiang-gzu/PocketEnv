@@ -58,6 +58,9 @@ class RootfsDownloader(
     }
 
     companion object {
+        /** 首选源：使用应用目录里的本地归档，缺失时按全部内置源兜底。 */
+        const val LOCAL = -1
+
         private const val SHA256 =
             "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
 
@@ -134,12 +137,9 @@ class RootfsDownloader(
             return connection
         }
 
-        /** 校验已下载文件的整体 SHA256 与预期值一致。 */
+        /** 计算文件整体 SHA256（十六进制小写）。 */
         @Throws(IOException::class)
-        internal fun verify(
-            file: File,
-            expected: String,
-        ) {
+        internal fun sha256(file: File): String {
             val digest =
                 try {
                     MessageDigest.getInstance("SHA-256")
@@ -156,7 +156,16 @@ class RootfsDownloader(
             }
             val hex = StringBuilder()
             for (b in digest.digest()) hex.append(String.format("%02x", b))
-            if (!hex.toString().equals(expected, ignoreCase = true)) {
+            return hex.toString()
+        }
+
+        /** 校验已下载文件的整体 SHA256 与预期值一致。 */
+        @Throws(IOException::class)
+        internal fun verify(
+            file: File,
+            expected: String,
+        ) {
+            if (!sha256(file).equals(expected, ignoreCase = true)) {
                 throw IOException("SHA256 校验失败（下载源可能被篡改或下载不完整）")
             }
         }
@@ -212,17 +221,26 @@ class RootfsDownloader(
         customSha256: String?,
         progress: Progress,
     ): File {
-        val cache = File(context.cacheDir, "ubuntu-rootfs.tarball")
-        val partial = File(cache.path + ".part")
+        val archive = RootfsArchive(context)
+        val target = archive.localFile()
+        if (preferredSource == LOCAL && target.isFile) {
+            archive.verifyIfPossible(target)
+            return target
+        }
+        target.parentFile?.mkdirs()
+        val partial = File(target.path + ".part")
         var lastError: IOException? = null
 
         for (attempt in attempts(preferredSource, customUrl, customSha256)) {
             try {
                 downloadOne(attempt.url, partial, progress)
                 if (attempt.sha256 != null) verify(partial, attempt.sha256)
-                if (cache.exists()) cache.delete()
-                if (!partial.renameTo(cache)) throw IOException("无法保存下载的 rootfs")
-                return cache
+                val hash = sha256(partial)
+                if (target.exists()) target.delete()
+                if (!partial.renameTo(target)) throw IOException("无法保存下载的 rootfs")
+                // 记录实际哈希：自定义源未填 SHA 时也能在下次本地安装时校验
+                File(target.path + ".sha256").writeText(hash + "  " + target.name + "\n")
+                return target
             } catch (error: IOException) {
                 lastError = error
                 partial.delete() // 换下一个源重新下，不残留半截数据

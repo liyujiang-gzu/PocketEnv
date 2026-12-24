@@ -25,6 +25,7 @@ import java.io.File
 class StorageBridge(
     context: Context,
     private val downloads: DownloadsStore = MediaStoreDownloads(context),
+    val tree: BackupTree = BackupTree(context),
 ) {
     private val appContext: Context = context.applicationContext
 
@@ -83,6 +84,13 @@ class StorageBridge(
         if (deleteLocal) source.delete()
         return uri
     }
+
+    /** 导出宿主文件到公共 Download。 */
+    fun export(
+        source: File,
+        relativePath: String,
+        mime: String,
+    ): Uri? = downloads.export(source, relativePath, mime)
 
     /** 列出公共 Download 下本应用自有的导出文件。 */
     fun listExported(
