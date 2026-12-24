@@ -26,8 +26,10 @@ onMounted(() => {
       <a class="brand" href="#">
         <img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv">
         <img class="logo-on-dark" src="/logo/logo-inverse.svg" alt="">
-        <span>PocketEnv</span>
-        <span class="brand-sub" data-zh="口袋环境" data-en="Pocket Environment">口袋环境</span>
+        <span class="brand-name">
+          <span class="brand-name-zh">口袋环境</span>
+          <span class="brand-name-sub">pocketEnv</span>
+        </span>
       </a>
       <div class="nav-actions">
         <LangSwitch />

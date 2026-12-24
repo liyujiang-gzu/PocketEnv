@@ -112,38 +112,49 @@ body {
     letter-spacing: 0.2px;
 }
 .brand img { height: 28px; width: 28px; }
-.brand .brand-sub {
+.brand-name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+.brand-name-zh { font-size: 0.92rem; }
+.brand-name-sub {
     font-weight: 500;
     color: var(--faint);
-    font-size: 0.82rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.4px;
 }
 .nav-actions { display: flex; align-items: center; gap: 12px; }
 
-/* 语言与主题切换 */
+/* 偏好切换（语言 / 主题）图标按钮 */
 .lang-switch,
 .theme-switch {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     border: 1px solid var(--line);
     border-radius: 999px;
-    overflow: hidden;
     background: var(--surface);
-}
-.lang-switch button,
-.theme-switch button {
-    border: 0;
-    background: transparent;
     color: var(--muted);
-    font: inherit;
-    font-size: 0.82rem;
-    padding: 6px 12px;
     cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
-.lang-switch button[aria-pressed="true"],
-.theme-switch button[aria-pressed="true"] {
-    background: var(--accent);
-    color: var(--on-accent);
-    font-weight: 600;
+.lang-switch:hover,
+.theme-switch:hover {
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: var(--line);
+}
+.lang-switch svg,
+.theme-switch svg {
+    display: block;
+    width: 18px;
+    height: 18px;
 }
 
 /* ---------- 按钮 ---------- */
@@ -605,7 +616,7 @@ section { padding: 96px 0; }
 }
 @media (max-width: 560px) {
     .nav-inner, .wrap { padding: 0 16px; }
-    .brand .brand-sub { display: none; }
+    .brand-name-sub { font-size: 0.62rem; }
     .term-body { height: 340px; }
     .btn { padding: 10px 16px; }
 }
