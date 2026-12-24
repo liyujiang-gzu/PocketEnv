@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.project.ui
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -37,6 +39,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.LocalArchiveInfo
@@ -48,7 +51,9 @@ import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.ToGuestPath
 import com.termux.terminal.TerminalSession
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.function.Consumer
 
 /**
@@ -242,9 +247,42 @@ class ProjectController(
     /** 已实现模板的唯一来源：既决定菜单警告色（键集合），也决定点击后的动作。 */
     private val templateActions: Map<String, () -> Unit> =
         mapOf(
+            ProjectTemplateKeys.IMPORT to { onImportProject() },
             ProjectTemplateKeys.VUE to { showNewVue3NameDialog() },
             ProjectTemplateKeys.ANDROID to { showNewAndroidNameDialog() },
         )
+
+    /** 从手机存储导入项目到工作区。 */
+    fun onImportProject() {
+        host.importLauncher.launch(StorageBridge(activity.applicationContext).tree.requestIntent())
+    }
+
+    /** 目录选择结果：递归复制到工作区，完成后刷新项目列表。 */
+    fun handleImportTreePicked(uri: Uri) {
+        val dest = rootfs().hostPath(Projects.resolveWorkspace(workspace))
+        viewModel.showDialog(
+            DialogState.Output(
+                activity.getString(R.string.project_import_title),
+                activity.getString(R.string.project_import_busy),
+                false,
+                true,
+            ),
+        )
+        host.lifecycleScope.launch {
+            try {
+                val count =
+                    withContext(Dispatchers.IO) {
+                        StorageBridge(activity.applicationContext).importTree(uri, dest)
+                    }
+                viewModel.clearDialog()
+                SnackbarManager.success(activity.getString(R.string.project_import_done, count))
+                refreshProjects()
+            } catch (error: Exception) {
+                viewModel.clearDialog()
+                SnackbarManager.error(activity.getString(R.string.project_import_failed, error.message ?: error.toString()))
+            }
+        }
+    }
 
     override fun onEditWorkspace() {
         editWorkspace()

@@ -383,6 +383,7 @@ class TerminalControllerTest {
         override val restartTarget: Class<out Activity> get() = ComponentActivity::class.java
         override val backupLauncher: ActivityResultLauncher<Intent> get() = error("未使用")
         override val treeLauncher: ActivityResultLauncher<Intent> get() = error("未使用")
+        override val importLauncher: ActivityResultLauncher<Intent> get() = error("未使用")
         var sessionApi: TerminalSessionApi? = null
         var startedServices = 0
         var bindCount = 0

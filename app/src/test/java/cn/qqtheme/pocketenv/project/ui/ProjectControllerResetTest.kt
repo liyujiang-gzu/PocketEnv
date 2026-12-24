@@ -112,6 +112,7 @@ class ProjectControllerResetTest {
 
         override val backupLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用备份启动器")
         override val treeLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用目录启动器")
+        override val importLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用导入启动器")
 
         override fun startTerminalService() = Unit
 

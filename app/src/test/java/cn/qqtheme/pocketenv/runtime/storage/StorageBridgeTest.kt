@@ -12,7 +12,13 @@
  */
 package cn.qqtheme.pocketenv.runtime.storage
 
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -134,6 +141,24 @@ class StorageBridgeTest {
     }
 
     @Test
+    fun `导入目录树复制文件并跳过越界名`() =
+        kotlinx.coroutines.runBlocking {
+            org.robolectric.Robolectric.setupContentProvider(ImportTreeProvider::class.java, IMPORT_AUTHORITY)
+            val treeUri = DocumentsContract.buildTreeDocumentUri(IMPORT_AUTHORITY, "root")
+            Shadows.shadowOf(context.contentResolver).registerInputStream(
+                DocumentsContract.buildDocumentUriUsingTree(treeUri, "doc1"),
+                java.io.ByteArrayInputStream("hello".toByteArray()),
+            )
+            val dest = File(context.cacheDir, "import-dest")
+
+            val count = bridge.importTree(treeUri, dest)
+
+            assertEquals(1, count)
+            assertEquals("hello", File(dest, "a.txt").readText())
+            assertTrue("应拒绝路径穿越", !File(dest.parentFile, "evil.txt").exists())
+        }
+
+    @Test
     fun `guest 路径映射到 Download 相对路径并推断 MIME`() {
         assertEquals(
             StorageBridge.BACKUP_RELATIVE_PATH,
@@ -146,5 +171,57 @@ class StorageBridgeTest {
         assertNull(StorageBridge.relativePathOf("/sdcard/Music/a.mp3"))
         assertEquals("application/gzip", StorageBridge.mimeOf("a.tar.gz"))
         assertEquals("application/vnd.android.package-archive", StorageBridge.mimeOf("a.apk"))
+    }
+
+    private class ImportTreeProvider : ContentProvider() {
+        override fun onCreate(): Boolean = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor {
+            val cursor = MatrixCursor(projection ?: arrayOf())
+            if (uri.toString().contains("/children")) {
+                cursor.addRow(arrayOf<Any?>("doc1", "a.txt", "text/plain", 5L))
+                cursor.addRow(arrayOf<Any?>("doc3", "../evil.txt", "text/plain", 1L))
+            }
+            return cursor
+        }
+
+        override fun openFile(
+            uri: Uri,
+            mode: String,
+        ): ParcelFileDescriptor {
+            val file = File.createTempFile("import", ".txt")
+            file.writeText("hello")
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+
+        override fun getType(uri: Uri): String? = null
+
+        override fun insert(
+            uri: Uri,
+            values: ContentValues?,
+        ): Uri? = null
+
+        override fun delete(
+            uri: Uri,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ): Int = 0
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ): Int = 0
+    }
+
+    companion object {
+        private const val IMPORT_AUTHORITY = "cn.qqtheme.pocketenv.test.documents"
     }
 }

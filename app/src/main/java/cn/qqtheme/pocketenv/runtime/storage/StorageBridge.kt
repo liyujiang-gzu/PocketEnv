@@ -14,6 +14,9 @@ package cn.qqtheme.pocketenv.runtime.storage
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -102,6 +105,50 @@ class StorageBridge(
     /** 读取公共 Download 里的本应用文件。 */
     fun openExported(uri: Uri): java.io.InputStream? = downloads.open(uri)
 
+    /** 递归导入 SAF 目录树到 [destDir]；拒绝越界名与超过 2 GB 的内容。返回复制文件数。 */
+    suspend fun importTree(
+        treeUri: Uri,
+        destDir: File,
+        onProgress: (Int) -> Unit = {},
+    ): Int =
+        withContext(Dispatchers.IO) {
+            val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+            var count = 0
+            var bytes = 0L
+
+            fun walk(
+                docId: String,
+                parent: File,
+            ) {
+                val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+                appContext.contentResolver.query(children, IMPORT_PROJECTION, null, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(0) ?: continue
+                        val name = safeImportName(cursor.getString(1)) ?: continue
+                        val mime = cursor.getString(2)
+                        val size = cursor.getLong(3)
+                        val child = File(parent, name)
+                        if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                            if (child.mkdirs() || child.isDirectory) walk(id, child)
+                        } else {
+                            bytes += size
+                            require(bytes <= MAX_IMPORT_BYTES) { "导入内容超过 2 GB" }
+                            child.parentFile?.mkdirs()
+                            val input =
+                                appContext.contentResolver.openInputStream(
+                                    DocumentsContract.buildDocumentUriUsingTree(treeUri, id),
+                                ) ?: continue
+                            input.use { source -> child.outputStream().use { source.copyTo(it) } }
+                            count++
+                            onProgress(count)
+                        }
+                    }
+                }
+            }
+            walk(rootId, destDir)
+            count
+        }
+
     companion object {
         /** guest 里 `/sdcard` 的名称。 */
         const val SDCARD = "/sdcard"
@@ -131,6 +178,26 @@ class StorageBridge(
                 guestPath.startsWith("$SDCARD/$DOWNLOAD_DIR_NAME/") -> DOWNLOAD_RELATIVE_PATH
                 else -> null
             }
+
+        /** 单次导入上限：2 GB。 */
+        private const val MAX_IMPORT_BYTES = 2L * 1024 * 1024 * 1024
+
+        private val IMPORT_PROJECTION =
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_SIZE,
+            )
+
+        /** 清洗 SAF 文件名：拒绝空名、`.`、`..` 与路径分隔符。 */
+        internal fun safeImportName(name: String?): String? {
+            if (name == null) return null
+            val trimmed = name.trim()
+            if (trimmed.isEmpty() || trimmed == "." || trimmed == "..") return null
+            if (trimmed.contains('/') || trimmed.contains('\\')) return null
+            return trimmed
+        }
 
         /** 按扩展名推断 MediaStore MIME。 */
         fun mimeOf(name: String): String =

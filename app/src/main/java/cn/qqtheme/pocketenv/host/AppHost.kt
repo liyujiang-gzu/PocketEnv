@@ -55,6 +55,9 @@ interface AppHost :
     /** 系统目录选择器（备份目录 SAF 授权）。 */
     val treeLauncher: ActivityResultLauncher<Intent>
 
+    /** 系统目录选择器（从手机存储导入项目）。 */
+    val importLauncher: ActivityResultLauncher<Intent>
+
     // ------------------------------------------------------------ 服务绑定
 
     /** 拉起终端前台服务（不绑定；配合 [bindTerminalService] 使用）。 */

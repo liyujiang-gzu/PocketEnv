@@ -74,6 +74,9 @@ internal object ProjectMenuKeys {
 
 /** 新建项目模板 key：生产（ViewModel）与消费（Controller）共用，避免字面量漂移。 */
 internal object ProjectTemplateKeys {
+    /** 从手机存储导入项目（不是模板，固定可用）。 */
+    const val IMPORT = "import"
+
     const val VUE = "vue"
     const val ANDROID = "android"
 }

@@ -42,11 +42,12 @@ private val TEMPLATE_TITLES =
 
 /** 新建项目模板菜单：锚定「新建」按钮展示；不在 [implemented] 里的模板用警告色。 */
 fun ProjectViewModel.showNewProjectMenu(implemented: Set<String>) {
-    val items = TEMPLATE_TITLES.map { (key, title) -> DialogState.MenuItem(key, app.getString(title)) }
+    val templates = TEMPLATE_TITLES.map { (key, title) -> DialogState.MenuItem(key, app.getString(title)) }
+    val items = listOf(DialogState.MenuItem(ProjectTemplateKeys.IMPORT, app.getString(R.string.project_import_title))) + templates
     ui.newProjectMenu =
         NewProjectMenu(
             items,
-            items.map { it.key }.toSet() - implemented,
+            templates.map { it.key }.toSet() - implemented,
         )
 }
 

@@ -80,6 +80,10 @@
     <string name="project_export_tar">tar.gz</string>
     <string name="project_export_zip">zip</string>
     <string name="project_export_started">Exporting %1$s…</string>
+    <string name="project_import_title">Import project from phone storage</string>
+    <string name="project_import_busy">Copying project files…</string>
+    <string name="project_import_done">Imported %1$d files</string>
+    <string name="project_import_failed">Import failed: %1$s</string>
     <string name="project_export_done">Export finished, saved to %1$s</string>
     <string name="project_signing_missing_message">A release APK must be signed to install. Configure signingConfigs.release and storeFile in app/build.gradle(.kts), then retry.</string>
     <string name="project_signing_cancel">Cancel</string>

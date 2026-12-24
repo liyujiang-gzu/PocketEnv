@@ -173,6 +173,7 @@ class ProjectViewModelTest {
         assertEquals(
             "模板顺序应为 Vue、Android、SpringBoot、uni-app x、GoFrame、Wails 及其余语言/框架，无 C/C++",
             listOf(
+                "import",
                 "vue",
                 "android",
                 "springboot",
@@ -197,12 +198,12 @@ class ProjectViewModelTest {
         val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
             "仅已实现的 Vue 3 与 Android 不带警告色",
-            setOf("vue", "android"),
+            setOf("import", "vue", "android"),
             menu.items.map { it.key }.toSet() - menu.warningKeys,
         )
         assertEquals(
             "其余模板都应进入警告色集合",
-            menu.items.map { it.key }.toSet() - setOf("vue", "android"),
+            menu.items.map { it.key }.toSet() - setOf("import", "vue", "android"),
             menu.warningKeys,
         )
     }
