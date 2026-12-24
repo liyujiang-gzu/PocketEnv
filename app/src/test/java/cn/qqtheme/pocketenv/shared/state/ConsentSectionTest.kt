@@ -73,19 +73,21 @@ class ConsentSectionTest {
     }
 
     /**
-     * 读取官网正文源文件：隐私政策与用户服务协议已改为 App 内加载官网页面
-     * （[ConsentSection.PRIVACY_URL] / [ConsentSection.AGREEMENT_URL]），本地
-     * `assets/privacy/` 已移除，内容以仓库内 `site/` 的部署源为准。
+     * 读取官网正文的部署静态页：隐私政策与用户服务协议正文由 Vue 组件经 SSG
+     * 预渲染进构建产物 `site/dist/<name>`（即部署到 https://pocketenv.qqtheme.cn/ 的
+     * 静态页），单测据此断言正文必需内容，与 App 内加载的
+     * [ConsentSection.PRIVACY_URL] / [ConsentSection.AGREEMENT_URL] 一致。
      *
-     * 单测工作目录是模块目录（`app/`），逐级向上找 `site/<name>`，避免写死相对层级。
+     * 单测工作目录是模块目录（`app/`），逐级向上找 `site/dist/<name>`，避免写死相对层级；
+     * 运行前需先构建 site（`cd site && npm run build`）。
      */
     private fun siteHtml(name: String): String {
         var dir: File? = File(requireNotNull(System.getProperty("user.dir")) { "缺少 user.dir" }).absoluteFile
         while (dir != null) {
-            val file = File(dir, "site/$name")
+            val file = File(dir, "site/dist/$name")
             if (file.isFile) return file.readText()
             dir = dir.parentFile
         }
-        throw AssertionError("找不到 site/$name，单测工作目录应位于仓库内")
+        throw AssertionError("找不到 site/dist/$name，单测工作目录应位于仓库内；请先构建 site（cd site && npm run build）")
     }
 }
