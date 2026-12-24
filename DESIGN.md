@@ -154,7 +154,7 @@ components:
 # Design System: PocketEnv
 
 > 本文档是**设计规范与行为约束**：色彩、排版、形状、组件与交互模式必须遵循的规则。
-> 它规定「任何界面应该长什么样、如何表现」，不记录页面级功能清单与实现细节（功能行为见 `docs/PRD.md` 与源码，构建命令见 `docs/RID.md`）。
+> 它规定「任何界面应该长什么样、如何表现」，不记录页面级功能清单与实现细节（功能行为见 `PRODUCT.md` 与源码，构建命令见 `docs/RID.md`）。
 > 新增或修改界面时：先查本文的模式与规则；发现规则缺失，先补充规则再写界面。
 
 ## 1. Design North Star
@@ -200,9 +200,11 @@ components:
 
 **The One Cyan Rule.** 青蓝只用于「可操作」或「已选中」信号；分区标题用中性色或 secondary 保持结构感而不暗示可点击；不做大面积青色背景或纯装饰。
 
+**The Contrast Floor Rule.** 正文与次要文字对各自承载背景不低于 4.5:1，大字（≥18sp 或 ≥14sp 加粗）不低于 3:1；新增深浅色组合必须按此核查。现行基线（实测，均达标）：暗夜 `onSurface/surfaceContainer` 12.6:1、`onSurfaceVariant` 9.6:1、Warning 9.4:1；明亮 `onSurface` 14.7:1、`onSurfaceVariant` 8.1:1、`primary/background` 6.4:1、Warning 浅变体 5.6:1。
+
 **The Theme Triplet Rule.** 主题为暗夜/明亮/跟随系统三态，默认跟随系统；选择经 DataStore 持久化，切换即时换肤、不重建页面。
 
-**The Dual Palette Rule.** 深浅两板槽位一一对应；新增颜色必须同时进入 `PocketDarkColors` 与 `PocketLightColors`（及 `res/values/colors.xml` 的 m3_* 令牌），只配一套不得合入。
+**The Dual Palette Rule.** 深浅两板槽位一一对应；新增颜色必须同时进入 `PocketDarkColors` 与 `PocketLightColors`，只配一套不得合入。
 
 **The Dynamic Fallback Rule.** 所有界面颜色必须从 `MaterialTheme.colorScheme` 取；品牌青蓝只存在于回退色板。Android 12+ 动态取色默认关闭保证品牌一致性，用户开启后壁纸色按解析深浅取 `dynamicDarkColorScheme`/`dynamicLightColorScheme`。
 
@@ -231,6 +233,11 @@ components:
 - 列表行高不小于 56dp，触控目标不小于 48dp。
 - 多级页面共用同一 16dp/8dp 节奏；`LazyColumn` 承担长列表。
 - 所有页面 edge-to-edge：状态栏、导航栏、刘海与 IME inset 必须被消费；IME 弹出时收缩内容区而非遮挡输入。
+
+**自适应（Adaptivity）约束：**
+- 手机单列是唯一布局：横屏、平板、折叠与多窗口只让单列伸缩，网格（16dp/8dp）与组件形态不变，不因宽屏改双栏。
+- 紧凑高度（IME 弹出或横屏矮屏）：聚焦输入时收起次级分组与说明区，把空间让给输入与结果；离开焦点恢复。
+- 大字号：文本区跟随 sp 缩放并以 `maxLines` 省略兜底，不换行撑破卡片；dp 保底的控件（终端按键 48dp）保持固定，必要时横向滚动。
 
 ### Shapes
 
@@ -320,7 +327,7 @@ Snackbar 是临时浮层：`surfaceSnackbar` 色、12dp 阴影与细描边，以
 
 ### Icons
 
-24dp、Material 图形；操作类用 `Icons.Default.*`（填充），说明类 ⓘ 用 `Icons.Outlined.Info`；图标清单见 `docs/design/material-icons.md`。自带矢量必须 `tint = LocalContentColor.current` 跟随内容色，不得固定内联白色；无引用的旧 drawable 及时删除。
+24dp、Material 图形；操作类用 `Icons.Default.*`（填充），说明类 ⓘ 用 `Icons.Outlined.Info`。自带矢量必须 `tint = LocalContentColor.current` 跟随内容色，不得固定内联白色；无引用的旧 drawable 及时删除。
 
 **品牌标例外**：不参与动态取色，固定「深底浅图形 / 浅底深图形」两套反色；暗夜用浅底 `#F4FAFB` + 深图形 `#0A0B0C`，明亮用黑底 + 白图形与品牌青文字（浅底字标加深 `#00666E`）。徽章式 logo 自带与窗口底色反差的圆形徽章底；官网导航/页脚按深浅切换 `logo-inverse.svg` / `logo.svg`；favicon 按 `prefers-color-scheme` 取对应版；启动器固定黑底；闪屏底色跟随内容主题。
 

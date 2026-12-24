@@ -50,7 +50,7 @@ val PocketLogoDarkTile =
 /** 按界面解析后的深浅取品牌图标配色（反色）。 */
 fun pocketLogoColors(dark: Boolean): PocketLogoColors = if (dark) PocketLogoLightTile else PocketLogoDarkTile
 
-/** 与 res/values/colors.xml 的 m3_* 令牌保持一致。 */
+/** 暗夜板中性角色；窗口/闪屏底色在 res/values(-night)/colors.xml 按深浅另配（明亮 #F4FAFB、暗夜 #000000）。 */
 val PocketBackground = Color(0xFF000000)
 val PocketSurface = Color(0xFF1C1B1F)
 val PocketSurfaceContainer = Color(0xFF211F26)
