@@ -29,12 +29,13 @@ android
 - 通过 proot 运行 Ubuntu 24.04，免 root、免 Termux、无需虚拟机、无需连远程电脑、无需云主机；宿主应用只负责组装 proot 命令、管理会话与暴露文件访问。
 - 支持 Android 8.0（API 26）及以上，仅面向 arm64-v8a 设备。
 - rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。
-- 内置 JavaScript/TypeScript、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 运行时，MySQL/PostgreSQL/Redis 数据库，以及 OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode 等编程智能体。
-- 终端支持多会话、额外按键（ESC/TAB/SHIFT/CTRL/ALT/ENTER/BKSP/DEL、/、方向键、HOME、END、SIGINT）。
+- 按需安装的 JavaScript/TypeScript（Node.js 22）、Python 3（含 uv）、Java/Kotlin（OpenJDK 17/21、Maven、Gradle 9）、Go、PHP（含 Composer）、Rust、C/C++ 运行时，以及 Android SDK 36/37、Android NDK 31、Playwright、Gitea 等开发工具；MySQL/PostgreSQL/Redis 数据库；十个智能体：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode 与 Open Code Review（AI 代码审查）。
+- 终端支持多会话、额外按键（ESC/TAB/SHIFT/CTRL/ALT、⏎/⌫/⌦、/、-、方向键、HOME、END、SIGINT）。
 - 设置页「基础」提供外观主题三态（暗夜 / 明亮 / 跟随系统），选择经 DataStore 持久化并即时换肤；状态栏与导航栏图标随深浅翻转，终端画布底色与编辑器默认配色方案随之调整。
 - 内置代码编辑器支持语法高亮、自动补全、只读保护、字号与缩进调节、配色方案与语法方案切换，底部提供两行快捷符号栏。
-- 提供 SSH 服务（密码与公钥登录、局域网地址查看）、SAF 文件访问、APT/NPM/PyPI/GO 软件源切换、工具安装/卸载、备份恢复与重置。
-- 项目工作流包含模板新建、Git clone/pull/commit/push/log，以及从项目直接启动已安装的智能体；源码控制侧边栏以文件树标记新增 / 修改 / 删除 / 重命名状态，修改过的文件可查看差异，长按按状态暂存/取消暂存/放弃更改/重命名/删除，顶部内联提交框只提交已暂存内容，便于人工审查智能体写的代码。
+- 提供 SSH 服务（密码与公钥登录、局域网地址查看）、SAF 文件访问、APT/NPM/PyPI/GO 软件源切换、工具与技能包安装/卸载、MCP 连接器注册/移除、备份恢复与重置。
+- 提供技能包（superpowers 中英文版、brooks-lint、impeccable、jscpd）与 MCP 连接器（图像生成、三维建模、搜索引擎、浏览器自动化）；技能包装到 `~/.agents/skills`，连接器按所选智能体注册或移除。
+- 项目工作流包含项目重命名、模板新建、Git clone/pull/commit/push/log、HTTPS 凭据管理、提交署名与默认分支配置、提交历史与单次提交完整补丁，以及从项目直接启动已安装的编程智能体；源码控制侧边栏以文件树标记新增 / 修改 / 删除 / 重命名状态，修改过的文件可查看差异，长按按状态暂存/取消暂存/放弃更改/重命名/删除，顶部内联提交框只提交已暂存内容，便于人工审查智能体写的代码。
 - 项目台顶部环境状态条以独立圆角 chip 展示 Ubuntu 就绪 / 已装智能体数量 / SSH 运行状态，超宽自动换行；应用启动时后台静默检查新版本（每次启动一次，默认 Gitee 源），发现新版本在状态条追加「发现新版本」红色徽标，点击打开更新详情弹窗（说明 + 当前/最新版本 + 立即更新/稍后再说），「立即更新」跳转 Gitee 发布页；打开弹窗即视为已读，徽标本次启动内不再显示。
 - 已知取舍：proot 的 ptrace 机制带来性能开销，I/O 密集任务更明显；ABI 仅维护 arm64-v8a；部分 Android 版本与厂商策略需要真机持续验证。
 
@@ -48,6 +49,7 @@ android
 
 - `README.md`：功能清单、首次启动、SSH、额外按键、构建方式与许可说明。
 - `docs/HLD.md`、`docs/RID.md`：架构、关键决策、技术栈、构建与测试命令。
+- `EVALS.md`、`docs/pitfalls/`：评测门禁约定与已踩坑的验证结论。
 - 暂无用户证言、性能基准或商业客户案例；未来工作不得虚构此类证据。
 
 ## Product Principles

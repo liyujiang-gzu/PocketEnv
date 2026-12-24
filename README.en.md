@@ -1,6 +1,6 @@
 # PocketEnv
 
-> **A complete agentic development environment in your pocket.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — nine coding agents, three databases and the common language runtimes ready out of the box. No root, no Termux, no VM, no PC.
+> **A complete agentic development environment in your pocket.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — ten agents, three databases and the common language runtimes, installed on demand. No root, no Termux, no VM, no PC.
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
@@ -22,15 +22,15 @@ There are several ways to code on a phone. Each has a price:
 PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.**
 
 - **A roughly 3MB APK**: The Ubuntu rootfs is downloaded on first launch. Comparable projects ship tens to hundreds of megabytes.
-- **Nine coding agents**: OpenCode, Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot CLI, Kilo Code, CodeBuddy Code, QwenCode — including those with free tiers in China.
+- **Ten agents**: OpenCode, Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot CLI, Kilo Code, CodeBuddy Code and QwenCode — including those with free tiers in China — plus Open Code Review for AI code review.
 - **Databases on device**: MySQL, PostgreSQL and Redis run locally, so backend work does not need a second machine.
 - **Termux's official terminal-view** underneath, so full-screen programs such as vim, htop and agent TUIs render correctly.
 - **It builds itself.** Since 2026.0.0, every public release has been edited, tested, built, packaged and verified on a real phone inside PocketEnv.
 
 ## Technical approach
 
-- Modern stack: OpenJDK 17, Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.09.00, SplashScreen API
-- Engineering discipline: dependency locking, signing v2/v3, R8 minify, Robolectric, JaCoCo, Spotless/ktlint
+- Modern stack: OpenJDK 17, Gradle 9.9.3, AGP 9.5.3, Kotlin 2.4.21, Compose BOM 2026.09.00, Navigation 3, SplashScreen API
+- Engineering discipline: dependency locking, signing v2/v3, R8 minify, Robolectric, JaCoCo, Spotless/ktlint, eval gates (EVALS.md)
 - Google's recommended architecture: thin Activity, Compose with MutableState, ViewModel with StateFlow, viewModelScope, Repository, DataStore
 
 ## Features
@@ -44,15 +44,15 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 - I18N with Chinese as the default; one-tap switching to China-friendly mirrors (APT, NPM, PyPI and more)
 - Appearance themes (dark / light / follow system) that apply instantly; status-bar icons, terminal canvas and the editor's default color scheme follow the UI depth
 - Reset to a base system, plus incremental backup and restore
-- Multiple sessions and terminal extra keys (ESC/TAB/SHIFT/CTRL/ALT/ENTER/BKSP/DEL, arrow keys, function keys and common symbols)
-- VS Code-style Git source control: a file tree marked added / modified / deleted / renamed, per-file diffs, long-press to stage, unstage, discard, rename or delete by status, and an inline commit box that commits only staged changes — plus file/content search, making agent-written code easy to review
-- Git operations (clone/pull/commit/push/log), HTTPS credential management, commit identity and default branch settings, plus Vue 3 / Android project templates
+- Multiple sessions and terminal extra keys (ESC/TAB/SHIFT/CTRL/ALT, ⏎/⌫/⌦, /, -, arrow keys, HOME, END and SIGINT)
+- VS Code-style Git source control: a file tree marked added / modified / deleted / renamed, per-file diffs, long-press to stage, unstage, discard, rename or delete by status, and an inline commit box that commits only staged changes — plus commit history with full patches for individual commits and file/content search, making agent-written code easy to review
+- Project rename, Git operations (clone/pull/commit/push/log), HTTPS credential management, commit identity and default branch settings, plus Vue 3 / Android project templates
 - Built-in code editor with syntax highlighting, autocomplete, read-only protection and the usual editing tools; switchable color and language schemes, with a quick-symbol bar at the bottom
-- JavaScript/TypeScript, Python, Java/Kotlin, Go, PHP, Rust and C/C++ runtimes
-- OpenCode, Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot CLI, Kilo Code, CodeBuddy Code and QwenCode coding agents
-- Engineering skill packs: superpowers (including the Chinese edition), brooks-lint, jscpd, impeccable
-- MCP connectors such as gen-image and sculta-3d, registered with or removed from selected agents
-- MySQL, PostgreSQL and Redis databases, with configurable default accounts for MySQL and PostgreSQL
+- One-tap installs for JavaScript/TypeScript, Python, Java/Kotlin, Go, PHP, Rust and C/C++ runtimes, plus Composer, Maven, Gradle, Android SDK 36/37, Android NDK, Playwright and Gitea
+- One-tap installs for OpenCode, Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot CLI, Kilo Code, CodeBuddy Code and QwenCode coding agents, plus Open Code Review for AI code review
+- Installable engineering skill packs: superpowers (including the Chinese edition), brooks-lint, jscpd, impeccable
+- MCP connectors for image generation, 3D modeling, web search and browser automation (gen-image, sculta-3d, ai-search-mcp, playwright-mcp), registered with or removed from selected agents
+- One-tap installs for MySQL, PostgreSQL and Redis, with configurable default accounts for MySQL and PostgreSQL
 
 ## Screenshots
 
@@ -86,7 +86,7 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 
 1. Install the APK (Gitee releases and GitHub Releases) and open the app.
 2. Wait for the rootfs download and extraction to finish (about 1–10 minutes, depending on the device).
-3. Install curl, zip/unzip, git, opencode and anything else you need.
+3. Follow the wizard to switch the APT mirror and install common commands, network tools and Git, then optionally install Node.js, Python and one coding agent.
 4. Open the project screen and start a coding agent on a project.
 
 ### Browsing Ubuntu from a file manager

@@ -1,6 +1,6 @@
 # PocketEnv 口袋环境
 
-> **A complete agentic development environment in your pocket.** 手机上完整的智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，九个编程智能体、三种数据库、主流语言运行时开箱即用。免 root、免 Termux、免虚拟机、免远程电脑。
+> **A complete agentic development environment in your pocket.** 手机上完整的智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，十个智能体、三种数据库、主流语言运行时按需装齐。免 root、免 Termux、免虚拟机、免远程电脑。
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
@@ -14,23 +14,23 @@
 
 同样想在手机上写代码，可选路线不少，各有各的代价：
 
-- **Termux + proot-distro**：得自己装、自己配，包管理和文件布局跟 Ubuntu 不是一回事，智能体常要额外调教。
-- **绑定单一智能体的启动器**：换一家模型就得换一个 App，国内有免费额度的智能体也用不上。
-- **远程连电脑或云主机**：那台机器得一直开着，或者代码不在你手里。
-- **带桌面的发行版**：VNC/X11 一开，装包和内存都上一个量级，而跑智能体并不需要桌面。
+- **Termux + proot-distro**：得自己装、自己配，包管理和文件布局跟 Ubuntu 不是一回事，想让智能体跑起来，你得先花时间教它「这个环境有点不一样」。对赶时间的人是折腾，对初学者是劝退。
+- **绑定单一智能体的启动器**：如 DSHA，智能体本身基本上能换模型，但交互方式、工具链、账号体系往往只此一家。想把 OpenCode 换成 CodeBuddy Code，就得再装一个应用、再配一遍环境。
+- **远程连电脑或云主机**：前提是那台电脑开着，或者代码放在云服务商的机器上。对独立开发者和创业者，这是一笔月费。对学生，得先实名注册，再按月付钱。
+- **带桌面的发行版**：VNC/X11 一开，装包和内存都上一个量级，手机资源占用瞬间飙升。跑编程智能体并不需要可视化桌面。
 
-PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死。**
+PocketEnv 的取舍是：**系统要完整，安装要轻量，智能体不绑死，开发环境是一等公民**。
 
 - **约 3 MB 安装包**，Ubuntu rootfs 首次启动按需下载，同类项目普遍在几十到上百 MB。
-- **九个智能体**：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode，国内有免费额度的也在里面。
+- **十个智能体**：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode（国内有免费额度的也在里面），外加 Open Code Review 代码审查。
 - **数据库装在本机**：MySQL、PostgreSQL、Redis 直接跑，后端项目不用另找机器。
 - **终端是 Termux 官方 terminal-view**，vim、htop、智能体 TUI 这类全屏程序能正常显示。
 - **能自己编译自己**：2026.0.0 起，公开发布版本都是在 PocketEnv 里完成「编辑 → 测试 → 构建 → 打包 → 真机验证」的。
 
 ## 技术范式
 
-- 技术栈高度现代化：OpenJDK 17、Gradle 9.9.3、AGP 9.5.3、Kotlin 2.4.21、Compose BOM 2026.09.00、SplashScreen API
-- 工程实践超高标准：依赖锁定/依赖地狱防护、签名 v2/v3、R8 minify、Robolectric、Jacoco、Spotless/ktlint
+- 技术栈高度现代化：OpenJDK 17、Gradle 9.9.3、AGP 9.5.3、Kotlin 2.4.21、Compose BOM 2026.09.00、Navigation 3、SplashScreen API
+- 工程实践超高标准：依赖锁定/依赖地狱防护、签名 v2/v3、R8 minify、Robolectric、Jacoco、Spotless/ktlint、评测门禁（EVALS.md）
 - 架构遵循官方规范：Activity(薄)、Composable(MutableState)、ViewModel(StateFlow)、viewModelScope、Repository、DataStore
 
 ## 功能特性
@@ -45,15 +45,15 @@ PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死�
 - 支持 I18N 国际化（默认中文），可切换中国大陆友好的软件源（APT、NPM、PyPI 等）
 - 支持外观主题切换（暗夜 / 明亮 / 跟随系统），选择即时生效；状态栏图标、终端画布与编辑器默认配色随界面深浅调整
 - 支持 Ubuntu 重置到基础系统、备份与恢复增量数据
-- 支持多会话切换与终端额外按键（ESC/TAB/SHIFT/CTRL/ALT/ENTER/BKSP/DEL、/、方向键、HOME、END、SIGINT）
-- 类 VS Code 的 Git 源码控制侧边栏：文件树标记新增 / 修改 / 删除 / 重命名状态，修改过的文件可查看差异，长按按状态暂存、取消暂存、放弃更改、重命名或删除，顶部填写提交信息只提交已暂存内容，支持按文件名或内容搜索，方便人工审查智能体写的代码
-- 支持项目 Git 操作（clone/pull/commit/push/log）、HTTPS 凭据管理、提交署名与默认分支配置，以及按 Vue 3 / Android 模板新建项目
+- 支持多会话切换与终端额外按键（ESC/TAB/SHIFT/CTRL/ALT、⏎/⌫/⌦、/、-、方向键、HOME、END、SIGINT）
+- 类 VS Code 的 Git 源码控制侧边栏：文件树标记新增 / 修改 / 删除 / 重命名状态，修改过的文件可查看差异，长按按状态暂存、取消暂存、放弃更改、重命名或删除，顶部填写提交信息只提交已暂存内容，可查看提交历史与单次提交完整补丁，支持按文件名或内容搜索，方便人工审查智能体写的代码
+- 支持项目重命名、项目 Git 操作（clone/pull/commit/push/log）、HTTPS 凭据管理、提交署名与默认分支配置，以及按 Vue 3 / Android 模板新建项目
 - 内置代码编辑器，支持语法高亮、自动补全、只读保护与常用编辑功能，可切换配色方案与语法方案，底部提供快捷符号栏
-- 内置 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行环境
-- 内置 OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode 等编程智能体
-- 内置 superpowers（含中文版）、brooks-lint、jscpd、impeccable 等工程化技能包
-- 内置 gen-image、sculta-3d MCP 服务连接器，可按所选智能体注册或移除
-- 内置 MySQL、PostgreSQL、Redis 等数据库，MySQL 与 PostgreSQL 支持配置默认账号
+- 可一键安装 JS/TS、Python、Java/Kotlin、Go、PHP、Rust、C/C++ 等运行时，以及 Composer、Maven、Gradle、Android SDK 36/37、Android NDK、Playwright、Gitea 等开发工具
+- 可一键安装 OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode 等编程智能体，以及 Open Code Review（AI 代码审查）
+- 可安装 superpowers（含中文版）、brooks-lint、jscpd、impeccable 等工程化技能包
+- 提供图像生成、三维建模、搜索引擎、浏览器自动化等 MCP 连接器（gen-image、sculta-3d、ai-search-mcp、playwright-mcp），可按所选智能体注册或移除
+- 可一键安装 MySQL、PostgreSQL、Redis 等数据库，MySQL 与 PostgreSQL 支持配置默认账号
 
 ## 应用截图
 
@@ -87,7 +87,7 @@ PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死�
 
 1. 安装 APK（见码云发行版及 GitHub Release）并打开应用
 2. 等待 rootfs 下载并自动解压完成（约 1-10 分钟，视设备性能而定）
-3. 依次安装 curl、zip/unzip、git、opencode 等
+3. 按向导切换 APT 软件源并安装常用命令、网络命令与 Git，随后可选安装 Node.js、Python 与一个编程智能体
 4. 进入项目管理界面，使用编程智能体打开项目
 
 ### 在文件管理器里访问 Ubuntu
