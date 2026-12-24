@@ -24,8 +24,8 @@ import java.util.Collections
 /**
  * 许可数据与正文组装：第三方组件清单、组件详情正文、APP 自身许可正文。
  *
- * <p>设置页的许可相关页面由 Navigation 3 在 [cn.qqtheme.pocketenv.settings.ui.SettingsController]
- * 内承载，路由 key 只带组件名，长正文在此按需组装并从 assets 读取，避免把许可全文塞进 saved state。
+ * <p>设置页的许可详情以半屏底部弹窗承载（「源码许可协议」行在设置根页上弹出、第三方组件详情
+ * 在许可列表页上弹出），长正文在此按需组装并从 assets 读取，避免把许可全文塞进 saved state。
  *
  * <p>本类只负责数据读取与缓存；可观察状态由 [cn.qqtheme.pocketenv.ui.compose.license.ThirdPartyViewModel] 持有。
  */

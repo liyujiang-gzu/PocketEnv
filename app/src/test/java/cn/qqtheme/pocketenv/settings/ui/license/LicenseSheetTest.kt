@@ -12,11 +12,14 @@
  */
 package cn.qqtheme.pocketenv.settings.ui.license
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertTrue
@@ -28,10 +31,10 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class LicenseDetailScreenTest {
-    @get:Rule val compose = createComposeRule()
+class LicenseSheetTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private var back = false
+    private var dismissed = false
 
     private fun render(
         title: String,
@@ -39,7 +42,7 @@ class LicenseDetailScreenTest {
     ) {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
-                LicenseDetailScreen(title = title, body = body, onBack = { back = true })
+                LicenseSheet(title = title, body = body, onDismiss = { dismissed = true })
             }
         }
     }
@@ -53,10 +56,13 @@ class LicenseDetailScreenTest {
     }
 
     @Test
-    fun 返回箭头触发回调() {
+    fun 下滑收起触发关闭回调() {
         render("标题", "正文")
 
-        compose.onNodeWithTag(TestTags.BACK).performClick()
-        assertTrue(back)
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).performTouchInput {
+            swipe(center, Offset(center.x, bottom + 800f))
+        }
+        compose.waitForIdle()
+        assertTrue(dismissed)
     }
 }
