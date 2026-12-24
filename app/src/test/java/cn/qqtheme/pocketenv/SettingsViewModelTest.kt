@@ -208,7 +208,7 @@ class SettingsViewModelTest {
 
         assertEquals(
             "只记录已安装的字体",
-            mapOf("noto_cjk" to true, "wqy_microhei" to false, "lxgw_wenkai" to true, "arphic_uming" to false),
+            mapOf("noto_cjk" to true, "lxgw_wenkai" to true),
             vm.ui.fonts,
         )
     }

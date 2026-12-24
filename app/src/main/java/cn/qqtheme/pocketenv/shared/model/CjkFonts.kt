@@ -16,8 +16,8 @@ package cn.qqtheme.pocketenv.shared.model
  * 中日韩字体目录：可选字体声明、状态检测与安装命令生成。
  *
  * <p>纯数据 + 纯函数，无 Android 依赖。字体统一走 APT 安装（跟随当前软件源），
- * 由 apt 的 fontconfig 触发器刷新字体缓存，不需要额外执行 fc-cache。
- * 文案用 string key，由 UI 层映射到资源 id。
+ * 落到 /usr/share/fonts 后由使用方按需重建字体缓存：基础 rootfs 未预装 fontconfig，
+ * 这里不触发也不依赖 fc-cache。文案用 string key，由 UI 层映射到资源 id。
  */
 class CjkFonts private constructor() {
     class Font(

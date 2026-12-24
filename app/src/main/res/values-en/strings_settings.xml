@@ -66,6 +66,7 @@
     <string name="settings_row_fonts">CJK fonts</string>
     <string name="settings_fonts_none">Not installed; Chinese may render as boxes</string>
     <string name="settings_fonts_installed">Installed: %1$s</string>
+    <string name="font_unknown">Unknown font</string>
     <string name="font_noto_cjk">Noto Sans CJK</string>
     <string name="font_noto_cjk_summary">Covers Chinese, Japanese and Korean; close to system default</string>
     <string name="font_wqy_microhei">WenQuanYi Micro Hei</string>

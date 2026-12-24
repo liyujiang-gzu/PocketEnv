@@ -96,7 +96,8 @@ private fun SettingsViewModel.applyStatus(output: String) {
             key == "mirror" -> mirror = value
             key == "sshkeys" -> keys = parseInt(value)
             key.startsWith("skill_") -> skills[key.substring("skill_".length)] = value == "1"
-            key.startsWith("font_") -> fonts[key.substring("font_".length)] = value == "1"
+            // 与 ui.installed 同语义：只保留已安装项，避免「有键即已装」的误读
+            key.startsWith("font_") -> if (value == "1") fonts[key.substring("font_".length)] = true
             else -> result[key] = value == "1"
         }
     }
