@@ -126,13 +126,6 @@ internal fun SystemTab(
         onClick = callbacks::onBattery,
     )
     PermissionCard(
-        titleRes = R.string.project_permissions_storage,
-        descRes = R.string.settings_storage_desc,
-        checked = state.storage,
-        tag = "storage",
-        onClick = callbacks::onStorage,
-    )
-    PermissionCard(
         titleRes = R.string.project_permissions_ubuntu,
         descRes = R.string.settings_ubuntu_desc,
         checked = state.ubuntu,

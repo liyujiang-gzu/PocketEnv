@@ -97,7 +97,7 @@ android {
 
     defaultConfig {
         applicationId = "cn.qqtheme.pocketenv"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 37
         versionCode = versionCodeValue
         versionName = versionNameValue

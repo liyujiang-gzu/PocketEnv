@@ -84,9 +84,6 @@ class InstallUiState {
     /** 权限步骤：是否已授予「通知栏通知」权限。 */
     var notificationGranted by mutableStateOf(false)
 
-    /** 权限步骤：是否已授予「所有文件访问」（/sdcard）。 */
-    var storageGranted by mutableStateOf(false)
-
     /** 权限步骤：是否已通过 SAF 暴露 Ubuntu 容器目录。 */
     var ubuntuGranted by mutableStateOf(false)
 
@@ -185,9 +182,6 @@ interface InstallCallbacks {
 
     /** 权限步骤：跳系统页授予「通知栏通知」权限。 */
     fun onRequestNotification()
-
-    /** 权限步骤：跳系统页授予「所有文件访问」。 */
-    fun onRequestStorage()
 
     /** 权限步骤：授予 SAF 暴露 Ubuntu 容器目录。 */
     fun onGrantUbuntu()

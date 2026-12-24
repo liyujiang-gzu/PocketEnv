@@ -114,7 +114,6 @@
     <string name="settings_theme_light">Light theme</string>
     <string name="settings_theme_follow_system">Follow system</string>
     <string name="settings_section_data">Data management</string>
-    <string name="settings_storage_desc">When on, new sessions can read/write SD card files to open external projects and save Ubuntu data backups; turn off to revoke</string>
     <string name="settings_ubuntu_desc">When on, third-party apps can access Ubuntu files through a file manager for Ubuntu data sharing; turn off to hide</string>
     <string name="settings_notification_desc">Allow the app to show notifications in the system notification bar, including session status, SSH connections, download progress, and other important alerts; turn off to disable</string>
     <string name="settings_battery_desc">Keeps background limits from interrupting sessions; the AI agent and SSH service must run in the background; turn off to restore optimizations</string>
@@ -146,7 +145,6 @@
     <string name="settings_restore_write_failed">Cannot write %1$s</string>
     <string name="settings_restore_copy_failed">Copy failed: %1$s</string>
     <string name="settings_restore_action">Restore Ubuntu backup file</string>
-    <string name="settings_storage_not_needed">Not required on Android 10 and below</string>
     <string name="settings_reset_message">Ends all sessions and deletes the entire Ubuntu environment (including everything under /root and installed software), then re-extracts. This cannot be undone; back up first.</string>
     <string name="settings_reset_positive">Delete &amp; reset</string>
     <string name="settings_reset_risk_title">Warning</string>

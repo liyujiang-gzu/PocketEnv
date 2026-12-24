@@ -85,8 +85,6 @@ class SettingsNavHostTest {
 
             override fun onBattery() {}
 
-            override fun onStorage() {}
-
             override fun onUbuntu() {}
 
             override fun onBackup() {}

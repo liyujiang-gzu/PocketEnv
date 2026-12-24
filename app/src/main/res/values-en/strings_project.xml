@@ -119,7 +119,6 @@
     <string name="project_permissions_hint">The Ubuntu environment is ready. Grant the following for stable operation; you can change them later in Settings.</string>
     <string name="project_permissions_notification">System Notification</string>
     <string name="project_permissions_battery">Ignore battery optimization</string>
-    <string name="project_permissions_storage">Access /sdcard files</string>
     <string name="project_permissions_ubuntu">Access Ubuntu files</string>
     <string name="project_permissions_grant">Grant</string>
     <string name="project_permissions_granted">Granted</string>

@@ -52,7 +52,6 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
-import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -376,15 +375,11 @@ class SettingsControllerTest {
         val power = app.getSystemService(Context.POWER_SERVICE) as PowerManager
         Shadows.shadowOf(power).setIgnoringBatteryOptimizations(app.packageName, true)
         runBlocking { SafAccess.setGranted(app, true) }
-        val storage = AndroidCompat.managedExternalStorageGranted(activity)
-        viewModel.ui.storage = !storage
-
         controller.onResume()
 
         assertTrue(viewModel.ui.notification)
         assertTrue(viewModel.ui.battery)
         assertTrue(viewModel.ui.ubuntu)
-        assertEquals(storage, viewModel.ui.storage)
         await { repository.statusCalls > 0 }
     }
 
@@ -395,15 +390,6 @@ class SettingsControllerTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(0, repository.statusCalls)
-    }
-
-    @Test
-    fun `所有文件访问入口打开应用专属系统页`() {
-        controller.onStorage()
-
-        val intent = host.startedIntents.single()
-        assertEquals(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, intent.action)
-        assertEquals("package:${app.packageName}", intent.dataString)
     }
 
     @Test
@@ -445,11 +431,6 @@ class SettingsControllerTest {
         host.failStartActivity = true
         val expected = app.getString(R.string.project_permissions_open_failed)
 
-        controller.onStorage()
-        assertEquals(expected, SnackbarManager.lastMessage?.message)
-        assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
-
-        SnackbarManager.clearQueue()
         controller.onBattery()
         assertEquals(expected, SnackbarManager.lastMessage?.message)
         assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)

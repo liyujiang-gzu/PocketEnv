@@ -146,8 +146,6 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
 
     override fun onBattery() {}
 
-    override fun onStorage() {}
-
     override fun onUbuntu() {}
 
     override fun onBackup() {}
@@ -179,7 +177,6 @@ private fun SettingsPreview(tab: Int) {
             sshHasPassword = true
             sshCommands = listOf("ssh -p 8022 ubuntu@192.168.1.100")
             battery = true
-            storage = true
             ubuntu = false
             appVersion = "1.2.0 (build 31)"
             copyright = "© 2026 ubox dev"

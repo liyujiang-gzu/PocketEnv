@@ -68,7 +68,6 @@ class SettingsUiState {
     /** 权限开关。 */
     var notification by mutableStateOf(false)
     var battery by mutableStateOf(false)
-    var storage by mutableStateOf(false)
     var ubuntu by mutableStateOf(false)
 
     /** SSH（局域网访问）分区。 */
@@ -179,8 +178,6 @@ interface SettingsCallbacks {
     fun onNotification()
 
     fun onBattery()
-
-    fun onStorage()
 
     fun onUbuntu()
 

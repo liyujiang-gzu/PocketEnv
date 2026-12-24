@@ -169,8 +169,6 @@ class SettingsScreenTest {
 
         override fun onBattery() {}
 
-        override fun onStorage() {}
-
         override fun onUbuntu() {}
 
         override fun onBackup() {}
@@ -796,6 +794,7 @@ class SettingsScreenTest {
         // 应用权限分区加入中日韩字体行后落到首屏之外，滚动后再测量与局域网访问的相对位置
         val permissionsLabel = context.getString(R.string.settings_section_permissions)
         compose.onNodeWithText(permissionsLabel).performScrollTo()
+        compose.onNodeWithTag(TestTags.settingsRow("storage")).assertDoesNotExist()
         val sshAfterScroll = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
         val permissions = compose.onNodeWithText(permissionsLabel).getBoundsInRoot()
         assertTrue("局域网访问应在应用权限之前（${sshAfterScroll.top} / ${permissions.top}）", sshAfterScroll.top < permissions.top)

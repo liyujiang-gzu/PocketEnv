@@ -14,7 +14,6 @@ package cn.qqtheme.pocketenv.settings.repository
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
@@ -249,15 +248,9 @@ open class SettingsRepository(
         return null
     }
 
-    /** 按文件名查询 MediaStore 得到所在目录；共享存储统一索引，需「所有文件访问」权限。 */
+    /** 按文件名查询 MediaStore 得到所在目录；只能查到本应用自有文件。 */
     private fun mediaDirs(name: String): List<File> {
-        val relative = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-        val columns =
-            if (relative) {
-                arrayOf(MediaStore.MediaColumns.RELATIVE_PATH)
-            } else {
-                arrayOf(MediaStore.MediaColumns.DATA)
-            }
+        val columns = arrayOf(MediaStore.MediaColumns.RELATIVE_PATH)
         val dirs = ArrayList<File>()
         runCatching {
             context.contentResolver
@@ -270,13 +263,7 @@ open class SettingsRepository(
                 )?.use { cursor ->
                     while (cursor.moveToNext()) {
                         val value = cursor.getString(0) ?: continue
-                        val dir =
-                            if (relative) {
-                                File(Environment.getExternalStorageDirectory(), value)
-                            } else {
-                                File(value).parentFile
-                            }
-                        if (dir != null) dirs.add(dir)
+                        dirs.add(File(Environment.getExternalStorageDirectory(), value))
                     }
                 }
         }

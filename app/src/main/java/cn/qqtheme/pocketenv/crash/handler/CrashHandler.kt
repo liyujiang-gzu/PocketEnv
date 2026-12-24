@@ -23,8 +23,6 @@ import android.os.Process
 import android.util.Log
 import cn.qqtheme.pocketenv.crash.CrashLog
 import cn.qqtheme.pocketenv.crash.ui.CrashActivity
-import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.PrintWriter
@@ -101,12 +99,7 @@ class CrashHandler private constructor(
             val info: PackageInfo =
                 appContext.packageManager.getPackageInfo(appContext.packageName, 0)
             version = info.versionName ?: "unknown"
-            code =
-                if (AndroidCompat.supportsLongVersionCode(Build.VERSION.SDK_INT)) {
-                    info.longVersionCode
-                } else {
-                    info.versionCode.toLong()
-                }
+            code = info.longVersionCode
         } catch (ignored: PackageManager.NameNotFoundException) {
             // 读取版本失败不影响崩溃信息主体
         }
@@ -157,29 +150,7 @@ class CrashHandler private constructor(
 
         private fun isCrashProcess(context: Context): Boolean = processName(context).endsWith(CRASH_PROCESS_SUFFIX)
 
-        /**
-         * 当前进程名。API 28+ 用系统 API；更低版本读 `/proc/self/cmdline`，
-         * 避免依赖隐藏 API。
-         */
-        @SuppressLint("NewApi, InlinedApi")
-        private fun processName(context: Context): String {
-            if (AndroidCompat.supportsGetProcessName(Build.VERSION.SDK_INT)) {
-                return Application.getProcessName()
-            }
-            try {
-                FileInputStream("/proc/self/cmdline").use { input ->
-                    val buf = ByteArray(256)
-                    val n = input.read(buf)
-                    if (n > 0) {
-                        var end = 0
-                        while (end < n && buf[end] != 0.toByte()) end++
-                        return String(buf, 0, end, StandardCharsets.UTF_8)
-                    }
-                }
-            } catch (ignored: IOException) {
-                // 读取失败时回退到包名，仅影响日志中的进程字段
-            }
-            return context.packageName
-        }
+        /** 当前进程名；minSdk 29 起系统 API 恒可用。 */
+        private fun processName(context: Context): String = Application.getProcessName()
     }
 }

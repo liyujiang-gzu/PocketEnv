@@ -18,7 +18,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -405,9 +404,7 @@ private fun createWebView(
         settings.allowContentAccess = false
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            isForceDarkAllowed = false
-        }
+        isForceDarkAllowed = false
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
         webViewClient = client
         loadUrl(initialUrl, if (noCache) NO_CACHE_HEADERS else emptyMap())

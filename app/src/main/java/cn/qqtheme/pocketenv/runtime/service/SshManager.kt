@@ -15,7 +15,6 @@ package cn.qqtheme.pocketenv.runtime.service
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.wifi.WifiManager
-import android.os.Build
 import android.os.Handler
 import android.os.PowerManager
 import android.system.ErrnoException
@@ -25,7 +24,6 @@ import android.util.Log
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
-import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,12 +76,7 @@ class SshManager(
         wakeLock.setReferenceCounted(false)
         val wifi = context.getSystemService(WifiManager::class.java)
         // 极少数无 Wi-Fi 的设备（如电视盒子）wifi 可能为 null
-        val lockType =
-            if (AndroidCompat.supportsLowLatencyWifi(Build.VERSION.SDK_INT)) {
-                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-            } else {
-                WifiManager.WIFI_MODE_FULL_HIGH_PERF
-            }
+        val lockType = WifiManager.WIFI_MODE_FULL_LOW_LATENCY
         wifiLock = if (wifi == null) null else wifi.createWifiLock(lockType, "ubox:sshd")
         // 异步加载上次启停标记到缓存（autostartIfNeeded 读缓存）
         scope.launch {

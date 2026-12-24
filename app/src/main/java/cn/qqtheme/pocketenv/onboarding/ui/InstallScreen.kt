@@ -440,12 +440,6 @@ private fun PermissionsSetup(
         callbacks::onRequestBattery,
     )
     PermissionRow(
-        R.string.project_permissions_storage,
-        state.storageGranted,
-        TestTags.INSTALL_PERM_STORAGE,
-        callbacks::onRequestStorage,
-    )
-    PermissionRow(
         R.string.project_permissions_ubuntu,
         state.ubuntuGranted,
         TestTags.INSTALL_PERM_UBUNTU,
@@ -938,8 +932,6 @@ private object NoOpInstallCallbacks : InstallCallbacks {
     override fun onRequestNotification() {}
 
     override fun onRequestBattery() {}
-
-    override fun onRequestStorage() {}
 
     override fun onGrantUbuntu() {}
 

@@ -62,7 +62,6 @@ class InstallScreenTest {
         var agentPicked = false
         var pickedAgent: String? = null
         var batteryRequested = false
-        var storageRequested = false
         var ubuntuGranted = false
         var permissionsContinued = false
 
@@ -127,10 +126,6 @@ class InstallScreenTest {
 
         override fun onRequestBattery() {
             batteryRequested = true
-        }
-
-        override fun onRequestStorage() {
-            storageRequested = true
         }
 
         override fun onRequestNotification() {
@@ -360,24 +355,22 @@ class InstallScreenTest {
     }
 
     @Test
-    fun 权限阶段展示三项并支持继续() {
+    fun 权限阶段展示通知电池与Ubuntu并支持继续() {
         val callbacks = RecordingCallbacks()
         val state =
             InstallUiState().apply {
                 phase = InstallPhase.PERMISSIONS
                 batteryGranted = false
-                storageGranted = false
                 ubuntuGranted = false
             }
         render(callbacks, state)
         compose.onNodeWithTag(TestTags.INSTALL_PERM_BATTERY).performScrollTo().performClick()
-        compose.onNodeWithTag(TestTags.INSTALL_PERM_STORAGE).performScrollTo().performClick()
         compose.onNodeWithTag(TestTags.INSTALL_PERM_UBUNTU).performScrollTo().performClick()
         compose.onNodeWithTag(TestTags.INSTALL_PERM_CONTINUE).performScrollTo().performClick()
         assertTrue(callbacks.batteryRequested)
-        assertTrue(callbacks.storageRequested)
         assertTrue(callbacks.ubuntuGranted)
         assertTrue(callbacks.permissionsContinued)
+        compose.onNodeWithTag(TestTags.INSTALL_PERM_STORAGE).assertDoesNotExist()
     }
 
     @Test
@@ -386,13 +379,12 @@ class InstallScreenTest {
             InstallUiState().apply {
                 phase = InstallPhase.PERMISSIONS
                 batteryGranted = true
-                storageGranted = true
                 ubuntuGranted = true
             }
         render(RecordingCallbacks(), state)
         compose.onNodeWithTag(TestTags.INSTALL_PERM_BATTERY).assertIsNotEnabled()
-        compose.onNodeWithTag(TestTags.INSTALL_PERM_STORAGE).assertIsNotEnabled()
         compose.onNodeWithTag(TestTags.INSTALL_PERM_UBUNTU).assertIsNotEnabled()
+        compose.onNodeWithTag(TestTags.INSTALL_PERM_STORAGE).assertDoesNotExist()
     }
 
     @Test

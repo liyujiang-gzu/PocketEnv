@@ -17,7 +17,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -370,10 +369,6 @@ class SettingsController(
         requestIgnoreBatteryOptimizations()
     }
 
-    override fun onStorage() {
-        requestAllFilesAccess()
-    }
-
     override fun onUbuntu() {
         toggleUbuntuAccess()
     }
@@ -458,7 +453,6 @@ class SettingsController(
 
     /** 返回设置页时刷新授权与电池优化状态（从系统页返回后同步开关真实状态）。 */
     fun onResume() {
-        ui.storage = AndroidCompat.managedExternalStorageGranted(activity)
         ui.battery = ignoringBatteryOptimizations()
         ui.notification = isNotificationPermissionGranted()
         ui.ubuntu = SafAccess.granted()
@@ -475,24 +469,6 @@ class SettingsController(
     private fun ignoringBatteryOptimizations(): Boolean {
         val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager?
         return power != null && power.isIgnoringBatteryOptimizations(activity.packageName)
-    }
-
-    /** 授权/撤销「所有文件访问」：系统无编程撤销接口，统一跳系统页由用户开/关，返回后 onResume 同步。 */
-    @SuppressLint("InlinedApi")
-    private fun requestAllFilesAccess() {
-        if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
-            SnackbarManager.info(activity.getString(R.string.settings_storage_not_needed))
-            ui.storage = false
-            return
-        }
-        try {
-            host.startActivity(
-                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-                    .setData("package:${activity.packageName}".toUri()),
-            )
-        } catch (error: Exception) {
-            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
-        }
     }
 
     /** 忽略/恢复电池优化：统一跳本应用专属授权弹窗。终端类应用会话必须绕过电池优化，属有意设计。 */

@@ -14,7 +14,6 @@ package cn.qqtheme.pocketenv.project.ui
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -579,23 +578,6 @@ class ProjectController(
         try {
             host.startActivity(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                    .setData("package:${activity.packageName}".toUri()),
-            )
-        } catch (error: Exception) {
-            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
-        }
-    }
-
-    @SuppressLint("InlinedApi")
-    override fun onRequestStorage() {
-        if (!AndroidCompat.supportsManagedExternalStorage(Build.VERSION.SDK_INT)) {
-            SnackbarManager.info(activity.getString(R.string.settings_storage_not_needed))
-            installFlow.installUi.storageGranted = false
-            return
-        }
-        try {
-            host.startActivity(
-                Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
                     .setData("package:${activity.packageName}".toUri()),
             )
         } catch (error: Exception) {

@@ -22,21 +22,9 @@ import org.junit.Test
 /** 各 API 分级能力开关与 UTF-8 解码。 */
 class AndroidCompatibilityTest {
     @Test
-    fun `管理全部存储权限只在 API30 及以上可用`() {
-        assertFalse(AndroidCompat.supportsManagedExternalStorage(29))
-        assertTrue(AndroidCompat.supportsManagedExternalStorage(30))
-    }
-
-    @Test
     fun `特殊前台服务类型只在 API34 及以上可用`() {
         assertFalse(AndroidCompat.supportsSpecialForegroundService(33))
         assertTrue(AndroidCompat.supportsSpecialForegroundService(34))
-    }
-
-    @Test
-    fun `三参数前台服务只在 API29 及以上可用`() {
-        assertFalse(AndroidCompat.supportsForegroundServiceType(28))
-        assertTrue(AndroidCompat.supportsForegroundServiceType(29))
     }
 
     @Test
@@ -46,27 +34,9 @@ class AndroidCompatibilityTest {
     }
 
     @Test
-    fun `低延迟 Wi-Fi 锁模式只在 API29 及以上可用`() {
-        assertFalse(AndroidCompat.supportsLowLatencyWifi(28))
-        assertTrue(AndroidCompat.supportsLowLatencyWifi(29))
-    }
-
-    @Test
     fun `Material You 动态取色只在 API31 及以上可用`() {
         assertFalse(AndroidCompat.supportsDynamicColor(30))
         assertTrue(AndroidCompat.supportsDynamicColor(31))
-    }
-
-    @Test
-    fun `getProcessName 只在 API28 及以上可用`() {
-        assertFalse(AndroidCompat.supportsGetProcessName(27))
-        assertTrue(AndroidCompat.supportsGetProcessName(28))
-    }
-
-    @Test
-    fun `长版本号只在 API28 及以上可用`() {
-        assertFalse(AndroidCompat.supportsLongVersionCode(27))
-        assertTrue(AndroidCompat.supportsLongVersionCode(28))
     }
 
     @Test

@@ -163,7 +163,6 @@ class OnboardingViewModel(
         mutate {
             it.batteryGranted = power != null && power.isIgnoringBatteryOptimizations(app.packageName)
             it.notificationGranted = AndroidCompat.notificationPermissionGranted(app)
-            it.storageGranted = AndroidCompat.managedExternalStorageGranted(app)
             it.ubuntuGranted = SafAccess.granted()
         }
     }

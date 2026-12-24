@@ -64,18 +64,14 @@ class TerminalService :
             ),
         )
         val notification = buildNotification()
-        when {
-            AndroidCompat.supportsSpecialForegroundService(Build.VERSION.SDK_INT) -> {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
-                )
-            }
-            AndroidCompat.supportsForegroundServiceType(Build.VERSION.SDK_INT) -> {
-                startForeground(NOTIFICATION_ID, notification, 0)
-            }
-            else -> startForeground(NOTIFICATION_ID, notification)
+        if (AndroidCompat.supportsSpecialForegroundService(Build.VERSION.SDK_INT)) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification, 0)
         }
         sshManager = SshManager(this) { updateNotification() }
         sshManager!!.autostartIfNeeded()
