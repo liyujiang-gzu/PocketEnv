@@ -16,9 +16,18 @@ package cn.qqtheme.pocketenv.shared.model
  * MCP 连接器的注册 / 移除脚本生成：把各智能体 CLI 的差异收在一处，供 [Toolbox] 调用。
  */
 internal object ToolboxMcp {
+    /** 连接器 id → guest 内 MCP 注册名（与各智能体配置/检测脚本共用同一单点）。 */
+    private fun mcpRegisterName(connectorId: String): String? =
+        when (connectorId) {
+            "ai-search-mcp" -> "ai-search"
+            "playwright-mcp" -> "playwright"
+            "sculta-3d" -> "sculta"
+            "gen-image" -> "gen-image"
+            else -> null
+        }
+
     /**
-     * 生成连接器的注册脚本。连接器 id 与 MCP 注册名可能不同，映射集中在此，
-     * 避免 Activity 另存一份。需要额外准备启动器的连接器（gen-image）返回 null。
+     * 生成连接器的注册脚本。需要额外准备启动器的连接器（gen-image）返回 null。
      * [env] 为注入运行环境变量（如 SEARCH_REGION=cn-zh），经 coreutils `env` 包装进
      * 命令——`--` 之后宿主按 command=env 解析，execvp 语义下各宿主零差异。
      */
@@ -31,16 +40,16 @@ internal object ToolboxMcp {
             // 注册名取短为 ai-search（对齐 sculta 先例）；命令即 npm 全局 bin 本体。
             // env 非空时用 `env KEY=VALUE` 前缀包装（ai-search-mcp 无 env 时 auto 按区域选链）。
             val command = if (env.isEmpty()) "ai-search-mcp" else "env " + env.joinToString(" ") + " ai-search-mcp"
-            return mcpConfigureScript("ai-search", command, selected)
+            return mcpConfigureScript(mcpRegisterName(connectorId)!!, command, selected)
         }
         if (connectorId == "playwright-mcp") {
             // 注册名 playwright（官方约定）；命令复用环境页 Playwright 全局 bin 的
             // `playwright mcp` 子命令（>=1.62 主包内置 MCP server），浏览器与 CLI 同一份。
             // `--` 之后的词由各宿主 CLI 解析为 command=playwright args=[mcp, --headless]；
             // 必须 --headless——环境页只装无头 shell，MCP 默认 headed 会找不到完整 Chromium。
-            return mcpConfigureScript("playwright", "playwright mcp --headless", selected)
+            return mcpConfigureScript(mcpRegisterName(connectorId)!!, "playwright mcp --headless", selected)
         }
-        if (connectorId == "sculta-3d") return mcpConfigureScript("sculta", "sculta-3d-mcp", selected)
+        if (connectorId == "sculta-3d") return mcpConfigureScript(mcpRegisterName(connectorId)!!, "sculta-3d-mcp", selected)
         return null
     }
 
@@ -62,7 +71,7 @@ internal object ToolboxMcp {
         if (picked.isNotEmpty()) {
             script.append(
                 "if [ \"\$found\" = 0 ]; then echo mcp_no_agents=1; " +
-                    "echo 未发现已安装的智能体，跳过连接器配置; fi\n",
+                    "echo 未发现已安装的编程智能体，跳过连接器配置; fi\n",
             )
         }
         script.append("[ \"\$fail\" = 0 ]")
@@ -293,4 +302,91 @@ internal object ToolboxMcp {
         for (id in Toolbox.MCP_AGENT_IDS) script.append(mcpAgentRemoveScript(id, name)).append('\n')
         return script.toString().trim()
     }
+
+    /**
+     * 连接器注册检测脚本入口：按连接器 id 取注册名后生成检测脚本。
+     * 对每个已安装智能体输出 `<id>=1`（MCP 配置已含该连接器）或 `<id>=0`（未注册），
+     * 未安装的智能体不输出——供多选弹窗推断默认勾选。
+     */
+    fun mcpDetectScript(connectorId: String): String? {
+        val name = mcpRegisterName(connectorId) ?: return null
+        val script = StringBuilder()
+        for (id in Toolbox.MCP_AGENT_IDS) script.append(mcpAgentDetectScript(id, name)).append('\n')
+        return script.toString().trim()
+    }
+
+    /** 连接器注册检测脚本主体：对每个已安装智能体输出注册状态键值。 */
+    private fun mcpDetectScriptByName(name: String): String {
+        val script = StringBuilder()
+        for (id in Toolbox.MCP_AGENT_IDS) script.append(mcpAgentDetectScript(id, name)).append('\n')
+        return script.toString().trim()
+    }
+
+    /** 单个智能体的注册检测片段；未安装该智能体时不输出（弹窗按未安装跳过）。 */
+    private fun mcpAgentDetectScript(
+        id: String,
+        name: String,
+    ): String =
+        when (id) {
+            "opencode" ->
+                mcpConfigDetectScript(
+                    id,
+                    name,
+                    "\"\$HOME/.config/opencode/opencode.json\" \"\$HOME/.config/opencode/opencode.jsonc\" " +
+                        "\"\$HOME/opencode.json\" \"\$HOME/opencode.jsonc\"",
+                    "command -v opencode >/dev/null 2>&1 || [ -x \"\$HOME/.opencode/bin/opencode\" ]",
+                )
+            "kilo" ->
+                mcpConfigDetectScript(
+                    id,
+                    name,
+                    "\"\$HOME/.config/kilo/kilo.json\" \"\$HOME/.config/kilo/kilo.jsonc\" " +
+                        "\"\$HOME/.config/kilo/opencode.json\" \"\$HOME/.config/kilo/opencode.jsonc\" " +
+                        "\"\$HOME/kilo.json\" \"\$HOME/kilo.jsonc\" " +
+                        "\"\$HOME/.kilo/kilo.json\" \"\$HOME/.kilo/kilo.jsonc\"",
+                    "command -v kilo >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/kilo\" ]",
+                )
+            "claude" -> mcpCliDetectScript(id, name, "claude", "command -v claude >/dev/null 2>&1")
+            "codex" -> mcpCliDetectScript(id, name, "codex", "command -v codex >/dev/null 2>&1")
+            "gemini" -> mcpCliDetectScript(id, name, "gemini", "command -v gemini >/dev/null 2>&1")
+            "copilot" -> mcpCliDetectScript(id, name, "copilot", "command -v copilot >/dev/null 2>&1")
+            "codebuddy" -> mcpCliDetectScript(id, name, "codebuddy", "command -v codebuddy >/dev/null 2>&1")
+            "antigravity" ->
+                mcpCliDetectScript(
+                    id,
+                    name,
+                    "agy",
+                    "command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]",
+                )
+            "qwen" ->
+                mcpCliDetectScript(
+                    id,
+                    name,
+                    "qwen",
+                    "command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]",
+                )
+            else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
+        }
+
+    /** CLI 智能体检测：已安装时 `mcp list` 输出里查注册名，输出 `<id>=1/0`。 */
+    private fun mcpCliDetectScript(
+        id: String,
+        name: String,
+        cli: String,
+        installedCond: String,
+    ): String =
+        "if " + installedCond + "; then " +
+            "if " + cli + " mcp list 2>/dev/null | grep -qw " + name + "; then echo " + id + "=1; " +
+            "else echo " + id + "=0; fi; fi"
+
+    /** 配置文件型检测（opencode/kilo）：任一配置文件含带引号的注册名（JSON 键）即已注册。 */
+    private fun mcpConfigDetectScript(
+        id: String,
+        name: String,
+        files: String,
+        installedCond: String,
+    ): String =
+        "if " + installedCond + "; then " +
+            "if grep -qs \"\\\"" + name + "\\\"\" " + files + "; then echo " + id + "=1; " +
+            "else echo " + id + "=0; fi; fi"
 }

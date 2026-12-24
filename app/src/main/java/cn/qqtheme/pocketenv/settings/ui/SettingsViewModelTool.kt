@@ -22,7 +22,9 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.HashSet
 import java.util.LinkedHashSet
 
@@ -68,6 +70,25 @@ internal fun SettingsViewModel.showCustomSourceInput(
         }
     }
 }
+
+/**
+ * 静默检测各已安装编程智能体的 MCP 配置中是否已注册 [connectorId]，
+ * 返回已注册的智能体 id 集合；检测失败/超时返回空集合（默认全不勾，不阻塞弹窗）。
+ */
+private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String): Set<String> =
+    withContext(Dispatchers.IO) {
+        try {
+            val script = Toolbox.mcpDetectScript(connectorId) ?: return@withContext emptySet()
+            repository
+                .mcpDetectOutput(script)
+                .lineSequence()
+                .filter { it.endsWith("=1") }
+                .map { it.substringBefore('=') }
+                .toSet()
+        } catch (e: Exception) {
+            emptySet()
+        }
+    }
 
 /** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除。 */
 fun SettingsViewModel.configureMcp(tool: Toolbox.Tool?) {
@@ -144,27 +165,31 @@ internal suspend fun SettingsViewModel.showAiSearchRegionPicker(
 }
 
 /**
- * 弹出智能体多选框：只列已安装的智能体，默认全选，并记住上次勾选。
- * 没有已安装智能体时直接提示，不执行脚本。
+ * 弹出编程智能体多选框：只列已安装的编程智能体（不含 Open Code Review 等非编程项）。
+ * 默认勾选按实际注册状态推断——用户保存过勾选则尊重上次选择，否则读取各智能体
+ * 的 MCP 配置：连接器已有配置项的默认勾选，没有的默认不勾。无可勾选智能体时直接提示。
  */
 internal suspend fun SettingsViewModel.showMcpAgentPicker(
     tool: Toolbox.Tool,
     onConfirm: (List<String>) -> Unit,
 ) {
     val agents = ArrayList<Toolbox.Tool>()
-    for (agent in Toolbox.aiAgents()) if (isInstalled(agent.id())) agents.add(agent)
+    for (agent in Toolbox.projectAgents()) if (isInstalled(agent.id())) agents.add(agent)
     if (agents.isEmpty()) {
         SnackbarManager.info(context.getString(R.string.settings_mcp_no_agents))
         return
     }
     val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))
+    val registered = detectRegisteredAgents(tool.id())
     val choices = ArrayList<DialogState.Choice>()
     val selected = LinkedHashSet<Int>()
     for (i in agents.indices) {
         val agent = agents[i]
         choices.add(DialogState.Choice(agent.id(), agent.title(context)))
-        // 从未保存过时默认全选；保存过空集合表示用户主动全部取消
-        if (saved == null || saved.contains(agent.id())) selected.add(i)
+        // 保存过勾选则尊重用户选择；从未保存过时按实际注册状态（已注册勾选、未注册不勾）
+        val defaultChecked =
+            if (saved != null) saved.contains(agent.id()) else registered.contains(agent.id())
+        if (defaultChecked) selected.add(i)
     }
     showDialog(
         DialogState.MultiSelect(

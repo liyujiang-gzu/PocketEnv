@@ -438,20 +438,66 @@ class SettingsViewModelTest {
         SnackbarManager.clearQueue()
     }
 
+    /** 替换连接器注册检测输出，避免单测真跑 guest 脚本。 */
+    private fun stubDetect(output: String) {
+        viewModel.repository =
+            object : SettingsRepository(app) {
+                override fun mcpDetectOutput(script: String): String = output
+            }
+    }
+
     @Test
-    fun `configureMcp 组装智能体多选框且从未保存时默认全选`() =
+    fun `连接器勾选列表只列已安装编程智能体`() =
         runBlocking {
-            viewModel.applyStatus(mapOf("claude" to true, "codex" to true), "", "", "", "", 0)
+            viewModel.applyStatus(
+                mapOf("opencode" to true, "claude" to true, "open-code-review" to true),
+                "",
+                "",
+                "",
+                "",
+                0,
+            )
+            stubDetect("")
+            viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
+            val dialog = viewModel.ui.dialog as DialogState.MultiSelect
+            assertEquals(
+                "Open Code Review 等非编程智能体不应出现在勾选列表",
+                listOf("opencode", "claude"),
+                dialog.options.map { it.id },
+            )
+        }
+
+    @Test
+    fun `连接器默认勾选按实际注册状态`() =
+        runBlocking {
+            // 用 gen-image（无其他用例写它的勾选），避免 DataStore 进程级单例的跨用例状态干扰
+            viewModel.applyStatus(mapOf("opencode" to true, "claude" to true), "", "", "", "", 0)
+            stubDetect("claude=1\nopencode=0\n")
+            viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
+            val dialog = viewModel.ui.dialog as DialogState.MultiSelect
+            assertEquals(
+                "已注册的 claude 默认勾选，未注册的 opencode 默认不勾",
+                setOf(1),
+                dialog.initialSelected,
+            )
+        }
+
+    @Test
+    fun `连接器保存过勾选时尊重用户选择`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("opencode" to true, "claude" to true), "", "", "", "", 0)
+            viewModel.saveMcpAgents("sculta-3d", listOf("opencode"))
+            stubDetect("claude=1\nopencode=1\n")
             viewModel.showMcpAgentPicker(Toolbox.find("sculta-3d")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
-            assertEquals("只列出已安装智能体", 2, dialog.options.size)
-            assertEquals("从未保存时应默认全选", setOf(0, 1), dialog.initialSelected)
+            assertEquals("用户保存过勾选则不按注册状态推断", setOf(0), dialog.initialSelected)
         }
 
     @Test
     fun `configureMcp 保存过空集合时默认全不选`() =
         runBlocking {
             viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            stubDetect("claude=1\n")
             viewModel.saveMcpAgents("sculta-3d", emptyList())
             viewModel.showMcpAgentPicker(Toolbox.find("sculta-3d")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
