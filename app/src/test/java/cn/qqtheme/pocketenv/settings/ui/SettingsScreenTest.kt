@@ -574,8 +574,9 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.tool("opencode")).assertHasNoClickAction()
         compose.onNodeWithTag(TestTags.toolReinstall("opencode")).performClick()
         assertEquals("opencode", callbacks.reinstallTool?.id())
-        // 三个分区标题存在（页面可滚动，可能不在可视区内）
+        // 四个分区标题存在（页面可滚动，可能不在可视区内；标题经 toolboxString 映射，漏配会渲染成 key 字面量）
         compose.onNodeWithText(context.getString(R.string.settings_section_ai_agents)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_section_other_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_mcp)).assertExists()
         // 技能包：已安装显示重装/更新 + 卸载，未安装显示安装

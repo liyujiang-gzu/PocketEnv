@@ -38,14 +38,16 @@ internal fun SmartTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    SectionHeader(Toolbox.AI_AGENT_SECTION.title(LocalContext.current))
-    Toolbox.AI_AGENT_SECTION.tools().forEach { tool ->
-        ToolCard(
-            tool = tool,
-            installed = state.installed[tool.id()] == true,
-            state = state,
-            callbacks = callbacks,
-        )
+    Toolbox.AGENT_SECTIONS.forEach { section ->
+        SectionHeader(section.title(LocalContext.current))
+        section.tools().forEach { tool ->
+            ToolCard(
+                tool = tool,
+                installed = state.installed[tool.id()] == true,
+                state = state,
+                callbacks = callbacks,
+            )
+        }
     }
 
     SectionHeader(stringResource(R.string.settings_section_agent_skills))

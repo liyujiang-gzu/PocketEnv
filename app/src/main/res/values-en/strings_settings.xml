@@ -6,7 +6,8 @@
     <string name="settings_tab_system">General</string>
     <string name="settings_tab_smart">Smart</string>
     <string name="settings_tab_about">About</string>
-    <string name="settings_section_ai_agents">AI Agent</string>
+    <string name="settings_section_ai_agents">Coding agents</string>
+    <string name="settings_section_other_agents">Other agents</string>
     <string name="settings_section_agent_skills">Agent Skills</string>
     <string name="settings_skill_hint">Installs to the shared ~/.agents/skills directory, readable by supported AI agents</string>
     <string name="settings_skill_superpowers_title">Superpowers</string>
