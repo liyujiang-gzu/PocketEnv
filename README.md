@@ -26,6 +26,7 @@ PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死�
 - **数据库装在本机**：MySQL、PostgreSQL、Redis 直接跑，后端项目不用另找机器。
 - **终端是 Termux 官方 terminal-view**，vim、htop、智能体 TUI 这类全屏程序能正常显示。
 - **能自己编译自己**：2026.0.0 起，公开发布版本都是在 PocketEnv 里完成「编辑 → 测试 → 构建 → 打包 → 真机验证」的。
+- **完整项目开发流程**：Android（Kotlin）、Vue 3（TypeScript）两类项目已跑通「新建 → 编辑 → 测试 → 构建 → 打包」的完整开发流程；SpringBoot 4（Java）、Wails 3（Go）等项目的支持陆续到来。
 
 ## 技术范式
 
