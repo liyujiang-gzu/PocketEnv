@@ -242,7 +242,7 @@ class SettingsScreenTest {
         val row = compose.onNodeWithTag(TestTags.settingsRow("fonts")).performScrollTo()
         compose.onNodeWithText(context.getString(R.string.font_noto_cjk), substring = true).assertExists()
 
-        compose.onNodeWithTag(TestTags.settingsRow("fonts_install")).performClick()
+        row.performClick()
         compose.onNodeWithText(context.getString(R.string.font_lxgw_wenkai)).performClick()
         assertEquals("lxgw_wenkai", callbacks.installedFont?.id())
         row.assertIsDisplayed()

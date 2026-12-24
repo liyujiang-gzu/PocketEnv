@@ -182,9 +182,7 @@ private fun FontsRow(
             ItemCard(
                 title = stringResource(R.string.settings_row_fonts),
                 subtitle = fontSubtitle(state, context),
-                trailing = {
-                    ToolAction(R.string.settings_install, TestTags.settingsRow("fonts_install")) { fontMenu = true }
-                },
+                onClick = { fontMenu = true },
                 modifier = Modifier.testTag(TestTags.settingsRow("fonts")),
             )
         },
