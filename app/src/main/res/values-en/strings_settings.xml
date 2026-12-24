@@ -66,7 +66,6 @@
     <string name="settings_row_apt">APT mirror</string>
     <string name="settings_row_fonts">CJK fonts</string>
     <string name="settings_fonts_none">Not installed; Chinese may render as boxes</string>
-    <string name="settings_font_not_installed">Not installed</string>
     <string name="settings_fonts_installed">Installed: %1$s</string>
     <string name="settings_fonts_separator">", "</string>
     <string name="font_unknown">Unknown font</string>
