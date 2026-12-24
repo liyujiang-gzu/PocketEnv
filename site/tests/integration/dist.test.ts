@@ -65,6 +65,14 @@ void test('隐私政策与用户服务协议产物保留正文章节', () => {
   assert.match(agreementHtml, /用户服务协议/)
 })
 
+void test('文档页顶部品牌与首页一致（竖排双语）', () => {
+  for (const html of [privacyHtml, agreementHtml]) {
+    assert.match(html, /class="brand-name"/)
+    assert.match(html, />口袋环境</)
+    assert.match(html, />PocketEnv</)
+  }
+})
+
 void test('产物样式包含暗/明主题与双 logo 规则', () => {
   const cssHref = indexHtml.match(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/)?.[1]
   assert.ok(cssHref, '首页产物缺少样式表引用')
