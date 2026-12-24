@@ -342,6 +342,7 @@ export async function poster11() {
     ['数据库', 'MySQL · PostgreSQL · Redis'],
     ['构建工具链', 'Android SDK · NDK · Gradle · Maven · GNU Make'],
     ['其他', 'Gitea · NGINX · RustFS · OpenSearch'],
+    ['项目开发流程', '已验证 Android(Kotlin)、Vue3(TS)，更多的陆续到来'],
   ]
   const labelSize = 18
   topFont(ctx, labelSize, true)

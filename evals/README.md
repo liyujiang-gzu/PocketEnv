@@ -21,9 +21,3 @@ python3 -m pip install -r evals/requirements.txt   # 唯一依赖 PyYAML
 - `mcp_server.py` / `mcp.json`：MCP stdio 服务与清单。
 
 > MCP 客户端命令用 `python3 evals/mcp_server.py`；不要指向 `eval_engine/mcp_server.py`（内部模块，不能直接启动）。
-
-## 引擎本地补丁
-
-vendored 引擎在上游基础上只有一处行为修正：`capability_pass_rate` 在**没有 capability 用例**时返回 `null`，
-报告显示 `—`（上游会显示 100%，把“未评估”误读成“全通过”）。
-升级引擎时需保留该补丁，或同步给上游。

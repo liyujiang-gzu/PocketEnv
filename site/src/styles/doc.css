@@ -18,7 +18,7 @@
   --nav-h: 60px;
 }
 
-/* 浅色配色：应用内 WebView 明亮模式经 ?theme=light 触发（见 assets/js/theme.js） */
+/* 浅色配色：应用内 WebView 明亮模式经 ?theme=light 触发 */
 [data-theme="light"] {
   color-scheme: light;
   --bg: #f4fafb;
@@ -73,13 +73,27 @@ body {
 .doc-nav .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   color: var(--text);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.95rem;
+  letter-spacing: 0.2px;
 }
-.doc-nav .brand img { height: 22px; width: 22px; }
+.doc-nav .brand img { height: 28px; width: 28px; }
+.doc-nav .brand-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  letter-spacing: 0.2px;
+}
+.doc-nav .brand-name-zh { font-size: 0.92rem; }
+.doc-nav .brand-name-sub {
+  font-weight: 500;
+  color: var(--text);
+  font-size: 0.72rem;
+  letter-spacing: 0.4px;
+}
 .doc-nav .back {
   color: var(--accent);
   text-decoration: none;

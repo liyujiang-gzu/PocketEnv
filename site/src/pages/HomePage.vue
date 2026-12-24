@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import LangSwitch from '../components/LangSwitch.vue'
+import ThemeSwitch from '../components/ThemeSwitch.vue'
 import { restoreLang } from '../composables/useI18n'
+import { restoreTheme } from '../composables/useTheme'
 import { initReveal } from '../composables/useReveal'
 import { initCarousel } from '../composables/useCarousel'
 import { initTerminal } from '../composables/useTerminal'
@@ -10,6 +12,7 @@ import { initTerminal } from '../composables/useTerminal'
 // 语言状态在 onMounted 从 localStorage 恢复（SSR 渲染为默认中文，避免 hydration 不匹配）。
 onMounted(() => {
   restoreLang()
+  restoreTheme()
   initReveal()
   initCarousel()
   initTerminal()
@@ -23,14 +26,14 @@ onMounted(() => {
       <a class="brand" href="#">
         <img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv">
         <img class="logo-on-dark" src="/logo/logo-inverse.svg" alt="">
-        <span>PocketEnv</span>
-        <span class="brand-sub" data-zh="口袋环境" data-en="Pocket Environment">口袋环境</span>
+        <span class="brand-name">
+          <span class="brand-name-zh">口袋环境</span>
+          <span class="brand-name-sub">PocketEnv</span>
+        </span>
       </a>
       <div class="nav-actions">
         <LangSwitch />
-        <a class="btn btn-primary btn-sm" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
-          <span data-zh="下载" data-en="Download">下载</span>
-        </a>
+        <ThemeSwitch />
       </div>
     </div>
   </header>
@@ -150,6 +153,7 @@ onMounted(() => {
       </div>
       <div class="cap-grid">
         <div class="cap-list">
+          <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="完整项目开发流程" data-en="Full project workflows">完整项目开发流程</h4><p data-zh="Android（Kotlin）、Vue 3（TypeScript）两类项目已跑通「新建 → 编辑 → 测试 → 构建 → 打包」的完整流程，SpringBoot 4（Java）、Wails 3（Go）等陆续验证。" data-en="The full Android (Kotlin) and Vue 3 (TypeScript) pipelines — new, edit, test, build, package — are ready, with SpringBoot 4 (Java) and Wails 3 (Go) verification coming next.">Android（Kotlin）、Vue 3（TypeScript）两类项目已跑通「新建 → 编辑 → 测试 → 构建 → 打包」的完整流程，SpringBoot 4（Java）、Wails 3（Go）等陆续验证。</p></div></div>
           <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="AI 编程智能体" data-en="AI coding agents">AI 编程智能体</h4><p data-zh="OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode，外加 Open Code Review 代码审查，任你挑选。" data-en="OpenCode, Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot CLI, Kilo Code, CodeBuddy Code, QwenCode, plus Open Code Review for AI code review — your pick.">OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode，外加 Open Code Review 代码审查，任你挑选。</p></div></div>
           <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="MCP 连接器与技能包" data-en="MCP connectors &amp; skill packs">MCP 连接器与技能包</h4><p data-zh="图像生成、三维建模、搜索引擎、浏览器自动化等连接器，以及 superpowers、brooks-lint、impeccable、jscpd 技能包；连接器按所选智能体注册，技能包装到通用目录。" data-en="Connectors for image generation, 3D modeling, web search and browser automation, plus superpowers, brooks-lint, impeccable and jscpd skill packs — connectors registered with selected agents, skills installed to a shared directory.">图像生成、三维建模、搜索引擎、浏览器自动化等连接器，以及 superpowers、brooks-lint、impeccable、jscpd 技能包；连接器按所选智能体注册，技能包装到通用目录。</p></div></div>
           <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="多语言运行时" data-en="Multi-language runtimes">多语言运行时</h4><p data-zh="JavaScript/TypeScript, Python, Go, Java/Kotlin, PHP, Rust, C/C++ 应有尽有。" data-en="JavaScript/TypeScript, Python, Go, Java/Kotlin, PHP, Rust, C/C++ Everything you need.">JavaScript/TypeScript, Python, Go, Java/Kotlin, PHP, Rust, C/C++ 应有尽有。</p></div></div>
@@ -217,8 +221,8 @@ onMounted(() => {
     <div class="wrap">
       <div class="footer-inner">
         <div class="footer-col">
-          <a class="f-brand" href="#"><img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/logo/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
-          <span style="color:var(--faint);font-size:0.85rem;" data-zh="A complete agentic development environment in your pocket" data-en="A complete agentic development environment in your pocket">A complete agentic development environment in your pocket</span>
+          <a class="f-brand" href="#"><img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/logo/logo-inverse.svg" alt=""><span data-zh="口袋环境（PocketEnv）" data-en="PocketEnv">口袋环境（PocketEnv）</span></a>
+          <span style="color:var(--faint);font-size:0.85rem;" data-zh="口袋里完整的智能体开发环境" data-en="A complete agentic development environment in your pocket">口袋里完整的智能体开发环境</span>
         </div>
         <div class="footer-col">
           <h5 data-zh="下载" data-en="Download">下载</h5>
