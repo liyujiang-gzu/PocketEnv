@@ -32,6 +32,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -524,6 +525,29 @@ class TerminalScreenTest {
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
         compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
+    }
+
+    @Test
+    fun 提交栏按钮与输入框同高融为一体() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo",
+                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt"), GitOpsStatus.parseFileStatuses("A  src/main.kt\u0000")),
+                repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        // 提交按钮应填满输入框容器高度（上下 0 内边距），与输入框同高
+        val messageBox = compose.onNodeWithTag("git_commit_message").getBoundsInRoot()
+        val commitButton = compose.onNodeWithTag("git_commit_button").getBoundsInRoot()
+        val messageHeight = messageBox.bottom.value - messageBox.top.value
+        val commitHeight = commitButton.bottom.value - commitButton.top.value
+        assertEquals("提交按钮应与输入框同高（融为一体）", messageHeight, commitHeight, 1f)
+        // 按钮上下贴住输入框边界
+        assertEquals("提交按钮顶边应贴合输入框顶边", messageBox.top.value, commitButton.top.value, 1f)
+        assertEquals("提交按钮底边应贴合输入框底边", messageBox.bottom.value, commitButton.bottom.value, 1f)
     }
 
     @Test
