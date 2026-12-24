@@ -336,7 +336,7 @@ export async function poster11() {
   // 小字清单：编程智能体 / 运行时 / 数据库 / 客户端开发 / 中间件 / 技能包 / 连接器
   const rows = [
     ['编程智能体', 'OpenCode · Claude Code · Codex · CodeBuddy 等 9 个'],
-    ['项目开发流程', 'Android(Kotlin) · Vue 3(TS) 已支持 · SpringBoot 4(Java) · Wails 3(Go) 即将验证'],
+    ['项目开发流程', 'Android(Kotlin) · Vue 3(TS) 已验证'],
     ['技能包', 'superpowers-zh · brooks-lint · impeccable · jscpd'],
     ['MCP 连接器', 'Gen Image · Sculta 3D · Playwright'],
     ['语言运行时', 'Node.js · Python · OpenJDK · Go · Rust · PHP · C/C++'],
