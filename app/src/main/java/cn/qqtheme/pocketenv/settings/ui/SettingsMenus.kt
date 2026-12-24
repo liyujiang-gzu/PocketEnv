@@ -91,12 +91,14 @@ internal fun SettingsUiState.currentMirror(kind: String): String =
         else -> apt
     }
 
-/** 锚定上下文菜单的单个条目：主标题 + 可选副标题 + 勾选态。 */
+/** 锚定上下文菜单的单个条目：主标题 + 可选副标题 + 勾选态 + 可选未选中状态文本。 */
 internal data class MenuChoice(
     val key: String,
     val label: String,
     val detail: String? = null,
     val selected: Boolean = false,
+    /** 未选中时行尾展示的状态文本（如字体菜单的「未安装」）；选中项仍以 ✓ 表示。 */
+    val status: String? = null,
 )
 
 /** 自定义下载源条目 key。 */
@@ -137,17 +139,19 @@ private val FONT_STRINGS =
 /** 未知 key 回退到「未知字体」，避免漏配时冒充某个具体字体。 */
 internal fun fontStringRes(key: String): Int = FONT_STRINGS[key] ?: R.string.font_unknown
 
-/** 中日韩字体菜单：字体名 + 覆盖范围说明，已安装项打勾。 */
+/** 中日韩字体菜单：字体名 + 覆盖范围说明，行尾标安装状态——已装 ✓，未装「未安装」。 */
 internal fun fontChoices(
     state: SettingsUiState,
     context: Context,
 ): List<MenuChoice> =
     CjkFonts.FONTS.map { font ->
+        val installed = state.fonts[font.id()] == true
         MenuChoice(
             key = font.id(),
             label = context.getString(fontStringRes(font.titleKey())),
             detail = context.getString(fontStringRes(font.summaryKey())),
-            selected = state.fonts[font.id()] == true,
+            selected = installed,
+            status = if (installed) null else context.getString(R.string.settings_font_not_installed),
         )
     }
 
@@ -235,7 +239,16 @@ internal fun SettingsMenu(
                     }
                 },
                 trailingIcon = {
-                    if (choice.selected) Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.testTag("settings_menu_selected_${choice.key}"))
+                    when {
+                        choice.selected ->
+                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.testTag("settings_menu_selected_${choice.key}"))
+                        choice.status != null ->
+                            Text(
+                                choice.status,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                    }
                 },
                 onClick = { onPick(choice.key) },
                 modifier = Modifier.testTag("settings_menu_${choice.key}"),

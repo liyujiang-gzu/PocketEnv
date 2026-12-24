@@ -60,6 +60,39 @@ class FontMenuTest {
     }
 
     @Test
+    fun `菜单标注安装状态已装无状态未装显示未安装`() {
+        val state = SettingsUiState().apply { fonts = mapOf("noto_cjk" to true) }
+        val byId = fontChoices(state, context).associateBy { it.key }
+
+        assertEquals("已装项不再叠加状态文本", null, byId.getValue("noto_cjk").status)
+        val notInstalled = context.getString(R.string.settings_font_not_installed)
+        for (key in CjkFonts.FONTS.map { it.id() } - "noto_cjk") {
+            assertEquals("未装项 $key 应标注未安装", notInstalled, byId.getValue(key).status)
+        }
+    }
+
+    @Test
+    fun `中文字体名不夹带英文名`() {
+        val zh = contextFor(Locale.SIMPLIFIED_CHINESE)
+        for (font in CjkFonts.FONTS) {
+            val name = zh.getString(fontStringRes(font.titleKey()))
+            assertTrue(
+                "「$name」不应夹带英文名：中文界面只展示本语言自然名",
+                name.none { it in 'A'..'Z' || it in 'a'..'z' },
+            )
+        }
+    }
+
+    @Test
+    fun `中文字体说明不超过12字`() {
+        val zh = contextFor(Locale.SIMPLIFIED_CHINESE)
+        for (font in CjkFonts.FONTS) {
+            val summary = zh.getString(fontStringRes(font.summaryKey()))
+            assertTrue("「$summary」超过12字，菜单条目说明应保持精炼", summary.length <= 12)
+        }
+    }
+
+    @Test
     fun `副标题列出已装字体并在未装时提示`() {
         val zh = contextFor(Locale.SIMPLIFIED_CHINESE)
         val none = fontSubtitle(SettingsUiState(), zh)
