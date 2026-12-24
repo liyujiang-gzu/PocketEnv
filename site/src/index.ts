@@ -1,9 +1,10 @@
-import { createApp } from 'vue'
+import { createSSRApp } from 'vue'
 import './styles/site.css'
-import App from './App.vue'
+import HomePage from './pages/HomePage.vue'
 import { initTheme } from './composables/useTheme'
 
-// 模块加载即初始化主题，避免浅色页面先闪一帧深色（原 theme.js 在 head 同步执行）。
+// 客户端模块加载即初始化主题（原 theme.js 在 head 同步执行的等价物，避免浅色先闪深色）。
 initTheme()
 
-createApp(App).mount('#app')
+// createSSRApp + mount：对 SSG 预渲染的静态正文做客户端 hydration，Vue 接管交互。
+createSSRApp(HomePage).mount('#app')
