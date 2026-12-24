@@ -1,7 +1,7 @@
 export type Theme = 'light' | 'dark'
 
 /**
- * 官网配色初始化（复刻原 theme.js 逻辑）：
+ * 官网配色初始化（读取 ?theme= 参数与系统偏好）：
  * 优先认 `?theme=light|dark`（应用内 WebView 按界面深浅追加该参数），
  * 否则跟随系统深浅并监听切换；禁用 JS 时保持 :root 的深色视觉。
  * 在入口脚本顶部同步调用，避免浅色页面先闪一帧深色。

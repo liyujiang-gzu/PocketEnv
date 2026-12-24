@@ -25,7 +25,7 @@
     --nav-h: 68px;
 }
 
-/* 浅色配色：应用内 WebView 明亮模式经 ?theme=light 触发（见 assets/js/theme.js） */
+/* 浅色配色：应用内 WebView 明亮模式经 ?theme=light 触发 */
 [data-theme="light"] {
     color-scheme: light;
     --bg: #f4fafb;
