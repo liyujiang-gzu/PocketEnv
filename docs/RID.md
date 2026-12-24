@@ -23,7 +23,7 @@
 | 构建 | Gradle | 9.9.3（wrapper） |
 | Android 构建 | AGP | 9.5.3 |
 | 编译/目标 SDK | compileSdk / targetSdk | compileSdk 37.1 / targetSdk 37（Android 17）；build-tools 37.0.0 |
-| 最低支持 | minSdk | 26（Android 8.0） |
+| 最低支持 | minSdk | 29（Android 10） |
 | ABI | abiFilters | 仅 `arm64-v8a` |
 | 运行时容器 | proot（Termux 分支） | GPL-2.0，随 `jniLibs` 分发 |
 | 终端视图 | termux-app `terminal-view` | 0.118.0 |

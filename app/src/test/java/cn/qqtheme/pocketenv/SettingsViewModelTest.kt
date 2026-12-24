@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import android.net.Uri
 import android.os.Looper
 import androidx.lifecycle.ViewModelStore
+import cn.qqtheme.pocketenv.await
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.MirrorKinds
 import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
@@ -672,16 +673,24 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `confirmReset 两次确认后才执行重置`() {
-        var reset = false
-        viewModel.confirmReset { reset = true }
-        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertFalse("第一次确认不应执行重置", reset)
-        assertTrue("重弹风险确认", viewModel.ui.dialog is DialogState.Confirm)
-        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertTrue("第二次确认后才执行重置", reset)
-        assertNull("重置后弹窗应关闭", viewModel.ui.dialog)
-    }
+    fun `confirmReset 两次确认后才执行重置`() =
+        runBlocking {
+            viewModel.repository =
+                object : SettingsRepository(app) {
+                    override suspend fun hasIncrementalBackup(): Boolean = true
+
+                    override suspend fun rootfsArchiveExists(): Boolean = true
+                }
+            var reset = false
+            viewModel.confirmReset { reset = true }
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_row_reset) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            assertFalse("第一次确认不应执行重置", reset)
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_risk_title) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            assertTrue("第二次确认后才执行重置", reset)
+            assertNull("重置后弹窗应关闭", viewModel.ui.dialog)
+        }
 
     @Test
     fun `maybeShowBatteryWarning 无需提示时不弹窗`() {

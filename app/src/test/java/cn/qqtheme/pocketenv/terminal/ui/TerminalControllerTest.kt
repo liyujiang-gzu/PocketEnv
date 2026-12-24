@@ -25,6 +25,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
+import cn.qqtheme.pocketenv.await
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
@@ -217,9 +218,7 @@ class TerminalControllerTest {
         fixture.connect()
         fixture.api.lastClient!!.onSessionFinished(created)
 
-        org.robolectric.shadows.ShadowLooper
-            .idleMainLooper()
-        assertEquals(1, downloads.exported.size)
+        await { downloads.exported.size == 1 }
         assertTrue("导出后删除本地副本", !backup.exists())
         fixture.controller.onDetach()
     }

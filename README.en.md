@@ -97,6 +97,7 @@ Enable filesystem access in Settings, then open any SAF-capable file manager (th
 - Everything except `/root/` is read-only
 - `/root/` supports create, edit, delete and rename — handy for moving files in and out
 - The rootfs must stay in app-internal storage: `/sdcard` is FUSE and supports neither symlinks nor the execute bit
+- Inside the guest, `/sdcard` points to app-specific storage; public `Download/backups` is exported by the app, and older backups are discovered after authorizing the backup folder in Settings
 
 ### SSH
 

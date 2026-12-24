@@ -27,8 +27,9 @@ android
 ## Capabilities and Constraints
 
 - 通过 proot 运行 Ubuntu 24.04，免 root、免 Termux、无需虚拟机、无需连远程电脑、无需云主机；宿主应用只负责组装 proot 命令、管理会话与暴露文件访问。
-- 支持 Android 8.0（API 26）及以上，仅面向 arm64-v8a 设备。
-- rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。
+- 支持 Android 10（API 29）及以上，仅面向 arm64-v8a 设备。
+- rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。rootfs 归档保存在应用可写目录，并导出到公共 `Download/backups/rootfs.tar.gz`。
+- 不申请「所有文件访问」：guest 的 `/sdcard` 映射到应用专属目录；公共 `Download/backups` 由应用经 MediaStore 导出，旧备份可通过可选的 SAF 目录授权识别/恢复。
 - 按需安装的 JavaScript/TypeScript（Node.js 22）、Python 3（含 uv）、Java/Kotlin（OpenJDK 17/21、Maven、Gradle 9）、Go、PHP（含 Composer）、Rust、C/C++ 运行时，以及 Android SDK 36/37、Android NDK 31、Playwright、Gitea 等开发工具；MySQL/PostgreSQL/Redis 数据库；十个智能体：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode 与 Open Code Review（AI 代码审查）。
 - 终端支持多会话、额外按键（ESC/TAB/SHIFT/CTRL/ALT、⏎/⌫/⌦、/、-、方向键、HOME、END、SIGINT）。
 - 设置页「基础」提供外观主题三态（暗夜 / 明亮 / 跟随系统），选择经 DataStore 持久化并即时换肤；状态栏与导航栏图标随深浅翻转，终端画布底色与编辑器默认配色方案随之调整。
