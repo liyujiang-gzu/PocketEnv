@@ -144,6 +144,7 @@
     <string name="settings_restore_read_failed">Cannot read the selected file</string>
     <string name="settings_restore_write_failed">Cannot write %1$s</string>
     <string name="settings_restore_copy_failed">Copy failed: %1$s</string>
+    <string name="settings_restore_path_failed">Cannot resolve the backup guest path; please retry</string>
     <string name="settings_restore_action">Restore Ubuntu backup file</string>
     <string name="settings_reset_message">Ends all sessions and deletes the entire Ubuntu environment (including everything under /root and installed software), then re-extracts. This cannot be undone; back up first.</string>
     <string name="settings_reset_positive">Delete &amp; reset</string>

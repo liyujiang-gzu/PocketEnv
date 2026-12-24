@@ -29,6 +29,7 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
@@ -411,7 +412,12 @@ class SettingsController(
     }
 
     private fun stopSshThenRestore(archive: File) {
-        val command = "ubox-restore " + Shell.quote(archive.absolutePath)
+        val guestPath = StorageBridge(activity).hostToGuest(archive)
+        if (guestPath == null) {
+            SnackbarManager.error(activity.getString(R.string.settings_restore_path_failed))
+            return
+        }
+        val command = "ubox-restore " + Shell.quote(guestPath)
         val action = activity.getString(R.string.settings_restore_action)
         val svc = service
         if (svc == null || !svc.isSshRunning()) {

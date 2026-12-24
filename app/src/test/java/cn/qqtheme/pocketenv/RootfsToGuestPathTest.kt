@@ -15,7 +15,9 @@ package cn.qqtheme.pocketenv
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.File
 
 /** Rootfs.toGuestPath：终端会话宿主 cwd 到 guest 内路径的换算。 */
 class RootfsToGuestPathTest {
@@ -43,5 +45,15 @@ class RootfsToGuestPathTest {
     @Test
     fun `相似前缀不误判`() {
         assertNull(Rootfs.toGuestPath(base, "$base-ish/root"))
+    }
+
+    @Test
+    fun `guest 路径映射到宿主 rootfs`() {
+        val root = File(base)
+        assertEquals(File(root, "root/work/a"), Rootfs.hostPath(root, "~/work/a"))
+        assertEquals(File(root, "root/x"), Rootfs.hostPath(root, "/root/x"))
+        assertEquals(root, Rootfs.hostPath(root, "/"))
+        assertThrows(IllegalArgumentException::class.java) { Rootfs.hostPath(root, "../x") }
+        assertThrows(IllegalArgumentException::class.java) { Rootfs.hostPath(root, "relative/x") }
     }
 }

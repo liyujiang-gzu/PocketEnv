@@ -83,6 +83,9 @@ class Rootfs(
             null
         }
 
+    /** guest 路径（`~/` 或 `/...`）换算为 rootfs 内的宿主文件；拒绝越界路径。 */
+    fun hostPath(guestPath: String): File = hostPath(rootfs, guestPath)
+
     /** rootfs 解压完成后调用，标记初始化待完成。 */
     @Throws(IOException::class)
     fun markSetupPending() {
@@ -540,6 +543,24 @@ class Rootfs(
                 runCatching { Files.deleteIfExists(temp) }
                 false
             }
+        }
+
+        /** guest 路径（`~/` 或 `/...`）换算为 rootfs 内的宿主文件；拒绝相对路径与 `..`。 */
+        @JvmStatic
+        fun hostPath(
+            rootfs: File,
+            guestPath: String,
+        ): File {
+            val expanded =
+                when {
+                    guestPath == "~" -> "/root"
+                    guestPath.startsWith("~/") -> "/root/" + guestPath.removePrefix("~/")
+                    else -> guestPath
+                }
+            require(expanded.startsWith("/")) { "guest 路径必须是绝对路径：$guestPath" }
+            val parts = expanded.removePrefix("/").split("/").filter { it.isNotEmpty() }
+            require(parts.none { it == "." || it == ".." }) { "guest 路径不能包含 . 或 ..：$guestPath" }
+            return if (parts.isEmpty()) rootfs else File(rootfs, parts.joinToString("/"))
         }
 
         /** 宿主绝对路径换算为 guest 内路径（rootfs 即 guest `/`）；不在 rootfs 内返回 null。 */

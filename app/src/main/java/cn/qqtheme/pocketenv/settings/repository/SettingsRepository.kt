@@ -23,6 +23,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GuestScriptApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageModels
 import cn.qqtheme.pocketenv.shared.model.GitCredential
@@ -174,15 +175,12 @@ open class SettingsRepository(
         uri: Uri,
         name: String,
     ): File {
-        val external =
-            context.getExternalFilesDir(null)
-                ?: throw IOException(context.getString(R.string.settings_restore_no_storage))
-        val dir = File(external, "restore")
+        val dir = File(StorageBridge(context).guestRoot, "Download/backups")
         if (!dir.isDirectory && !dir.mkdirs()) {
             throw IOException(context.getString(R.string.settings_restore_mktmp_failed, dir))
         }
-        val archive = File(dir, name)
-        val partial = File(dir, name + ".part")
+        val archive = File(dir, "restore-$name")
+        val partial = File(dir, "restore-$name.part")
         val sidecar = File(archive.path + ".sha256")
         sidecar.delete() // 避免上一次选择留下的旧校验文件误伤本次归档
         val input =
@@ -199,16 +197,17 @@ open class SettingsRepository(
         if (!partial.renameTo(archive)) {
             throw IOException(context.getString(R.string.settings_restore_write_failed, archive))
         }
-        copyChecksum(uri, archive)
+        copyChecksum(uri, name, archive)
         return archive
     }
 
     /** 从备份目录选择时顺带复制同名 .sha256；定位不到就跳过，由脚本退化为 gzip 校验。 */
     private fun copyChecksum(
         uri: Uri,
+        sourceName: String,
         archive: File,
     ) {
-        val source = findChecksum(uri, archive.name) ?: return
+        val source = findChecksum(uri, sourceName) ?: return
         try {
             val input = FileInputStream(source)
             val out = FileOutputStream(File(archive.path + ".sha256"))
@@ -270,8 +269,8 @@ open class SettingsRepository(
         return dirs
     }
 
-    /** 恢复归档的 shell 命令（带路径转义）。 */
-    fun restoreCommand(archive: File): String = "ubox-restore " + Shell.quote(archive.absolutePath)
+    /** 恢复归档的 shell 命令（guest 路径，带路径转义）。 */
+    fun restoreCommand(guestPath: String): String = "ubox-restore " + Shell.quote(guestPath)
 
     // ---------------- 版本更新 ----------------
 

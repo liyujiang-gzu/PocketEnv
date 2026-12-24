@@ -41,6 +41,7 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
@@ -321,7 +322,7 @@ class SettingsControllerTest {
         await { navigator.routes.isNotEmpty() }
         assertEquals(0, ssh.stopCalls)
         assertEquals(listOf("navigate"), navigator.events)
-        assertEquals("ubox-restore " + Shell.quote(archiveFile(name).absolutePath), navigator.routes.single().command)
+        assertEquals("ubox-restore " + Shell.quote("/sdcard/Download/backups/restore-$name"), navigator.routes.single().command)
     }
 
     @Test
@@ -336,7 +337,7 @@ class SettingsControllerTest {
         await { navigator.routes.isNotEmpty() }
         assertEquals(1, ssh.stopCalls)
         assertEquals(listOf("stopSsh", "navigate"), navigator.events)
-        assertEquals("ubox-restore " + Shell.quote(archiveFile(name).absolutePath), navigator.routes.single().command)
+        assertEquals("ubox-restore " + Shell.quote("/sdcard/Download/backups/restore-$name"), navigator.routes.single().command)
     }
 
     @Test
@@ -503,7 +504,7 @@ class SettingsControllerTest {
         return uri
     }
 
-    private fun archiveFile(name: String): File = File(File(app.getExternalFilesDir(null), "restore"), name)
+    private fun archiveFile(name: String): File = StorageBridge(app).guestToHost("/sdcard/Download/backups/restore-$name")!!
 
     private fun persistedSafGranted(): Boolean =
         runBlocking {

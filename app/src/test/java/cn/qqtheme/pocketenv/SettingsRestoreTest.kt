@@ -17,7 +17,9 @@ import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
+import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.copyAndRestore
+import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals
@@ -45,6 +47,16 @@ class SettingsRestoreTest {
             service,
             ComponentName(context, TerminalService::class.java),
             TerminalService().LocalBinder(),
+        )
+    }
+
+    @Test
+    fun 恢复命令使用guest路径() {
+        val repo = SettingsRepository(compose.activity.applicationContext)
+
+        assertEquals(
+            "ubox-restore " + Shell.quote("/sdcard/Download/backups/a.tar.gz"),
+            repo.restoreCommand("/sdcard/Download/backups/a.tar.gz"),
         )
     }
 

@@ -144,6 +144,7 @@
     <string name="settings_restore_read_failed">无法读取所选文件</string>
     <string name="settings_restore_write_failed">无法写入 %1$s</string>
     <string name="settings_restore_copy_failed">复制失败：%1$s</string>
+    <string name="settings_restore_path_failed">无法定位备份文件的 guest 路径，请重试</string>
     <string name="settings_restore_action">恢复 Ubuntu 备份文件</string>
     <string name="settings_reset_message">将结束所有会话并删除整个 Ubuntu 环境（包括 /root/ 下的所有文件和已安装的软件），然后重新解压。此操作不可恢复，建议先备份。</string>
     <string name="settings_reset_positive">删除并重置</string>

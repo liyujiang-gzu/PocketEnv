@@ -16,6 +16,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.system.ErrnoException
 import android.system.Os
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.util.Io
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -95,6 +96,9 @@ class Proot(
     }
 
     private val nativeDir: File = File(context.applicationInfo.nativeLibraryDir)
+
+    /** guest `/sdcard` 与 `/storage/emulated/0` 都指向应用专属可写目录。 */
+    private val storage = StorageBridge(context.applicationContext)
     private var hardlinks: Boolean? = hardlinksOverride
 
     fun executable(): File = File(nativeDir, "libproot.so")
@@ -143,11 +147,9 @@ class Proot(
                 bind(argv, rootfs.fakeProc(name).absolutePath, "/proc/" + name)
             }
         }
-        val storage = File("/storage/emulated/0")
-        if (storage.canRead()) {
-            bind(argv, storage.absolutePath, "/sdcard")
-            bind(argv, storage.absolutePath, storage.absolutePath)
-        }
+        storage.prepareGuestDirs()
+        bind(argv, storage.guestRoot.absolutePath, StorageBridge.SDCARD)
+        bind(argv, storage.guestRoot.absolutePath, StorageBridge.EXTERNAL_STORAGE)
         argv.add("/usr/bin/env")
         argv.add("-i")
         argv.add("HOME=/root")
