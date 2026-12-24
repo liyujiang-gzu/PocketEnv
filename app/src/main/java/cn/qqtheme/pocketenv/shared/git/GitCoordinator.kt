@@ -16,7 +16,6 @@ import cn.qqtheme.pocketenv.api.GitApi
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitCommit
-import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOpsDiff
 import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
@@ -118,11 +117,14 @@ class GitCoordinator(
         onLine: Consumer<String>?,
     ): String = repository.gitPushToRemote(dir, url, onLine)
 
-    fun commitStaged(
+    /** 按弹窗勾选范围提交：先同步暂存区（add 勾选的未暂存/未跟踪、unstage 未勾选的已暂存）再提交。 */
+    fun commitSelection(
         dir: String,
         message: String,
+        changes: GitChanges,
+        selectedPaths: Set<String>,
         onLine: Consumer<String>?,
-    ): String = repository.commitStaged(dir, message, onLine)
+    ): String = repository.commitSelection(dir, message, changes, selectedPaths, onLine)
 
     fun stage(
         root: String,
@@ -164,12 +166,6 @@ class GitCoordinator(
 
     /** git 安装状态检测原始输出。 */
     fun installedStatus(): String = repository.gitInstalledStatus()
-
-    /** 提交校验：无暂存内容、空消息、或携带修剪后的可提交信息。 */
-    fun commitCheck(
-        changes: GitChanges?,
-        message: String,
-    ): GitCommitCheck = GitOpsStatus.checkCommit(changes, message)
 
     /** 重命名目标路径校验。 */
     fun renameError(

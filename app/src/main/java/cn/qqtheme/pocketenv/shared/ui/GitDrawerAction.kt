@@ -19,6 +19,7 @@ package cn.qqtheme.pocketenv.shared.ui
  */
 internal object GitDrawerAction {
     const val REFRESH = "refresh"
+    const val COMMIT = "commit"
     const val PULL = "pull"
     const val PUSH = "push"
     const val LOG = "log"

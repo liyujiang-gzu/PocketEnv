@@ -306,26 +306,52 @@ object GitOpsStatus {
     }
 
     /**
-     * 校验能否提交已暂存内容：无暂存内容、提交信息为空白时分别拒绝；
-     * 通过时返回修剪后的提交信息，供项目台与终端页共用同一判定。
+     * 提交弹窗选项：变更文件按路径去重（已暂存在前、未暂存次之、未跟踪最后），
+     * 顺序即弹窗展示顺序；`MM` 同路径只保留已暂存条目，默认勾选语义随分组次序成立。
      */
     @JvmStatic
-    fun checkCommit(
-        changes: GitChanges?,
-        message: String,
-    ): GitCommitCheck {
-        if (changes == null || changes.staged.isEmpty()) return GitCommitCheck.NothingStaged
-        val text = message.trim()
-        if (text.isEmpty()) return GitCommitCheck.BlankMessage
-        return GitCommitCheck.Ready(text)
+    fun commitOptions(changes: GitChanges): List<GitChangeFile> {
+        val seen = LinkedHashMap<String, GitChangeFile>()
+        (changes.staged + changes.unstaged + changes.untracked).forEach { entry ->
+            seen.putIfAbsent(entry.path, entry)
+        }
+        return seen.values.toList()
     }
 
-    /** 提交已暂存内容（不自动 add 工作区其余文件）。 */
+    /**
+     * 勾选提交脚本：先同步暂存区到勾选范围，再提交。
+     *
+     * <p>「勾选 = 本次提交范围」：勾选的未暂存/未跟踪文件先 `git add`，未勾选的已暂存文件先
+     * 取消暂存（重命名/复制同时带旧路径；空仓库无 HEAD 时回退 `git rm --cached`），
+     * 之后 `git commit` 提交整个暂存区即恰好是勾选内容。全选已暂存时不含多余的暂存区操作。
+     */
     @JvmStatic
-    fun commitStagedScript(
+    fun commitSelectionScript(
         dir: String,
         message: String,
-    ): String = "cd " + Shell.quote(dir) + " && git commit -m " + Shell.quote(message)
+        changes: GitChanges,
+        selectedPaths: Set<String>,
+    ): String {
+        val addPaths =
+            (changes.unstaged + changes.untracked)
+                .filter { it.path in selectedPaths }
+                .joinToString(" ") { Shell.quote(it.path) }
+        val unstagePaths =
+            changes.staged
+                .filter { it.path !in selectedPaths }
+                .joinToString(" ") { pathArgs(it.path, it.originPath) }
+        val steps =
+            listOf(
+                if (addPaths.isEmpty()) null else "git add -- $addPaths",
+                if (unstagePaths.isEmpty()) {
+                    null
+                } else {
+                    "(git restore --staged -- $unstagePaths 2>/dev/null || git rm --cached -q -- $unstagePaths)"
+                },
+                "git commit -m " + Shell.quote(message),
+            ).filterNotNull()
+        return "cd " + Shell.quote(dir) + " && " + steps.joinToString(" && ")
+    }
 
     /**
      * 查询 origin 远端地址；未配置时输出为空。

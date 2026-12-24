@@ -172,14 +172,8 @@ interface ProjectHubCallbacks {
     /** 长按会话条目结束该会话（服务会话列表下标）；运行中先弹确认。 */
     fun onStopSession(index: Int)
 
-    /** Git 管理抽屉操作：refresh / pull / push / log。 */
+    /** Git 管理抽屉操作：refresh / commit / pull / push / log。 */
     fun onGitAction(key: String)
-
-    /** 顶部提交信息输入变化。 */
-    fun onGitMessageChange(message: String)
-
-    /** 点击提交：只提交已暂存内容。 */
-    fun onGitCommit()
 
     /** 暂存单个变动文件。 */
     fun onGitStage(path: String)

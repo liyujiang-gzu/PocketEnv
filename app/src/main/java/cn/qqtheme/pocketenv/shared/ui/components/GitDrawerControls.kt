@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,7 +33,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,50 +57,6 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-
-/** 顶部提交栏：胶囊输入框 + 右端内嵌「提交 (n)」按钮；由上层在文件树存在变动时展示，按钮按暂存数启用。 */
-@Composable
-internal fun GitCommitBox(
-    state: GitDrawerState,
-    onMessageChange: (String) -> Unit,
-    onCommit: () -> Unit,
-    onFocusChanged: (Boolean) -> Unit,
-) {
-    val stagedCount = state.changes?.staged?.size ?: 0
-    // 按钮同时给出可提交数与总变动数，未暂存时也能看出还有多少文件没进提交
-    val totalCount = state.changes?.fileCount ?: 0
-    GitCompactTextField(
-        value = state.commitMessage,
-        onValueChange = onMessageChange,
-        label = stringResource(R.string.terminal_git_commit_hint),
-        placeholder = stringResource(R.string.terminal_git_commit_placeholder),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
-                .testTag("git_commit_message"),
-        enabled = !state.busy,
-        // 上下 0 内边距，让内嵌提交按钮与输入框同高融为一体（按钮在 trailingIcon 槽内填满容器）
-        contentPadding = PaddingValues(start = 12.dp, top = 0.dp, end = 0.dp, bottom = 0.dp),
-        trailingIcon = {
-            Button(
-                onClick = onCommit,
-                enabled = !state.busy && stagedCount > 0,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                modifier = Modifier.fillMaxHeight().testTag("git_commit_button"),
-            ) {
-                Text(
-                    text = stringResource(R.string.terminal_git_commit_count, stagedCount, totalCount),
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                )
-            }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onCommit() }),
-        onFocusChanged = onFocusChanged,
-    )
-}
 
 /**
  * 抽屉内紧凑输入框：44dp 高、16dp 圆角的描边样式，替代默认 56dp 的 OutlinedTextField。
@@ -176,19 +130,45 @@ private fun GitCompactTextField(
     )
 }
 
-/** 紧凑操作栏：拉取 / 推送 / 历史，替代原来占满一行的四个文字按钮。 */
+/** 紧凑操作栏：提交 / 拉取 / 推送 / 历史。提交按钮带「暂存数/变更数」计数，无变更时禁用。 */
 @Composable
 internal fun GitActionRow(
+    state: GitDrawerState,
     onGitAction: (String) -> Unit,
-    enabled: Boolean,
 ) {
+    val enabled = !state.busy
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        GitCommitActionButton(state, onGitAction)
         GitActionButton(R.string.terminal_git_pull, Icons.Default.ArrowDownward, GitDrawerAction.PULL, enabled, onGitAction)
         GitActionButton(R.string.terminal_git_push, Icons.Default.ArrowUpward, GitDrawerAction.PUSH, enabled, onGitAction)
         GitActionButton(R.string.terminal_git_log, Icons.Default.History, GitDrawerAction.LOG, enabled, onGitAction)
+    }
+}
+
+/** 提交按钮：文案「暂存数/变更数 提交」；无变更（0/0）时禁用，点击弹窗勾选提交。 */
+@Composable
+private fun RowScope.GitCommitActionButton(
+    state: GitDrawerState,
+    onGitAction: (String) -> Unit,
+) {
+    // 按钮同时给出可提交数与总变动数，未暂存时也能看出还有多少文件没进提交
+    val stagedCount = state.changes?.staged?.size ?: 0
+    val totalCount = state.changes?.fileCount ?: 0
+    TextButton(
+        onClick = { onGitAction(GitDrawerAction.COMMIT) },
+        enabled = !state.busy && totalCount > 0,
+        modifier = Modifier.weight(1f).testTag("git_action_${GitDrawerAction.COMMIT}"),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+    ) {
+        // 不带图标，给「数字/数字 提交」留宽度；数字过大时省略号截断
+        Text(
+            stringResource(R.string.terminal_git_commit_count, stagedCount, totalCount),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+        )
     }
 }
 

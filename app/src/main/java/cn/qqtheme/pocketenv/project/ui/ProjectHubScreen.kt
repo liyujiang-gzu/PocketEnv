@@ -88,8 +88,6 @@ fun ProjectHubScreen(
                 gitCallbacks =
                     GitDrawerCallbacks(
                         onAction = callbacks::onGitAction,
-                        onMessageChange = callbacks::onGitMessageChange,
-                        onCommit = callbacks::onGitCommit,
                         onStage = callbacks::onGitStage,
                         onUnstage = callbacks::onGitUnstage,
                         onDiscard = callbacks::onGitDiscard,
@@ -500,10 +498,6 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onStopSession(index: Int) {}
 
     override fun onGitAction(key: String) {}
-
-    override fun onGitMessageChange(message: String) {}
-
-    override fun onGitCommit() {}
 
     override fun onGitStage(path: String) {}
 

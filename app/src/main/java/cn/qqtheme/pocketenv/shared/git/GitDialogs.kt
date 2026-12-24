@@ -14,7 +14,9 @@ package cn.qqtheme.pocketenv.shared.git
 
 import android.content.Context
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitCommit
+import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.toLogItem
 import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
@@ -24,6 +26,31 @@ object GitDialogs {
     /** 未配置远端时的地址输入弹窗。 */
     @JvmStatic
     fun remote(context: Context): DialogState.Form = gitRemoteDialog(context)
+
+    /**
+     * 提交弹窗：勾选变更文件 + 提交信息。
+     *
+     * <p>文件按路径去重展示（已暂存在前、未暂存次之、未跟踪最后）；已暂存默认勾选，
+     * 未暂存/未跟踪默认不勾选；[draft] 预填上次未成功提交的信息。确认事件
+     * [cn.qqtheme.pocketenv.shared.state.DialogEvent.ChecklistConfirmed] 回传勾选路径与信息文本。
+     */
+    @JvmStatic
+    fun commitSelection(
+        context: Context,
+        changes: GitChanges,
+        draft: String,
+    ): DialogState.Checklist {
+        val options = GitOpsStatus.commitOptions(changes).map { it.path }
+        val stagedPaths = changes.staged.map { it.path }.toSet()
+        return DialogState.Checklist(
+            title = context.getString(R.string.terminal_git_commit_title),
+            options = options,
+            initialSelected = options.indices.filter { options[it] in stagedPaths }.toSet(),
+            textHint = context.getString(R.string.terminal_git_commit_hint),
+            initialText = draft,
+            confirmLabel = context.getString(R.string.terminal_git_commit_confirm),
+        )
+    }
 
     /** 重命名表单：预填当前相对路径。 */
     @JvmStatic

@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.api
 
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import java.util.function.Consumer
 
 /**
@@ -121,10 +122,12 @@ interface GitApi {
         path: String,
     ): String
 
-    /** 提交已暂存内容（不自动暂存其他文件）。 */
-    fun commitStaged(
+    /** 按勾选范围提交：先同步暂存区（add 勾选的未暂存/未跟踪、unstage 未勾选的已暂存）再提交。 */
+    fun commitSelection(
         dir: String,
         message: String,
+        changes: GitChanges,
+        selectedPaths: Set<String>,
         onLine: Consumer<String>?,
     ): String
 

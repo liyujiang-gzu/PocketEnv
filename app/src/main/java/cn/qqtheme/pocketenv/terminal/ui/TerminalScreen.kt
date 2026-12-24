@@ -122,8 +122,6 @@ fun TerminalScreen(
                 gitCallbacks =
                     GitDrawerCallbacks(
                         onAction = callbacks::onGitAction,
-                        onMessageChange = callbacks::onGitMessageChange,
-                        onCommit = callbacks::onGitCommit,
                         onStage = callbacks::onGitStage,
                         onUnstage = callbacks::onGitUnstage,
                         onDiscard = callbacks::onGitDiscard,

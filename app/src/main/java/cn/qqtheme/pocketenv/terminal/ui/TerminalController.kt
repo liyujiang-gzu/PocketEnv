@@ -374,20 +374,12 @@ class TerminalController(
         val root = ui.repoRoot ?: return
         when (key) {
             GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
+            GitDrawerAction.COMMIT -> viewModel.showGitCommit(root)
             GitDrawerAction.PULL -> viewModel.gitPull(root)
             GitDrawerAction.PUSH -> viewModel.gitPush(root)
             GitDrawerAction.LOG -> viewModel.startGitLog(root)
             else -> SnackbarManager.error(activity.getString(R.string.terminal_git_unknown_action, key))
         }
-    }
-
-    override fun onGitMessageChange(message: String) {
-        viewModel.setGitCommitMessage(message)
-    }
-
-    override fun onGitCommit() {
-        val root = ui.repoRoot ?: return
-        viewModel.commitGit(root, ui.repoCommitMessage)
     }
 
     override fun onGitDiff(

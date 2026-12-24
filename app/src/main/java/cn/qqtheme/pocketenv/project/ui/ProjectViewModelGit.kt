@@ -17,7 +17,6 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.git.GitDialogs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommit
-import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitOpsDiff
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
@@ -186,34 +185,42 @@ fun ProjectViewModel.searchGitContent(query: String) {
     )
 }
 
-/** 提交已暂存内容；无暂存内容或消息为空白时提示，不发起提交。 */
-fun ProjectViewModel.commitGit(
+/** 提交弹窗：勾选变更文件 + 提交信息；已暂存默认勾选，未暂存/未跟踪默认不勾选。 */
+fun ProjectViewModel.showGitCommit(root: String) {
+    if (ui.gitDrawer.repoRoot != root) return
+    val changes = ui.gitDrawer.changes ?: return
+    showDialog(GitDialogs.commitSelection(app, changes, ui.gitDrawer.commitMessage)) { event ->
+        if (event is DialogEvent.ChecklistConfirmed) commitGit(root, event.selected.toSet(), event.text)
+    }
+}
+
+/** 按弹窗勾选提交：无勾选或消息空白时提示并保留弹窗；发起前先保存草稿，成功后清空。 */
+private fun ProjectViewModel.commitGit(
     root: String,
+    selectedPaths: Set<String>,
     message: String,
 ) {
-    when (val check = git.commitCheck(ui.gitDrawer.changes, message)) {
-        GitCommitCheck.NothingStaged -> {
-            emitSnack(app.getString(R.string.project_commit_empty))
-            return
-        }
-
-        GitCommitCheck.BlankMessage -> {
-            emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
-            return
-        }
-
-        is GitCommitCheck.Ready -> {
-            runCommandDialog(
-                app.getString(R.string.project_commit_running),
-                { onLine -> git.commitStaged(root, check.message, onLine) },
-                { succeeded ->
-                    refreshProjects(workspace)
-                    // 提交失败保留草稿，避免用户重新输入提交信息
-                    refreshGitDrawer(clearCommitMessage = succeeded)
-                },
-            )
-        }
+    val changes = ui.gitDrawer.changes
+    if (changes == null || selectedPaths.isEmpty()) {
+        emitSnack(app.getString(R.string.project_commit_empty))
+        return
     }
+    val text = message.trim()
+    if (text.isEmpty()) {
+        emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
+        return
+    }
+    ui.gitDrawer = ui.gitDrawer.copy(commitMessage = text)
+    clearDialog()
+    runCommandDialog(
+        app.getString(R.string.project_commit_running),
+        { onLine -> git.commitSelection(root, text, changes, selectedPaths, onLine) },
+        { succeeded ->
+            refreshProjects(workspace)
+            // 提交失败保留草稿，避免用户重新输入提交信息
+            refreshGitDrawer(clearCommitMessage = succeeded)
+        },
+    )
 }
 
 /** 重命名弹窗：输入完整相对路径（预填当前路径），确认后校验并执行 `git mv`。 */

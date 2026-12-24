@@ -55,20 +55,6 @@ data class GitChangeFile(
     val originPath: String? = null,
 )
 
-/** 提交校验结果：通过时带修剪后的提交信息；两端 ViewModel 共用 [GitOpsStatus.checkCommit]。 */
-sealed interface GitCommitCheck {
-    /** 可以提交。 */
-    data class Ready(
-        val message: String,
-    ) : GitCommitCheck
-
-    /** 没有已暂存内容。 */
-    data object NothingStaged : GitCommitCheck
-
-    /** 提交信息为空白。 */
-    data object BlankMessage : GitCommitCheck
-}
-
 /** 工作区变动：已暂存、未暂存与未跟踪文件，均来自 git status。 */
 data class GitChanges(
     val staged: List<GitChangeFile> = emptyList(),

@@ -13,10 +13,11 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
-import cn.qqtheme.pocketenv.project.ui.commitGit
+import cn.qqtheme.pocketenv.project.ui.showGitCommit
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChanges
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -43,14 +44,41 @@ class ProjectGitCommitTest {
     }
 
     @Test
-    fun 无暂存内容时提示无可提交且不弹窗() {
+    fun 提交弹窗已暂存默认勾选且按路径去重() {
         val viewModel = ProjectViewModel(app)
-        viewModel.ui.gitDrawer = GitDrawerState(repoRoot = "/tmp/demo", changes = GitChanges())
-        viewModel.commitGit("/tmp/demo", "feat: x")
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes =
+                    GitChanges(
+                        staged = listOf(GitChangeFile("a.txt", 'M')),
+                        unstaged = listOf(GitChangeFile("a.txt", 'M'), GitChangeFile("b.txt", 'M')),
+                        untracked = listOf(GitChangeFile("c.txt", '?')),
+                    ),
+            )
+        viewModel.showGitCommit("/tmp/demo")
+
+        val checklist = viewModel.ui.dialog as? DialogState.Checklist
+        assertNotNull("应弹出提交勾选弹窗，实际：${viewModel.ui.dialog}", checklist)
+        assertEquals("同路径文件应去重且已暂存在前", listOf("a.txt", "b.txt", "c.txt"), checklist?.options)
+        assertEquals("已暂存文件应默认勾选", setOf(0), checklist?.initialSelected)
+        assertEquals("未暂存与未跟踪文件应默认不勾选", setOf<Int>(), checklist?.initialSelected?.intersect(setOf(1, 2)))
+    }
+
+    @Test
+    fun 提交弹窗未勾选文件时提示无可提交且保留弹窗() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes = GitChanges(untracked = listOf(GitChangeFile("notes.txt", '?'))),
+            )
+        viewModel.showGitCommit("/tmp/demo")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
 
         val expected = app.getString(R.string.project_commit_empty)
-        assertEquals("无暂存内容应提示无可提交，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
-        assertTrue("不应弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog == null)
+        assertEquals("未勾选文件应提示无可提交，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
+        assertTrue("校验失败应保留弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog != null)
     }
 
     @Test
@@ -61,11 +89,12 @@ class ProjectGitCommitTest {
                 repoRoot = "/tmp/demo",
                 changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'A'))),
             )
-        viewModel.commitGit("/tmp/demo", "   ")
+        viewModel.showGitCommit("/tmp/demo")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
 
         val expected = app.getString(R.string.project_commit_need_message)
         assertEquals("空提交信息应提示 need_message，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
-        assertTrue("不应进入执行弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog == null)
+        assertTrue("校验失败不应进入执行弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog !is DialogState.Output)
     }
 
     @Test

@@ -100,14 +100,31 @@ class ProjectOrchestrationTest {
                 repoRoot = "/work/app",
                 changes = GitChanges(staged = listOf(GitChangeFile("app/src/File.kt", 'M'))),
             )
-        viewModel.commitGit("/work/app", "   ")
+        viewModel.showGitCommit("/work/app")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("app/src/File.kt"), "   "))
 
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
         assertTrue(repo.calls().isEmpty())
+        assertTrue("校验失败应保留弹窗", viewModel.ui.dialog != null)
     }
 
     @Test
-    fun `commitGit 提交已暂存内容并清空草稿`() {
+    fun `commitGit 未勾选任何文件提示且不提交`() {
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/work/app",
+                changes = GitChanges(untracked = listOf(GitChangeFile("notes.txt", '?'))),
+            )
+        viewModel.showGitCommit("/work/app")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
+
+        assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
+        assertTrue(repo.calls().isEmpty())
+        assertTrue("校验失败应保留弹窗", viewModel.ui.dialog != null)
+    }
+
+    @Test
+    fun `commitGit 提交勾选内容并清空草稿`() {
         repo.gitTopLevelResult = "/home/ubuntu/work/web\n"
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = "M  README.md\u0000"
@@ -120,7 +137,11 @@ class ProjectOrchestrationTest {
         viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "  feat: x  ")
 
         repo.gitStatusResult = ""
-        viewModel.commitGit("/home/ubuntu/work/web", viewModel.ui.gitDrawer.commitMessage)
+        viewModel.showGitCommit("/home/ubuntu/work/web")
+        val dialog = viewModel.ui.dialog as DialogState.Checklist
+        assertEquals("已暂存文件应进入弹窗选项", listOf("README.md"), dialog.options)
+        assertEquals("已暂存文件应默认勾选", setOf(0), dialog.initialSelected)
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options, "  feat: x  "))
 
         await {
             repo.calls().contains("scanProjects") &&
@@ -129,6 +150,7 @@ class ProjectOrchestrationTest {
                 viewModel.ui.dialog is DialogState.Output
         }
         assertEquals(listOf("feat: x"), repo.commitMessages)
+        assertEquals("应按勾选范围提交", listOf(setOf("README.md")), repo.commitSelections)
         assertEquals("提交成功后应清空草稿", "", viewModel.ui.gitDrawer.commitMessage)
     }
 
@@ -146,10 +168,11 @@ class ProjectOrchestrationTest {
         viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "feat: keep")
         repo.commitError = IllegalStateException("boom")
 
-        viewModel.commitGit("/home/ubuntu/work/fail", viewModel.ui.gitDrawer.commitMessage)
+        viewModel.showGitCommit("/home/ubuntu/work/fail")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("README.md"), "feat: keep"))
 
         await {
-            repo.calls().contains("commitStaged") &&
+            repo.calls().contains("commitSelection") &&
                 (viewModel.ui.dialog as? DialogState.Output)?.let { !it.busy && it.text.contains("boom") } == true &&
                 !viewModel.ui.gitDrawer.busy
         }
@@ -870,6 +893,7 @@ class ProjectOrchestrationTest {
         val unstageOrigins = ArrayList<String?>()
         val discardOrigins = ArrayList<String?>()
         val commitMessages = ArrayList<String>()
+        val commitSelections = ArrayList<Set<String>>()
         var commitError: Exception? = null
         var renameError: Exception? = null
 
@@ -883,6 +907,7 @@ class ProjectOrchestrationTest {
             unstageOrigins.clear()
             discardOrigins.clear()
             commitMessages.clear()
+            commitSelections.clear()
             commitError = null
             renameError = null
             gitFileDiffResult = ""
@@ -986,13 +1011,16 @@ class ProjectOrchestrationTest {
             return record("discard", "")
         }
 
-        override fun commitStaged(
+        override fun commitSelection(
             dir: String,
             message: String,
+            changes: GitChanges,
+            selectedPaths: Set<String>,
             onLine: Consumer<String>?,
         ): String {
             commitMessages.add(message)
-            val result = record("commitStaged", "")
+            commitSelections.add(selectedPaths)
+            val result = record("commitSelection", "")
             commitError?.let { throw it }
             return result
         }

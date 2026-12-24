@@ -52,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import kotlinx.coroutines.delay
@@ -64,8 +63,8 @@ private const val SEARCH_DEBOUNCE_MILLIS = 300L
 /** 可用高度低于该阈值时视为紧凑高度（IME 弹出或横屏矮屏），只保留当前输入相关区域。 */
 private val GIT_COMPACT_HEIGHT = 420.dp
 
-/** 紧凑高度下的聚焦模式：搜索优先保留搜索与结果，提交优先保留提交框与文件树。 */
-private enum class GitCompactFocus { NONE, SEARCH, COMMIT }
+/** 紧凑高度下的聚焦模式：聚焦搜索时只保留搜索与结果。 */
+private enum class GitCompactFocus { NONE, SEARCH }
 
 /**
  * 侧边栏统一抽屉：顶部标题 + 关闭按钮，下方为一个整体滚动的列表。
@@ -113,23 +112,14 @@ fun SideDrawerContent(
         gitCallbacks.onSearch(query)
     }
     var searchFocused by remember { mutableStateOf(false) }
-    var commitFocused by remember { mutableStateOf(false) }
     val expanded = remember(git.repoRoot) { gitExpansionState(git.repoRoot.orEmpty()) }
     BoxWithConstraints(Modifier.fillMaxSize().imePadding()) {
         val compact = maxHeight < GIT_COMPACT_HEIGHT
-        // 有非 H/! 状态的文件时显示提交栏；提交按钮仍只在存在暂存内容时可用
-        val hasChanges = git.files.any { it.hasPendingChange() }
-        val focusMode =
-            when {
-                // 提交栏与搜索框二选一：搜索只在无变动时出现，聚焦提交只在有变动时生效
-                compact && !hasChanges && searchFocused -> GitCompactFocus.SEARCH
-                compact && hasChanges && commitFocused -> GitCompactFocus.COMMIT
-                else -> GitCompactFocus.NONE
-            }
+        val focusMode = if (compact && searchFocused) GitCompactFocus.SEARCH else GitCompactFocus.NONE
         Column(Modifier.fillMaxSize()) {
             DrawerHeader(onClose)
             LazyColumn(Modifier.fillMaxSize().testTag(TestTags.DRAWER_LIST)) {
-                // 紧凑高度下聚焦 Git 输入（搜索/提交）时收起会话分组，把空间让给当前输入与结果
+                // 紧凑高度下聚焦搜索时收起会话分组，把空间让给搜索与结果
                 if (focusMode == GitCompactFocus.NONE) {
                     sessionGroup(sessions, onNewSession, onSwitchSession, onStopSession)
                 }
@@ -139,9 +129,7 @@ fun SideDrawerContent(
                     actions = fileActions,
                     expanded = expanded,
                     focusMode = focusMode,
-                    hasChanges = hasChanges,
                     onSearchFocusChanged = { searchFocused = it },
-                    onCommitFocusChanged = { commitFocused = it },
                 )
             }
         }
@@ -202,10 +190,10 @@ private fun LazyListScope.sessionGroup(
 }
 
 /**
- * Git 分组：分组标题 + 加载态/空态，或（操作栏 + 提交栏/搜索框 + 文件树/命中）。
+ * Git 分组：分组标题 + 加载态/空态，或（操作栏 + 搜索框 + 文件树/命中）。
  *
- * <p>操作栏（拉取/推送/历史）在上，提交栏与搜索框在它下方二选一：有变动时显示提交栏，
- * 无变动时显示搜索框。紧凑高度下聚焦搜索只保留搜索与结果，聚焦提交只保留提交框与文件树。
+ * <p>操作栏（提交/拉取/推送/历史）在上，搜索框总是显示在它下方；提交经操作栏按钮
+ * 弹窗勾选完成。紧凑高度下聚焦搜索只保留搜索与结果。
  */
 private fun LazyListScope.gitGroup(
     state: GitDrawerState,
@@ -213,9 +201,7 @@ private fun LazyListScope.gitGroup(
     actions: GitFileActions,
     expanded: MutableState<Set<String>>,
     focusMode: GitCompactFocus,
-    hasChanges: Boolean,
     onSearchFocusChanged: (Boolean) -> Unit,
-    onCommitFocusChanged: (Boolean) -> Unit,
 ) {
     item(key = "drawer-git-header") {
         HorizontalDivider(Modifier.padding(top = 8.dp))
@@ -273,23 +259,17 @@ private fun LazyListScope.gitGroup(
             }
             if (focusMode == GitCompactFocus.NONE) {
                 item(key = "drawer-git-actions") {
-                    GitActionRow(callbacks.onAction, enabled = !state.busy)
+                    GitActionRow(state, callbacks.onAction)
                 }
             }
-            // 提交栏与搜索框占用同一位置，放在拉取/推送/历史工具栏之下：有变动先提交，无变动再搜索
-            if (hasChanges) {
-                item(key = "drawer-git-commit") {
-                    GitCommitBox(state, callbacks.onMessageChange, callbacks.onCommit, onCommitFocusChanged)
-                }
-            } else {
-                item(key = "drawer-git-search") {
-                    GitSearchBar(
-                        query = state.search.query,
-                        onQueryChange = callbacks.onQueryChange,
-                        onFocusChanged = onSearchFocusChanged,
-                        onSearch = { callbacks.onSearch(state.search.query) },
-                    )
-                }
+            // 搜索框总是显示：输入即过滤文件名，停顿后自动搜内容
+            item(key = "drawer-git-search") {
+                GitSearchBar(
+                    query = state.search.query,
+                    onQueryChange = callbacks.onQueryChange,
+                    onFocusChanged = onSearchFocusChanged,
+                    onSearch = { callbacks.onSearch(state.search.query) },
+                )
             }
             gitContentItems(state = state, actions = actions, expanded = expanded, onWorkspaceDir = callbacks.onWorkspaceDir)
         }
@@ -389,8 +369,3 @@ fun Modifier.drawerSwipe(
             }
         }
     }
-
-/** 文件树中是否有非「无变动 H」/「忽略 !」的条目（目录按子树聚合状态判断）。 */
-private fun GitFileNode.hasPendingChange(): Boolean =
-    status?.let { it.marker != 'H' && it.marker != '!' } == true ||
-        (isDir && children.any { it.hasPendingChange() })

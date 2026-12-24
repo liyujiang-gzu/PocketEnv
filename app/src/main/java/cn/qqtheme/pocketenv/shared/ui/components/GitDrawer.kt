@@ -62,6 +62,7 @@ data class GitDrawerState(
     val statusKnown: Boolean = false,
     val loading: Boolean = false,
     val search: GitSearchState = GitSearchState(),
+    /** 提交弹窗的草稿：上次未成功提交的信息，打开弹窗时预填，提交成功后清空。 */
     val commitMessage: String = "",
     /** 暂存/取消暂存/放弃/重命名/删除等动作进行中，长按菜单操作禁用。 */
     val busy: Boolean = false,
@@ -70,8 +71,6 @@ data class GitDrawerState(
 /** Git 分组交互入口：由统一抽屉转发给终端页与项目台的回调。 */
 data class GitDrawerCallbacks(
     val onAction: (String) -> Unit,
-    val onMessageChange: (String) -> Unit,
-    val onCommit: () -> Unit,
     val onStage: (String) -> Unit,
     val onUnstage: (String, String?) -> Unit,
     val onDiscard: (String, GitChangeKind, String?) -> Unit,

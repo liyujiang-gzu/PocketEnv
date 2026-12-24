@@ -22,6 +22,7 @@ import cn.qqtheme.pocketenv.project.ui.openGitManagement
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -518,9 +519,11 @@ class DrawerControllerTest {
             path: String,
         ): String = ""
 
-        override fun commitStaged(
+        override fun commitSelection(
             dir: String,
             message: String,
+            changes: GitChanges,
+            selectedPaths: Set<String>,
             onLine: Consumer<String>?,
         ): String = ""
 

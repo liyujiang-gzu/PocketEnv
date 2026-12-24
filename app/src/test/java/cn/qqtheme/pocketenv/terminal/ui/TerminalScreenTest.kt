@@ -34,7 +34,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -126,18 +125,6 @@ class TerminalScreenTest {
 
         override fun onGitAction(key: String) {
             gitAction = key
-        }
-
-        var commitMessage: String? = null
-
-        override fun onGitMessageChange(message: String) {
-            commitMessage = message
-        }
-
-        var commit = 0
-
-        override fun onGitCommit() {
-            commit++
         }
 
         var staged: String? = null
@@ -405,8 +392,6 @@ class TerminalScreenTest {
                         gitCallbacks =
                             GitDrawerCallbacks(
                                 onAction = callbacks::onGitAction,
-                                onMessageChange = callbacks::onGitMessageChange,
-                                onCommit = callbacks::onGitCommit,
                                 onStage = callbacks::onGitStage,
                                 onUnstage = callbacks::onGitUnstage,
                                 onDiscard = callbacks::onGitDiscard,
@@ -536,38 +521,13 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag(TestTags.TERMINAL_DRAWER_CLOSE).assertIsDisplayed()
-        for (key in listOf("pull", "push", "log")) {
+        for (key in listOf("commit", "pull", "push", "log")) {
             compose.onNodeWithTag("git_action_$key").assertExists()
         }
-        compose.onNodeWithTag("git_commit_message").assertIsDisplayed()
-        compose.onNodeWithTag("git_commit_button").assertIsDisplayed()
-        // 有变动时提交栏优先，搜索框让位
-        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
+        // 搜索栏总是显示，不再被提交栏替换
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertIsDisplayed()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
         compose.onNodeWithTag("git_file_README.md").assertIsDisplayed()
-    }
-
-    @Test
-    fun 提交栏按钮与输入框同高融为一体() {
-        val state =
-            TerminalUiState(
-                drawerOpen = true,
-                repoRoot = "/root/work/demo",
-                repoFiles = GitOpsTree.buildTree(listOf("src/main.kt"), GitOpsStatus.parseFileStatuses("A  src/main.kt\u0000")),
-                repoChanges = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
-            )
-        render(state, RecordingCallbacks())
-        compose.waitForIdle()
-
-        // 提交按钮应填满输入框容器高度（上下 0 内边距），与输入框同高
-        val messageBox = compose.onNodeWithTag("git_commit_message").getBoundsInRoot()
-        val commitButton = compose.onNodeWithTag("git_commit_button").getBoundsInRoot()
-        val messageHeight = messageBox.bottom.value - messageBox.top.value
-        val commitHeight = commitButton.bottom.value - commitButton.top.value
-        assertEquals("提交按钮应与输入框同高（融为一体）", messageHeight, commitHeight, 1f)
-        // 按钮上下贴住输入框边界
-        assertEquals("提交按钮顶边应贴合输入框顶边", messageBox.top.value, commitButton.top.value, 1f)
-        assertEquals("提交按钮底边应贴合输入框底边", messageBox.bottom.value, commitButton.bottom.value, 1f)
     }
 
     @Test
@@ -918,7 +878,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git提交栏输入并点击提交触发回调() {
+    fun Git工具栏提交按钮点击触发提交动作() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -931,12 +891,10 @@ class TerminalScreenTest {
         compose.waitForIdle()
         val app = RuntimeEnvironment.getApplication()
 
-        compose.onNodeWithTag("git_commit_message").performTextInput("feat: x")
-        assertEquals("feat: x", callbacks.commitMessage)
-        // 数字是「暂存数/总数」
+        // 数字是「暂存数/变更数」
         compose.onNodeWithText(app.getString(R.string.terminal_git_commit_count, 1, 1)).assertIsDisplayed()
-        compose.onNodeWithTag("git_commit_button").assertIsDisplayed().performClick()
-        assertEquals(1, callbacks.commit)
+        compose.onNodeWithTag("git_action_commit").assertIsDisplayed().performClick()
+        assertEquals("commit", callbacks.gitAction)
     }
 
     @Test
@@ -963,7 +921,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git仅有未暂存变动时显示提交栏但提交按钮禁用() {
+    fun Git仅有未暂存变动时提交按钮可用且计数为零暂存() {
         val state =
             TerminalUiState(
                 drawerOpen = true,
@@ -975,15 +933,15 @@ class TerminalScreenTest {
         compose.waitForIdle()
         val app = RuntimeEnvironment.getApplication()
 
-        compose.onNodeWithTag("git_commit_message").assertIsDisplayed()
-        compose.onNodeWithTag("git_commit_button").assertExists().assertIsNotEnabled()
+        // 0/1：未暂存文件可在提交弹窗里勾选后一起提交，按钮不禁用
         compose.onNodeWithText(app.getString(R.string.terminal_git_commit_count, 0, 1)).assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
+        compose.onNodeWithTag("git_action_commit").assertIsEnabled()
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertIsDisplayed()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
     }
 
     @Test
-    fun Git文件树全部无变动时隐藏提交栏() {
+    fun Git文件树全部无变动时提交按钮禁用() {
         val state =
             TerminalUiState(
                 drawerOpen = true,
@@ -993,10 +951,10 @@ class TerminalScreenTest {
             )
         render(state, RecordingCallbacks())
         compose.waitForIdle()
+        val app = RuntimeEnvironment.getApplication()
 
-        compose.onNodeWithTag("git_commit_message").assertDoesNotExist()
-        compose.onNodeWithTag("git_commit_button").assertDoesNotExist()
-        // 无变动时回到搜索框
+        compose.onNodeWithText(app.getString(R.string.terminal_git_commit_count, 0, 0)).assertIsDisplayed()
+        compose.onNodeWithTag("git_action_commit").assertIsNotEnabled()
         compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertIsDisplayed()
         compose.onNodeWithTag("git_file_src").assertIsDisplayed()
     }
@@ -1081,10 +1039,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git短屏300dp聚焦提交信息时保留提交框与文件树高度() = assertShortScreenCommitLayout(300.dp)
-
-    @Test
-    fun Git紧凑高度仍展示拉取推送与历史操作() {
+    fun Git紧凑高度仍展示提交拉取推送与历史操作() {
         val state =
             GitDrawerState(
                 repoRoot = "/root/work/demo-short-actions",
@@ -1093,49 +1048,13 @@ class TerminalScreenTest {
         renderGitDrawer(state, RecordingCallbacks(), height = 300.dp)
         compose.waitForIdle()
 
-        for (key in listOf("pull", "push", "log")) {
+        for (key in listOf("commit", "pull", "push", "log")) {
             compose.onNodeWithTag("git_action_$key").assertIsDisplayed()
         }
     }
 
     @Test
-    fun Git短屏340dp聚焦提交信息时保留提交框与文件树高度() = assertShortScreenCommitLayout(340.dp)
-
-    private fun assertShortScreenCommitLayout(height: Dp) {
-        val state =
-            GitDrawerState(
-                repoRoot = "/root/work/demo-short-commit",
-                files = statusTree(listOf("src/main.kt"), "A  src/main.kt"),
-                changes = GitChanges(staged = listOf(GitChangeFile("src/main.kt", 'A'))),
-            )
-        renderGitDrawer(state, RecordingCallbacks(), height = height)
-        compose.waitForIdle()
-
-        compose.onNodeWithTag("git_commit_message").performClick()
-        compose.waitForIdle()
-
-        val density =
-            RuntimeEnvironment
-                .getApplication()
-                .resources.displayMetrics.density
-        val commitHeight =
-            compose
-                .onNodeWithTag("git_commit_message")
-                .fetchSemanticsNode()
-                .boundsInRoot.height
-        assertTrue("$height 提交框高度应不小于 44dp，实际 $commitHeight", commitHeight >= 44f * density)
-        val treeHeight =
-            compose
-                .onNodeWithTag("git_file_src")
-                .fetchSemanticsNode()
-                .boundsInRoot.height
-        assertTrue("$height 文件树应保留至少 48dp，实际 $treeHeight", treeHeight >= 48f * density)
-        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).assertDoesNotExist()
-        compose.onNodeWithTag("git_changes_list").assertDoesNotExist()
-    }
-
-    @Test
-    fun Git提交栏暴露本地化标签() {
+    fun Git工具栏与搜索框暴露本地化标签() {
         val state =
             TerminalUiState(
                 drawerOpen = true,
@@ -1148,12 +1067,12 @@ class TerminalScreenTest {
 
         val app = RuntimeEnvironment.getApplication()
         compose.onNodeWithTag("git_changes_group_staged").assertDoesNotExist()
-        compose.onNodeWithText(app.getString(R.string.terminal_git_commit_hint)).assertExists()
-        // 有变动时搜索框让位
-        compose.onNodeWithText(app.getString(R.string.terminal_git_search_label)).assertDoesNotExist()
-        compose.onNodeWithTag("git_commit_message").performClick()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_commit_count, 1, 1)).assertExists()
+        // 搜索栏总是显示
+        compose.onNodeWithText(app.getString(R.string.terminal_git_search_label)).assertExists()
+        compose.onNodeWithTag(TestTags.TERMINAL_GIT_SEARCH).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText(app.getString(R.string.terminal_git_commit_placeholder)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.terminal_git_search_hint)).assertExists()
     }
 
     @Test
@@ -1219,7 +1138,7 @@ class TerminalScreenTest {
         render(state, RecordingCallbacks())
         compose.waitForIdle()
 
-        compose.onNodeWithTag("git_commit_button").assertIsNotEnabled()
+        compose.onNodeWithTag("git_action_commit").assertIsNotEnabled()
         compose.onNodeWithTag("git_file_src").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("git_file_src/main.kt").performTouchInput { longClick() }

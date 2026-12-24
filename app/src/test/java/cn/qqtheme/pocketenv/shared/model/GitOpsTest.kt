@@ -53,14 +53,66 @@ class GitOpsTest {
     }
 
     @Test
-    fun `暂存与提交脚本只操作指定内容`() {
+    fun `暂存脚本只操作指定内容`() {
         assertEquals(
             "cd '/root/work/web' && git add -- 'a b.txt'",
             GitOpsStatus.stageScript("/root/work/web", "a b.txt"),
         )
-        val commit = GitOpsStatus.commitStagedScript("/root/work/web", "fix: x")
-        assertEquals("cd '/root/work/web' && git commit -m 'fix: x'", commit)
-        assertTrue(!commit.contains("git add"))
+    }
+
+    @Test
+    fun `勾选提交脚本全选已暂存时只提交不增删暂存`() {
+        val changes = GitChanges(staged = listOf(GitChangeFile("a.kt", 'M'), GitChangeFile("b.kt", 'A')))
+        assertEquals(
+            "cd '/root/work/web' && git commit -m 'fix: x'",
+            GitOpsStatus.commitSelectionScript("/root/work/web", "fix: x", changes, setOf("a.kt", "b.kt")),
+        )
+    }
+
+    @Test
+    fun `勾选提交脚本自动暂存勾选的未暂存与未跟踪`() {
+        val changes =
+            GitChanges(
+                unstaged = listOf(GitChangeFile("m.txt", 'M')),
+                untracked = listOf(GitChangeFile("u.txt", '?')),
+            )
+        assertEquals(
+            "cd '/root/work/web' && git add -- 'm.txt' 'u.txt' && git commit -m 'fix: x'",
+            GitOpsStatus.commitSelectionScript("/root/work/web", "fix: x", changes, setOf("m.txt", "u.txt")),
+        )
+    }
+
+    @Test
+    fun `勾选提交脚本取消未勾选的已暂存`() {
+        val changes = GitChanges(staged = listOf(GitChangeFile("keep.kt", 'A'), GitChangeFile("drop.kt", 'M')))
+        assertEquals(
+            "cd '/root/work/web'" +
+                " && (git restore --staged -- 'drop.kt' 2>/dev/null || git rm --cached -q -- 'drop.kt')" +
+                " && git commit -m 'fix: x'",
+            GitOpsStatus.commitSelectionScript("/root/work/web", "fix: x", changes, setOf("keep.kt")),
+        )
+    }
+
+    @Test
+    fun `勾选提交脚本重命名取消暂存同时带旧路径`() {
+        val changes = GitChanges(staged = listOf(GitChangeFile("new.ts", 'R', "old.ts")))
+        assertEquals(
+            "cd '/root/work/web'" +
+                " && (git restore --staged -- 'new.ts' 'old.ts' 2>/dev/null || git rm --cached -q -- 'new.ts' 'old.ts')" +
+                " && git commit -m 'fix: x'",
+            GitOpsStatus.commitSelectionScript("/root/work/web", "fix: x", changes, setOf()),
+        )
+    }
+
+    @Test
+    fun `commitOptions 按路径去重且已暂存在前`() {
+        val changes =
+            GitChanges(
+                staged = listOf(GitChangeFile("a.kt", 'M')),
+                unstaged = listOf(GitChangeFile("a.kt", 'M'), GitChangeFile("b.kt", 'M')),
+                untracked = listOf(GitChangeFile("c.kt", '?')),
+            )
+        assertEquals(listOf("a.kt", "b.kt", "c.kt"), GitOpsStatus.commitOptions(changes).map { it.path })
     }
 
     @Test

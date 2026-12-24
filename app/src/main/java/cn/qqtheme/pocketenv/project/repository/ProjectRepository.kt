@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.TemplateImport
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitOpsDiff
 import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
 import cn.qqtheme.pocketenv.shared.model.GitOpsTree
@@ -176,12 +177,14 @@ open class ProjectRepository(
         path: String,
     ): String = runScript(GitOpsStatus.deleteScript(dir, path), 30)
 
-    /** 提交已暂存内容。 */
-    override fun commitStaged(
+    /** 按勾选范围提交：先同步暂存区再提交。 */
+    override fun commitSelection(
         dir: String,
         message: String,
+        changes: GitChanges,
+        selectedPaths: Set<String>,
         onLine: Consumer<String>?,
-    ): String = runScript(GitOpsStatus.commitStagedScript(dir, message), 120, onLine)
+    ): String = runScript(GitOpsStatus.commitSelectionScript(dir, message, changes, selectedPaths), 120, onLine)
 
     /** 在项目目录初始化 Git 仓库。 */
     override fun gitInit(

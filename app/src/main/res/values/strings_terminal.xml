@@ -20,7 +20,9 @@
     <string name="terminal_git_log">历史</string>
     <string name="terminal_git_unknown_action">未知的 Git 操作：%1$s</string>
     <string name="terminal_git_commit_hint">提交信息</string>
-    <string name="terminal_git_commit_count">提交 (%1$d/%2$d)</string>
+    <string name="terminal_git_commit_count">%1$d/%2$d 提交</string>
+    <string name="terminal_git_commit_title">提交变更</string>
+    <string name="terminal_git_commit_confirm">提交</string>
     <string name="terminal_git_stage">暂存</string>
     <string name="terminal_git_view_diff">查看差异</string>
     <string name="terminal_git_unstage">取消暂存</string>
@@ -51,7 +53,6 @@
     <string name="terminal_git_search_empty">无匹配内容</string>
     <string name="terminal_git_search_no_file">无匹配文件</string>
     <string name="terminal_git_search_label">搜索</string>
-    <string name="terminal_git_commit_placeholder">例如：feat: 支持批量暂存</string>
     <string name="terminal_git_status_added">新增</string>
     <string name="terminal_git_status_modified">已修改</string>
     <string name="terminal_git_status_deleted">已删除</string>

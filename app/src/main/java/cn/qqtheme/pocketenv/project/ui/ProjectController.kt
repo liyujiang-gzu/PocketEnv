@@ -766,20 +766,12 @@ class ProjectController(
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
             GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
+            GitDrawerAction.COMMIT -> viewModel.showGitCommit(root)
             GitDrawerAction.PULL -> gitPull(root)
             GitDrawerAction.PUSH -> gitPush(root)
             GitDrawerAction.LOG -> startGitLog(name, root)
             else -> SnackbarManager.error(activity.getString(R.string.terminal_git_unknown_action, key))
         }
-    }
-
-    override fun onGitMessageChange(message: String) {
-        ui.gitDrawer = ui.gitDrawer.copy(commitMessage = message)
-    }
-
-    override fun onGitCommit() {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.commitGit(root, ui.gitDrawer.commitMessage)
     }
 
     override fun onGitDiff(

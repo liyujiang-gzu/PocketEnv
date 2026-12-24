@@ -22,7 +22,6 @@ import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.shared.git.GitCoordinator
 import cn.qqtheme.pocketenv.shared.git.GitDialogs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitCommitCheck
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
@@ -356,6 +355,13 @@ class TerminalViewModel(
 
             is DialogEvent.GitLogItemClicked -> showGitCommitDiff(event.hash)
 
+            is DialogEvent.ChecklistConfirmed ->
+                when (val pending = intent) {
+                    is DialogIntent.CommitSelection -> commitGit(pending.dir, event.selected.toSet(), event.text)
+
+                    else -> clearDialog()
+                }
+
             is DialogEvent.FormConfirmed ->
                 when (val pending = intent) {
                     is DialogIntent.PushRemote -> {
@@ -469,32 +475,33 @@ class TerminalViewModel(
         }
     }
 
-    /** 顶部提交信息输入变化。 */
-    internal fun setGitCommitMessage(message: String) {
-        _ui.value = _ui.value.copy(repoCommitMessage = message)
+    /** 提交弹窗：勾选变更文件 + 提交信息；已暂存默认勾选，未暂存/未跟踪默认不勾选。 */
+    internal fun showGitCommit(dir: String) {
+        val changes = _ui.value.repoChanges ?: return
+        intent = DialogIntent.CommitSelection(dir)
+        _ui.value = _ui.value.copy(dialog = GitDialogs.commitSelection(app, changes, _ui.value.repoCommitMessage))
     }
 
-    /** 提交已暂存内容；无暂存内容或消息为空白时提示，不发起提交。 */
-    internal fun commitGit(
+    /** 按弹窗勾选提交：无勾选或消息空白时提示并保留弹窗；发起前先保存草稿，成功后清空。 */
+    private fun commitGit(
         dir: String,
+        selectedPaths: Set<String>,
         message: String,
     ) {
-        when (val check = git.commitCheck(_ui.value.repoChanges, message)) {
-            GitCommitCheck.NothingStaged -> {
-                SnackbarManager.info(app.getString(R.string.project_commit_empty))
-                return
-            }
-
-            GitCommitCheck.BlankMessage -> {
-                SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
-                return
-            }
-
-            is GitCommitCheck.Ready -> {
-                launchGit(app.getString(R.string.project_commit_running), clearCommitMessage = true) { onLine ->
-                    git.commitStaged(dir, check.message, onLine)
-                }
-            }
+        val changes = _ui.value.repoChanges
+        if (changes == null || selectedPaths.isEmpty()) {
+            SnackbarManager.info(app.getString(R.string.project_commit_empty))
+            return
+        }
+        val text = message.trim()
+        if (text.isEmpty()) {
+            SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
+            return
+        }
+        _ui.value = _ui.value.copy(repoCommitMessage = text)
+        clearDialog()
+        launchGit(app.getString(R.string.project_commit_running), clearCommitMessage = true) { onLine ->
+            git.commitSelection(dir, text, changes, selectedPaths, onLine)
         }
     }
 
@@ -708,6 +715,11 @@ class TerminalViewModel(
 
 /** 当前弹窗对应的动作上下文；与 [TerminalUiState.dialog] 变体一一对应。 */
 private sealed interface DialogIntent {
+    /** 提交弹窗：确认后按勾选范围提交。 */
+    data class CommitSelection(
+        val dir: String,
+    ) : DialogIntent
+
     /** 放弃单个文件更改确认：确认后按分组恢复/删除。 */
     data class DiscardChange(
         val dir: String,

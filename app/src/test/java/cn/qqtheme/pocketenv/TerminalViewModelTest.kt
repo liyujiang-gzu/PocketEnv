@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -161,42 +162,46 @@ class TerminalViewModelTest {
     }
 
     @Test
-    fun `终端提交无暂存内容时提示且不提交`() {
+    fun `终端提交未勾选文件时提示且不提交`() {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = "")
-        viewModel.setGitCommitMessage("feat: x")
+        viewModel.mutate { it.copy(repoCommitMessage = "feat: x") }
 
-        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+        viewModel.showGitCommit("/repo")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().none { it.startsWith("commitStaged") })
-        assertEquals("feat: x", viewModel.ui.value.repoCommitMessage)
+        assertTrue(repo.calls().none { it.startsWith("commitSelection") })
+        assertEquals("未发起提交不应清空草稿", "feat: x", viewModel.ui.value.repoCommitMessage)
     }
 
     @Test
     fun `终端提交信息为空时提示且不提交`() {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000")
-        viewModel.setGitCommitMessage("   ")
 
-        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+        viewModel.showGitCommit("/repo")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
 
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().none { it.startsWith("commitStaged") })
+        assertTrue(repo.calls().none { it.startsWith("commitSelection") })
     }
 
     @Test
     fun `终端提交成功清空草稿并刷新分组`() {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
-        viewModel.setGitCommitMessage("  feat: x  ")
+        viewModel.mutate { it.copy(repoCommitMessage = "  feat: x  ") }
         repo.gitStatusResult = ""
         val statusCallsBefore = repo.calls().count { it == "gitStatus" }
 
-        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+        viewModel.showGitCommit("/repo")
+        val dialog = viewModel.ui.value.dialog as DialogState.Checklist
+        assertEquals("已暂存文件应默认勾选", setOf(0), dialog.initialSelected)
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options, "  feat: x  "))
 
         await {
-            repo.calls().contains("commitStaged:feat: x") &&
+            repo.calls().contains("commitSelection:feat: x") &&
                 repo.calls().count { it == "gitStatus" } > statusCallsBefore &&
                 viewModel.ui.value.repoChanges
                     ?.isEmpty == true &&
@@ -211,14 +216,14 @@ class TerminalViewModelTest {
     fun `终端提交失败保留草稿并恢复忙碌标记`() {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
-        viewModel.setGitCommitMessage("feat: keep")
         repo.commitError = IllegalStateException("boom")
         val statusCallsBefore = repo.calls().count { it == "gitStatus" }
 
-        viewModel.commitGit("/repo", viewModel.ui.value.repoCommitMessage)
+        viewModel.showGitCommit("/repo")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "feat: keep"))
 
         await {
-            repo.calls().contains("commitStaged:feat: keep") &&
+            repo.calls().contains("commitSelection:feat: keep") &&
                 repo.calls().count { it == "gitStatus" } > statusCallsBefore &&
                 (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false &&
                 !viewModel.ui.value.repoBusy
@@ -977,12 +982,14 @@ class TerminalViewModelTest {
             return ""
         }
 
-        override fun commitStaged(
+        override fun commitSelection(
             dir: String,
             message: String,
+            changes: GitChanges,
+            selectedPaths: Set<String>,
             onLine: Consumer<String>?,
         ): String {
-            queue.add("commitStaged:$message")
+            queue.add("commitSelection:$message")
             commitError?.let { throw it }
             return "committed"
         }
