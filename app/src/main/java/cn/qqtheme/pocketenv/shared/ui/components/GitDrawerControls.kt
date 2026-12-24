@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -81,12 +82,14 @@ internal fun GitCommitBox(
                 .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp)
                 .testTag("git_commit_message"),
         enabled = !state.busy,
+        // 上下 0 内边距，让内嵌提交按钮与输入框同高融为一体（按钮在 trailingIcon 槽内填满容器）
+        contentPadding = PaddingValues(start = 12.dp, top = 0.dp, end = 0.dp, bottom = 0.dp),
         trailingIcon = {
             Button(
                 onClick = onCommit,
                 enabled = !state.busy && stagedCount > 0,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                modifier = Modifier.height(36.dp).testTag("git_commit_button"),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = Modifier.fillMaxHeight().testTag("git_commit_button"),
             ) {
                 Text(
                     text = stringResource(R.string.terminal_git_commit_count, stagedCount, totalCount),
@@ -106,6 +109,8 @@ internal fun GitCommitBox(
  *
  * <p>复用 M3 的 [OutlinedTextFieldDefaults.DecorationBox] 与 [OutlinedTextFieldDefaults.Container]，
  * 保留浮动标签与前后图标槽，仅压缩内容内边距与容器形状。
+ *
+ * <p>[contentPadding] 可覆盖默认上下 4dp 内边距：提交栏用上下 0 让内嵌按钮与输入框融为一体。
  */
 @Composable
 private fun GitCompactTextField(
@@ -120,6 +125,7 @@ private fun GitCompactTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     onFocusChanged: (Boolean) -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colors = OutlinedTextFieldDefaults.colors()
@@ -154,7 +160,7 @@ private fun GitCompactTextField(
                 suffix = null,
                 supportingText = null,
                 colors = colors,
-                contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
+                contentPadding = contentPadding,
                 container = {
                     OutlinedTextFieldDefaults.Container(
                         enabled = enabled,

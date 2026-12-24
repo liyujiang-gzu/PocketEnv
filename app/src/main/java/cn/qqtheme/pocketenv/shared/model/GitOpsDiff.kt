@@ -55,6 +55,7 @@ object GitOpsDiff {
      * 查询最近提交历史，每条一行：`<短hash>\u001f<日期>\u001f<作者>\u001f<说明>`。
      *
      * <p>字段用 `%x1f`（单元分隔符）连接，说明里即使含空格也能完整还原；解析见 [parseLog]。
+     * 日期用本地时区的 `%Y-%m-%d %H:%M:%S`（到秒），历史列表直接展示。
      * 空仓库（尚无提交）时 git 退出码非 0，加 `2>/dev/null || true` 吞掉错误、
      * 返回空输出，由调用方判空给出「暂无提交」提示。
      */
@@ -63,7 +64,7 @@ object GitOpsDiff {
         "cd " +
             Shell.quote(dir) +
             " && git log -n 30" +
-            " --pretty=format:'%h%x1f%ad%x1f%an%x1f%s' --date=short 2>/dev/null || true"
+            " --pretty=format:'%h%x1f%ad%x1f%an%x1f%s' --date=format:'%Y-%m-%d %H:%M:%S' 2>/dev/null || true"
 
     /** 解析 [logScript] 输出；字段不足或空行跳过，避免坏行污染列表。 */
     @JvmStatic
