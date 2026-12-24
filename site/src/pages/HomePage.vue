@@ -121,12 +121,12 @@ onMounted(() => {
       </div>
       <div class="carousel">
         <div class="carousel-track" id="carousel-track">
-          <figure class="shot"><img src="/assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
-          <figure class="shot"><img src="/assets/img/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
-          <figure class="shot"><img src="/assets/img/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
-          <figure class="shot"><img src="/assets/img/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
-          <figure class="shot"><img src="/assets/img/screens/5.jpg" alt="开发环境配置页"><figcaption data-zh="多语言运行时开箱即用" data-en="Multi-language runtimes ready">多语言运行时开箱即用</figcaption></figure>
-          <figure class="shot"><img src="/assets/img/screens/6.jpg" alt="智能体管理页"><figcaption data-zh="智能体按需安装管理" data-en="Agents on demand">智能体按需安装管理</figcaption></figure>
+          <figure class="shot"><img src="/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
+          <figure class="shot"><img src="/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
+          <figure class="shot"><img src="/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
+          <figure class="shot"><img src="/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
+          <figure class="shot"><img src="/screens/5.jpg" alt="开发环境配置页"><figcaption data-zh="多语言运行时开箱即用" data-en="Multi-language runtimes ready">多语言运行时开箱即用</figcaption></figure>
+          <figure class="shot"><img src="/screens/6.jpg" alt="智能体管理页"><figcaption data-zh="智能体按需安装管理" data-en="Agents on demand">智能体按需安装管理</figcaption></figure>
         </div>
         <div class="carousel-nav">
           <button class="carousel-arrow" id="carousel-prev" aria-label="上一张">

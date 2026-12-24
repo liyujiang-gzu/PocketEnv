@@ -156,7 +156,7 @@ Android、Ubuntu、Linux、proot、ptrace、PocketEnv、开源
 
 **配图建议**
 
-- 开头用 `site/public/assets/img/screens/1.jpg`，rootfs 下载安装页
+- 开头用 `site/public/screens/1.jpg`，rootfs 下载安装页
 - 「一次系统调用要过几道手」配一张 proot 路径改写示意图
 - 「升级和运行时的几个坑」配终端报错截图或 `readelf` 输出截图
-- 结尾用 `site/public/assets/img/screens/4.jpg`，系统设置页
+- 结尾用 `site/public/screens/4.jpg`，系统设置页

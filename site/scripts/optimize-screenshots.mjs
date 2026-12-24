@@ -30,7 +30,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SITE_ROOT = resolve(__dirname, '..')
-const SHOTS = join(SITE_ROOT, 'public/assets/img/screens')
+const SHOTS = join(SITE_ROOT, 'public/screens')
 const BACKUP_DIR = join(SITE_ROOT, '..', 'tmp')
 
 const TARGET_WIDTH = 720

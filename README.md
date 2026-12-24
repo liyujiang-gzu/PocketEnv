@@ -60,12 +60,12 @@ PocketEnv 的取舍是：**环境要完整，安装要轻，智能体不绑死�
 > 随着版本迭代更新，截图可能变化，以最新版本的实际运行效果为准。
 
 <table>
-  <tr><td><img src="site/public/assets/img/screens/1.jpg" alt="Ubuntu rootfs 下载页" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/2.jpg" alt="项目管理页" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/3.jpg" alt="智能体编程页" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/4.jpg" alt="系统设置页" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/5.jpg" alt="开发环境配置页" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/6.jpg" alt="智能体管理页" /></td></tr>
+  <tr><td><img src="site/public/screens/1.jpg" alt="Ubuntu rootfs 下载页" /></td></tr>
+  <tr><td><img src="site/public/screens/2.jpg" alt="项目管理页" /></td></tr>
+  <tr><td><img src="site/public/screens/3.jpg" alt="智能体编程页" /></td></tr>
+  <tr><td><img src="site/public/screens/4.jpg" alt="系统设置页" /></td></tr>
+  <tr><td><img src="site/public/screens/5.jpg" alt="开发环境配置页" /></td></tr>
+  <tr><td><img src="site/public/screens/6.jpg" alt="智能体管理页" /></td></tr>
 </table>
 
 ## 构建

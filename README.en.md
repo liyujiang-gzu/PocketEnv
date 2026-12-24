@@ -59,12 +59,12 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 > Screenshots may lag behind releases; the installed build is authoritative.
 
 <table>
-  <tr><td><img src="site/public/assets/img/screens/1.jpg" alt="Ubuntu rootfs download" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/2.jpg" alt="Projects" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/3.jpg" alt="Coding agent" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/4.jpg" alt="Settings" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/5.jpg" alt="Toolchain setup" /></td></tr>
-  <tr><td><img src="site/public/assets/img/screens/6.jpg" alt="Agent management" /></td></tr>
+  <tr><td><img src="site/public/screens/1.jpg" alt="Ubuntu rootfs download" /></td></tr>
+  <tr><td><img src="site/public/screens/2.jpg" alt="Projects" /></td></tr>
+  <tr><td><img src="site/public/screens/3.jpg" alt="Coding agent" /></td></tr>
+  <tr><td><img src="site/public/screens/4.jpg" alt="Settings" /></td></tr>
+  <tr><td><img src="site/public/screens/5.jpg" alt="Toolchain setup" /></td></tr>
+  <tr><td><img src="site/public/screens/6.jpg" alt="Agent management" /></td></tr>
 </table>
 
 ## Build
