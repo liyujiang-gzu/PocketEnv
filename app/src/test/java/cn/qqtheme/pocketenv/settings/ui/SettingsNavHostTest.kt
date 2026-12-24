@@ -66,6 +66,11 @@ class SettingsNavHostTest {
                 title: String,
             ) {}
 
+            override fun onSkillUpdate(
+                packId: String,
+                title: String,
+            ) {}
+
             override fun onSkillUninstall(
                 packId: String,
                 title: String,

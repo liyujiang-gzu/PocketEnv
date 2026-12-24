@@ -18,7 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 技能包清单：按语言选包、安装/卸载命令与状态脚本。 */
+/** 技能包清单：按语言选包、安装/更新/卸载命令与状态脚本。 */
 class SkillPacksTest {
     private fun ids(language: String): List<String> = SkillPacks.forLocale(language).map { it.id() }
 
@@ -47,7 +47,7 @@ class SkillPacksTest {
         assertTrue(
             SkillPacks
                 .installCommand("superpowers")
-                .endsWith("npx --yes --loglevel info skills add obra/superpowers --skill '*' -g -a codex -y"),
+                .endsWith("npx --yes --loglevel info skills add obra/superpowers --skill '*' --global --agent codex --yes"),
         )
         assertTrue(
             SkillPacks
@@ -57,12 +57,12 @@ class SkillPacksTest {
         assertTrue(
             SkillPacks
                 .installCommand("impeccable")
-                .endsWith("npx --yes --loglevel info impeccable install -y --providers=codex --scope=global"),
+                .endsWith("npx --yes --loglevel info impeccable install --yes --providers=codex --scope=global"),
         )
         assertTrue(
             SkillPacks
                 .installCommand("jscpd")
-                .endsWith("npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd -g -a codex -y"),
+                .endsWith("npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd --global --agent codex --yes"),
         )
     }
 
@@ -75,9 +75,52 @@ class SkillPacksTest {
     }
 
     @Test
+    fun `更新命令按各安装器的更新能力生成`() {
+        // skills CLI 自带 update：只更新全局技能并跳过交互确认
+        assertTrue(
+            SkillPacks
+                .updateCommand("superpowers")
+                .endsWith("npx --yes --loglevel info skills update --global --yes"),
+        )
+        assertTrue(
+            SkillPacks
+                .updateCommand("jscpd")
+                .endsWith("npx --yes --loglevel info skills update --global --yes"),
+        )
+        // 安装器无 update 子命令：官方口径是重跑安装即更新
+        assertTrue(
+            SkillPacks
+                .updateCommand("superpowers_zh")
+                .endsWith("npx --yes --loglevel info superpowers-zh --global --tool codex"),
+        )
+        assertTrue(
+            SkillPacks
+                .updateCommand("brooks")
+                .endsWith("npx --yes --loglevel info brooks-lint install agents"),
+        )
+        // impeccable 的 skills update 是官方保留的旧命名空间
+        assertTrue(
+            SkillPacks
+                .updateCommand("impeccable")
+                .endsWith("npx --yes --loglevel info impeccable skills update"),
+        )
+    }
+
+    @Test
+    fun `更新命令执行前确保 Node 已安装`() {
+        val command = SkillPacks.updateCommand("impeccable")
+        assertTrue(command.startsWith("command -v npx >/dev/null 2>&1 || {"))
+        assertTrue(command.contains("ubox-install node"))
+        assertTrue(command.contains("&& npx --yes --loglevel info impeccable skills update"))
+    }
+
+    @Test
     fun `卸载命令删除通用目录下的技能目录`() {
-        assertTrue(SkillPacks.uninstallCommand("superpowers_zh").contains("\"\$HOME/.agents/skills/brainstorming\""))
-        assertTrue(SkillPacks.uninstallCommand("superpowers_zh").contains("\"\$HOME/.agents/skills/chinese-code-review\""))
+        // superpowers-zh 自带官方卸载：按其技能清单清理全局目录，匹配 --global 安装
+        assertEquals(
+            "npx --yes --loglevel info superpowers-zh --global --uninstall",
+            SkillPacks.uninstallCommand("superpowers_zh"),
+        )
         assertTrue(SkillPacks.uninstallCommand("superpowers").contains("\"\$HOME/.agents/skills/diagnosing-superpowers\""))
         // 同族并集：英文版卸载也覆盖中文版专属目录，避免切换语言后残留
         assertTrue(SkillPacks.uninstallCommand("superpowers").contains("\"\$HOME/.agents/skills/workflow-runner\""))

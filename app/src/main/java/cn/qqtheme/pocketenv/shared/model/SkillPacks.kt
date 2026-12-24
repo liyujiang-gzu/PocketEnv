@@ -13,7 +13,7 @@
 package cn.qqtheme.pocketenv.shared.model
 
 /**
- * 设置页「智能 → Agent Skills」内置技能包：语言选择、安装命令、卸载命令与安装检测。
+ * 设置页「智能 → Agent Skills」内置技能包：语言选择、安装/更新/卸载命令与安装检测。
  *
  * <p>全部安装到通用目录 {@code ~/.agents/skills}，Codex / Gemini / Copilot 等
  * 读取该目录的 AI Agent 可直接发现；各安装器统一用映射到该目录的通用目标
@@ -40,8 +40,9 @@ class SkillPacks private constructor() {
     companion object {
         /**
          * superpowers 中英文版共用同一族技能目录（中文版是英文版的超集）。
-         * 卸载任一版本都按并集删除，避免切换语言后残留另一版本的专属目录；
-         * 清单对应上游安装器内容，上游增删技能时需同步更新。
+         * 英文版卸载按并集删除，覆盖中文版专属目录，避免切换语言后残留；
+         * 中文版走官方 --global --uninstall（按其上游清单清理）。清单对应上游
+         * 安装器内容，上游增删技能时需同步更新。
          */
         private val SUPERPOWERS_DIRS =
             listOf(
@@ -97,7 +98,7 @@ class SkillPacks private constructor() {
         }
 
         /**
-         * 确保 Node.js 可用：技能包安装器统一走 {@code npx}，但设置页直接调用 npx 不会像
+         * 确保 Node.js 可用：技能包安装/更新统一走 {@code npx}，但设置页直接调用 npx 不会像
          * {@code ubox-install npm} 那样自动补装 Node。这里先探测 npx，缺失时安装；安装失败则
          * 因 {@code &&} 短路，不再执行后面的 npx，避免报一堆看不懂的错。
          */
@@ -112,24 +113,46 @@ class SkillPacks private constructor() {
             when (id) {
                 "superpowers" ->
                     // 原版 superpowers 无单行 npx 安装器，走 skills CLI 装整套技能到通用目录
-                    "npx --yes --loglevel info skills add obra/superpowers --skill '*' -g -a codex -y"
+                    "npx --yes --loglevel info skills add obra/superpowers --skill '*' --global --agent codex --yes"
                 "superpowers_zh" ->
                     // Codex 的全局目录就是 ~/.agents/skills（与其它开放 agent 共用）
                     "npx --yes --loglevel info superpowers-zh --global --tool codex"
                 "brooks" -> "npx --yes --loglevel info brooks-lint install agents"
-                "impeccable" -> "npx --yes --loglevel info impeccable install -y --providers=codex --scope=global"
-                "jscpd" -> "npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd -g -a codex -y"
+                "impeccable" -> "npx --yes --loglevel info impeccable install --yes --providers=codex --scope=global"
+                "jscpd" -> "npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd --global --agent codex --yes"
                 else -> throw IllegalArgumentException("未知技能包: " + id)
             }
 
         /**
-         * 卸载命令：删除该技能包（同族变体取并集）在通用目录下的技能目录。
+         * 更新命令：按各安装器的真实能力生成，统一用完整长参数，执行前确保 Node.js 已安装。
          *
-         * <p>brooks / impeccable 未提供卸载命令，superpowers-zh 的卸载同样只是删目录；
-         * 统一走 rm 既不依赖 Node，也能覆盖全部安装器。
+         * <p>superpowers / jscpd 走 skills CLI 的 {@code update --global --yes}；
+         * superpowers-zh / brooks 的安装器无 update 子命令，官方口径是重跑安装即更新；
+         * impeccable 的 {@code skills update} 是官方保留的旧命名空间（等价 {@code update}）。
+         */
+        @JvmStatic
+        fun updateCommand(id: String): String =
+            NODE_GUARD + " && " +
+                when (id) {
+                    "superpowers", "jscpd" -> "npx --yes --loglevel info skills update --global --yes"
+                    "superpowers_zh", "brooks" -> npxCommand(id)
+                    "impeccable" -> "npx --yes --loglevel info impeccable skills update"
+                    else -> throw IllegalArgumentException("未知技能包: " + id)
+                }
+
+        /**
+         * 卸载命令：优先用安装器自带的卸载能力，否则删除该技能包（同族变体取并集）
+         * 在通用目录下的技能目录。
+         *
+         * <p>superpowers-zh 自带 {@code --global --uninstall}（按其技能清单清理全局目录，
+         * 与本应用的 {@code --global --tool codex} 安装方式匹配）；brooks / impeccable 未提供
+         * 卸载命令，统一走 rm 既不依赖 Node，也能覆盖全部安装器。
          */
         @JvmStatic
         fun uninstallCommand(id: String): String {
+            if (id == "superpowers_zh") {
+                return "npx --yes --loglevel info superpowers-zh --global --uninstall"
+            }
             val command = StringBuilder("rm -rf")
             for (dir in pack(id).dirs()) {
                 command.append(" \"\$HOME/.agents/skills/").append(dir).append("\"")

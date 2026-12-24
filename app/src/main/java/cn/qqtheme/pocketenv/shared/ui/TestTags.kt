@@ -138,6 +138,8 @@ object TestTags {
 
     fun skill(id: String) = "skill_$id"
 
+    fun skillUpdate(id: String) = "skill_update_$id"
+
     fun skillUninstall(id: String) = "skill_uninstall_$id"
 
     fun skillCard(id: String) = "skill_card_$id"

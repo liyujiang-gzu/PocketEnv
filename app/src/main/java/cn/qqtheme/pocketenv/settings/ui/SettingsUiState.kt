@@ -161,6 +161,12 @@ interface SettingsCallbacks {
         title: String,
     )
 
+    /** 重装/更新已安装的技能包：按各安装器的更新能力拉起终端执行，无需确认。 */
+    fun onSkillUpdate(
+        packId: String,
+        title: String,
+    )
+
     fun onSkillUninstall(
         packId: String,
         title: String,

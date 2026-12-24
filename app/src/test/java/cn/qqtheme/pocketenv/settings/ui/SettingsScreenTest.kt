@@ -59,6 +59,8 @@ class SettingsScreenTest {
         var playwrightAction: String? = null
         var skillId: String? = null
         var skillTitle: String? = null
+        var skillUpdateId: String? = null
+        var skillUpdateTitle: String? = null
         var skillUninstallId: String? = null
         var skillUninstallTitle: String? = null
         var sshToggle = false
@@ -141,6 +143,14 @@ class SettingsScreenTest {
         ) {
             skillId = packId
             skillTitle = title
+        }
+
+        override fun onSkillUpdate(
+            packId: String,
+            title: String,
+        ) {
+            skillUpdateId = packId
+            skillUpdateTitle = title
         }
 
         override fun onSkillUninstall(
@@ -568,8 +578,14 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_section_ai_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_mcp)).assertExists()
-        // 技能包：已安装显示卸载，未安装显示安装
+        // 技能包：已安装显示重装/更新 + 卸载，未安装显示安装
         compose.onNodeWithTag(TestTags.skill("brooks")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.skillUpdate("brooks")).performScrollTo().performClick()
+        assertEquals("brooks", callbacks.skillUpdateId)
+        assertEquals(
+            context.getString(R.string.settings_skill_brooks_title),
+            callbacks.skillUpdateTitle,
+        )
         compose.onNodeWithTag(TestTags.skillUninstall("brooks")).performScrollTo().performClick()
         assertEquals("brooks", callbacks.skillUninstallId)
         assertEquals(
