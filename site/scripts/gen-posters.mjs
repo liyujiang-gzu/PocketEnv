@@ -335,7 +335,6 @@ export async function poster11() {
 
   // 小字清单：编程智能体 / 运行时 / 数据库 / 客户端开发 / 中间件 / 技能包 / 连接器
   const rows = [
-    ['项目开发流程', '已验证 Android(Kotlin)、Vue3(TS)，更多的陆续到来'],
     ['编程智能体', 'OpenCode · Claude Code · Codex · CodeBuddy 等 9 个'],
     ['技能包', 'superpowers-zh · brooks-lint · impeccable · jscpd'],
     ['MCP 连接器', 'Gen Image · Sculta 3D · Playwright'],
@@ -343,6 +342,7 @@ export async function poster11() {
     ['数据库', 'MySQL · PostgreSQL · Redis'],
     ['构建工具链', 'Android SDK · NDK · Gradle · Maven · GNU Make'],
     ['其他', 'Gitea · NGINX · RustFS · OpenSearch'],
+    ['项目开发流程', '已验证 Android(Kotlin)、Vue3(TS)，更多的陆续到来'],
   ]
   const labelSize = 18
   topFont(ctx, labelSize, true)
