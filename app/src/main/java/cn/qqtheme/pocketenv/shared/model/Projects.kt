@@ -89,6 +89,9 @@ class Projects private constructor() {
         /** 项目导出（备份）目录：放在公共下载目录下，便于用文件管理器取走。 */
         const val EXPORT_DIR = DOWNLOAD_DIR + "/backups"
 
+        /** 发布包/导出归档文件名的时间戳格式（`date` 命令参数），两处脚本共用，改一处即全生效。 */
+        const val STAMP_FORMAT = "+%Y%m%d-%H%M%S"
+
         /** 构建环境预检输出的键：与 [buildEnvCheckScript] 一一对应，避免脚本与解析漂移。 */
         const val BUILD_ENV_DIR = "DIR"
         const val BUILD_ENV_JDK = "JDK"
@@ -627,7 +630,7 @@ class Projects private constructor() {
                 "cd " + quoted + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
                     "OUT=" + EXPORT_DIR + "\n" +
                     "mkdir -p \"\$OUT\" || { echo '创建备份目录失败'; exit 1; }\n" +
-                    "STAMP=\"\$(date +%Y%m%d-%H%M%S)\"\n" +
+                    "STAMP=\"\$(date $STAMP_FORMAT)\"\n" +
                     "PARENT=\"\$(dirname " + quoted + ")\"\n" +
                     "BASE=\"\$(basename " + quoted + ")\"\n"
             val pack =
@@ -765,7 +768,7 @@ class Projects private constructor() {
                 "[ -d dist ] || { echo '构建失败：npm run build 成功但未找到 dist 产物'; exit 1; }\n" +
                 "OUT=" + DOWNLOAD_DIR + "\n" +
                 "mkdir -p \"\$OUT\" || { echo '创建下载目录失败'; exit 1; }\n" +
-                "STAMP=\"\$(date +%Y%m%d-%H%M%S)\"\n" +
+                "STAMP=\"\$(date $STAMP_FORMAT)\"\n" +
                 "BASE=\"\$(basename " + Shell.quote(dir) + ")\"\n" +
                 "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.tar.gz\"\n" +
                 "tar -czf \"\$ARCHIVE\" -C " + Shell.quote(dir) + " dist || { echo '构建失败：打包 dist 到下载目录失败'; exit 1; }\n" +
