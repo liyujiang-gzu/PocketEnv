@@ -3,8 +3,9 @@ import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
- * SSG 注入：vite build 产出客户端包后，本脚本用 @vue/server-renderer 把各页面
- * 组件渲染成静态正文，注入到产物 HTML 的 <div id="app">，保证部署的静态页含正文。
+ * SSG（Static Site Generation，静态站点生成）注入：vite build 产出客户端包后，
+ * 本脚本用 @vue/server-renderer 把各页面组件渲染成静态正文，注入到产物 HTML
+ * 的 <div id="app">，保证部署的静态页含正文。
  * 依赖 `vite build --ssr src/ssg-entry.ts --outDir dist-ssr` 产出的 SSR bundle。
  */
 const __dirname = dirname(fileURLToPath(import.meta.url))
