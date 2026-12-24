@@ -25,19 +25,18 @@ void test('首页顶部导航操作区由语言与主题偏好切换构成', () 
   const nav = extractNavActions(indexHtml)
 
   assert.match(nav, /class="lang-switch"/)
-  assert.match(nav, /class="theme-switch"[^>]*aria-label="主题"/)
+  assert.match(nav, /class="theme-switch"/)
   assert.doesNotMatch(nav, /<a\b/)
   const groups = nav.match(/class="(?:lang-switch|theme-switch)"/g) ?? []
   assert.equal(groups.length, 2)
 
-  const darkButton = nav.match(/<button[^>]*data-theme-choice="dark"[^>]*>/)
-  const lightButton = nav.match(/<button[^>]*data-theme-choice="light"[^>]*>/)
-  assert.ok(darkButton, '缺少暗色主题按钮')
-  assert.ok(lightButton, '缺少明亮主题按钮')
-  assert.match(darkButton[0], /aria-pressed="true"/)
-  assert.match(lightButton[0], /aria-pressed="false"/)
-  assert.match(nav, />\s*暗\s*<\/button>/)
-  assert.match(nav, />\s*明\s*<\/button>/)
+  const langButton = nav.match(/<button[^>]*data-lang-active="zh"[^>]*>/)
+  const themeButton = nav.match(/<button[^>]*data-theme-active="dark"[^>]*>/)
+  assert.ok(langButton, '缺少语言切换按钮')
+  assert.ok(themeButton, '缺少主题切换按钮')
+  assert.match(langButton[0], /aria-label="切换语言"/)
+  assert.match(themeButton[0], /aria-label="切换主题"/)
+  assert.match(nav, /<svg/)
 })
 
 void test('首页默认渲染中文产品介绍与下载入口', () => {
