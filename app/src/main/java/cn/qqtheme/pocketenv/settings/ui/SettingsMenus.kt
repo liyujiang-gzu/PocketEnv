@@ -167,13 +167,8 @@ internal fun fontSubtitle(
     }
 }
 
-/** 列表连接符：中文用顿号，其他语言用逗号加空格。 */
-internal fun fontListSeparator(context: Context): String {
-    val language =
-        context.resources.configuration.locales[0]
-            .language
-    return if (language.startsWith("zh")) "、" else ", "
-}
+/** 列表连接符：按当前语言取资源（中文顿号，其他语言逗号），与文案本地化同走 string 资源。 */
+internal fun fontListSeparator(context: Context): String = context.getString(R.string.settings_fonts_separator)
 
 internal fun playwrightBrowserName(browser: String): Int =
     when (browser) {

@@ -66,6 +66,7 @@
     <string name="settings_row_fonts">中日韩字体</string>
     <string name="settings_fonts_none">未安装，中文可能显示为方块</string>
     <string name="settings_fonts_installed">已安装：%1$s</string>
+    <string name="settings_fonts_separator">、</string>
     <string name="font_unknown">未知字体</string>
     <string name="font_noto_cjk">思源黑体（Noto Sans CJK）</string>
     <string name="font_noto_cjk_summary">覆盖中日韩，风格接近系统默认</string>
