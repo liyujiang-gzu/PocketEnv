@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * 截图瘦身：缩到 810 宽，压到 120 KB 以内。
+ * 截图瘦身：缩到 720 宽，压到 120 KB 以内。
  *
  * 文字密集的浅色截图用 JPEG 很难压进 120 KB 又不糊，这类图自动改存 WebP
- * （同样是 810 宽、体积更小、文字更清晰），并删掉同名 JPG。
+ * （同样是 720 宽、体积更小、文字更清晰），并删掉同名 JPG。
  *
- * 原图先备份到 tmp/<文件名>.bak；已经是 810 宽且不超限的图跳过，避免二次压缩。
+ * 原图先备份到 tmp/<文件名>.bak；已经是 720 宽且不超限的图跳过，避免二次压缩。
  *
  * 用法：
  *     node scripts/optimize-screenshots.mjs 2a.jpg 2b.jpg   # 指定 screens 下的文件名
@@ -33,7 +33,7 @@ const SITE_ROOT = resolve(__dirname, '..')
 const SHOTS = join(SITE_ROOT, 'public/assets/img/screens')
 const BACKUP_DIR = join(SITE_ROOT, '..', 'tmp')
 
-const TARGET_WIDTH = 810
+const TARGET_WIDTH = 720
 const LIMIT_BYTES = 120 * 1024
 const JPEG_QUALITY = 88
 const JPEG_MIN_QUALITY = 60
@@ -49,7 +49,7 @@ function backup(src) {
   }
 }
 
-/** 按目标宽度等比缩放到 canvas；不超 810 宽则用原尺寸。白底铺底（JPEG 无 alpha）。 */
+/** 按目标宽度等比缩放到 canvas；不超 720 宽则用原尺寸。白底铺底（JPEG 无 alpha）。 */
 function scaled(img) {
   const w = Math.min(img.width, TARGET_WIDTH)
   const h = Math.round((img.height * w) / img.width)
@@ -135,13 +135,13 @@ async function main() {
   if (args.length === 0) {
     const todo = await pending()
     if (todo.length) {
-      console.log('以下截图超过 810 宽或 120 KB，可作为参数传入：')
+      console.log('以下截图超过 720 宽或 120 KB，可作为参数传入：')
       for (const p of todo) {
         const im = await loadImage(p)
         console.log(`  ${basename(p)}  ${im.width}px  ${kb(statSync(p).size)} KB`)
       }
     } else {
-      console.log('所有截图都已是 810 宽 / 120 KB 以内')
+      console.log('所有截图都已是 720 宽 / 120 KB 以内')
     }
     return
   }
