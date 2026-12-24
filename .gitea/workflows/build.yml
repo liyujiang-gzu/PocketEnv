@@ -36,6 +36,11 @@ jobs:
       - name: Lint
         run: ./gradlew :app:lintDebug --stacktrace
 
+      # 官网前端构建（含 SSG 预渲染）：ConsentSectionTest 断言部署静态页
+      # site/dist/*.html 的正文，须先构建 site 再跑单测。
+      - name: Build site (SSG)
+        run: cd site && npm install && npm run build
+
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 

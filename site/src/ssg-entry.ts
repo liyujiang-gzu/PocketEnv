@@ -1,0 +1,23 @@
+import { createSSRApp } from 'vue'
+import { renderToString } from '@vue/server-renderer'
+import HomePage from './pages/HomePage.vue'
+import PrivacyDoc from './pages/PrivacyDoc.vue'
+import AgreementDoc from './pages/AgreementDoc.vue'
+
+export type PageName = 'home' | 'privacy' | 'agreement'
+
+const pages = {
+  home: HomePage,
+  privacy: PrivacyDoc,
+  agreement: AgreementDoc,
+} as const
+
+/**
+ * 构建时静态预渲染（SSG）：把页面组件渲染为静态 HTML 字符串，由 scripts/ssg.mjs
+ * 注入到产物 HTML，保证部署的静态页含正文（SEO、爬虫、禁 JS 首屏、单测断言）。
+ * 语言默认渲染为中文（与客户端首帧一致，避免 hydration 不匹配）。
+ */
+export async function renderPage(page: PageName): Promise<string> {
+  const app = createSSRApp(pages[page])
+  return renderToString(app)
+}
