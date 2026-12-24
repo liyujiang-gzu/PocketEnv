@@ -21,8 +21,8 @@ onMounted(() => {
   <header class="nav">
     <div class="nav-inner">
       <a class="brand" href="#">
-        <img class="logo-on-light" src="/assets/img/logo.svg" alt="PocketEnv">
-        <img class="logo-on-dark" src="/assets/img/logo-inverse.svg" alt="">
+        <img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv">
+        <img class="logo-on-dark" src="/logo/logo-inverse.svg" alt="">
         <span>PocketEnv</span>
         <span class="brand-sub" data-zh="口袋环境" data-en="Pocket Environment">口袋环境</span>
       </a>
@@ -216,7 +216,7 @@ onMounted(() => {
     <div class="wrap">
       <div class="footer-inner">
         <div class="footer-col">
-          <a class="f-brand" href="#"><img class="logo-on-light" src="/assets/img/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/assets/img/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
+          <a class="f-brand" href="#"><img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/logo/logo-inverse.svg" alt=""><span>PocketEnv</span></a>
           <span style="color:var(--faint);font-size:0.85rem;" data-zh="A complete agentic development environment in your pocket" data-en="A complete agentic development environment in your pocket">A complete agentic development environment in your pocket</span>
         </div>
         <div class="footer-col">
