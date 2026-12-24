@@ -28,7 +28,7 @@ onMounted(() => {
         <img class="logo-on-dark" src="/logo/logo-inverse.svg" alt="">
         <span class="brand-name">
           <span class="brand-name-zh">口袋环境</span>
-          <span class="brand-name-sub">pocketEnv</span>
+          <span class="brand-name-sub">PocketEnv</span>
         </span>
       </a>
       <div class="nav-actions">
