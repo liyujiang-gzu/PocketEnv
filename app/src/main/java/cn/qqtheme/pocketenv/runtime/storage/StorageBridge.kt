@@ -1,0 +1,138 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.runtime.storage
+
+import android.content.Context
+import android.net.Uri
+import java.io.File
+
+/**
+ * 应用可写目录与 guest `/sdcard` 的桥。
+ *
+ * <p>guest 的 `/sdcard` 映射到应用专属外部目录下的 `sdcard/`；公共 `Download` 由 [DownloadsStore]
+ * 经 MediaStore 导出，不需要全文件访问。
+ */
+class StorageBridge(
+    context: Context,
+    private val downloads: DownloadsStore = MediaStoreDownloads(context),
+) {
+    private val appContext: Context = context.applicationContext
+
+    /** guest `/sdcard` 对应的宿主目录。 */
+    val guestRoot: File =
+        File(
+            appContext.getExternalFilesDir(null) ?: appContext.filesDir,
+            GUEST_ROOT_NAME,
+        )
+
+    /** 确保 guest 可见的 Download 与 backups 目录存在。 */
+    fun prepareGuestDirs(): Boolean {
+        val download = File(guestRoot, DOWNLOAD_DIR_NAME)
+        val backups = File(download, BACKUP_DIR_NAME)
+        return (download.isDirectory || download.mkdirs()) && (backups.isDirectory || backups.mkdirs())
+    }
+
+    /** guest 路径（`/sdcard/...` 或 `/storage/emulated/0/...`）换算为宿主文件；越界返回 null。 */
+    fun guestToHost(path: String): File? {
+        val rest =
+            when {
+                path == SDCARD || path == SDCARD + "/" -> ""
+                path.startsWith(SDCARD + "/") -> path.removePrefix(SDCARD + "/")
+                path == EXTERNAL_STORAGE || path == EXTERNAL_STORAGE + "/" -> ""
+                path.startsWith(EXTERNAL_STORAGE + "/") -> path.removePrefix(EXTERNAL_STORAGE + "/")
+                else -> return null
+            }
+        if (rest.isEmpty()) return guestRoot
+        val parts = rest.split("/")
+        if (parts.any { it == ".." || it.isEmpty() }) return null
+        return File(guestRoot, rest)
+    }
+
+    /** 宿主文件换算为 guest 路径；不在应用目录内返回 null。 */
+    fun hostToGuest(file: File): String? {
+        val root = runCatching { guestRoot.canonicalFile }.getOrElse { return null }
+        val target = runCatching { file.canonicalFile }.getOrElse { return null }
+        val rootPath = root.path
+        return when {
+            target.path == rootPath -> SDCARD
+            target.path.startsWith(rootPath + File.separator) ->
+                SDCARD + "/" + target.path.removePrefix(rootPath + File.separator)
+            else -> null
+        }
+    }
+
+    /** 把 guest 文件导出到公共 Download；[deleteLocal] 为 true 时导出成功后删除应用内副本。 */
+    fun exportGuest(
+        guestPath: String,
+        deleteLocal: Boolean,
+    ): Uri? {
+        val source = guestToHost(guestPath) ?: return null
+        if (!source.isFile) return null
+        val relative = relativePathOf(guestPath) ?: return null
+        val uri = downloads.export(source, relative, mimeOf(source.name)) ?: return null
+        if (deleteLocal) source.delete()
+        return uri
+    }
+
+    /** 列出公共 Download 下本应用自有的导出文件。 */
+    fun listExported(
+        relativePath: String,
+        namePrefix: String,
+        suffix: String,
+    ): List<ExportedFile> = downloads.list(relativePath, namePrefix, suffix)
+
+    /** 读取公共 Download 里的本应用文件。 */
+    fun openExported(uri: Uri): java.io.InputStream? = downloads.open(uri)
+
+    companion object {
+        /** guest 里 `/sdcard` 的名称。 */
+        const val SDCARD = "/sdcard"
+
+        /** guest 里公共存储的绝对路径别名。 */
+        const val EXTERNAL_STORAGE = "/storage/emulated/0"
+
+        /** 应用专属目录下承载 guest `/sdcard` 的子目录名。 */
+        private const val GUEST_ROOT_NAME = "sdcard"
+
+        /** 公共下载目录名。 */
+        const val DOWNLOAD_DIR_NAME = "Download"
+
+        /** 备份子目录名。 */
+        const val BACKUP_DIR_NAME = "backups"
+
+        /** 公共备份目录的 MediaStore 相对路径。 */
+        const val BACKUP_RELATIVE_PATH = "$DOWNLOAD_DIR_NAME/$BACKUP_DIR_NAME/"
+
+        /** 公共下载目录的 MediaStore 相对路径。 */
+        const val DOWNLOAD_RELATIVE_PATH = "$DOWNLOAD_DIR_NAME/"
+
+        /** guest 路径对应的 MediaStore 相对路径；不在 Download 下返回 null。 */
+        fun relativePathOf(guestPath: String): String? =
+            when {
+                guestPath.startsWith("$SDCARD/$DOWNLOAD_DIR_NAME/$BACKUP_DIR_NAME/") -> BACKUP_RELATIVE_PATH
+                guestPath.startsWith("$SDCARD/$DOWNLOAD_DIR_NAME/") -> DOWNLOAD_RELATIVE_PATH
+                else -> null
+            }
+
+        /** 按扩展名推断 MediaStore MIME。 */
+        fun mimeOf(name: String): String =
+            when {
+                name.endsWith(".apk", ignoreCase = true) -> "application/vnd.android.package-archive"
+                name.endsWith(".jar", ignoreCase = true) -> "application/java-archive"
+                name.endsWith(".tar.gz", ignoreCase = true) || name.endsWith(".tgz", ignoreCase = true) -> "application/gzip"
+                name.endsWith(".zip", ignoreCase = true) -> "application/zip"
+                name.endsWith(".sha256", ignoreCase = true) -> "text/plain"
+                else -> "application/octet-stream"
+            }
+    }
+}

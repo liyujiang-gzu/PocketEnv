@@ -1,7 +1,5 @@
 # 待办
 
-- [ ] 任务 1：minSdk 29、移除全文件访问与死分支
-- [ ] 任务 2：StorageBridge 与 MediaStore 导出
 - [ ] 任务 3：BackupTree（SAF 只读授权）
 - [ ] 任务 4：RootfsArchive 与下载器 LOCAL
 - [ ] 任务 5：Proot 绑定、guest 路径与恢复命令
