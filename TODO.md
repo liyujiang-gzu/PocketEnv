@@ -1,6 +1,5 @@
 # 待办
 
-- [ ] 任务 3：BackupTree（SAF 只读授权）
 - [ ] 任务 4：RootfsArchive 与下载器 LOCAL
 - [ ] 任务 5：Proot 绑定、guest 路径与恢复命令
 - [ ] 任务 6：向导本地归档 + 重置检查/下载链

@@ -49,6 +49,8 @@ private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
 private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
 private const val KEY_MCP_AI_SEARCH_REGION = "mcp_ai_search_region"
 private const val KEY_PLAYWRIGHT_BROWSER = "playwright_browser_choice"
+private const val KEY_BACKUP_TREE = "backup_tree_uri"
+private const val KEY_BACKUP_TREE_MIGRATED = "backup_tree_migrated"
 private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
 
 private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
@@ -61,6 +63,8 @@ private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(
 private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
 private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_LEGACY_MIGRATED)
 private val K_PLAYWRIGHT_BROWSER: Preferences.Key<String> = stringPreferencesKey(KEY_PLAYWRIGHT_BROWSER)
+private val K_BACKUP_TREE: Preferences.Key<String> = stringPreferencesKey(KEY_BACKUP_TREE)
+private val K_BACKUP_TREE_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_BACKUP_TREE_MIGRATED)
 
 // 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例（preferencesDataStore 最简写法），
 // 底层为 protobuf 文件，而非 SharedPreferences XML；并导入旧 SharedPreferences 数据。
@@ -199,6 +203,19 @@ class Prefs(
         key: Preferences.Key<Boolean>,
         value: Boolean,
     ) = edit { it[key] = value }
+
+    /** 备份目录 SAF Uri（字符串形式）；null 表示未授权。 */
+    suspend fun backupTreeUri(): String? = string(K_BACKUP_TREE)
+
+    suspend fun putBackupTreeUri(uri: String?) =
+        update { prefs ->
+            if (uri == null) prefs.remove(K_BACKUP_TREE) else prefs[K_BACKUP_TREE] = uri
+        }
+
+    /** 旧备份迁移提示是否已完成。 */
+    suspend fun backupTreeMigrated(): Boolean = booleanOrNull(K_BACKUP_TREE_MIGRATED) ?: false
+
+    suspend fun markBackupTreeMigrated() = putBoolean(K_BACKUP_TREE_MIGRATED, true)
 
     /**
      * 多键写入合并为一次事务，避免逐键提交产生中间状态。
