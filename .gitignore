@@ -9,6 +9,7 @@
 !**/src/**/log/
 **/*.log*
 **/*.bak*
+**/*.deb
 
 # Keys and Secrets
 **/*.key
@@ -36,6 +37,7 @@
 **/.thinkrail/
 **/.dsh-write-probe
 **/.opencodereview/
+**/.playwright-mcp/
 **/.worktrees/
 **/.agents/worktrees/
 **/.superpowers/
@@ -128,7 +130,6 @@
 **/main/**/*prod.y*ml
 
 # 本仓库扩展规则
-**/*.deb
 **/uploads/
 **/data/
 !**/src/**/data/
