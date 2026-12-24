@@ -4,7 +4,7 @@
  *
  * 用法：
  *     node scripts/gen-posters.mjs
- * 产物：site/public/assets/img/poster-community.jpg（3:4 明亮）、site/public/assets/img/poster-square.jpg（1:1 暗夜）
+ * 产物：site/public/posters/poster-community.jpg（3:4 明亮）、site/public/posters/poster-square.jpg（1:1 暗夜）
  *
  * 依赖 @napi-rs/canvas（已在 site/package.json 的 devDependencies）。
  * 中文字体需要系统安装 Noto Sans CJK（Debian/Ubuntu: fonts-noto-cjk）。
@@ -17,7 +17,7 @@ import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SITE_ROOT = resolve(__dirname, '..')
 const SHOTS = join(SITE_ROOT, 'public/assets/img/screens')
-const OUT = join(SITE_ROOT, 'public/assets/img')
+const OUT = join(SITE_ROOT, 'public/posters')
 
 const SITE = 'pocketenv.qqtheme.cn'
 
@@ -337,11 +337,11 @@ export async function poster11() {
   const rows = [
     ['编程智能体', 'OpenCode · Claude Code · Codex · CodeBuddy 等 9 个'],
     ['技能包', 'superpowers-zh · brooks-lint · impeccable · jscpd'],
-    ['连接器', 'Gen Image · Sculta 3D（MCP）'],
+    ['MCP 连接器', 'Gen Image · Sculta 3D · Playwright'],
     ['语言运行时', 'Node.js · Python · OpenJDK · Go · Rust · PHP · C/C++'],
     ['数据库', 'MySQL · PostgreSQL · Redis'],
     ['客户端开发', 'Android SDK · NDK · Gradle · Maven'],
-    ['其他', 'nginx · RustFS · OpenSearch'],
+    ['其他', 'Gitea · NGINX · RustFS · OpenSearch'],
   ]
   const labelSize = 18
   topFont(ctx, labelSize, true)
