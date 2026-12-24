@@ -12,11 +12,14 @@ import vue from '@vitejs/plugin-vue'
  * 约束（与 app 内 WebView 及单测保持一致，勿随意更改）：
  *   - Android 端加载 `https://pocketenv.qqtheme.cn/...` 并注入 `?theme=`、`?lang=`、
  *     `?app=1` 查询参数，页面据此切换主题/语言/隐藏导航，URL 语义必须保留。
- *   - 正文以静态 HTML 保留（SSR 式产物）：单测读仓库 `site/*.html` 断言正文，
- *     SEO 与爬虫亦读取正文，因此不把正文迁入 .vue 组件。
- *   - 图片放 `public/assets/img/`（仓库内路径 `site/public/assets/img/...`，README
- *     等引用随迁），经默认 `publicDir` 原样拷贝到 `dist/assets/img/`，HTML 用绝对
- *     路径 `/assets/img/...` 引用；构建保留原路径、不哈希，`og:image` 等绝对 URL 有效。
+ *   - 正文由 Vue 组件（HomePage/PrivacyDoc/AgreementDoc）在构建时经
+ *     `@vue/server-renderer` SSG 预渲染进产物 `<div id="app">`，保证部署静态页含正文
+ *     （SEO/爬虫/禁 JS 首屏），客户端 `createSSRApp` 做 hydration 接管交互；
+ *     单测断言构建产物 `site/dist/<name>.html` 的正文关键词。
+ *   - 资源放 `public/{logo,screens,posters}/`（仓库内路径 `site/public/...`，README
+ *     等引用随迁），经默认 `publicDir` 原样拷贝到 `dist/{logo,screens,posters}/`，
+ *     HTML 用绝对路径 `/logo/...`、`/screens/...`、`/posters/...` 引用；构建保留
+ *     原路径、不哈希，`og:image` 等绝对 URL 有效。
  */
 export default defineConfig({
   plugins: [vue()],
