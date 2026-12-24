@@ -7,13 +7,16 @@
     "dev": "vite",
     "build": "vite build && vite build --ssr src/ssg-entry.ts --outDir dist-ssr && node scripts/ssg.mjs",
     "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "posters": "node scripts/gen-posters.mjs",
+    "optimize-screenshots": "node scripts/optimize-screenshots.mjs"
   },
   "dependencies": {
     "@vue/server-renderer": "^3.5.48",
     "vue": "^3.5.48"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.5",
