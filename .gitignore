@@ -68,6 +68,8 @@
 **/dist/
 **/dist-*/
 **/coverage/
+**/test-results/
+**/playwright-report/
 !**/src/**/coverage/
 !**/docs/**/coverage/
 **/package-lock.json

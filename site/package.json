@@ -8,6 +8,10 @@
     "build": "vite build && vite build --ssr src/ssg-entry.ts --outDir dist-ssr && node scripts/ssg.mjs",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
+    "test": "npm run test:unit",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='src/composables/useTheme.ts' --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=100 tests/unit/*.test.ts",
+    "test:e2e": "playwright test",
     "posters": "node scripts/gen-posters.mjs",
     "optimize-screenshots": "node scripts/optimize-screenshots.mjs"
   },
@@ -17,6 +21,7 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@playwright/test": "^1.66.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.5",

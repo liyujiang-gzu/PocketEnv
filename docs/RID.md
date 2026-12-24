@@ -71,6 +71,12 @@
 # 4) 官网前端（site/）构建：Vite 多页应用（三入口）+ SSG 预渲染正文，产物在 site/dist/。
 #    ConsentSectionTest 断言 site/dist/*.html（部署静态页）正文，须先执行本步再跑单测。
 cd site && npm install && npm run build
+
+# 5) 官网前端单测与覆盖率（Node 内置 test runner；useTheme.ts 行/分支/函数 100% 门禁）
+cd site && npm run test:unit && npm run test:coverage
+
+# 6) 官网前端 E2E（Playwright；自动 build 并启动 preview，首次需安装 Chromium）
+cd site && npx playwright install chromium && npm run test:e2e
 ```
 
 ### 构建前置自检
