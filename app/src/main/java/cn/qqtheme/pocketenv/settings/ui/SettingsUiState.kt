@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -60,6 +61,9 @@ class SettingsUiState {
 
     /** Agent Skills：技能包 id -> 是否已安装。 */
     var skillInstalled by mutableStateOf<Map<String, Boolean>>(emptyMap())
+
+    /** 中日韩字体：字体 id -> 是否已安装（键为 CjkFonts.FONTS 的 id）。 */
+    var fonts by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
     /** 权限开关。 */
     var notification by mutableStateOf(false)
@@ -112,6 +116,9 @@ interface SettingsCallbacks {
         kind: String,
         id: String,
     ) = Unit
+
+    /** 安装中日韩字体：跳转终端执行 apt 安装。 */
+    fun onInstallFont(font: CjkFonts.Font) = Unit
 
     fun onInstallTool(tool: Toolbox.Tool)
 

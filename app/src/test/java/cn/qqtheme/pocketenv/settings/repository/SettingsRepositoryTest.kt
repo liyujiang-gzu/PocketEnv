@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.settings.repository
 
 import android.content.Context
 import cn.qqtheme.pocketenv.api.GuestScriptApi
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import org.junit.Assert.assertEquals
@@ -40,7 +41,7 @@ class SettingsRepositoryTest {
 
         assertEquals("status=ok", output)
         assertSame(context, api.lastContext)
-        assertEquals(Toolbox.statusScript() + SkillPacks.statusScript(), api.lastScript)
+        assertEquals(Toolbox.statusScript() + SkillPacks.statusScript() + CjkFonts.statusScript(), api.lastScript)
         assertEquals(30_000L, api.lastTimeoutMs)
     }
 

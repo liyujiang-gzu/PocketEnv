@@ -42,6 +42,7 @@ import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
@@ -134,6 +135,18 @@ class SettingsControllerTest {
                 kotlinx.coroutines.delay(10)
             }
             assertEquals("firefox_npmmirror", Prefs(app).playwrightBrowserChoice())
+        }
+
+    @Test
+    fun `安装中日韩字体跳转终端执行apt`() =
+        runBlocking {
+            controller.onInstallFont(CjkFonts.find("lxgw_wenkai")!!)
+
+            await { navigator.routes.isNotEmpty() }
+            val route = navigator.routes.single()
+            assertEquals("ubox-install apt fonts-lxgw-wenkai", route.command)
+            val fontName = app.getString(R.string.font_lxgw_wenkai)
+            assertTrue("标题应带字体名", route.name.orEmpty().contains(fontName))
         }
 
     @Test

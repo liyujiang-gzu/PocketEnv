@@ -55,6 +55,7 @@ fun SettingsViewModel.refreshStatus(): Job {
 private fun SettingsViewModel.applyStatus(output: String) {
     val result = HashMap<String, Boolean>()
     val skills = HashMap<String, Boolean>()
+    val fonts = HashMap<String, Boolean>()
     var mirror = ""
     var npmRegistry = ""
     var pypiMirror = ""
@@ -95,12 +96,14 @@ private fun SettingsViewModel.applyStatus(output: String) {
             key == "mirror" -> mirror = value
             key == "sshkeys" -> keys = parseInt(value)
             key.startsWith("skill_") -> skills[key.substring("skill_".length)] = value == "1"
+            key.startsWith("font_") -> fonts[key.substring("font_".length)] = value == "1"
             else -> result[key] = value == "1"
         }
     }
     ui.kernel = if (kernel.isEmpty()) context.getString(R.string.settings_reading) else kernel
     ui.distro = if (distro.isEmpty()) context.getString(R.string.settings_reading) else distro
     ui.skillInstalled = skills
+    ui.fonts = fonts
     applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
 }
 

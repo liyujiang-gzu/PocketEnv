@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -105,6 +106,12 @@ class SettingsScreenTest {
             id: String,
         ) {
             pickedMirror = kind to id
+        }
+
+        var installedFont: CjkFonts.Font? = null
+
+        override fun onInstallFont(font: CjkFonts.Font) {
+            installedFont = font
         }
 
         override fun onPlaywrightBrowserAction(key: String) {
@@ -219,6 +226,34 @@ class SettingsScreenTest {
         compose.onNodeWithText("Linux 6.8").assertIsDisplayed()
         compose.onNodeWithText("Ubuntu 24.04.5 LTS").assertIsDisplayed()
         compose.onNodeWithText("清华大学 mirrors.tuna.tsinghua.edu.cn").assertIsDisplayed()
+    }
+
+    @Test
+    fun 中日韩字体行展示已装列表并可选字体安装() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(
+            SettingsUiState().apply {
+                fonts = mapOf("noto_cjk" to true)
+            },
+            callbacks,
+        )
+
+        val row = compose.onNodeWithTag(TestTags.settingsRow("fonts")).performScrollTo()
+        compose.onNodeWithText(context.getString(R.string.font_noto_cjk), substring = true).assertExists()
+
+        compose.onNodeWithTag(TestTags.settingsRow("fonts_install")).performClick()
+        compose.onNodeWithText(context.getString(R.string.font_lxgw_wenkai)).performClick()
+        assertEquals("lxgw_wenkai", callbacks.installedFont?.id())
+        row.assertIsDisplayed()
+    }
+
+    @Test
+    fun 中日韩字体未安装时提示可能显示方块() {
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState())
+
+        compose.onNodeWithText(context.getString(R.string.settings_fonts_none)).assertExists()
     }
 
     @Test
@@ -748,10 +783,15 @@ class SettingsScreenTest {
         val appearance = compose.onNodeWithText(context.getString(R.string.settings_section_appearance)).getBoundsInRoot()
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
         val ssh = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
-        val permissions = compose.onNodeWithText(context.getString(R.string.settings_section_permissions)).getBoundsInRoot()
         assertTrue("外观应在根文件系统之前", appearance.top < base.top)
         assertTrue("根文件系统应在局域网访问之前", base.top < ssh.top)
-        assertTrue("局域网访问应在应用权限之前", ssh.top < permissions.top)
+
+        // 应用权限分区加入中日韩字体行后落到首屏之外，滚动后再测量与局域网访问的相对位置
+        val permissionsLabel = context.getString(R.string.settings_section_permissions)
+        compose.onNodeWithText(permissionsLabel).performScrollTo()
+        val sshAfterScroll = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
+        val permissions = compose.onNodeWithText(permissionsLabel).getBoundsInRoot()
+        assertTrue("局域网访问应在应用权限之前（${sshAfterScroll.top} / ${permissions.top}）", sshAfterScroll.top < permissions.top)
 
         // 数据管理分区在首屏之外，滚动后重新测量相邻两项
         val dataLabel = context.getString(R.string.settings_section_data)

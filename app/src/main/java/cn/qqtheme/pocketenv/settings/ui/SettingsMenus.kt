@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -119,6 +120,53 @@ internal fun mirrorChoices(
 
 /** Playwright 配置菜单的浏览器（均按无头自动化使用；顺序即菜单展示顺序）。 */
 internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
+
+/** 中日韩字体名的 string 资源映射（model 层只存 key，UI 层取本地化文案）。 */
+internal fun fontTitleRes(key: String): Int =
+    when (key) {
+        "font_noto_cjk" -> R.string.font_noto_cjk
+        "font_wqy_microhei" -> R.string.font_wqy_microhei
+        "font_lxgw_wenkai" -> R.string.font_lxgw_wenkai
+        else -> R.string.font_arphic_uming
+    }
+
+internal fun fontSummaryRes(key: String): Int =
+    when (key) {
+        "font_noto_cjk_summary" -> R.string.font_noto_cjk_summary
+        "font_wqy_microhei_summary" -> R.string.font_wqy_microhei_summary
+        "font_lxgw_wenkai_summary" -> R.string.font_lxgw_wenkai_summary
+        else -> R.string.font_arphic_uming_summary
+    }
+
+/** 中日韩字体菜单：字体名 + 覆盖范围说明，已安装项打勾。 */
+internal fun fontChoices(
+    state: SettingsUiState,
+    context: Context,
+): List<MenuChoice> =
+    CjkFonts.FONTS.map { font ->
+        MenuChoice(
+            key = font.id(),
+            label = context.getString(fontTitleRes(font.titleKey())),
+            detail = context.getString(fontSummaryRes(font.summaryKey())),
+            selected = state.fonts[font.id()] == true,
+        )
+    }
+
+/** 中日韩字体行的副标题：已装字体名列表，未装时提示。 */
+internal fun fontSubtitle(
+    state: SettingsUiState,
+    context: Context,
+): String {
+    val installed =
+        CjkFonts.FONTS
+            .filter { state.fonts[it.id()] == true }
+            .map { context.getString(fontTitleRes(it.titleKey())) }
+    return if (installed.isEmpty()) {
+        context.getString(R.string.settings_fonts_none)
+    } else {
+        context.getString(R.string.settings_fonts_installed, installed.joinToString("、"))
+    }
+}
 
 internal fun playwrightBrowserName(browser: String): Int =
     when (browser) {
