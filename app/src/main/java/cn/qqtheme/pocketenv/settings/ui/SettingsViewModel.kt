@@ -61,6 +61,39 @@ class SettingsViewModel(
     /** 当前弹窗的事件处理器：副作用只在这里，不进入 UiState；弹窗关闭时清空。 */
     private var dialogHandler: ((DialogEvent) -> Unit)? = null
 
+    /** 后台进度回调切回主线程。 */
+    internal val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** 上次下载进度刷新时间，用于节流。 */
+    private var lastProgressAt = 0L
+
+    /** 节流更新下载进度弹窗文本（后台线程调用）。 */
+    internal fun postDownloadProgress(
+        done: Long,
+        total: Long,
+    ) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastProgressAt < PROGRESS_INTERVAL_MS && done != total) return
+        lastProgressAt = now
+        val text =
+            if (total > 0) {
+                context.getString(R.string.settings_reset_downloading_progress, (done * 100 / total).toInt())
+            } else {
+                context.getString(R.string.settings_reset_downloading)
+            }
+        mainHandler.post { updateDialogText(text) }
+    }
+
+    /** 只更新执行中的输出弹窗文本，保留其事件处理器。 */
+    internal fun updateDialogText(text: String) {
+        val current = ui.dialog
+        if (current is DialogState.Output && current.busy) ui.dialog = current.copy(text = text)
+    }
+
+    companion object {
+        private const val PROGRESS_INTERVAL_MS = 500L
+    }
+
     /** 打开弹窗并登记事件处理；同刻只有一个弹窗，旧处理器随之丢弃。 */
     internal fun showDialog(
         state: DialogState,

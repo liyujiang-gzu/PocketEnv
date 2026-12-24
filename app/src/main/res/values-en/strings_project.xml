@@ -156,6 +156,7 @@
     <!-- Install wizard UI -->
     <string name="install_step_progress">Step %1$d of %2$d</string>
     <string name="install_mirror_recommended">Recommended</string>
+    <string name="install_local_archive">Local archive (rootfs.tar.gz)</string>
     <string name="install_more_mirrors">More mirrors</string>
 
     <!-- Environment status bar -->

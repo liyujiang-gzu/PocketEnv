@@ -28,6 +28,7 @@ import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -38,6 +39,7 @@ import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.state.LocalArchiveInfo
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
@@ -120,6 +122,10 @@ class ProjectController(
     /** 由宿主在根目的地组合时调用（替代 onCreate）：判断状态并挂载对应 Compose 页。 */
     fun onCreate() {
         viewModel.installUi = installFlow.installUi
+        installUi.localArchive =
+            RootfsArchive(activity)
+                .localInfo()
+                ?.let { LocalArchiveInfo(it.name, it.size) }
         installFlow.onSetupDone = {
             rootfs().clearSetupPending()
             showHub()

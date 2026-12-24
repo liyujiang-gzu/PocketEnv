@@ -194,13 +194,32 @@ private fun SourcePicker(
     val context = LocalContext.current
     val sources = RootfsDownloader.SOURCES
     val customIndex = sources.size
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val local = state.localArchive
+    var selected by rememberSaveable(local) { mutableIntStateOf(if (local != null) RootfsDownloader.LOCAL else 0) }
     var customUrl by rememberSaveable { mutableStateOf("") }
     var customSha256 by rememberSaveable { mutableStateOf("") }
     var customError by rememberSaveable { mutableStateOf(false) }
     var customShaError by rememberSaveable { mutableStateOf(false) }
 
     SectionHeader(stringResource(R.string.project_mirror_pick_title))
+
+    // 本地归档（重置后默认选它，不再联网）
+    if (local != null) {
+        SourceCard(
+            label = stringResource(R.string.install_local_archive),
+            supporting = formatBytes(local.size),
+            selected = selected == RootfsDownloader.LOCAL,
+            tag = TestTags.SOURCE_LOCAL,
+            onClick = {
+                selected = RootfsDownloader.LOCAL
+                customError = false
+            },
+        )
+        SectionHeader(
+            title = stringResource(R.string.install_more_mirrors),
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
 
     // 推荐源
     SourceCard(
@@ -314,7 +333,9 @@ private fun SourcePicker(
         }
         Button(
             onClick = {
-                if (selected == customIndex) {
+                if (selected == RootfsDownloader.LOCAL) {
+                    callbacks.onStartInstall(RootfsDownloader.LOCAL, "", "")
+                } else if (selected == customIndex) {
                     val url = customUrl.trim()
                     val sha = customSha256.trim()
                     when {

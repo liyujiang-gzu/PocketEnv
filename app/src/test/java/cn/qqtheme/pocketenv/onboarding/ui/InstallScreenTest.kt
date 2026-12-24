@@ -29,6 +29,7 @@ import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
+import cn.qqtheme.pocketenv.shared.state.LocalArchiveInfo
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -151,6 +152,32 @@ class InstallScreenTest {
                 InstallScreen(state = state, callbacks = callbacks)
             }
         }
+    }
+
+    @Test
+    fun 本地归档存在时默认选中并透传LOCAL() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            InstallUiState().apply {
+                localArchive = LocalArchiveInfo("rootfs.tar.gz", 1024)
+            }
+        render(callbacks, state)
+
+        compose.onNodeWithTag(TestTags.SOURCE_LOCAL).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.INSTALL_NEXT).performScrollTo().performClick()
+
+        assertEquals(RootfsDownloader.LOCAL, callbacks.started)
+    }
+
+    @Test
+    fun 无本地归档时不显示本地选项() {
+        val callbacks = RecordingCallbacks()
+        render(callbacks, InstallUiState())
+
+        compose.onNodeWithTag(TestTags.SOURCE_LOCAL).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.INSTALL_NEXT).performScrollTo().performClick()
+
+        assertEquals(0, callbacks.started)
     }
 
     @Test

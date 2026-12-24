@@ -60,6 +60,9 @@ class InstallUiState {
     var indeterminate by mutableStateOf(false)
     var dialog by mutableStateOf<DialogState?>(null)
 
+    /** 本地 rootfs 归档（存在时选源页默认选它）；null 表示没有。 */
+    var localArchive by mutableStateOf<LocalArchiveInfo?>(null)
+
     /** 失败发生前所处阶段，重试时回到这里。 */
     var failedFrom by mutableStateOf(InstallPhase.SOURCE)
 
@@ -110,6 +113,12 @@ class InstallUiState {
         const val DEFAULT_AGENT = "opencode"
     }
 }
+
+/** 本地 rootfs 归档的展示信息。 */
+data class LocalArchiveInfo(
+    val name: String,
+    val size: Long,
+)
 
 /** 编程环境安装子项状态。 */
 enum class EnvTaskStatus {

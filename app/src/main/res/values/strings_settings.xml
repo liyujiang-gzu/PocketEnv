@@ -146,6 +146,16 @@
     <string name="settings_restore_copy_failed">复制失败：%1$s</string>
     <string name="settings_restore_path_failed">无法定位备份文件的 guest 路径，请重试</string>
     <string name="settings_restore_action">恢复 Ubuntu 备份文件</string>
+    <string name="settings_reset_no_backup_title">未检测到增量备份</string>
+    <string name="settings_reset_no_backup_message">/sdcard/Download/backups 下没有可识别的 ubuntu-delta-*.tar.gz。若旧版本备份就在这个目录，请先到设置页「备份目录」授权后再重置。重置后 /root 下的文件与已安装软件无法恢复，仍要忽略备份继续吗？</string>
+    <string name="settings_reset_no_backup_confirm">忽略备份继续</string>
+    <string name="settings_reset_no_rootfs_title">根文件系统备份不存在</string>
+    <string name="settings_reset_no_rootfs_message">/sdcard/Download/backups/rootfs.tar.gz 不存在。重置后需要用它重新初始化环境，是否现在下载？</string>
+    <string name="settings_reset_no_rootfs_download">立即下载</string>
+    <string name="settings_reset_downloading">正在下载根文件系统…</string>
+    <string name="settings_reset_downloading_progress">正在下载根文件系统… %1$d%%</string>
+    <string name="settings_reset_download_done">根文件系统已保存到 Download/backups/rootfs.tar.gz</string>
+    <string name="settings_reset_download_failed">下载失败：%1$s</string>
     <string name="settings_reset_message">将结束所有会话并删除整个 Ubuntu 环境（包括 /root/ 下的所有文件和已安装的软件），然后重新解压。此操作不可恢复，建议先备份。</string>
     <string name="settings_reset_positive">删除并重置</string>
     <string name="settings_reset_risk_title">风险提示</string>

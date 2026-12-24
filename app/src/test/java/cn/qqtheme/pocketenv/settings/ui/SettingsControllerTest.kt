@@ -40,6 +40,7 @@ import cn.qqtheme.pocketenv.await
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
@@ -203,28 +204,90 @@ class SettingsControllerTest {
         }
 
     @Test
-    fun `重置经两次确认后触发宿主重置动作`() {
-        var resetCalled = false
-        controller.onResetEnvironment = { resetCalled = true }
+    fun `缺少增量备份时提示可忽略继续`() =
+        runBlocking {
+            repository.incrementalBackup = false
+            repository.rootfsArchive = true
+            var resetCalled = false
+            controller.onResetEnvironment = { resetCalled = true }
 
-        // 第一层确认
-        controller.onReset()
-        assertEquals(app.getString(R.string.settings_row_reset), (viewModel.ui.dialog as DialogState.Confirm).title)
+            controller.onReset()
 
-        // 取消不触发
-        viewModel.onDialogEvent(DialogEvent.Dismiss)
-        assertFalse("取消不应触发重置", resetCalled)
-        assertNull(viewModel.ui.dialog)
+            await { viewModel.ui.dialog is DialogState.Confirm }
+            val first = viewModel.ui.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.settings_reset_no_backup_title), first.title)
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
-        // 二次确认后才触发
-        controller.onReset()
-        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertEquals(app.getString(R.string.settings_reset_risk_title), (viewModel.ui.dialog as DialogState.Confirm).title)
-        assertFalse("风险确认前不应触发重置", resetCalled)
-        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertTrue("二次确认后应触发宿主重置动作", resetCalled)
-        assertNull(viewModel.ui.dialog)
-    }
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_row_reset) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_risk_title) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            assertTrue(resetCalled)
+        }
+
+    @Test
+    fun `缺少rootfs归档时先下载再确认`() =
+        runBlocking {
+            repository.incrementalBackup = true
+            repository.rootfsArchive = false
+            var resetCalled = false
+            controller.onResetEnvironment = { resetCalled = true }
+
+            controller.onReset()
+
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_no_rootfs_title) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+            await { repository.downloadCalls == 1 }
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_row_reset) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_risk_title) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            assertTrue(resetCalled)
+        }
+
+    @Test
+    fun `备份与归档齐全时直接进入确认`() =
+        runBlocking {
+            repository.incrementalBackup = true
+            repository.rootfsArchive = true
+            var resetCalled = false
+            controller.onResetEnvironment = { resetCalled = true }
+
+            controller.onReset()
+
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_row_reset) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_risk_title) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            assertTrue(resetCalled)
+        }
+
+    @Test
+    fun `重置经两次确认后触发宿主重置动作`() =
+        runBlocking {
+            var resetCalled = false
+            controller.onResetEnvironment = { resetCalled = true }
+
+            // 第一层确认
+            controller.onReset()
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_row_reset) }
+
+            // 取消不触发
+            viewModel.onDialogEvent(DialogEvent.Dismiss)
+            assertFalse("取消不应触发重置", resetCalled)
+            assertNull(viewModel.ui.dialog)
+
+            // 二次确认后才触发
+            controller.onReset()
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_row_reset) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_risk_title) }
+            assertFalse("风险确认前不应触发重置", resetCalled)
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            assertTrue("二次确认后应触发宿主重置动作", resetCalled)
+            assertNull(viewModel.ui.dialog)
+        }
 
     @Test
     fun `选择三态持久化主题`() {
@@ -518,9 +581,29 @@ class SettingsControllerTest {
         @Volatile
         var statusCalls = 0
 
+        @Volatile
+        var incrementalBackup = true
+
+        @Volatile
+        var rootfsArchive = true
+
+        @Volatile
+        var downloadCalls = 0
+
         override fun statusScriptOutput(): String {
             statusCalls++
             return ""
+        }
+
+        override suspend fun hasIncrementalBackup(): Boolean = incrementalBackup
+
+        override suspend fun rootfsArchiveExists(): Boolean = rootfsArchive
+
+        override suspend fun downloadRootfsArchive(progress: RootfsDownloader.Progress): File {
+            downloadCalls++
+            incrementalBackup = true
+            rootfsArchive = true
+            return File(RuntimeEnvironment.getApplication().cacheDir, "rootfs.tar.gz").apply { writeText("rootfs") }
         }
     }
 

@@ -24,6 +24,7 @@ object TestTags {
     const val HUB_NEW_VERSION = "hub_new_version"
 
     const val INSTALL_NEXT = "install_next"
+    const val SOURCE_LOCAL = "install_source_local"
     const val INSTALL_CANCEL = "install_cancel"
     const val INSTALL_CUSTOM_URL = "install_custom_url"
     const val INSTALL_CUSTOM_ERROR = "install_custom_error"

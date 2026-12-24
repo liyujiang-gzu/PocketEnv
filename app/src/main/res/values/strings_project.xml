@@ -161,6 +161,7 @@
     <!-- 安装向导 UI -->
     <string name="install_step_progress">第 %1$d 步 / 共 %2$d 步</string>
     <string name="install_mirror_recommended">推荐</string>
+    <string name="install_local_archive">本地归档（rootfs.tar.gz）</string>
     <string name="install_more_mirrors">更多镜像</string>
 
     <!-- 环境状态条 -->

@@ -103,8 +103,87 @@ internal fun SettingsViewModel.copyAndRestore(
     }
 }
 
-/** 重置不可恢复：先普通确认，再风险确认，第二次确认后才回调宿主结束页面。 */
+/** 重置链：备份检查 → rootfs 归档检查/下载 → 两次确认。 */
 fun SettingsViewModel.confirmReset(onReset: () -> Unit) {
+    viewModelScope.launch {
+        val hasBackup = withContext(Dispatchers.IO) { runCatching { repository.hasIncrementalBackup() }.getOrDefault(false) }
+        if (hasBackup) {
+            checkRootfsArchive(onReset)
+            return@launch
+        }
+        showDialog(
+            DialogState.Confirm(
+                context.getString(R.string.settings_reset_no_backup_title),
+                context.getString(R.string.settings_reset_no_backup_message),
+                context.getString(R.string.settings_reset_no_backup_confirm),
+                true,
+                context.getString(R.string.dialog_cancel),
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                checkRootfsArchive(onReset)
+            }
+        }
+    }
+}
+
+/** rootfs 归档缺失时先提示下载；下载成功后重新检查。 */
+private fun SettingsViewModel.checkRootfsArchive(onReset: () -> Unit) {
+    viewModelScope.launch {
+        val exists = withContext(Dispatchers.IO) { runCatching { repository.rootfsArchiveExists() }.getOrDefault(false) }
+        if (exists) {
+            confirmResetEnvironment(onReset)
+            return@launch
+        }
+        showDialog(
+            DialogState.Confirm(
+                context.getString(R.string.settings_reset_no_rootfs_title),
+                context.getString(R.string.settings_reset_no_rootfs_message),
+                context.getString(R.string.settings_reset_no_rootfs_download),
+                false,
+                context.getString(R.string.dialog_cancel),
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                downloadRootfsArchive(onReset)
+            }
+        }
+    }
+}
+
+/** 复用首次安装的下载器；成功后导出到 Download/backups 并回到确认链。 */
+private fun SettingsViewModel.downloadRootfsArchive(onReset: () -> Unit) {
+    showDialog(
+        DialogState.Output(
+            context.getString(R.string.settings_reset_no_rootfs_title),
+            context.getString(R.string.settings_reset_downloading),
+            false,
+            true,
+        ),
+    )
+    viewModelScope.launch {
+        try {
+            withContext(Dispatchers.IO) {
+                repository.downloadRootfsArchive(
+                    cn.qqtheme.pocketenv.runtime.container.RootfsDownloader.Progress { done, total ->
+                        postDownloadProgress(done, total)
+                    },
+                )
+            }
+            clearDialog()
+            SnackbarManager.success(context.getString(R.string.settings_reset_download_done))
+            checkRootfsArchive(onReset)
+        } catch (error: Exception) {
+            clearDialog()
+            SnackbarManager.error(context.getString(R.string.settings_reset_download_failed, error.message ?: error.toString()))
+        }
+    }
+}
+
+/** 重置不可恢复：先普通确认，再风险确认，第二次确认后才回调宿主结束页面。 */
+private fun SettingsViewModel.confirmResetEnvironment(onReset: () -> Unit) {
     showDialog(
         DialogState.Confirm(
             context.getString(R.string.settings_row_reset),

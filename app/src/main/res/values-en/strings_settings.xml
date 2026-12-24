@@ -146,6 +146,16 @@
     <string name="settings_restore_copy_failed">Copy failed: %1$s</string>
     <string name="settings_restore_path_failed">Cannot resolve the backup guest path; please retry</string>
     <string name="settings_restore_action">Restore Ubuntu backup file</string>
+    <string name="settings_reset_no_backup_title">No incremental backup found</string>
+    <string name="settings_reset_no_backup_message">No recognizable ubuntu-delta-*.tar.gz under /sdcard/Download/backups. If an older backup is there, authorize the backup folder in Settings first. Files under /root and installed software cannot be recovered after reset. Ignore the backup and continue?</string>
+    <string name="settings_reset_no_backup_confirm">Ignore backup and continue</string>
+    <string name="settings_reset_no_rootfs_title">Root filesystem backup missing</string>
+    <string name="settings_reset_no_rootfs_message">/sdcard/Download/backups/rootfs.tar.gz does not exist. It is needed to reinitialize the environment after reset. Download it now?</string>
+    <string name="settings_reset_no_rootfs_download">Download now</string>
+    <string name="settings_reset_downloading">Downloading root filesystem…</string>
+    <string name="settings_reset_downloading_progress">Downloading root filesystem… %1$d%%</string>
+    <string name="settings_reset_download_done">Root filesystem saved to Download/backups/rootfs.tar.gz</string>
+    <string name="settings_reset_download_failed">Download failed: %1$s</string>
     <string name="settings_reset_message">Ends all sessions and deletes the entire Ubuntu environment (including everything under /root and installed software), then re-extracts. This cannot be undone; back up first.</string>
     <string name="settings_reset_positive">Delete &amp; reset</string>
     <string name="settings_reset_risk_title">Warning</string>

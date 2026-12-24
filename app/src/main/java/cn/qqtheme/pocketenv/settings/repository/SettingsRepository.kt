@@ -22,6 +22,8 @@ import android.util.Base64
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.GuestScriptApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
+import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
@@ -269,6 +271,25 @@ open class SettingsRepository(
         return dirs
     }
 
+    /** 是否存在可识别的增量备份：应用目录、MediaStore 自有文件、SAF 旧目录任一命中。 */
+    open suspend fun hasIncrementalBackup(): Boolean {
+        val storage = StorageBridge(context)
+        val localDir = File(storage.guestRoot, "Download/backups")
+        if (localDir.listFiles()?.any { isIncrementalBackup(it.name) } == true) return true
+        if (storage.listExported(StorageBridge.BACKUP_RELATIVE_PATH, INCREMENTAL_PREFIX, ".tar.gz").isNotEmpty()) return true
+        return storage.tree.listArchives().any { isIncrementalBackup(it.name) }
+    }
+
+    /** 根文件系统归档是否存在（本地/MediaStore/SAF 旧目录）。 */
+    open suspend fun rootfsArchiveExists(): Boolean = RootfsArchive(context).exists()
+
+    /** 下载 rootfs 归档并导出到公共 Download/backups；返回应用内文件。 */
+    open suspend fun downloadRootfsArchive(progress: RootfsDownloader.Progress): File {
+        val file = RootfsDownloader(context).download(0, null, null, progress)
+        RootfsArchive(context).export()
+        return file
+    }
+
     /** 恢复归档的 shell 命令（guest 路径，带路径转义）。 */
     fun restoreCommand(guestPath: String): String = "ubox-restore " + Shell.quote(guestPath)
 
@@ -278,6 +299,13 @@ open class SettingsRepository(
     fun fetchUpdateMetaText(url: String): String = UpdateSupport.fetch(url)
 
     companion object {
+        /** 增量备份文件名前缀。 */
+        private const val INCREMENTAL_PREFIX = "ubuntu-delta-"
+
+        /** 是否为本应用生成的增量备份归档。 */
+        @JvmStatic
+        fun isIncrementalBackup(name: String): Boolean = name.startsWith(INCREMENTAL_PREFIX) && name.endsWith(".tar.gz", ignoreCase = true)
+
         private const val AUTHORITY_EXTERNAL = "com.android.externalstorage.documents"
         private const val AUTHORITY_DOWNLOADS = "com.android.providers.downloads.documents"
         private const val VOLUME_PRIMARY = "primary"
