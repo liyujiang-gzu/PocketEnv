@@ -277,7 +277,7 @@ export async function poster34() {
   }
 
   // 副文案落在两块功能上，而不是再讲一遍 Ubuntu
-  drawLabeled(ctx, '项目管理', '新建 / 克隆 / 运行 / 生成发布包 / 起智能体', 34, true, 30, false, W / 2, 1508, c.text, c.muted)
+  drawLabeled(ctx, '项目管理', '新建 / 克隆 / 运行 / 生成发布包 / 起编程智能体', 34, true, 30, false, W / 2, 1508, c.text, c.muted)
   drawLabeled(ctx, '人工审查', '逐 hunk 标已审 · 只看未审 · 高风险先看', 34, true, 30, false, W / 2, 1572, c.text, c.muted)
   drawTracked(ctx, '审查基线看累计改动 · 结构化 diff 折叠跳转', 30, false, W / 2, 1636, c.muted, 1)
   drawTracked(ctx, '安卓手机跑完整 Ubuntu 24.04 · 免 root · 免 Termux', 26, false, W / 2, 1720, c.faint, 1)
