@@ -69,6 +69,8 @@
 **/node_modules/
 **/dist/
 **/dist-*/
+**/test-results/
+**/playwright-report/
 **/coverage/
 !**/src/**/coverage/
 !**/docs/**/coverage/
