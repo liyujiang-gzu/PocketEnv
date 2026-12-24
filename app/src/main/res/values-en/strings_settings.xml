@@ -146,6 +146,16 @@
     <string name="settings_restore_copy_failed">Copy failed: %1$s</string>
     <string name="settings_restore_path_failed">Cannot resolve the backup guest path; please retry</string>
     <string name="settings_restore_action">Restore Ubuntu backup file</string>
+    <string name="settings_backup_tree">Backup folder (optional)</string>
+    <string name="settings_backup_tree_desc">Authorize to browse/restore older backups in Download/backups; new backups are still exported there automatically</string>
+    <string name="settings_backup_tree_done">Backup folder authorized</string>
+    <string name="settings_backup_tree_failed">Authorization failed: %1$s</string>
+    <string name="settings_backup_tree_migration_title">Reauthorize the backup folder after upgrading</string>
+    <string name="settings_backup_tree_migration_message">This version no longer requests all-files access. If older backups are in Download/backups, authorize that folder; otherwise the reset check cannot see them. Authorize now?</string>
+    <string name="settings_backup_tree_migration_confirm">Authorize</string>
+    <string name="settings_backup_tree_migration_later">Later</string>
+    <string name="settings_restore_tree_empty">No .tar.gz files in the backup folder</string>
+    <string name="settings_restore_tree_title">Choose a backup to restore</string>
     <string name="settings_reset_no_backup_title">No incremental backup found</string>
     <string name="settings_reset_no_backup_message">No recognizable ubuntu-delta-*.tar.gz under /sdcard/Download/backups. If an older backup is there, authorize the backup folder in Settings first. Files under /root and installed software cannot be recovered after reset. Ignore the backup and continue?</string>
     <string name="settings_reset_no_backup_confirm">Ignore backup and continue</string>

@@ -45,7 +45,7 @@ data class TreeArchive(
  * <p>用于识别旧版本写在公共 `Download/backups` 的备份；所有写入仍走 MediaStore。
  * 授权 Uri 持久化在 DataStore，使用前校验 `persistedUriPermissions` 的读+写位。
  */
-class BackupTree(
+open class BackupTree(
     context: Context,
     private val prefs: Prefs = Prefs(context),
     private val permissions: () -> List<PersistedTree> = {
@@ -85,7 +85,7 @@ class BackupTree(
     suspend fun uri(): Uri? = prefs.backupTreeUri()?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
     /** 校验当前授权是否仍含读写位；失效则清空记录并返回 null。 */
-    suspend fun valid(): TreeAccess? {
+    open suspend fun valid(): TreeAccess? {
         val stored = uri() ?: return null
         val permission = permissions().firstOrNull { it.uri == stored }
         if (permission == null || !permission.read || !permission.write) {
@@ -128,10 +128,10 @@ class BackupTree(
     }
 
     /** 列出目录里的 `.tar.gz` 备份。 */
-    suspend fun listArchives(): List<TreeArchive> = listFiles().filter { it.name.endsWith(".tar.gz", ignoreCase = true) || it.name.endsWith(".tgz", ignoreCase = true) }
+    open suspend fun listArchives(): List<TreeArchive> = listFiles().filter { it.name.endsWith(".tar.gz", ignoreCase = true) || it.name.endsWith(".tgz", ignoreCase = true) }
 
     /** 找归档同名的 `.sha256` 校验文件。 */
-    suspend fun findChecksum(archiveName: String): TreeArchive? = listFiles().firstOrNull { it.name == archiveName + ".sha256" }
+    open suspend fun findChecksum(archiveName: String): TreeArchive? = listFiles().firstOrNull { it.name == archiveName + ".sha256" }
 
     suspend fun openInput(uri: Uri): InputStream? = runCatching { resolver().openInputStream(uri) }.getOrNull()
 

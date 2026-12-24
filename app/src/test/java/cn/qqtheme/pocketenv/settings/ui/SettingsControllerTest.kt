@@ -42,7 +42,10 @@ import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
+import cn.qqtheme.pocketenv.runtime.storage.BackupTree
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.runtime.storage.TreeAccess
+import cn.qqtheme.pocketenv.runtime.storage.TreeArchive
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
@@ -201,6 +204,27 @@ class SettingsControllerTest {
 
             // 清理避免污染同 DataStore 的后续用例
             Prefs(app).putPlaywrightBrowserChoice("")
+        }
+
+    @Test
+    fun `恢复时优先列出备份目录里的归档`() =
+        runBlocking {
+            val uri = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADownload%2Fbackups")
+            val tree =
+                FakeBackupTree(
+                    app,
+                    TreeAccess(uri),
+                    listOf(TreeArchive("ubuntu-delta-1.tar.gz", Uri.parse("content://tree/1"), 1, 0)),
+                )
+            controller.storage = StorageBridge(app, tree = tree)
+
+            controller.onRestore()
+
+            await { viewModel.ui.dialog is DialogState.Choose }
+            assertEquals(
+                listOf("ubuntu-delta-1.tar.gz"),
+                (viewModel.ui.dialog as DialogState.Choose).options,
+            )
         }
 
     @Test
@@ -607,6 +631,18 @@ class SettingsControllerTest {
         }
     }
 
+    private class FakeBackupTree(
+        context: Context,
+        private val access: TreeAccess?,
+        private val archives: List<TreeArchive>,
+    ) : BackupTree(context) {
+        override suspend fun valid(): TreeAccess? = access
+
+        override suspend fun listArchives(): List<TreeArchive> = archives
+
+        override suspend fun findChecksum(archiveName: String): TreeArchive? = null
+    }
+
     private class FakeSshApi(
         var running: Boolean,
         private val stopError: Exception? = null,
@@ -685,6 +721,7 @@ class SettingsControllerTest {
         override val restartTarget: Class<out Activity> get() = ComponentActivity::class.java
 
         override val backupLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用备份启动器")
+        override val treeLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用目录启动器")
 
         override fun startTerminalService() = Unit
 

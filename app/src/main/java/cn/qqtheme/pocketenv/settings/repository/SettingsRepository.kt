@@ -176,6 +176,7 @@ open class SettingsRepository(
     fun copyRestoreArchive(
         uri: Uri,
         name: String,
+        checksumUri: Uri? = null,
     ): File {
         val dir = File(StorageBridge(context).guestRoot, "Download/backups")
         if (!dir.isDirectory && !dir.mkdirs()) {
@@ -199,7 +200,7 @@ open class SettingsRepository(
         if (!partial.renameTo(archive)) {
             throw IOException(context.getString(R.string.settings_restore_write_failed, archive))
         }
-        copyChecksum(uri, name, archive)
+        copyChecksum(uri, name, archive, checksumUri)
         return archive
     }
 
@@ -208,7 +209,16 @@ open class SettingsRepository(
         uri: Uri,
         sourceName: String,
         archive: File,
+        checksumUri: Uri?,
     ) {
+        if (checksumUri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(checksumUri)?.use { input ->
+                    FileOutputStream(File(archive.path + ".sha256")).use { out -> Io.transferTo(input, out) }
+                }
+            }
+            return
+        }
         val source = findChecksum(uri, sourceName) ?: return
         try {
             val input = FileInputStream(source)

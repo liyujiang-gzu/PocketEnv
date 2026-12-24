@@ -30,7 +30,28 @@ import java.io.File
 fun SettingsViewModel.copyRestoreArchive(
     uri: Uri,
     name: String,
-): java.io.File = repository.copyRestoreArchive(uri, name)
+    checksumUri: Uri? = null,
+): java.io.File = repository.copyRestoreArchive(uri, name, checksumUri)
+
+/** 备份目录里的归档选择弹窗。 */
+fun SettingsViewModel.showRestoreList(
+    files: List<cn.qqtheme.pocketenv.runtime.storage.TreeArchive>,
+    onPick: (cn.qqtheme.pocketenv.runtime.storage.TreeArchive) -> Unit,
+) {
+    showDialog(
+        DialogState.Choose(
+            context.getString(R.string.settings_restore_tree_title),
+            files.map { it.name },
+            0,
+            context.getString(R.string.settings_restore_confirm),
+        ),
+    ) { event ->
+        if (event is DialogEvent.Picked) {
+            clearDialog()
+            files.getOrNull(event.index)?.let(onPick)
+        }
+    }
+}
 
 /** 备份确认；确认后把备份命令交给宿主终端执行。 */
 fun SettingsViewModel.showBackupConfirm(onRunInTerminal: (String, String) -> Unit) {
@@ -54,6 +75,7 @@ fun SettingsViewModel.showBackupConfirm(onRunInTerminal: (String, String) -> Uni
 fun SettingsViewModel.confirmRestore(
     uri: Uri,
     name: String,
+    checksumUri: Uri? = null,
     onRestore: (File) -> Unit,
 ) {
     showDialog(
@@ -67,15 +89,23 @@ fun SettingsViewModel.confirmRestore(
     ) { event ->
         if (event is DialogEvent.ConfirmPressed) {
             clearDialog()
-            copyAndRestore(uri, name, onRestore)
+            copyAndRestore(uri, name, checksumUri, onRestore)
         }
     }
 }
+
+/** 兼容旧调用：无独立校验文件 Uri。 */
+fun SettingsViewModel.confirmRestore(
+    uri: Uri,
+    name: String,
+    onRestore: (File) -> Unit,
+) = confirmRestore(uri, name, null, onRestore)
 
 /** 把归档复制到 guest 可见目录：忙态 → 复制 → 成功回调 / 失败提示。 */
 internal fun SettingsViewModel.copyAndRestore(
     uri: Uri,
     name: String,
+    checksumUri: Uri? = null,
     onRestore: (File) -> Unit,
 ) {
     val external = context.getExternalFilesDir(null)
@@ -93,7 +123,7 @@ internal fun SettingsViewModel.copyAndRestore(
     )
     viewModelScope.launch {
         try {
-            val archive = withContext(Dispatchers.IO) { copyRestoreArchive(uri, name) }
+            val archive = withContext(Dispatchers.IO) { copyRestoreArchive(uri, name, checksumUri) }
             clearDialog()
             onRestore(archive)
         } catch (error: Exception) {

@@ -146,6 +146,16 @@
     <string name="settings_restore_copy_failed">复制失败：%1$s</string>
     <string name="settings_restore_path_failed">无法定位备份文件的 guest 路径，请重试</string>
     <string name="settings_restore_action">恢复 Ubuntu 备份文件</string>
+    <string name="settings_backup_tree">备份目录（可选）</string>
+    <string name="settings_backup_tree_desc">授权后可查看/恢复 Download/backups 里的旧备份；新备份仍会自动导出到 Download/backups</string>
+    <string name="settings_backup_tree_done">已授权备份目录</string>
+    <string name="settings_backup_tree_failed">授权失败：%1$s</string>
+    <string name="settings_backup_tree_migration_title">升级后需重新授权备份目录</string>
+    <string name="settings_backup_tree_migration_message">新版本不再申请全文件访问。若旧备份在 Download/backups，请授权该目录，否则重置前无法识别旧备份。现在授权吗？</string>
+    <string name="settings_backup_tree_migration_confirm">去授权</string>
+    <string name="settings_backup_tree_migration_later">稍后</string>
+    <string name="settings_restore_tree_empty">备份目录里没有 .tar.gz 文件</string>
+    <string name="settings_restore_tree_title">选择要恢复的备份</string>
     <string name="settings_reset_no_backup_title">未检测到增量备份</string>
     <string name="settings_reset_no_backup_message">/sdcard/Download/backups 下没有可识别的 ubuntu-delta-*.tar.gz。若旧版本备份就在这个目录，请先到设置页「备份目录」授权后再重置。重置后 /root 下的文件与已安装软件无法恢复，仍要忽略备份继续吗？</string>
     <string name="settings_reset_no_backup_confirm">忽略备份继续</string>

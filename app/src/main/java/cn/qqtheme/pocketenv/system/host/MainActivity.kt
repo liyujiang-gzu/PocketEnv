@@ -97,6 +97,16 @@ class MainActivity :
     override val backupLauncher: ActivityResultLauncher<Intent>
         get() = backupResultLauncher
 
+    private val treeResultLauncher: ActivityResultLauncher<Intent> =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != RESULT_OK) return@registerForActivityResult
+            val uri = result.data?.data ?: return@registerForActivityResult
+            settingsController?.handleTreePicked(uri)
+        }
+
+    override val treeLauncher: ActivityResultLauncher<Intent>
+        get() = treeResultLauncher
+
     override fun startTerminalService() {
         startForegroundService(Intent(this, TerminalService::class.java))
     }

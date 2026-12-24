@@ -146,6 +146,17 @@ internal fun SystemTab(
         modifier = Modifier.testTag(TestTags.settingsRow("restore")),
         onClick = callbacks::onRestore,
     )
+    ItemCard(
+        title = stringResource(R.string.settings_backup_tree),
+        subtitle =
+            if (state.backupTreeAuthorized && state.backupTreeName.isNotEmpty()) {
+                state.backupTreeName
+            } else {
+                stringResource(R.string.settings_backup_tree_desc)
+            },
+        modifier = Modifier.testTag(TestTags.settingsRow("backup_tree")),
+        onClick = callbacks::onPickBackupTree,
+    )
     // 破坏性操作压轴，error 色标题提示风险
     ItemCard(
         title = stringResource(R.string.settings_row_reset),

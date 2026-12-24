@@ -65,9 +65,14 @@ class SettingsScreenTest {
         var notificationClicked = false
         var checkUpdate = false
         var selectedTheme: ThemeMode? = null
+        var pickedBackupTree = false
 
         override fun onBack() {
             back = true
+        }
+
+        override fun onPickBackupTree() {
+            pickedBackupTree = true
         }
 
         override fun onSelectTab(index: Int) {}
@@ -810,6 +815,16 @@ class SettingsScreenTest {
         val backup = compose.onNodeWithTag(TestTags.settingsRow("backup")).getBoundsInRoot()
         val reset = compose.onNodeWithTag(TestTags.settingsRow("reset")).getBoundsInRoot()
         assertTrue("重置应排在备份之后", reset.top > backup.top)
+    }
+
+    @Test
+    fun 数据区展示备份目录授权行() {
+        val callbacks = RecordingCallbacks()
+        render(SettingsUiState(), callbacks)
+
+        compose.onNodeWithTag(TestTags.settingsRow("backup_tree")).performScrollTo().performClick()
+
+        assertTrue(callbacks.pickedBackupTree)
     }
 
     @Test

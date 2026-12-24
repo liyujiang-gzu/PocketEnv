@@ -77,6 +77,10 @@ class SettingsUiState {
     var sshKeyCount by mutableIntStateOf(0)
     var sshHasPassword by mutableStateOf(false)
 
+    /** 备份目录 SAF 授权：是否有效与展示名。 */
+    var backupTreeAuthorized by mutableStateOf(false)
+    var backupTreeName by mutableStateOf("")
+
     /** 可复制到剪贴板的 ssh 命令；空表示当前无可用局域网地址。 */
     var sshCommands by mutableStateOf<List<String>>(emptyList())
 
@@ -184,6 +188,9 @@ interface SettingsCallbacks {
     fun onBackup()
 
     fun onRestore()
+
+    /** 选择/重新授权备份目录（SAF）。 */
+    fun onPickBackupTree() = Unit
 
     fun onReset()
 

@@ -52,6 +52,9 @@ interface AppHost :
     /** 系统文件选择器启动器（原 SettingsController.backupLauncher）。 */
     val backupLauncher: ActivityResultLauncher<Intent>
 
+    /** 系统目录选择器（备份目录 SAF 授权）。 */
+    val treeLauncher: ActivityResultLauncher<Intent>
+
     // ------------------------------------------------------------ 服务绑定
 
     /** 拉起终端前台服务（不绑定；配合 [bindTerminalService] 使用）。 */
