@@ -48,49 +48,10 @@ class ToolSource(
                 ToolSource("official", "source_official", "https://services.gradle.org/distributions"),
             )
 
-        private val UV =
-            arrayOf(
-                ToolSource(
-                    "ghproxy",
-                    "source_ghproxy",
-                    "https://gh-proxy.com/https://github.com/astral-sh/uv/releases/download",
-                ),
-                ToolSource(
-                    "ghproxy_backup",
-                    "source_ghproxy_backup",
-                    "https://ghproxy.net/https://github.com/astral-sh/uv/releases/download",
-                ),
-                ToolSource(
-                    "official",
-                    "source_official",
-                    "https://github.com/astral-sh/uv/releases/download",
-                ),
-            )
-
         private val RUST =
             arrayOf(
                 ToolSource("rsproxy", "source_rsproxy", "https://rsproxy.cn/rustup-init.sh"),
                 ToolSource("official", "source_official", "https://sh.rustup.rs"),
-            )
-
-        /** Just 官方 arm64 预编译包：国内先走 ghproxy 代理，失败回退直连 GitHub Releases。 */
-        private val JUST =
-            arrayOf(
-                ToolSource(
-                    "ghproxy",
-                    "source_ghproxy",
-                    "https://gh-proxy.com/https://github.com/casey/just/releases/download",
-                ),
-                ToolSource(
-                    "ghproxy_backup",
-                    "source_ghproxy_backup",
-                    "https://ghproxy.net/https://github.com/casey/just/releases/download",
-                ),
-                ToolSource(
-                    "official",
-                    "source_official",
-                    "https://github.com/casey/just/releases/download",
-                ),
             )
 
         /**
@@ -121,11 +82,9 @@ class ToolSource(
                 kind == Toolbox.Kind.NODE -> NODE
                 kind == Toolbox.Kind.GO -> GO
                 kind == Toolbox.Kind.GRADLE -> GRADLE
-                kind == Toolbox.Kind.UV -> UV
                 kind == Toolbox.Kind.ANDROID_SDK -> ANDROID_SDK
                 kind == Toolbox.Kind.ANDROID_NDK -> ANDROID_SDK
                 kind == Toolbox.Kind.CURL && id == "rust" -> RUST
-                kind == Toolbox.Kind.CURL && id == "just" -> JUST
                 else -> emptyArray()
             }
 

@@ -176,8 +176,6 @@ install_uv() {
   echo "==> 下载 uv ${UV_VER}"
   local urls=()
   append_source urls "$(artifact_url "$src" "$UV_FILE" "$UV_VER")"
-  append_source urls "https://gh-proxy.com/https://github.com/astral-sh/uv/releases/download/$UV_VER/$UV_FILE"
-  append_source urls "https://ghproxy.net/https://github.com/astral-sh/uv/releases/download/$UV_VER/$UV_FILE"
   append_source urls "https://github.com/astral-sh/uv/releases/download/$UV_VER/$UV_FILE"
   local tmp
   tmp=$(mktemp -d)
@@ -214,8 +212,6 @@ install_just() {
   echo "==> 下载 Just ${JUST_VER}（官方 arm64 预编译包）"
   local urls=()
   append_source urls "$(artifact_url "$src" "$JUST_FILE" "$JUST_VER")"
-  append_source urls "https://gh-proxy.com/https://github.com/casey/just/releases/download/${JUST_VER}/${JUST_FILE}"
-  append_source urls "https://ghproxy.net/https://github.com/casey/just/releases/download/${JUST_VER}/${JUST_FILE}"
   append_source urls "https://github.com/casey/just/releases/download/${JUST_VER}/${JUST_FILE}"
   local tmp
   tmp=$(mktemp -d)

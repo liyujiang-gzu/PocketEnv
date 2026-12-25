@@ -69,7 +69,7 @@
     <string name="tool_make_title">GNU Make</string>
     <string name="tool_make_summary">GNU make 构建工具，按 Makefile 组织编译流程</string>
     <string name="tool_just_title">Just</string>
-    <string name="tool_just_summary">跨语言任务运行器，用 justfile 统一入口并本地复现 CI；官方 arm64 预编译包，国内自动走 ghproxy 代理</string>
+    <string name="tool_just_summary">跨语言任务运行器，用 justfile 统一入口并本地复现 CI；官方 arm64 预编译包</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">传统关系型数据库；装完需初始化并启动服务</string>

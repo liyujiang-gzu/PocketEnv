@@ -36,8 +36,6 @@ private fun Context.stringRes(key: String): String =
             "mirror_ustc" -> R.string.mirror_ustc
             "source_aliyun" -> R.string.source_aliyun
             "source_android_google" -> R.string.source_android_google
-            "source_ghproxy" -> R.string.source_ghproxy
-            "source_ghproxy_backup" -> R.string.source_ghproxy_backup
             "source_go_cn" -> R.string.source_go_cn
             "source_huawei" -> R.string.source_huawei
             "source_official" -> R.string.source_official

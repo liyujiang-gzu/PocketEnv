@@ -90,7 +90,7 @@ cd site && npx playwright install chromium && npm run test:e2e
 
 ### 统一入口（just）
 
-仓库根提供 `justfile` 门面（`app.just` / `site.just` 为模块），把上述命令收敛成统一入口；环境页「构建与包管理」提供 Just 安装项（官方 arm64 预编译包，国内自动走 ghproxy 代理）。
+仓库根提供 `justfile` 门面（`app.just` / `site.just` 为模块），把上述命令收敛成统一入口；环境页「构建与包管理」提供 Just 安装项（官方 arm64 预编译包，直连 GitHub Releases）。
 
 | 命令 | 作用 |
 |---|---|
