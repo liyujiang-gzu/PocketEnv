@@ -132,6 +132,16 @@ class SettingsScreenTest {
         val gitConfigActions = mutableListOf<String>()
         var gitSectionToggled = false
         var toggledVersionGroup: String? = null
+        var toggledSection: String? = null
+        var toolQuery: String? = null
+
+        override fun onSectionToggle(key: String) {
+            toggledSection = key
+        }
+
+        override fun onToolQueryChange(query: String) {
+            toolQuery = query
+        }
 
         override fun onGitSectionToggle() {
             gitSectionToggled = true
@@ -238,6 +248,66 @@ class SettingsScreenTest {
                 )
             }
         }
+    }
+
+    /** 预置分区展开集合：环境/智能页分区默认收起，需要看到卡片时显式展开。 */
+    private fun SettingsUiState.expand(vararg keys: String) = apply { expandedSections = keys.toSet() }
+
+    @Test
+    fun 环境页一屏渲染全部分区行() {
+        render(SettingsUiState().apply { tab = 1 })
+
+        Toolbox.SECTIONS.forEach { section ->
+            compose.onNodeWithTag(TestTags.settingsSection(section.titleKey())).assertExists()
+        }
+    }
+
+    @Test
+    fun 环境页默认收起且分区行显示条目名() {
+        render(SettingsUiState().apply { tab = 1 })
+
+        val context = RuntimeEnvironment.getApplication()
+        val names =
+            listOf(R.string.tool_git_title, R.string.tool_gitea_title, R.string.tool_forgejo_title)
+                .joinToString(context.getString(R.string.settings_group_separator)) { context.getString(it) }
+        compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).assertIsDisplayed()
+        compose.onNodeWithText(names).assertExists()
+        compose.onNodeWithTag(TestTags.tool("git")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 环境页点分区行分发展开回调() {
+        val callbacks = RecordingCallbacks()
+        render(SettingsUiState().apply { tab = 1 }, callbacks)
+
+        compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).performClick()
+
+        assertEquals("section_vcs", callbacks.toggledSection)
+    }
+
+    @Test
+    fun 环境页搜索只保留命中分区且强制展开() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "node"
+            },
+        )
+
+        compose.onNodeWithText("Node.js", substring = true).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("section_db")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 环境页搜jdk直接露出版本卡() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "jdk21"
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.tool("jdk21")).assertExists()
     }
 
     @Test
@@ -353,7 +423,13 @@ class SettingsScreenTest {
     @Test
     fun 未安装工具卡片不可点_由安装按钮触发安装() {
         val callbacks = RecordingCallbacks()
-        render(SettingsUiState().apply { tab = 1 }, callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_common")
+            },
+            callbacks,
+        )
 
         compose.onNodeWithTag(TestTags.tool("net")).assertHasNoClickAction()
         compose.onNodeWithTag(TestTags.toolInstall("net")).performClick()
@@ -367,6 +443,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_language")
                 installed = mapOf("node" to true)
             },
             callbacks,
@@ -416,6 +493,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_language")
                 installed = mapOf("node" to true)
             },
         )
@@ -437,7 +515,13 @@ class SettingsScreenTest {
     @Test
     fun 多版本工具默认折叠_点击分组卡切换() {
         val callbacks = RecordingCallbacks()
-        render(SettingsUiState().apply { tab = 1 }, callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_language")
+            },
+            callbacks,
+        )
 
         compose.onNodeWithTag(TestTags.versionGroup("group_openjdk")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.tool("jdk17")).assertDoesNotExist()
@@ -451,6 +535,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_client")
                 expandedVersionGroups = setOf("group_android_sdk")
             },
         )
@@ -467,6 +552,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_language")
                 installed = mapOf("jdk17" to true)
                 expandedVersionGroups = setOf("group_openjdk")
             },
@@ -484,7 +570,13 @@ class SettingsScreenTest {
     @Test
     fun Git卡未安装时由安装按钮触发安装() {
         val callbacks = RecordingCallbacks()
-        render(SettingsUiState().apply { tab = 1 }, callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_vcs")
+            },
+            callbacks,
+        )
 
         compose.onNodeWithTag(TestTags.settingsRow("git")).performScrollTo().assertHasNoClickAction()
         compose.onNodeWithTag(TestTags.toolInstall("git")).performClick()
@@ -497,6 +589,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_vcs")
                 installed = mapOf("git" to true)
             },
             callbacks,
@@ -526,6 +619,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_vcs")
                 installed = mapOf("git" to true)
                 gitSectionExpanded = true
             },
@@ -543,12 +637,18 @@ class SettingsScreenTest {
 
     @Test
     fun Git卡随版本工具分区渲染() {
-        render(SettingsUiState().apply { tab = 1 })
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_vcs")
+            },
+        )
         val context = RuntimeEnvironment.getApplication()
         // Git 移入版本工具分区：分区标题与 Git 配置卡同页渲染
         // （分区顺序的精确意图由 ToolboxTest 的 SECTIONS 断言覆盖，此处只断言存在性）
         compose.onNodeWithText(context.getString(R.string.section_vcs)).assertExists()
-        compose.onNodeWithText(context.getString(R.string.tool_editor_title)).performScrollTo().assertExists()
+        // 常用工具分区默认收起，此处只断言分区行在页内
+        compose.onNodeWithText(context.getString(R.string.section_common)).assertExists()
         compose.onNodeWithTag(TestTags.settingsRow("git")).performScrollTo().assertExists()
         compose.onNodeWithText(context.getString(R.string.section_language)).assertExists()
     }
@@ -716,6 +816,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_vcs")
                 installed = mapOf("gitea" to true)
             },
             callbacks,
@@ -741,6 +842,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_web_server")
                 installed = mapOf("nginx" to true)
             },
             callbacks,
@@ -759,6 +861,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 1
+                expandedSections = setOf("section_other")
                 installed = mapOf("playwright" to true)
             },
             callbacks,
@@ -898,7 +1001,13 @@ class SettingsScreenTest {
     fun 客户端开发安装入口提示开发中() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()
-        render(SettingsUiState().apply { tab = 1 }, callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_client")
+            },
+            callbacks,
+        )
 
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_client)).assertExists()
         compose.onNodeWithTag(TestTags.toolInstall("mingw")).performScrollTo().performClick()
@@ -914,7 +1023,13 @@ class SettingsScreenTest {
     fun 跨平台开发安装入口提示开发中() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()
-        render(SettingsUiState().apply { tab = 1 }, callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_client")
+            },
+            callbacks,
+        )
 
         compose.onNodeWithTag(TestTags.toolInstall("flutter")).performScrollTo().performClick()
 
@@ -929,7 +1044,13 @@ class SettingsScreenTest {
     fun Web服务器nginx可直接安装apache未实装提示开发中() {
         val callbacks = RecordingCallbacks()
         SnackbarManager.clearQueue()
-        render(SettingsUiState().apply { tab = 1 }, callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_web_server")
+            },
+            callbacks,
+        )
 
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_web_server)).assertExists()
         // nginx 已实现安装：点击直接回调

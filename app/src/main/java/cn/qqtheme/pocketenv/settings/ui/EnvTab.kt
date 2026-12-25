@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -34,7 +35,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
-import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
+import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 
 @Composable
@@ -116,35 +117,88 @@ private fun GitConfigRow(
     )
 }
 
+/** 环境页卡片行：普通工具卡或版本分组卡，搜索按卡片粒度匹配。 */
+private sealed interface EnvRow {
+    val card: FilterCard
+
+    data class Tool(
+        val tool: Toolbox.Tool,
+        override val card: FilterCard,
+    ) : EnvRow
+
+    data class Group(
+        val group: Toolbox.VersionGroup,
+        val tools: List<Toolbox.Tool>,
+        override val card: FilterCard,
+    ) : EnvRow
+}
+
+/** 把分区压成卡片行：多版本成员折叠成一张分组卡，其余工具逐个成行。 */
+private fun envRows(
+    section: Toolbox.Section,
+    context: Context,
+): List<EnvRow> {
+    val rows = mutableListOf<EnvRow>()
+    val renderedGroups = mutableSetOf<String>()
+    section.tools().forEach { tool ->
+        val group = Toolbox.groupOf(tool.id())
+        when {
+            group == null ->
+                rows +=
+                    EnvRow.Tool(
+                        tool,
+                        FilterCard(tool.id(), tool.title(context), tool.summary(context), listOf(tool.id())),
+                    )
+            renderedGroups.add(group.titleKey()) ->
+                rows +=
+                    EnvRow.Group(
+                        group = group,
+                        tools = section.tools().filter { it.id() in group.toolIds() },
+                        card = FilterCard(group.titleKey(), group.title(context), matchKeys = group.toolIds().toList()),
+                    )
+        }
+    }
+    return rows
+}
+
 @Composable
 internal fun EnvTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
+    val separator = stringResource(R.string.settings_group_separator)
     Toolbox.SECTIONS.forEach { section ->
-        SectionHeader(section.title(context))
-        // 遇到组内任一成员即渲染分组卡；组内其余成员不再单独出卡
-        val renderedGroups = mutableSetOf<String>()
-        section.tools().forEach { tool ->
-            val group = Toolbox.groupOf(tool.id())
-            when {
+        val sectionTitle = section.title(context)
+        val rows = envRows(section, context)
+        val hits =
+            if (state.toolQuery.isBlank()) {
+                rows
+            } else {
+                rows.filter { SettingsFilter.matches(state.toolQuery, it.card, sectionTitle) }
+            }
+        if (hits.isEmpty()) return@forEach
+        // 搜索态强制展开：命中项直接可操作，不必再点一次
+        val expanded = state.toolQuery.isNotBlank() || section.titleKey() in state.expandedSections
+        SectionDisclosure(
+            title = sectionTitle,
+            count = hits.size,
+            expanded = expanded,
+            names = hits.joinToString(separator) { it.card.title },
+            tag = TestTags.settingsSection(section.titleKey()),
+            onToggle = { callbacks.onSectionToggle(section.titleKey()) },
+        )
+        if (!expanded) return@forEach
+        hits.forEach { row ->
+            when (row) {
                 // Git 用可展开的配置卡替代普通工具卡：安装/卸载 + 提交署名/默认分支/HTTPS 凭据
-                tool.id() == "git" -> GitRows(state, callbacks)
-                group == null ->
-                    ToolCard(
-                        tool = tool,
-                        installed = state.installed[tool.id()] == true,
-                        state = state,
-                        callbacks = callbacks,
-                    )
-                renderedGroups.add(group.titleKey()) ->
-                    VersionGroupCard(
-                        group = group,
-                        tools = section.tools().filter { it.id() in group.toolIds() },
-                        state = state,
-                        callbacks = callbacks,
-                    )
+                is EnvRow.Tool ->
+                    if (row.tool.id() == Toolbox.GIT_ID) {
+                        GitRows(state, callbacks)
+                    } else {
+                        ToolCard(row.tool, state.installed[row.tool.id()] == true, state, callbacks)
+                    }
+                is EnvRow.Group -> VersionGroupCard(row.group, row.tools, state, callbacks)
             }
         }
     }
@@ -159,7 +213,8 @@ private fun VersionGroupCard(
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
-    val expanded = group.titleKey() in state.expandedVersionGroups
+    // 搜索态强制展开，命中直接落到版本卡
+    val expanded = state.toolQuery.isNotBlank() || group.titleKey() in state.expandedVersionGroups
     val installedNames = tools.filter { state.installed[it.id()] == true }.map { it.title(context) }
     val separator = stringResource(R.string.settings_group_separator)
     val versionCount = pluralStringResource(R.plurals.settings_group_versions, tools.size, tools.size)
