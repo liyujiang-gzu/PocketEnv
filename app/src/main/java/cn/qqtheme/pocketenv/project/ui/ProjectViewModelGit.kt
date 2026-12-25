@@ -24,6 +24,7 @@ import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDirs
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
@@ -185,12 +186,89 @@ fun ProjectViewModel.searchGitContent(query: String) {
     )
 }
 
-/** 提交弹窗：勾选变更文件 + 提交信息；已暂存默认勾选，未暂存/未跟踪默认不勾选。 */
-fun ProjectViewModel.showGitCommit(root: String) {
+/** 变更情况弹窗：可勾选带状态文件树 + 提交/回退模式；确定后按模式二次确认再执行。 */
+fun ProjectViewModel.showGitChanges(root: String) {
     if (ui.gitDrawer.repoRoot != root) return
     val changes = ui.gitDrawer.changes ?: return
-    showDialog(GitDialogs.commitSelection(app, changes, ui.gitDrawer.commitMessage)) { event ->
-        if (event is DialogEvent.ChecklistConfirmed) commitGit(root, event.selectedIds.toSet(), event.text)
+    showDialog(GitDialogs.changeSet(app, changes, ui.gitDrawer.commitMessage)) { event ->
+        when (event) {
+            is DialogEvent.ChangeSetConfirmed -> confirmChangeSet(root, event)
+            is DialogEvent.ChangeSetDiffRequested -> showChangeSetDiff(root, event)
+            else -> {}
+        }
+    }
+}
+
+/** 点击可看差异的文件条目：顶掉变更弹窗展示差异，diff 关闭后按快照重建（勾选/模式/草稿不丢）。 */
+private fun ProjectViewModel.showChangeSetDiff(
+    root: String,
+    event: DialogEvent.ChangeSetDiffRequested,
+) {
+    val body =
+        git.fileDiffBody(
+            root,
+            event.id,
+            event.kind,
+            app.getString(R.string.terminal_git_diff_empty),
+            app.getString(R.string.terminal_git_diff_truncated),
+        )
+    showDialog(GitDialogs.fileDiff(event.id, body)) { dialogEvent ->
+        if (dialogEvent is DialogEvent.Dismiss) showGitChangesWith(root, event.selected, event.mode, event.text)
+    }
+}
+
+/** 按快照重建变更情况弹窗（diff 关闭后的回到勾选现场路径）。 */
+private fun ProjectViewModel.showGitChangesWith(
+    root: String,
+    selected: Set<String>,
+    mode: ChangeSetMode,
+    text: String,
+) {
+    if (ui.gitDrawer.repoRoot != root) return
+    val changes = ui.gitDrawer.changes ?: return
+    val base = GitDialogs.changeSet(app, changes, text)
+    showDialog(base.copy(initialSelected = selected, initialMode = mode)) { event ->
+        when (event) {
+            is DialogEvent.ChangeSetConfirmed -> confirmChangeSet(root, event)
+            is DialogEvent.ChangeSetDiffRequested -> showChangeSetDiff(root, event)
+            else -> {}
+        }
+    }
+}
+
+/** 变更弹窗确定：校验后进入二次确认；执行在确认后发生。 */
+private fun ProjectViewModel.confirmChangeSet(
+    root: String,
+    event: DialogEvent.ChangeSetConfirmed,
+) {
+    if (event.selectedIds.isEmpty()) {
+        emitSnack(app.getString(R.string.project_commit_empty))
+        return
+    }
+    if (event.mode == ChangeSetMode.COMMIT && event.text.isBlank()) {
+        emitSnack(app.getString(R.string.project_commit_need_message), SnackbarType.WARNING)
+        return
+    }
+    if (event.mode == ChangeSetMode.COMMIT) ui.gitDrawer = ui.gitDrawer.copy(commitMessage = event.text)
+    showDialog(GitDialogs.changeSetConfirm(app, event.mode, event.selectedIds)) { dialogEvent ->
+        if (dialogEvent is DialogEvent.ConfirmPressed) {
+            when (event.mode) {
+                ChangeSetMode.COMMIT -> commitGit(root, event.selectedIds.toSet(), event.text)
+                ChangeSetMode.DISCARD -> discardSelection(root, event.selectedIds)
+            }
+        }
+    }
+}
+
+/** 批量回退勾选文件：按分组执行后刷新抽屉。 */
+private fun ProjectViewModel.discardSelection(
+    root: String,
+    paths: List<String>,
+) {
+    val changes = ui.gitDrawer.changes ?: return
+    clearDialog()
+    runGitMutation(root) {
+        git.discardSelection(root, changes, paths.toSet())
     }
 }
 

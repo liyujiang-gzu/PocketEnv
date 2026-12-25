@@ -12,11 +12,15 @@
  */
 package cn.qqtheme.pocketenv
 
+import android.content.Context
+import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
-import cn.qqtheme.pocketenv.project.ui.showGitCommit
+import cn.qqtheme.pocketenv.project.ui.showGitChanges
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
@@ -30,8 +34,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.function.Consumer
 
-/** ProjectViewModel 的 Git 提交/日志校验逻辑：brooks-health T1 补的聚焦单测。 */
+/** ProjectViewModel 的 Git 变更情况弹窗（提交/回退）校验与执行链路单测。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ProjectGitCommitTest {
@@ -43,9 +48,42 @@ class ProjectGitCommitTest {
         SnackbarManager.clearQueue()
     }
 
+    private open class RecordingRepo(
+        context: Context,
+    ) : ProjectRepository(context) {
+        var gitStatusResult: String = ""
+        val commitCalls = ArrayList<Pair<String, Set<String>>>()
+        val discardCalls = ArrayList<Set<String>>()
+
+        override fun gitStatus(dir: String): String = gitStatusResult
+
+        override fun commitSelection(
+            dir: String,
+            message: String,
+            changes: cn.qqtheme.pocketenv.shared.model.GitChanges,
+            selectedPaths: Set<String>,
+            onLine: Consumer<String>?,
+        ): String {
+            commitCalls.add(message to selectedPaths)
+            return ""
+        }
+
+        override fun discardSelection(
+            dir: String,
+            changes: cn.qqtheme.pocketenv.shared.model.GitChanges,
+            selectedPaths: Set<String>,
+        ): String {
+            discardCalls.add(selectedPaths)
+            return ""
+        }
+    }
+
+    private fun viewModelWith(repo: RecordingRepo): ProjectViewModel = ProjectViewModel(app).also { it.repository = repo }
+
     @Test
-    fun 提交弹窗已暂存默认勾选且按路径去重() {
-        val viewModel = ProjectViewModel(app)
+    fun 变更弹窗已暂存默认勾选且条目带状态与分组() {
+        val repo = RecordingRepo(app).apply { gitStatusResult = "" }
+        val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
                 repoRoot = "/tmp/demo",
@@ -56,45 +94,97 @@ class ProjectGitCommitTest {
                         untracked = listOf(GitChangeFile("c.txt", '?')),
                     ),
             )
-        viewModel.showGitCommit("/tmp/demo")
+        viewModel.showGitChanges("/tmp/demo")
 
-        val checklist = viewModel.ui.dialog as? DialogState.Checklist
-        assertNotNull("应弹出提交勾选弹窗，实际：${viewModel.ui.dialog}", checklist)
-        assertEquals("同路径文件应去重且已暂存在前", listOf("a.txt", "b.txt", "c.txt"), checklist?.options?.map { it.id })
-        assertEquals("已暂存文件应默认勾选", setOf(0), checklist?.initialSelected)
-        assertEquals("未暂存与未跟踪文件应默认不勾选", setOf<Int>(), checklist?.initialSelected?.intersect(setOf(1, 2)))
+        val dialog = viewModel.ui.dialog as? DialogState.ChangeSet
+        assertNotNull("应弹出变更情况弹窗，实际：${viewModel.ui.dialog}", dialog)
+        assertEquals("同路径文件应去重且已暂存在前", listOf("a.txt", "b.txt", "c.txt"), dialog?.entries?.map { it.id })
+        assertEquals(
+            "条目应携带所属分组的 kind",
+            listOf(GitChangeKind.STAGED, GitChangeKind.UNSTAGED, GitChangeKind.UNTRACKED),
+            dialog?.entries?.map { it.kind },
+        )
+        assertEquals("已暂存文件应默认勾选", setOf("a.txt"), dialog?.initialSelected)
+        assertEquals(ChangeSetMode.COMMIT, dialog?.initialMode)
     }
 
     @Test
-    fun 提交弹窗未勾选文件时提示无可提交且保留弹窗() {
-        val viewModel = ProjectViewModel(app)
+    fun 变更弹窗确定后提交需二次确认且确认后执行() {
+        val repo = RecordingRepo(app)
+        val viewModel = viewModelWith(repo)
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'M'))),
+            )
+        viewModel.showGitChanges("/tmp/demo")
+
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt"), ChangeSetMode.COMMIT, "fix: x"))
+        val confirm = viewModel.ui.dialog as? DialogState.Confirm
+        assertNotNull("提交应先进入二次确认，实际：${viewModel.ui.dialog}", confirm)
+        assertEquals(false, confirm?.danger)
+        assertEquals(app.getString(R.string.terminal_git_changeset_commit_title), confirm?.title)
+
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        await { repo.commitCalls.isNotEmpty() }
+        assertEquals("fix: x", repo.commitCalls.single().first)
+        assertEquals(setOf("a.txt"), repo.commitCalls.single().second)
+    }
+
+    @Test
+    fun 变更弹窗回退模式确认后执行批量回退且danger确认() {
+        val repo = RecordingRepo(app)
+        val viewModel = viewModelWith(repo)
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'M'), GitChangeFile("b.txt", 'D'))),
+            )
+        viewModel.showGitChanges("/tmp/demo")
+
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt", "b.txt"), ChangeSetMode.DISCARD, ""))
+        val confirm = viewModel.ui.dialog as? DialogState.Confirm
+        assertNotNull("回退应先进入二次确认", confirm)
+        assertTrue("回退确认应为危险样式", confirm?.danger == true)
+        assertEquals(app.getString(R.string.terminal_git_changeset_discard_title), confirm?.title)
+
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        await { repo.discardCalls.isNotEmpty() }
+        assertEquals(setOf("a.txt", "b.txt"), repo.discardCalls.single())
+    }
+
+    @Test
+    fun 变更弹窗空勾选提示且保留弹窗() {
+        val repo = RecordingRepo(app)
+        val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
                 repoRoot = "/tmp/demo",
                 changes = GitChanges(untracked = listOf(GitChangeFile("notes.txt", '?'))),
             )
-        viewModel.showGitCommit("/tmp/demo")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
+        viewModel.showGitChanges("/tmp/demo")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(emptyList(), ChangeSetMode.COMMIT, "feat: x"))
 
-        val expected = app.getString(R.string.project_commit_empty)
-        assertEquals("未勾选文件应提示无可提交，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
-        assertTrue("校验失败应保留弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog != null)
+        assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
+        assertTrue("校验失败应保留变更弹窗", viewModel.ui.dialog is DialogState.ChangeSet)
+        assertTrue(repo.commitCalls.isEmpty() && repo.discardCalls.isEmpty())
     }
 
     @Test
-    fun 提交信息为空白时提示need_message且不提交() {
-        val viewModel = ProjectViewModel(app)
+    fun 提交信息为空白时提示need_message且保留变更弹窗() {
+        val repo = RecordingRepo(app)
+        val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
                 repoRoot = "/tmp/demo",
                 changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'A'))),
             )
-        viewModel.showGitCommit("/tmp/demo")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
+        viewModel.showGitChanges("/tmp/demo")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt"), ChangeSetMode.COMMIT, "   "))
 
-        val expected = app.getString(R.string.project_commit_need_message)
-        assertEquals("空提交信息应提示 need_message，实际：${SnackbarManager.lastMessage?.message}", expected, SnackbarManager.lastMessage?.message)
-        assertTrue("校验失败不应进入执行弹窗，实际：${viewModel.ui.dialog}", viewModel.ui.dialog !is DialogState.Output)
+        assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
+        assertTrue("校验失败应保留变更弹窗", viewModel.ui.dialog is DialogState.ChangeSet)
+        assertTrue(repo.commitCalls.isEmpty())
     }
 
     @Test

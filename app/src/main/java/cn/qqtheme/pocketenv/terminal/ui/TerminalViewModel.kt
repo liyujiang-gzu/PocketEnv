@@ -27,6 +27,7 @@ import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDirs
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
@@ -316,10 +317,29 @@ class TerminalViewModel(
         _ui.value = _ui.value.copy(dialog = AppRestart.confirmDialog(app))
     }
 
+    /** 变更情况 diff 快照：diff 请求时记下，diff 关闭后重建弹窗（勾选/模式/草稿不丢）。 */
+    private data class ChangeSetSnapshot(
+        val dir: String,
+        val selected: Set<String>,
+        val mode: ChangeSetMode,
+        val text: String,
+    )
+
+    private var pendingChangeSet: ChangeSetSnapshot? = null
+
     /** 弹窗事件入口：按「当前弹窗变体 + 事件」路由副作用并关闭弹窗。 */
     fun onDialogEvent(event: DialogEvent) {
         when (event) {
-            DialogEvent.Dismiss -> clearDialog()
+            DialogEvent.Dismiss -> {
+                val snapshot = pendingChangeSet
+                if (snapshot != null && _ui.value.dialog is DialogState.Output) {
+                    // diff 弹窗关闭：按快照重建变更情况弹窗（回到勾选现场）
+                    pendingChangeSet = null
+                    showGitChangesWith(snapshot)
+                } else {
+                    clearDialog()
+                }
+            }
 
             is DialogEvent.ConfirmPressed ->
                 when (val pending = intent) {
@@ -350,17 +370,33 @@ class TerminalViewModel(
                         runGitMutation(pending.dir) { git.deleteFile(pending.dir, pending.path) }
                     }
 
+                    is DialogIntent.ChangeSetAction -> {
+                        when (pending.mode) {
+                            ChangeSetMode.COMMIT -> commitGit(pending.dir, pending.ids.toSet(), pending.text)
+                            ChangeSetMode.DISCARD -> discardSelectionGit(pending.dir, pending.ids)
+                        }
+                    }
+
                     else -> clearDialog()
                 }
 
             is DialogEvent.GitLogItemClicked -> showGitCommitDiff(event.hash)
 
-            is DialogEvent.ChecklistConfirmed ->
+            is DialogEvent.ChangeSetConfirmed ->
                 when (val pending = intent) {
-                    is DialogIntent.CommitSelection -> commitGit(pending.dir, event.selectedIds.toSet(), event.text)
+                    is DialogIntent.ChangeSetOpen -> confirmChangeSet(pending.dir, event)
 
                     else -> clearDialog()
                 }
+
+            is DialogEvent.ChangeSetDiffRequested -> {
+                val pending = intent
+                if (pending is DialogIntent.ChangeSetOpen) {
+                    pendingChangeSet =
+                        ChangeSetSnapshot(pending.dir, event.selected.toSet(), event.mode, event.text)
+                    showGitDiff(pending.dir, event.id, event.kind)
+                }
+            }
 
             is DialogEvent.FormConfirmed ->
                 when (val pending = intent) {
@@ -475,11 +511,61 @@ class TerminalViewModel(
         }
     }
 
-    /** 提交弹窗：勾选变更文件 + 提交信息；已暂存默认勾选，未暂存/未跟踪默认不勾选。 */
-    internal fun showGitCommit(dir: String) {
+    /** 变更情况弹窗：可勾选带状态文件树 + 提交/回退模式；确定后二次确认再执行。 */
+    internal fun showGitChanges(dir: String) {
         val changes = _ui.value.repoChanges ?: return
-        intent = DialogIntent.CommitSelection(dir)
-        _ui.value = _ui.value.copy(dialog = GitDialogs.commitSelection(app, changes, _ui.value.repoCommitMessage))
+        intent = DialogIntent.ChangeSetOpen(dir)
+        _ui.value = _ui.value.copy(dialog = GitDialogs.changeSet(app, changes, _ui.value.repoCommitMessage))
+    }
+
+    /** 变更弹窗确定：校验后进入二次确认；执行在确认后发生。 */
+    private fun confirmChangeSet(
+        dir: String,
+        event: DialogEvent.ChangeSetConfirmed,
+    ) {
+        if (event.selectedIds.isEmpty()) {
+            SnackbarManager.info(app.getString(R.string.project_commit_empty))
+            return
+        }
+        if (event.mode == ChangeSetMode.COMMIT && event.text.isBlank()) {
+            SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
+            return
+        }
+        if (event.mode == ChangeSetMode.COMMIT) _ui.value = _ui.value.copy(repoCommitMessage = event.text)
+        intent = DialogIntent.ChangeSetAction(dir, event.selectedIds, event.mode, event.text)
+        _ui.value = _ui.value.copy(dialog = GitDialogs.changeSetConfirm(app, event.mode, event.selectedIds))
+    }
+
+    /** 按快照重建变更情况弹窗（diff 关闭后的回到勾选现场路径）。 */
+    private fun showGitChangesWith(snapshot: ChangeSetSnapshot) {
+        val changes =
+            _ui.value.repoChanges ?: run {
+                clearDialog()
+                return
+            }
+        val base = GitDialogs.changeSet(app, changes, snapshot.text)
+        intent = DialogIntent.ChangeSetOpen(snapshot.dir)
+        _ui.value =
+            _ui.value.copy(
+                dialog =
+                    base.copy(
+                        initialSelected = snapshot.selected,
+                        initialMode = snapshot.mode,
+                        initialText = snapshot.text,
+                    ),
+            )
+    }
+
+    /** 批量回退勾选文件：按分组执行后刷新变动与文件树。 */
+    private fun discardSelectionGit(
+        dir: String,
+        paths: List<String>,
+    ) {
+        val changes = _ui.value.repoChanges ?: return
+        clearDialog()
+        runGitMutation(dir) {
+            git.discardSelection(dir, changes, paths.toSet())
+        }
     }
 
     /** 按弹窗勾选提交：无勾选或消息空白时提示并保留弹窗；发起前先保存草稿，成功后清空。 */
@@ -715,9 +801,17 @@ class TerminalViewModel(
 
 /** 当前弹窗对应的动作上下文；与 [TerminalUiState.dialog] 变体一一对应。 */
 private sealed interface DialogIntent {
-    /** 提交弹窗：确认后按勾选范围提交。 */
-    data class CommitSelection(
+    /** 变更情况弹窗：确认事件按 dir 路由校验。 */
+    data class ChangeSetOpen(
         val dir: String,
+    ) : DialogIntent
+
+    /** 变更情况二次确认：按模式与勾选范围执行提交或批量回退。 */
+    data class ChangeSetAction(
+        val dir: String,
+        val ids: List<String>,
+        val mode: ChangeSetMode,
+        val text: String,
     ) : DialogIntent
 
     /** 放弃单个文件更改确认：确认后按分组恢复/删除。 */

@@ -14,9 +14,11 @@ package cn.qqtheme.pocketenv.shared.git
 
 import android.content.Context
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitCommit
 import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.toLogItem
 import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
@@ -28,35 +30,61 @@ object GitDialogs {
     fun remote(context: Context): DialogState.Form = gitRemoteDialog(context)
 
     /**
-     * 提交弹窗：勾选变更文件 + 提交信息。
+     * 变更情况弹窗：可勾选带状态文件树 + 提交/回退模式。
      *
-     * <p>文件按路径去重展示（已暂存在前、未暂存次之、未跟踪最后）；已暂存默认勾选，
-     * 未暂存/未跟踪默认不勾选；[draft] 预填上次未成功提交的信息。选项 id 即文件路径
-     * （展示文本可独立演化），确认事件
-     * [cn.qqtheme.pocketenv.shared.state.DialogEvent.ChecklistConfirmed] 回传勾选 id 与信息文本。
+     * <p>条目按路径去重（已暂存在前、未暂存次之、未跟踪最后），kind 取所属分组；
+     * 已暂存默认勾选，未暂存/未跟踪默认不勾选；[draft] 预填上次未成功提交的信息；
+     * 确认事件 [DialogEvent.ChangeSetConfirmed] 回传勾选 id、模式与信息文本。
      */
     @JvmStatic
-    fun commitSelection(
+    fun changeSet(
         context: Context,
         changes: GitChanges,
         draft: String,
-    ): DialogState.Checklist {
+    ): DialogState.ChangeSet {
         val entries = GitOpsStatus.commitOptions(changes)
         val stagedPaths = changes.staged.map { it.path }.toSet()
-        return DialogState.Checklist(
-            title = context.getString(R.string.terminal_git_commit_title),
-            options = entries.map { DialogState.Choice(it.path, it.path) },
-            initialSelected =
-                entries
-                    .withIndex()
-                    .filter { it.value.path in stagedPaths }
-                    .map { it.index }
-                    .toSet(),
+        return DialogState.ChangeSet(
+            title = context.getString(R.string.terminal_git_changeset_title),
+            entries =
+                entries.map { entry ->
+                    val kind =
+                        when (entry) {
+                            in changes.staged -> GitChangeKind.STAGED
+                            in changes.unstaged -> GitChangeKind.UNSTAGED
+                            else -> GitChangeKind.UNTRACKED
+                        }
+                    DialogState.ChangeEntry(entry.path, entry.status, kind)
+                },
+            initialSelected = entries.map { it.path }.filter { it in stagedPaths }.toSet(),
+            initialMode = ChangeSetMode.COMMIT,
             textHint = context.getString(R.string.terminal_git_commit_hint),
             initialText = draft,
-            confirmLabel = context.getString(R.string.terminal_git_commit_confirm),
         )
     }
+
+    /** 变更情况二次确认：提交为普通确认、回退为 danger 确认。 */
+    @JvmStatic
+    fun changeSetConfirm(
+        context: Context,
+        mode: ChangeSetMode,
+        paths: List<String>,
+    ): DialogState.Confirm =
+        when (mode) {
+            ChangeSetMode.COMMIT ->
+                DialogState.Confirm(
+                    title = context.getString(R.string.terminal_git_changeset_commit_title),
+                    message = context.getString(R.string.terminal_git_changeset_commit_message, paths.size),
+                    confirmLabel = context.getString(R.string.dialog_ok),
+                )
+            ChangeSetMode.DISCARD ->
+                DialogState.Confirm(
+                    title = context.getString(R.string.terminal_git_changeset_discard_title),
+                    message = context.getString(R.string.terminal_git_changeset_discard_message, paths.size),
+                    confirmLabel = context.getString(R.string.terminal_git_discard),
+                    danger = true,
+                )
+        }
 
     /** 重命名表单：预填当前相对路径。 */
     @JvmStatic

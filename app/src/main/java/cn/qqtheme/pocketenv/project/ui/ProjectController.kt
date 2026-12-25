@@ -766,7 +766,7 @@ class ProjectController(
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
             GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
-            GitDrawerAction.COMMIT -> viewModel.showGitCommit(root)
+            GitDrawerAction.COMMIT -> viewModel.showGitChanges(root)
             GitDrawerAction.PULL -> gitPull(root)
             GitDrawerAction.PUSH -> gitPush(root)
             GitDrawerAction.LOG -> startGitLog(name, root)

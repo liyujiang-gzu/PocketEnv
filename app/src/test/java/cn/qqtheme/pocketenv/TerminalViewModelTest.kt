@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -167,8 +168,8 @@ class TerminalViewModelTest {
         openDrawer(repo, status = "")
         viewModel.mutate { it.copy(repoCommitMessage = "feat: x") }
 
-        viewModel.showGitCommit("/repo")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
+        viewModel.showGitChanges("/repo")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(emptyList(), ChangeSetMode.COMMIT, "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
         assertTrue(repo.calls().none { it.startsWith("commitSelection") })
@@ -180,8 +181,8 @@ class TerminalViewModelTest {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000")
 
-        viewModel.showGitCommit("/repo")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "   "))
+        viewModel.showGitChanges("/repo")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt"), ChangeSetMode.COMMIT, "   "))
 
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
         assertTrue(repo.calls().none { it.startsWith("commitSelection") })
@@ -195,10 +196,12 @@ class TerminalViewModelTest {
         repo.gitStatusResult = ""
         val statusCallsBefore = repo.calls().count { it == "gitStatus" }
 
-        viewModel.showGitCommit("/repo")
-        val dialog = viewModel.ui.value.dialog as DialogState.Checklist
-        assertEquals("已暂存文件应默认勾选", setOf(0), dialog.initialSelected)
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options.map { it.id }, "  feat: x  "))
+        viewModel.showGitChanges("/repo")
+        val dialog = viewModel.ui.value.dialog as DialogState.ChangeSet
+        assertEquals("已暂存文件应默认勾选", setOf("a.txt"), dialog.initialSelected)
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(dialog.entries.map { it.id }, ChangeSetMode.COMMIT, "  feat: x  "))
+        // 确定后先进二次确认，确认后才执行提交
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
             repo.calls().contains("commitSelection:feat: x") &&
@@ -219,8 +222,9 @@ class TerminalViewModelTest {
         repo.commitError = IllegalStateException("boom")
         val statusCallsBefore = repo.calls().count { it == "gitStatus" }
 
-        viewModel.showGitCommit("/repo")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("a.txt"), "feat: keep"))
+        viewModel.showGitChanges("/repo")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt"), ChangeSetMode.COMMIT, "feat: keep"))
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
             repo.calls().contains("commitSelection:feat: keep") &&

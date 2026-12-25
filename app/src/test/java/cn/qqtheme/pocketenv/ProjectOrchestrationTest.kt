@@ -28,7 +28,7 @@ import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
 import cn.qqtheme.pocketenv.project.ui.refreshGitDrawer
-import cn.qqtheme.pocketenv.project.ui.showGitCommit
+import cn.qqtheme.pocketenv.project.ui.showGitChanges
 import cn.qqtheme.pocketenv.project.ui.showGitDiff
 import cn.qqtheme.pocketenv.project.ui.showGitRename
 import cn.qqtheme.pocketenv.project.ui.stageAllGit
@@ -43,6 +43,7 @@ import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -95,8 +96,8 @@ class ProjectOrchestrationTest {
     @Test
     fun `commitGit 无暂存内容时提示且不提交`() {
         viewModel.ui.gitDrawer = GitDrawerState(repoRoot = "/work/app", changes = GitChanges())
-        viewModel.showGitCommit("/work/app")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
+        viewModel.showGitChanges("/work/app")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(emptyList(), ChangeSetMode.COMMIT, "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
         assertTrue(repo.calls().isEmpty())
@@ -110,8 +111,8 @@ class ProjectOrchestrationTest {
                 repoRoot = "/work/app",
                 changes = GitChanges(staged = listOf(GitChangeFile("app/src/File.kt", 'M'))),
             )
-        viewModel.showGitCommit("/work/app")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("app/src/File.kt"), "   "))
+        viewModel.showGitChanges("/work/app")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("app/src/File.kt"), ChangeSetMode.COMMIT, "   "))
 
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
         assertTrue(repo.calls().isEmpty())
@@ -125,8 +126,8 @@ class ProjectOrchestrationTest {
                 repoRoot = "/work/app",
                 changes = GitChanges(untracked = listOf(GitChangeFile("notes.txt", '?'))),
             )
-        viewModel.showGitCommit("/work/app")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
+        viewModel.showGitChanges("/work/app")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(emptyList(), ChangeSetMode.COMMIT, "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
         assertTrue(repo.calls().isEmpty())
@@ -147,11 +148,12 @@ class ProjectOrchestrationTest {
         viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "  feat: x  ")
 
         repo.gitStatusResult = ""
-        viewModel.showGitCommit("/home/ubuntu/work/web")
-        val dialog = viewModel.ui.dialog as DialogState.Checklist
-        assertEquals("已暂存文件应进入弹窗选项", listOf("README.md"), dialog.options.map { it.id })
-        assertEquals("已暂存文件应默认勾选", setOf(0), dialog.initialSelected)
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options.map { it.id }, "  feat: x  "))
+        viewModel.showGitChanges("/home/ubuntu/work/web")
+        val dialog = viewModel.ui.dialog as DialogState.ChangeSet
+        assertEquals("已暂存文件应进入弹窗选项", listOf("README.md"), dialog.entries.map { it.id })
+        assertEquals("已暂存文件应默认勾选", setOf("README.md"), dialog.initialSelected)
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(dialog.entries.map { it.id }, ChangeSetMode.COMMIT, "  feat: x  "))
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
             repo.calls().contains("scanProjects") &&
@@ -178,8 +180,9 @@ class ProjectOrchestrationTest {
         viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "feat: keep")
         repo.commitError = IllegalStateException("boom")
 
-        viewModel.showGitCommit("/home/ubuntu/work/fail")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("README.md"), "feat: keep"))
+        viewModel.showGitChanges("/home/ubuntu/work/fail")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("README.md"), ChangeSetMode.COMMIT, "feat: keep"))
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
             repo.calls().contains("commitSelection") &&
@@ -652,8 +655,9 @@ class ProjectOrchestrationTest {
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = ""
         viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "init")
-        viewModel.showGitCommit("/home/ubuntu/work/web")
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("README.md"), "init"))
+        viewModel.showGitChanges("/home/ubuntu/work/web")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("README.md"), ChangeSetMode.COMMIT, "init"))
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
             viewModel.ui.gitDrawer.files

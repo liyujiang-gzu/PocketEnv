@@ -368,7 +368,7 @@ class TerminalController(
         val root = ui.repoRoot ?: return
         when (key) {
             GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
-            GitDrawerAction.COMMIT -> viewModel.showGitCommit(root)
+            GitDrawerAction.COMMIT -> viewModel.showGitChanges(root)
             GitDrawerAction.PULL -> viewModel.gitPull(root)
             GitDrawerAction.PUSH -> viewModel.gitPush(root)
             GitDrawerAction.LOG -> viewModel.startGitLog(root)
