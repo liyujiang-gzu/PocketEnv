@@ -310,11 +310,6 @@ class TerminalController(
         navigator.openSettings()
     }
 
-    override fun onStopCurrentSession() {
-        val session = terminalView.currentSession ?: return
-        deleteSession(session)
-    }
-
     override fun onBack() {
         if (ui.drawerOpen) {
             closeDrawers()

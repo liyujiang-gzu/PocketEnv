@@ -109,12 +109,6 @@ class TerminalScreenTest {
             settings = true
         }
 
-        var stopCurrent = 0
-
-        override fun onStopCurrentSession() {
-            stopCurrent++
-        }
-
         var stoppedSession = -1
 
         override fun onStopSession(index: Int) {
@@ -493,7 +487,7 @@ class TerminalScreenTest {
         compose.onNodeWithText(app.getString(R.string.menu_settings)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_menu_keyboard)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_menu_keep_awake)).assertIsDisplayed()
-        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).assertDoesNotExist()
     }
 
     @Test
@@ -1568,16 +1562,14 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 终端菜单结束会话触发回调() {
+    fun 终端菜单结束会话已移除仅抽屉长按可结束() {
         val callbacks = RecordingCallbacks()
         render(TerminalUiState(), callbacks)
         compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
         compose.waitForIdle()
 
-        val app = RuntimeEnvironment.getApplication()
-        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).performClick()
-        compose.waitForIdle()
-        assertEquals(1, callbacks.stopCurrent)
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_stop_session)).assertDoesNotExist()
+        assertEquals("菜单已移除，不应触发任何结束回调", -1, callbacks.stoppedSession)
     }
 
     @Test

@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -82,7 +81,6 @@ import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerLayout
 import cn.qqtheme.pocketenv.shared.ui.components.drawerSwipe
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
 import kotlin.math.abs
 
@@ -250,21 +248,6 @@ private fun OverflowMenu(
                 callbacks.onToggleWakeLock()
             },
             modifier = Modifier.semantics { selected = state.wakeLock },
-        )
-        // 结束会话：中断当前会话执行（运行中先弹确认），警告色与重启等破坏性操作一致
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.terminal_menu_stop_session), color = LocalPocketWarning.current) },
-            onClick = {
-                expanded = false
-                callbacks.onStopCurrentSession()
-            },
-            leadingIcon = {
-                Icon(
-                    Icons.Default.Stop,
-                    contentDescription = stringResource(R.string.terminal_menu_stop_session),
-                    tint = LocalPocketWarning.current,
-                )
-            },
         )
     }
 }

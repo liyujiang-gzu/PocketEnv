@@ -72,9 +72,6 @@ interface TerminalCallbacks {
 
     fun onOpenSettings()
 
-    /** 结束当前会话（终端页顶栏菜单）；运行中先弹确认。 */
-    fun onStopCurrentSession()
-
     /** 长按会话条目结束该会话（服务会话列表下标）；运行中先弹确认。 */
     fun onStopSession(index: Int)
 
