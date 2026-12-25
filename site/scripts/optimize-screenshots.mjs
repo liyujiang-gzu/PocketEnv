@@ -10,7 +10,7 @@
  * 用法：
  *     node scripts/optimize-screenshots.mjs 2a.jpg 2b.jpg   # 指定 screens 下的文件名
  *     node scripts/optimize-screenshots.mjs /path/to/any.png  # 也接受绝对/相对路径
- *     node scripts/optimize-screenshots.mjs                 # 只列出需要瘦身的图，不改动
+ *     node scripts/optimize-screenshots.mjs                 # 无参：优化 screens 下所有超限图（build 流水线用，幂等）
  *
  * 依赖 @napi-rs/canvas（已在 site/package.json 的 devDependencies）。
  */
@@ -133,16 +133,13 @@ async function pending() {
 async function main() {
   const args = process.argv.slice(2)
   if (args.length === 0) {
+    // 无参：直接优化所有超限图（build 流水线用，幂等——已达标图在 resize 内跳过）。
     const todo = await pending()
-    if (todo.length) {
-      console.log('以下截图超过 720 宽或 120 KB，可作为参数传入：')
-      for (const p of todo) {
-        const im = await loadImage(p)
-        console.log(`  ${basename(p)}  ${im.width}px  ${kb(statSync(p).size)} KB`)
-      }
-    } else {
+    if (todo.length === 0) {
       console.log('所有截图都已是 720 宽 / 120 KB 以内')
+      return
     }
+    for (const p of todo) await resize(p)
     return
   }
   for (const arg of args) {

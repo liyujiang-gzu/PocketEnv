@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --ssr src/ssg-entry.ts --outDir dist-ssr && node scripts/ssg.mjs",
+    "build": "node scripts/gen-posters.mjs && node scripts/optimize-screenshots.mjs && vite build && vite build --ssr src/ssg-entry.ts --outDir dist-ssr && node scripts/ssg.mjs",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "npm run test:unit && npm run test:integration",

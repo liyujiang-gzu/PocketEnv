@@ -75,6 +75,8 @@
 
 # 4) 官网前端（site/）构建：Vite 多页应用（三入口）+ SSG 预渲染正文，产物在 site/dist/。
 #    ConsentSectionTest 断言 site/dist/*.html（部署静态页）正文，须先执行本步再跑单测。
+#    npm run build 会顺带生成宣传海报（gen-posters），需要中文字体 Noto CJK；缺失会构建失败：
+#    Debian/Ubuntu 执行 `sudo apt-get install -y fonts-noto-cjk`（CI 已在构建前安装）。
 cd site && npm install && npm run build
 
 # 5) 官网前端测试（金字塔）：

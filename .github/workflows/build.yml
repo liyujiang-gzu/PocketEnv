@@ -30,6 +30,13 @@ jobs:
 
       # 官网前端构建（含 SSG 预渲染）：ConsentSectionTest 断言部署静态页
       # site/dist/*.html 的正文，须先构建 site 再跑单测。
+      # npm run build 会顺带生成宣传海报（gen-posters），需要中文字体；runner 默认没有，先装。
+      - name: Install CJK fonts (poster generation)
+        run: |
+          if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=""; fi
+          $SUDO apt-get update
+          $SUDO apt-get install -y fonts-noto-cjk
+
       - name: Build site (SSG)
         run: cd site && npm install && npm run build
 
