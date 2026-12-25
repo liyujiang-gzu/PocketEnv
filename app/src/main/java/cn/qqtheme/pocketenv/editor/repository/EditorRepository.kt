@@ -58,7 +58,7 @@ class EditorRepository(
             showLineNumbers = stored?.get(KEY_LINE_NUMBERS) ?: true,
             showIndentGuides = stored?.get(KEY_INDENT_GUIDES) ?: true,
             enableAutocomplete = stored?.get(KEY_AUTOCOMPLETE) ?: true,
-            colorSchema = stored?.get(KEY_COLOR_SCHEMA)?.let(EditorColorSchema::fromThemeName) ?: EditorColorSchema.defaultFor(dark),
+            colorSchema = stored?.get(KEY_COLOR_SCHEMA)?.let { EditorColorSchema.fromThemeName(it, dark) } ?: EditorColorSchema.defaultFor(dark),
         ).normalized()
     }
 

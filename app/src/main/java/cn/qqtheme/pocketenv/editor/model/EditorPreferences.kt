@@ -58,7 +58,7 @@ data class EditorPreferences(
 fun defaultEditorPreferences(dark: Boolean): EditorPreferences = EditorPreferences(colorSchema = EditorColorSchema.defaultFor(dark))
 
 /** 当前编辑器设置转为偏好快照；越界值（如双指缩放后的字号）在此收敛。 */
-fun EditorSettings.toPreferences(): EditorPreferences =
+fun EditorSettings.toPreferences(dark: Boolean): EditorPreferences =
     EditorPreferences(
         fontSize = fontSizeState.value,
         tabSize = tabSizeState.value,
@@ -66,7 +66,7 @@ fun EditorSettings.toPreferences(): EditorPreferences =
         showLineNumbers = showLineNumbersState.value,
         showIndentGuides = showIndentGuidesState.value,
         enableAutocomplete = enableAutocompleteState.value,
-        colorSchema = EditorColorSchema.fromThemeName(themeState.value.name),
+        colorSchema = EditorColorSchema.fromThemeName(themeState.value.name, dark),
     ).normalized()
 
 /**

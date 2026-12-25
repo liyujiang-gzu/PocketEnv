@@ -13,37 +13,27 @@
 package cn.qqtheme.pocketenv.editor.model
 
 /**
- * 编辑器配色方案：与 Nemo 内置主题一一对应，隔离第三方类型。
+ * 编辑器配色方案：收敛为 8 套 Monarch 主题（深 5 套、浅 3 套），隔离第三方类型。
  *
- * [themeName] 与 Nemo `EditorTheme.name` 完全一致，也是持久化键；顺序即菜单顺序（深色在前、浅色在后）。
- * 新增/调整主题时只需改这里，菜单与偏好映射会自动跟随。
+ * [themeName] 是持久化键，也是 [SoraThemes][cn.qqtheme.pocketenv.editor.theme.SoraThemes]
+ * 匹配 assets 主题文件的关键；顺序即菜单顺序（深色在前、浅色在后）。
+ * 旧 Nemo 主题名未收敛进 8 套，[fromThemeName] 按界面深浅回退默认。
  */
 enum class EditorColorSchema(
     val themeName: String,
 ) {
-    NEMO_DARK("Nemo Dark"),
-    NEMO_SUNSET("Nemo Sunset"),
-    VS_CODE_DARK("VS Code Dark"),
-    MONOKAI("Monokai"),
     DRACULA("Dracula"),
-    NIGHT_OWL("Night Owl"),
+    MONOKAI("Monokai"),
+    VS_CODE_DARK("VS Code Dark"),
     SOLARIZED_DARK("Solarized Dark"),
-    BREEZE("Breeze"),
-    CANDY("Candy"),
-    CRIMSON("Crimson"),
-    FALCON("Falcon"),
-    MEADOW("Meadow"),
-    MIDNIGHT("Midnight"),
-    RAINDROP("Raindrop"),
-    SUNSET("Sunset"),
-    NEMO_LIGHT("Nemo Light"),
+    NIGHT_OWL("Night Owl"),
     VS_CODE_LIGHT("VS Code Light"),
     GITHUB_LIGHT("GitHub Light"),
     SOLARIZED_LIGHT("Solarized Light"),
     ;
 
     companion object {
-        /** 深色界面的默认配色：与 Nemo 常见的 Dracula 一致。 */
+        /** 深色界面的默认配色：与常见 Dracula 一致。 */
         val DEFAULT = DRACULA
 
         /** 浅色界面的默认配色：与浅色代码高亮配套。 */
@@ -52,7 +42,15 @@ enum class EditorColorSchema(
         /** 按界面实际深浅取默认配色；用户已显式选择过时不会走到这里。 */
         fun defaultFor(dark: Boolean): EditorColorSchema = if (dark) DEFAULT else DEFAULT_LIGHT
 
-        /** 按持久化的主题名还原；历史脏值或库改名一律回退 [DEFAULT]。 */
-        fun fromThemeName(name: String): EditorColorSchema = entries.firstOrNull { it.themeName == name } ?: DEFAULT
+        /**
+         * 按持久化的主题名还原。
+         *
+         * <p>新 8 套主题名精确命中；历史旧 Nemo 主题名（Nemo Dark、Candy 等）未收敛进
+         * 8 套，一律按界面实际深浅 [dark] 回退默认，避免把深色主题强行塞进浅色界面（反之亦然）。
+         */
+        fun fromThemeName(
+            name: String,
+            dark: Boolean,
+        ): EditorColorSchema = entries.firstOrNull { it.themeName == name } ?: defaultFor(dark)
     }
 }

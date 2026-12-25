@@ -60,7 +60,7 @@ class EditorPreferencesTest {
     fun 捏合缩放越界后转偏好仍落在区间内() {
         val settings = EditorPreferences().toSettings()
         settings.zoomIn(40)
-        assertEquals(32, settings.toPreferences().fontSize)
+        assertEquals(32, settings.toPreferences(dark = true).fontSize)
     }
 
     @Test
@@ -91,7 +91,7 @@ class EditorPreferencesTest {
     @Test
     fun 未知主题名回退Dracula() {
         // 库升级改名或手工写脏值都不能让编辑器无主题
-        assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Not A Theme"))
+        assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Not A Theme", dark = true))
     }
 
     @Test
@@ -113,6 +113,6 @@ class EditorPreferencesTest {
         assertEquals(3, settings.tabSizeState.value)
         assertTrue(settings.useTabsState.value)
         assertFalse(settings.showLineNumbersState.value)
-        assertEquals(preferences, settings.toPreferences())
+        assertEquals(preferences, settings.toPreferences(dark = true))
     }
 }

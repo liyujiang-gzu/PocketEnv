@@ -56,6 +56,7 @@ import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.nemoThemeOf
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 import io.ma7moud3ly.nemo.model.EditorSettings
 
 /** 菜单页：主菜单与两个二级列表共用同一个锚定弹层，避免嵌套 Popup 互相取消。 */
@@ -190,7 +191,7 @@ private fun MainPage(
     ValueItem(
         tag = TestTags.EDITOR_MENU_THEME,
         label = stringResource(R.string.editor_menu_color_schema),
-        value = currentSchema(settings).themeName,
+        value = currentSchema(settings, LocalPocketDarkTheme.current).themeName,
         onClick = onOpenColorSchemas,
     )
     ValueItem(
@@ -212,7 +213,7 @@ private fun ColorSchemasPage(
     EditorColorSchema.entries.forEach { schema ->
         ChoiceItem(
             label = schema.themeName,
-            selected = schema == currentSchema(settings),
+            selected = schema == currentSchema(settings, LocalPocketDarkTheme.current),
             onClick = {
                 settings.themeState.value = nemoThemeOf(schema)
                 close()
@@ -242,8 +243,11 @@ private fun LanguagesPage(
     }
 }
 
-/** 当前主题对应的配色方案：库里的主题名是唯一匹配键。 */
-private fun currentSchema(settings: EditorSettings): EditorColorSchema = EditorColorSchema.fromThemeName(settings.themeState.value.name)
+/** 当前主题对应的配色方案：库里的主题名是唯一匹配键；未知旧名按界面深浅 [dark] 回退默认。 */
+private fun currentSchema(
+    settings: EditorSettings,
+    dark: Boolean,
+): EditorColorSchema = EditorColorSchema.fromThemeName(settings.themeState.value.name, dark)
 
 /** 二级列表的返回项：回到主菜单而不是直接关闭。 */
 @Composable

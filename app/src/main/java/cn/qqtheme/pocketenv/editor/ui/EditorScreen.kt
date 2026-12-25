@@ -151,6 +151,7 @@ fun EditorScreen(
         repository = repository,
         document = loaded,
         preferences = preferences,
+        darkTheme = darkTheme,
         onBack = onBack,
     )
 }
@@ -163,6 +164,7 @@ private fun EditorContent(
     repository: EditorRepository,
     document: EditorDocument,
     preferences: EditorPreferences,
+    darkTheme: Boolean,
     onBack: () -> Unit,
 ) {
     // 语法方案默认取扩展名推断结果（未匹配即 TEXT），用户可在菜单里临时覆盖。
@@ -192,14 +194,14 @@ private fun EditorContent(
     // 设置落盘只有这一条规则：菜单点击与双指缩放都改同一份 EditorSettings，改了就该存。
     // 连续调节用 debounce 合并为一次写入；离开页面前再补写一次，避免落在 300ms 窗口里丢掉。
     LaunchedEffect(settings) {
-        snapshotFlow { settings.toPreferences() }
+        snapshotFlow { settings.toPreferences(darkTheme) }
             .drop(1)
             .debounce(PREFERENCE_SAVE_DELAY_MS)
             .collect { persistPreferences(context, repository, it) }
     }
     DisposableEffect(settings) {
         onDispose {
-            val current = settings.toPreferences()
+            val current = settings.toPreferences(darkTheme)
             if (current != preferences) persistPreferences(context, repository, current)
         }
     }
