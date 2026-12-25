@@ -162,6 +162,7 @@ class SettingsController(
     fun onDetach() {
         host.unbindTerminalService(connection)
         viewModel.collapseGitSection()
+        viewModel.clearFindability()
     }
 
     // ---------------------------------------------------------------- 回调
@@ -182,6 +183,7 @@ class SettingsController(
 
     override fun onSelectTab(index: Int) {
         ui.tab = maxOf(0, minOf(3, index))
+        viewModel.setToolQuery("")
     }
 
     /**
@@ -275,10 +277,20 @@ class SettingsController(
         openSourceControl()
     }
 
-    /** 定位到环境页并展开常用工具里的 Git 卡；该卡只在环境页渲染，tab 与展开必须成对设置。 */
+    /** 定位到环境页并展开版本工具分区与 Git 卡；该卡只在环境页渲染，tab、分区与展开必须成对设置。 */
     private fun openSourceControl() {
         ui.tab = 1
+        viewModel.setToolQuery("")
+        viewModel.expandSection(Toolbox.SECTION_VCS_KEY)
         viewModel.expandGitSection()
+    }
+
+    override fun onToolQueryChange(query: String) {
+        viewModel.setToolQuery(query)
+    }
+
+    override fun onSectionToggle(key: String) {
+        viewModel.toggleSection(key)
     }
 
     override fun onGitSectionToggle() {

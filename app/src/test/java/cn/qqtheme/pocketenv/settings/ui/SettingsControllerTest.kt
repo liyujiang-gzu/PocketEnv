@@ -652,6 +652,38 @@ class SettingsControllerTest {
         assertEquals("越界分区收敛到最后一个 tab", 3, controller.ui.tab)
     }
 
+    @Test
+    fun `深链进入环境页清空搜索并展开版本工具`() {
+        viewModel.setToolQuery("zzz")
+
+        controller.openGitConfig()
+
+        assertEquals("深链应先清空搜索", "", viewModel.ui.toolQuery)
+        assertTrue("版本工具分区应展开", Toolbox.SECTION_VCS_KEY in viewModel.ui.expandedSections)
+        assertTrue("Git 卡应展开", viewModel.ui.gitSectionExpanded)
+        assertEquals(1, viewModel.ui.tab)
+    }
+
+    @Test
+    fun `切换标签清空搜索关键词`() {
+        viewModel.setToolQuery("node")
+
+        controller.onSelectTab(2)
+
+        assertEquals("", viewModel.ui.toolQuery)
+    }
+
+    @Test
+    fun `离开设置页清空搜索与折叠集合`() {
+        viewModel.setToolQuery("node")
+        viewModel.toggleSection("section_vcs")
+
+        controller.onDetach()
+
+        assertEquals("", viewModel.ui.toolQuery)
+        assertTrue("折叠集合应清空", viewModel.ui.expandedSections.isEmpty())
+    }
+
     private fun backupUri(displayName: String): Uri {
         val authority = "cn.qqtheme.pocketenv.test.${displayName.hashCode()}"
         val provider =

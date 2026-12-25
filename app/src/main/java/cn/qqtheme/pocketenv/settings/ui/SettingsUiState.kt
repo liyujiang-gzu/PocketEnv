@@ -96,6 +96,12 @@ class SettingsUiState {
     /** 环境页多版本分组（titleKey）的展开集合；默认全部折叠。 */
     var expandedVersionGroups by mutableStateOf<Set<String>>(emptySet())
 
+    /** 环境/智能页页内搜索关键词；空串表示未搜索。 */
+    var toolQuery by mutableStateOf("")
+
+    /** 环境/智能页已展开的分区 titleKey；默认全收起，离开设置页清空。 */
+    var expandedSections by mutableStateOf<Set<String>>(emptySet())
+
     /** 关于页展示文案，由 Activity 按资源与 BuildConfig 组装。 */
     var appVersion by mutableStateOf("")
     var copyright by mutableStateOf("")
@@ -155,6 +161,12 @@ interface SettingsCallbacks {
 
     /** 展开/折叠环境页常用工具里的 Git 卡。 */
     fun onGitSectionToggle() = Unit
+
+    /** 页内搜索关键词变化：空串表示清空搜索。 */
+    fun onToolQueryChange(query: String) = Unit
+
+    /** 展开/折叠环境/智能页的分区；key 为分区 titleKey。 */
+    fun onSectionToggle(key: String) = Unit
 
     /** 展开/折叠环境页多版本分组；key 为分组的 titleKey。 */
     fun onVersionGroupToggle(key: String) = Unit

@@ -22,6 +22,7 @@ import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.settings.ui.applyStatus
 import cn.qqtheme.pocketenv.settings.ui.buildGitCredential
+import cn.qqtheme.pocketenv.settings.ui.clearFindability
 import cn.qqtheme.pocketenv.settings.ui.configureGenImage
 import cn.qqtheme.pocketenv.settings.ui.confirmDeleteGitCredential
 import cn.qqtheme.pocketenv.settings.ui.confirmRemove
@@ -35,6 +36,7 @@ import cn.qqtheme.pocketenv.settings.ui.mirrorChoices
 import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
 import cn.qqtheme.pocketenv.settings.ui.refreshStatus
 import cn.qqtheme.pocketenv.settings.ui.saveMcpAgents
+import cn.qqtheme.pocketenv.settings.ui.setToolQuery
 import cn.qqtheme.pocketenv.settings.ui.showAiSearchRegionPicker
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
@@ -47,6 +49,7 @@ import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
 import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
+import cn.qqtheme.pocketenv.settings.ui.toggleSection
 import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -77,6 +80,32 @@ import java.util.concurrent.TimeUnit
 class SettingsViewModelTest {
     private val app = RuntimeEnvironment.getApplication()
     private val viewModel = SettingsViewModel(app)
+
+    @Test
+    fun `setToolQuery 写入搜索关键词`() {
+        viewModel.setToolQuery("node")
+        assertEquals("node", viewModel.ui.toolQuery)
+    }
+
+    @Test
+    fun `toggleSection 展开后再点收起`() {
+        viewModel.toggleSection("section_vcs")
+        assertEquals(setOf("section_vcs"), viewModel.ui.expandedSections)
+
+        viewModel.toggleSection("section_vcs")
+        assertTrue("再次点击应折叠", viewModel.ui.expandedSections.isEmpty())
+    }
+
+    @Test
+    fun `clearFindability 同时清空关键词与折叠集合`() {
+        viewModel.setToolQuery("node")
+        viewModel.toggleSection("section_vcs")
+
+        viewModel.clearFindability()
+
+        assertEquals("", viewModel.ui.toolQuery)
+        assertTrue("折叠集合应清空", viewModel.ui.expandedSections.isEmpty())
+    }
 
     @Test
     fun `toggleVersionGroup 展开后再点收起`() {
