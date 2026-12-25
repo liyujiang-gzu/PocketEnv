@@ -13,11 +13,14 @@
 package cn.qqtheme.pocketenv.editor.language
 
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
@@ -30,19 +33,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class EditorLanguagesTest {
+    @Before
+    fun loadGapGrammars() {
+        runBlocking { EditorLanguages.loadGapGrammars(RuntimeEnvironment.getApplication()) }
+    }
+
     @Test
     fun `每门本地语言都映射到非空 Monarch Language`() {
         // TEXT/BLANK 语义上不参与高亮（grammarFor 返回 null），在另一测试单独断言。
-        // JSON/TOML/GRADLE 为缺口语法，由任务 3 用 VS Code Monarch JSON 补齐后加入断言。
-        val gapGrammars =
-            setOf(
-                EditorLanguage.JSON,
-                EditorLanguage.TOML,
-                EditorLanguage.GRADLE,
-            )
         EditorLanguage.entries
             .filter { it != EditorLanguage.TEXT && it != EditorLanguage.BLANK }
-            .filterNot { it in gapGrammars }
             .forEach { lang ->
                 assertNotNull("缺映射：$lang", EditorLanguages.grammarFor(lang))
             }

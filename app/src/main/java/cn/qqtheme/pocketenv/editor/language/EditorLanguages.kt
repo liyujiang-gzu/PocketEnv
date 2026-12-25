@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.editor.language
 
+import android.content.Context
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import io.github.dingyi222666.monarch.language.Language
 import io.github.dingyi222666.monarch.language.LanguageRegistry
@@ -34,12 +35,15 @@ import io.github.dingyi222666.monarch.languages.SwiftLanguage
 import io.github.dingyi222666.monarch.languages.TypescriptLanguage
 import io.github.dingyi222666.monarch.languages.XmlLanguage
 import io.github.dingyi222666.monarch.languages.YamlLanguage
+import io.github.dingyi222666.monarch.loader.json.loadMonarchJson
 import io.github.dingyi222666.monarch.types.IMonarchLanguage
 import io.github.dingyi222666.regex.oniguruma.applyOnigRegexLibToGlobal
 import io.github.rosemoe.sora.lang.EmptyLanguage
 import io.github.rosemoe.sora.langs.monarch.MonarchLanguage
 import io.github.rosemoe.sora.langs.monarch.registry.MonarchGrammarRegistry
 import io.github.rosemoe.sora.langs.monarch.registry.model.GrammarDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.github.rosemoe.sora.lang.Language as SoraLanguage
 
 /**
@@ -47,7 +51,7 @@ import io.github.rosemoe.sora.lang.Language as SoraLanguage
  *
  * <p>隔离第三方编辑器库类型：UI 层只需本地枚举，语法注册与缺口补齐集中在此。
  * [registry] 是应用级单例，首次访问时把 monarch-language-pack 的语法注册进
- * [LanguageRegistry]，缺口的 JSON/C/TOML/Gradle 语法由任务 3 经 monarch-json-loader 异步补齐。
+ * [LanguageRegistry]，缺口的 JSON/TOML/Gradle 语法由 [loadGapGrammars] 补齐。
  */
 object EditorLanguages {
     /** 注册表底层语言注册器；供 [registry] 注册语法，测试可直接取 tokenizer。 */
@@ -61,6 +65,21 @@ object EditorLanguages {
         MonarchGrammarRegistry(languageRegistry).also { it.loadGrammars(packGrammars()) }
     }
 
+    private var gapGrammarsLoaded = false
+
+    /**
+     * 加载缺口语法（JSON/TOML/Gradle），见 `assets/editor/monarch/` 下的 Monarch JSON。
+     *
+     * <p>资产读取走 IO，缺口语言加载期不阻塞 pack 语言（[grammarFor] 对未加载的缺口
+     * 语言返回 null，由 UI 复用 loading 态）。幂等：重复调用不重复注册。
+     */
+    suspend fun loadGapGrammars(context: Context) {
+        if (gapGrammarsLoaded) return
+        val definitions = withContext(Dispatchers.IO) { gapDefinitions(context) }
+        registry.loadGrammars(definitions)
+        gapGrammarsLoaded = true
+    }
+
     /** 本地语言 → Monarch 语法；TEXT/BLANK 不参与高亮，返回 null。 */
     fun grammarFor(lang: EditorLanguage): Language? {
         val languageId = languageIdOf(lang) ?: return null
@@ -68,9 +87,7 @@ object EditorLanguages {
         return registry.findGrammar(languageId)
     }
 
-    /**
-     * 构造 sora 编辑器语言。无语法（TEXT/BLANK）返回 [EmptyLanguage]，编辑器仍可用。
-     */
+    /** 构造 sora 编辑器语言。无语法（TEXT/BLANK）返回 [EmptyLanguage]，编辑器仍可用。 */
     fun newLanguage(
         lang: EditorLanguage,
         autoComplete: Boolean,
@@ -122,7 +139,7 @@ object EditorLanguages {
             scopeName = languageId,
         )
 
-    /** monarch-language-pack 内已有的语法定义；缺口语法在任务 3 追加。 */
+    /** monarch-language-pack 内已有的语法定义；缺口语法见 [gapDefinitions]。 */
     private fun packGrammars(): List<GrammarDefinition<Language>> =
         listOf(
             grammar("kotlin", KotlinLanguage, "Kotlin"),
@@ -145,4 +162,36 @@ object EditorLanguages {
             grammar("sql", SqlLanguage, "SQL"),
             grammar("yaml", YamlLanguage, "YAML"),
         )
+
+    /** pack 未覆盖、用 `assets/editor/monarch/` 下的 Monarch JSON 补齐的语言。 */
+    private fun gapDefinitions(context: Context): List<GrammarDefinition<Language>> =
+        listOf(
+            gapGrammar(context, "json", "JSON", "editor/monarch/json.json"),
+            gapGrammar(context, "toml", "TOML", "editor/monarch/toml.json"),
+            gapGrammar(context, "gradle", "Gradle", "editor/monarch/groovy.json"),
+        ).filterNotNull()
+
+    /** 读单个 Monarch JSON 资产为 [GrammarDefinition]；解析失败返回 null（不阻塞加载）。 */
+    private fun gapGrammar(
+        context: Context,
+        languageId: String,
+        name: String,
+        path: String,
+    ): GrammarDefinition<Language>? =
+        runCatching {
+            val text =
+                context.assets
+                    .open(path)
+                    .bufferedReader()
+                    .use { it.readText() }
+            val monarch =
+                loadMonarchJson(text)
+                    ?: throw IllegalStateException("Monarch JSON 解析为空：$path")
+            GrammarDefinition(
+                name = name,
+                grammar = Language(languageName = name, monarchLanguage = monarch, languageId = languageId),
+                embeddedLanguages = emptyMap(),
+                scopeName = languageId,
+            )
+        }.getOrNull()
 }

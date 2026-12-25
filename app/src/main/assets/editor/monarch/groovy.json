@@ -1,0 +1,39 @@
+{
+  "defaultToken": "",
+  "tokenPostfix": ".groovy",
+  "keywords": [
+    "import", "package", "class", "interface", "enum", "trait", "extends", "implements",
+    "def", "var", "void", "return", "if", "else", "for", "while", "do", "switch", "case",
+    "break", "continue", "new", "this", "super", "null", "true", "false", "try", "catch",
+    "finally", "throw", "public", "private", "protected", "static", "final", "abstract",
+    "synchronized", "transient", "volatile", "native", "assert", "in", "as", "instanceof",
+    "throws", "default"
+  ],
+  "tokenizer": {
+    "root": [
+      [ "[ \\t\\r\\n]+", "white" ],
+      [ "//.*$", "comment" ],
+      [ "/\\*", { "token": "comment", "next": "@comment" } ],
+      [ "\\\"", { "token": "string", "next": "@string" } ],
+      [ "'", { "token": "string", "next": "@string" } ],
+      [ "\\b\\d+(?:\\.\\d+)?\\b", "number" ],
+      [ "@[a-zA-Z_][a-zA-Z0-9_]*", "annotation" ],
+      [ "[a-zA-Z_][a-zA-Z0-9_]*", { "cases": { "@keywords": "keyword", "@default": "identifier" } } ],
+      [ "[{}()\\[\\]]", "delimiter.bracket" ],
+      [ "==|!=|<=|>=|&&|\\|\\||\\+\\+|--|\\+=|-=|\\*=|/=|=", "operator" ],
+      [ "[+\\-*/%<>!]", "operator" ],
+      [ "\\.", "delimiter" ],
+      [ ",|;|:", "delimiter" ]
+    ],
+    "comment": [
+      [ "[^*]+", "comment" ],
+      [ "\\*/", { "token": "comment", "next": "@pop" } ],
+      [ "\\*", "comment" ]
+    ],
+    "string": [
+      [ "[^\\\\'\"]+", "string" ],
+      [ "\\\\.", "string.escape" ],
+      [ "['\"]", { "token": "string", "next": "@pop" } ]
+    ]
+  }
+}
