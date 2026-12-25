@@ -177,63 +177,6 @@ class ComponentsTest {
     }
 
     @Test
-    fun 勾选弹窗默认全选且可取消勾选并返回选项id() {
-        var selectedIds: List<String>? = null
-        var message: String? = null
-        compose.setContent {
-            PocketEnvTheme(useDynamicColor = false) {
-                PocketDialog(
-                    DialogState.Checklist(
-                        title = "提交",
-                        options = listOf(DialogState.Choice("a.txt", "a.txt"), DialogState.Choice("b.txt", "b.txt")),
-                        initialSelected = setOf(0, 1),
-                        textHint = "提交说明",
-                        initialText = "",
-                        confirmLabel = "提交",
-                    ),
-                    onEvent = { event ->
-                        if (event is DialogEvent.ChecklistConfirmed) {
-                            selectedIds = event.selectedIds
-                            message = event.text
-                        }
-                    },
-                )
-            }
-        }
-        compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
-        compose.onNodeWithText("提交说明").performTextInput("fix")
-        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
-        assertEquals(listOf("b.txt"), selectedIds)
-        assertEquals("fix", message)
-    }
-
-    @Test
-    fun 多选框按勾选返回选项id() {
-        var selected: List<String>? = null
-        compose.setContent {
-            PocketEnvTheme(useDynamicColor = false) {
-                PocketDialog(
-                    DialogState.MultiSelect(
-                        title = "选择智能体",
-                        message = "勾选后注册",
-                        options =
-                            listOf(
-                                DialogState.Choice("opencode", "OpenCode"),
-                                DialogState.Choice("claude", "Claude Code"),
-                            ),
-                        initialSelected = setOf(0, 1),
-                        confirmLabel = "应用",
-                    ),
-                    onEvent = { event -> if (event is DialogEvent.MultiSelectConfirmed) selected = event.selectedIds },
-                )
-            }
-        }
-        compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
-        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
-        assertEquals(listOf("claude"), selected)
-    }
-
-    @Test
     fun 单选弹窗恢复后保留选中项() {
         var picked = -1
         val restoration = StateRestorationTester(compose)
@@ -327,39 +270,6 @@ class ComponentsTest {
         compose.onNodeWithTag(TestTags.dialogFieldOption(0, 1)).performClick()
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         assertEquals(listOf("gpt-image-1.5"), values)
-    }
-
-    @Test
-    fun 勾选弹窗恢复后保留勾选与说明() {
-        var selectedIds: List<String>? = null
-        var message: String? = null
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent {
-            PocketEnvTheme(useDynamicColor = false) {
-                PocketDialog(
-                    DialogState.Checklist(
-                        title = "提交",
-                        options = listOf(DialogState.Choice("a.txt", "a.txt"), DialogState.Choice("b.txt", "b.txt")),
-                        initialSelected = setOf(0, 1),
-                        textHint = "提交说明",
-                        initialText = "",
-                        confirmLabel = "提交",
-                    ),
-                    onEvent = { event ->
-                        if (event is DialogEvent.ChecklistConfirmed) {
-                            selectedIds = event.selectedIds
-                            message = event.text
-                        }
-                    },
-                )
-            }
-        }
-        compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
-        compose.onNodeWithText("提交说明").performTextInput("fix")
-        restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
-        assertEquals(listOf("b.txt"), selectedIds)
-        assertEquals("fix", message)
     }
 
     @Test

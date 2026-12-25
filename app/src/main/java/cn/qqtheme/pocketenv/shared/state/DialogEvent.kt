@@ -46,12 +46,6 @@ sealed interface DialogEvent {
         val index: Int,
     ) : DialogEvent
 
-    /** [cn.qqtheme.pocketenv.shared.state.DialogState.Checklist] 确认：勾选项的 id（与展示文本解耦）+ 输入文本。 */
-    data class ChecklistConfirmed(
-        val selectedIds: List<String>,
-        val text: String,
-    ) : DialogEvent
-
     /** [DialogState.ChangeSet] 确认：勾选 id + 模式 + 提交消息（DISCARD 模式 text 忽略）。 */
     data class ChangeSetConfirmed(
         val selectedIds: List<String>,

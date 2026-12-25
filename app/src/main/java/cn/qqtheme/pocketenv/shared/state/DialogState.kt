@@ -72,19 +72,6 @@ sealed interface DialogState {
             val confirmLabel: String,
         ) : DialogState
 
-    /** 多选 + 单行文本（Git 提交：勾选文件 + 提交说明）；选项带稳定 id，确认回传 id 而非展示文本。 */
-    data class Checklist
-        @JvmOverloads
-        constructor(
-            val title: String,
-            val options: List<Choice>,
-            val initialSelected: Set<Int>,
-            val textHint: String,
-            val initialText: String = "",
-            val confirmLabel: String,
-            val error: String? = null,
-        ) : DialogState
-
     /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与回退分组。 */
     data class ChangeEntry(
         val id: String,

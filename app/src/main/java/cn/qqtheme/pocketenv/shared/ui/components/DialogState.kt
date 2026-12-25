@@ -74,7 +74,6 @@ fun PocketDialog(
         is DialogState.Confirm -> ConfirmDialog(state, onEvent)
         is DialogState.Input -> InputDialog(state, onEvent)
         is DialogState.Choose -> ChooseDialog(state, onEvent)
-        is DialogState.Checklist -> ChecklistDialog(state, onEvent)
         is DialogState.ChangeSet -> ChangeSetDialog(state, onEvent)
         is DialogState.MultiSelect -> MultiSelectDialog(state, onEvent)
         is DialogState.Form -> FormDialog(state, onEvent)
@@ -210,64 +209,6 @@ private fun CheckboxChoiceRow(
         Checkbox(checked = checked, onCheckedChange = { onToggle() })
         Text(label, modifier = Modifier.padding(start = 8.dp))
     }
-}
-
-@Composable
-private fun ChecklistDialog(
-    state: DialogState.Checklist,
-    onEvent: (DialogEvent) -> Unit,
-) {
-    var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
-    var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
-    AlertDialog(
-        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
-        title = { Text(state.title) },
-        text = {
-            Column(Modifier.imePadding().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                state.options.forEachIndexed { index, option ->
-                    CheckboxChoiceRow(
-                        checked = selected.contains(index),
-                        label = option.label,
-                        tag = TestTags.dialogItem(index),
-                        onToggle = {
-                            selected =
-                                if (selected.contains(index)) {
-                                    selected - index
-                                } else {
-                                    selected + index
-                                }
-                        },
-                    )
-                }
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text(state.textHint) },
-                    singleLine = true,
-                    isError = state.error != null,
-                    trailingIcon = { ClearInputIcon(text, onClear = { text = "" }) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                state.error?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onEvent(
-                        DialogEvent.ChecklistConfirmed(
-                            selected.sorted().map { state.options[it].id },
-                            text,
-                        ),
-                    )
-                },
-                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
-            ) { Text(state.confirmLabel) }
-        },
-        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
-    )
 }
 
 /** 已跟踪变更（可看差异）：排除未跟踪/忽略，其余 marker 均可请求 diff。 */

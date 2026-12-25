@@ -27,8 +27,6 @@
     <string name="terminal_git_changeset_discard_title">Revert changes?</string>
     <string name="terminal_git_changeset_discard_message">Files to revert, uncommitted changes will be lost: %1$d</string>
     <string name="terminal_git_commit_count">Commit %1$d/%2$d</string>
-    <string name="terminal_git_commit_title">Commit changes</string>
-    <string name="terminal_git_commit_confirm">Commit</string>
     <string name="terminal_git_stage">Stage</string>
     <string name="terminal_git_view_diff">View diff</string>
     <string name="terminal_git_unstage">Unstage</string>
