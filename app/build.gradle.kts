@@ -1,3 +1,4 @@
+import java.time.Duration
 import java.util.Properties
 import org.gradle.api.artifacts.dsl.LockMode
 import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
@@ -240,11 +241,34 @@ run {
     }
 }
 
+// ---------------------------------------------------------------------------
+// EVALS 门禁：构建 debug 时强制触发，门禁失败即中断构建。
+//
+// `python3 -m evals gate` 是本仓库唯一权威门禁（门禁自测 + spotless + 许可清单
+// + 全量单测 + 领域回归用例），退出码 0 才通过；任何一项失败都产出非 0 退出码，
+// 从而阻止产出未过门禁的 debug 包。
+//
+// 前置条件（本机 python3 + PyYAML、已构建 site/dist）统一见 docs/RID.md，此处不再重复。
+//
+// 门禁内部会以子进程再次调用 ./gradlew（spotless / 许可 / 单测），与本构建同目录
+// 并行运行，已实测不构成嵌套死锁；门禁对每项检查已单独限时（单测上限 30 分钟），
+// 此处再设一层总超时兜底，避免异常挂起拖死构建。
+// ---------------------------------------------------------------------------
+tasks.register<Exec>("evalGate") {
+    group = "verification"
+    description = "触发 EVALS 门禁（python3 -m evals gate），失败即中断构建"
+    workingDir = rootProject.projectDir
+    commandLine("python3", "-m", "evals", "gate")
+    // 总超时兜底：门禁内部各项检查限时合计最坏约 52 分钟，90 分钟留足余量。
+    timeout.set(Duration.ofMinutes(90))
+}
+
 // 编译时强制执行 lint：打包 APK / AAB 之前先跑对应变体的 lint，
 // 有 error（warningsAsErrors 打开后包含全部 warning）即中断构建。
+// assembleDebug 额外依赖 evalGate：构建 debug 必须先过 EVALS 门禁。
 tasks.configureEach {
     when (name) {
-        "assembleDebug" -> dependsOn("lintDebug")
+        "assembleDebug" -> dependsOn("lintDebug", "evalGate")
         "assembleRelease", "bundleRelease" -> dependsOn("lintRelease")
     }
 }

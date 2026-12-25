@@ -60,6 +60,11 @@
 ./scripts/setup-aapt2.sh
 
 # 1) 构建 Debug APK（rootfs 运行时下载，无需本地预置资产）
+#    注意：assembleDebug 已接线 EVALS 门禁（app/build.gradle.kts 的 evalGate 任务），
+#    构建 debug 前必须先通过 python3 -m evals gate（自测 + spotless + 许可清单 +
+#    全量单测 + 领域回归用例），任一失败即中断构建，不产出未过门禁的 debug 包。
+#    前置条件：本机有 python3 + PyYAML（pip install -r evals/requirements.txt），
+#    且已构建 site/dist（见下方第 4 步；ConsentSectionTest 断言部署静态页正文）。
 ./gradlew assembleDebug
 
 # 2) 构建 Release APK（需 keystore.properties 提供签名，已 gitignore）

@@ -61,6 +61,13 @@ echo "exit=$?"   # 0=可交付，非 0=不许停
 4. `exit 0` → 可提交；`exit 1` → 按失败用例/检查项修；`exit 3` → 先修适配器/环境；`exit 4` → 规格被改动，停下找人确认。
 5. 连续 5 轮仍不过 → 停止，报告失败用例、改动、卡点。不要硬凑。
 
+### 接线：构建 debug 强制触发门禁
+
+`assembleDebug` 已接线 `evalGate` 任务（见 `app/build.gradle.kts`）：构建 debug 前先跑
+`python3 -m evals gate`，退出码非 0 即中断构建，不产出未过门禁的 debug 包。
+因此**不能再用 `./gradlew assembleDebug` 绕过门禁**——它本身就是门禁的一部分。
+本地手动跑门禁的命令不变（见「常用命令」）；门禁前置条件见 `docs/RID.md`。
+
 迭代小技巧（**提交前仍必须跑完整门禁**）：
 
 ```bash
