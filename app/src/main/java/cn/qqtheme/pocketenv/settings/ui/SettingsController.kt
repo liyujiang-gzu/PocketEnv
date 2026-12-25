@@ -49,6 +49,7 @@ import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
+import cn.qqtheme.pocketenv.shared.util.openExternal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -628,9 +629,7 @@ class SettingsController(
     private fun appVersion(): String = activity.getString(R.string.settings_version_with_code, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
 
     private fun openUrl(url: String) {
-        try {
-            host.startActivity(Intent(Intent.ACTION_VIEW).setData(url.toUri()))
-        } catch (error: Exception) {
+        if (!openExternal(activity, url)) {
             SnackbarManager.error(activity.getString(R.string.settings_open_link_failed, url))
         }
     }

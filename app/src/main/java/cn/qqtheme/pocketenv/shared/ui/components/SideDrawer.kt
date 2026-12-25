@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
-import android.content.Intent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,12 +52,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.state.OfficialSite
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.util.openExternal
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -310,9 +309,7 @@ private fun ProReviewEntry() {
             onDismiss = { showGuide = false },
             onDownload = {
                 showGuide = false
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, OfficialSite.PRO_URL.toUri()))
-                } catch (error: Exception) {
+                if (!openExternal(context, OfficialSite.PRO_URL)) {
                     SnackbarManager.error(openFailed)
                 }
             },
