@@ -61,6 +61,15 @@
     <string name="settings_row_kernel">Kernel version</string>
     <string name="settings_row_distro">Distribution</string>
     <string name="settings_row_apt">APT mirror</string>
+    <string name="settings_row_github_proxy">GitHub proxy</string>
+    <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other GitHub downloads through one proxy for higher success rates</string>
+    <string name="settings_pro_badge">PRO</string>
+    <string name="settings_download_pro">Get Pro</string>
+    <string name="settings_edition_label">Open source</string>
+    <string name="pro_guide_title">Pro-only feature</string>
+    <string name="pro_guide_message">%1$s is a Pro-only feature: free but not open source. Get Pro to use it.</string>
+    <string name="pro_review_title">Git review workbench</string>
+    <string name="pro_review_desc">Risk grading, hunk-by-hunk review and ask-AI, plus a pre-commit quality gate</string>
     <string name="settings_row_fonts">CJK fonts</string>
     <string name="settings_fonts_none">Not installed; Chinese may render as boxes</string>
     <string name="settings_fonts_installed">Installed: %1$s</string>

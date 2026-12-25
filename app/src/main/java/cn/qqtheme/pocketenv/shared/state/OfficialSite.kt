@@ -29,6 +29,9 @@ object OfficialSite {
     /** 官网首页（应用内嵌「应用主页」）：带 `app=1` 让站点隐藏顶部栏，且按纯净阅读处理。 */
     const val HOME_URL = "$BASE_URL/index.html?app=1"
 
+    /** 专业版介绍与下载引导页：与开源版下载地址分开，App 内引导统一跳这里。 */
+    const val PRO_URL = "$BASE_URL/pro.html"
+
     /** 隐私政策（App 内纯净阅读）。 */
     const val PRIVACY_URL = "$BASE_URL/privacy.html?app=1"
 

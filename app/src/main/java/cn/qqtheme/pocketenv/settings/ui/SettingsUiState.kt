@@ -209,6 +209,9 @@ interface SettingsCallbacks {
 
     fun onCheckUpdate()
 
+    /** 下载专业版：开源版在关于页提供入口，跳转官网专业版介绍/下载页。 */
+    fun onDownloadPro() = Unit
+
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)
 }

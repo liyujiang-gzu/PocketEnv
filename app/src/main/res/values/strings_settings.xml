@@ -61,6 +61,15 @@
     <string name="settings_row_kernel">内核版本</string>
     <string name="settings_row_distro">发行版</string>
     <string name="settings_row_apt">软件源</string>
+    <string name="settings_row_github_proxy">GitHub 代理</string>
+    <string name="settings_github_proxy_desc">国内加速：curl、git clone 等 GitHub 下载统一走代理，提高下载成功率</string>
+    <string name="settings_pro_badge">PRO</string>
+    <string name="settings_download_pro">下载专业版</string>
+    <string name="settings_edition_label">开源版</string>
+    <string name="pro_guide_title">专业版专属功能</string>
+    <string name="pro_guide_message">「%1$s」为专业版专属功能，免费但不开源。下载专业版即可使用。</string>
+    <string name="pro_review_title">Git 审查台</string>
+    <string name="pro_review_desc">风险分级、逐块审查与问 AI，提交前质量门禁</string>
     <string name="settings_row_fonts">中日韩字体</string>
     <string name="settings_fonts_none">未安装，中文可能显示为方块</string>
     <string name="settings_fonts_installed">已安装：%1$s</string>

@@ -51,6 +51,8 @@ import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
+import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
+import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -137,6 +139,13 @@ internal fun SystemTab(
             )
         },
     )
+    ProPlaceholderRow(
+        titleRes = R.string.settings_row_github_proxy,
+        subtitleRes = R.string.settings_github_proxy_desc,
+        tag = "github_proxy",
+        featureRes = R.string.settings_row_github_proxy,
+        onDownloadPro = callbacks::onDownloadPro,
+    )
     FontsRow(state, callbacks)
 
     SectionHeader(stringResource(R.string.ssh_section_title))
@@ -192,6 +201,35 @@ internal fun SystemTab(
         modifier = Modifier.testTag(TestTags.settingsRow("reset")),
         onClick = callbacks::onReset,
     )
+}
+
+/** Pro 专属占位：行尾 PRO 徽标，点击弹专业版引导，不展开任何菜单。 */
+@Composable
+private fun ProPlaceholderRow(
+    titleRes: Int,
+    subtitleRes: Int,
+    tag: String,
+    featureRes: Int,
+    onDownloadPro: () -> Unit,
+) {
+    var showGuide by remember { mutableStateOf(false) }
+    ItemCard(
+        title = stringResource(titleRes),
+        subtitle = stringResource(subtitleRes),
+        trailing = { ProBadge() },
+        modifier = Modifier.testTag(TestTags.settingsRow(tag)),
+        onClick = { showGuide = true },
+    )
+    if (showGuide) {
+        ProGuideDialog(
+            feature = stringResource(featureRes),
+            onDismiss = { showGuide = false },
+            onDownload = {
+                showGuide = false
+                onDownloadPro()
+            },
+        )
+    }
 }
 
 @Composable

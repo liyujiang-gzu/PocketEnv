@@ -41,6 +41,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.OfficialSite
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -612,6 +613,11 @@ class SettingsController(
         ) { url ->
             openUrl(url)
         }
+    }
+
+    /** 下载专业版：跳官网独立的专业版介绍/下载页（不与应用下载地址共用）。 */
+    override fun onDownloadPro() {
+        openUrl(OfficialSite.PRO_URL)
     }
 
     override fun onDialogEvent(event: DialogEvent) {
