@@ -26,6 +26,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,7 @@ private const val KEY_SSH_ENABLED = "ssh_enabled"
 private const val KEY_KEEP_AWAKE = "keep_awake"
 private const val KEY_WORKSPACE = "workspace"
 private const val KEY_THEME_MODE = "theme_mode"
+private const val KEY_LANGUAGE = "app_language"
 private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
 private const val KEY_GEN_IMAGE_API_KEY = "gen_image_api_key"
 private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
@@ -58,6 +60,7 @@ private val K_SSH_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_
 private val K_KEEP_AWAKE: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_KEEP_AWAKE)
 private val K_WORKSPACE: Preferences.Key<String> = stringPreferencesKey(KEY_WORKSPACE)
 private val K_THEME_MODE: Preferences.Key<String> = stringPreferencesKey(KEY_THEME_MODE)
+private val K_LANGUAGE: Preferences.Key<String> = stringPreferencesKey(KEY_LANGUAGE)
 private val K_GEN_IMAGE_BASE: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_BASE)
 private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_API_KEY)
 private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
@@ -137,6 +140,22 @@ class Prefs(
             "DARK" -> ThemeMode.DARK
             else -> ThemeMode.SYSTEM
         }
+
+    /** 读取界面语言；缺失或非法值回退跟随系统。 */
+    suspend fun language(): AppLanguage = AppLanguage.fromName(string(K_LANGUAGE))
+
+    /** 持久化界面语言，并同步镜像到 SharedPreferences（attachBaseContext 同步读，见 LocaleOverride）。 */
+    suspend fun putLanguage(language: AppLanguage) {
+        putString(K_LANGUAGE, language.name)
+        mirrorLanguageToSp(language)
+    }
+
+    /** 同步写入界面语言镜像，供切换后立即重建 Activity 时 attachBaseContext 读取。 */
+    fun mirrorLanguageToSp(language: AppLanguage) {
+        appContext
+            .getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
+            .edit { putString(AppLanguage.MIRROR_KEY, language.name) }
+    }
 
     /** 读取 Playwright 上次下载的浏览器组合；未选过返回空串。 */
     suspend fun playwrightBrowserChoice(): String = string(K_PLAYWRIGHT_BROWSER).orEmpty()

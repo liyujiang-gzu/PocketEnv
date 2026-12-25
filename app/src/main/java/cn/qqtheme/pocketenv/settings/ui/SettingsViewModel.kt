@@ -17,11 +17,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.util.LocaleOverride
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -157,6 +159,7 @@ class SettingsViewModel(
     }
 
     init {
+        ui.language = LocaleOverride.mirroredLanguage(application)
         ui.skillPacks =
             SkillPacks.forLocale(
                 application.resources.configuration.locales[0]
@@ -164,6 +167,23 @@ class SettingsViewModel(
             )
         // 启动即恢复持久化的主题模式，使首帧之外的换肤不依赖设置页是否被打开过。
         viewModelScope.launch { restorePersistedTheme() }
+    }
+
+    /**
+     * 切换界面语言：即时更新状态、写镜像与 DataStore，并刷新 Application 资源与内置技能包语言。
+     * Activity 重建由 [SettingsController.onSelectLanguage] 触发。
+     */
+    fun selectLanguage(language: AppLanguage) {
+        if (ui.language == language) return
+        ui.language = language
+        prefs.mirrorLanguageToSp(language)
+        viewModelScope.launch { prefs.putLanguage(language) }
+        LocaleOverride.applyToApplication(context, language)
+        ui.skillPacks =
+            SkillPacks.forLocale(
+                context.resources.configuration.locales[0]
+                    .language,
+            )
     }
 
     /**

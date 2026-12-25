@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
@@ -31,6 +32,9 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 class SettingsUiState {
     /** 应用主题模式：设置页「外观」选择，MainActivity 据此装配主题（默认跟随系统）。 */
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
+
+    /** 界面语言：设置页「通用」选择（默认跟随系统）。 */
+    var language by mutableStateOf(AppLanguage.SYSTEM)
 
     /** 持久化主题是否已加载完成：splash 据此钳制首帧，避免冷启动主题闪变。 */
     var themeLoaded by mutableStateOf(false)
@@ -112,6 +116,9 @@ interface SettingsCallbacks {
 
     /** 选择应用主题模式（深色/浅色/跟随系统），即时换肤并持久化。 */
     fun onSelectTheme(mode: ThemeMode) = Unit
+
+    /** 选择界面语言（中文 / English / 跟随系统），即时切换并持久化。 */
+    fun onSelectLanguage(language: AppLanguage) = Unit
 
     /** 选择软件源：kind 为 apt/npm/pypi/go，id 为选项标识。 */
     fun onPickMirror(

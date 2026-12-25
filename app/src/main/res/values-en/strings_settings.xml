@@ -110,6 +110,10 @@
     <string name="settings_theme_dark">Dark theme</string>
     <string name="settings_theme_light">Light theme</string>
     <string name="settings_theme_follow_system">Follow system</string>
+    <string name="settings_language_row">Language</string>
+    <string name="settings_language_zh">中文</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_follow_system">Follow system</string>
     <string name="settings_keep_awake">Keep awake</string>
     <string name="settings_keep_awake_desc">Keep CPU and network awake after screen-off so terminal tasks and connections stay alive</string>
     <string name="settings_section_data">Data management</string>

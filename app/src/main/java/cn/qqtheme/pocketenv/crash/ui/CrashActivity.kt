@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.crash.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Process
@@ -19,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import cn.qqtheme.pocketenv.crash.CrashLog
 import cn.qqtheme.pocketenv.shared.ui.theme.enablePocketEdgeToEdge
+import cn.qqtheme.pocketenv.shared.util.LocaleOverride
 
 /**
  * 崩溃展示页：运行在独立的 `:crash` 进程，主进程崩溃结束后仍可展示日志。
@@ -26,6 +28,10 @@ import cn.qqtheme.pocketenv.shared.ui.theme.enablePocketEdgeToEdge
  * <p>提供「重启应用」与「退出」；返回键等同退出。日志由崩溃处理器写入 [CrashLog.file]。
  */
 class CrashActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleOverride.newBaseContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enablePocketEdgeToEdge()
         super.onCreate(savedInstanceState)
