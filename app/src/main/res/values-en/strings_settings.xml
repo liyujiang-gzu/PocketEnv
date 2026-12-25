@@ -23,6 +23,7 @@
     <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills. Agents will stop loading them.</string>
     <string name="settings_section_mcp">MCP Server</string>
     <string name="settings_mcp_configuring">Configuring the connector for the selected coding agents…</string>
+    <string name="settings_mcp_detecting">Checking how the connector is registered across agents…</string>
     <string name="settings_mcp_configured">Connector configured for the selected agents</string>
     <string name="settings_mcp_removed">Connector removed from the selected agents</string>
     <string name="settings_mcp_config_failed">Failed to configure the connector: %1$s</string>
@@ -35,12 +36,12 @@
     <string name="settings_mcp_ai_search_region_next">Next</string>
     <string name="settings_mcp_agents_message">Checked coding agents will register the connector; unchecking removes an existing registration.</string>
     <string name="settings_mcp_agents_confirm">Apply</string>
-    <string name="settings_gen_image_config_title">Gen Image configuration</string>
-    <string name="settings_gen_image_config_message">Enter the image API root URL (without /v1), the API key, and a comma-separated model list. Tap “Fetch models” to load and pick from the service; models are tried in order with automatic fallback. Saving continues to coding-agent selection for registration.</string>
+    <string name="settings_gen_image_config_title">Image Generation configuration</string>
+    <string name="settings_gen_image_config_message">Enter the image API root URL (without /v1), the API key, and a comma-separated model list. Tap “Fetch models” to load and pick from the service; models are tried in order with automatic fallback. Tap Next to continue to coding-agent selection for registration.</string>
     <string name="settings_gen_image_base_url_label">Base URL GEN_IMAGE_BASE_URL</string>
     <string name="settings_gen_image_api_key_label">API key GEN_IMAGE_API_KEY</string>
     <string name="settings_gen_image_models_label">Models GEN_IMAGE_MODEL</string>
-    <string name="settings_gen_image_save">Save</string>
+    <string name="settings_gen_image_save">Next</string>
     <string name="settings_gen_image_incomplete">Please fill in the base URL, API key, and models</string>
     <string name="settings_gen_image_node_required_title">Node.js is required</string>
     <string name="settings_gen_image_node_required_message">The Gen Image connector runs on Node.js. Tap “Download” to install it in the terminal, then return here to continue configuration.</string>

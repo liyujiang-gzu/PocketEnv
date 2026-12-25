@@ -448,6 +448,29 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `检测连接器注册情况时展示等待反馈`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            SnackbarManager.clearQueue()
+            var loadingDuringDetect: String? = null
+            viewModel.repository =
+                object : SettingsRepository(app) {
+                    override fun mcpDetectOutput(script: String): String {
+                        // 检测执行期间应处于等待浮层状态，避免点击后静默无反馈
+                        loadingDuringDetect = SnackbarManager.loadingState.value?.message
+                        return "claude=1\n"
+                    }
+                }
+            viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
+            assertEquals(
+                "检测期间应展示等待浮层",
+                app.getString(R.string.settings_mcp_detecting),
+                loadingDuringDetect,
+            )
+            assertNull("检测结束应收起等待浮层", SnackbarManager.loadingState.value)
+        }
+
+    @Test
     fun `连接器勾选列表只列已安装编程智能体`() =
         runBlocking {
             viewModel.applyStatus(
@@ -488,10 +511,20 @@ class SettingsViewModelTest {
         runBlocking {
             viewModel.applyStatus(mapOf("opencode" to true, "claude" to true), "", "", "", "", 0)
             viewModel.saveMcpAgents("sculta-3d", listOf("opencode"))
-            stubDetect("claude=1\nopencode=1\n")
+            SnackbarManager.clearQueue()
+            var detectCalls = 0
+            viewModel.repository =
+                object : SettingsRepository(app) {
+                    override fun mcpDetectOutput(script: String): String {
+                        detectCalls++
+                        return "claude=1\nopencode=1\n"
+                    }
+                }
             viewModel.showMcpAgentPicker(Toolbox.find("sculta-3d")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertEquals("用户保存过勾选则不按注册状态推断", setOf(0), dialog.initialSelected)
+            assertEquals("已保存勾选时不应再执行注册检测", 0, detectCalls)
+            assertNull("已保存勾选时不应展示等待浮层", SnackbarManager.loadingState.value)
         }
 
     @Test

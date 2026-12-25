@@ -200,7 +200,7 @@ class ToolboxTest {
     @Test
     fun `PlaywrightMCP连接器复用环境页Playwright且注册映射齐备`() {
         val mcp = Toolbox.MCP_SECTION.tools()
-        assertEquals("MCP 连接器依次为 AI 搜索、Gen Image、Playwright MCP、Sculta 3D", listOf("ai-search-mcp", "gen-image", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
+        assertEquals("MCP 连接器依次为 Gen Image、AI 搜索、Playwright MCP、Sculta 3D", listOf("gen-image", "ai-search-mcp", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
         val connector = tool("playwright-mcp")
         // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器不装独立 npm 包，
         // 本体复用环境页 Playwright（CLI 与浏览器同一份），对齐 gen-image 的 configOnly 模式
@@ -350,7 +350,9 @@ class ToolboxTest {
     fun `MCP 分区独立且连接器可识别`() {
         assertEquals("settings_section_mcp", Toolbox.MCP_SECTION.titleKey())
         assertEquals(4, Toolbox.MCP_SECTION.tools().size)
-        assertEquals("Gen Image 应排在 Playwright MCP、Sculta 3D 前面", "gen-image", Toolbox.MCP_SECTION.tools()[1].id())
+        val mcpTools = Toolbox.MCP_SECTION.tools()
+        assertEquals("Gen Image 应排在搜索引擎之前", "gen-image", mcpTools[0].id())
+        assertEquals("搜索引擎应排在 Gen Image 之后", "ai-search-mcp", mcpTools[1].id())
         for (section in Toolbox.SECTIONS) {
             assertFalse("MCP 分区不应混入环境标签", section.titleKey() == "settings_section_mcp")
         }

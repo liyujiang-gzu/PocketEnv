@@ -72,8 +72,10 @@ internal fun SettingsViewModel.showCustomSourceInput(
 }
 
 /**
- * 静默检测各已安装编程智能体的 MCP 配置中是否已注册 [connectorId]，
+ * 检测各已安装编程智能体的 MCP 配置中是否已注册 [connectorId]，
  * 返回已注册的智能体 id 集合；检测失败/超时返回空集合（默认全不勾，不阻塞弹窗）。
+ *
+ * <p>调用方应经 [SnackbarManager.withLoading] 包一层，避免这段 guest 脚本检测静默无反馈。
  */
 private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String): Set<String> =
     withContext(Dispatchers.IO) {
@@ -180,7 +182,16 @@ internal suspend fun SettingsViewModel.showMcpAgentPicker(
         return
     }
     val saved = prefs.stringSet(prefs.mcpAgents(tool.id()))
-    val registered = detectRegisteredAgents(tool.id())
+    // 仅在需要按实际注册状态推断（未保存过勾选）时才检测；读取各智能体的 MCP 配置有
+    // guest 脚本开销，不静默：用等待浮层明确反馈，避免用户以为点击无效。
+    val registered =
+        if (saved == null) {
+            SnackbarManager.withLoading(context.getString(R.string.settings_mcp_detecting)) {
+                detectRegisteredAgents(tool.id())
+            }
+        } else {
+            emptySet()
+        }
     val choices = ArrayList<DialogState.Choice>()
     val selected = LinkedHashSet<Int>()
     for (i in agents.indices) {

@@ -247,6 +247,7 @@ class Toolbox private constructor() {
         val MCP_SECTION =
             Section(
                 "settings_section_mcp",
+                script("gen-image", "tool_gen_image_title", "tool_gen_image_summary"),
                 npmData(
                     "ai-search-mcp",
                     "tool_ai_search_mcp_title",
@@ -255,7 +256,6 @@ class Toolbox private constructor() {
                     null,
                     "ai-search-mcp",
                 ),
-                script("gen-image", "tool_gen_image_title", "tool_gen_image_summary"),
                 script("playwright-mcp", "tool_playwright_mcp_title", "tool_playwright_mcp_summary"),
                 npmData(
                     "sculta-3d",
