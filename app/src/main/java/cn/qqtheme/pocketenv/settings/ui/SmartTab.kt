@@ -77,6 +77,7 @@ internal fun SmartTab(
 ) {
     val context = LocalContext.current
     val separator = stringResource(R.string.settings_group_separator)
+    val skillsTitle = stringResource(R.string.settings_section_agent_skills)
     val sections =
         buildList {
             Toolbox.AGENT_SECTIONS.forEach { section ->
@@ -85,7 +86,7 @@ internal fun SmartTab(
             add(
                 SmartSection(
                     key = SKILLS_SECTION_KEY,
-                    title = context.getString(R.string.settings_section_agent_skills),
+                    title = skillsTitle,
                     rows = state.skillPacks.map { skillRow(it, context) },
                 ),
             )
