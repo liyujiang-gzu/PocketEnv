@@ -42,6 +42,12 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 
+/** rootfs 下载结果：应用内文件 + 是否已成功导出到公共下载目录。 */
+data class RootfsDownloadResult(
+    val file: File,
+    val exported: Boolean,
+)
+
 /**
  * 设置页数据源：封装对 guest（UbuntuProcess 脚本）与本地 prefs/文件/网络的访问。
  *
@@ -293,11 +299,11 @@ open class SettingsRepository(
     /** 根文件系统归档是否存在（本地/MediaStore/SAF 旧目录）。 */
     open suspend fun rootfsArchiveExists(): Boolean = RootfsArchive(context).exists()
 
-    /** 下载 rootfs 归档并导出到公共 Download/backups；返回应用内文件。 */
-    open suspend fun downloadRootfsArchive(progress: RootfsDownloader.Progress): File {
+    /** 下载 rootfs 归档并导出到公共 Download/backups；[exported] 表示公共副本是否写入成功。 */
+    open suspend fun downloadRootfsArchive(progress: RootfsDownloader.Progress): RootfsDownloadResult {
         val file = RootfsDownloader(context).download(0, null, null, progress)
-        RootfsArchive(context).export()
-        return file
+        val exported = RootfsArchive(context).export() != null
+        return RootfsDownloadResult(file, exported)
     }
 
     /** 恢复归档的 shell 命令（guest 路径，带路径转义）。 */

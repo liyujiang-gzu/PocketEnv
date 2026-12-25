@@ -127,17 +127,34 @@ class RootfsArchiveTest {
     }
 
     @Test
-    fun `本地归档优先且不联网`() {
-        archive.localFile().writeText("hello")
-        archive.sha256File().writeText("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  rootfs.tar.gz\n")
+    fun `本地缺失时LOCAL从MediaStore复制且不联网`() =
+        kotlinx.coroutines.runBlocking {
+            downloads.listed =
+                listOf(ExportedFile("rootfs.tar.gz", Uri.parse("content://downloads/2"), 3, 0))
+            downloads.content = "abc".toByteArray()
 
-        val result =
-            RootfsDownloader(context).download(RootfsDownloader.LOCAL, null, null) { _, _ ->
-                throw AssertionError("本地归档存在时不应联网")
-            }
+            val result =
+                RootfsDownloader(context, archive).download(RootfsDownloader.LOCAL, null, null) { _, _ ->
+                    throw AssertionError("MediaStore 有副本时不应联网")
+                }
 
-        assertEquals(archive.localFile(), result)
-    }
+            assertEquals(archive.localFile(), result)
+            assertEquals("abc", archive.localFile().readText())
+        }
+
+    @Test
+    fun `本地归档优先且不联网`() =
+        kotlinx.coroutines.runBlocking {
+            archive.localFile().writeText("hello")
+            archive.sha256File().writeText("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  rootfs.tar.gz\n")
+
+            val result =
+                RootfsDownloader(context, archive).download(RootfsDownloader.LOCAL, null, null) { _, _ ->
+                    throw AssertionError("本地归档存在时不应联网")
+                }
+
+            assertEquals(archive.localFile(), result)
+        }
 
     @Test
     fun `没有校验旁文件时放行`() {

@@ -49,7 +49,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.IOException
 
 /**
@@ -468,9 +467,14 @@ class TerminalController(
 
     /** 构建会话结束：安装脚本标记的本次构建产物（`UBOX_APK=` 行），不按目录里最新的包猜。 */
     private fun installBuiltApk(output: String) {
-        val apk = Projects.apkFromOutput(output) ?: return
+        val path = Projects.apkFromOutput(output) ?: return
+        val apk = StorageBridge(activity.applicationContext).guestToHost(path)
+        if (apk == null || !apk.isFile) {
+            SnackbarManager.error(activity.getString(R.string.terminal_apk_missing, path))
+            return
+        }
         try {
-            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", File(apk))
+            val uri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", apk)
             val intent =
                 Intent(Intent.ACTION_VIEW).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -700,15 +704,20 @@ class TerminalController(
         val bridge = storage()
         host.lifecycleScope.launch(Dispatchers.IO) {
             var exported = 0
+            var failed = 0
             for (path in paths) {
                 val keepLocal = path.endsWith(".apk", ignoreCase = true) || path.endsWith(".jar", ignoreCase = true)
-                if (bridge.exportGuest(path, deleteLocal = !keepLocal) != null) exported++
+                if (bridge.exportGuest(path, deleteLocal = !keepLocal) != null) exported++ else failed++
             }
-            if (exported > 0) {
-                withContext(Dispatchers.Main) {
-                    SnackbarManager.success(
-                        activity.getString(R.string.project_export_done, StorageBridge.DOWNLOAD_RELATIVE_PATH),
-                    )
+            withContext(Dispatchers.Main) {
+                when {
+                    exported > 0 && failed > 0 ->
+                        SnackbarManager.warning(activity.getString(R.string.project_export_partial, failed))
+                    exported > 0 ->
+                        SnackbarManager.success(
+                            activity.getString(R.string.project_export_done, StorageBridge.DOWNLOAD_RELATIVE_PATH),
+                        )
+                    else -> SnackbarManager.error(activity.getString(R.string.project_export_failed))
                 }
             }
         }

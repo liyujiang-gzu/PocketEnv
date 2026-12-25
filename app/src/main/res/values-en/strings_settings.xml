@@ -165,6 +165,7 @@
     <string name="settings_reset_downloading">Downloading root filesystem…</string>
     <string name="settings_reset_downloading_progress">Downloading root filesystem… %1$d%%</string>
     <string name="settings_reset_download_done">Root filesystem saved to Download/backups/rootfs.tar.gz</string>
+    <string name="settings_reset_download_warn">Saved inside the app, but could not write to Download/backups (check storage space)</string>
     <string name="settings_reset_download_failed">Download failed: %1$s</string>
     <string name="settings_reset_message">Ends all sessions and deletes the entire Ubuntu environment (including everything under /root and installed software), then re-extracts. This cannot be undone; back up first.</string>
     <string name="settings_reset_positive">Delete &amp; reset</string>

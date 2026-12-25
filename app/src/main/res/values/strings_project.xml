@@ -84,6 +84,10 @@
     <string name="project_import_busy">正在复制项目文件…</string>
     <string name="project_import_done">导入完成：%1$d 个文件</string>
     <string name="project_import_failed">导入失败：%1$s</string>
+    <string name="project_export_failed">导出到下载目录失败，文件仍保留在应用内</string>
+    <string name="project_export_partial">%1$d 个文件导出失败，已保留在应用内</string>
+    <string name="project_rootfs_export_failed">rootfs 已安装，但未能写入 Download/backups</string>
+    <string name="terminal_apk_missing">找不到构建产物：%1$s</string>
     <string name="project_export_done">导出完成，已保存到 %1$s</string>
     <string name="project_signing_missing_message">release 包需要签名才能安装。请先在 app/build.gradle(.kts) 中配置 signingConfigs.release 与 storeFile 后重试。</string>
     <string name="project_signing_cancel">放弃</string>

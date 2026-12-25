@@ -190,6 +190,13 @@ class StorageBridge(
                 DocumentsContract.Document.COLUMN_SIZE,
             )
 
+        /** 从目录树 Uri 取根目录名；无法识别或越界返回 null。 */
+        fun importRootName(treeUri: Uri): String? {
+            val id = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return null
+            val decoded = Uri.decode(id.substringAfterLast(':'))
+            return safeImportName(decoded.substringAfterLast('/'))
+        }
+
         /** 清洗 SAF 文件名：拒绝空名、`.`、`..` 与路径分隔符。 */
         internal fun safeImportName(name: String?): String? {
             if (name == null) return null

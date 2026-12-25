@@ -46,6 +46,7 @@ import cn.qqtheme.pocketenv.runtime.storage.BackupTree
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.runtime.storage.TreeAccess
 import cn.qqtheme.pocketenv.runtime.storage.TreeArchive
+import cn.qqtheme.pocketenv.settings.repository.RootfsDownloadResult
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
@@ -225,6 +226,55 @@ class SettingsControllerTest {
                 listOf("ubuntu-delta-1.tar.gz"),
                 (viewModel.ui.dialog as DialogState.Choose).options,
             )
+        }
+
+    @Test
+    fun `取消无备份提示不重置`() =
+        runBlocking {
+            repository.incrementalBackup = false
+            var resetCalled = false
+            controller.onResetEnvironment = { resetCalled = true }
+
+            controller.onReset()
+
+            await { viewModel.ui.dialog is DialogState.Confirm }
+            viewModel.onDialogEvent(DialogEvent.Dismiss)
+            assertFalse("取消不应重置", resetCalled)
+            assertNull(viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `取消rootfs下载提示不重置`() =
+        runBlocking {
+            repository.incrementalBackup = true
+            repository.rootfsArchive = false
+            var resetCalled = false
+            controller.onResetEnvironment = { resetCalled = true }
+
+            controller.onReset()
+
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_no_rootfs_title) }
+            viewModel.onDialogEvent(DialogEvent.Dismiss)
+            assertFalse("取消下载不应重置", resetCalled)
+            assertEquals(0, repository.downloadCalls)
+        }
+
+    @Test
+    fun `下载成功但导出失败时提示警告`() =
+        runBlocking {
+            repository.incrementalBackup = false
+            repository.rootfsArchive = false
+            repository.downloadExported = false
+            SnackbarManager.clearQueue()
+            controller.onResetEnvironment = { }
+
+            controller.onReset()
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_no_backup_title) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            await { (viewModel.ui.dialog as? DialogState.Confirm)?.title == app.getString(R.string.settings_reset_no_rootfs_title) }
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+            await { SnackbarManager.lastMessage?.message == app.getString(R.string.settings_reset_download_warn) }
         }
 
     @Test
@@ -623,11 +673,17 @@ class SettingsControllerTest {
 
         override suspend fun rootfsArchiveExists(): Boolean = rootfsArchive
 
-        override suspend fun downloadRootfsArchive(progress: RootfsDownloader.Progress): File {
+        @Volatile
+        var downloadExported = true
+
+        override suspend fun downloadRootfsArchive(progress: RootfsDownloader.Progress): RootfsDownloadResult {
             downloadCalls++
             incrementalBackup = true
             rootfsArchive = true
-            return File(RuntimeEnvironment.getApplication().cacheDir, "rootfs.tar.gz").apply { writeText("rootfs") }
+            return RootfsDownloadResult(
+                File(RuntimeEnvironment.getApplication().cacheDir, "rootfs.tar.gz").apply { writeText("rootfs") },
+                downloadExported,
+            )
         }
     }
 

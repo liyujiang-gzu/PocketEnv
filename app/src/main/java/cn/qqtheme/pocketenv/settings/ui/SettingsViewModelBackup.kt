@@ -195,15 +195,20 @@ private fun SettingsViewModel.downloadRootfsArchive(onReset: () -> Unit) {
     )
     viewModelScope.launch {
         try {
-            withContext(Dispatchers.IO) {
-                repository.downloadRootfsArchive(
-                    cn.qqtheme.pocketenv.runtime.container.RootfsDownloader.Progress { done, total ->
-                        postDownloadProgress(done, total)
-                    },
-                )
-            }
+            val result =
+                withContext(Dispatchers.IO) {
+                    repository.downloadRootfsArchive(
+                        cn.qqtheme.pocketenv.runtime.container.RootfsDownloader.Progress { done, total ->
+                            postDownloadProgress(done, total)
+                        },
+                    )
+                }
             clearDialog()
-            SnackbarManager.success(context.getString(R.string.settings_reset_download_done))
+            if (result.exported) {
+                SnackbarManager.success(context.getString(R.string.settings_reset_download_done))
+            } else {
+                SnackbarManager.warning(context.getString(R.string.settings_reset_download_warn))
+            }
             checkRootfsArchive(onReset)
         } catch (error: Exception) {
             clearDialog()

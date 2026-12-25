@@ -54,6 +54,7 @@ import com.termux.terminal.TerminalSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.function.Consumer
 
 /**
@@ -72,6 +73,9 @@ class ProjectController(
     InstallCallbacks {
     companion object {
         private const val TAG = "PocketEnv"
+
+        /** 无法从 SAF Uri 取目录名时的导入目录名。 */
+        private const val IMPORT_FALLBACK_NAME = "imported"
     }
 
     private val activity get() = host.activity
@@ -127,10 +131,15 @@ class ProjectController(
     /** 由宿主在根目的地组合时调用（替代 onCreate）：判断状态并挂载对应 Compose 页。 */
     fun onCreate() {
         viewModel.installUi = installFlow.installUi
-        installUi.localArchive =
-            RootfsArchive(activity)
-                .localInfo()
-                ?.let { LocalArchiveInfo(it.name, it.size) }
+        host.lifecycleScope.launch {
+            val info =
+                withContext(Dispatchers.IO) {
+                    RootfsArchive(activity)
+                        .locate()
+                        ?.let { LocalArchiveInfo(it.name, it.length()) }
+                }
+            installUi.localArchive = info
+        }
         installFlow.onSetupDone = {
             rootfs().clearSetupPending()
             showHub()
@@ -259,7 +268,8 @@ class ProjectController(
 
     /** 目录选择结果：递归复制到工作区，完成后刷新项目列表。 */
     fun handleImportTreePicked(uri: Uri) {
-        val dest = rootfs().hostPath(Projects.resolveWorkspace(workspace))
+        val name = StorageBridge.importRootName(uri) ?: IMPORT_FALLBACK_NAME
+        val dest = uniqueImportDir(name)
         viewModel.showDialog(
             DialogState.Output(
                 activity.getString(R.string.project_import_title),
@@ -423,6 +433,18 @@ class ProjectController(
                 SnackbarManager.error(activity.getString(R.string.terminal_delete_failed, error.message))
             },
         )
+    }
+
+    /** 导入目标目录：工作区/目录名；重名时追加序号。 */
+    private fun uniqueImportDir(name: String): File {
+        val base = rootfs().hostPath(Projects.resolveWorkspace(workspace))
+        var candidate = File(base, name)
+        var index = 2
+        while (candidate.exists()) {
+            candidate = File(base, "$name-$index")
+            index++
+        }
+        return candidate
     }
 
     /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */

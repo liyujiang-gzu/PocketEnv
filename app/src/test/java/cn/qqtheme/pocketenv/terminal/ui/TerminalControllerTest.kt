@@ -33,6 +33,8 @@ import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import com.termux.terminal.TerminalBuffer
 import com.termux.terminal.TerminalEmulator
 import com.termux.terminal.TerminalSession
@@ -182,8 +184,12 @@ class TerminalControllerTest {
         val screen = Mockito.mock(TerminalBuffer::class.java)
         Mockito.`when`(created.emulator).thenReturn(emulator)
         Mockito.`when`(emulator.screen).thenReturn(screen)
-        val apk = File(activity().cacheDir, "built.apk").apply { writeText("apk") }
-        Mockito.`when`(screen.transcriptText).thenReturn("building...\n${"UBOX_APK=${apk.absolutePath}"}\n")
+        val apk =
+            StorageBridge(activity()).guestToHost("/sdcard/Download/built.apk")!!.apply {
+                parentFile?.mkdirs()
+                writeText("apk")
+            }
+        Mockito.`when`(screen.transcriptText).thenReturn("building...\n${"UBOX_APK=/sdcard/Download/built.apk"}\n")
         val fixture = fixture(FakeTerminalApi { created })
 
         fixture.controller.onAttach(
@@ -225,12 +231,14 @@ class TerminalControllerTest {
 
     private class RecordingDownloads : DownloadsStore {
         val exported = mutableListOf<String>()
+        var fail = false
 
         override fun export(
             source: File,
             relativePath: String,
             mime: String,
-        ): Uri {
+        ): Uri? {
+            if (fail) return null
             exported.add(source.name)
             return Uri.parse("content://downloads/${source.name}")
         }
@@ -244,6 +252,31 @@ class TerminalControllerTest {
         override fun open(uri: Uri): InputStream? = null
 
         override fun delete(uri: Uri): Boolean = true
+    }
+
+    @Test
+    fun `导出失败时提示错误并保留本地副本`() {
+        SnackbarManager.clearQueue()
+        val created = newSession(name = "backup", title = "backup")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        val fixture = fixture(FakeTerminalApi { created })
+        val downloads = RecordingDownloads().apply { fail = true }
+        val storage = StorageBridge(activity(), downloads)
+        storage.prepareGuestDirs()
+        val backup = storage.guestToHost("/sdcard/Download/backups/ubuntu-delta-2.tar.gz")!!.apply { writeText("backup") }
+        Mockito.`when`(screen.transcriptText).thenReturn("${Projects.EXPORT_MARKER}/sdcard/Download/backups/ubuntu-delta-2.tar.gz\n")
+        fixture.controller.storage = storage
+
+        fixture.controller.onAttach(TerminalRoute(command = "ubox-backup", name = "backup", dir = "/root"))
+        fixture.connect()
+        fixture.api.lastClient!!.onSessionFinished(created)
+
+        await { SnackbarManager.lastMessage?.type == SnackbarType.ERROR }
+        assertTrue("导出失败应保留本地副本", backup.exists())
+        fixture.controller.onDetach()
     }
 
     @Test

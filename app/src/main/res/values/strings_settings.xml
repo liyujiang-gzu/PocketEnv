@@ -165,6 +165,7 @@
     <string name="settings_reset_downloading">正在下载根文件系统…</string>
     <string name="settings_reset_downloading_progress">正在下载根文件系统… %1$d%%</string>
     <string name="settings_reset_download_done">根文件系统已保存到 Download/backups/rootfs.tar.gz</string>
+    <string name="settings_reset_download_warn">已保存到应用内目录，但未能写入 Download/backups（请检查存储空间）</string>
     <string name="settings_reset_download_failed">下载失败：%1$s</string>
     <string name="settings_reset_message">将结束所有会话并删除整个 Ubuntu 环境（包括 /root/ 下的所有文件和已安装的软件），然后重新解压。此操作不可恢复，建议先备份。</string>
     <string name="settings_reset_positive">删除并重置</string>

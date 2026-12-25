@@ -29,14 +29,15 @@ import java.security.NoSuchAlgorithmException
  * 也可由用户提供自定义绝对下载地址；下载完成后做 SHA256 校验，不匹配则删除并报错，
  * 绝不把损坏的 rootfs 解压进环境。
  *
- * <p>rootfs 外置（不打进 APK），首次启动按需下载一次，缓存到应用私有目录，解压成功后即
- * 删除 tarball 释放空间。
+ * <p>rootfs 外置（不打进 APK），首次启动按需下载一次，归档保存在应用可写目录并导出到
+ * 公共 `Download/backups/rootfs.tar.gz`，供重置后本地安装与跨设备复用。
  *
  * <p>自定义地址的 SHA256 由用户按需提供：填写时同样校验，留空则跳过校验和比对，
  * 由界面明确提示风险并信任用户显式提供的来源。
  */
 class RootfsDownloader(
     context: Context,
+    private val archive: RootfsArchive = RootfsArchive(context),
 ) {
     /** 下载进度回调：done/total 为当前已下载字节数与 tarball 总大小。 */
     fun interface Progress {
@@ -215,17 +216,19 @@ class RootfsDownloader(
      * @param customSha256    自定义地址的可选 SHA256；为空时跳过校验
      */
     @Throws(IOException::class)
-    fun download(
+    suspend fun download(
         preferredSource: Int,
         customUrl: String?,
         customSha256: String?,
         progress: Progress,
     ): File {
-        val archive = RootfsArchive(context)
         val target = archive.localFile()
-        if (preferredSource == LOCAL && target.isFile) {
-            archive.verifyIfPossible(target)
-            return target
+        if (preferredSource == LOCAL) {
+            val located = archive.locate()
+            if (located != null) {
+                archive.verifyIfPossible(located)
+                return located
+            }
         }
         target.parentFile?.mkdirs()
         val partial = File(target.path + ".part")

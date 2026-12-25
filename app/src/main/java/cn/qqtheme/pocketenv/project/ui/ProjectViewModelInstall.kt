@@ -18,8 +18,10 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
@@ -79,6 +81,9 @@ fun ProjectViewModel.install(
                         }
                     },
                 )
+                if (RootfsArchive(app).export() == null) {
+                    SnackbarManager.warning(app.getString(R.string.project_rootfs_export_failed))
+                }
             }
             if (!viewModelScope.isActive) return@launch
             try {

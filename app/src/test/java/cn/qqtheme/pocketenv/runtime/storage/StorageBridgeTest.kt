@@ -141,6 +141,16 @@ class StorageBridgeTest {
     }
 
     @Test
+    fun `导入根目录名取SAF目录末段并拒绝越界`() {
+        assertEquals(
+            "MyApp",
+            StorageBridge.importRootName(Uri.parse("content://a/tree/primary%3ADownload%2FMyApp")),
+        )
+        assertNull(StorageBridge.importRootName(Uri.parse("content://a/tree/primary%3A..")))
+        assertNull(StorageBridge.importRootName(Uri.parse("content://a/tree/")))
+    }
+
+    @Test
     fun `导入目录树复制文件并跳过越界名`() =
         kotlinx.coroutines.runBlocking {
             org.robolectric.Robolectric.setupContentProvider(ImportTreeProvider::class.java, IMPORT_AUTHORITY)
