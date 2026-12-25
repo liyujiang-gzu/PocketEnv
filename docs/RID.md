@@ -35,7 +35,7 @@
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | Gradle 内置 `jacoco` 插件（非 AGP 自带） |
-| 代码编辑器 | nemo-editor（Compose Multiplatform） | 2.0.1（1.0.2 的反引号崩溃见 `docs/pitfalls/nemo-editor-tokenizer-crash.md`；集成经验见 `docs/pitfalls/nemo-editor-integration.md`） |
+| 代码编辑器 | sora-editor（`io.github.rosemoe:editor` + `language-monarch`，Monarch 语法） | 0.24.7（软换行、双指缩放 8–50、25+ 语言；语法与配色见 `editor/` 包；LGPL-2.1 合规见 `docs` 许可说明） |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 | 官网前端（`site/`） | Vite + Vue 3 + TypeScript + SSG 预渲染 | Vite 8.4 / Vue 3.5 / TS 6.0 |
 

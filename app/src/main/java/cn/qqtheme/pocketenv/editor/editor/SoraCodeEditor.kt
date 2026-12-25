@@ -44,10 +44,10 @@ fun SoraCodeEditor(
     language: EditorLanguage,
     preferences: EditorPreferences,
     readOnly: Boolean,
-    baseline: String = document.text,
     onDirtyChange: (Boolean) -> Unit,
-    onEditorReady: (CodeEditor) -> Unit = {},
     modifier: Modifier = Modifier,
+    baseline: String = document.text,
+    onEditorReady: (CodeEditor) -> Unit = {},
 ) {
     val config = remember(preferences) { preferences.toSoraConfig() }
     // 语法/配色实例稳定：仅当 language/colorSchema 变化时重建，避免每次重组重复 setEditorLanguage。

@@ -25,9 +25,9 @@ import org.robolectric.annotation.Config
 /**
  * 编辑器语法高亮的崩溃回归（Monarch Kotlin 词法）。
  *
- * <p>nemo-editor 的 KotlinTokenizer 对落单反引号（`` ` ``、`` `` ``）会取
+ * <p>旧 nemo-editor 的 KotlinTokenizer 对落单反引号（`` ` ``、`` `` ``）会取
  * `text.substring(...).trim('`')` 后直接取 `word[0]`，空串抛
- * `StringIndexOutOfBoundsException`。替换为 sora-editor Monarch 后，
+ * `StringIndexOutOfBoundsException`；sora-editor Monarch 无此问题。
  * 这里用真实 Monarch Kotlin tokenizer 逐行分词锁住「不崩溃且产出 token」。
  */
 @RunWith(RobolectricTestRunner::class)

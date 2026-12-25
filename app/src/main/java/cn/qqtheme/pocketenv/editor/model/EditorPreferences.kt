@@ -12,10 +12,6 @@
  */
 package cn.qqtheme.pocketenv.editor.model
 
-import io.ma7moud3ly.nemo.model.EditorSettings
-import io.ma7moud3ly.nemo.model.EditorTheme
-import io.ma7moud3ly.nemo.model.EditorThemes
-
 /**
  * 编辑器偏好：跨文件、跨会话保留的展示与编辑选项。
  *
@@ -47,8 +43,6 @@ data class EditorPreferences(
         const val DEFAULT_TAB_SIZE = 4
 
         // sora-editor 支持字号 8..50（双指缩放可达上限 50）；Tab 保持 2..8 与既有行为一致。
-        // 注意：nemo `EditorSettings` 的构造区间是 8..32 / 2..8，[toSettings] 负责收敛，
-        // 以免偏好存了 50 后在 nemo 兼容层构造失败（nemo 依赖任务 7 移除）。
         const val MIN_FONT_SIZE = 8
         const val MAX_FONT_SIZE = 50
         const val MIN_TAB_SIZE = 2
@@ -85,39 +79,3 @@ fun EditorPreferences.toSoraConfig(): SoraEditorConfig {
 
 /** 偏好读取失败时的回落值：配色仍按界面深浅取默认，避免浅色模式退回 Dracula。 */
 fun defaultEditorPreferences(dark: Boolean): EditorPreferences = EditorPreferences(colorSchema = EditorColorSchema.defaultFor(dark))
-
-/** 当前编辑器设置转为偏好快照；越界值（如双指缩放后的字号）在此收敛。 */
-fun EditorSettings.toPreferences(dark: Boolean): EditorPreferences =
-    EditorPreferences(
-        fontSize = fontSizeState.value,
-        tabSize = tabSizeState.value,
-        useTabs = useTabsState.value,
-        showLineNumbers = showLineNumbersState.value,
-        showIndentGuides = showIndentGuidesState.value,
-        enableAutocomplete = enableAutocompleteState.value,
-        colorSchema = EditorColorSchema.fromThemeName(themeState.value.name, dark),
-    ).normalized()
-
-/**
- * 用偏好初始化 nemo 编辑器设置；再次收敛，任何调用路径都构造不出非法 [EditorSettings]。
- *
- * <p>nemo 依赖在任务 7 移除，此函数是过渡兼容层。sora 侧用 [toSoraConfig]。
- * [readOnly] 是会话级临时态（刻意不进 [EditorPreferences]，见类注释）：
- * 编辑器页每次打开默认只读，其余调用方保持可编辑。
- */
-fun EditorPreferences.toSettings(readOnly: Boolean = false): EditorSettings {
-    val safe = normalized()
-    return EditorSettings(
-        fontSize = safe.fontSize.coerceIn(EditorPreferences.MIN_FONT_SIZE, 32),
-        tabSize = safe.tabSize.coerceIn(EditorPreferences.MIN_TAB_SIZE, EditorPreferences.MAX_TAB_SIZE),
-        useTabs = safe.useTabs,
-        showLineNumbers = safe.showLineNumbers,
-        showIndentGuides = safe.showIndentGuides,
-        enableAutocomplete = safe.enableAutocomplete,
-        theme = nemoThemeOf(safe.colorSchema),
-        readOnly = readOnly,
-    )
-}
-
-/** 按配色方案还原 Nemo 主题；库改名时回退 Dracula。 */
-internal fun nemoThemeOf(schema: EditorColorSchema): EditorTheme = EditorThemes.ALL_THEMES.firstOrNull { it.name == schema.themeName } ?: EditorThemes.DRACULA

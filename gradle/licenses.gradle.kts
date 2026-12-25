@@ -31,27 +31,6 @@ afterEvaluate {
             "homepage" to "https://commons.apache.org/proper/commons-compress/",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to "bundled",
         ),
-        // nemo-editor（MIT）：代码迁移完成前暂存；任务 7 随依赖一并移除
-        "io.github.ma7moud3ly:nemo-editor" to mapOf(
-            "name" to "Nemo Code Editor", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
-        ),
-        "io.github.ma7moud3ly:nemo-editor-android" to mapOf(
-            "name" to "Nemo Code Editor", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
-        ),
-        "io.github.ma7moud3ly:nemo-core" to mapOf(
-            "name" to "Nemo Editor Core", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
-        ),
-        "io.github.ma7moud3ly:nemo-core-android" to mapOf(
-            "name" to "Nemo Editor Core", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
-        ),
         // sora-editor（editor + language-monarch）为 LGPL-2.1：保留许可声明，源码可获取说明见 README 与 THIRD_PARTY_NOTICES
         "io.github.rosemoe:editor" to mapOf(
             "name" to "sora-editor", "license" to "LGPL-2.1",
@@ -81,7 +60,7 @@ afterEvaluate {
             "homepage" to "https://github.com/Kotlin",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
-        // Compose Multiplatform（nemo-editor 2.x 的传递依赖），Apache-2.0；
+        // Compose Multiplatform（依赖传递），Apache-2.0；
         // 必须排在 org.jetbrains 之前，否则会被 java-annotations 的条目兜底
         "org.jetbrains.compose" to mapOf(
             "name" to null, "license" to "Apache-2.0",
@@ -103,12 +82,6 @@ afterEvaluate {
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://commons.apache.org/",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
-        ),
-        // nemo-editor（MIT）：任务 7 随依赖一并移除
-        "io.github.ma7moud3ly" to mapOf(
-            "name" to "Nemo Code Editor", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
         ),
         // monarch 语法库（dingyi222666），Apache-2.0
         "io.github.dingyi222666.monarch" to mapOf(

@@ -290,9 +290,7 @@ tasks.named("check") {
 dependencies {
     implementation(libs.termux.terminal.view)
     implementation(libs.commons.compress)
-    // 内置代码编辑器：Git 管理文件树点击文件后打开，支持语法高亮与编辑保存
-    // 说明：nemo-editor 待代码迁移完成后（任务 7）移除；当前与 sora-editor 并存
-    implementation(libs.nemo.editor)
+    // 内置代码编辑器：Git 管理文件树点击文件后打开，支持语法高亮、软换行与编辑保存
     implementation(libs.sora.editor)
     implementation(libs.sora.language.monarch)
     implementation(libs.monarch.language.pack)
