@@ -91,8 +91,7 @@ class TerminalService :
         sshManager!!.autostartIfNeeded()
         prefsScope.launch {
             val prefs = Prefs(this@TerminalService)
-            keepAwakeEnabled = prefs.booleanOrNull(prefs.keepAwake) ?: true
-            updateKeepAliveLocks()
+            applyKeepAwakeSetting(prefs.booleanOrNull(prefs.keepAwake) ?: true)
         }
     }
 
@@ -200,15 +199,26 @@ class TerminalService :
         onExit?.run()
     }
 
-    /** 通知服务「保持唤醒」设置变化：更新缓存、持久化、立即重算锁。 */
+    /** 通知服务「保持唤醒」设置变化：更新缓存、持久化、立即重算锁。
+     *  SSH 启停在 IO 线程回调、本方法常在主线程调用，缓存写入与锁重算必须同步。 */
+    @Synchronized
     override fun setKeepAwake(enabled: Boolean) {
         keepAwakeEnabled = enabled
         prefsScope.launch { Prefs(this@TerminalService).putBoolean(Prefs(this@TerminalService).keepAwake, enabled) }
         updateKeepAliveLocks()
     }
 
-    /** 统一保活锁：「保持唤醒」设置或 SSH 运行任一成立即持锁，二者皆无才释放。不设超时是有意为之。 */
+    /** onCreate 读回：写入缓存并重算（与 setKeepAwake 同一把对象锁，防读回快照覆盖并发切换）。 */
+    @Synchronized
+    private fun applyKeepAwakeSetting(enabled: Boolean) {
+        keepAwakeEnabled = enabled
+        updateKeepAliveLocks()
+    }
+
+    /** 统一保活锁：「保持唤醒」设置或 SSH 运行任一成立即持锁，二者皆无才释放。不设超时是有意为之。
+     *  可能从 IO 线程（SSH 启停回调）与主线程（设置切换/读回）并发进入，锁对象创建与持有必须同步。 */
     @SuppressLint("WakelockTimeout")
+    @Synchronized
     private fun updateKeepAliveLocks() {
         val shouldHold = keepAwakeEnabled || sshManager?.isRunning() == true
         if (shouldHold) {
@@ -234,6 +244,7 @@ class TerminalService :
 
     private fun isKeepAliveHeld(): Boolean = wakeLock?.isHeld == true || wifiLock?.isHeld == true
 
+    @Synchronized
     private fun releaseKeepAliveLocks() {
         if (wakeLock?.isHeld == true) wakeLock?.release()
         wakeLock = null
