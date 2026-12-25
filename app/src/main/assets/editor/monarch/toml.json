@@ -1,0 +1,26 @@
+{
+  "defaultToken": "",
+  "tokenPostfix": ".toml",
+  "tokenizer": {
+    "root": [
+      [ "[ \\t\\r\\n]+", "white" ],
+      [ "#.*$", "comment" ],
+      [ "\\[\\[?[^\\]]*\\]\\]?", "keyword" ],
+      [ "\\\"", { "token": "string", "next": "@string" } ],
+      [ "'", { "token": "string", "next": "@literal" } ],
+      [ "-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?", "number" ],
+      [ "true|false", "keyword" ],
+      [ "=|[{}]", "delimiter" ],
+      [ "[a-zA-Z_][a-zA-Z0-9_-]*", "identifier" ]
+    ],
+    "string": [
+      [ "[^\\\\\"]+", "string" ],
+      [ "\\\\.", "string.escape" ],
+      [ "\\\"", { "token": "string", "next": "@pop" } ]
+    ],
+    "literal": [
+      [ "[^']+", "string" ],
+      [ "'", { "token": "string", "next": "@pop" } ]
+    ]
+  }
+}

@@ -18,10 +18,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 编辑器偏好：默认值、区间收敛与编辑器设置映射。
+ * 编辑器偏好：默认值、区间收敛与 sora 配置映射。
  *
- * <p>纯 JVM 测试（不依赖 Android）：收敛区间必须对齐 nemo `EditorSettings` 的构造契约，
- * 否则持久化后的字号/Tab 会让编辑器在重新打开时构造失败。
+ * <p>纯 JVM 测试（不依赖 Android）：收敛区间与 [toSoraConfig] 对齐 sora-editor 支持范围，
+ * 否则持久化后的字号/Tab 会让编辑器重新打开时构造失败。
  */
 class EditorPreferencesTest {
     @Test
@@ -29,45 +29,32 @@ class EditorPreferencesTest {
         val preferences = EditorPreferences()
         assertEquals(13, preferences.fontSize)
         assertEquals(4, preferences.tabSize)
-        assertFalse(preferences.useTabs)
         assertTrue(preferences.showLineNumbers)
-        assertTrue(preferences.showIndentGuides)
         assertTrue(preferences.enableAutocomplete)
     }
 
     @Test
-    fun 字号收敛到编辑器构造区间() {
-        // 双指缩放能把字号推到 50，nemo 构造只接受 8..32
-        assertEquals(32, EditorPreferences(fontSize = 50).normalized().fontSize)
-        assertEquals(8, EditorPreferences(fontSize = 1).normalized().fontSize)
+    fun 字号收敛到8_50() {
+        // sora 双指缩放由 setScaleTextSizes(8sp, 50sp) clamp；偏好层再收敛兜底。
+        assertEquals(50, EditorPreferences(fontSize = 60).normalized().fontSize)
+        assertEquals(8, EditorPreferences(fontSize = 6).normalized().fontSize)
     }
 
     @Test
     fun Tab宽度收敛到编辑器构造区间() {
-        // nemo 状态修改器允许到 16，构造只接受 2..8
+        // sora 支持 Tab 2..8；状态修改器允许更大值，构造前必须收敛
         assertEquals(8, EditorPreferences(tabSize = 16).normalized().tabSize)
         assertEquals(2, EditorPreferences(tabSize = 0).normalized().tabSize)
     }
 
     @Test
-    fun 越界偏好也能构造出编辑器设置() {
-        val settings = EditorPreferences(fontSize = 50, tabSize = 16).toSettings()
-        assertEquals(32, settings.fontSizeState.value)
-        assertEquals(8, settings.tabSizeState.value)
+    fun 软换行默认开启() {
+        assertTrue(EditorPreferences().wordWrap)
     }
 
     @Test
-    fun 捏合缩放越界后转偏好仍落在区间内() {
-        val settings = EditorPreferences().toSettings()
-        settings.zoomIn(40)
-        assertEquals(32, settings.toPreferences().fontSize)
-    }
-
-    @Test
-    fun 只读是会话级参数不进偏好() {
-        // 编辑器页每次打开默认只读；默认参数保持可编辑，其他调用方不受影响
-        assertTrue(EditorPreferences().toSettings(readOnly = true).readOnlyState.value)
-        assertFalse(EditorPreferences().toSettings().readOnlyState.value)
+    fun 软换行关闭后映射到sora配置() {
+        assertFalse(EditorPreferences(wordWrap = false).toSoraConfig().wordWrap)
     }
 
     @Test
@@ -80,39 +67,12 @@ class EditorPreferencesTest {
     @Test
     fun 配色方案默认Dracula() {
         assertEquals(EditorColorSchema.DRACULA, EditorPreferences().colorSchema)
-        assertEquals(
-            "Dracula",
-            EditorPreferences()
-                .toSettings()
-                .themeState.value.name,
-        )
+        assertEquals("Dracula", EditorPreferences().colorSchema.themeName)
     }
 
     @Test
     fun 未知主题名回退Dracula() {
         // 库升级改名或手工写脏值都不能让编辑器无主题
-        assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Not A Theme"))
-    }
-
-    @Test
-    fun 设置与偏好互相映射() {
-        val preferences =
-            EditorPreferences(
-                fontSize = 16,
-                tabSize = 3,
-                useTabs = true,
-                showLineNumbers = false,
-                showIndentGuides = false,
-                enableAutocomplete = false,
-                colorSchema = EditorColorSchema.MONOKAI,
-            )
-        val settings = preferences.toSettings()
-
-        assertEquals("Monokai", settings.themeState.value.name)
-        assertEquals(16, settings.fontSizeState.value)
-        assertEquals(3, settings.tabSizeState.value)
-        assertTrue(settings.useTabsState.value)
-        assertFalse(settings.showLineNumbersState.value)
-        assertEquals(preferences, settings.toPreferences())
+        assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Not A Theme", dark = true))
     }
 }

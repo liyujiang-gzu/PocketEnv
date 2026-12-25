@@ -30,20 +30,24 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.scrollButtonsVisible
 import cn.qqtheme.pocketenv.shared.ui.components.scrollDeltaTo
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import io.github.rosemoe.sora.widget.CodeEditor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 底部滚动捷径：增量计算，以及缺少滚动语义节点时的点击降级。 */
+/** 底部滚动捷径：增量计算、sora 原生导航（jumpToLine），以及缺少滚动语义节点时的点击降级。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class EditorScrollActionsTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private val context = RuntimeEnvironment.getApplication()
 
     @Test
     fun `回顶回底的滚动增量`() {
@@ -54,10 +58,24 @@ class EditorScrollActionsTest {
     }
 
     @Test
+    fun `sora 原生导航回顶回底`() {
+        val editor =
+            CodeEditor(context).apply {
+                setText((1..300).joinToString("\n") { "line $it" })
+            }
+
+        scrollEditorTo(editor, toEnd = true)
+        assertEquals("回底应跳到末行", editor.lineCount - 1, editor.cursor.leftLine)
+
+        scrollEditorTo(editor, toEnd = false)
+        assertEquals("回顶应跳到首行", 0, editor.cursor.leftLine)
+    }
+
+    @Test
     fun `回顶回底竖排`() {
         compose.setContent {
             PocketEnvTheme {
-                EditorScrollActions()
+                EditorScrollActions(editor = null)
             }
         }
 
@@ -71,7 +89,7 @@ class EditorScrollActionsTest {
     fun `无垂直滚动语义节点时点击回顶回底安全降级`() {
         compose.setContent {
             PocketEnvTheme {
-                EditorScrollActions()
+                EditorScrollActions(editor = null)
             }
         }
 
@@ -94,7 +112,7 @@ class EditorScrollActionsTest {
         compose.setContent {
             PocketEnvTheme {
                 Box(Modifier.size(200.dp, 400.dp)) {
-                    // 伪造编辑器内部垂直滚动容器的语义（与 nemo 同构：ScrollBy + 垂直滚动轴）
+                    // 伪造垂直滚动容器的语义（编辑器无滚动语义节点时走语义树回退）
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -104,7 +122,7 @@ class EditorScrollActionsTest {
                                 scrollBy { _, _ -> true }
                             },
                     )
-                    EditorScrollActions(Modifier.align(Alignment.BottomEnd))
+                    EditorScrollActions(editor = null, modifier = Modifier.align(Alignment.BottomEnd))
                 }
             }
         }

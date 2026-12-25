@@ -12,27 +12,33 @@
  */
 package cn.qqtheme.pocketenv.editor
 
-import io.ma7moud3ly.nemo.model.EditorThemes
-import io.ma7moud3ly.nemo.syntax.highlighting.SyntaxHighlighter
-import io.ma7moud3ly.nemo.syntax.tokenizer.KotlinTokenizer
-import org.junit.Assert.assertEquals
+import cn.qqtheme.pocketenv.editor.language.EditorLanguages
+import cn.qqtheme.pocketenv.editor.model.EditorLanguage
+import io.github.dingyi222666.monarch.types.ITokenizationSupport
+import io.github.dingyi222666.monarch.types.TokenizeState
+import org.junit.Assert.assertNotNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
- * 编辑器语法高亮的崩溃回归。
+ * 编辑器语法高亮的崩溃回归（Monarch Kotlin 词法）。
  *
- * <p>nemo-editor 1.0.2 的 KotlinTokenizer 对落单反引号（`` ` ``、`` `` ``）取
- * `text.substring(...).trim('`')` 后直接取 `word[0]`，空串会抛
- * `StringIndexOutOfBoundsException: length=0; index=0`。TokenizerFactory 除 Python 外
- * 全部回退 KotlinTokenizer，所以任何语言输入落单反引号都会命中。2.0.1 改为
- * `word.firstOrNull()`，这里用真实高亮路径锁住该行为。
+ * <p>旧 nemo-editor 的 KotlinTokenizer 对落单反引号（`` ` ``、`` `` ``）会取
+ * `text.substring(...).trim('`')` 后直接取 `word[0]`，空串抛
+ * `StringIndexOutOfBoundsException`；sora-editor Monarch 无此问题。
+ * 这里用真实 Monarch Kotlin tokenizer 逐行分词锁住「不崩溃且产出 token」。
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class SyntaxHighlightTest {
-    private val highlighter =
-        SyntaxHighlighter(KotlinTokenizer(), null, EditorThemes.VS_CODE_DARK)
+    private val tokenizer: ITokenizationSupport =
+        EditorLanguages.languageRegistry
+            .getTokenizer(EditorLanguages.grammarFor(EditorLanguage.KOTLIN)!!.languageId)!!
 
     @Test
-    fun `落单反引号不会让高亮崩溃`() {
+    fun `落单反引号不会让 Monarch Kotlin 分词崩溃`() {
         val cases =
             listOf(
                 "`",
@@ -46,16 +52,34 @@ class SyntaxHighlightTest {
                 "a\nb\n`\nc",
             )
         for (text in cases) {
-            val result = highlighter.highlight(text)
-            // 高亮只负责着色，不能改写文本：锚定输出的可见文本与输入一致
-            assertEquals("输入 " + text + " 的高亮文本应保持原样", text, result.text)
+            var state: TokenizeState = tokenizer.getInitialState()
+            text.split('\n').forEachIndexed { index, line ->
+                val result = tokenizer.tokenize(line, index == 0, state)
+                // 分词只负责着色，必须产出 token 且不抛异常。
+                assertNotNull("输入 $text 的分词结果不应为空", result.tokens)
+                state = result.endState
+            }
         }
     }
 
     @Test
     fun `空文本与纯空白不会崩溃`() {
         for (text in listOf("", " ", "\n", "  \n\t")) {
-            assertEquals(text, highlighter.highlight(text).text)
+            var state: TokenizeState = tokenizer.getInitialState()
+            text.split('\n').forEachIndexed { index, line ->
+                val result = tokenizer.tokenize(line, index == 0, state)
+                assertNotNull(result.tokens)
+                state = result.endState
+            }
         }
+    }
+
+    @Test
+    fun `极长单行不会让 Monarch Kotlin 分词崩溃`() {
+        // 压缩/超长字符串的单行（10k 字符）不得使分词抛异常或产出空结果（软换行下逐行分词仍要稳定）。
+        val longLine = "val a = " + "x".repeat(10_000) + " // tail"
+        var state: TokenizeState = tokenizer.getInitialState()
+        val result = tokenizer.tokenize(longLine, true, state)
+        assertNotNull("极长单行分词结果不应为空", result.tokens)
     }
 }

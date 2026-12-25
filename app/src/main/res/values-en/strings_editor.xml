@@ -19,10 +19,8 @@
     <!-- Code editor top-bar menu: undo/redo and display, indentation options -->
     <string name="editor_menu">Menu</string>
     <string name="editor_menu_line_numbers">Line numbers</string>
-    <string name="editor_menu_indent_guides">Indent guides</string>
     <string name="editor_menu_autocomplete">Autocomplete</string>
-    <string name="editor_menu_spaces">Indent with spaces</string>
-    <string name="editor_menu_read_only" tools:ignore="UnusedResources">Read-only</string>
+    <string name="editor_menu_word_wrap">Word wrap</string>
     <string name="editor_menu_save_failed">Failed to save editor settings</string>
     <string name="editor_tool_undo">Undo</string>
     <string name="editor_tool_redo">Redo</string>
@@ -37,7 +35,6 @@
     <string name="editor_menu_color_schema">Color scheme</string>
     <string name="editor_menu_language">Syntax</string>
     <string name="editor_menu_back">Back</string>
-    <string name="editor_language_locked">Save your changes before switching syntax</string>
     <string name="editor_scroll_top">Back to top</string>
     <string name="editor_scroll_bottom">Back to bottom</string>
 </resources>

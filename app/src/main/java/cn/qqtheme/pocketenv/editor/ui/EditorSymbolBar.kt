@@ -39,9 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import io.ma7moud3ly.nemo.model.CodeState
-import io.ma7moud3ly.nemo.model.EditorSettings
-import io.ma7moud3ly.nemo.model.FindReplaceAction
+import io.github.rosemoe.sora.widget.CodeEditor
 
 /** 底部快捷符号：两行、每行八键，顺序即界面从左到右、从上到下。 */
 private val SYMBOL_ROWS =
@@ -53,6 +51,12 @@ private val SYMBOL_ROWS =
 /** 成对符号：插入后光标停在两个字符之间。 */
 private val PAIRED_SYMBOLS = setOf("()", "[]", "{}")
 
+/** 符号栏高度（两行按钮）。 */
+private val SymbolBarHeight = 48.dp
+
+/** 单个符号键最小触控宽度：窄屏不足时整行横向滚动。 */
+private val MinSymbolKeyWidth = 48.dp
+
 /**
  * 编辑器底部快捷符号栏：两行八列，点击在光标处插入符号。
  *
@@ -61,11 +65,10 @@ private val PAIRED_SYMBOLS = setOf("()", "[]", "{}")
  */
 @Composable
 internal fun EditorSymbolBar(
-    codeState: CodeState,
-    settings: EditorSettings,
+    editor: CodeEditor?,
+    readOnly: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val readOnly = settings.readOnlyState.value
     Column(
         modifier =
             modifier
@@ -79,7 +82,7 @@ internal fun EditorSymbolBar(
                 rowIndex = rowIndex,
                 symbols = symbols,
                 readOnly = readOnly,
-                onClick = { symbol -> insertSymbol(codeState, symbol) },
+                onClick = { symbol -> editor?.let { insertSymbol(it, symbol) } },
             )
         }
     }
@@ -92,9 +95,9 @@ private fun SymbolRow(
     readOnly: Boolean,
     onClick: (String) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
-        // 每键至少 48dp：宽度够就平分填满，不够（窄屏/大字号）则横向滚动保证触控目标。
-        val needScroll = maxWidth < 48.dp * symbols.size
+    BoxWithConstraints(Modifier.fillMaxWidth().height(SymbolBarHeight)) {
+        // 每键至少最小宽度：宽度够就平分填满，不够（窄屏/大字号）则横向滚动保证触控目标。
+        val needScroll = maxWidth < MinSymbolKeyWidth * symbols.size
         Row(
             Modifier
                 .fillMaxWidth()
@@ -107,7 +110,7 @@ private fun SymbolRow(
                         Modifier
                             .then(
                                 if (needScroll) {
-                                    Modifier.widthIn(min = 48.dp).fillMaxHeight()
+                                    Modifier.widthIn(min = MinSymbolKeyWidth).fillMaxHeight()
                                 } else {
                                     Modifier.weight(1f).fillMaxHeight()
                                 },
@@ -139,23 +142,23 @@ private fun SymbolRow(
     }
 }
 
-/** 在光标处插入快捷符号；成对符号光标停在中间，有选区时先删除选区再插入。 */
+/**
+ * 在 sora 编辑器光标处插入快捷符号；成对符号光标停在中间，有选区时先替换选区再插入。
+ * 直接操作 [CodeEditor.text]，走 ContentListener 触发脏标记。
+ * Content 的插入/替换接口以（行, 列）定位：用光标左右端行列坐标，避免按扁平索引换算。
+ */
 internal fun insertSymbol(
-    codeState: CodeState,
+    editor: CodeEditor,
     symbol: String,
 ) {
-    val code = codeState.code
-    val selection = codeState.selection
-    val start = minOf(selection.start, selection.end).coerceIn(0, code.length)
-    val end = maxOf(selection.start, selection.end).coerceIn(start, code.length)
-    val updated = code.replaceRange(start, end, symbol)
-    val cursor = start + if (symbol in PAIRED_SYMBOLS) 1 else symbol.length
-    if (start == end) {
-        codeState.recordAction(FindReplaceAction.Insert(start, symbol))
+    val cursor = editor.cursor
+    val startLine = cursor.leftLine
+    val startColumn = cursor.leftColumn
+    if (cursor.isSelected) {
+        editor.text.replace(startLine, startColumn, cursor.rightLine, cursor.rightColumn, symbol)
     } else {
-        // 删除与插入分别入撤销栈：先撤销插入恢复选区内容前的空位，再撤销删除还原原文。
-        codeState.recordAction(FindReplaceAction.Delete(start, code.substring(start, end)))
-        codeState.recordAction(FindReplaceAction.Insert(start, symbol))
+        editor.text.insert(startLine, startColumn, symbol)
     }
-    codeState.updateText(updated, cursor)
+    val newColumn = startColumn + if (symbol in PAIRED_SYMBOLS) 1 else symbol.length
+    editor.setSelection(startLine, newColumn)
 }

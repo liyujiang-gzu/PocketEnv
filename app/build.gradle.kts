@@ -290,8 +290,11 @@ tasks.named("check") {
 dependencies {
     implementation(libs.termux.terminal.view)
     implementation(libs.commons.compress)
-    // 内置代码编辑器：Git 管理文件树点击文件后打开，支持语法高亮与编辑保存
-    implementation(libs.nemo.editor)
+    // 内置代码编辑器：Git 管理文件树点击文件后打开，支持语法高亮、软换行与编辑保存
+    implementation(libs.sora.editor)
+    implementation(libs.sora.language.monarch)
+    implementation(libs.monarch.language.pack)
+    implementation(libs.monarch.json.loader)
     // activity 1.12+ 实现 NavigationEventDispatcherOwner，Navigation 3 的系统返回依赖它
     implementation(libs.androidx.activity)
     // Compose：BOM 统一版本（1.11.0 / Material3 1.4.0）

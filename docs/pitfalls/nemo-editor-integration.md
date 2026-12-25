@@ -1,5 +1,8 @@
 # Nemo Editor 集成经验
 
+> ⚠️ **已废弃**：nemo-editor 已随编辑器迁移移除，改用 sora-editor（`editor` + `language-monarch`）。
+> 本文保留作历史记录，勿再按它接入 nemo。
+
 > 记录本项目接入 [nemo-editor](https://github.com/Ma7moud3ly/nemo-editor) 的取舍、能力边界与踩坑结论。
 > 与 `editor/` 包、`gradle/libs.versions.toml` 同步；库升级后先复核本文，再改代码。
 

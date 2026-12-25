@@ -52,9 +52,7 @@ class EditorPreferencesStoreTest {
             EditorPreferences(
                 fontSize = 18,
                 tabSize = 2,
-                useTabs = true,
                 showLineNumbers = false,
-                showIndentGuides = false,
                 enableAutocomplete = false,
                 colorSchema = EditorColorSchema.MONOKAI,
             )
@@ -97,10 +95,10 @@ class EditorPreferencesStoreTest {
 
     @Test
     fun 越界值写入前收敛() {
-        // 双指缩放后的字号 50、Tab 16 都超出 nemo 构造区间，落盘前必须收敛
-        assertTrue(saveAndWait(EditorPreferences(fontSize = 40, tabSize = 12)))
+        // 双指缩放后的字号 60、Tab 12 都超出收敛区间，落盘前必须收敛到 50/8
+        assertTrue(saveAndWait(EditorPreferences(fontSize = 60, tabSize = 12)))
         val loaded = runBlocking { repository.loadPreferences() }
-        assertEquals(32, loaded.fontSize)
+        assertEquals(50, loaded.fontSize)
         assertEquals(8, loaded.tabSize)
     }
 

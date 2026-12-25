@@ -12,6 +12,9 @@
  */
 package cn.qqtheme.pocketenv.editor.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -21,34 +24,34 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
-import io.ma7moud3ly.nemo.model.CodeState
-import io.ma7moud3ly.nemo.model.EditorSettings
-import io.ma7moud3ly.nemo.model.Language
+import io.github.rosemoe.sora.widget.CodeEditor
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 编辑器底部快捷符号栏：两行八列顺序、插入与光标、只读禁用。 */
+/** 编辑器底部快捷符号栏：两行八列顺序、sora 光标插入与选区替换、只读禁用。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
 class EditorSymbolBarTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val state = CodeState(initialCode = "val a = 1", language = Language.KOTLIN)
+    private val context = RuntimeEnvironment.getApplication()
+
+    private fun newEditor(text: String = "val a = 1"): CodeEditor = CodeEditor(context).apply { setText(text) }
 
     private fun render(
-        codeState: CodeState = state,
-        settings: EditorSettings = EditorSettings(),
+        editor: CodeEditor? = null,
+        readOnly: Boolean = false,
     ) {
         compose.setContent {
             PocketEnvTheme {
-                EditorSymbolBar(codeState = codeState, settings = settings)
+                EditorSymbolBar(editor = editor, readOnly = readOnly)
             }
         }
     }
@@ -109,64 +112,58 @@ class EditorSymbolBarTest {
 
     @Test
     fun 光标处插入单个符号() {
-        state.setSelection(3, 3)
-        render()
+        val editor = newEditor().apply { setSelection(0, 3) }
+        render(editor)
 
         compose.onNodeWithTag(TestTags.editorSymbol(0)).performClick()
 
-        assertEquals("val/ a = 1", state.code)
-        assertEquals(4, state.cursorPosition)
-        assertTrue(state.contentChanged)
-        assertTrue(state.canUndo())
-
-        state.undo()
-        assertEquals("val a = 1", state.code)
-        assertEquals(3, state.cursorPosition)
-        assertFalse(state.contentChanged)
+        assertEquals("val/ a = 1", editor.text.toString())
+        assertEquals("单个符号光标停在插入点之后", 0, editor.cursor.leftLine)
+        assertEquals(4, editor.cursor.leftColumn)
     }
 
     @Test
     fun 成对符号光标停在中间并可继续输入() {
-        state.setSelection(3, 3)
-        render()
+        val editor = newEditor().apply { setSelection(0, 3) }
+        render(editor)
 
         compose.onNodeWithTag(TestTags.editorSymbol(12)).performClick()
-        assertEquals("val() a = 1", state.code)
-        assertEquals(4, state.cursorPosition)
+        assertEquals("val() a = 1", editor.text.toString())
+        assertEquals("成对符号光标应停在中间", 4, editor.cursor.leftColumn)
 
         compose.onNodeWithTag(TestTags.editorSymbol(2)).performClick()
-        assertEquals("val(_) a = 1", state.code)
-        assertEquals(5, state.cursorPosition)
+        assertEquals("val(_) a = 1", editor.text.toString())
+        assertEquals(5, editor.cursor.leftColumn)
     }
 
     @Test
     fun 选中文本后点击符号替换选区() {
-        state.setSelection(0, 3)
-        render()
+        val editor = newEditor().apply { setSelectionRegion(0, 0, 0, 3) }
+        render(editor)
 
         compose.onNodeWithTag(TestTags.editorSymbol(1)).performClick()
 
-        assertEquals("- a = 1", state.code)
-        assertEquals(1, state.cursorPosition)
-        state.undo()
-        assertEquals(" a = 1", state.code)
-        state.undo()
-        assertEquals("val a = 1", state.code)
+        assertEquals("- a = 1", editor.text.toString())
+        assertEquals("替换后光标停在插入点之后", 1, editor.cursor.leftColumn)
     }
 
     @Test
     fun 只读模式禁用并在切回编辑后恢复() {
-        state.setSelection(0, 0)
-        val settings = EditorSettings(readOnly = true)
-        render(settings = settings)
+        val editor = newEditor()
+        var readOnly by mutableStateOf(true)
+        compose.setContent {
+            PocketEnvTheme {
+                EditorSymbolBar(editor = editor, readOnly = readOnly)
+            }
+        }
 
         for (index in 0 until 16) {
             compose.onNodeWithTag(TestTags.editorSymbol(index)).assertIsNotEnabled()
         }
 
-        settings.toggleReadOnly()
+        compose.runOnIdle { readOnly = false }
         compose.waitForIdle()
         compose.onNodeWithTag(TestTags.editorSymbol(0)).assertIsEnabled().performClick()
-        assertEquals("/val a = 1", state.code)
+        assertEquals("/val a = 1", editor.text.toString())
     }
 }

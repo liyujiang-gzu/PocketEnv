@@ -31,27 +31,16 @@ afterEvaluate {
             "homepage" to "https://commons.apache.org/proper/commons-compress/",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to "bundled",
         ),
-        // nemo 2.x 拆成 editor / core 两个模块，各有 KMP 与 android 两种 artifact。
-        // 两者同源同许可，但名字不同，显式列出避免许可页出现两条同名条目
-        "io.github.ma7moud3ly:nemo-editor" to mapOf(
-            "name" to "Nemo Code Editor", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        // sora-editor（editor + language-monarch）为 LGPL-2.1：保留许可声明，源码可获取说明见 README 与 THIRD_PARTY_NOTICES
+        "io.github.rosemoe:editor" to mapOf(
+            "name" to "sora-editor", "license" to "LGPL-2.1",
+            "homepage" to "https://github.com/Rosemoe/sora-editor",
+            "licenseFile" to "licenses/LGPL-2.1.txt", "type" to "bundled",
         ),
-        "io.github.ma7moud3ly:nemo-editor-android" to mapOf(
-            "name" to "Nemo Code Editor", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
-        ),
-        "io.github.ma7moud3ly:nemo-core" to mapOf(
-            "name" to "Nemo Editor Core", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
-        ),
-        "io.github.ma7moud3ly:nemo-core-android" to mapOf(
-            "name" to "Nemo Editor Core", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        "io.github.rosemoe:language-monarch" to mapOf(
+            "name" to "sora-editor language-monarch", "license" to "LGPL-2.1",
+            "homepage" to "https://github.com/Rosemoe/sora-editor",
+            "licenseFile" to "licenses/LGPL-2.1.txt", "type" to "bundled",
         ),
     )
     // group 前缀兜底（覆盖 activity 及其传递依赖；这些库统一 Apache-2.0）
@@ -71,7 +60,7 @@ afterEvaluate {
             "homepage" to "https://github.com/Kotlin",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
-        // Compose Multiplatform（nemo-editor 2.x 的传递依赖），Apache-2.0；
+        // Compose Multiplatform（依赖传递），Apache-2.0；
         // 必须排在 org.jetbrains 之前，否则会被 java-annotations 的条目兜底
         "org.jetbrains.compose" to mapOf(
             "name" to null, "license" to "Apache-2.0",
@@ -94,10 +83,30 @@ afterEvaluate {
             "homepage" to "https://commons.apache.org/",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
-        "io.github.ma7moud3ly" to mapOf(
-            "name" to "Nemo Code Editor", "license" to "MIT",
-            "homepage" to "https://github.com/Ma7moud3ly/nemo-editor",
-            "licenseFile" to "licenses/nemo-editor-MIT.txt", "type" to null,
+        // monarch 语法库（dingyi222666），Apache-2.0
+        "io.github.dingyi222666.monarch" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to null, "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
+        ),
+        // regex-lib（dingyi222666，oniguruma 为纯 Java joni 实现），Apache-2.0
+        "io.github.dingyi222666.regex-lib" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to null, "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
+        ),
+        // jruby joni / jcodings（monarch 的正则实现，纯 Java），MIT
+        "org.jruby" to mapOf(
+            "name" to null, "license" to "MIT",
+            "homepage" to "https://github.com/jruby/joni", "licenseFile" to "licenses/MIT.txt", "type" to null,
+        ),
+        // moshi（monarch 的 JSON 解析），Apache-2.0
+        "com.squareup.moshi" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/square/moshi", "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
+        ),
+        // re2j（regex-lib-re2j 的纯 Java 正则实现），BSD-3-Clause（Go License）
+        "com.google.re2j" to mapOf(
+            "name" to null, "license" to "BSD-3-Clause",
+            "homepage" to "https://github.com/google/re2j", "licenseFile" to "licenses/BSD-3-Clause.txt", "type" to null,
         ),
         "commons-" to mapOf(
             "name" to null, "license" to "Apache-2.0",

@@ -1,5 +1,8 @@
 # 三、nemo-editor 反引号导致编辑器崩溃
 
+> ⚠️ **已废弃**：nemo-editor 已随编辑器迁移移除，改用 sora-editor（Monarch 词法）。
+> 反引号崩溃回归现由 `SyntaxHighlightTest`（Monarch Kotlin 逐行分词）守护。本文保留作历史记录。
+
 > 返回 [index.md](index.md)
 >
 > 背景：用户报告打开/编辑文件时编辑器进程崩溃，栈顶为 `KotlinTokenizer.kt:98` 的 `StringIndexOutOfBoundsException: length=0; index=0`。

@@ -1,0 +1,23 @@
+{
+  "defaultToken": "",
+  "tokenPostfix": ".json",
+  "tokenizer": {
+    "root": [
+      [ "[ \\t\\r\\n]+", "white" ],
+      [ "\\\"", { "token": "string", "next": "@string" } ],
+      [ "-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?", "number" ],
+      [ "\\{", "delimiter.bracket" ],
+      [ "\\}", "delimiter.bracket" ],
+      [ "\\[", "delimiter.bracket" ],
+      [ "\\]", "delimiter.bracket" ],
+      [ ":", "delimiter" ],
+      [ ",", "delimiter" ],
+      [ "true|false|null", "keyword" ]
+    ],
+    "string": [
+      [ "[^\\\\\"]+", "string" ],
+      [ "\\\\.", "string.escape" ],
+      [ "\\\"", { "token": "string", "next": "@pop" } ]
+    ]
+  }
+}

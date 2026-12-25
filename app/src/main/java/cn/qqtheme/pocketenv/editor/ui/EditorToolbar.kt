@@ -42,25 +42,33 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
+import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import io.ma7moud3ly.nemo.model.CodeState
-import io.ma7moud3ly.nemo.model.EditorSettings
+import io.github.rosemoe.sora.widget.CodeEditor
 
 /**
  * 标题栏下方的编辑工具栏：只读切换、保存、撤销/重做与末尾菜单。
  *
  * <p>只读切换固定在第一位；字号/缩进调节收在 [EditorMenu] 里，菜单固定在最后一位并贴右边缘，
- * 其余动作靠左、中间用权重留白。
+ * 其余动作靠左、中间用权重留白。撤销/重做直接驱动 sora [CodeEditor]，可用性由 [revision]
+ * 触发重组后查询（sora 撤销栈非 Compose 状态，需在内容变化时自增修订号）。
+ * sora 的 undo/redo 也会触发 ContentListener（内部 Content 增删派发）；[onContentEdited]
+ * 是页面在撤销/重做后的防御性兜底：重算脏标记并刷新撤销栈可用性，双重触发无副作用。
  */
 @Composable
 internal fun EditorToolbar(
-    codeState: CodeState,
-    settings: EditorSettings,
+    editor: CodeEditor?,
+    readOnly: Boolean,
+    onReadOnlyChange: (Boolean) -> Unit,
     canSave: Boolean,
     onSave: () -> Unit,
+    revision: Int,
+    preferences: EditorPreferences,
+    onPreferencesChange: (EditorPreferences) -> Unit,
     modifier: Modifier = Modifier,
     language: EditorLanguage = EditorLanguage.TEXT,
     onLanguageChange: (EditorLanguage) -> Unit = {},
+    onContentEdited: () -> Unit = {},
 ) {
     Row(
         modifier =
@@ -71,30 +79,35 @@ internal fun EditorToolbar(
                 .testTag(TestTags.EDITOR_TOOLBAR),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ReadOnlyToggle(settings)
+        ReadOnlyToggle(readOnly = readOnly, onReadOnlyChange = onReadOnlyChange)
         SaveAction(canSave = canSave, onSave = onSave)
-        // nemo 的 canUndo/canRedo 基于普通列表而非快照状态，常驻工具栏不会因子身变化重组；
-        // 组合期读取一次 code（快照状态）即订阅文本变化，编辑与撤销/重做后置灰才会实时刷新。
-        // 读取本身即目的，不参与可用性判定——空文档同样可能有可撤销历史（见回归用例）。
+        // 读取修订号即订阅重组：编辑与撤销/重做后 sora 的 canUndo/canRedo 才会即时刷新。
         @Suppress("UNUSED_VARIABLE")
-        val textRevision = codeState.code
+        val textRevision = revision
         ToolAction(
             tag = TestTags.EDITOR_TOOL_UNDO,
             icon = Icons.AutoMirrored.Filled.Undo,
             label = stringResource(R.string.editor_tool_undo),
-            enabled = codeState.canUndo(),
-            onClick = { codeState.undo() },
+            enabled = editor?.canUndo() == true,
+            onClick = {
+                editor?.undo()
+                onContentEdited()
+            },
         )
         ToolAction(
             tag = TestTags.EDITOR_TOOL_REDO,
             icon = Icons.AutoMirrored.Filled.Redo,
             label = stringResource(R.string.editor_tool_redo),
-            enabled = codeState.canRedo(),
-            onClick = { codeState.redo() },
+            enabled = editor?.canRedo() == true,
+            onClick = {
+                editor?.redo()
+                onContentEdited()
+            },
         )
         Spacer(Modifier.weight(1f))
         EditorMenu(
-            settings = settings,
+            preferences = preferences,
+            onPreferencesChange = onPreferencesChange,
             language = language,
             onLanguageChange = onLanguageChange,
         )
@@ -142,10 +155,12 @@ private fun SaveAction(
  * 点击在「只读 ↔ 编辑」间往返，[selected] 供无障碍与测试识别当前模式。
  */
 @Composable
-private fun ReadOnlyToggle(settings: EditorSettings) {
-    val readOnly = settings.readOnlyState.value
+private fun ReadOnlyToggle(
+    readOnly: Boolean,
+    onReadOnlyChange: (Boolean) -> Unit,
+) {
     TextButton(
-        onClick = { settings.toggleReadOnly() },
+        onClick = { onReadOnlyChange(!readOnly) },
         contentPadding = PaddingValues(horizontal = 8.dp),
         colors =
             ButtonDefaults.textButtonColors(
