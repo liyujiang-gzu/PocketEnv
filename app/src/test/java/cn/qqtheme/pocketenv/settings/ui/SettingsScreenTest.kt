@@ -207,6 +207,12 @@ class SettingsScreenTest {
             checkUpdate = true
         }
 
+        var downloadPro = false
+
+        override fun onDownloadPro() {
+            downloadPro = true
+        }
+
         override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
     }
 
@@ -247,6 +253,34 @@ class SettingsScreenTest {
         compose.onNodeWithText("Linux 6.8").assertIsDisplayed()
         compose.onNodeWithText("Ubuntu 24.04.5 LTS").assertIsDisplayed()
         compose.onNodeWithText("清华大学 mirrors.tuna.tsinghua.edu.cn").assertIsDisplayed()
+    }
+
+    @Test
+    fun 系统页GitHub代理为Pro占位点击弹专业版引导() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState(), callbacks)
+
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings_badge_pro", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performClick()
+        compose.onNodeWithText(context.getString(R.string.pro_guide_title)).assertExists()
+        compose.onNodeWithTag("pro_guide_download").performClick()
+        assertTrue("下载专业版应回调", callbacks.downloadPro)
+        compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun 关于页身份卡显示开源版徽标与下载专业版() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState().apply { tab = 3 }, callbacks)
+
+        compose.onNodeWithText(context.getString(R.string.settings_edition_label)).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("download_pro")).assertExists().performClick()
+        assertTrue("下载专业版应回调", callbacks.downloadPro)
+        // 检查更新仍在同一卡内
+        compose.onNodeWithTag(TestTags.settingsRow("version")).assertExists()
     }
 
     @Test

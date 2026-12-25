@@ -192,15 +192,13 @@ rm -rf "$SDK/build-tools/$BT_DIR"
 unzip -q "$tmp/$BT_ZIP" -d "$tmp/build-tools"
 mv "$(find "$tmp/build-tools" -mindepth 1 -maxdepth 1 -type d | head -1)" "$SDK/build-tools/$BT_DIR"
 
-# 3) 用 arm64 版替换四个原生工具；每个都先试 GitHub API（换取新鲜的资产直链，
-#    不经 github.com 的 302），再试国内代理，最后 GitHub 直连。校验值来自上游
+# 3) 用 arm64 版替换四个原生工具；先试 GitHub API（换取新鲜的资产直链，
+#    不经 github.com 的 302），失败再 GitHub 直连。校验值来自上游
 #    release 的 SHA256SUMS（按单独二进制资产核对）。
 for tool in aapt2 aidl zipalign split-select; do
   echo "==> 下载 arm64 版 $tool"
   download_verified "$tmp/$tool" "${ARM_TOOL_SHA[$tool]}" \
     "https://api.github.com/repos/$ARM_REPO/releases/assets/${ARM_ASSET_ID[$tool]}" \
-    "https://gh-proxy.com/https://github.com/$ARM_REPO/releases/download/$ARM_TAG/$tool" \
-    "https://ghproxy.net/https://github.com/$ARM_REPO/releases/download/$ARM_TAG/$tool" \
     "https://github.com/$ARM_REPO/releases/download/$ARM_TAG/$tool" || exit 1
   install -m 755 "$tmp/$tool" "$SDK/build-tools/$BT_DIR/$tool"
 done

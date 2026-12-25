@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import android.content.Intent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,13 +48,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.state.OfficialSite
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -129,6 +134,7 @@ fun SideDrawerContent(
                     actions = fileActions,
                     expanded = expanded,
                     focusMode = focusMode,
+                    compact = compact,
                     onSearchFocusChanged = { searchFocused = it },
                 )
             }
@@ -201,6 +207,7 @@ private fun LazyListScope.gitGroup(
     actions: GitFileActions,
     expanded: MutableState<Set<String>>,
     focusMode: GitCompactFocus,
+    compact: Boolean,
     onSearchFocusChanged: (Boolean) -> Unit,
 ) {
     item(key = "drawer-git-header") {
@@ -258,6 +265,8 @@ private fun LazyListScope.gitGroup(
                 item(key = "drawer-git-busy") { GitBusyIndicator() }
             }
             if (focusMode == GitCompactFocus.NONE) {
+                // 紧凑高度下把空间留给操作与文件树，不渲染 Pro 入口
+                if (!compact) item(key = "drawer-git-pro") { ProReviewEntry() }
                 item(key = "drawer-git-actions") {
                     GitActionRow(state, callbacks.onAction)
                 }
@@ -273,6 +282,41 @@ private fun LazyListScope.gitGroup(
             }
             gitContentItems(state = state, actions = actions, expanded = expanded, onWorkspaceDir = callbacks.onWorkspaceDir)
         }
+    }
+}
+
+/**
+ * Git 审查台 Pro 入口：开源版只展示能力说明，点击弹专业版引导（免费但不开源）。
+ * 位于操作栏上方；紧凑聚焦搜索时随操作栏一起隐藏。
+ */
+@Composable
+private fun ProReviewEntry() {
+    val context = LocalContext.current
+    var showGuide by remember { mutableStateOf(false) }
+    val openFailed = stringResource(R.string.settings_open_link_failed, OfficialSite.PRO_URL)
+    ItemCard(
+        title = stringResource(R.string.pro_review_title),
+        subtitle = stringResource(R.string.pro_review_desc),
+        trailing = { ProBadge() },
+        modifier =
+            Modifier
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .testTag("git_pro_review"),
+        onClick = { showGuide = true },
+    )
+    if (showGuide) {
+        ProGuideDialog(
+            feature = stringResource(R.string.pro_review_title),
+            onDismiss = { showGuide = false },
+            onDownload = {
+                showGuide = false
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, OfficialSite.PRO_URL.toUri()))
+                } catch (error: Exception) {
+                    SnackbarManager.error(openFailed)
+                }
+            },
+        )
     }
 }
 

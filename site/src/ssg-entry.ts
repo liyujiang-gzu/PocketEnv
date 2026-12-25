@@ -1,13 +1,15 @@
 import { createSSRApp } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import HomePage from './pages/HomePage.vue'
+import ProPage from './pages/ProPage.vue'
 import PrivacyDoc from './pages/PrivacyDoc.vue'
 import AgreementDoc from './pages/AgreementDoc.vue'
 
-export type PageName = 'home' | 'privacy' | 'agreement'
+export type PageName = 'home' | 'pro' | 'privacy' | 'agreement'
 
 const pages = {
   home: HomePage,
+  pro: ProPage,
   privacy: PrivacyDoc,
   agreement: AgreementDoc,
 } as const

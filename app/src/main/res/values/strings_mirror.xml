@@ -8,8 +8,6 @@
     <string name="mirror_tencent">腾讯云</string>
     <string name="mirror_npm_alibaba">npmmirror（推荐）</string>
     <string name="source_go_cn">Go 中国站</string>
-    <string name="source_ghproxy">GitHub 加速</string>
-    <string name="source_ghproxy_backup">GitHub 加速（备用）</string>
     <string name="source_rsproxy">rsproxy（推荐）</string>
     <string name="source_android_google">Google 官方</string>
     <string name="mirror_npm_huawei">华为云</string>

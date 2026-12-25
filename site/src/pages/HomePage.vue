@@ -33,6 +33,10 @@ onMounted(() => {
           <span class="brand-name-sub">PocketEnv</span>
         </span>
       </a>
+      <nav class="nav-links">
+        <a href="/" aria-current="page" data-zh="首页" data-en="Home">首页</a>
+        <a href="/pro.html" data-zh="专业版" data-en="Pro">专业版</a>
+      </nav>
       <div class="nav-actions">
         <LangSwitch />
         <ThemeSwitch />
@@ -180,7 +184,8 @@ onMounted(() => {
       <div class="priv-grid">
         <div class="priv-card reveal"><div class="pc-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="9" r="4"/><path d="M6 21c0-3 2.7-5 6-5s6 2 6 5"/></svg></div><h4 data-zh="无账号体系" data-en="No account">无账号体系</h4><p data-zh="无需注册，不收集身份信息。" data-en="No sign-up, no identity collected.">无需注册，不收集身份信息。</p></div>
         <div class="priv-card reveal"><div class="pc-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 1 1 16 0"/><path d="M4 12h3l1-3 2 5 2-4 1 2h3"/></svg></div><h4 data-zh="无自有服务器" data-en="No servers">无自有服务器</h4><p data-zh="数据只存设备本地，不上传云端。" data-en="Data stays on device, never uploaded.">数据只存设备本地，不上传云端。</p></div>
-        <div class="priv-card reveal"><div class="pc-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div><h4 data-zh="无统计 SDK" data-en="No analytics SDK">无统计 SDK</h4><p data-zh="不追踪行为，不投放广告。" data-en="No tracking, no ads.">不追踪行为，不投放广告。</p></div>
+        <div class="priv-card reveal"><div class="pc-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div><h4 data-zh="无统计 SDK" data-en="No analytics SDK">无统计 SDK</h4><p data-zh="不追踪行为，不做用户画像。" data-en="No behavior tracking, no profiling.">不追踪行为，不做用户画像。</p></div>
+        <div class="priv-card reveal"><div class="pc-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9v6h4l7 4V5L8 9z"/><path d="M18 9l-4 6M18 15l-4-6"/></svg></div><h4 data-zh="无广告" data-en="No ads">无广告</h4><p data-zh="没有开屏广告、信息流与推广弹窗，专业版同样适用。" data-en="No splash ads, feeds or promo pop-ups — in Pro too.">没有开屏广告、信息流与推广弹窗，专业版同样适用。</p></div>
         <div class="priv-card reveal"><div class="pc-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 1 1 8 0v2.5"/></svg></div><h4 data-zh="由你发起" data-en="You stay in control">由你发起</h4><p data-zh="对外联系仅在你主动发起时发生。" data-en="External calls only happen when you start them.">对外联系仅在你主动发起时发生。</p></div>
         <div class="priv-card reveal"><div class="pc-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></div><h4 data-zh="隔离沙箱" data-en="Isolated sandbox">隔离沙箱</h4><p data-zh="误删、装崩只影响沙箱，动不到 Android 系统。" data-en="A broken install or a stray rm -rf stays in the sandbox and can't touch your Android system.">误删、装崩只影响沙箱，动不到 Android 系统。</p></div>
       </div>
@@ -228,6 +233,7 @@ onMounted(() => {
         </div>
         <div class="footer-col">
           <h5 data-zh="下载" data-en="Download">下载</h5>
+          <a href="/pro.html" data-zh="专业版" data-en="Pro edition">专业版</a>
           <a href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="Gitee Releases" data-en="Gitee Releases">Gitee Releases</a>
           <a href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="GitHub Releases" data-en="GitHub Releases">GitHub Releases</a>
         </div>

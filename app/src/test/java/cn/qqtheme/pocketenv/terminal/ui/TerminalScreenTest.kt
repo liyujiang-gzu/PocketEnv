@@ -528,6 +528,23 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git抽屉提供专业版审查台入口并弹下载引导() {
+        val app = RuntimeEnvironment.getApplication()
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-pro",
+                repoFiles = GitOpsTree.buildTree(listOf("README.md")),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_pro_review").assertIsDisplayed().performClick()
+        compose.onNodeWithText(app.getString(R.string.pro_guide_title)).assertIsDisplayed()
+        compose.onNodeWithTag("pro_guide_download").assertIsDisplayed()
+    }
+
+    @Test
     fun Git分组标题信息图标弹出字母对照并可关闭() {
         val state =
             TerminalUiState(
