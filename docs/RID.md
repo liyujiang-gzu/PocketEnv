@@ -35,7 +35,7 @@
 | 解/压缩 | commons-compress | 1.28.0 |
 | 单元测试 | JUnit + Robolectric + Mockito | 4.13.2 / 4.18.1 / 5.25.0 |
 | 测试覆盖率 | JaCoCo（`jacoco` 插件） | Gradle 内置 `jacoco` 插件（非 AGP 自带） |
-| 代码编辑器 | sora-editor（`io.github.rosemoe:editor` + `language-monarch`，Monarch 语法） | 0.24.7（软换行、双指缩放 8–50、25+ 语言；语法与配色见 `editor/` 包；LGPL-2.1 合规见 `docs` 许可说明） |
+| 代码编辑器 | sora-editor（`io.github.rosemoe:editor` + `language-monarch`，Monarch 语法） | 0.24.7（软换行、双指缩放 8–50、27 门语言映射、8 套配色；集成与 LGPL-2.1 合规见 `docs/pitfalls/sora-editor-integration.md`） |
 | 目标 rootfs | Ubuntu Base | 24.04.5 arm64 |
 | 官网前端（`site/`） | Vite + Vue 3 + TypeScript + SSG 预渲染 | Vite 8.4 / Vue 3.5 / TS 6.0 |
 
@@ -50,6 +50,7 @@
 - **Android SDK 37**（platforms;android-37.1 + build-tools 37.0.0），`local.properties` 的 `sdk.dir` 指向之（已 gitignore）；guest 侧安装项仍保留 36 与 37 两份
 - **NDK**：不需要。仓库不保留 native 源码，`libtermux.so` 为已提交的预编译产物
 - **rootfs 资产**：无需本地预置。rootfs 在运行时按需下载（见下方「常用命令」说明）
+- **真机/模拟器**：本开发容器为无图形沙箱，**无 adb、无模拟器、无物理设备**。仪器化测试（`androidTest`）与 arm64 真机功能验证须在外部物理设备上人工执行，证据记录到 `docs/pitfalls/` 对应验证清单（如 `sora-editor-integration.md`）；容器内不产出真机验证证据，涉及真机验证的结论必须标注「人工真机验证」。
 
 ---
 

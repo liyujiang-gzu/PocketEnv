@@ -12,6 +12,7 @@
 | ARM64 上搭建 Android SDK | [arm64-android-sdk.md](arm64-android-sdk.md) | 官方 build-tools 只发 x86_64；37 的 platform 目录/package.xml 有坑，目录名两处硬编码需同步 |
 | Playwright Chromium arm64 兼容 | [playwright-arm64-chromium.md](playwright-arm64-chromium.md) | 另一项目实测最新版跑不起来、老版本才行；Firefox 正常，升级后需重验 |
 | 编辑器反引号崩溃 ★ 已修复 | [nemo-editor-tokenizer-crash.md](nemo-editor-tokenizer-crash.md) | 旧 nemo `KotlinTokenizer` 落单反引号取空串下标；已随 sora-editor 迁移由 Monarch 回归测试守护（历史坑） |
+| sora-editor 集成与 LGPL 合规 | [sora-editor-integration.md](sora-editor-integration.md) | 能力边界（27 门映射、8 套配色、软换行）；LGPL-2.1 许可声明/源码可获取/可重链接；升级检查表 |
 | 增量备份 tar 符号链接循环 ★ 运行时最坑 | [backup-tar-l2s-loop.md](backup-tar-l2s-loop.md) | proot `/.l2s` 私有目录是符号链接环重灾区 |
 | proot 升级与运行时 ★ 升级最坑 | [proot-runtime.md](proot-runtime.md) | `proot` 与 `loader` 必须成对换；16KB 对齐看 ELF 自身 `p_align`；seccomp 静默降级拖慢一个量级；退出码变 `128+N` |
 | Robolectric 测 DocumentsProvider ★ 测试最坑 | [robolectric-documents-provider.md](robolectric-documents-provider.md) | SAF 组件的 framework 隐式契约 |
