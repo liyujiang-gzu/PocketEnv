@@ -12,6 +12,8 @@
  */
 package cn.qqtheme.pocketenv.shared.state
 
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+
 /**
  * 用户对当前打开弹窗的动作（单向数据流的“事件”侧）。
  *
@@ -47,6 +49,22 @@ sealed interface DialogEvent {
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.Checklist] 确认：勾选项的 id（与展示文本解耦）+ 输入文本。 */
     data class ChecklistConfirmed(
         val selectedIds: List<String>,
+        val text: String,
+    ) : DialogEvent
+
+    /** [DialogState.ChangeSet] 确认：勾选 id + 模式 + 提交消息（DISCARD 模式 text 忽略）。 */
+    data class ChangeSetConfirmed(
+        val selectedIds: List<String>,
+        val mode: ChangeSetMode,
+        val text: String,
+    ) : DialogEvent
+
+    /** [DialogState.ChangeSet] 中点击可看差异的文件条目；携带勾选/模式/文本快照，diff 关闭后据此重建弹窗（单槽 dialog，diff 会顶掉变更弹窗）。 */
+    data class ChangeSetDiffRequested(
+        val id: String,
+        val kind: GitChangeKind,
+        val selected: Set<String>,
+        val mode: ChangeSetMode,
         val text: String,
     ) : DialogEvent
 

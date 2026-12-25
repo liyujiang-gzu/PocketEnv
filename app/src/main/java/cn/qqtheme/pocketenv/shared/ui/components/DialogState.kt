@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -55,6 +57,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitFileStatus
+import cn.qqtheme.pocketenv.shared.model.GitOpsTree
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -70,6 +75,7 @@ fun PocketDialog(
         is DialogState.Input -> InputDialog(state, onEvent)
         is DialogState.Choose -> ChooseDialog(state, onEvent)
         is DialogState.Checklist -> ChecklistDialog(state, onEvent)
+        is DialogState.ChangeSet -> ChangeSetDialog(state, onEvent)
         is DialogState.MultiSelect -> MultiSelectDialog(state, onEvent)
         is DialogState.Form -> FormDialog(state, onEvent)
         is DialogState.Output -> OutputDialog(state, onEvent)
@@ -262,6 +268,149 @@ private fun ChecklistDialog(
         },
         dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
     )
+}
+
+/** 已跟踪变更（可看差异）：排除未跟踪/忽略，其余 marker 均可请求 diff。 */
+private fun isDiffable(status: Char): Boolean = status != '?' && status != '!'
+
+/** Git 变更情况弹窗：可勾选带状态文件树 + 提交/回退单选 + 条件提交消息。 */
+@Composable
+private fun ChangeSetDialog(
+    state: DialogState.ChangeSet,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    val kindById = state.entries.associate { it.id to it.kind }
+    val tree =
+        remember(state.entries) {
+            GitOpsTree.buildTree(
+                state.entries.map { it.id },
+                state.entries.associate { it.id to GitFileStatus(marker = it.status) },
+            )
+        }
+    var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
+    var mode by rememberSaveable(state.initialMode) { mutableStateOf(state.initialMode) }
+    var text by rememberSaveable(state.initialText) { mutableStateOf(state.initialText) }
+    var expanded by rememberSaveable(state.entries) { mutableStateOf(GitOpsTree.dirPaths(tree)) }
+    AlertDialog(
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.imePadding()) {
+                Column(
+                    Modifier
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    GitOpsTree.visibleRows(tree, expanded).forEach { row ->
+                        val node = row.node
+                        if (node.isDir) {
+                            val open = expanded.contains(node.path)
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .testTag("changeset_dir_${node.path}")
+                                        .clickable {
+                                            expanded = if (open) expanded - node.path else expanded + node.path
+                                        }.padding(start = (12 + row.depth * 16).dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Default.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    modifier = Modifier.rotate(if (open) 90f else 0f),
+                                )
+                                Text(node.name, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        } else {
+                            val diffable = isDiffable(node.status?.marker ?: 'H')
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .testTag("changeset_item_${node.path}")
+                                        .then(
+                                            if (diffable) {
+                                                Modifier.clickable {
+                                                    onEvent(
+                                                        DialogEvent.ChangeSetDiffRequested(
+                                                            node.path,
+                                                            kindById.getValue(node.path),
+                                                            selected,
+                                                            mode,
+                                                            text,
+                                                        ),
+                                                    )
+                                                }
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).padding(start = (12 + row.depth * 16).dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(
+                                    checked = selected.contains(node.path),
+                                    onCheckedChange = {
+                                        selected = if (selected.contains(node.path)) selected - node.path else selected + node.path
+                                    },
+                                    modifier = Modifier.testTag("changeset_check_${node.path}"),
+                                )
+                                val marker = node.status?.marker ?: 'H'
+                                Text(
+                                    marker.toString(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = fileStatusColor(marker),
+                                )
+                                Text(node.name, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ChangeSetModeRow(ChangeSetMode.COMMIT, mode) { mode = it }
+                    ChangeSetModeRow(ChangeSetMode.DISCARD, mode) { mode = it }
+                }
+                if (mode == ChangeSetMode.COMMIT) {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        label = { Text(state.textHint) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onEvent(DialogEvent.ChangeSetConfirmed(selected.sorted(), mode, text)) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(stringResource(R.string.dialog_ok)) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
+    )
+}
+
+/** 变更情况模式单选行：提交/回退二选一。 */
+@Composable
+private fun ChangeSetModeRow(
+    value: ChangeSetMode,
+    current: ChangeSetMode,
+    onSelect: (ChangeSetMode) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .testTag("changeset_mode_${if (value == ChangeSetMode.COMMIT) "commit" else "discard"}")
+                .clickable { onSelect(value) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = current == value, onClick = { onSelect(value) })
+        Text(
+            stringResource(if (value == ChangeSetMode.COMMIT) R.string.terminal_git_changeset_mode_commit else R.string.terminal_git_changeset_mode_discard),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

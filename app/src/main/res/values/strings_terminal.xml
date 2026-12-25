@@ -19,6 +19,8 @@
     <string name="terminal_git_log">历史</string>
     <string name="terminal_git_unknown_action">未知的 Git 操作：%1$s</string>
     <string name="terminal_git_commit_hint">提交信息</string>
+    <string name="terminal_git_changeset_mode_commit">提交</string>
+    <string name="terminal_git_changeset_mode_discard">回退</string>
     <string name="terminal_git_commit_count">%1$d/%2$d 提交</string>
     <string name="terminal_git_commit_title">提交变更</string>
     <string name="terminal_git_commit_confirm">提交</string>

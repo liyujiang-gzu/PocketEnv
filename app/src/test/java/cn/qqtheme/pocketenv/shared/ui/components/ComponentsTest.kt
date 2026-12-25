@@ -34,12 +34,15 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
+import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -357,6 +360,111 @@ class ComponentsTest {
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         assertEquals(listOf("b.txt"), selectedIds)
         assertEquals("fix", message)
+    }
+
+    @Test
+    fun 变更弹窗按树渲染且文件行可勾选并回传模式与id() {
+        val entries =
+            listOf(
+                DialogState.ChangeEntry("src/A.kt", 'M', GitChangeKind.STAGED),
+                DialogState.ChangeEntry("src/main/B.kt", '?', GitChangeKind.UNTRACKED),
+                DialogState.ChangeEntry("C.kt", 'D', GitChangeKind.STAGED),
+            )
+        var confirmed: DialogEvent.ChangeSetConfirmed? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.ChangeSet(
+                        title = "变更情况",
+                        entries = entries,
+                        initialSelected = setOf("src/A.kt"),
+                        initialMode = ChangeSetMode.COMMIT,
+                        textHint = "提交信息",
+                    ),
+                    onEvent = { event ->
+                        if (event is DialogEvent.ChangeSetConfirmed) confirmed = event
+                    },
+                )
+            }
+        }
+        compose.onNodeWithTag("changeset_dir_src").assertExists()
+        compose.onNodeWithTag("changeset_item_src/A.kt").assertExists()
+        compose.onNodeWithTag("changeset_check_src/main/B.kt").performClick()
+        compose.onNodeWithText("提交信息").assertIsDisplayed()
+
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        assertEquals(listOf("src/A.kt", "src/main/B.kt"), confirmed!!.selectedIds)
+        assertEquals(ChangeSetMode.COMMIT, confirmed!!.mode)
+    }
+
+    @Test
+    fun 变更弹窗切回退模式隐藏输入框() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.ChangeSet(
+                        title = "变更情况",
+                        entries = listOf(DialogState.ChangeEntry("A.kt", 'M', GitChangeKind.STAGED)),
+                        textHint = "提交信息",
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+        compose.onNodeWithText("提交信息").assertIsDisplayed()
+        compose.onNodeWithTag("changeset_mode_discard").performClick()
+        compose.onNodeWithText("提交信息").assertDoesNotExist()
+    }
+
+    @Test
+    fun 变更弹窗已跟踪文件行点击发差异请求未跟踪不响应() {
+        var diff: DialogEvent.ChangeSetDiffRequested? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.ChangeSet(
+                        "变更情况",
+                        listOf(
+                            DialogState.ChangeEntry("A.kt", 'M', GitChangeKind.STAGED),
+                            DialogState.ChangeEntry("B.kt", '?', GitChangeKind.UNTRACKED),
+                        ),
+                        textHint = "提交信息",
+                    ),
+                    onEvent = { event ->
+                        if (event is DialogEvent.ChangeSetDiffRequested) diff = event
+                    },
+                )
+            }
+        }
+        compose.onNodeWithTag("changeset_item_A.kt").performClick()
+        assertEquals("A.kt", diff!!.id)
+        diff = null
+        compose.onNodeWithTag("changeset_item_B.kt").performClick()
+        assertNull(diff)
+    }
+
+    @Test
+    fun 变更弹窗差异请求携带当前勾选模式与文本快照() {
+        var diff: DialogEvent.ChangeSetDiffRequested? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.ChangeSet(
+                        "变更情况",
+                        listOf(DialogState.ChangeEntry("A.kt", 'M', GitChangeKind.STAGED)),
+                        textHint = "提交信息",
+                    ),
+                    onEvent = { event ->
+                        if (event is DialogEvent.ChangeSetDiffRequested) diff = event
+                    },
+                )
+            }
+        }
+        compose.onNodeWithTag("changeset_check_A.kt").performClick()
+        compose.onNodeWithTag("changeset_mode_discard").performClick()
+        compose.onNodeWithTag("changeset_item_A.kt").performClick()
+        assertEquals(setOf("A.kt"), diff!!.selected)
+        assertEquals(ChangeSetMode.DISCARD, diff!!.mode)
     }
 
     @Test

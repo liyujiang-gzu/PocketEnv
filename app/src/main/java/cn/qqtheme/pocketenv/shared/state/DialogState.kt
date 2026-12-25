@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.state
 
+import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitCommit
 
 /**
@@ -82,6 +83,25 @@ sealed interface DialogState {
             val initialText: String = "",
             val confirmLabel: String,
             val error: String? = null,
+        ) : DialogState
+
+    /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与回退分组。 */
+    data class ChangeEntry(
+        val id: String,
+        val status: Char,
+        val kind: GitChangeKind,
+    )
+
+    /** Git 变更情况：可勾选带状态文件树 + 提交/回退模式 + 提交消息；id 即文件路径。 */
+    data class ChangeSet
+        @JvmOverloads
+        constructor(
+            val title: String,
+            val entries: List<ChangeEntry>,
+            val initialSelected: Set<String> = emptySet(),
+            val initialMode: ChangeSetMode = ChangeSetMode.COMMIT,
+            val textHint: String,
+            val initialText: String = "",
         ) : DialogState
 
     /** 菜单项：稳定 key + 展示文案。菜单区分一律走 key，避免按下标运算。 */
@@ -199,6 +219,9 @@ sealed interface DialogState {
         val meta: String,
     )
 }
+
+/** [ChangeSet] 的动作模式：提交（带提交消息）或回退（丢弃未提交更改）。 */
+enum class ChangeSetMode { COMMIT, DISCARD }
 
 /** 历史列表项：说明为主文案，「短 hash · 日期 · 作者」为副文案，项目台与终端共用同一格式。 */
 fun GitCommit.toLogItem(): DialogState.GitLogItem =
