@@ -115,13 +115,15 @@ PocketEnv 目前仍走执行者模式，不启用下面这些能力；需要时�
 ## 与 GitHub Actions 的关系
 
 `.github/workflows/build.yml`（GitHub Actions）在 push 到 `main` 与 PR 时执行：
-Lint → 全量单测 → **评测门禁**（`python3 -m evals gate --junit`）→ 构建 debug APK。
+Lint → 全量单测 → 构建 debug APK。构建 debug 时 `assembleDebug` 已强制触发评测门禁
+（`python3 -m evals gate`），门禁失败即中断构建，故流水线不再单独执行门禁 step。
 Gitea / Forgejo 使用同内容的 `.gitea/workflows/build.yml`，runner 要求写在文件头注释里。
 
-- 门禁复用上一步的单测结果（Gradle 判 UP-TO-DATE），额外覆盖 spotless、许可清单、
-  门禁自测与领域回归用例；
+- 门禁由 `assembleDebug → evalGate` 触发，复用流水线早先的全量单测结果（Gradle 判
+  UP-TO-DATE），额外覆盖 spotless、许可清单、门禁自测与领域回归用例；
 - 两条流水线都用 `actions/setup-python` 固定 Python 3.12，再安装 `evals/requirements.txt` 的 PyYAML；
-- 报告以 `eval-report` artifact 上传（`eval_reports/`）；
+- 报告以 `eval-report` artifact 上传（`eval_reports/`），上传步骤在构建 debug APK 之后，
+  确保拿到门禁刚产出的报告；
 - 改动 `evals/tasks.yaml` 或 `evals/config.yaml` 的 PR 必须带 **`spec-change` 标签**
   才能通过 Spec change guard，防止智能体自改用例后重算 `spec.lock` 绕过门禁。
   标签由维护者审查后添加；若 Gitea 版本不提供 PR 标签上下文，用仓库审批规则替代。
