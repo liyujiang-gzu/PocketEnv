@@ -83,6 +83,9 @@ open class SettingsRepository(
     /** 运行连接器配置脚本（MCP 注册等），返回脚本输出。 */
     fun runConnectorScript(script: String): String = scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(120))
 
+    /** 运行连接器注册检测脚本（各智能体 `<id>=1/0`），返回脚本输出；失败由调用方兜底。 */
+    open fun mcpDetectOutput(script: String): String = scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(15))
+
     // ---------------- 局域网 SSH ----------------
 
     /** 追加写入 authorized_keys 并修正权限（0700 目录 / 0600 文件）。 */

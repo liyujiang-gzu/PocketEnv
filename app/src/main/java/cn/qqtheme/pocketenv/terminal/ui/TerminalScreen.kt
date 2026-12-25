@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -50,6 +49,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,13 +82,12 @@ import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerLayout
 import cn.qqtheme.pocketenv.shared.ui.components.drawerSwipe
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import com.termux.view.TerminalView
 import kotlin.math.abs
 
-/** 终端画布底色：明亮界面用深灰，暗夜保持深黑。 */
-internal val TerminalBackgroundLight = Color(0xFF1E1E1E)
-internal val TerminalBackgroundDark = Color(0xFF000000)
+/** 终端画布底色：与模拟器默认背景一致，明亮纯白、暗夜纯黑。 */
+internal val TerminalBackgroundLight = Color(TerminalPalette.LIGHT_BACKGROUND)
+internal val TerminalBackgroundDark = Color(TerminalPalette.DARK_BACKGROUND)
 
 /** 终端外壳：TopAppBar + 会话抽屉 + TerminalView（AndroidView）+ 额外按键。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,7 +183,12 @@ fun TerminalScreen(
                         // 能盖住终端；故抽屉展开时不移除终端，保持其可见，只是被抽屉覆盖。
                         // 画布底色交给 View 背景：TerminalRenderer 跳过默认背景格的重绘，
                         // 只有 View 背景能让整块区域换色。
-                        val terminalBackground = if (LocalPocketDarkTheme.current) TerminalBackgroundDark else TerminalBackgroundLight
+                        val darkTheme = LocalPocketDarkTheme.current
+                        val terminalBackground = if (darkTheme) TerminalBackgroundDark else TerminalBackgroundLight
+                        // 主题切换时同步模拟器色板；会话首次挂载的应用见 TerminalViewClient.onEmulatorSet。
+                        LaunchedEffect(darkTheme) {
+                            callbacks.onTerminalThemeChanged(darkTheme)
+                        }
                         AndroidView(
                             factory = { terminalView },
                             modifier =
@@ -250,21 +254,6 @@ private fun OverflowMenu(
                 callbacks.onToggleWakeLock()
             },
             modifier = Modifier.semantics { selected = state.wakeLock },
-        )
-        // 结束会话：中断当前会话执行（运行中先弹确认），警告色与重启等破坏性操作一致
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.terminal_menu_stop_session), color = LocalPocketWarning.current) },
-            onClick = {
-                expanded = false
-                callbacks.onStopCurrentSession()
-            },
-            leadingIcon = {
-                Icon(
-                    Icons.Default.Stop,
-                    contentDescription = stringResource(R.string.terminal_menu_stop_session),
-                    tint = LocalPocketWarning.current,
-                )
-            },
         )
     }
 }

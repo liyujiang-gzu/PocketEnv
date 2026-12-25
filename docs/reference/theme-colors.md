@@ -68,6 +68,7 @@
 ## 使用规则
 
 - **一律取主题角色**：组件从 `MaterialTheme.colorScheme` 取色，警告色取 `LocalPocketWarning`；禁止在组件里硬编码 `#4DD0E1`、`#1E1E1E` 等色值。
+- **终端模拟器色板例外**：TerminalView 的颜色由 termux 模拟器索引 256/257/258（默认前景/背景/光标）与 ANSI 16 色决定，集中在 `TerminalPalette` 按深浅切换，不取 M3 角色；画布底色必须与索引 257 同值。
 - **One Cyan Rule**：青蓝只用于「可操作」或「已选中」；分区标题用中性色或淡靛蓝，不暗示可点击。
 - **Danger**：仅文字与图标使用 `error`，需要分组时加 `HorizontalDivider`，不要整块铺红。
 - **新增状态色**：先进入 `darkColorScheme` 或新增 CompositionLocal，再同步 `DESIGN.md` §Colors 与本表；不要直接引用未接入主题的预留色。

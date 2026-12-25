@@ -71,7 +71,10 @@ internal fun terminalViewClient(c: TerminalController): TerminalViewClient =
             session: TerminalSession,
         ): Boolean = (codePoint == '\r'.code || codePoint == '\n'.code) && c.closeIfFinished(session)
 
-        override fun onEmulatorSet() {}
+        override fun onEmulatorSet() {
+            // 模拟器随会话挂载/尺寸确定而创建：按当前界面深浅初始化终端色板。
+            c.applyTerminalTheme()
+        }
 
         override fun logError(
             tag: String,

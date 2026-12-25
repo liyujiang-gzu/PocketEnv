@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -60,14 +61,14 @@ class FontMenuTest {
     }
 
     @Test
-    fun `菜单标注安装状态已装无状态未装显示未安装`() {
+    fun `菜单标注安装状态已装打勾未装显示下载图标`() {
         val state = SettingsUiState().apply { fonts = mapOf("noto_cjk" to true) }
         val byId = fontChoices(state, context).associateBy { it.key }
 
-        assertEquals("已装项不再叠加状态文本", null, byId.getValue("noto_cjk").status)
-        val notInstalled = context.getString(R.string.settings_font_not_installed)
+        assertTrue("已装项打勾", byId.getValue("noto_cjk").selected)
         for (key in CjkFonts.FONTS.map { it.id() } - "noto_cjk") {
-            assertEquals("未装项 $key 应标注未安装", notInstalled, byId.getValue(key).status)
+            assertTrue("未装项 $key 应显示下载图标", byId.getValue(key).downloadable)
+            assertFalse("未装项不打勾", byId.getValue(key).selected)
         }
     }
 

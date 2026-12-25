@@ -16,6 +16,7 @@ import android.content.Context
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,6 +52,18 @@ class PlaywrightBrowserMenuTest {
         val choices = playwrightBrowserChoices(SettingsUiState(), context)
         assertTrue(choices.all { it.detail == null })
         assertTrue(choices.none { it.label.contains("验证") })
+    }
+
+    @Test
+    fun `行尾状态对齐字体菜单已选打勾其余显示下载图标`() {
+        val state = SettingsUiState().apply { playwrightBrowserChoice = "firefox_npmmirror" }
+        val byKey = playwrightBrowserChoices(state, context).associateBy { it.key }
+
+        assertTrue("上次下载的组合打勾", byKey.getValue("firefox_npmmirror").selected)
+        assertFalse("选中项不显示下载图标", byKey.getValue("firefox_npmmirror").downloadable)
+        val others = byKey.values.filter { !it.selected }
+        assertEquals("其余组合共 5 项", 5, others.size)
+        assertTrue("未选组合应显示下载图标", others.all { it.downloadable })
     }
 
     @Test

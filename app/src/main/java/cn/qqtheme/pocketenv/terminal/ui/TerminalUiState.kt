@@ -72,9 +72,6 @@ interface TerminalCallbacks {
 
     fun onOpenSettings()
 
-    /** 结束当前会话（终端页顶栏菜单）；运行中先弹确认。 */
-    fun onStopCurrentSession()
-
     /** 长按会话条目结束该会话（服务会话列表下标）；运行中先弹确认。 */
     fun onStopSession(index: Int)
 
@@ -140,4 +137,7 @@ interface TerminalCallbacks {
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)
+
+    /** 界面解析深浅变化：终端色板据此切换；默认空实现，纯展示测试桩无需关心。 */
+    fun onTerminalThemeChanged(dark: Boolean) {}
 }

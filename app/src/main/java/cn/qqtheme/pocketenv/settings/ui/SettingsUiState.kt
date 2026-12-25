@@ -136,9 +136,6 @@ interface SettingsCallbacks {
     /** 选择「自定义地址」下载源：仍走表单输入。 */
     fun onCustomToolSource(tool: Toolbox.Tool) = Unit
 
-    /** Gen Image 配置菜单动作：model / agents。 */
-    fun onGenImageConfigAction(key: String) = Unit
-
     /** Playwright 配置菜单动作：key 为「浏览器_源id」组合（如 firefox_npmmirror）。 */
     fun onPlaywrightBrowserAction(key: String) = Unit
 
@@ -160,6 +157,12 @@ interface SettingsCallbacks {
     fun onGitConfigAction(key: String) = Unit
 
     fun onSkillInstall(
+        packId: String,
+        title: String,
+    )
+
+    /** 重装/更新已安装的技能包：按各安装器的更新能力拉起终端执行，无需确认。 */
+    fun onSkillUpdate(
         packId: String,
         title: String,
     )

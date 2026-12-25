@@ -19,7 +19,6 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -59,6 +58,8 @@ class SettingsScreenTest {
         var playwrightAction: String? = null
         var skillId: String? = null
         var skillTitle: String? = null
+        var skillUpdateId: String? = null
+        var skillUpdateTitle: String? = null
         var skillUninstallId: String? = null
         var skillUninstallTitle: String? = null
         var sshToggle = false
@@ -146,6 +147,14 @@ class SettingsScreenTest {
         ) {
             skillId = packId
             skillTitle = title
+        }
+
+        override fun onSkillUpdate(
+            packId: String,
+            title: String,
+        ) {
+            skillUpdateId = packId
+            skillUpdateTitle = title
         }
 
         override fun onSkillUninstall(
@@ -247,11 +256,9 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.font_noto_cjk), substring = true).assertExists()
 
         row.performClick()
-        assertEquals(
-            "未安装项逐条标注未安装",
-            CjkFonts.FONTS.size - 1,
-            compose.onAllNodesWithText(context.getString(R.string.settings_font_not_installed)).fetchSemanticsNodes().size,
-        )
+        // 未安装字体行尾显示下载图标，已安装显示 ✓（图标节点在未合并语义树）
+        compose.onNodeWithTag("settings_menu_download_lxgw_wenkai", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("settings_menu_download_arphic_uming", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("settings_menu_selected_noto_cjk", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(context.getString(R.string.font_lxgw_wenkai)).performClick()
         assertEquals("lxgw_wenkai", callbacks.installedFont?.id())
@@ -567,12 +574,19 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.tool("opencode")).assertHasNoClickAction()
         compose.onNodeWithTag(TestTags.toolReinstall("opencode")).performClick()
         assertEquals("opencode", callbacks.reinstallTool?.id())
-        // 三个分区标题存在（页面可滚动，可能不在可视区内）
+        // 四个分区标题存在（页面可滚动，可能不在可视区内；标题经 toolboxString 映射，漏配会渲染成 key 字面量）
         compose.onNodeWithText(context.getString(R.string.settings_section_ai_agents)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_section_other_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_mcp)).assertExists()
-        // 技能包：已安装显示卸载，未安装显示安装
+        // 技能包：已安装显示重装/更新 + 卸载，未安装显示安装
         compose.onNodeWithTag(TestTags.skill("brooks")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.skillUpdate("brooks")).performScrollTo().performClick()
+        assertEquals("brooks", callbacks.skillUpdateId)
+        assertEquals(
+            context.getString(R.string.settings_skill_brooks_title),
+            callbacks.skillUpdateTitle,
+        )
         compose.onNodeWithTag(TestTags.skillUninstall("brooks")).performScrollTo().performClick()
         assertEquals("brooks", callbacks.skillUninstallId)
         assertEquals(

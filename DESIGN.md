@@ -323,7 +323,7 @@ Snackbar 是临时浮层：`surfaceSnackbar` 色、12dp 阴影与细描边，以
 
 ### Terminal Extra Keys
 
-两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：暗夜 `#000000`、明亮 `#1E1E1E`（画布是模拟器内容底色，保持深色可读性，不随明亮板翻白）。
+两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：暗夜 `#000000`、明亮 `#FFFFFF`；默认前景、背景与 ANSI 16 色同随深浅切换（明亮为 GitHub Light 方案，集中在 `TerminalPalette`）。画布底色必须等于模拟器默认背景色——Termux 渲染器跳过默认背景格，整块画布由 View 背景呈现，二者不一致会露底。程序运行期用 OSC 10/11 改写默认前景/背景时，画布仍保持应用主题色，属已知取舍。
 
 ### Icons
 

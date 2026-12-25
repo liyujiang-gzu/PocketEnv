@@ -310,13 +310,6 @@ class SettingsController(
         }
     }
 
-    override fun onGenImageConfigAction(key: String) {
-        when (key) {
-            "model" -> viewModel.showGenImageModelConfig()
-            "agents" -> viewModel.showGenImageAgentConfig()
-        }
-    }
-
     override fun onSkillInstall(
         packId: String,
         title: String,
@@ -324,6 +317,17 @@ class SettingsController(
         runInTerminal(
             activity.getString(R.string.settings_install_action, title),
             SkillPacks.installCommand(packId),
+        )
+    }
+
+    override fun onSkillUpdate(
+        packId: String,
+        title: String,
+    ) {
+        // 更新无破坏性，与安装一致直接执行；会话名沿用「卸载 + 标题」的拼装惯例
+        runInTerminal(
+            activity.getString(R.string.settings_reinstall) + " " + title,
+            SkillPacks.updateCommand(packId),
         )
     }
 

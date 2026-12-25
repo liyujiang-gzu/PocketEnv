@@ -12,6 +12,8 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,14 +38,16 @@ internal fun SmartTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    SectionHeader(Toolbox.AI_AGENT_SECTION.title(LocalContext.current))
-    Toolbox.AI_AGENT_SECTION.tools().forEach { tool ->
-        ToolCard(
-            tool = tool,
-            installed = state.installed[tool.id()] == true,
-            state = state,
-            callbacks = callbacks,
-        )
+    Toolbox.AGENT_SECTIONS.forEach { section ->
+        SectionHeader(section.title(LocalContext.current))
+        section.tools().forEach { tool ->
+            ToolCard(
+                tool = tool,
+                installed = state.installed[tool.id()] == true,
+                state = state,
+                callbacks = callbacks,
+            )
+        }
     }
 
     SectionHeader(stringResource(R.string.settings_section_agent_skills))
@@ -61,12 +65,18 @@ internal fun SmartTab(
             subtitle = skillSummary(pack.id()),
             trailing = {
                 if (installed) {
-                    ToolAction(
-                        R.string.settings_uninstall,
-                        TestTags.skillUninstall(pack.id()),
-                        MaterialTheme.colorScheme.error,
-                    ) {
-                        callbacks.onSkillUninstall(pack.id(), title)
+                    // 与工具卡同构：重装/更新在左，卸载在右
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ToolAction(R.string.settings_reinstall, TestTags.skillUpdate(pack.id())) {
+                            callbacks.onSkillUpdate(pack.id(), title)
+                        }
+                        ToolAction(
+                            R.string.settings_uninstall,
+                            TestTags.skillUninstall(pack.id()),
+                            MaterialTheme.colorScheme.error,
+                        ) {
+                            callbacks.onSkillUninstall(pack.id(), title)
+                        }
                     }
                 } else {
                     ToolAction(R.string.settings_install, TestTags.skill(pack.id())) {
