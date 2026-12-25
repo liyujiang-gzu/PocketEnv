@@ -71,7 +71,7 @@
             </intent-filter>
         </provider>
 
-        <!-- APK 安装：构建后从 /sdcard/Download/ 触发系统安装器 -->
+        <!-- APK 安装：构建后从 /sdcard/Download/backups/ 触发系统安装器 -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

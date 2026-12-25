@@ -85,12 +85,9 @@ class Projects private constructor() {
         /** 需要导出到公共 Download 的产物路径标记前缀。 */
         const val EXPORT_MARKER = "UBOX_EXPORT="
 
-        /** 构建产物统一落到宿主的公共下载目录；guest 内经 proot 映射为同一路径。 */
+        /** 构建与导出产物统一落到宿主的公共备份目录；guest 内经 proot 映射为同一路径。 */
         @Suppress("SdCardPath") // 这是 guest 内路径，宿主侧不做文件访问，不能换成 Context API
-        const val DOWNLOAD_DIR = "/sdcard/Download"
-
-        /** 项目导出（备份）目录：放在公共下载目录下，便于用文件管理器取走。 */
-        const val EXPORT_DIR = DOWNLOAD_DIR + "/backups"
+        const val EXPORT_DIR = "/sdcard/Download/backups"
 
         /** 发布包/导出归档文件名的时间戳格式（`date` 命令参数），两处脚本共用，改一处即全生效。 */
         const val STAMP_FORMAT = "+%Y%m%d-%H%M%S"
@@ -607,7 +604,7 @@ class Projects private constructor() {
                 }
 
         /**
-         * 生成 Maven 发布包：clean package（跳过测试），把 jar 拷到下载目录并打印路径。
+         * 生成 Maven 发布包：clean package（跳过测试），把 jar 拷到公共备份目录并打印路径。
          *
          * <p>先看根 `target/`（单模块），找不到再全仓找（多模块产物在子模块 target 下）；
          * 排除 sources/javadoc 与 Spring Boot 的 original 备份，取第一个可交付 jar。
@@ -625,9 +622,9 @@ class Projects private constructor() {
                 "! -name '*-javadoc.jar' ! -name '*.original' 2>/dev/null | head -1)\"\n" +
                 "[ -n \"\$JAR\" ] || { echo '构建失败：mvnw 成功但未找到 jar 产物'; exit 1; }\n" +
                 "NAME=\"\$(basename \"\$JAR\")\"\n" +
-                "cp \"\$JAR\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝产物到下载目录失败'; exit 1; }\n" +
-                "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
-                "echo \"$EXPORT_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
+                "cp \"\$JAR\" $EXPORT_DIR/ || { echo '构建失败：拷贝产物到备份目录失败'; exit 1; }\n" +
+                "echo \"已拷贝到 $EXPORT_DIR/\$NAME\"\n" +
+                "echo \"$EXPORT_MARKER$EXPORT_DIR/\$NAME\"\n" +
                 "echo \"\$NAME\""
 
         /**
@@ -667,7 +664,7 @@ class Projects private constructor() {
             return header + pack + "echo \"已导出到 \$ARCHIVE\"\necho \"$EXPORT_MARKER\$ARCHIVE\"\necho \"\$ARCHIVE\""
         }
 
-        /** 生成构建 debug APK 并拷贝到 [DOWNLOAD_DIR] 的 guest 脚本（返回 APK 文件名）。 */
+        /** 生成构建 debug APK 并拷贝到 [EXPORT_DIR] 的 guest 脚本（返回 APK 文件名）。 */
         @JvmStatic
         fun debugBuildScript(dir: String): String =
             "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
@@ -682,11 +679,11 @@ class Projects private constructor() {
                 "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
                 "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 debug APK'; exit 1; }\n" +
                 "NAME=\"\$(basename \"\$APK\")\"\n" +
-                "cp \"\$APK\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝 APK 到下载目录失败'; exit 1; }\n" +
-                "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
+                "cp \"\$APK\" $EXPORT_DIR/ || { echo '构建失败：拷贝 APK 到备份目录失败'; exit 1; }\n" +
+                "echo \"已拷贝到 $EXPORT_DIR/\$NAME\"\n" +
                 // 机器标记：终端页只认这一行，提示文案怎么改都不影响自动安装
-                "echo \"$APK_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
-                "echo \"$EXPORT_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
+                "echo \"$APK_MARKER$EXPORT_DIR/\$NAME\"\n" +
+                "echo \"$EXPORT_MARKER$EXPORT_DIR/\$NAME\"\n" +
                 "echo \"\$NAME\""
 
         /**
@@ -736,7 +733,7 @@ class Projects private constructor() {
         }
 
         /**
-         * 生成构建 release APK 并拷贝到 [DOWNLOAD_DIR] 的 guest 脚本（不安装）。
+         * 生成构建 release APK 并拷贝到 [EXPORT_DIR] 的 guest 脚本（不安装）。
          *
          * <p>未配置签名时直接退出：gradle 只会产出装不上的 unsigned 包，不如在终端里说明原因。
          */
@@ -754,10 +751,10 @@ class Projects private constructor() {
                 "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' ! -name '*-unsigned.apk' | head -1)\"\n" +
                 "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 release APK'; exit 1; }\n" +
                 "NAME=\"\$(basename \"\$APK\")\"\n" +
-                "cp \"\$APK\" $DOWNLOAD_DIR/ || { echo '构建失败：拷贝 APK 到下载目录失败'; exit 1; }\n" +
-                "echo \"已拷贝到 $DOWNLOAD_DIR/\$NAME\"\n" +
-                "echo \"$APK_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
-                "echo \"$EXPORT_MARKER$DOWNLOAD_DIR/\$NAME\"\n" +
+                "cp \"\$APK\" $EXPORT_DIR/ || { echo '构建失败：拷贝 APK 到备份目录失败'; exit 1; }\n" +
+                "echo \"已拷贝到 $EXPORT_DIR/\$NAME\"\n" +
+                "echo \"$APK_MARKER$EXPORT_DIR/\$NAME\"\n" +
+                "echo \"$EXPORT_MARKER$EXPORT_DIR/\$NAME\"\n" +
                 "echo \"\$NAME\""
 
         /**
@@ -773,7 +770,7 @@ class Projects private constructor() {
 
         /**
          * 生成 Vue3/Vite 发布产物的 guest 脚本：执行 npm run build，成功后把 dist 打包成
-         * `<项目名>-<时间戳>.tar.gz` 拷到下载目录，像 APK 一样可从 Download 取走分发。
+         * `<项目名>-<时间戳>.tar.gz` 拷到公共备份目录，像 APK 一样可从 Download/backups 取走分发。
          *
          * <p>构建失败先报真实退出码，再检查 dist 产物；归档内保留 dist 目录名。
          */
@@ -784,12 +781,12 @@ class Projects private constructor() {
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：npm run build 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
                 "[ -d dist ] || { echo '构建失败：npm run build 成功但未找到 dist 产物'; exit 1; }\n" +
-                "OUT=" + DOWNLOAD_DIR + "\n" +
-                "mkdir -p \"\$OUT\" || { echo '创建下载目录失败'; exit 1; }\n" +
+                "OUT=" + EXPORT_DIR + "\n" +
+                "mkdir -p \"\$OUT\" || { echo '创建备份目录失败'; exit 1; }\n" +
                 "STAMP=\"\$(date $STAMP_FORMAT)\"\n" +
                 "BASE=\"\$(basename " + Shell.quote(dir) + ")\"\n" +
                 "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.tar.gz\"\n" +
-                "tar -czf \"\$ARCHIVE\" -C " + Shell.quote(dir) + " dist || { echo '构建失败：打包 dist 到下载目录失败'; exit 1; }\n" +
+                "tar -czf \"\$ARCHIVE\" -C " + Shell.quote(dir) + " dist || { echo '构建失败：打包 dist 到备份目录失败'; exit 1; }\n" +
                 "echo \"已拷贝到 \$ARCHIVE\"\n" +
                 "echo \"$EXPORT_MARKER\$ARCHIVE\"\n" +
                 "echo \"\$ARCHIVE\""
