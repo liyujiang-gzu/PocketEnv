@@ -47,7 +47,6 @@
     <string name="terminal_git_empty_hint">No tracked files yet. Commit to start version control.</string>
     <string name="terminal_git_not_repo">Not a Git repository</string>
     <string name="terminal_git_search_hint">Search file names or content</string>
-    <string name="terminal_git_search_clear">Clear search</string>
     <string name="terminal_git_searching">Searching content…</string>
     <string name="terminal_git_search_empty">No matching content</string>
     <string name="terminal_git_search_no_file">No matching files</string>

@@ -26,12 +26,14 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -43,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -119,6 +122,35 @@ class ComponentsTest {
         compose.onNodeWithTag(TestTags.DIALOG_INPUT).performTextInput("https://example.com/a.git")
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         assertEquals("https://example.com/a.git", value)
+    }
+
+    @Test
+    fun 输入弹窗清空按钮非空显示点击清空() {
+        var value: String? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Input(
+                        title = "克隆项目",
+                        hint = "git URL",
+                        initial = "",
+                        confirmLabel = "克隆",
+                        error = null,
+                        label = "克隆项目",
+                    ),
+                    onEvent = { event -> if (event is DialogEvent.InputSubmitted) value = event.value },
+                )
+            }
+        }
+        val clearDesc = RuntimeEnvironment.getApplication().getString(R.string.dialog_clear_input)
+        // 初始为空：清空图标不显示
+        compose.onNodeWithContentDescription(clearDesc).assertDoesNotExist()
+        // 输入后：清空图标出现
+        compose.onNodeWithTag(TestTags.DIALOG_INPUT).performTextInput("https://example.com/a.git")
+        compose.onNodeWithContentDescription(clearDesc).assertIsDisplayed()
+        // 点击清空：值被清空，图标随之隐藏
+        compose.onNodeWithContentDescription(clearDesc).performClick()
+        compose.onNodeWithContentDescription(clearDesc).assertDoesNotExist()
     }
 
     @Test

@@ -30,11 +30,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -211,20 +209,7 @@ internal fun GitSearchBar(
                 .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
                 .testTag(TestTags.TERMINAL_GIT_SEARCH),
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-        trailingIcon =
-            if (query.isEmpty()) {
-                null
-            } else {
-                {
-                    IconButton(onClick = { onQueryChange("") }) {
-                        Icon(
-                            Icons.Default.Clear,
-                            contentDescription = stringResource(R.string.terminal_git_search_clear),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            },
+        trailingIcon = { ClearInputIcon(query, onClear = { onQueryChange("") }, iconSize = 18.dp) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch() }),
         onFocusChanged = onFocusChanged,
