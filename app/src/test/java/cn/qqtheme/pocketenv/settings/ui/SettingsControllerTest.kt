@@ -417,6 +417,33 @@ class SettingsControllerTest {
         }
 
     @Test
+    fun `镜像缺失时从DataStore恢复语言并回填镜像`() =
+        runBlocking {
+            try {
+                Prefs(app).putLanguage(AppLanguage.EN)
+                app
+                    .getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .commit()
+                LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)
+
+                val fresh = SettingsViewModel(app)
+                await { fresh.ui.language == AppLanguage.EN }
+                assertEquals(
+                    "en",
+                    app.resources.configuration.locales[0]
+                        .language,
+                )
+                val sp = app.getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
+                assertEquals(AppLanguage.EN.name, sp.getString(AppLanguage.MIRROR_KEY, null))
+            } finally {
+                runBlocking { Prefs(app).putLanguage(AppLanguage.SYSTEM) }
+                LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)
+            }
+        }
+
+    @Test
     fun `恢复主题不覆盖用户已选模式`() =
         runBlocking {
             // 竞态守卫回归钉：init 慢加载不得覆盖用户在加载窗口内已做的选择。

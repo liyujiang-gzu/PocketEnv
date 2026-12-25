@@ -54,6 +54,9 @@ class SettingsViewModel(
     /** 设置页可观察状态。 */
     val ui = SettingsUiState()
 
+    /** 进程启动时镜像中的语言，用于区分「初始值」与用户在加载窗口内做出的新选择。 */
+    private val initialLanguage = LocaleOverride.mirroredLanguage(application)
+
     /** 当前生效的各源原始值，供源选择弹窗标注 ✓。 */
     var currentMirror: String = ""
     var currentNpm: String = ""
@@ -159,14 +162,12 @@ class SettingsViewModel(
     }
 
     init {
-        ui.language = LocaleOverride.mirroredLanguage(application)
-        ui.skillPacks =
-            SkillPacks.forLocale(
-                application.resources.configuration.locales[0]
-                    .language,
-            )
+        ui.language = initialLanguage
+        refreshSkillPacksForCurrentLocale()
         // 启动即恢复持久化的主题模式，使首帧之外的换肤不依赖设置页是否被打开过。
         viewModelScope.launch { restorePersistedTheme() }
+        // 镜像缺失/陈旧时从 DataStore 对齐语言并回填镜像，避免两个来源长期漂移。
+        viewModelScope.launch { restorePersistedLanguage() }
     }
 
     /**
@@ -176,14 +177,32 @@ class SettingsViewModel(
     fun selectLanguage(language: AppLanguage) {
         if (ui.language == language) return
         ui.language = language
-        prefs.mirrorLanguageToSp(language)
-        viewModelScope.launch { prefs.putLanguage(language) }
+        prefs.persistLanguage(language)
         LocaleOverride.applyToApplication(context, language)
+        refreshSkillPacksForCurrentLocale()
+    }
+
+    /** 按当前生效 locale 刷新内置技能包语言。 */
+    private fun refreshSkillPacksForCurrentLocale() {
         ui.skillPacks =
             SkillPacks.forLocale(
                 context.resources.configuration.locales[0]
                     .language,
             )
+    }
+
+    /**
+     * 恢复持久化的界面语言并回填镜像：仅在用户尚未于加载窗口内切换时应用，
+     * 避免慢加载覆盖新选择；镜像与 DataStore 不一致时以 DataStore 为准对齐。
+     */
+    internal suspend fun restorePersistedLanguage() {
+        val persisted = prefs.language()
+        if (ui.language == initialLanguage && ui.language != persisted) {
+            ui.language = persisted
+            LocaleOverride.applyToApplication(context, persisted)
+            refreshSkillPacksForCurrentLocale()
+        }
+        prefs.mirrorLanguageToSp(ui.language)
     }
 
     /**
