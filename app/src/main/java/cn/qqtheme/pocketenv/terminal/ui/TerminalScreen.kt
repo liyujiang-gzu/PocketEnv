@@ -239,20 +239,6 @@ private fun OverflowMenu(
             },
             leadingIcon = { Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.terminal_menu_keyboard)) },
         )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.terminal_menu_keep_awake)) },
-            trailingIcon = {
-                if (state.wakeLock) {
-                    Icon(Icons.Default.Check, contentDescription = null)
-                }
-            },
-            leadingIcon = { Icon(Icons.Default.Power, contentDescription = stringResource(R.string.terminal_menu_keep_awake)) },
-            onClick = {
-                expanded = false
-                callbacks.onToggleWakeLock()
-            },
-            modifier = Modifier.semantics { selected = state.wakeLock },
-        )
     }
 }
 

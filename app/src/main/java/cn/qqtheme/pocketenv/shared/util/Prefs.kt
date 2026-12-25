@@ -41,6 +41,7 @@ private const val TAG = "Prefs"
 private const val KEY_CONSENT = "consent_granted"
 private const val KEY_SAF = "saf_granted"
 private const val KEY_SSH_ENABLED = "ssh_enabled"
+private const val KEY_KEEP_AWAKE = "keep_awake"
 private const val KEY_WORKSPACE = "workspace"
 private const val KEY_THEME_MODE = "theme_mode"
 private const val KEY_GEN_IMAGE_BASE = "gen_image_base_url"
@@ -54,6 +55,7 @@ private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
 private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
 private val K_SAF: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SAF)
 private val K_SSH_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_SSH_ENABLED)
+private val K_KEEP_AWAKE: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_KEEP_AWAKE)
 private val K_WORKSPACE: Preferences.Key<String> = stringPreferencesKey(KEY_WORKSPACE)
 private val K_THEME_MODE: Preferences.Key<String> = stringPreferencesKey(KEY_THEME_MODE)
 private val K_GEN_IMAGE_BASE: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_BASE)
@@ -103,6 +105,9 @@ class Prefs(
 
     /** SSH 服务启停标记（崩溃恢复用）。 */
     val sshEnabled: Preferences.Key<Boolean> = K_SSH_ENABLED
+
+    /** 熄屏保活设置（缺键视为开启）。 */
+    val keepAwake: Preferences.Key<Boolean> = K_KEEP_AWAKE
 
     /** 项目工作区路径。 */
     val workspace: Preferences.Key<String> = K_WORKSPACE

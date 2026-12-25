@@ -301,22 +301,7 @@ class TerminalControllerTest {
         fixture.controller.onDetach()
     }
 
-    @Test
-    fun `唤醒锁开关同步状态`() {
-        val existing = newSession(name = "shell")
-        val fixture = fixture(FakeTerminalApi().apply { sessions += existing })
-        fixture.controller.onAttach(TerminalRoute(session = 0))
-        fixture.connect()
 
-        fixture.controller.onToggleWakeLock()
-        assertTrue(fixture.api.wakeLockHeld)
-        assertTrue(fixture.controller.ui.wakeLock)
-
-        fixture.controller.onToggleWakeLock()
-        assertFalse(fixture.api.wakeLockHeld)
-        assertFalse(fixture.controller.ui.wakeLock)
-        fixture.controller.onDetach()
-    }
 
     @Test
     fun `回车关闭最后一个已退出会话时返回项目台且不新建会话`() {
@@ -600,7 +585,6 @@ class TerminalControllerTest {
         val detachedClients = mutableListOf<TerminalSessionClient>()
         val commandCreates = mutableListOf<Pair<String?, String?>>()
         var exitCallback: Runnable? = null
-        var wakeLockHeld = false
         var defaultCreates = 0
         var lastClient: TerminalSessionClient? = null
 
@@ -638,10 +622,6 @@ class TerminalControllerTest {
             detachedClients += fallback
         }
 
-        override fun isWakeLockHeld(): Boolean = wakeLockHeld
-
-        override fun setWakeLock(hold: Boolean) {
-            wakeLockHeld = hold
-        }
+        override fun setKeepAwake(enabled: Boolean) {}
     }
 }

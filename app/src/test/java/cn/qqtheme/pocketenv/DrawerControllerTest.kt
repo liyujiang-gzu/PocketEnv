@@ -394,9 +394,7 @@ class DrawerControllerTest {
 
         override fun detachClient(fallback: TerminalSessionClient) {}
 
-        override fun isWakeLockHeld(): Boolean = false
-
-        override fun setWakeLock(hold: Boolean) {}
+        override fun setKeepAwake(enabled: Boolean) {}
 
         private fun newSession(running: Boolean): TerminalSession =
             Mockito.mock(TerminalSession::class.java).apply {

@@ -53,7 +53,6 @@ data class TerminalUiState(
     val ctrlDown: Boolean = false,
     val altDown: Boolean = false,
     val shiftDown: Boolean = false,
-    val wakeLock: Boolean = false,
     /** 当前弹窗；null 表示无弹窗。 */
     val dialog: DialogState? = null,
     /** 当前会话目录是否为 Git 项目（当前或任意上级含 .git）。
@@ -119,8 +118,6 @@ interface TerminalCallbacks {
     fun onGitWorkspaceDir(dir: GitWorkspaceDir) {}
 
     fun onShowKeyboard()
-
-    fun onToggleWakeLock()
 
     fun onExtraKey(label: String)
 

@@ -20,6 +20,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
@@ -30,11 +31,16 @@ import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.runtime.container.Proot
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import cn.qqtheme.pocketenv.shared.util.Prefs
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import java.io.File
 import java.io.IOException
 import java.util.ArrayList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** 持有所有终端会话；前台服务保证切到后台后 Agent 仍在运行。SSH 进程管理委托给 SshManager。 */
 class TerminalService :
@@ -48,6 +54,14 @@ class TerminalService :
     private val binder: IBinder = LocalBinder()
     private val sessions: MutableList<TerminalSession> = ArrayList()
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+
+    /** 「保持唤醒」设置缓存：onCreate 异步从 Prefs 读回，切换时由 setKeepAwake 同步。 */
+    @Volatile
+    private var keepAwakeEnabled = false
+
+    /** 设置读取与持久化用作用域（随服务生命周期）。 */
+    private val prefsScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var onExit: Runnable? = null
     private var sshManager: SshManager? = null
 
@@ -73,8 +87,13 @@ class TerminalService :
         } else {
             startForeground(NOTIFICATION_ID, notification, 0)
         }
-        sshManager = SshManager(this) { updateNotification() }
+        sshManager = SshManager(this) { updateKeepAliveLocks() }
         sshManager!!.autostartIfNeeded()
+        prefsScope.launch {
+            val prefs = Prefs(this@TerminalService)
+            keepAwakeEnabled = prefs.booleanOrNull(prefs.keepAwake) ?: true
+            updateKeepAliveLocks()
+        }
     }
 
     override fun onStartCommand(
@@ -96,7 +115,7 @@ class TerminalService :
         sshManager?.stopQuietly()
         for (session in sessions) session.finishIfRunning()
         sessions.clear()
-        releaseWakeLock()
+        releaseKeepAliveLocks()
         super.onDestroy()
     }
 
@@ -175,31 +194,50 @@ class TerminalService :
         sshManager?.stopQuietly()
         for (session in ArrayList(sessions)) session.finishIfRunning()
         sessions.clear()
-        releaseWakeLock()
+        releaseKeepAliveLocks()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         onExit?.run()
     }
 
-    override fun isWakeLockHeld(): Boolean = wakeLock != null && wakeLock!!.isHeld
+    /** 通知服务「保持唤醒」设置变化：更新缓存、持久化、立即重算锁。 */
+    override fun setKeepAwake(enabled: Boolean) {
+        keepAwakeEnabled = enabled
+        prefsScope.launch { Prefs(this@TerminalService).putBoolean(Prefs(this@TerminalService).keepAwake, enabled) }
+        updateKeepAliveLocks()
+    }
 
-    // 终端会话需要长时间保持唤醒，由用户显式开关控制，不设超时。
+    /** 统一保活锁：「保持唤醒」设置或 SSH 运行任一成立即持锁，二者皆无才释放。不设超时是有意为之。 */
     @SuppressLint("WakelockTimeout")
-    override fun setWakeLock(hold: Boolean) {
-        if (hold && !isWakeLockHeld()) {
-            wakeLock =
-                getSystemService(PowerManager::class.java)
-                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ubox:sessions")
-            wakeLock!!.acquire()
-        } else if (!hold) {
-            releaseWakeLock()
+    private fun updateKeepAliveLocks() {
+        val shouldHold = keepAwakeEnabled || sshManager?.isRunning() == true
+        if (shouldHold) {
+            if (wakeLock == null) {
+                wakeLock =
+                    getSystemService(PowerManager::class.java)
+                        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ubox:keepalive")
+                        .also { it.setReferenceCounted(false) }
+            }
+            if (wifiLock == null) {
+                wifiLock = getSystemService(WifiManager::class.java)
+                    ?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "ubox:keepalive")
+            }
+            if (wakeLock?.isHeld != true) wakeLock?.acquire()
+            if (wifiLock?.isHeld != true) wifiLock?.acquire()
+        } else {
+            if (wakeLock?.isHeld == true) wakeLock?.release()
+            if (wifiLock?.isHeld == true) wifiLock?.release()
         }
         updateNotification()
     }
 
-    private fun releaseWakeLock() {
-        if (wakeLock != null && wakeLock!!.isHeld) wakeLock!!.release()
+    private fun isKeepAliveHeld(): Boolean = wakeLock?.isHeld == true || wifiLock?.isHeld == true
+
+    private fun releaseKeepAliveLocks() {
+        if (wakeLock?.isHeld == true) wakeLock?.release()
         wakeLock = null
+        if (wifiLock?.isHeld == true) wifiLock?.release()
+        wifiLock = null
     }
 
     private fun updateNotification() {
@@ -229,7 +267,7 @@ class TerminalService :
         val text =
             getString(R.string.terminal_notification_running, sessions.size) +
                 (if (isSshRunning()) " · SSH :${SshApi.SSH_PORT}" else "") +
-                (if (isWakeLockHeld()) getString(R.string.terminal_notification_wakelock) else "")
+                (if (isKeepAliveHeld()) getString(R.string.terminal_notification_wakelock) else "")
         return Notification
             .Builder(this, CHANNEL)
             // 通知栏小图标由系统按通知底色着色，白色剪影即可自动适配深浅，故只留品牌图形、不带应用名

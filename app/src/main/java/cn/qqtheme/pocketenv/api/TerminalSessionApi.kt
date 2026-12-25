@@ -51,9 +51,6 @@ interface TerminalSessionApi {
     /** 终端页离开时把全部会话回调切换到空实现。 */
     fun detachClient(fallback: TerminalSessionClient)
 
-    /** 是否持有会话唤醒锁。 */
-    fun isWakeLockHeld(): Boolean
-
-    /** 开关会话唤醒锁。 */
-    fun setWakeLock(hold: Boolean)
+    /** 通知服务「保持唤醒」设置变化（设置页开关切换时调用），服务按需立即持/放锁。 */
+    fun setKeepAwake(enabled: Boolean)
 }

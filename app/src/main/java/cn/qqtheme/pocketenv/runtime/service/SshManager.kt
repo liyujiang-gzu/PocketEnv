@@ -12,11 +12,8 @@
  */
 package cn.qqtheme.pocketenv.runtime.service
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.net.wifi.WifiManager
 import android.os.Handler
-import android.os.PowerManager
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
@@ -45,7 +42,6 @@ import java.util.concurrent.TimeUnit
  * <p>从 TerminalService 拆出，让 Service 只负责前台通知与会话生命周期。
  * 状态变更通过 [Listener] 通知宿主刷新前台通知。
  */
-@SuppressLint("InlinedApi")
 class SshManager(
     context: Context,
     private val listener: Listener,
@@ -59,8 +55,6 @@ class SshManager(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val context: Context = context
-    private val wakeLock: PowerManager.WakeLock
-    private val wifiLock: WifiManager.WifiLock?
 
     // 设置页在后台线程启停 SSH，UI 线程读状态，需要 volatile 保证可见性
     @Volatile
@@ -71,13 +65,6 @@ class SshManager(
     private var sshEnabled: Boolean = false
 
     init {
-        val power = context.getSystemService(PowerManager::class.java)
-        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ubox:sshd")
-        wakeLock.setReferenceCounted(false)
-        val wifi = context.getSystemService(WifiManager::class.java)
-        // 极少数无 Wi-Fi 的设备（如电视盒子）wifi 可能为 null
-        val lockType = WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-        wifiLock = if (wifi == null) null else wifi.createWifiLock(lockType, "ubox:sshd")
         // 异步加载上次启停标记到缓存（autostartIfNeeded 读缓存）
         scope.launch {
             val prefs = Prefs(context)
@@ -105,7 +92,6 @@ class SshManager(
                 arrayOf("/usr/local/bin/ubox-sshd", SshApi.SSH_PORT.toString()),
                 logFile(),
             )
-        acquireLocks()
         watch(sshProcess!!)
         sshEnabled = true
         persistEnabled(true)
@@ -155,44 +141,24 @@ class SshManager(
      */
     @Synchronized
     private fun stopProcess(): Boolean {
-        try {
-            val process = sshProcess
-            sshProcess = null
-            if (process != null) {
-                // proot 带 --kill-on-exit，正常结束会连同 sshd 及其子进程一起结束
-                process.destroy()
-                try {
-                    if (!process.waitFor(1, TimeUnit.SECONDS)) process.destroyForcibly()
-                } catch (interrupted: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                }
+        val process = sshProcess
+        sshProcess = null
+        if (process != null) {
+            // proot 带 --kill-on-exit，正常结束会连同 sshd 及其子进程一起结束
+            process.destroy()
+            try {
+                if (!process.waitFor(1, TimeUnit.SECONDS)) process.destroyForcibly()
+            } catch (interrupted: InterruptedException) {
+                Thread.currentThread().interrupt()
             }
-            val pids = sshPids()
-            if (pids.isEmpty()) return !isPortListening()
-            signal(pids, OsConstants.SIGTERM)
-            if (awaitPortFree(1_000)) return true
-            // proot 被强杀后 guest 里的 sshd 会变成孤儿继续监听，逐个补刀
-            signal(sshPids(), OsConstants.SIGKILL)
-            return awaitPortFree(500)
-        } finally {
-            releaseLocks()
         }
-    }
-
-    /**
-     * SSH 运行期间保持 CPU 与 Wi-Fi 唤醒：锁屏后设备会休眠 CPU，sshd 虽然活着却无法响应连接。
-     * 与菜单里手动开启的「保持 CPU 唤醒」相互独立。
-     * SSH 会话需要在锁屏后长期保持唤醒，不设超时是有意为之。
-     */
-    @SuppressLint("WakelockTimeout")
-    private fun acquireLocks() {
-        if (!wakeLock.isHeld) wakeLock.acquire()
-        if (wifiLock != null && !wifiLock.isHeld) wifiLock.acquire()
-    }
-
-    private fun releaseLocks() {
-        if (wakeLock.isHeld) wakeLock.release()
-        if (wifiLock != null && wifiLock.isHeld) wifiLock.release()
+        val pids = sshPids()
+        if (pids.isEmpty()) return !isPortListening()
+        signal(pids, OsConstants.SIGTERM)
+        if (awaitPortFree(1_000)) return true
+        // proot 被强杀后 guest 里的 sshd 会变成孤儿继续监听，逐个补刀
+        signal(sshPids(), OsConstants.SIGKILL)
+        return awaitPortFree(500)
     }
 
     /** sshd 自行退出（配置错误、崩溃）时释放锁并刷新通知。 */
@@ -207,7 +173,6 @@ class SshManager(
             Handler(context.mainLooper).post {
                 if (sshProcess !== process) return@post
                 sshProcess = null
-                releaseLocks()
                 listener.onSshChanged()
             }
         }, "ubox-sshd-watch").apply {

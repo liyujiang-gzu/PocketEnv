@@ -204,8 +204,6 @@ class TerminalScreenTest {
 
         override fun onShowKeyboard() {}
 
-        override fun onToggleWakeLock() {}
-
         override fun onExtraKey(label: String) {
             extraKey = label
         }
@@ -499,7 +497,6 @@ class TerminalScreenTest {
         }
         compose.onNodeWithText(app.getString(R.string.menu_settings)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_menu_keyboard)).assertIsDisplayed()
-        compose.onNodeWithText(app.getString(R.string.terminal_menu_keep_awake)).assertIsDisplayed()
     }
 
     @Test
@@ -1378,19 +1375,6 @@ class TerminalScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.terminal_git_search_empty)).assertIsDisplayed()
-    }
-
-    @Test
-    fun 唤醒锁开启时菜单项标记为选中() {
-        render(TerminalUiState(wakeLock = true))
-        compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
-        compose.waitForIdle()
-
-        val label =
-            RuntimeEnvironment
-                .getApplication()
-                .getString(R.string.terminal_menu_keep_awake)
-        compose.onNodeWithText(label).assertIsSelected()
     }
 
     @Test

@@ -357,12 +357,6 @@ class TerminalController(
         showKeyboard()
     }
 
-    override fun onToggleWakeLock() {
-        val svc = service ?: return
-        svc.setWakeLock(!svc.isWakeLockHeld())
-        viewModel.mutate { it.copy(wakeLock = svc.isWakeLockHeld()) }
-    }
-
     /** 依据 Git 工作目录刷新「是否 Git 项目」标记：目录自身或任一上级含 .git。 */
     private fun refreshIsGitProject() {
         val dir = gitWorkingDir()
@@ -483,7 +477,7 @@ class TerminalController(
 
     // ---------------------------------------------------------------- 会话
 
-    /** 刷新抽屉会话快照与唤醒状态。 */
+    /** 刷新抽屉会话快照。 */
     private fun refreshSessions() {
         val items = ArrayList<SessionItem>()
         val svc = service
@@ -493,7 +487,7 @@ class TerminalController(
                 val label = TerminalSupport.sessionLabel(activity, sessionNumber(session), session.mSessionName, session.title)
                 items.add(SessionItem(label, session.isRunning(), session == current))
             }
-            viewModel.mutate { it.copy(wakeLock = svc.isWakeLockHeld(), sessions = items) }
+            viewModel.mutate { it.copy(sessions = items) }
         } else {
             viewModel.mutate { it.copy(sessions = items) }
         }
