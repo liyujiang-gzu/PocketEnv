@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -96,6 +97,7 @@ internal fun SmartTab(
                 ),
             )
         }
+    var hitSections = 0
     sections.forEach { section ->
         val hits =
             if (state.toolQuery.isBlank()) {
@@ -104,6 +106,7 @@ internal fun SmartTab(
                 section.rows.filter { SettingsFilter.matches(state.toolQuery, it.card, section.title) }
             }
         if (hits.isEmpty()) return@forEach
+        hitSections++
         // 搜索态强制展开：命中项直接可操作，不必再点一次
         val expanded = state.toolQuery.isNotBlank() || section.key in state.expandedSections
         SectionDisclosure(
@@ -142,6 +145,13 @@ internal fun SmartTab(
                     )
             }
         }
+    }
+    if (state.toolQuery.isNotBlank() && hitSections == 0) {
+        EmptyState(
+            text = stringResource(R.string.settings_search_empty, state.toolQuery),
+            actionLabel = stringResource(R.string.settings_search_clear),
+            onAction = { callbacks.onToolQueryChange("") },
+        )
     }
 }
 

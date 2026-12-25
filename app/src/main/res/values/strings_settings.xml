@@ -10,6 +10,10 @@
     <string name="settings_section_other_agents">其他智能体</string>
     <string name="settings_section_agent_skills">技能包</string>
     <string name="settings_skill_hint">安装到通用目录 ~/.agents/skills，支持该目录的智能体可直接读取</string>
+    <string name="settings_search_label">搜索</string>
+    <string name="settings_search_hint">工具名、简介或分区名</string>
+    <string name="settings_search_empty">没有匹配「%1$s」的条目</string>
+    <string name="settings_search_clear">清除搜索</string>
     <string name="settings_skill_superpowers_title">超能力工作流 | superpowers</string>
     <string name="settings_skill_superpowers_summary">完整开发方法论：头脑风暴、计划、TDD、代码审查等</string>
     <string name="settings_skill_superpowers_zh_title">超能力工作流 | superpowers-zh</string>

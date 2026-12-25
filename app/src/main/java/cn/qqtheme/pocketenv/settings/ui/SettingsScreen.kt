@@ -16,15 +16,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +40,8 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.ClearInputIcon
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -62,6 +72,16 @@ fun SettingsScreen(
                             text = { Text(stringResource(titleRes)) },
                         )
                     }
+                }
+                if (state.tab == 1 || state.tab == 2) {
+                    SettingsSearchField(
+                        query = state.toolQuery,
+                        onQueryChange = callbacks::onToolQueryChange,
+                    )
+                }
+                // 进入搜索态回到顶部，露出第一条命中
+                LaunchedEffect(state.toolQuery.isNotBlank()) {
+                    if (state.toolQuery.isNotBlank()) state.scroll.scrollTo(0)
                 }
                 Column(
                     modifier =
@@ -96,6 +116,30 @@ fun SettingsScreen(
             )
         }
     }
+}
+
+/** 页内搜索框：固定在内层滚动区之外，环境 / 智能两页共用。 */
+@Composable
+private fun SettingsSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        label = { Text(stringResource(R.string.settings_search_label)) },
+        placeholder = { Text(stringResource(R.string.settings_search_hint)) },
+        singleLine = true,
+        leadingIcon = {
+            Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+        },
+        trailingIcon = { ClearInputIcon(query) { onQueryChange("") } },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag(TestTags.SETTINGS_SEARCH),
+    )
 }
 
 private val TABS =

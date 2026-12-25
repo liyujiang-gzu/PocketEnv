@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -168,6 +169,7 @@ internal fun EnvTab(
 ) {
     val context = LocalContext.current
     val separator = stringResource(R.string.settings_group_separator)
+    var hitSections = 0
     Toolbox.SECTIONS.forEach { section ->
         val sectionTitle = section.title(context)
         val rows = envRows(section, context)
@@ -178,6 +180,7 @@ internal fun EnvTab(
                 rows.filter { SettingsFilter.matches(state.toolQuery, it.card, sectionTitle) }
             }
         if (hits.isEmpty()) return@forEach
+        hitSections++
         // 搜索态强制展开：命中项直接可操作，不必再点一次
         val expanded = state.toolQuery.isNotBlank() || section.titleKey() in state.expandedSections
         SectionDisclosure(
@@ -201,6 +204,13 @@ internal fun EnvTab(
                 is EnvRow.Group -> VersionGroupCard(row.group, row.tools, state, callbacks)
             }
         }
+    }
+    if (state.toolQuery.isNotBlank() && hitSections == 0) {
+        EmptyState(
+            text = stringResource(R.string.settings_search_empty, state.toolQuery),
+            actionLabel = stringResource(R.string.settings_search_clear),
+            onAction = { callbacks.onToolQueryChange("") },
+        )
     }
 }
 

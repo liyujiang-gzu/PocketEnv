@@ -10,6 +10,10 @@
     <string name="settings_section_other_agents">Other agents</string>
     <string name="settings_section_agent_skills">Agent Skills</string>
     <string name="settings_skill_hint">Installs to the shared ~/.agents/skills directory, readable by supported AI agents</string>
+    <string name="settings_search_label">Search</string>
+    <string name="settings_search_hint">Tool, summary, or section</string>
+    <string name="settings_search_empty">No match for &quot;%1$s&quot;</string>
+    <string name="settings_search_clear">Clear search</string>
     <string name="settings_skill_superpowers_title">Superpowers</string>
     <string name="settings_skill_superpowers_summary">Complete development methodology: brainstorming, planning, TDD, code review</string>
     <string name="settings_skill_superpowers_zh_title">Superpowers (Chinese)</string>

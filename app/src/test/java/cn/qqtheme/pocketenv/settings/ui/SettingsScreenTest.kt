@@ -20,10 +20,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
@@ -35,6 +37,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -252,6 +255,77 @@ class SettingsScreenTest {
 
     /** 预置分区展开集合：环境/智能页分区默认收起，需要看到卡片时显式展开。 */
     private fun SettingsUiState.expand(vararg keys: String) = apply { expandedSections = keys.toSet() }
+
+    @Test
+    fun 环境与智能页显示搜索框其余页不显示() {
+        val state = SettingsUiState()
+        render(state)
+
+        compose.onNodeWithTag(TestTags.SETTINGS_SEARCH).assertDoesNotExist()
+
+        state.tab = 1
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.SETTINGS_SEARCH).assertIsDisplayed()
+
+        state.tab = 2
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.SETTINGS_SEARCH).assertIsDisplayed()
+
+        state.tab = 3
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.SETTINGS_SEARCH).assertDoesNotExist()
+    }
+
+    @Test
+    fun 输入搜索词分发回调且清空按钮可清除() {
+        val callbacks = RecordingCallbacks()
+        val state = SettingsUiState().apply { tab = 1 }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.SETTINGS_SEARCH).performTextInput("node")
+        assertEquals("node", callbacks.toolQuery)
+
+        state.toolQuery = "node"
+        compose.waitForIdle()
+        val clear = RuntimeEnvironment.getApplication().getString(R.string.dialog_clear_input)
+        compose.onNodeWithContentDescription(clear).performClick()
+        assertEquals("", callbacks.toolQuery)
+    }
+
+    @Test
+    fun 搜索无命中显示空态与清除入口() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "zzz"
+            },
+            callbacks,
+        )
+
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.settings_search_empty, "zzz")).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.settings_search_clear)).performClick()
+        assertEquals("", callbacks.toolQuery)
+    }
+
+    @Test
+    fun 进入搜索态回到顶部() =
+        runBlocking {
+            val state =
+                SettingsUiState().apply {
+                    tab = 1
+                    expandedSections = Toolbox.SECTIONS.map { it.titleKey() }.toSet()
+                }
+            render(state)
+
+            state.scroll.scrollTo(800)
+            assertTrue("前置条件：内容应可滚动", state.scroll.value > 0)
+
+            state.toolQuery = "a"
+            compose.waitForIdle()
+            assertEquals(0, state.scroll.value)
+        }
 
     @Test
     fun 环境页一屏渲染全部分区行() {
