@@ -66,7 +66,6 @@
     <string name="settings_row_apt">软件源</string>
     <string name="settings_row_fonts">中日韩字体</string>
     <string name="settings_fonts_none">未安装，中文可能显示为方块</string>
-    <string name="settings_font_not_installed">未安装</string>
     <string name="settings_fonts_installed">已安装：%1$s</string>
     <string name="settings_fonts_separator">、</string>
     <string name="font_unknown">未知字体</string>

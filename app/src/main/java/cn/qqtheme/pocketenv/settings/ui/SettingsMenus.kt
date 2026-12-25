@@ -16,6 +16,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -91,14 +92,14 @@ internal fun SettingsUiState.currentMirror(kind: String): String =
         else -> apt
     }
 
-/** 锚定上下文菜单的单个条目：主标题 + 可选副标题 + 勾选态 + 可选未选中状态文本。 */
+/** 锚定上下文菜单的单个条目：主标题 + 可选副标题 + 勾选态 + 可选下载图标。 */
 internal data class MenuChoice(
     val key: String,
     val label: String,
     val detail: String? = null,
     val selected: Boolean = false,
-    /** 未选中时行尾展示的状态文本（如字体菜单的「未安装」）；选中项仍以 ✓ 表示。 */
-    val status: String? = null,
+    /** 未选中时行尾展示下载图标（如字体/浏览器组合菜单的「未安装项」）；选中项仍以 ✓ 表示。 */
+    val downloadable: Boolean = false,
 )
 
 /** 自定义下载源条目 key。 */
@@ -139,7 +140,7 @@ private val FONT_STRINGS =
 /** 未知 key 回退到「未知字体」，避免漏配时冒充某个具体字体。 */
 internal fun fontStringRes(key: String): Int = FONT_STRINGS[key] ?: R.string.font_unknown
 
-/** 中日韩字体菜单：字体名 + 覆盖范围说明，行尾标安装状态——已装 ✓，未装「未安装」。 */
+/** 中日韩字体菜单：字体名 + 覆盖范围说明，行尾标安装状态——已装 ✓，未装下载图标。 */
 internal fun fontChoices(
     state: SettingsUiState,
     context: Context,
@@ -151,7 +152,7 @@ internal fun fontChoices(
             label = context.getString(fontStringRes(font.titleKey())),
             detail = context.getString(fontStringRes(font.summaryKey())),
             selected = installed,
-            status = if (installed) null else context.getString(R.string.settings_font_not_installed),
+            downloadable = !installed,
         )
     }
 
@@ -182,7 +183,8 @@ internal fun playwrightBrowserName(browser: String): Int =
     }
 
 /**
- * Playwright 配置菜单：浏览器 × 下载源组合，仅 label + 勾选（上次下载的组合）。
+ * Playwright 配置菜单：浏览器 × 下载源组合，行尾状态与字体菜单同构——
+ * 上次下载的组合打 ✓，其余组合显示下载图标（点击即下载该组合）。
  * key 形如 firefox_npmmirror；无自定义源、无兼容性描述。
  */
 internal fun playwrightBrowserChoices(
@@ -192,10 +194,12 @@ internal fun playwrightBrowserChoices(
     PLAYWRIGHT_BROWSERS.flatMap { browser ->
         ToolSource.PLAYWRIGHT_MIRRORS.map { mirror ->
             val key = browser + "_" + mirror.id
+            val selected = key == state.playwrightBrowserChoice
             MenuChoice(
                 key = key,
                 label = context.getString(playwrightBrowserName(browser)) + " · " + mirror.label(context),
-                selected = key == state.playwrightBrowserChoice,
+                selected = selected,
+                downloadable = !selected,
             )
         }
     }
@@ -242,12 +246,8 @@ internal fun SettingsMenu(
                     when {
                         choice.selected ->
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.testTag("settings_menu_selected_${choice.key}"))
-                        choice.status != null ->
-                            Text(
-                                choice.status,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        choice.downloadable ->
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.testTag("settings_menu_download_${choice.key}"))
                     }
                 },
                 onClick = { onPick(choice.key) },

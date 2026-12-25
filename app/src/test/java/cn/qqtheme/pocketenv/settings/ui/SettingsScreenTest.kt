@@ -19,7 +19,6 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -254,11 +253,9 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.font_noto_cjk), substring = true).assertExists()
 
         row.performClick()
-        assertEquals(
-            "未安装项逐条标注未安装",
-            CjkFonts.FONTS.size - 1,
-            compose.onAllNodesWithText(context.getString(R.string.settings_font_not_installed)).fetchSemanticsNodes().size,
-        )
+        // 未安装字体行尾显示下载图标，已安装显示 ✓（图标节点在未合并语义树）
+        compose.onNodeWithTag("settings_menu_download_lxgw_wenkai", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("settings_menu_download_arphic_uming", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("settings_menu_selected_noto_cjk", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(context.getString(R.string.font_lxgw_wenkai)).performClick()
         assertEquals("lxgw_wenkai", callbacks.installedFont?.id())
