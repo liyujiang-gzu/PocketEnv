@@ -43,10 +43,10 @@ enum class EditorColorSchema(
     ;
 
     companion object {
-        /** 暗夜界面的默认配色：与 Nemo 常见的 Dracula 一致。 */
+        /** 深色界面的默认配色：与 Nemo 常见的 Dracula 一致。 */
         val DEFAULT = DRACULA
 
-        /** 明亮界面的默认配色：与浅色代码高亮配套。 */
+        /** 浅色界面的默认配色：与浅色代码高亮配套。 */
         val DEFAULT_LIGHT = VS_CODE_LIGHT
 
         /** 按界面实际深浅取默认配色；用户已显式选择过时不会走到这里。 */

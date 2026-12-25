@@ -161,10 +161,10 @@ components:
 
 **"The Field Kit"** —— PocketEnv 的界面是一套深色优先、模块化的随身工具包：每张卡片是一个独立零件，分区标题是隔层标签，青蓝只在需要动手的地方亮起。密度、扫描速度与可预期的 Material 3 行为优先于表现欲。视觉反参考：不做消费级社交的圆润多彩，不做玻璃拟态、渐变营销页，不做游戏化拟物。
 
-「安静」来自深浅两套色板里背景与卡片色的大层级差，不靠阴影；「明确」来自整卡点击、文字按钮与错误色危险项。用户先看到内容，再看到操作。暗夜是默认观感与品牌基准；明亮模式是一等公民，由品牌青蓝按 M3 色调规则推导，不是深色的简单反色。
+「安静」来自深浅两套色板里背景与卡片色的大层级差，不靠阴影；「明确」来自整卡点击、文字按钮与错误色危险项。用户先看到内容，再看到操作。深色是默认观感与品牌基准；浅色模式是一等公民，由品牌青蓝按 M3 色调规则推导，不是深色的简单反色。
 
 **Key Characteristics:**
-- 深色优先，暗夜/明亮/跟随系统三态主题，深浅双板同槽位一一对应。
+- 深色优先，深色/浅色/跟随系统三态主题，深浅双板同槽位一一对应。
 - 16dp 卡片圆角与 16dp 屏幕边距构成稳定的工具包网格。
 - Material 3 默认字体阶梯，无自定义字体或展示型排版。
 - 纯色调分层，无卡片阴影；选中态用高一层容器色 + 实心 RadioButton。
@@ -176,11 +176,11 @@ components:
 
 ### Colors
 
-调色板以青蓝为唯一强调色。暗夜板以纯黑与石墨灰承担绝大部分面积；明亮板由品牌青蓝（hue≈187°）按 M3 色调规则推导。深浅两板的完整角色定义见 `shared/ui/theme/Color.kt`（`PocketDarkColors` / `PocketLightColors`）。
+调色板以青蓝为唯一强调色。深色板以纯黑与石墨灰承担绝大部分面积；浅色板由品牌青蓝（hue≈187°）按 M3 色调规则推导。深浅两板的完整角色定义见 `shared/ui/theme/Color.kt`（`PocketDarkColors` / `PocketLightColors`）。
 
 **深浅对照（核心角色）：**
 
-| 角色 | 暗夜 | 明亮 |
+| 角色 | 深色 | 浅色 |
 |---|---|---|
 | primary / onPrimary | `#4DD0E1` / `#001E21` | `#00666E` / `#FFFFFF` |
 | primaryContainer / on | `#004E57` / `#B4E8F0` | `#9CF1F7` / `#002023` |
@@ -195,14 +195,14 @@ components:
 - **Tertiary**：成功反馈色（已安装勾选与文字），不是第二个品牌色，不得扩展成装饰色。
 - **Secondary**：section 标题与重要标题文字，淡冷调层次，不作可操作色。
 - **Error**：破坏性操作，仅染文字与图标，不整块铺红。
-- **Warning**：取消/跳过/关闭/暂停/重启等可中断操作；M3 无此槽位，经 `LocalPocketWarning` 下发，组件不得直接引用常量；下发值按深浅切换（暗夜 `#FFB74D`、明亮 `#7E5700`）。
+- **Warning**：取消/跳过/关闭/暂停/重启等可中断操作；M3 无此槽位，经 `LocalPocketWarning` 下发，组件不得直接引用常量；下发值按深浅切换（深色 `#FFB74D`、浅色 `#7E5700`）。
 - **Snackbar 语义容器**：靠色相区分成功/警告/失败（`#17421B`/`#3E2A00`/`#4A1416`），其上正文用配套浅色高对比文字。
 
 **The One Cyan Rule.** 青蓝只用于「可操作」或「已选中」信号；分区标题用中性色或 secondary 保持结构感而不暗示可点击；不做大面积青色背景或纯装饰。
 
-**The Contrast Floor Rule.** 正文与次要文字对各自承载背景不低于 4.5:1，大字（≥18sp 或 ≥14sp 加粗）不低于 3:1；新增深浅色组合必须按此核查。现行基线（实测，均达标）：暗夜 `onSurface/surfaceContainer` 12.6:1、`onSurfaceVariant` 9.6:1、Warning 9.4:1；明亮 `onSurface` 14.7:1、`onSurfaceVariant` 8.1:1、`primary/background` 6.4:1、Warning 浅变体 5.6:1。
+**The Contrast Floor Rule.** 正文与次要文字对各自承载背景不低于 4.5:1，大字（≥18sp 或 ≥14sp 加粗）不低于 3:1；新增深浅色组合必须按此核查。现行基线（实测，均达标）：深色 `onSurface/surfaceContainer` 12.6:1、`onSurfaceVariant` 9.6:1、Warning 9.4:1；浅色 `onSurface` 14.7:1、`onSurfaceVariant` 8.1:1、`primary/background` 6.4:1、Warning 浅变体 5.6:1。
 
-**The Theme Triplet Rule.** 主题为暗夜/明亮/跟随系统三态，默认跟随系统；选择经 DataStore 持久化，切换即时换肤、不重建页面。
+**The Theme Triplet Rule.** 主题为深色/浅色/跟随系统三态，默认跟随系统；选择经 DataStore 持久化，切换即时换肤、不重建页面。
 
 **The Dual Palette Rule.** 深浅两板槽位一一对应；新增颜色必须同时进入 `PocketDarkColors` 与 `PocketLightColors`，只配一套不得合入。
 
@@ -323,17 +323,17 @@ Snackbar 是临时浮层：`surfaceSnackbar` 色、12dp 阴影与细描边，以
 
 ### Terminal Extra Keys
 
-两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：暗夜 `#000000`、明亮 `#FFFFFF`；默认前景、背景与 ANSI 16 色同随深浅切换（明亮为 GitHub Light 方案，集中在 `TerminalPalette`）。画布底色必须等于模拟器默认背景色——Termux 渲染器跳过默认背景格，整块画布由 View 背景呈现，二者不一致会露底。程序运行期用 OSC 10/11 改写默认前景/背景时，画布仍保持应用主题色，属已知取舍。
+两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：深色 `#000000`、浅色 `#FFFFFF`；默认前景、背景与 ANSI 16 色同随深浅切换（浅色为 GitHub Light 方案，集中在 `TerminalPalette`）。画布底色必须等于模拟器默认背景色——Termux 渲染器跳过默认背景格，整块画布由 View 背景呈现，二者不一致会露底。程序运行期用 OSC 10/11 改写默认前景/背景时，画布仍保持应用主题色，属已知取舍。
 
 ### Icons
 
 24dp、Material 图形；操作类用 `Icons.Default.*`（填充），说明类 ⓘ 用 `Icons.Outlined.Info`。自带矢量必须 `tint = LocalContentColor.current` 跟随内容色，不得固定内联白色；无引用的旧 drawable 及时删除。
 
-**品牌标例外**：不参与动态取色，固定「深底浅图形 / 浅底深图形」两套反色；暗夜用浅底 `#F4FAFB` + 深图形 `#0A0B0C`，明亮用黑底 + 白图形与品牌青文字（浅底字标加深 `#00666E`）。徽章式 logo 自带与窗口底色反差的圆形徽章底；官网导航/页脚按深浅切换 `logo-inverse.svg` / `logo.svg`；favicon 按 `prefers-color-scheme` 取对应版；启动器固定黑底；闪屏底色跟随内容主题。
+**品牌标例外**：不参与动态取色，固定「深底浅图形 / 浅底深图形」两套反色；深色用浅底 `#F4FAFB` + 深图形 `#0A0B0C`，浅色用黑底 + 白图形与品牌青文字（浅底字标加深 `#00666E`）。徽章式 logo 自带与窗口底色反差的圆形徽章底；官网导航/页脚按深浅切换 `logo-inverse.svg` / `logo.svg`；favicon 按 `prefers-color-scheme` 取对应版；启动器固定黑底；闪屏底色跟随内容主题。
 
 ## 5. 平台行为约束
 
-- **系统栏与返回**：edge-to-edge 下状态栏与导航栏一律透明（`enablePocketEdgeToEdge`），系统图标随解析深浅翻转——暗夜浅图标、明亮深图标，主题切换时重复调用刷新；系统 Back 始终可用，配合预测性返回手势（迁移走 `OnBackPressedDispatcher`），不得劫持或禁用。
+- **系统栏与返回**：edge-to-edge 下状态栏与导航栏一律透明（`enablePocketEdgeToEdge`），系统图标随解析深浅翻转——深色浅图标、浅色深图标，主题切换时重复调用刷新；系统 Back 始终可用，配合预测性返回手势（迁移走 `OnBackPressedDispatcher`），不得劫持或禁用。
 - **WebView 主题**：应用内 WebView 背景透明、关闭系统强制深色，配色完全由页面 `data-theme` 决定；应用内深浅经 `?theme=light|dark` 查询参数传递，站内导航保留该参数，外部网站不追加。生命周期只跟初始地址，主题变化仅脚本改 `data-theme`，不销毁或重载页面，保留滚动与页内状态。
 - **官网防缓存**：官网域名下页面（首页、隐私政策、用户协议）禁用缓存，更新后应用内立即生效；离开官网恢复默认缓存。无 `?theme=` 的普通浏览器跟随 `prefers-color-scheme`，禁 JS 回退深色。
 - **浏览模式顶栏**：返回兼后退，前进紧随（不可前进时禁用）；标题居中，更多菜单留右缘；菜单项文字前带同色图标，禁用项随文字变灰。

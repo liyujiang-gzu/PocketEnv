@@ -26,7 +26,7 @@ internal object TerminalPalette {
     const val INDEX_BACKGROUND = 257
     const val INDEX_CURSOR = 258
 
-    /** 画布底色：暗夜纯黑，明亮纯白，与模拟器默认背景同值。 */
+    /** 画布底色：深色纯黑，浅色纯白，与模拟器默认背景同值。 */
     val DARK_BACKGROUND = 0xFF000000.toInt()
     val LIGHT_BACKGROUND = 0xFFFFFFFF.toInt()
 

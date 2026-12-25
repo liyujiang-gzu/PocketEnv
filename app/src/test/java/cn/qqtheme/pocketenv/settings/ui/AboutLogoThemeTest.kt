@@ -59,8 +59,8 @@ class AboutLogoThemeTest {
         compose.waitForIdle()
         val lightTile = captureTileColor()
 
-        assertTrue("暗夜界面图标应为浅底，实际 $darkTile", darkTile.luminance() > 0.9f)
-        assertTrue("明亮界面图标应为深底，实际 $lightTile", lightTile.luminance() < 0.05f)
+        assertTrue("深色界面图标应为浅底，实际 $darkTile", darkTile.luminance() > 0.9f)
+        assertTrue("浅色界面图标应为深底，实际 $lightTile", lightTile.luminance() < 0.05f)
     }
 
     /** 取图标上缘中点像素：避开圆角与居中图形，只剩方块底色。 */

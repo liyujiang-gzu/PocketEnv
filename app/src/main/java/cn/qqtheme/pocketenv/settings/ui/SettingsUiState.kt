@@ -110,7 +110,7 @@ interface SettingsCallbacks {
 
     fun onSelectTab(index: Int)
 
-    /** 选择应用主题模式（暗夜/明亮/跟随系统），即时换肤并持久化。 */
+    /** 选择应用主题模式（深色/浅色/跟随系统），即时换肤并持久化。 */
     fun onSelectTheme(mode: ThemeMode) = Unit
 
     /** 选择软件源：kind 为 apt/npm/pypi/go，id 为选项标识。 */

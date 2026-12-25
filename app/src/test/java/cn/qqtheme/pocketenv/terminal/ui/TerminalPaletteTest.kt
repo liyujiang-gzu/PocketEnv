@@ -17,7 +17,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 终端配色契约：浅色方案覆盖默认前景/背景/光标与 ANSI 色板，暗夜方案回到 termux 默认。 */
+/** 终端配色契约：浅色方案覆盖默认前景/背景/光标与 ANSI 色板，深色方案回到 termux 默认。 */
 class TerminalPaletteTest {
     @Test
     fun 浅色方案写入默认前景背景光标与ANSI色板() {
@@ -34,7 +34,7 @@ class TerminalPaletteTest {
     }
 
     @Test
-    fun 暗夜方案恢复termux默认色板() {
+    fun 深色方案恢复termux默认色板() {
         val colors = TerminalColors()
         TerminalPalette.apply(colors, dark = false)
 

@@ -37,7 +37,7 @@ class ThemeOverrideTest {
     private val app = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `显式暗夜覆盖为夜模式`() {
+    fun `显式深色覆盖为夜模式`() {
         assertEquals(
             Configuration.UI_MODE_NIGHT_YES,
             ThemeOverride.nightMaskFor(ThemeMode.DARK.name),
@@ -45,7 +45,7 @@ class ThemeOverrideTest {
     }
 
     @Test
-    fun `显式明亮覆盖为日模式`() {
+    fun `显式浅色覆盖为日模式`() {
         assertEquals(
             Configuration.UI_MODE_NIGHT_NO,
             ThemeOverride.nightMaskFor(ThemeMode.LIGHT.name),

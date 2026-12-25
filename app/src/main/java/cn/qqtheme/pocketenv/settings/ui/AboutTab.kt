@@ -133,7 +133,7 @@ internal fun AboutIdentityCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // 图标由「方块底 + 前景矢量」两层组成，与启动器图标同一套图形；
-            // 底色与图形随界面深浅反色：暗夜浅底深图形，明亮深底浅图形
+            // 底色与图形随界面深浅反色：深色界面浅底深图形，浅色界面深底浅图形
             val logo = pocketLogoColors(LocalPocketDarkTheme.current)
             Box(
                 modifier =

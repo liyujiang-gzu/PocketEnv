@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 窗口与闪屏底色：与 Compose 主题 background 一致（明亮浅青白），冷启动与内容首帧无缝；
+    <!-- 窗口与闪屏底色：与 Compose 主题 background 一致（浅色浅青白），冷启动与内容首帧无缝；
          闪屏图形按深浅配两版（drawable/ 与 drawable-night/ 的 splash_logo） -->
     <color name="window_background">#F4FAFB</color>
 </resources>

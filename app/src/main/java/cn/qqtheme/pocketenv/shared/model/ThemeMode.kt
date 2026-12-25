@@ -12,7 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.model
 
-/** 应用主题模式：跟随系统 / 明亮 / 暗夜。持久化到 DataStore（键 `theme_mode`）。 */
+/** 应用主题模式：跟随系统 / 浅色 / 深色。持久化到 DataStore（键 `theme_mode`）。 */
 enum class ThemeMode {
     SYSTEM,
     LIGHT,

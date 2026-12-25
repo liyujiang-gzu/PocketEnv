@@ -99,11 +99,11 @@ class PocketThemeTest {
         val dark = pocketLogoColors(dark = true)
         val light = pocketLogoColors(dark = false)
 
-        assertTrue("暗夜界面应为浅底", dark.tile.luminance() > 0.9f)
-        assertTrue("暗夜界面应为深图形", dark.glyph.luminance() < 0.05f)
-        assertTrue("明亮界面应为深底", light.tile.luminance() < 0.05f)
-        assertTrue("明亮界面应为浅图形", light.glyph.luminance() > 0.9f)
-        assertEquals("明亮界面字标沿用品牌青蓝", pocketCyan, light.wordmark)
-        assertEquals("暗夜界面字标加深以保可读性", Color(0xFF00666E), dark.wordmark)
+        assertTrue("深色界面应为浅底", dark.tile.luminance() > 0.9f)
+        assertTrue("深色界面应为深图形", dark.glyph.luminance() < 0.05f)
+        assertTrue("浅色界面应为深底", light.tile.luminance() < 0.05f)
+        assertTrue("浅色界面应为浅图形", light.glyph.luminance() > 0.9f)
+        assertEquals("浅色界面字标沿用品牌青蓝", pocketCyan, light.wordmark)
+        assertEquals("深色界面字标加深以保可读性", Color(0xFF00666E), dark.wordmark)
     }
 }

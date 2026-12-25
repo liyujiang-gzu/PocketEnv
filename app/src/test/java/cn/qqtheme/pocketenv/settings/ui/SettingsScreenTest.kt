@@ -1025,7 +1025,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 选择暗夜模式触发回调并关闭菜单() {
+    fun 选择深色模式触发回调并关闭菜单() {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { tab = 0 }, callbacks)
 

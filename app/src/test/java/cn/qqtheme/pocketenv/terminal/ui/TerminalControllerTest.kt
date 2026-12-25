@@ -44,7 +44,6 @@ import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -301,8 +300,6 @@ class TerminalControllerTest {
         fixture.controller.onDetach()
     }
 
-
-
     @Test
     fun `回车关闭最后一个已退出会话时返回项目台且不新建会话`() {
         val finished = newSession(name = "shell", running = false)
@@ -362,7 +359,7 @@ class TerminalControllerTest {
     @Test
     @Config(qualifiers = "notnight")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `明亮主题下会话挂载应用浅色终端色板`() {
+    fun `浅色主题下会话挂载应用浅色终端色板`() {
         val emulator = realEmulator()
         val created = newSession(title = "bash")
         Mockito.`when`(created.emulator).thenReturn(emulator)
@@ -386,7 +383,7 @@ class TerminalControllerTest {
     @Test
     @Config(qualifiers = "night")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `暗夜主题下会话挂载保持termux默认色板`() {
+    fun `深色主题下会话挂载保持termux默认色板`() {
         val emulator = realEmulator()
         val created = newSession(title = "bash")
         Mockito.`when`(created.emulator).thenReturn(emulator)

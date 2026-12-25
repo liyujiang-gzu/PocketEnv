@@ -9,7 +9,7 @@
     </style>
 
     <!-- 启动页闪屏主题：SplashScreen API，专用透明底标志 + 跟随内容主题的底色
-         （window_background 按 night 限定符切换：明亮浅青白/暗夜纯黑，与 Compose 首帧背景一致；
+         （window_background 按 night 限定符切换：浅色浅青白/深色纯黑，与 Compose 首帧背景一致；
           闪屏图形同样深浅两版，见 drawable/ 与 drawable-night/ 的 splash_logo） -->
     <style name="Theme.PocketSplash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/window_background</item>

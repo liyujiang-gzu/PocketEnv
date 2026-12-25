@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- debug 构建专属闪屏标志（暗夜模式）：白描边图形与品牌青文字，配 values-night 的纯黑底
-     （与内容主题 background 一致；明亮版见 drawable/）。替换复用启动器图标的做法，
+<!-- debug 构建专属闪屏标志（深色模式）：白描边图形与品牌青文字，配 values-night 的纯黑底
+     （与内容主题 background 一致；浅色版见 drawable/）。替换复用启动器图标的做法，
      去掉彩色方块，只保留品牌图形。透明底无背景色，图形沿用启动器前景的路径，
      保证与桌面图标完全一致。288dp 画布符合 Android 12+ SplashScreen 图标区域，
      内容约 184dp，落在 192dp 安全区内。 -->

@@ -33,7 +33,6 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -301,7 +300,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 明亮主题下终端画布为白色() {
+    fun 浅色主题下终端画布为白色() {
         val view = TerminalView(RuntimeEnvironment.getApplication(), null)
         compose.setContent {
             PocketEnvTheme(themeMode = ThemeMode.LIGHT) {
@@ -314,7 +313,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun 暗夜主题下终端画布为深黑() {
+    fun 深色主题下终端画布为深黑() {
         val view = TerminalView(RuntimeEnvironment.getApplication(), null)
         compose.setContent {
             PocketEnvTheme(themeMode = ThemeMode.DARK) {

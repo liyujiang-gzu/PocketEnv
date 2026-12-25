@@ -76,7 +76,7 @@ class EditorPreferencesStoreTest {
 
     @Test
     fun 未保存过时配色按界面深浅取默认值() {
-        // 界面呈浅色用 VS Code Light，暗夜用 Dracula；用户没选过才由深浅决定
+        // 界面呈浅色用 VS Code Light，深色用 Dracula；用户没选过才由深浅决定
         assertEquals(EditorColorSchema.VS_CODE_LIGHT, runBlocking { repository.loadPreferences(dark = false) }.colorSchema)
         assertEquals(EditorColorSchema.DRACULA, runBlocking { repository.loadPreferences(dark = true) }.colorSchema)
     }

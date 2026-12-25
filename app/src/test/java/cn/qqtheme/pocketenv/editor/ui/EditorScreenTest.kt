@@ -93,7 +93,7 @@ class EditorScreenTest {
     }
 
     @Test
-    fun 明亮主题下编辑器默认配色为VSCodeLight() {
+    fun 浅色主题下编辑器默认配色为VSCodeLight() {
         runBlocking { Prefs(context).clear() }
         val rootfs = Rootfs(context).rootfs
         val file = File(rootfs, "root/project/light.txt")

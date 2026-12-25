@@ -35,10 +35,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewSidebar
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Power
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -65,7 +63,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -85,7 +82,7 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 import com.termux.view.TerminalView
 import kotlin.math.abs
 
-/** 终端画布底色：与模拟器默认背景一致，明亮纯白、暗夜纯黑。 */
+/** 终端画布底色：与模拟器默认背景一致，浅色纯白、深色纯黑。 */
 internal val TerminalBackgroundLight = Color(TerminalPalette.LIGHT_BACKGROUND)
 internal val TerminalBackgroundDark = Color(TerminalPalette.DARK_BACKGROUND)
 

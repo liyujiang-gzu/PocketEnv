@@ -49,7 +49,7 @@ class TerminalLightRenderTest {
     }
 
     @Test
-    fun 暗夜方案下终端保持黑底浅字() {
+    fun 深色方案下终端保持黑底浅字() {
         val bitmap = render(dark = true)
 
         assertEquals(TerminalPalette.DARK_BACKGROUND, bitmap.getPixel(bitmap.width - 1, bitmap.height - 1))
@@ -140,7 +140,7 @@ class TerminalLightRenderTest {
         const val ROWS = 6
         const val TEXT_SIZE_PX = 24
 
-        /** 像素判定阈值：默认正文深色、暗夜正文浅色，ANSI 红需明显偏红。 */
+        /** 像素判定阈值：默认正文深色、深色正文浅色，ANSI 红需明显偏红。 */
         const val DARK_LUMINANCE_MAX = 128
         const val LIGHT_LUMINANCE_MIN = 200
         const val RED_MIN_RED = 150
