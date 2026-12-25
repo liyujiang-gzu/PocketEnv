@@ -32,8 +32,10 @@ data class EditorPreferences(
     val enableAutocomplete: Boolean = true,
     /** 配色方案；持久化只存 [EditorColorSchema.themeName]，未知值回退 [EditorColorSchema.DEFAULT]。 */
     val colorSchema: EditorColorSchema = EditorColorSchema.DEFAULT,
+    /** 软换行（单词级换行而非水平滚动）；默认开启，菜单可关。 */
+    val wordWrap: Boolean = true,
 ) {
-    /** 收敛到 [EditorSettings] 的构造区间，任何来源的脏数据都不会让它抛异常。 */
+    /** 收敛到 sora-editor 支持的区间，任何来源的脏数据都不会让它抛异常。 */
     internal fun normalized(): EditorPreferences =
         copy(
             fontSize = fontSize.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE),
@@ -44,14 +46,41 @@ data class EditorPreferences(
         const val DEFAULT_FONT_SIZE = 13
         const val DEFAULT_TAB_SIZE = 4
 
-        // 以 nemo `EditorSettings.init` 的 require 区间为准（8..32 / 2..8）。
-        // 它的状态修改器另有一套更宽的区间（8..50 / 2..16，双指缩放可达上限），
-        // 照着状态修改器抄会让重新打开文件时构造失败，故此处必须用构造区间。
+        // sora-editor 支持字号 8..50（双指缩放可达上限 50）；Tab 保持 2..8 与既有行为一致。
+        // 注意：nemo `EditorSettings` 的构造区间是 8..32 / 2..8，[toSettings] 负责收敛，
+        // 以免偏好存了 50 后在 nemo 兼容层构造失败（nemo 依赖任务 7 移除）。
         const val MIN_FONT_SIZE = 8
-        const val MAX_FONT_SIZE = 32
+        const val MAX_FONT_SIZE = 50
         const val MIN_TAB_SIZE = 2
         const val MAX_TAB_SIZE = 8
     }
+}
+
+/** sora-editor 需要的展示/编辑配置；由 [EditorPreferences.toSoraConfig] 映射。 */
+data class SoraEditorConfig(
+    val fontSizeSp: Float,
+    val tabSize: Int,
+    val useTabs: Boolean,
+    val showLineNumbers: Boolean,
+    val showIndentGuides: Boolean,
+    val enableAutocomplete: Boolean,
+    val colorSchema: EditorColorSchema,
+    val wordWrap: Boolean,
+)
+
+/** 偏好 → sora-editor 配置；任何来源的脏值都先收敛再映射。 */
+fun EditorPreferences.toSoraConfig(): SoraEditorConfig {
+    val safe = normalized()
+    return SoraEditorConfig(
+        fontSizeSp = safe.fontSize.toFloat(),
+        tabSize = safe.tabSize,
+        useTabs = safe.useTabs,
+        showLineNumbers = safe.showLineNumbers,
+        showIndentGuides = safe.showIndentGuides,
+        enableAutocomplete = safe.enableAutocomplete,
+        colorSchema = safe.colorSchema,
+        wordWrap = safe.wordWrap,
+    )
 }
 
 /** 偏好读取失败时的回落值：配色仍按界面深浅取默认，避免浅色模式退回 Dracula。 */
@@ -70,16 +99,17 @@ fun EditorSettings.toPreferences(dark: Boolean): EditorPreferences =
     ).normalized()
 
 /**
- * 用偏好初始化编辑器设置；再次收敛，任何调用路径都构造不出非法 [EditorSettings]。
+ * 用偏好初始化 nemo 编辑器设置；再次收敛，任何调用路径都构造不出非法 [EditorSettings]。
  *
+ * <p>nemo 依赖在任务 7 移除，此函数是过渡兼容层。sora 侧用 [toSoraConfig]。
  * [readOnly] 是会话级临时态（刻意不进 [EditorPreferences]，见类注释）：
  * 编辑器页每次打开默认只读，其余调用方保持可编辑。
  */
 fun EditorPreferences.toSettings(readOnly: Boolean = false): EditorSettings {
     val safe = normalized()
     return EditorSettings(
-        fontSize = safe.fontSize,
-        tabSize = safe.tabSize,
+        fontSize = safe.fontSize.coerceIn(EditorPreferences.MIN_FONT_SIZE, 32),
+        tabSize = safe.tabSize.coerceIn(EditorPreferences.MIN_TAB_SIZE, EditorPreferences.MAX_TAB_SIZE),
         useTabs = safe.useTabs,
         showLineNumbers = safe.showLineNumbers,
         showIndentGuides = safe.showIndentGuides,

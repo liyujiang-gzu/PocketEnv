@@ -36,10 +36,10 @@ class EditorPreferencesTest {
     }
 
     @Test
-    fun 字号收敛到编辑器构造区间() {
-        // 双指缩放能把字号推到 50，nemo 构造只接受 8..32
-        assertEquals(32, EditorPreferences(fontSize = 50).normalized().fontSize)
-        assertEquals(8, EditorPreferences(fontSize = 1).normalized().fontSize)
+    fun 字号收敛到8_50() {
+        // sora 双指缩放由 setScaleTextSizes(8sp, 50sp) clamp；偏好层再收敛兜底。
+        assertEquals(50, EditorPreferences(fontSize = 60).normalized().fontSize)
+        assertEquals(8, EditorPreferences(fontSize = 6).normalized().fontSize)
     }
 
     @Test
@@ -57,10 +57,13 @@ class EditorPreferencesTest {
     }
 
     @Test
-    fun 捏合缩放越界后转偏好仍落在区间内() {
-        val settings = EditorPreferences().toSettings()
-        settings.zoomIn(40)
-        assertEquals(32, settings.toPreferences(dark = true).fontSize)
+    fun 软换行默认开启() {
+        assertTrue(EditorPreferences().wordWrap)
+    }
+
+    @Test
+    fun 软换行关闭后映射到sora配置() {
+        assertFalse(EditorPreferences(wordWrap = false).toSoraConfig().wordWrap)
     }
 
     @Test

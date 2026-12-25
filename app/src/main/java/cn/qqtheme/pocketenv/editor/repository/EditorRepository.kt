@@ -59,6 +59,7 @@ class EditorRepository(
             showIndentGuides = stored?.get(KEY_INDENT_GUIDES) ?: true,
             enableAutocomplete = stored?.get(KEY_AUTOCOMPLETE) ?: true,
             colorSchema = stored?.get(KEY_COLOR_SCHEMA)?.let { EditorColorSchema.fromThemeName(it, dark) } ?: EditorColorSchema.defaultFor(dark),
+            wordWrap = stored?.get(KEY_WORD_WRAP) ?: true,
         ).normalized()
     }
 
@@ -79,6 +80,7 @@ class EditorRepository(
                 it[KEY_INDENT_GUIDES] = safe.showIndentGuides
                 it[KEY_AUTOCOMPLETE] = safe.enableAutocomplete
                 it[KEY_COLOR_SCHEMA] = safe.colorSchema.themeName
+                it[KEY_WORD_WRAP] = safe.wordWrap
             },
             onResult,
         )
@@ -92,5 +94,6 @@ class EditorRepository(
         val KEY_INDENT_GUIDES: Preferences.Key<Boolean> = booleanPreferencesKey("editor_indent_guides")
         val KEY_AUTOCOMPLETE: Preferences.Key<Boolean> = booleanPreferencesKey("editor_autocomplete")
         val KEY_COLOR_SCHEMA: Preferences.Key<String> = stringPreferencesKey("editor_color_schema")
+        val KEY_WORD_WRAP: Preferences.Key<Boolean> = booleanPreferencesKey("editor_word_wrap")
     }
 }
