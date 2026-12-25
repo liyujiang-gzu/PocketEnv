@@ -697,6 +697,49 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 智能页分区默认收起且技能包不可见() {
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                skillPacks = SkillPacks.forLocale("zh")
+            },
+        )
+
+        val context = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.tool("opencode")).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
+    fun 智能页搜索技能命中技能包() {
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                toolQuery = "技能"
+                skillPacks = SkillPacks.forLocale("zh")
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("settings_section_mcp")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 智能页搜索连接器只留连接器分区() {
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                toolQuery = "playwright"
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.tool("playwright-mcp")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("settings_section_ai_agents")).assertDoesNotExist()
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
     fun 智能页展示智能体技能包与连接器分区() {
         val callbacks = RecordingCallbacks()
@@ -704,6 +747,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_ai_agents", "settings_section_agent_skills", "settings_section_mcp")
                 installed = mapOf("opencode" to true)
                 skillPacks = SkillPacks.forLocale("zh")
                 skillInstalled = mapOf("brooks" to true)
@@ -750,6 +794,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_mcp")
                 installed = mapOf("sculta-3d" to true)
             },
             callbacks,
@@ -765,6 +810,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_mcp")
                 installed = mapOf("ai-search-mcp" to true)
             },
             callbacks,
@@ -781,6 +827,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_mcp")
                 installed = emptyMap()
             },
             callbacks,
@@ -796,6 +843,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_other_agents")
                 installed = mapOf("open-code-review" to true)
             },
             callbacks,
@@ -880,6 +928,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_mcp")
                 installed = emptyMap()
             },
             callbacks,
@@ -895,6 +944,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_mcp")
                 installed = mapOf("playwright" to true)
             },
             callbacks,
@@ -909,6 +959,7 @@ class SettingsScreenTest {
         val state =
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_mcp")
                 installed = emptyMap()
             }
         render(state, callbacks)
@@ -932,6 +983,7 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
+                expandedSections = setOf("settings_section_ai_agents")
                 installed = mapOf("opencode" to true)
             },
         )

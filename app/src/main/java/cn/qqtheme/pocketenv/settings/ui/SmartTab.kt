@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -26,78 +27,160 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
-import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
+
+/** 技能包分区 key：与工具分区 titleKey 同一命名空间，折叠集合按它记忆。 */
+private const val SKILLS_SECTION_KEY = "settings_section_agent_skills"
+
+/** 智能页卡片行：工具卡或技能包卡，搜索按卡片粒度匹配。 */
+private sealed interface SmartRow {
+    val card: FilterCard
+
+    data class Tool(
+        val tool: Toolbox.Tool,
+        override val card: FilterCard,
+    ) : SmartRow
+
+    data class Skill(
+        val pack: SkillPacks.Pack,
+        override val card: FilterCard,
+    ) : SmartRow
+}
+
+/** 智能页分区：标题、折叠 key 与卡片行。 */
+private data class SmartSection(
+    val key: String,
+    val title: String,
+    val rows: List<SmartRow>,
+)
+
+private fun toolRow(
+    tool: Toolbox.Tool,
+    context: Context,
+): SmartRow.Tool = SmartRow.Tool(tool, FilterCard(tool.id(), tool.title(context), tool.summary(context), listOf(tool.id())))
+
+private fun skillRow(
+    pack: SkillPacks.Pack,
+    context: Context,
+): SmartRow.Skill = SmartRow.Skill(pack, FilterCard(pack.id(), skillTitle(context, pack.id()), skillSummary(context, pack.id()), listOf(pack.id())))
 
 @Composable
 internal fun SmartTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    Toolbox.AGENT_SECTIONS.forEach { section ->
-        SectionHeader(section.title(LocalContext.current))
-        section.tools().forEach { tool ->
-            ToolCard(
-                tool = tool,
-                installed = state.installed[tool.id()] == true,
-                state = state,
-                callbacks = callbacks,
+    val context = LocalContext.current
+    val separator = stringResource(R.string.settings_group_separator)
+    val sections =
+        buildList {
+            Toolbox.AGENT_SECTIONS.forEach { section ->
+                add(SmartSection(section.titleKey(), section.title(context), section.tools().map { toolRow(it, context) }))
+            }
+            add(
+                SmartSection(
+                    key = SKILLS_SECTION_KEY,
+                    title = context.getString(R.string.settings_section_agent_skills),
+                    rows = state.skillPacks.map { skillRow(it, context) },
+                ),
+            )
+            add(
+                SmartSection(
+                    Toolbox.MCP_SECTION.titleKey(),
+                    Toolbox.MCP_SECTION.title(context),
+                    Toolbox.MCP_SECTION.tools().map { toolRow(it, context) },
+                ),
             )
         }
+    sections.forEach { section ->
+        val hits =
+            if (state.toolQuery.isBlank()) {
+                section.rows
+            } else {
+                section.rows.filter { SettingsFilter.matches(state.toolQuery, it.card, section.title) }
+            }
+        if (hits.isEmpty()) return@forEach
+        // 搜索态强制展开：命中项直接可操作，不必再点一次
+        val expanded = state.toolQuery.isNotBlank() || section.key in state.expandedSections
+        SectionDisclosure(
+            title = section.title,
+            count = hits.size,
+            expanded = expanded,
+            names = hits.joinToString(separator) { it.card.title },
+            tag = TestTags.settingsSection(section.key),
+            onToggle = { callbacks.onSectionToggle(section.key) },
+        )
+        if (!expanded) return@forEach
+        if (section.key == SKILLS_SECTION_KEY && state.toolQuery.isBlank()) {
+            Text(
+                text = stringResource(R.string.settings_skill_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        hits.forEach { row ->
+            when (row) {
+                is SmartRow.Tool ->
+                    ToolCard(
+                        tool = row.tool,
+                        installed = state.installed[row.tool.id()] == true,
+                        state = state,
+                        callbacks = callbacks,
+                    )
+                is SmartRow.Skill ->
+                    SkillCard(
+                        title = row.card.title,
+                        summary = row.card.summary,
+                        packId = row.pack.id(),
+                        installed = state.skillInstalled[row.pack.id()] == true,
+                        callbacks = callbacks,
+                    )
+            }
+        }
     }
+}
 
-    SectionHeader(stringResource(R.string.settings_section_agent_skills))
-    Text(
-        text = stringResource(R.string.settings_skill_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
-    state.skillPacks.forEach { pack ->
-        val title = skillTitle(pack.id())
-        val installed = state.skillInstalled[pack.id()] == true
-        ItemCard(
-            title = title,
-            subtitle = skillSummary(pack.id()),
-            trailing = {
-                if (installed) {
-                    // 与工具卡同构：重装/更新在左，卸载在右
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        ToolAction(R.string.settings_reinstall, TestTags.skillUpdate(pack.id())) {
-                            callbacks.onSkillUpdate(pack.id(), title)
-                        }
-                        ToolAction(
-                            R.string.settings_uninstall,
-                            TestTags.skillUninstall(pack.id()),
-                            MaterialTheme.colorScheme.error,
-                        ) {
-                            callbacks.onSkillUninstall(pack.id(), title)
-                        }
+/** 技能包卡：已安装显示重装/更新 + 卸载，未安装显示安装。 */
+@Composable
+private fun SkillCard(
+    title: String,
+    summary: String,
+    packId: String,
+    installed: Boolean,
+    callbacks: SettingsCallbacks,
+) {
+    ItemCard(
+        title = title,
+        subtitle = summary,
+        trailing = {
+            if (installed) {
+                // 与工具卡同构：重装/更新在左，卸载在右
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ToolAction(R.string.settings_reinstall, TestTags.skillUpdate(packId)) {
+                        callbacks.onSkillUpdate(packId, title)
                     }
-                } else {
-                    ToolAction(R.string.settings_install, TestTags.skill(pack.id())) {
-                        callbacks.onSkillInstall(pack.id(), title)
+                    ToolAction(
+                        R.string.settings_uninstall,
+                        TestTags.skillUninstall(packId),
+                        MaterialTheme.colorScheme.error,
+                    ) {
+                        callbacks.onSkillUninstall(packId, title)
                     }
                 }
-            },
-            subtitleBelow = true,
-            modifier = Modifier.testTag(TestTags.skillCard(pack.id())),
-        )
-    }
-
-    SectionHeader(Toolbox.MCP_SECTION.title(LocalContext.current))
-    Toolbox.MCP_SECTION.tools().forEach { tool ->
-        ToolCard(
-            tool = tool,
-            installed = state.installed[tool.id()] == true,
-            state = state,
-            callbacks = callbacks,
-        )
-    }
+            } else {
+                ToolAction(R.string.settings_install, TestTags.skill(packId)) {
+                    callbacks.onSkillInstall(packId, title)
+                }
+            }
+        },
+        subtitleBelow = true,
+        modifier = Modifier.testTag(TestTags.skillCard(packId)),
+    )
 }
 
 /** 技能包标题与简介的资源 id 映射，未列出的按 jscpd 兜底。 */
@@ -133,8 +216,12 @@ private val SKILL_TEXTS =
 private val FALLBACK_SKILL_TEXT =
     SkillText(R.string.settings_skill_jscpd_title, R.string.settings_skill_jscpd_summary)
 
-@Composable
-private fun skillTitle(id: String): String = stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).title)
+private fun skillTitle(
+    context: Context,
+    id: String,
+): String = context.getString((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).title)
 
-@Composable
-private fun skillSummary(id: String): String = stringResource((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).summary)
+private fun skillSummary(
+    context: Context,
+    id: String,
+): String = context.getString((SKILL_TEXTS[id] ?: FALLBACK_SKILL_TEXT).summary)
