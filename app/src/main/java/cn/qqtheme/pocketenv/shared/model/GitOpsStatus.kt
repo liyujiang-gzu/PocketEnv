@@ -308,6 +308,8 @@ object GitOpsStatus {
     /**
      * 批量回退脚本：按勾选文件的变更分组拼装——未跟踪 `rm -f`、未暂存 `git restore`、
      * 已暂存 `git restore --staged --worktree`（重命名/复制同时带旧路径）；组间以 `&&` 连接。
+     * 已暂存项先探测 HEAD：空仓库（无 HEAD）restore 会报 could not resolve HEAD，
+     * 此时改用 `git rm -f` 一并清掉索引与工作区（与有 HEAD 时 restore 的结果等价）。
      * 勾选为空返回空串（调用方不做无操作执行）。
      */
     @JvmStatic
@@ -317,14 +319,24 @@ object GitOpsStatus {
         selectedPaths: Set<String>,
     ): String {
         val hit = { file: GitChangeFile -> file.path in selectedPaths || file.originPath in selectedPaths }
+        // 去重口径与 commitOptions 对齐：同路径已暂存优先，未暂存分组不再重复命中
+        val stagedPaths = changes.staged.map { it.path }.toSet()
         val untracked = changes.untracked.filter(hit)
-        val unstaged = changes.unstaged.filter(hit)
+        val unstaged = changes.unstaged.filter { hit(it) && it.path !in stagedPaths }
         val staged = changes.staged.filter(hit)
         val commands =
             buildList {
                 if (untracked.isNotEmpty()) add("rm -f -- " + untracked.joinToString(" ") { Shell.quote(it.path) })
                 if (unstaged.isNotEmpty()) add("git restore -- " + unstaged.joinToString(" ") { pathArgs(it.path, it.originPath) })
-                if (staged.isNotEmpty()) add("git restore --staged --worktree -- " + staged.joinToString(" ") { pathArgs(it.path, it.originPath) })
+                if (staged.isNotEmpty()) {
+                    val stagedArgs = staged.joinToString(" ") { pathArgs(it.path, it.originPath) }
+                    val stagedOnly = staged.joinToString(" ") { Shell.quote(it.path) }
+                    add(
+                        "if git rev-parse --verify -q HEAD >/dev/null; then " +
+                            "git restore --staged --worktree -- $stagedArgs; " +
+                            "else git rm -f -- $stagedOnly; fi",
+                    )
+                }
             }
         if (commands.isEmpty()) return ""
         return "cd " + Shell.quote(dir) + " && " + commands.joinToString(" && ")

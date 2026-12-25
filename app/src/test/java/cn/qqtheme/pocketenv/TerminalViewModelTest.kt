@@ -240,6 +240,60 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `终端变更弹窗二次确认取消后回到勾选现场`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "M  a.txt\u0000")
+
+        viewModel.showGitChanges("/repo")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt"), ChangeSetMode.DISCARD, ""))
+        assertTrue("应先进入二次确认", viewModel.ui.value.dialog is DialogState.Confirm)
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+
+        val restored = viewModel.ui.value.dialog as? DialogState.ChangeSet
+        assertNotNull("取消确认应回到变更情况弹窗，实际：${viewModel.ui.value.dialog}", restored)
+        assertEquals("勾选应保留", setOf("a.txt"), restored?.initialSelected)
+        assertEquals("模式应保留", ChangeSetMode.DISCARD, restored?.initialMode)
+    }
+
+    @Test
+    fun `终端变更弹窗看差异关闭后回到勾选现场`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "M  a.txt\u0000")
+        repo.gitFileDiffResult = "@@ -1 +1 @@\n-old\n+new\n"
+
+        viewModel.showGitChanges("/repo")
+        viewModel.onDialogEvent(
+            DialogEvent.ChangeSetDiffRequested("a.txt", GitChangeKind.UNSTAGED, setOf("a.txt"), ChangeSetMode.COMMIT, "feat: x"),
+        )
+        await { (viewModel.ui.value.dialog as? DialogState.Output)?.diff == true }
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+
+        val restored = viewModel.ui.value.dialog as? DialogState.ChangeSet
+        assertNotNull("差异关闭应回到变更情况弹窗，实际：${viewModel.ui.value.dialog}", restored)
+        assertEquals("勾选应保留", setOf("a.txt"), restored?.initialSelected)
+        assertEquals("消息草稿应保留", "feat: x", restored?.initialText)
+    }
+
+    @Test
+    fun `终端变更弹窗取差异前取消后不复活弹窗`() {
+        val repo = FakeGitRepository(app)
+        openDrawer(repo, status = "M  a.txt\u0000")
+        repo.gitFileDiffResult = "@@ -1 +1 @@\n-old\n+new\n"
+
+        viewModel.showGitChanges("/repo")
+        viewModel.onDialogEvent(
+            DialogEvent.ChangeSetDiffRequested("a.txt", GitChangeKind.UNSTAGED, setOf("a.txt"), ChangeSetMode.COMMIT, ""),
+        )
+        // 取数完成前取消：不得让迟到的 diff 把弹窗重新弹出
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+
+        await { repo.calls().any { it.startsWith("gitFileDiff") } }
+        assertNull("取消后弹窗不应复活，实际：${viewModel.ui.value.dialog}", viewModel.ui.value.dialog)
+    }
+
+    @Test
     fun `终端文件树合并忽略与变动状态`() {
         val repo = FakeGitRepository(app)
         openDrawer(
@@ -709,13 +763,13 @@ class TerminalViewModelTest {
     }
 
     @Test
-    fun `终端放弃更改取消不调用仓库且确认后刷新`() {
+    fun `终端回退取消不调用仓库且确认后刷新`() {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
 
         viewModel.discardGit("/repo", "a.txt", GitChangeKind.UNSTAGED, "old.txt")
         val confirm = viewModel.ui.value.dialog as DialogState.Confirm
-        assertTrue("放弃更改应为危险确认", confirm.danger)
+        assertTrue("回退应为危险确认", confirm.danger)
         assertTrue("确认文案应包含文件路径", confirm.message.contains("a.txt"))
         viewModel.onDialogEvent(DialogEvent.Dismiss)
         assertTrue(repo.calls().none { it.startsWith("discard:") })

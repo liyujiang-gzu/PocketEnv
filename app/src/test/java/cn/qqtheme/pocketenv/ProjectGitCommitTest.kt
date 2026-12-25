@@ -52,10 +52,20 @@ class ProjectGitCommitTest {
         context: Context,
     ) : ProjectRepository(context) {
         var gitStatusResult: String = ""
+        var gitDiffError: Exception? = null
         val commitCalls = ArrayList<Pair<String, Set<String>>>()
         val discardCalls = ArrayList<Set<String>>()
 
         override fun gitStatus(dir: String): String = gitStatusResult
+
+        override fun gitFileDiff(
+            dir: String,
+            path: String,
+            kind: GitChangeKind,
+        ): String {
+            gitDiffError?.let { throw it }
+            return "diff --git a/$path"
+        }
 
         override fun commitSelection(
             dir: String,
@@ -185,6 +195,76 @@ class ProjectGitCommitTest {
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
         assertTrue("校验失败应保留变更弹窗", viewModel.ui.dialog is DialogState.ChangeSet)
         assertTrue(repo.commitCalls.isEmpty())
+    }
+
+    @Test
+    fun 变更弹窗二次确认取消后回到勾选现场() {
+        val repo = RecordingRepo(app)
+        val viewModel = viewModelWith(repo)
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes =
+                    GitChanges(
+                        staged = listOf(GitChangeFile("a.txt", 'M')),
+                        untracked = listOf(GitChangeFile("b.txt", '?')),
+                    ),
+            )
+        viewModel.showGitChanges("/tmp/demo")
+        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt", "b.txt"), ChangeSetMode.DISCARD, ""))
+        assertTrue("应先进入二次确认", viewModel.ui.dialog is DialogState.Confirm)
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+
+        val restored = viewModel.ui.dialog as? DialogState.ChangeSet
+        assertNotNull("取消确认应回到变更情况弹窗，实际：${viewModel.ui.dialog}", restored)
+        assertEquals("勾选应保留", setOf("a.txt", "b.txt"), restored?.initialSelected)
+        assertEquals("模式应保留", ChangeSetMode.DISCARD, restored?.initialMode)
+        assertTrue("未确认不应执行回退", repo.discardCalls.isEmpty())
+    }
+
+    @Test
+    fun 变更弹窗点条目看差异关闭后回到勾选现场() {
+        val repo = RecordingRepo(app)
+        val viewModel = viewModelWith(repo)
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'M')), untracked = listOf(GitChangeFile("b.txt", '?'))),
+            )
+        viewModel.showGitChanges("/tmp/demo")
+
+        viewModel.onDialogEvent(
+            DialogEvent.ChangeSetDiffRequested("a.txt", GitChangeKind.STAGED, setOf("a.txt", "b.txt"), ChangeSetMode.COMMIT, "feat: x"),
+        )
+        await { (viewModel.ui.dialog as? DialogState.Output)?.diff == true }
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+
+        val restored = viewModel.ui.dialog as? DialogState.ChangeSet
+        assertNotNull("差异关闭应回到变更情况弹窗，实际：${viewModel.ui.dialog}", restored)
+        assertEquals("勾选应保留", setOf("a.txt", "b.txt"), restored?.initialSelected)
+        assertEquals("消息草稿应保留", "feat: x", restored?.initialText)
+    }
+
+    @Test
+    fun 变更弹窗看差异失败只提示不崩溃且保留弹窗() {
+        val repo = RecordingRepo(app).apply { gitDiffError = IllegalStateException("boom") }
+        val viewModel = viewModelWith(repo)
+        viewModel.ui.gitDrawer =
+            GitDrawerState(
+                repoRoot = "/tmp/demo",
+                changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'M'))),
+            )
+        viewModel.showGitChanges("/tmp/demo")
+
+        viewModel.onDialogEvent(
+            DialogEvent.ChangeSetDiffRequested("a.txt", GitChangeKind.STAGED, setOf("a.txt"), ChangeSetMode.COMMIT, ""),
+        )
+        await { SnackbarManager.lastMessage != null }
+
+        assertTrue("取差异失败应提示", SnackbarManager.lastMessage?.message?.contains("boom") == true)
+        assertTrue("失败不应崩溃且应保留变更弹窗", viewModel.ui.dialog is DialogState.ChangeSet)
     }
 
     @Test

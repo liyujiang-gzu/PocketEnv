@@ -317,13 +317,14 @@ private fun ChangeSetDialog(
                         onValueChange = { text = it },
                         label = { Text(state.textHint) },
                         singleLine = true,
+                        trailingIcon = { ClearInputIcon(text, onClear = { text = "" }) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = { onEvent(DialogEvent.ChangeSetConfirmed(selected.sorted(), mode, text)) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) { Text(stringResource(R.string.dialog_ok)) }

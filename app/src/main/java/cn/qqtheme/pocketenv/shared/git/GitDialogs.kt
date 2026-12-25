@@ -76,12 +76,14 @@ object GitDialogs {
                     title = context.getString(R.string.terminal_git_changeset_commit_title),
                     message = context.getString(R.string.terminal_git_changeset_commit_message, paths.size),
                     confirmLabel = context.getString(R.string.dialog_ok),
+                    dismissLabel = context.getString(R.string.dialog_cancel),
                 )
             ChangeSetMode.DISCARD ->
                 DialogState.Confirm(
                     title = context.getString(R.string.terminal_git_changeset_discard_title),
                     message = context.getString(R.string.terminal_git_changeset_discard_message, paths.size),
                     confirmLabel = context.getString(R.string.terminal_git_discard),
+                    dismissLabel = context.getString(R.string.dialog_cancel),
                     danger = true,
                 )
         }
@@ -112,7 +114,7 @@ object GitDialogs {
             dismissLabel = context.getString(R.string.dialog_cancel),
         )
 
-    /** 放弃更改二次确认（危险色）。 */
+    /** 回退二次确认（危险色）。 */
     @JvmStatic
     fun discardConfirm(
         context: Context,

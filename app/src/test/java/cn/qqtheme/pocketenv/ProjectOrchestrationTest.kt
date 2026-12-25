@@ -306,7 +306,7 @@ class ProjectOrchestrationTest {
     }
 
     @Test
-    fun `discardGit 二次确认后放弃更改并刷新`() {
+    fun `discardGit 二次确认后回退并刷新`() {
         repo.gitTopLevelResult = "/home/ubuntu/work/discard\n"
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = " M README.md\u0000"
@@ -319,7 +319,7 @@ class ProjectOrchestrationTest {
 
         viewModel.discardGit("/home/ubuntu/work/discard", "README.md", GitChangeKind.UNSTAGED)
         val confirm = viewModel.ui.dialog as DialogState.Confirm
-        assertTrue("放弃更改应为危险确认", confirm.danger)
+        assertTrue("回退应为危险确认", confirm.danger)
         assertTrue("确认文案应包含文件路径", confirm.message.contains("README.md"))
         viewModel.onDialogEvent(DialogEvent.Dismiss)
         assertTrue("取消后不应执行放弃", repo.discarded.isEmpty())

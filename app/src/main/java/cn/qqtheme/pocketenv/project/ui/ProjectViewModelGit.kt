@@ -199,22 +199,24 @@ fun ProjectViewModel.showGitChanges(root: String) {
     }
 }
 
-/** 点击可看差异的文件条目：顶掉变更弹窗展示差异，diff 关闭后按快照重建（勾选/模式/草稿不丢）。 */
+/** 点击可看差异的文件条目：后台取数后展示差异，diff 关闭后按快照重建（勾选/模式/草稿不丢）。
+ *  取数必须在后台线程（proot 启动 + git diff 不能阻塞 UI），失败只提示不崩溃。 */
 private fun ProjectViewModel.showChangeSetDiff(
     root: String,
     event: DialogEvent.ChangeSetDiffRequested,
 ) {
-    val body =
-        git.fileDiffBody(
-            root,
-            event.id,
-            event.kind,
-            app.getString(R.string.terminal_git_diff_empty),
-            app.getString(R.string.terminal_git_diff_truncated),
-        )
-    showDialog(GitDialogs.fileDiff(event.id, body)) { dialogEvent ->
-        if (dialogEvent is DialogEvent.Dismiss) showGitChangesWith(root, event.selected, event.mode, event.text)
-    }
+    val empty = app.getString(R.string.terminal_git_diff_empty)
+    val truncated = app.getString(R.string.terminal_git_diff_truncated)
+    runTask(
+        "git-file-diff-$root",
+        { git.fileDiffBody(root, event.id, event.kind, empty, truncated) },
+        onDone = { body ->
+            showDialog(GitDialogs.fileDiff(event.id, body)) { dialogEvent ->
+                if (dialogEvent is DialogEvent.Dismiss) showGitChangesWith(root, event.selected, event.mode, event.text)
+            }
+        },
+        onError = { error -> emitSnack(GitFailure.message(app, error), SnackbarType.ERROR) },
+    )
 }
 
 /** 按快照重建变更情况弹窗（diff 关闭后的回到勾选现场路径）。 */
@@ -251,11 +253,15 @@ private fun ProjectViewModel.confirmChangeSet(
     }
     if (event.mode == ChangeSetMode.COMMIT) ui.gitDrawer = ui.gitDrawer.copy(commitMessage = event.text)
     showDialog(GitDialogs.changeSetConfirm(app, event.mode, event.selectedIds)) { dialogEvent ->
-        if (dialogEvent is DialogEvent.ConfirmPressed) {
-            when (event.mode) {
-                ChangeSetMode.COMMIT -> commitGit(root, event.selectedIds.toSet(), event.text)
-                ChangeSetMode.DISCARD -> discardSelection(root, event.selectedIds)
-            }
+        when (dialogEvent) {
+            is DialogEvent.ConfirmPressed ->
+                when (event.mode) {
+                    ChangeSetMode.COMMIT -> commitGit(root, event.selectedIds.toSet(), event.text)
+                    ChangeSetMode.DISCARD -> discardSelection(root, event.selectedIds)
+                }
+            // 取消确认：回到变更情况弹窗，勾选与消息草稿不丢
+            is DialogEvent.Dismiss -> showGitChangesWith(root, event.selectedIds.toSet(), event.mode, event.text)
+            else -> {}
         }
     }
 }
@@ -373,7 +379,7 @@ fun ProjectViewModel.unstageAllGit(root: String) {
     runGitMutation(root) { git.unstageAll(root) }
 }
 
-/** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */
+/** 回退前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */
 fun ProjectViewModel.discardGit(
     root: String,
     path: String,

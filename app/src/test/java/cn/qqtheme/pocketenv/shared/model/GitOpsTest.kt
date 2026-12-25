@@ -144,7 +144,7 @@ class GitOpsTest {
     }
 
     @Test
-    fun `放弃更改按分组删除未跟踪或恢复工作区与索引`() {
+    fun `回退按分组删除未跟踪或恢复工作区与索引`() {
         assertEquals(
             "cd '/root/work/web' && rm -f -- 'a b.txt'",
             GitOpsStatus.discardScript("/root/work/web", "a b.txt", GitChangeKind.UNTRACKED),
@@ -183,6 +183,21 @@ class GitOpsTest {
         assertTrue("未暂存走 restore", script.contains("git restore -- 'u.kt'"))
         assertTrue("已暂存走双参 restore", script.contains("git restore --staged --worktree -- 's.kt'"))
         assertTrue("重命名带新旧双路径", script.contains("'r.kt' 'r-old.kt'"))
+        assertTrue(
+            "分组顺序应为 删除未跟踪 → 恢复未暂存 → 恢复已暂存",
+            script.indexOf("rm -f --") < script.indexOf("git restore -- 'u.kt'") &&
+                script.indexOf("git restore -- 'u.kt'") < script.indexOf("git restore --staged"),
+        )
+    }
+
+    @Test
+    fun `批量回退脚本无HEAD时回退已暂存改用rm`() {
+        val changes = GitChanges(staged = listOf(GitChangeFile("a.txt", 'A')))
+        val script = GitOpsStatus.discardSelectionScript("/work", changes, setOf("a.txt"))
+
+        assertTrue("应探测 HEAD", script.contains("git rev-parse --verify -q HEAD"))
+        assertTrue("无 HEAD 分支用 rm -f", script.contains("git rm -f -- 'a.txt'"))
+        assertTrue("有 HEAD 分支用 restore", script.contains("git restore --staged --worktree -- 'a.txt'"))
     }
 
     @Test

@@ -332,12 +332,15 @@ class TerminalViewModel(
         when (event) {
             DialogEvent.Dismiss -> {
                 val snapshot = pendingChangeSet
-                if (snapshot != null && _ui.value.dialog is DialogState.Output) {
+                val action = intent
+                pendingChangeSet = null
+                when {
                     // diff 弹窗关闭：按快照重建变更情况弹窗（回到勾选现场）
-                    pendingChangeSet = null
-                    showGitChangesWith(snapshot)
-                } else {
-                    clearDialog()
+                    snapshot != null && _ui.value.dialog is DialogState.Output -> showGitChangesWith(snapshot)
+                    // 二次确认取消：回到变更情况弹窗，勾选与消息草稿不丢
+                    action is DialogIntent.ChangeSetAction ->
+                        showGitChangesWith(ChangeSetSnapshot(action.dir, action.ids.toSet(), action.mode, action.text))
+                    else -> clearDialog()
                 }
             }
 
@@ -394,7 +397,7 @@ class TerminalViewModel(
                 if (pending is DialogIntent.ChangeSetOpen) {
                     pendingChangeSet =
                         ChangeSetSnapshot(pending.dir, event.selected.toSet(), event.mode, event.text)
-                    showGitDiff(pending.dir, event.id, event.kind)
+                    showGitDiff(pending.dir, event.id, event.kind, onlyIfChangeSet = true)
                 }
             }
 
@@ -618,7 +621,7 @@ class TerminalViewModel(
         runGitMutation(dir) { git.unstageAll(dir) }
     }
 
-    /** 放弃更改前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */
+    /** 回退前二次确认；确认后按分组执行恢复/删除并刷新，重命名/复制同时带旧路径。 */
     internal fun discardGit(
         dir: String,
         path: String,
@@ -705,6 +708,8 @@ class TerminalViewModel(
         root: String,
         path: String,
         kind: GitChangeKind,
+        /** 仅当变更情况弹窗仍在时写回：取数期间用户取消则丢弃迟到结果，不复活弹窗。 */
+        onlyIfChangeSet: Boolean = false,
     ) {
         viewModelScope.launch {
             val body =
@@ -722,6 +727,10 @@ class TerminalViewModel(
                     SnackbarManager.error(GitFailure.message(app, error))
                     return@launch
                 }
+            if (onlyIfChangeSet && _ui.value.dialog !is DialogState.ChangeSet) {
+                pendingChangeSet = null
+                return@launch
+            }
             _ui.value = _ui.value.copy(dialog = GitDialogs.fileDiff(path, body))
         }
     }
