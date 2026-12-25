@@ -148,6 +148,13 @@ class GitCoordinator(
         originPath: String?,
     ): String = repository.discard(root, path, kind, originPath)
 
+    /** 批量回退勾选文件的未提交更改（按变更分组执行）。 */
+    fun discardSelection(
+        root: String,
+        changes: GitChanges,
+        selectedPaths: Set<String>,
+    ): String = repository.discardSelection(root, changes, selectedPaths)
+
     fun renameFile(
         root: String,
         path: String,

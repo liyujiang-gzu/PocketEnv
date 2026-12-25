@@ -109,6 +109,13 @@ interface GitApi {
         originPath: String? = null,
     ): String
 
+    /** 批量回退勾选文件的未提交更改（按变更分组执行）。 */
+    fun discardSelection(
+        dir: String,
+        changes: GitChanges,
+        selectedPaths: Set<String>,
+    ): String
+
     /** 重命名/移动已跟踪文件到同一仓库内的新相对路径（`git mv`）。 */
     fun renameFile(
         dir: String,

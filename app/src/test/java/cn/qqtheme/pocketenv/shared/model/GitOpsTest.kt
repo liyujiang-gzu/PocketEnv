@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -164,6 +165,36 @@ class GitOpsTest {
             "cd '/root/work/web' && git restore --staged --worktree -- 'a b.txt' 'old.txt'",
             GitOpsStatus.discardScript("/root/work/web", "a b.txt", GitChangeKind.STAGED, "old.txt"),
         )
+    }
+
+    @Test
+    fun `批量回退脚本按分组拼装恢复与删除命令`() {
+        val changes =
+            GitChanges(
+                staged = listOf(GitChangeFile("s.kt", 'M'), GitChangeFile("r.kt", 'R', originPath = "r-old.kt")),
+                unstaged = listOf(GitChangeFile("u.kt", 'M')),
+                untracked = listOf(GitChangeFile("n.kt", '?')),
+            )
+        val script =
+            GitOpsStatus.discardSelectionScript("/work", changes, setOf("s.kt", "r.kt", "u.kt", "n.kt"))
+
+        assertTrue(script.startsWith("cd '/work' && "))
+        assertTrue("未跟踪走 rm", script.contains("rm -f -- 'n.kt'"))
+        assertTrue("未暂存走 restore", script.contains("git restore -- 'u.kt'"))
+        assertTrue("已暂存走双参 restore", script.contains("git restore --staged --worktree -- 's.kt'"))
+        assertTrue("重命名带新旧双路径", script.contains("'r.kt' 'r-old.kt'"))
+    }
+
+    @Test
+    fun `批量回退脚本勾选为空返回空串且未勾选不进命令`() {
+        val changes =
+            GitChanges(
+                staged = listOf(GitChangeFile("s.kt", 'M')),
+                untracked = listOf(GitChangeFile("n.kt", '?')),
+            )
+        assertEquals("", GitOpsStatus.discardSelectionScript("/work", changes, emptySet()))
+        val script = GitOpsStatus.discardSelectionScript("/work", changes, setOf("n.kt"))
+        assertFalse(script.contains("s.kt"))
     }
 
     @Test

@@ -164,6 +164,13 @@ open class ProjectRepository(
         originPath: String?,
     ): String = runScript(GitOpsStatus.discardScript(dir, path, kind, originPath), 30)
 
+    /** 批量回退勾选文件的未提交更改（按变更分组执行）。 */
+    override fun discardSelection(
+        dir: String,
+        changes: GitChanges,
+        selectedPaths: Set<String>,
+    ): String = runScript(GitOpsStatus.discardSelectionScript(dir, changes, selectedPaths), 30)
+
     /** 重命名/移动已跟踪文件。 */
     override fun renameFile(
         dir: String,

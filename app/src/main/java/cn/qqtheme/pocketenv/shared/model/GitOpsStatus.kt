@@ -306,6 +306,31 @@ object GitOpsStatus {
     }
 
     /**
+     * 批量回退脚本：按勾选文件的变更分组拼装——未跟踪 `rm -f`、未暂存 `git restore`、
+     * 已暂存 `git restore --staged --worktree`（重命名/复制同时带旧路径）；组间以 `&&` 连接。
+     * 勾选为空返回空串（调用方不做无操作执行）。
+     */
+    @JvmStatic
+    fun discardSelectionScript(
+        dir: String,
+        changes: GitChanges,
+        selectedPaths: Set<String>,
+    ): String {
+        val hit = { file: GitChangeFile -> file.path in selectedPaths || file.originPath in selectedPaths }
+        val untracked = changes.untracked.filter(hit)
+        val unstaged = changes.unstaged.filter(hit)
+        val staged = changes.staged.filter(hit)
+        val commands =
+            buildList {
+                if (untracked.isNotEmpty()) add("rm -f -- " + untracked.joinToString(" ") { Shell.quote(it.path) })
+                if (unstaged.isNotEmpty()) add("git restore -- " + unstaged.joinToString(" ") { pathArgs(it.path, it.originPath) })
+                if (staged.isNotEmpty()) add("git restore --staged --worktree -- " + staged.joinToString(" ") { pathArgs(it.path, it.originPath) })
+            }
+        if (commands.isEmpty()) return ""
+        return "cd " + Shell.quote(dir) + " && " + commands.joinToString(" && ")
+    }
+
+    /**
      * 提交弹窗选项：变更文件按路径去重（已暂存在前、未暂存次之、未跟踪最后），
      * 顺序即弹窗展示顺序；`MM` 同路径只保留已暂存条目，默认勾选语义随分组次序成立。
      */
