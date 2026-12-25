@@ -17,11 +17,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.model.Mirrors
 import cn.qqtheme.pocketenv.shared.state.EnvTaskState
@@ -38,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -233,6 +236,24 @@ class InstallScreenTest {
         compose.onNodeWithTag(TestTags.INSTALL_NEXT).performScrollTo().performClick()
         assertEquals(RootfsDownloader.SOURCES.size, callbacks.started)
         assertEquals("https://example.com/rootfs.tar.gz", callbacks.customUrl)
+    }
+
+    @Test
+    fun 自定义地址清空按钮非空显示点击清空() {
+        render(RecordingCallbacks())
+        val clearDesc = RuntimeEnvironment.getApplication().getString(R.string.dialog_clear_input)
+        compose.onNodeWithTag(TestTags.source(RootfsDownloader.SOURCES.size)).performClick()
+        // 初始为空：无清空图标
+        compose.onNodeWithContentDescription(clearDesc).assertDoesNotExist()
+        // 输入后：清空图标出现
+        compose
+            .onNodeWithTag(TestTags.INSTALL_CUSTOM_URL)
+            .performScrollTo()
+            .performTextInput("https://example.com/rootfs.tar.gz")
+        compose.onNodeWithContentDescription(clearDesc).assertIsDisplayed()
+        // 点击清空：值被清空，图标随之隐藏
+        compose.onNodeWithContentDescription(clearDesc).performClick()
+        compose.onNodeWithContentDescription(clearDesc).assertDoesNotExist()
     }
 
     @Test
