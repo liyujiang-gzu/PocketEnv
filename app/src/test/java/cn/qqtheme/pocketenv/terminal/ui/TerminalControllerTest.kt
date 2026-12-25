@@ -230,8 +230,8 @@ class TerminalControllerTest {
 
         await { downloads.exported.size == 1 }
         assertEquals(StorageBridge.BACKUP_RELATIVE_PATH, downloads.exported.single().second)
-        assertTrue("导出后删除本地副本", !backup.exists())
         await { SnackbarManager.lastMessage?.type == SnackbarType.SUCCESS }
+        assertTrue("导出后删除本地副本", !backup.exists())
         assertTrue(
             "提示应展示公共备份目录",
             SnackbarManager.lastMessage?.message?.contains(Projects.EXPORT_DIR) == true,

@@ -290,13 +290,13 @@ class ProjectsTest {
     // ---------------------------------------------------------- release 签名 / 构建脚本
 
     @Test
-    fun `release构建脚本带clean且拷贝到下载目录`() {
+    fun `release构建脚本带clean且拷贝到备份目录`() {
         val script = Projects.releaseBuildScript("/root/work/app")
         assertTrue(script.contains("cd '/root/work/app'"))
         assertTrue(script.contains("source /etc/profile.d/ubox-android-sdk.sh"))
         assertTrue(script.contains("./gradlew clean assembleRelease --info"))
         assertTrue(script.contains("apk/release"))
-        assertTrue(script.contains("${Projects.DOWNLOAD_DIR}/"))
+        assertTrue(script.contains("${Projects.EXPORT_DIR}/"))
         assertTrue(script.contains("basename"))
         // gradle 失败必须带着真实退出码退出，不能被后面的「未找到 APK」掩盖
         assertFalse(script.contains("assembleRelease --info &&"))
@@ -316,9 +316,9 @@ class ProjectsTest {
     fun `构建脚本输出 APK 标记供终端页安装`() {
         for (script in listOf(Projects.debugBuildScript("/root/work/app"), Projects.releaseBuildScript("/root/work/app"))) {
             // 机器标记而不是中文提示：提示文案怎么改都不影响自动安装
-            assertTrue(script.contains("echo \"${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/\$NAME\""))
+            assertTrue(script.contains("echo \"${Projects.APK_MARKER}${Projects.EXPORT_DIR}/\$NAME\""))
             // 拷贝失败要明确失败，不能带着旧包继续往下走
-            assertTrue(script.contains("cp \"\$APK\" ${Projects.DOWNLOAD_DIR}/ || { echo '构建失败：拷贝 APK 到下载目录失败'; exit 1; }"))
+            assertTrue(script.contains("cp \"\$APK\" ${Projects.EXPORT_DIR}/ || { echo '构建失败：拷贝 APK 到备份目录失败'; exit 1; }"))
         }
         // release 不把 unsigned 包当成产物
         assertTrue(Projects.releaseBuildScript("/root/work/app").contains("! -name '*-unsigned.apk'"))
@@ -327,16 +327,16 @@ class ProjectsTest {
     @Test
     fun `从终端输出解析构建产物路径`() {
         assertEquals(
-            "${Projects.DOWNLOAD_DIR}/app-debug.apk",
-            Projects.apkFromOutput("> Task :app:assembleDebug\n${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/app-debug.apk\napp-debug.apk\n"),
+            "${Projects.EXPORT_DIR}/app-debug.apk",
+            Projects.apkFromOutput("> Task :app:assembleDebug\n${Projects.APK_MARKER}${Projects.EXPORT_DIR}/app-debug.apk\napp-debug.apk\n"),
         )
         // 多次构建取最后一次
         assertEquals(
-            "${Projects.DOWNLOAD_DIR}/b.apk",
-            Projects.apkFromOutput("${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/a.apk\n${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/b.apk"),
+            "${Projects.EXPORT_DIR}/b.apk",
+            Projects.apkFromOutput("${Projects.APK_MARKER}${Projects.EXPORT_DIR}/a.apk\n${Projects.APK_MARKER}${Projects.EXPORT_DIR}/b.apk"),
         )
         // 只有人看的提示、构建失败或空输出时都不安装
-        assertNull(Projects.apkFromOutput("已拷贝到 ${Projects.DOWNLOAD_DIR}/"))
+        assertNull(Projects.apkFromOutput("已拷贝到 ${Projects.EXPORT_DIR}/"))
         assertNull(Projects.apkFromOutput("UBOX_APK=\n"))
         assertNull(Projects.apkFromOutput(""))
         assertNull(Projects.apkFromOutput(null))
@@ -389,14 +389,14 @@ class ProjectsTest {
     }
 
     @Test
-    fun `debug构建脚本拷贝到下载目录并返回文件名`() {
+    fun `debug构建脚本拷贝到备份目录并返回文件名`() {
         val script = Projects.debugBuildScript("/root/work/app")
         assertTrue(script.contains("cd '/root/work/app'"))
         assertTrue(script.contains("source /etc/profile.d/ubox-android-sdk.sh"))
         assertTrue(script.contains("./gradlew assembleDebug --info"))
         assertTrue(script.contains("apk/debug"))
         assertTrue(script.contains("\$APK"))
-        assertTrue(script.contains("${Projects.DOWNLOAD_DIR}/"))
+        assertTrue(script.contains("${Projects.EXPORT_DIR}/"))
         assertTrue(script.contains("basename"))
         // 同上：gradle 失败时先报真实退出码，避免把 SSL/网络错误显示成「未找到 APK」
         assertFalse(script.contains("assembleDebug --info &&"))
@@ -417,7 +417,7 @@ class ProjectsTest {
     }
 
     @Test
-    fun `vite构建脚本构建成功后打包dist到下载目录`() {
+    fun `vite构建脚本构建成功后打包dist到备份目录`() {
         val script = Projects.viteBuildScript("/root/work/web")
         assertTrue(script.contains("cd '/root/work/web'"))
         assertTrue(script.contains("npm run build -- --logLevel info"))
@@ -428,8 +428,8 @@ class ProjectsTest {
         // 构建成功后才检查 dist 产物
         assertTrue(script.contains("[ -d dist ]"))
         assertTrue(script.contains("未找到 dist 产物"))
-        // 打包到下载目录，文件名带项目名与时间戳，归档内保留 dist 目录名
-        assertTrue(script.contains("OUT=" + Projects.DOWNLOAD_DIR))
+        // 打包到备份目录，文件名带项目名与时间戳，归档内保留 dist 目录名
+        assertTrue(script.contains("OUT=" + Projects.EXPORT_DIR))
         assertTrue(script.contains("mkdir -p \"\$OUT\""))
         assertTrue(script.contains("date +%Y%m%d-%H%M%S"))
         assertTrue(script.contains("basename"))
@@ -560,7 +560,6 @@ class ProjectsTest {
     @Test
     fun `构建与导出产物统一写到公共备份目录`() {
         assertEquals("/sdcard/Download/backups", Projects.EXPORT_DIR)
-        assertEquals(Projects.EXPORT_DIR, Projects.DOWNLOAD_DIR)
         val scripts =
             listOf(
                 Projects.mavenReleaseScript("/root/work/svc"),
