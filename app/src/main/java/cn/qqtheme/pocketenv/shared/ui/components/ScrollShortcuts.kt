@@ -128,13 +128,15 @@ fun ScrollShortcutsButtons(
     backgroundColor: Color,
     tags: ScrollShortcutTags,
     noScrollablePolicy: NoScrollablePolicy = NoScrollablePolicy.KEEP_VISIBLE,
+    positionProvider: (() -> Pair<Float, Float>?)? = null,
+    onScrollTo: ((Boolean) -> Unit)? = null,
 ) {
     val view = LocalView.current
     var showTop by remember { mutableStateOf(true) }
     var showBottom by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         while (isActive) {
-            val pos = readScrollPosition(view)
+            val pos = positionProvider?.invoke() ?: readScrollPosition(view)
             if (pos == null) {
                 // 位置未知：按调用方策略降级（编辑器保持可见，弹窗隐藏）
                 val keep = noScrollablePolicy == NoScrollablePolicy.KEEP_VISIBLE
@@ -157,7 +159,13 @@ fun ScrollShortcutsButtons(
         ) {
             if (showTop) {
                 IconButton(
-                    onClick = { scrollVertically(view, toEnd = false) },
+                    onClick = {
+                        if (onScrollTo != null) {
+                            onScrollTo(false)
+                        } else {
+                            scrollVertically(view, toEnd = false)
+                        }
+                    },
                     modifier = Modifier.background(backgroundColor, CircleShape).testTag(tags.top),
                 ) {
                     Icon(
@@ -168,7 +176,13 @@ fun ScrollShortcutsButtons(
             }
             if (showBottom) {
                 IconButton(
-                    onClick = { scrollVertically(view, toEnd = true) },
+                    onClick = {
+                        if (onScrollTo != null) {
+                            onScrollTo(true)
+                        } else {
+                            scrollVertically(view, toEnd = true)
+                        }
+                    },
                     modifier = Modifier.background(backgroundColor, CircleShape).testTag(tags.bottom),
                 ) {
                     Icon(

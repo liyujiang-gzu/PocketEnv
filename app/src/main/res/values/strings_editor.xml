@@ -22,7 +22,7 @@
     <string name="editor_menu_indent_guides">缩进参考线</string>
     <string name="editor_menu_autocomplete">自动补全</string>
     <string name="editor_menu_spaces">空格缩进</string>
-    <string name="editor_menu_read_only" tools:ignore="UnusedResources">只读模式</string>
+    <string name="editor_menu_word_wrap">软换行</string>
     <string name="editor_menu_save_failed">编辑器设置保存失败</string>
     <string name="editor_tool_undo">撤销</string>
     <string name="editor_tool_redo">重做</string>
@@ -37,7 +37,6 @@
     <string name="editor_menu_color_schema">配色方案</string>
     <string name="editor_menu_language">语法方案</string>
     <string name="editor_menu_back">返回</string>
-    <string name="editor_language_locked">有未保存修改，请先保存再切换语法方案</string>
     <string name="editor_scroll_top">回到顶部</string>
     <string name="editor_scroll_bottom">回到底部</string>
 </resources>

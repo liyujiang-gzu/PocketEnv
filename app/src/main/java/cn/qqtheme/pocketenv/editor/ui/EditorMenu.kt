@@ -53,11 +53,9 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
-import cn.qqtheme.pocketenv.editor.model.nemoThemeOf
+import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
-import io.ma7moud3ly.nemo.model.EditorSettings
 
 /** 菜单页：主菜单与两个二级列表共用同一个锚定弹层，避免嵌套 Popup 互相取消。 */
 private enum class EditorMenuPage { MAIN, COLOR_SCHEMAS, LANGUAGES }
@@ -66,18 +64,19 @@ private enum class EditorMenuPage { MAIN, COLOR_SCHEMAS, LANGUAGES }
 private val ListMenuMaxHeight = 360.dp
 
 /**
- * 编辑器菜单（工具栏最后一位）：开关类选项 + 字号/缩进调节 + 配色方案/语法方案二级列表。
+ * 编辑器菜单（工具栏最后一位）：开关类选项（含软换行）+ 字号/缩进调节 + 配色方案/语法方案二级列表。
  *
- * <p>只读切换固定在工具栏第一位，菜单不再重复；调节直接改 [settings]，
- * 由调用方观察设置变化后落盘（与开关同一落盘规则）。
- * 配色方案写入 [settings] 并随偏好持久化；语法方案只作用于当前文件，经 [onLanguageChange] 交给页面处理。
+ * <p>只读切换固定在工具栏第一位，菜单不再重复；开关/调节直接改 [preferences] 并经
+ * [onPreferencesChange] 交给页面落盘（与配色/软换行同一落盘规则）。
+ * 语法方案只作用于当前文件，经 [onLanguageChange] 交给页面处理（切换不丢正文与脏标记）。
  */
 @Composable
 internal fun EditorMenu(
-    settings: EditorSettings,
+    preferences: EditorPreferences,
+    onPreferencesChange: (EditorPreferences) -> Unit,
+    language: EditorLanguage,
+    onLanguageChange: (EditorLanguage) -> Unit,
     modifier: Modifier = Modifier,
-    language: EditorLanguage = EditorLanguage.TEXT,
-    onLanguageChange: (EditorLanguage) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf(EditorMenuPage.MAIN) }
@@ -109,16 +108,39 @@ internal fun EditorMenu(
         },
     ) {
         when (page) {
-            EditorMenuPage.MAIN -> MainPage(settings, language, close, onOpenColorSchemas = { page = EditorMenuPage.COLOR_SCHEMAS }, onOpenLanguages = { page = EditorMenuPage.LANGUAGES })
-            EditorMenuPage.COLOR_SCHEMAS -> ColorSchemasPage(settings, close, onBack = { page = EditorMenuPage.MAIN })
-            EditorMenuPage.LANGUAGES -> LanguagesPage(language, onLanguageChange, close, onBack = { page = EditorMenuPage.MAIN })
+            EditorMenuPage.MAIN ->
+                MainPage(
+                    preferences = preferences,
+                    onPreferencesChange = onPreferencesChange,
+                    language = language,
+                    close = close,
+                    onOpenColorSchemas = { page = EditorMenuPage.COLOR_SCHEMAS },
+                    onOpenLanguages = { page = EditorMenuPage.LANGUAGES },
+                )
+
+            EditorMenuPage.COLOR_SCHEMAS ->
+                ColorSchemasPage(
+                    preferences = preferences,
+                    onPreferencesChange = onPreferencesChange,
+                    close = close,
+                    onBack = { page = EditorMenuPage.MAIN },
+                )
+
+            EditorMenuPage.LANGUAGES ->
+                LanguagesPage(
+                    language = language,
+                    onLanguageChange = onLanguageChange,
+                    close = close,
+                    onBack = { page = EditorMenuPage.MAIN },
+                )
         }
     }
 }
 
 @Composable
 private fun MainPage(
-    settings: EditorSettings,
+    preferences: EditorPreferences,
+    onPreferencesChange: (EditorPreferences) -> Unit,
     language: EditorLanguage,
     close: () -> Unit,
     onOpenColorSchemas: () -> Unit,
@@ -126,72 +148,80 @@ private fun MainPage(
 ) {
     ToggleItem(
         label = stringResource(R.string.editor_menu_line_numbers),
-        checked = settings.showLineNumbersState.value,
+        checked = preferences.showLineNumbers,
         onToggle = {
-            settings.toggleLinesNumber()
+            onPreferencesChange(preferences.copy(showLineNumbers = !preferences.showLineNumbers))
             close()
         },
     )
     ToggleItem(
         label = stringResource(R.string.editor_menu_indent_guides),
-        checked = settings.showIndentGuidesState.value,
+        checked = preferences.showIndentGuides,
         onToggle = {
-            settings.toggleIndentGuides()
+            onPreferencesChange(preferences.copy(showIndentGuides = !preferences.showIndentGuides))
             close()
         },
     )
     ToggleItem(
         label = stringResource(R.string.editor_menu_autocomplete),
-        checked = settings.enableAutocompleteState.value,
+        checked = preferences.enableAutocomplete,
         onToggle = {
-            settings.enableAutocompleteState.value = !settings.enableAutocompleteState.value
+            onPreferencesChange(preferences.copy(enableAutocomplete = !preferences.enableAutocomplete))
             close()
         },
     )
     ToggleItem(
         label = stringResource(R.string.editor_menu_spaces),
-        checked = !settings.useTabsState.value,
+        checked = !preferences.useTabs,
         onToggle = {
-            settings.useTabsState.value = !settings.useTabsState.value
+            onPreferencesChange(preferences.copy(useTabs = !preferences.useTabs))
+            close()
+        },
+    )
+    ToggleItem(
+        label = stringResource(R.string.editor_menu_word_wrap),
+        checked = preferences.wordWrap,
+        onToggle = {
+            onPreferencesChange(preferences.copy(wordWrap = !preferences.wordWrap))
             close()
         },
     )
     HorizontalDivider()
     AdjustItem(
-        label = stringResource(R.string.editor_menu_font_size, settings.fontSizeState.value),
+        label = stringResource(R.string.editor_menu_font_size, preferences.fontSize),
         decrease =
             AdjustButton(
                 tag = TestTags.EDITOR_TOOL_FONT_DECREASE,
                 icon = Icons.Default.TextDecrease,
                 label = stringResource(R.string.editor_tool_font_decrease),
-            ) { settings.zoomOut(1) },
+            ) { onPreferencesChange(preferences.copy(fontSize = preferences.fontSize - 1)) },
         increase =
             AdjustButton(
                 tag = TestTags.EDITOR_TOOL_FONT_INCREASE,
                 icon = Icons.Default.TextIncrease,
                 label = stringResource(R.string.editor_tool_font_increase),
-            ) { settings.zoomIn(1) },
+            ) { onPreferencesChange(preferences.copy(fontSize = preferences.fontSize + 1)) },
     )
     AdjustItem(
-        label = stringResource(R.string.editor_menu_tab_size, settings.tabSizeState.value),
+        label = stringResource(R.string.editor_menu_tab_size, preferences.tabSize),
         decrease =
             AdjustButton(
                 tag = TestTags.EDITOR_TOOL_TAB_DECREASE,
                 icon = Icons.AutoMirrored.Filled.FormatIndentDecrease,
                 label = stringResource(R.string.editor_tool_tab_decrease),
-            ) { settings.decreaseTabSize() },
+            ) { onPreferencesChange(preferences.copy(tabSize = preferences.tabSize - 1)) },
         increase =
             AdjustButton(
                 tag = TestTags.EDITOR_TOOL_TAB_INCREASE,
                 icon = Icons.AutoMirrored.Filled.FormatIndentIncrease,
                 label = stringResource(R.string.editor_tool_tab_increase),
-            ) { settings.increaseTabSize() },
+            ) { onPreferencesChange(preferences.copy(tabSize = preferences.tabSize + 1)) },
     )
     HorizontalDivider()
     ValueItem(
         tag = TestTags.EDITOR_MENU_THEME,
         label = stringResource(R.string.editor_menu_color_schema),
-        value = currentSchema(settings, LocalPocketDarkTheme.current).themeName,
+        value = preferences.colorSchema.themeName,
         onClick = onOpenColorSchemas,
     )
     ValueItem(
@@ -204,7 +234,8 @@ private fun MainPage(
 
 @Composable
 private fun ColorSchemasPage(
-    settings: EditorSettings,
+    preferences: EditorPreferences,
+    onPreferencesChange: (EditorPreferences) -> Unit,
     close: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -213,9 +244,9 @@ private fun ColorSchemasPage(
     EditorColorSchema.entries.forEach { schema ->
         ChoiceItem(
             label = schema.themeName,
-            selected = schema == currentSchema(settings, LocalPocketDarkTheme.current),
+            selected = schema == preferences.colorSchema,
             onClick = {
-                settings.themeState.value = nemoThemeOf(schema)
+                onPreferencesChange(preferences.copy(colorSchema = schema))
                 close()
             },
         )
@@ -242,12 +273,6 @@ private fun LanguagesPage(
         )
     }
 }
-
-/** 当前主题对应的配色方案：库里的主题名是唯一匹配键；未知旧名按界面深浅 [dark] 回退默认。 */
-private fun currentSchema(
-    settings: EditorSettings,
-    dark: Boolean,
-): EditorColorSchema = EditorColorSchema.fromThemeName(settings.themeState.value.name, dark)
 
 /** 二级列表的返回项：回到主菜单而不是直接关闭。 */
 @Composable

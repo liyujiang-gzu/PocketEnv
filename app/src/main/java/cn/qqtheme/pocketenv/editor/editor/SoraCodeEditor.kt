@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.qqtheme.pocketenv.editor.language.EditorLanguages
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
+import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.editor.model.toSoraConfig
 import cn.qqtheme.pocketenv.editor.theme.SoraThemes
@@ -34,32 +35,40 @@ import io.github.rosemoe.sora.widget.CodeEditor
  * 双指缩放（[CodeEditor.setScaleTextSizes] clamp 8..50），并监听内容变化回调脏标记。
  * 工具栏撤销/重做/滚动/插入等交互经 [onEditorReady] 拿到的 [CodeEditor] 实例由 UI 层驱动。
  *
- * <p>语法/配色/字号切换后应整体重建（compose 层用 `key(document.language, preferences)`），
- * 见任务 6 的菜单接线。
+ * <p>语法/配色切换只替换 tokenizer/配色（[CodeEditor.setEditorLanguage]/
+ * [CodeEditor.setColorScheme]），不重建编辑器，正文与脏标记原样保留。
  */
 @Composable
 fun SoraCodeEditor(
     document: EditorDocument,
+    language: EditorLanguage,
     preferences: EditorPreferences,
     readOnly: Boolean,
+    baseline: String = document.text,
     onDirtyChange: (Boolean) -> Unit,
     onEditorReady: (CodeEditor) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val config = remember(preferences) { preferences.toSoraConfig() }
+    // 语法/配色实例稳定：仅当 language/colorSchema 变化时重建，避免每次重组重复 setEditorLanguage。
+    val targetLanguage =
+        remember(language, config.enableAutocomplete) {
+            EditorLanguages.newLanguage(language, config.enableAutocomplete)
+        }
+    val targetScheme = remember(config.colorSchema) { SoraThemes.colorSchemeFor(config.colorSchema) }
     val initialText = remember(document) { document.text }
-    // 保持最新回调，避免 ContentListener 捕获过期 lambda。
+    // 保持最新回调与基线，避免 ContentListener 捕获过期 lambda。
+    // 基线是「最后加载/保存的干净正文」：保存后页面更新 baseline，脏标记随之归零。
     val latestDirty = rememberUpdatedState(onDirtyChange)
+    val latestBaseline = rememberUpdatedState(baseline)
     val context = LocalContext.current
 
     AndroidView(
         factory = { ctx ->
             CodeEditor(ctx).apply {
                 setText(initialText)
-                setEditorLanguage(
-                    EditorLanguages.newLanguage(document.language, config.enableAutocomplete),
-                )
-                setColorScheme(SoraThemes.colorSchemeFor(config.colorSchema))
+                setEditorLanguage(targetLanguage)
+                setColorScheme(targetScheme)
                 setTextSize(config.fontSizeSp)
                 setTabWidth(config.tabSize)
                 setLineNumberEnabled(config.showLineNumbers)
@@ -86,7 +95,7 @@ fun SoraCodeEditor(
                             endColumn: Int,
                             insertedCharSequence: CharSequence,
                         ) {
-                            latestDirty.value(text.toString() != initialText)
+                            latestDirty.value(text.toString() != latestBaseline.value)
                         }
 
                         override fun afterDelete(
@@ -97,7 +106,7 @@ fun SoraCodeEditor(
                             endColumn: Int,
                             deletedCharSequence: CharSequence,
                         ) {
-                            latestDirty.value(text.toString() != initialText)
+                            latestDirty.value(text.toString() != latestBaseline.value)
                         }
                     },
                 )
@@ -105,10 +114,15 @@ fun SoraCodeEditor(
             }
         },
         update = { editor ->
-            // 只读与软换行响应偏好变化；语法/配色/字号切换由外部重建（任务 6 接线）。
+            // 只读/软换行/字号/制表符/行号/语法/配色响应偏好与语言变化；正文与脏标记原样保留。
             editor.setEditable(!readOnly)
             editor.setWordwrap(config.wordWrap)
+            editor.setTextSize(config.fontSizeSp)
+            editor.setTabWidth(config.tabSize)
+            editor.setLineNumberEnabled(config.showLineNumbers)
             editor.setUndoEnabled(true)
+            if (editor.editorLanguage !== targetLanguage) editor.setEditorLanguage(targetLanguage)
+            if (editor.colorScheme !== targetScheme) editor.setColorScheme(targetScheme)
         },
         modifier = modifier,
     )

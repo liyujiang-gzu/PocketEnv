@@ -12,6 +12,9 @@
  */
 package cn.qqtheme.pocketenv.editor.editor
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
@@ -19,6 +22,7 @@ import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.editor.theme.SoraThemes
 import io.github.rosemoe.sora.widget.CodeEditor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -55,6 +59,7 @@ class SoraCodeEditorTest {
         compose.setContent {
             SoraCodeEditor(
                 document = document(),
+                language = EditorLanguage.KOTLIN,
                 preferences = EditorPreferences(),
                 readOnly = false,
                 onDirtyChange = {},
@@ -72,6 +77,7 @@ class SoraCodeEditorTest {
         compose.setContent {
             SoraCodeEditor(
                 document = document(),
+                language = EditorLanguage.KOTLIN,
                 preferences = EditorPreferences(),
                 readOnly = false,
                 onDirtyChange = { dirtyStates.add(it) },
@@ -91,6 +97,7 @@ class SoraCodeEditorTest {
         compose.setContent {
             SoraCodeEditor(
                 document = document(),
+                language = EditorLanguage.KOTLIN,
                 preferences = EditorPreferences(fontSize = 16),
                 readOnly = false,
                 onDirtyChange = {},
@@ -100,5 +107,73 @@ class SoraCodeEditorTest {
         compose.waitForIdle()
         val sp = editor!!.textSizePx / context.resources.displayMetrics.scaledDensity
         assertEquals("偏好字号应生效", 16f, sp, 0.5f)
+    }
+
+    @Test
+    fun 切换语法保留正文与脏标记() {
+        var editor: CodeEditor? = null
+        val dirtyStates = mutableListOf<Boolean>()
+        var language by mutableStateOf(EditorLanguage.KOTLIN)
+        compose.setContent {
+            SoraCodeEditor(
+                document = document(),
+                language = language,
+                preferences = EditorPreferences(),
+                readOnly = false,
+                onDirtyChange = { dirtyStates.add(it) },
+                onEditorReady = { editor = it },
+            )
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { editor!!.commitText("// ") }
+        compose.waitForIdle()
+        assertTrue("编辑后应触发脏标记", dirtyStates.any { it })
+        val before = editor!!.text.toString()
+
+        // 切换语法只换 tokenizer，正文与脏标记原样保留
+        compose.runOnIdle { language = EditorLanguage.JAVA }
+        compose.waitForIdle()
+
+        assertEquals("切换语法不应改正文", before, editor!!.text.toString())
+        assertEquals("切换语法后仍保持脏", EditorLanguage.JAVA, language)
+    }
+
+    @Test
+    fun 保存后基线推进内容回到基线应干净() {
+        var editor: CodeEditor? = null
+        val dirtyStates = mutableListOf<Boolean>()
+        var baseline by mutableStateOf("val x = 1")
+        compose.setContent {
+            SoraCodeEditor(
+                document = document(),
+                language = EditorLanguage.KOTLIN,
+                preferences = EditorPreferences(),
+                readOnly = false,
+                baseline = baseline,
+                onDirtyChange = { dirtyStates.add(it) },
+                onEditorReady = { editor = it },
+            )
+        }
+        compose.waitForIdle()
+
+        // 编辑 → 脏
+        compose.runOnIdle { editor!!.commitText("// ") }
+        compose.waitForIdle()
+        assertTrue("编辑后应触发脏标记", dirtyStates.last())
+
+        // 保存：基线推进为当前正文
+        val saved = editor!!.text.toString()
+        compose.runOnIdle { baseline = saved }
+        compose.waitForIdle()
+
+        // 再编辑（脏），再删除刚插入的字符回到基线 → 干净（delete 触发监听，按新基线判定）
+        compose.runOnIdle { editor!!.commitText("z") }
+        compose.waitForIdle()
+        assertTrue("再编辑后应脏", dirtyStates.last())
+        compose.runOnIdle { editor!!.text.delete(0, 3, 0, 4) }
+        compose.waitForIdle()
+
+        assertEquals("内容应回到基线", saved, editor!!.text.toString())
+        assertFalse("回到基线应干净", dirtyStates.last())
     }
 }

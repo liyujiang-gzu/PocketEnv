@@ -29,45 +29,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.editor.SoraCodeEditor
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFileError
 import cn.qqtheme.pocketenv.editor.model.EditorFileException
-import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.editor.model.defaultEditorPreferences
-import cn.qqtheme.pocketenv.editor.model.toPreferences
-import cn.qqtheme.pocketenv.editor.model.toSettings
 import cn.qqtheme.pocketenv.editor.repository.EditorRepository
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
-import io.ma7moud3ly.nemo.NemoCodeEditor
-import io.ma7moud3ly.nemo.model.CodeState
-import io.ma7moud3ly.nemo.model.Language
+import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** 设置连续变化时的合并窗口：双指缩放与连点加减都只落盘一次。 */
-private const val PREFERENCE_SAVE_DELAY_MS = 300L
 
 /** 编辑器打开失败：已知错误用资源文案，其余展示异常原因。 */
 private data class EditorFailure(
@@ -76,10 +64,11 @@ private data class EditorFailure(
 )
 
 /**
- * 代码编辑器页面：加载 Git 文件树选中的文件，使用 NemoCodeEditor 编辑并保存。
+ * 代码编辑器页面：加载 Git 文件树选中的文件，使用 SoraCodeEditor 编辑并保存。
  *
  * <p>文件读写走 [EditorRepository] 直接访问 rootfs（不启动 proot）；保存后清除未保存标记。
  * 返回时若有未保存修改，先弹确认框，避免误触丢失内容。
+ * 语法/配色/软换行等切换只改编辑器配置，正文与脏标记原样保留。
  */
 @Composable
 fun EditorScreen(
@@ -151,75 +140,58 @@ fun EditorScreen(
         repository = repository,
         document = loaded,
         preferences = preferences,
-        darkTheme = darkTheme,
         onBack = onBack,
     )
 }
 
 @Composable
-@OptIn(FlowPreview::class)
 private fun EditorContent(
     route: EditorRoute,
     context: android.content.Context,
     repository: EditorRepository,
     document: EditorDocument,
     preferences: EditorPreferences,
-    darkTheme: Boolean,
     onBack: () -> Unit,
 ) {
-    // 语法方案默认取扩展名推断结果（未匹配即 TEXT），用户可在菜单里临时覆盖。
+    // 语法方案默认取扩展名推断结果（未匹配即 TEXT），用户可在菜单里临时覆盖；切换只换 tokenizer。
     var language by remember(document) { mutableStateOf(document.language) }
-    // codeState 只在打开文件时创建一次；换语法走 switchedTo，避免 remember 键变化时用旧正文重建。
-    var codeState by remember(document) {
-        mutableStateOf(CodeState(initialCode = document.text, language = document.language.toNemoLanguage()))
-    }
     // 只读是会话级临时态，刻意不持久化：每次打开文件默认只读，工具栏可切回编辑。
-    val settings = remember(preferences) { preferences.toSettings(readOnly = true) }
-    val scope = rememberCoroutineScope()
+    var readOnly by remember { mutableStateOf(true) }
+    var dirty by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
-    val dirty = codeState.contentChanged
-    // 换语言要重建 CodeState（language 是构造参数）；有未保存修改时重建会丢掉脏标记，先拦下。
-    val changeLanguage: (EditorLanguage) -> Unit = { picked ->
-        when (languageSwitchOutcome(language, picked, codeState.contentChanged)) {
-            LanguageSwitch.IGNORE -> Unit
-            LanguageSwitch.BLOCKED -> SnackbarManager.error(context.getString(R.string.editor_language_locked))
-            LanguageSwitch.APPLY -> {
-                language = picked
-                codeState = codeState.switchedTo(picked.toNemoLanguage())
-            }
-        }
-    }
+    // 脏基线：最后加载/保存的干净正文；保存成功后推进，脏标记随之归零。
+    var savedText by remember(document) { mutableStateOf(document.text) }
+    // sora 编辑器实例由 SoraCodeEditor 交出，供工具栏撤销/重做、符号插入、滚动与保存取正文。
+    var codeEditor by remember { mutableStateOf<CodeEditor?>(null) }
+    // 内容修订号：编辑/撤销/重做后自增，触发工具栏重组以刷新 canUndo/canRedo（sora 撤销栈非 Compose 状态）。
+    var revision by remember { mutableStateOf(0) }
+    // 偏好随菜单/开关变化本地演进并落盘；初始值来自持久化。
+    var currentPreferences by remember(preferences) { mutableStateOf(preferences) }
+    val scope = rememberCoroutineScope()
 
-    // 设置落盘只有这一条规则：菜单点击与双指缩放都改同一份 EditorSettings，改了就该存。
-    // 连续调节用 debounce 合并为一次写入；离开页面前再补写一次，避免落在 300ms 窗口里丢掉。
-    LaunchedEffect(settings) {
-        snapshotFlow { settings.toPreferences(darkTheme) }
-            .drop(1)
-            .debounce(PREFERENCE_SAVE_DELAY_MS)
-            .collect { persistPreferences(context, repository, it) }
-    }
-    DisposableEffect(settings) {
-        onDispose {
-            val current = settings.toPreferences(darkTheme)
-            if (current != preferences) persistPreferences(context, repository, current)
-        }
+    val applyPreferences: (EditorPreferences) -> Unit = { prefs ->
+        val safe = prefs.normalized()
+        currentPreferences = safe
+        persistPreferences(context, repository, safe)
     }
 
     val requestBack = {
-        if (codeState.contentChanged) discard = true else onBack()
+        if (dirty) discard = true else onBack()
     }
     BackHandler(onBack = requestBack)
 
     val save = {
-        if (!saving && codeState.contentChanged) {
+        if (!saving && dirty) {
             saving = true
             scope.launch {
                 try {
+                    val text = codeEditor?.text?.toString() ?: document.text
                     withContext(Dispatchers.IO) {
-                        repository.write(route.guestPath, codeState.code, document)
+                        repository.write(route.guestPath, text, document)
                     }
-                    codeState.commitChanges()
+                    dirty = false
+                    savedText = text
                     SnackbarManager.success(context.getString(R.string.editor_saved))
                 } catch (error: EditorFileException) {
                     val detail = editorFailureText(context, EditorFailure(error.error, null))
@@ -253,27 +225,47 @@ private fun EditorContent(
         // 标题栏下方一整条编辑工具栏，编辑器占余下全部高度（PageScaffold 已消费 padding）。
         // 键盘弹出时整列收缩，底部快捷符号栏始终留在键盘上方。
         Column(Modifier.fillMaxSize().imePadding()) {
-            // 标题栏与工具栏之间的分隔线（顶栏透明，用一条横线划出标题区边界）
             HorizontalDivider()
             EditorToolbar(
-                codeState = codeState,
-                settings = settings,
+                editor = codeEditor,
+                readOnly = readOnly,
+                onReadOnlyChange = { readOnly = it },
                 canSave = dirty && !saving,
                 onSave = save,
+                revision = revision,
+                preferences = currentPreferences,
+                onPreferencesChange = applyPreferences,
                 language = language,
-                onLanguageChange = changeLanguage,
+                onLanguageChange = { language = it },
+                onContentEdited = {
+                    // sora undo/redo 不触发 ContentListener：撤销/重做后由页面重算脏标记并刷新撤销栈。
+                    dirty = codeEditor?.text?.toString() != savedText
+                    revision++
+                },
             )
             Box(Modifier.fillMaxWidth().weight(1f)) {
-                NemoCodeEditor(
-                    state = codeState,
-                    settings = settings,
+                SoraCodeEditor(
+                    document = document,
+                    language = language,
+                    preferences = currentPreferences,
+                    readOnly = readOnly,
+                    baseline = savedText,
+                    onDirtyChange = { newDirty ->
+                        dirty = newDirty
+                        revision++
+                    },
+                    onEditorReady = { codeEditor = it },
                     modifier = Modifier.fillMaxSize(),
                 )
                 EditorScrollActions(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp),
+                    editor = codeEditor,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 4.dp, bottom = 4.dp),
                 )
             }
-            EditorSymbolBar(codeState = codeState, settings = settings)
+            EditorSymbolBar(editor = codeEditor, readOnly = readOnly)
         }
     }
 
@@ -340,61 +332,4 @@ private fun editorFailureText(
         EditorFileError.NOT_UTF8 -> context.getString(R.string.editor_error_not_utf8)
         EditorFileError.IO_ERROR -> context.getString(R.string.editor_error_io)
         null -> failure.detail.orEmpty().ifBlank { context.getString(R.string.editor_error_unknown) }
-    }
-
-/** 语法切换的三种结果：同方案忽略、有未保存修改阻止、其余应用。 */
-internal enum class LanguageSwitch { IGNORE, BLOCKED, APPLY }
-
-/** 判定一次语法切换是否安全；阻止分支保护未保存修改不被重建 CodeState 清掉。 */
-internal fun languageSwitchOutcome(
-    current: EditorLanguage,
-    picked: EditorLanguage,
-    dirty: Boolean,
-): LanguageSwitch =
-    when {
-        picked == current -> LanguageSwitch.IGNORE
-        dirty -> LanguageSwitch.BLOCKED
-        else -> LanguageSwitch.APPLY
-    }
-
-/**
- * 换语法时重建 [CodeState]：以当前正文为基线。
- *
- * <p>不能用打开文件时的 `document.text`：保存后正文已前进，旧正文会把编辑器拉回保存前，
- * 再次保存就会覆盖磁盘上的新内容。
- */
-internal fun CodeState.switchedTo(language: Language): CodeState = CodeState(initialCode = code, language = language)
-
-/** 本地 [EditorLanguage] 到 Nemo [Language] 的唯一映射出口；升级/替换编辑器时只改这里。 */
-private fun EditorLanguage.toNemoLanguage(): Language =
-    when (this) {
-        EditorLanguage.KOTLIN -> Language.KOTLIN
-        EditorLanguage.JAVA -> Language.JAVA
-        EditorLanguage.PYTHON -> Language.PYTHON
-        EditorLanguage.MICRO_PYTHON -> Language.MICRO_PYTHON
-        EditorLanguage.JAVASCRIPT -> Language.JAVASCRIPT
-        EditorLanguage.REACT_JSX -> Language.REACT_JSX
-        EditorLanguage.TYPESCRIPT -> Language.TYPESCRIPT
-        EditorLanguage.REACT_TSX -> Language.REACT_TSX
-        EditorLanguage.HTML -> Language.HTML
-        EditorLanguage.CSS -> Language.CSS
-        EditorLanguage.JSON -> Language.JSON
-        EditorLanguage.XML -> Language.XML
-        EditorLanguage.MARKDOWN -> Language.MARKDOWN
-        EditorLanguage.C -> Language.C
-        EditorLanguage.C_HEADER -> Language.C_HEADER
-        EditorLanguage.CPP -> Language.CPP
-        EditorLanguage.RUST -> Language.RUST
-        EditorLanguage.GO -> Language.GO
-        EditorLanguage.SWIFT -> Language.SWIFT
-        EditorLanguage.DART -> Language.DART
-        EditorLanguage.PHP -> Language.PHP
-        EditorLanguage.RUBY -> Language.RUBY
-        EditorLanguage.SHELL -> Language.SHELL
-        EditorLanguage.SQL -> Language.SQL
-        EditorLanguage.YAML -> Language.YAML
-        EditorLanguage.TOML -> Language.TOML
-        EditorLanguage.GRADLE -> Language.GRADLE
-        EditorLanguage.TEXT -> Language.TEXT
-        EditorLanguage.BLANK -> Language.BLANK
     }
