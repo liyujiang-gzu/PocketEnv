@@ -60,7 +60,7 @@
     <string name="project_git_init_message">将在「%1$s」目录执行 git init，创建 .git 仓库。</string>
     <string name="project_git_init">初始化</string>
     <string name="project_git_init_started">正在初始化 Git 仓库…</string>
-    <string name="project_commit_empty">没有可提交的变更</string>
+    <string name="project_commit_empty">请先勾选文件</string>
     <string name="project_log_empty">暂无提交历史</string>
     <string name="project_log_detail_title">提交详情 %1$s</string>
     <string name="project_log_detail_empty">该提交没有可显示的差异</string>
