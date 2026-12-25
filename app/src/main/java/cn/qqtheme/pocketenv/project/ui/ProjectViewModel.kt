@@ -24,6 +24,7 @@ import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.git.GitCoordinator
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Templates
@@ -71,6 +72,10 @@ class ProjectViewModel(
     @JvmField
     var repository: ProjectRepository = ProjectRepository(application)
     internal val app = getApplication<Application>()
+
+    /** 应用可写目录与公共 Download 的桥；测试可替换以注入 fake。 */
+    @JvmField
+    var storage: StorageBridge = StorageBridge(application)
 
     /** 与终端页共用的 Git 协调器：统一仓库读取、校验与弹窗数据构造。 */
     internal val git: GitCoordinator by lazy { GitCoordinator { repository } }

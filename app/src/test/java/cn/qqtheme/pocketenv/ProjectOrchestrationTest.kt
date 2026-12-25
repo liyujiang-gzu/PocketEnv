@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv
 
 import android.content.Context
+import android.net.Uri
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.GitState
 import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
@@ -34,6 +35,9 @@ import cn.qqtheme.pocketenv.project.ui.stageAllGit
 import cn.qqtheme.pocketenv.project.ui.stageGit
 import cn.qqtheme.pocketenv.project.ui.unstageAllGit
 import cn.qqtheme.pocketenv.project.ui.unstageGit
+import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
+import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
@@ -57,6 +61,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.InputStream
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.function.Consumer
 
@@ -72,6 +78,8 @@ class ProjectOrchestrationTest {
     private val app = RuntimeEnvironment.getApplication()
     private val repo = FakeRepository(app)
     private val viewModel = ProjectViewModel(app).also { it.repository = repo }
+    private val downloads = FakeDownloads()
+    private val storage = StorageBridge(app, downloads).also { it.prepareGuestDirs() }
 
     @Before
     fun setUp() {
@@ -857,8 +865,10 @@ class ProjectOrchestrationTest {
     // ---------------- 导出 ----------------
 
     @Test
-    fun `导出项目展示归档路径并提示完成`() {
-        repo.exportResult = "/sdcard/Download/backups/demo-20261223-120000.tar.gz"
+    fun `导出项目把归档发布到公共下载目录并提示完成`() {
+        val archive = exportArchive("/sdcard/Download/backups/demo-20261223-120000.tar.gz")
+        repo.exportResult = "${Projects.EXPORT_MARKER}/sdcard/Download/backups/demo-20261223-120000.tar.gz"
+        viewModel.storage = storage
 
         viewModel.exportProject(Projects.Project("demo", "Maven"), false)
 
@@ -866,13 +876,68 @@ class ProjectOrchestrationTest {
         await { viewModel.ui.dialog is DialogState.Output }
         val dialog = viewModel.ui.dialog as DialogState.Output
         assertTrue("弹窗应展示归档路径", dialog.text.contains("demo-20261223-120000.tar.gz"))
+        await { downloads.exported.size == 1 }
+        assertEquals(StorageBridge.BACKUP_RELATIVE_PATH, downloads.exported.single().second)
+        assertFalse("发布成功后应删除应用内副本", archive.exists())
+        await { SnackbarManager.lastMessage != null }
         assertEquals(
             app.getString(R.string.project_export_done, Projects.EXPORT_DIR),
             SnackbarManager.lastMessage?.message,
         )
+        assertEquals(SnackbarType.SUCCESS, SnackbarManager.lastMessage?.type)
     }
 
+    @Test
+    fun `导出归档发布失败时不报成功并保留本地副本`() {
+        val archive = exportArchive("/sdcard/Download/backups/demo-20261223-120000.tar.gz")
+        repo.exportResult = "${Projects.EXPORT_MARKER}/sdcard/Download/backups/demo-20261223-120000.tar.gz"
+        viewModel.storage = storage
+        downloads.fail = true
+
+        viewModel.exportProject(Projects.Project("demo", "Maven"), false)
+
+        await { SnackbarManager.lastMessage != null }
+        assertEquals(
+            app.getString(R.string.project_export_failed),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
+        assertTrue("发布失败应保留本地副本", archive.exists())
+    }
+
+    /** 在应用专属 `/sdcard` 目录造一个导出脚本产出的归档。 */
+    private fun exportArchive(guestPath: String): File =
+        storage.guestToHost(guestPath)!!.apply {
+            parentFile?.mkdirs()
+            writeText("archive")
+        }
+
     // ---------------- 测试替身 ----------------
+
+    private class FakeDownloads : DownloadsStore {
+        val exported = ArrayList<Triple<File, String, String>>()
+        var fail = false
+
+        override fun export(
+            source: File,
+            relativePath: String,
+            mime: String,
+        ): Uri? {
+            if (fail) return null
+            exported.add(Triple(source, relativePath, mime))
+            return Uri.parse("content://downloads/${source.name}")
+        }
+
+        override fun list(
+            relativePath: String,
+            namePrefix: String,
+            suffix: String,
+        ): List<ExportedFile> = emptyList()
+
+        override fun open(uri: Uri): InputStream? = null
+
+        override fun delete(uri: Uri): Boolean = true
+    }
 
     /** 记录调用顺序的 fake repository；未覆盖的方法会抛错，避免误调真实 IO。 */
     private class FakeRepository(
