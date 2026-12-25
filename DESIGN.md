@@ -307,6 +307,7 @@ Snackbar 是临时浮层：`surfaceSnackbar` 色、12dp 阴影与细描边，以
 - 胶囊形、高 40dp、触控目标扩展到 48dp；ripple 与焦点指示用 M3 默认。
 - **Primary**：实心 `primary` + `onPrimary`，只用于屏幕级提交（安装/继续/重试）。
 - **Text**：行内动作、取消、跳过与配置，默认 `primary` 文字；危险动作用 `error`，可中断动作用 `LocalPocketWarning`；卡片尾部文字按钮 8dp 水平内边距，依赖 Material 最小触控 48dp。
+- **弹窗底部操作栏**：一律用可点击文本（`TextButton`，无背景填充），不用带背景的实心 `Button`；取消/跳过/稍后用 `LocalPocketWarning` 警告色，不可逆操作（删除/重置/卸载等）用 `error` 危险色，其余主操作用 `primary`。
 - 工具卡操作统一放标题行右侧与标题垂直居中，描述独立整行置于其下。
 
 ### Cards / Containers
@@ -320,6 +321,8 @@ Snackbar 是临时浮层：`surfaceSnackbar` 色、12dp 阴影与细描边，以
 ### Inputs / Fields
 
 `OutlinedTextField`：4dp 圆角、1dp outline、透明底；label 常驻走浮动标签，placeholder 只作示例；错误态 `isError` + `bodySmall` error 文案紧贴字段下方 4dp；焦点用 M3 默认主色描边与光标。弹窗 `Input`/`Form`/`Checklist` 必须显式提供字段名 label，不在框外另起小标题。
+
+**可清空输入**：自由文本输入框尾部带清空图标（❌ `Clear`，`onSurfaceVariant`），仅当内容非空时显示，点击清空输入（`contentDescription` 用「清空输入」）。可编辑下拉框（带下拉箭头）不叠加清空图标，避免与下拉指示拥挤。
 
 ### Terminal Extra Keys
 

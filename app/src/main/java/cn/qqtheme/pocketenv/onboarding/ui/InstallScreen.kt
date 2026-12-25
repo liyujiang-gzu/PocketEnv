@@ -59,6 +59,7 @@ import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.components.ClearInputIcon
 import cn.qqtheme.pocketenv.shared.ui.components.CliLogView
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
@@ -277,6 +278,12 @@ private fun SourcePicker(
                 label = { Text(stringResource(R.string.project_mirror_custom_url_label)) },
                 singleLine = true,
                 isError = customError,
+                trailingIcon = {
+                    ClearInputIcon(customUrl) {
+                        customUrl = ""
+                        customError = false
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_URL),
             )
             if (customError) {
@@ -297,6 +304,12 @@ private fun SourcePicker(
                 placeholder = { Text(stringResource(R.string.project_mirror_custom_sha_placeholder)) },
                 singleLine = true,
                 isError = customShaError,
+                trailingIcon = {
+                    ClearInputIcon(customSha256) {
+                        customSha256 = ""
+                        customShaError = false
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_SHA),
             )
             if (customShaError) {
