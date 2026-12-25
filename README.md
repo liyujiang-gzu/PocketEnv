@@ -3,7 +3,7 @@
 > **A complete agentic development environment in your pocket.** 手机上完整的智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，十个智能体、三种数据库、主流语言运行时按需装齐。免 root、免 Termux、免虚拟机、免远程电脑。
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
-[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
 [![ARM64](https://img.shields.io/badge/CPU-ARM64-5B8DEF?style=flat-square)](#)
 [![APK 3 MB](https://img.shields.io/badge/APK-3%20MB-lightgrey?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MulanPSL--2.0-8B7CF6?style=flat-square)](LICENSE)
@@ -37,7 +37,7 @@ PocketEnv 的取舍是：**系统要完整，安装要轻量，智能体不绑�
 ## 功能特性
 
 - 完整的 Ubuntu 24.04 环境运行在 Android 上
-- 适配 Android 8（API 26） - Android 17 (37)
+- 适配 Android 10（API 29） - Android 17 (37)
 - 免 root 权限，免安装 Termux，无需 Virtual Machine、无需 Remote Server
 - Ubuntu rootfs 外置按需下载，可自定义下载源
 - 支持 Ubuntu 系统访问安卓文件系统
@@ -98,7 +98,7 @@ PocketEnv 的取舍是：**系统要完整，安装要轻量，智能体不绑�
 - 除 `/root/` 外都是只读的
 - `/root/` 可直接新建、修改、删除和改名，适合把文件拷进拷出
 - rootfs 必须留在应用内部存储，/sdcard 的 FOSE 不支持符号链接和执行权限
-- guest 里的 `/sdcard` 指向应用专属目录；公共 `Download/backups` 由应用导出，旧备份需在设置页授权备份目录后识别
+- guest 里的 `/sdcard` 指向应用专属目录；公共 `Download/backups` 由应用导出，作为固定的宿主备份目录（用于备份与导入/导出）
 
 ### SSH 远程访问
 

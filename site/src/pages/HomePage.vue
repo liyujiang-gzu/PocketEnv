@@ -57,7 +57,7 @@ onMounted(() => {
             <a class="btn btn-ghost" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
               <span data-zh="查看全部版本" data-en="All releases">查看全部版本</span>
             </a>
-            <p class="dl-note" data-zh="需要 arm64 Android 8.0（API 26）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。" data-en="Requires arm64 Android 8.0 (API 26) or newer. Verified on real device: Redmi K70 Pro (HyperOS 3, Android 16)">需要 arm64 Android 8.0（API 26）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。</p>
+            <p class="dl-note" data-zh="需要 arm64 Android 10（API 29）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。" data-en="Requires arm64 Android 10 (API 29) or newer. Verified on real device: Redmi K70 Pro (HyperOS 3, Android 16)">需要 arm64 Android 10（API 29）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。</p>
           </div>
         </div>
         <div class="hero-stage">
@@ -192,7 +192,7 @@ onMounted(() => {
         <h3 data-zh="设备要求" data-en="Device requirements">设备要求</h3>
         <ul class="device-list">
           <li><span class="mark">✓</span><span data-zh="arm64（目前仅 arm64-v8a）" data-en="arm64 (currently arm64-v8a only)">arm64（目前仅 arm64-v8a）</span></li>
-          <li><span class="mark">✓</span><span data-zh="Android 8.0（API 26）及以上" data-en="Android 8.0 (API 26) or newer">Android 8.0（API 26）及以上</span></li>
+          <li><span class="mark">✓</span><span data-zh="Android 10（API 29）及以上" data-en="Android 10 (API 29) or newer">Android 10（API 29）及以上</span></li>
           <li><span class="mark">✓</span><span data-zh="免 root、免 Termux、免虚拟机" data-en="No root, no Termux, no VM">免 root、免 Termux、免虚拟机</span></li>
           <li><span class="mark">✓</span><span data-zh="首次启动需联网下载 Ubuntu rootfs" data-en="First launch downloads the Ubuntu rootfs">首次启动需联网下载 Ubuntu rootfs</span></li>
         </ul>

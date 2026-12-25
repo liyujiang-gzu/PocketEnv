@@ -22,7 +22,7 @@ import java.io.IOException
  * rootfs 归档在应用可写目录与公共 Download 之间的定位/校验/导出。
  *
  * <p>guest 与安装都优先使用应用目录下的 `Download/backups/rootfs.tar.gz`；缺失时再从 MediaStore
- * 自有文件或 SAF 授权目录（旧版本文件）复制回来。
+ * 自有文件复制回来。
  */
 class RootfsArchive(
     context: Context,
@@ -44,7 +44,7 @@ class RootfsArchive(
             .takeIf { it.isFile }
             ?.let { LocalArchiveInfo(it.name, it.length(), it.lastModified()) }
 
-    /** 本地优先；其次 MediaStore 自有文件；最后 SAF 授权目录。后两者复制回本地。 */
+    /** 本地优先；其次 MediaStore 自有文件，复制回本地。 */
     suspend fun locate(): File? {
         val local = localFile()
         if (local.isFile) return local
@@ -54,11 +54,6 @@ class RootfsArchive(
                 .firstOrNull { it.name == FILE_NAME }
         if (exported != null) {
             copyToLocal(storage.openExported(exported.uri))
-            if (local.isFile) return local
-        }
-        val treeFile = storage.tree.listArchives().firstOrNull { it.name == FILE_NAME }
-        if (treeFile != null) {
-            copyToLocal(storage.tree.openInput(treeFile.uri))
             if (local.isFile) return local
         }
         return null

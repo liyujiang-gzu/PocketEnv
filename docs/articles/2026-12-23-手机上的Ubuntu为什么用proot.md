@@ -85,7 +85,7 @@ proot 不是万能的。
 - 只支持 arm64-v8a。x86 设备或没有 arm64 的老设备用不了。
 - 重 I/O 的任务会慢。`find`、`tar`、`git status`、Gradle 的文件扫描都算。
 - 第一次安装必须联网下载 rootfs。rootfs 不随 APK 分发，装好之后环境和项目都能离线用。
-- 适配 Android 8 到 Android 17。更老的系统不在支持范围里。
+- 适配 Android 10 到 Android 17。更老的系统不在支持范围里。
 
 仓库里评估过替代方案。Cortex 走 `LD_PRELOAD`，没有 ptrace，Apache-2.0，是唯一值得继续看的候选，但工作量在 63 到 100 人日，JDK 和 Gradle 的兼容性还没在真机验证。Appine 的架构、文件模型和 AGPL 许可都不合适，已经排除。proroot 闭源、专有许可、半年没更新，也没有 JDK/Gradle 证据，不作为依赖。
 

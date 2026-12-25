@@ -42,10 +42,9 @@ import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
-import cn.qqtheme.pocketenv.runtime.storage.BackupTree
+import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
+import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
-import cn.qqtheme.pocketenv.runtime.storage.TreeAccess
-import cn.qqtheme.pocketenv.runtime.storage.TreeArchive
 import cn.qqtheme.pocketenv.settings.repository.RootfsDownloadResult
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
@@ -81,6 +80,7 @@ import org.robolectric.shadows.ShadowContentResolver
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 
 /** 设置页控制器直接行为：生命周期绑定、备份恢复编排、权限跳转与状态回读。 */
 @RunWith(RobolectricTestRunner::class)
@@ -210,14 +210,11 @@ class SettingsControllerTest {
     @Test
     fun `恢复时优先列出备份目录里的归档`() =
         runBlocking {
-            val uri = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADownload%2Fbackups")
-            val tree =
-                FakeBackupTree(
-                    app,
-                    TreeAccess(uri),
-                    listOf(TreeArchive("ubuntu-delta-1.tar.gz", Uri.parse("content://tree/1"), 1, 0)),
+            val downloads =
+                FakeDownloads(
+                    listOf(ExportedFile("ubuntu-delta-1.tar.gz", Uri.parse("content://downloads/1"), 1, 0)),
                 )
-            controller.storage = StorageBridge(app, tree = tree)
+            controller.storage = StorageBridge(app, downloads)
 
             controller.onRestore()
 
@@ -687,16 +684,24 @@ class SettingsControllerTest {
         }
     }
 
-    private class FakeBackupTree(
-        context: Context,
-        private val access: TreeAccess?,
-        private val archives: List<TreeArchive>,
-    ) : BackupTree(context) {
-        override suspend fun valid(): TreeAccess? = access
+    private class FakeDownloads(
+        private val files: List<ExportedFile>,
+    ) : DownloadsStore {
+        override fun export(
+            source: File,
+            relativePath: String,
+            mime: String,
+        ): Uri? = null
 
-        override suspend fun listArchives(): List<TreeArchive> = archives
+        override fun list(
+            relativePath: String,
+            namePrefix: String,
+            suffix: String,
+        ): List<ExportedFile> = files.filter { it.name.startsWith(namePrefix) && it.name.endsWith(suffix, ignoreCase = true) }
 
-        override suspend fun findChecksum(archiveName: String): TreeArchive? = null
+        override fun open(uri: Uri): InputStream? = null
+
+        override fun delete(uri: Uri): Boolean = true
     }
 
     private class FakeSshApi(
@@ -777,7 +782,6 @@ class SettingsControllerTest {
         override val restartTarget: Class<out Activity> get() = ComponentActivity::class.java
 
         override val backupLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用备份启动器")
-        override val treeLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用目录启动器")
         override val importLauncher: ActivityResultLauncher<Intent> get() = error("测试未使用导入启动器")
 
         override fun startTerminalService() = Unit

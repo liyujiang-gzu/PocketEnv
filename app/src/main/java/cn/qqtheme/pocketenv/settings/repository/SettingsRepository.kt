@@ -290,16 +290,15 @@ open class SettingsRepository(
         return dirs
     }
 
-    /** 是否存在可识别的增量备份：应用目录、MediaStore 自有文件、SAF 旧目录任一命中。 */
+    /** 是否存在可识别的增量备份：应用目录或 MediaStore 自有文件任一命中。 */
     open suspend fun hasIncrementalBackup(): Boolean {
         val storage = StorageBridge(context)
         val localDir = File(storage.guestRoot, "Download/backups")
         if (localDir.listFiles()?.any { isIncrementalBackup(it.name) } == true) return true
-        if (storage.listExported(StorageBridge.BACKUP_RELATIVE_PATH, INCREMENTAL_PREFIX, ".tar.gz").isNotEmpty()) return true
-        return storage.tree.listArchives().any { isIncrementalBackup(it.name) }
+        return storage.listExported(StorageBridge.BACKUP_RELATIVE_PATH, INCREMENTAL_PREFIX, ".tar.gz").isNotEmpty()
     }
 
-    /** 根文件系统归档是否存在（本地/MediaStore/SAF 旧目录）。 */
+    /** 根文件系统归档是否存在（本地/MediaStore）。 */
     open suspend fun rootfsArchiveExists(): Boolean = RootfsArchive(context).exists()
 
     /** 下载 rootfs 归档并导出到公共 Download/backups；[exported] 表示公共副本是否写入成功。 */

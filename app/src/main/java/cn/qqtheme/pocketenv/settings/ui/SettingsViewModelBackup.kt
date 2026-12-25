@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.settings.ui
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -35,12 +36,12 @@ fun SettingsViewModel.copyRestoreArchive(
 
 /** 备份目录里的归档选择弹窗。 */
 fun SettingsViewModel.showRestoreList(
-    files: List<cn.qqtheme.pocketenv.runtime.storage.TreeArchive>,
-    onPick: (cn.qqtheme.pocketenv.runtime.storage.TreeArchive) -> Unit,
+    files: List<ExportedFile>,
+    onPick: (ExportedFile) -> Unit,
 ) {
     showDialog(
         DialogState.Choose(
-            context.getString(R.string.settings_restore_tree_title),
+            context.getString(R.string.settings_restore_choose_title),
             files.map { it.name },
             0,
             context.getString(R.string.settings_restore_confirm),

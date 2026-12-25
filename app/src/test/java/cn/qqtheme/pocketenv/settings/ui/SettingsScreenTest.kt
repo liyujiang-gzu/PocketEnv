@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
@@ -66,14 +67,9 @@ class SettingsScreenTest {
         var notificationClicked = false
         var checkUpdate = false
         var selectedTheme: ThemeMode? = null
-        var pickedBackupTree = false
 
         override fun onBack() {
             back = true
-        }
-
-        override fun onPickBackupTree() {
-            pickedBackupTree = true
         }
 
         override fun onSelectTab(index: Int) {}
@@ -826,19 +822,23 @@ class SettingsScreenTest {
         assertTrue("应用权限应在数据管理之前（${ubuntu.top} / ${data.top}）", ubuntu.top < data.top)
 
         compose.onNodeWithTag(TestTags.settingsRow("reset")).performScrollTo()
+        val backupDir = compose.onNodeWithTag(TestTags.settingsRow("backup_dir")).getBoundsInRoot()
         val backup = compose.onNodeWithTag(TestTags.settingsRow("backup")).getBoundsInRoot()
         val reset = compose.onNodeWithTag(TestTags.settingsRow("reset")).getBoundsInRoot()
+        assertTrue("备份目录应排在备份之前", backupDir.top < backup.top)
         assertTrue("重置应排在备份之后", reset.top > backup.top)
     }
 
     @Test
-    fun 数据区展示备份目录授权行() {
+    fun 数据区固定展示宿主备份目录() {
+        val context = RuntimeEnvironment.getApplication()
         val callbacks = RecordingCallbacks()
         render(SettingsUiState(), callbacks)
 
-        compose.onNodeWithTag(TestTags.settingsRow("backup_tree")).performScrollTo().performClick()
-
-        assertTrue(callbacks.pickedBackupTree)
+        val row = compose.onNodeWithTag(TestTags.settingsRow("backup_dir")).performScrollTo()
+        compose.onNodeWithText(context.getString(R.string.settings_backup_dir)).assertExists()
+        compose.onNodeWithText(StorageBridge.BACKUP_DIR_PATH, substring = true).assertExists()
+        row.assertHasNoClickAction()
     }
 
     @Test

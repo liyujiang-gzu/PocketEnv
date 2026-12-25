@@ -234,7 +234,7 @@ apksigner verify --verbose "$APK"
 ## 七、签名
 
 - 签名信息放本地 `keystore.properties`（已 gitignore），`app/build.gradle.kts` 读取后配置 release signingConfig。无该文件时 release 不产出有效签名包。
-- 签名 scheme：v2 + v3 启用；v1（minSdk 26 用不到）、v4（不 ADB 调试或 Google Play 分发）关闭。
+- 签名 scheme：v2 + v3 启用；v1（minSdk 29 用不到）、v4（不 ADB 调试或 Google Play 分发）关闭。
 
 ---
 

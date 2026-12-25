@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -134,6 +135,12 @@ internal fun SystemTab(
     )
 
     SectionHeader(stringResource(R.string.settings_section_data))
+    // 固定宿主备份目录：必选、不可编辑，备份与导入/导出共用
+    ItemCard(
+        title = stringResource(R.string.settings_backup_dir),
+        subtitle = stringResource(R.string.settings_backup_dir_desc, StorageBridge.BACKUP_DIR_PATH),
+        modifier = Modifier.testTag(TestTags.settingsRow("backup_dir")),
+    )
     ItemCard(
         title = stringResource(R.string.settings_row_backup),
         subtitle = stringResource(R.string.settings_backup_desc),
@@ -145,17 +152,6 @@ internal fun SystemTab(
         subtitle = stringResource(R.string.settings_restore_desc),
         modifier = Modifier.testTag(TestTags.settingsRow("restore")),
         onClick = callbacks::onRestore,
-    )
-    ItemCard(
-        title = stringResource(R.string.settings_backup_tree),
-        subtitle =
-            if (state.backupTreeAuthorized && state.backupTreeName.isNotEmpty()) {
-                state.backupTreeName
-            } else {
-                stringResource(R.string.settings_backup_tree_desc)
-            },
-        modifier = Modifier.testTag(TestTags.settingsRow("backup_tree")),
-        onClick = callbacks::onPickBackupTree,
     )
     // 破坏性操作压轴，error 色标题提示风险
     ItemCard(

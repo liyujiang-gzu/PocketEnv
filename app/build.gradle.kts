@@ -110,7 +110,7 @@ android {
     signingConfigs {
         // 只启用 v2/v3 签名（release 同）。
         // v2：APK 全文件签名，Android 7+ 必须；v3（PKCS#7）：支持密钥轮换，Android 9+ 推荐。
-        // v1（JAR 签名）仅 Android 6 及以下需要，本项目 minSdk 26 用不到；
+        // v1（JAR 签名）仅 Android 6 及以下需要，本项目 minSdk 29 用不到；
         // v4（增量安装签名）按需开启，这里不需要。
         maybeCreate("debug").apply {
             enableV1Signing = false
@@ -190,7 +190,7 @@ android {
         // 任何 warning 都按 error 处理：新增问题在编译期暴露，不允许带病合入
         warningsAsErrors = true
         // 以下三项逐一提升为 error：
-        // NewApi：调用了高于 minSdk 的 API（如 API 33+），在 API 26 设备上会抛
+        // NewApi：调用了高于 minSdk 的 API（如 API 33+），在 API 29 设备上会抛
         //   NoSuchMethodError / NoClassDefFoundError，属必现崩溃，构建期直接拦下。
         // InlinedApi：编译期内联了旧系统不存在的常量，运行时同样会找不到符号，
         //   风险与 NewApi 同类，一并拦截。

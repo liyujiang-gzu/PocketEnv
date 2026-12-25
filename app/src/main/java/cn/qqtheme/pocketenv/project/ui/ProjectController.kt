@@ -263,7 +263,7 @@ class ProjectController(
 
     /** 从手机存储导入项目到工作区。 */
     fun onImportProject() {
-        host.importLauncher.launch(StorageBridge(activity.applicationContext).tree.requestIntent())
+        host.importLauncher.launch(StorageBridge.treePickerIntent())
     }
 
     /** 目录选择结果：递归复制到工作区，完成后刷新项目列表。 */

@@ -349,7 +349,7 @@ class Rootfs(
 
     fun fakeProc(name: String): File = File(base, "proc/" + name)
 
-    /** Android 8+ 不允许应用读取这些文件，读不到时用假数据绑定过去（与 proot-distro 做法一致）。 */
+    /** Android 10+ 不允许应用读取这些文件，读不到时用假数据绑定过去（与 proot-distro 做法一致）。 */
     @Throws(IOException::class)
     private fun writeFakeProc() {
         write(fakeProc("loadavg"), "0.12 0.07 0.02 2/165 765\n")
