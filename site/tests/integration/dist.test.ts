@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const indexHtml = readFileSync(resolve(siteRoot, 'dist/index.html'), 'utf8')
+const proHtml = readFileSync(resolve(siteRoot, 'dist/pro.html'), 'utf8')
 const privacyHtml = readFileSync(resolve(siteRoot, 'dist/privacy.html'), 'utf8')
 const agreementHtml = readFileSync(resolve(siteRoot, 'dist/agreement.html'), 'utf8')
 
@@ -56,6 +57,23 @@ void test('站点产物包含品牌 logo、官网截图与海报资源', () => {
   for (const rel of resources) {
     assert.ok(existsSync(distFile(rel)), `缺少产物资源 ${rel}`)
   }
+})
+
+void test('专业版页独立提供介绍、对比与下载引导', () => {
+  assert.match(proHtml, /专业版/)
+  assert.match(proHtml, /Git 审查台/)
+  assert.match(proHtml, /GitHub 代理/)
+  assert.match(proHtml, /-pro\.apk/)
+  assert.match(proHtml, /无广告/)
+  assert.match(proHtml, /免费/)
+  assert.match(proHtml, /为什么不开源/)
+  assert.match(proHtml, /解锁码/)
+  assert.match(proHtml, /releases/)
+})
+
+void test('首页导航与页脚提供专业版入口并承诺无广告', () => {
+  assert.match(indexHtml, /href="\/pro\.html"/)
+  assert.match(indexHtml, /无广告/)
 })
 
 void test('隐私政策与用户服务协议产物保留正文章节', () => {
