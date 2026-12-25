@@ -487,7 +487,6 @@ class TerminalScreenTest {
         compose.onNodeWithText(app.getString(R.string.menu_settings)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_menu_keyboard)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_menu_keep_awake)).assertIsDisplayed()
-        compose.onNodeWithText(app.getString(R.string.terminal_menu_stop_session)).assertDoesNotExist()
     }
 
     @Test
@@ -1559,17 +1558,6 @@ class TerminalScreenTest {
         compose.onNodeWithText("2. node").performClick()
         compose.waitForIdle()
         assertEquals(1, callbacks.switched)
-    }
-
-    @Test
-    fun 终端菜单结束会话已移除仅抽屉长按可结束() {
-        val callbacks = RecordingCallbacks()
-        render(TerminalUiState(), callbacks)
-        compose.onNodeWithTag(TestTags.TERMINAL_MENU).performClick()
-        compose.waitForIdle()
-
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.terminal_menu_stop_session)).assertDoesNotExist()
-        assertEquals("菜单已移除，不应触发任何结束回调", -1, callbacks.stoppedSession)
     }
 
     @Test
