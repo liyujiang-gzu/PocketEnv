@@ -16,6 +16,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import java.io.InputStream
 
@@ -82,7 +83,7 @@ open class BackupTree(
         prefs.putBackupTreeUri(null)
     }
 
-    suspend fun uri(): Uri? = prefs.backupTreeUri()?.let { runCatching { Uri.parse(it) }.getOrNull() }
+    suspend fun uri(): Uri? = prefs.backupTreeUri()?.let { runCatching { it.toUri() }.getOrNull() }
 
     /** 校验当前授权是否仍含读写位；失效则清空记录并返回 null。 */
     open suspend fun valid(): TreeAccess? {

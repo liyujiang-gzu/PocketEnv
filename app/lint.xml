@@ -17,4 +17,11 @@
     <issue id="GradleDependency" severity="ignore">
         <ignore regexp="androidx\.activity:activity" />
     </issue>
+
+    <!-- StorageBridge.SDCARD 是 guest（proot Ubuntu）里的 /sdcard 路径常量，
+         用于拼装 guest 侧 shell 脚本，并非 Android 侧外部存储路径，
+         Environment.getExternalStorageDirectory() 在此不适用。 -->
+    <issue id="SdCardPath" severity="ignore">
+        <ignore path="src/main/java/cn/qqtheme/pocketenv/runtime/storage/StorageBridge.kt" />
+    </issue>
 </lint>
