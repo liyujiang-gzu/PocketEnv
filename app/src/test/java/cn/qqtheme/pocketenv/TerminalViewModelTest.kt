@@ -198,7 +198,7 @@ class TerminalViewModelTest {
         viewModel.showGitCommit("/repo")
         val dialog = viewModel.ui.value.dialog as DialogState.Checklist
         assertEquals("已暂存文件应默认勾选", setOf(0), dialog.initialSelected)
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options, "  feat: x  "))
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options.map { it.id }, "  feat: x  "))
 
         await {
             repo.calls().contains("commitSelection:feat: x") &&

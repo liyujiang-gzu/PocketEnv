@@ -142,15 +142,15 @@ class ComponentsTest {
     }
 
     @Test
-    fun 勾选弹窗默认全选且可取消勾选并返回文本() {
-        var files: List<String>? = null
+    fun 勾选弹窗默认全选且可取消勾选并返回选项id() {
+        var selectedIds: List<String>? = null
         var message: String? = null
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 PocketDialog(
                     DialogState.Checklist(
                         title = "提交",
-                        options = listOf("a.txt", "b.txt"),
+                        options = listOf(DialogState.Choice("a.txt", "a.txt"), DialogState.Choice("b.txt", "b.txt")),
                         initialSelected = setOf(0, 1),
                         textHint = "提交说明",
                         initialText = "",
@@ -158,7 +158,7 @@ class ComponentsTest {
                     ),
                     onEvent = { event ->
                         if (event is DialogEvent.ChecklistConfirmed) {
-                            files = event.selected
+                            selectedIds = event.selectedIds
                             message = event.text
                         }
                     },
@@ -168,7 +168,7 @@ class ComponentsTest {
         compose.onNodeWithTag(TestTags.dialogItem(0)).performClick()
         compose.onNodeWithText("提交说明").performTextInput("fix")
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
-        assertEquals(listOf("b.txt"), files)
+        assertEquals(listOf("b.txt"), selectedIds)
         assertEquals("fix", message)
     }
 
@@ -296,7 +296,7 @@ class ComponentsTest {
 
     @Test
     fun 勾选弹窗恢复后保留勾选与说明() {
-        var files: List<String>? = null
+        var selectedIds: List<String>? = null
         var message: String? = null
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
@@ -304,7 +304,7 @@ class ComponentsTest {
                 PocketDialog(
                     DialogState.Checklist(
                         title = "提交",
-                        options = listOf("a.txt", "b.txt"),
+                        options = listOf(DialogState.Choice("a.txt", "a.txt"), DialogState.Choice("b.txt", "b.txt")),
                         initialSelected = setOf(0, 1),
                         textHint = "提交说明",
                         initialText = "",
@@ -312,7 +312,7 @@ class ComponentsTest {
                     ),
                     onEvent = { event ->
                         if (event is DialogEvent.ChecklistConfirmed) {
-                            files = event.selected
+                            selectedIds = event.selectedIds
                             message = event.text
                         }
                     },
@@ -323,7 +323,7 @@ class ComponentsTest {
         compose.onNodeWithText("提交说明").performTextInput("fix")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
-        assertEquals(listOf("b.txt"), files)
+        assertEquals(listOf("b.txt"), selectedIds)
         assertEquals("fix", message)
     }
 

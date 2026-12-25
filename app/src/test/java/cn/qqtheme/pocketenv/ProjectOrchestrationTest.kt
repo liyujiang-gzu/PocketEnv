@@ -19,7 +19,6 @@ import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
 import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
-import cn.qqtheme.pocketenv.project.ui.commitGit
 import cn.qqtheme.pocketenv.project.ui.confirmGitDelete
 import cn.qqtheme.pocketenv.project.ui.discardGit
 import cn.qqtheme.pocketenv.project.ui.ensureBuildEnv
@@ -28,6 +27,7 @@ import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
 import cn.qqtheme.pocketenv.project.ui.openGitManagement
 import cn.qqtheme.pocketenv.project.ui.refreshGitDrawer
+import cn.qqtheme.pocketenv.project.ui.showGitCommit
 import cn.qqtheme.pocketenv.project.ui.showGitDiff
 import cn.qqtheme.pocketenv.project.ui.showGitRename
 import cn.qqtheme.pocketenv.project.ui.stageAllGit
@@ -87,10 +87,12 @@ class ProjectOrchestrationTest {
     @Test
     fun `commitGit 无暂存内容时提示且不提交`() {
         viewModel.ui.gitDrawer = GitDrawerState(repoRoot = "/work/app", changes = GitChanges())
-        viewModel.commitGit("/work/app", "feat: x")
+        viewModel.showGitCommit("/work/app")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(emptyList(), "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
         assertTrue(repo.calls().isEmpty())
+        assertTrue("校验失败应保留弹窗", viewModel.ui.dialog != null)
     }
 
     @Test
@@ -139,9 +141,9 @@ class ProjectOrchestrationTest {
         repo.gitStatusResult = ""
         viewModel.showGitCommit("/home/ubuntu/work/web")
         val dialog = viewModel.ui.dialog as DialogState.Checklist
-        assertEquals("已暂存文件应进入弹窗选项", listOf("README.md"), dialog.options)
+        assertEquals("已暂存文件应进入弹窗选项", listOf("README.md"), dialog.options.map { it.id })
         assertEquals("已暂存文件应默认勾选", setOf(0), dialog.initialSelected)
-        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options, "  feat: x  "))
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(dialog.options.map { it.id }, "  feat: x  "))
 
         await {
             repo.calls().contains("scanProjects") &&
@@ -642,7 +644,8 @@ class ProjectOrchestrationTest {
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = ""
         viewModel.ui.gitDrawer = viewModel.ui.gitDrawer.copy(commitMessage = "init")
-        viewModel.commitGit("/home/ubuntu/work/web", "init")
+        viewModel.showGitCommit("/home/ubuntu/work/web")
+        viewModel.onDialogEvent(DialogEvent.ChecklistConfirmed(listOf("README.md"), "init"))
 
         await {
             viewModel.ui.gitDrawer.files

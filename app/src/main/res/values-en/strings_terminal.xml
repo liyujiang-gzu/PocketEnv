@@ -20,7 +20,7 @@
     <string name="terminal_git_log">Log</string>
     <string name="terminal_git_unknown_action">Unknown Git action: %1$s</string>
     <string name="terminal_git_commit_hint">Commit message</string>
-    <string name="terminal_git_commit_count">%1$d/%2$d Commit</string>
+    <string name="terminal_git_commit_count">Commit %1$d/%2$d</string>
     <string name="terminal_git_commit_title">Commit changes</string>
     <string name="terminal_git_commit_confirm">Commit</string>
     <string name="terminal_git_stage">Stage</string>

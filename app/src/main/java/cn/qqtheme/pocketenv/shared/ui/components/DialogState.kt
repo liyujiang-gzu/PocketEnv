@@ -221,7 +221,7 @@ private fun ChecklistDialog(
                 state.options.forEachIndexed { index, option ->
                     CheckboxChoiceRow(
                         checked = selected.contains(index),
-                        label = option,
+                        label = option.label,
                         tag = TestTags.dialogItem(index),
                         onToggle = {
                             selected =
@@ -251,7 +251,7 @@ private fun ChecklistDialog(
                 onClick = {
                     onEvent(
                         DialogEvent.ChecklistConfirmed(
-                            selected.map { state.options[it] },
+                            selected.sorted().map { state.options[it].id },
                             text,
                         ),
                     )

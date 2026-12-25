@@ -60,7 +60,7 @@ class ProjectGitCommitTest {
 
         val checklist = viewModel.ui.dialog as? DialogState.Checklist
         assertNotNull("应弹出提交勾选弹窗，实际：${viewModel.ui.dialog}", checklist)
-        assertEquals("同路径文件应去重且已暂存在前", listOf("a.txt", "b.txt", "c.txt"), checklist?.options)
+        assertEquals("同路径文件应去重且已暂存在前", listOf("a.txt", "b.txt", "c.txt"), checklist?.options?.map { it.id })
         assertEquals("已暂存文件应默认勾选", setOf(0), checklist?.initialSelected)
         assertEquals("未暂存与未跟踪文件应默认不勾选", setOf<Int>(), checklist?.initialSelected?.intersect(setOf(1, 2)))
     }

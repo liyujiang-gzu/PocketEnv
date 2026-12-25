@@ -357,7 +357,7 @@ class TerminalViewModel(
 
             is DialogEvent.ChecklistConfirmed ->
                 when (val pending = intent) {
-                    is DialogIntent.CommitSelection -> commitGit(pending.dir, event.selected.toSet(), event.text)
+                    is DialogIntent.CommitSelection -> commitGit(pending.dir, event.selectedIds.toSet(), event.text)
 
                     else -> clearDialog()
                 }

@@ -190,7 +190,7 @@ fun ProjectViewModel.showGitCommit(root: String) {
     if (ui.gitDrawer.repoRoot != root) return
     val changes = ui.gitDrawer.changes ?: return
     showDialog(GitDialogs.commitSelection(app, changes, ui.gitDrawer.commitMessage)) { event ->
-        if (event is DialogEvent.ChecklistConfirmed) commitGit(root, event.selected.toSet(), event.text)
+        if (event is DialogEvent.ChecklistConfirmed) commitGit(root, event.selectedIds.toSet(), event.text)
     }
 }
 

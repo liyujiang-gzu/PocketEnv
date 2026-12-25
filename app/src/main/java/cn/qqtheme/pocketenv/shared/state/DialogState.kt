@@ -71,12 +71,12 @@ sealed interface DialogState {
             val confirmLabel: String,
         ) : DialogState
 
-    /** 多选 + 单行文本（Git 提交：勾选文件 + 提交说明）。 */
+    /** 多选 + 单行文本（Git 提交：勾选文件 + 提交说明）；选项带稳定 id，确认回传 id 而非展示文本。 */
     data class Checklist
         @JvmOverloads
         constructor(
             val title: String,
-            val options: List<String>,
+            val options: List<Choice>,
             val initialSelected: Set<Int>,
             val textHint: String,
             val initialText: String = "",
