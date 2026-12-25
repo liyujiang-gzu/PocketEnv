@@ -26,6 +26,9 @@ object OfficialSite {
     /** 官网首页。 */
     const val BASE_URL = "https://$HOST"
 
+    /** 官网首页（应用内嵌「应用主页」）：带 `app=1` 让站点隐藏顶部栏，且按纯净阅读处理。 */
+    const val HOME_URL = "$BASE_URL/index.html?app=1"
+
     /** 隐私政策（App 内纯净阅读）。 */
     const val PRIVACY_URL = "$BASE_URL/privacy.html?app=1"
 

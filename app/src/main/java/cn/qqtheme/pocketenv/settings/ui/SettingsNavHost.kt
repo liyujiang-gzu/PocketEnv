@@ -58,8 +58,8 @@ data class DocRoute(
 @Serializable
 data object OfficialSiteRoute : NavKey
 
-/** 官方站点地址。 */
-private const val OFFICIAL_URL = OfficialSite.BASE_URL
+/** 官方站点地址（应用内嵌「应用主页」）：带 app=1 隐藏站点顶部栏。 */
+private const val OFFICIAL_URL = OfficialSite.HOME_URL
 
 /**
  * 显式注册全部路由 key，供 Navigation 3 序列化回退栈用。

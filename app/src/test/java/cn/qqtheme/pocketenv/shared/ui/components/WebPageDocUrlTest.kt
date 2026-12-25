@@ -48,26 +48,38 @@ class WebPageDocUrlTest {
     }
 
     @Test
-    fun 官网地址按界面深浅补主题参数() {
-        assertEquals("https://pocketenv.qqtheme.cn/?theme=light", themeUrl("https://pocketenv.qqtheme.cn", dark = false))
+    fun 官网地址按界面深浅与语言补参数() {
         assertEquals(
-            "https://pocketenv.qqtheme.cn/privacy.html?app=1&theme=dark",
-            themeUrl("https://pocketenv.qqtheme.cn/privacy.html?app=1", dark = true),
+            "https://pocketenv.qqtheme.cn/?theme=light&lang=zh",
+            siteUrl("https://pocketenv.qqtheme.cn", dark = false, lang = "zh"),
+        )
+        assertEquals(
+            "https://pocketenv.qqtheme.cn/privacy.html?app=1&theme=dark&lang=en",
+            siteUrl("https://pocketenv.qqtheme.cn/privacy.html?app=1", dark = true, lang = "en"),
         )
     }
 
     @Test
-    fun 已有主题参数被替换而不是叠加() {
+    fun 已有主题与语言参数被替换而不是叠加() {
         assertEquals(
-            "https://pocketenv.qqtheme.cn/agreement.html?app=1&theme=light",
-            themeUrl("https://pocketenv.qqtheme.cn/agreement.html?theme=dark&app=1", dark = false),
+            "https://pocketenv.qqtheme.cn/agreement.html?app=1&theme=light&lang=zh",
+            siteUrl("https://pocketenv.qqtheme.cn/agreement.html?theme=dark&lang=en&app=1", dark = false, lang = "zh"),
+        )
+    }
+
+    @Test
+    fun 内嵌页同域导航补app参数并保留主题语言() {
+        // 应用主页内点隐私/协议等子页：保持纯净阅读（app=1），并带上 theme+lang
+        assertEquals(
+            "https://pocketenv.qqtheme.cn/privacy.html?theme=light&lang=zh&app=1",
+            siteUrl("https://pocketenv.qqtheme.cn/privacy.html", dark = false, lang = "zh", embedded = true),
         )
     }
 
     @Test
     fun 非官网地址与非法地址原样返回() {
-        assertEquals("https://example.com/a?b=1", themeUrl("https://example.com/a?b=1", dark = false))
-        assertEquals("not a url", themeUrl("not a url", dark = true))
+        assertEquals("https://example.com/a?b=1", siteUrl("https://example.com/a?b=1", dark = false, lang = "zh"))
+        assertEquals("not a url", siteUrl("not a url", dark = true, lang = "en"))
     }
 
     @Test

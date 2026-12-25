@@ -4,6 +4,7 @@ import LangSwitch from '../components/LangSwitch.vue'
 import ThemeSwitch from '../components/ThemeSwitch.vue'
 import { restoreLang } from '../composables/useI18n'
 import { restoreTheme } from '../composables/useTheme'
+import { initAppHome } from '../composables/useDoc'
 import { initReveal } from '../composables/useReveal'
 import { initCarousel } from '../composables/useCarousel'
 import { initTerminal } from '../composables/useTerminal'
@@ -13,6 +14,7 @@ import { initTerminal } from '../composables/useTerminal'
 onMounted(() => {
   restoreLang()
   restoreTheme()
+  initAppHome()
   initReveal()
   initCarousel()
   initTerminal()

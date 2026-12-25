@@ -54,8 +54,14 @@ export function setLang(next: Lang): void {
   applyLang(next)
 }
 
-/** 客户端挂载后调用：从 localStorage 恢复语言偏好（SSR 渲染为默认中文）。 */
+/** 客户端挂载后调用：优先取应用注入的 `?lang=zh|en`（App 内嵌时与界面语言一致），否则 localStorage。 */
 export function restoreLang(): void {
+  // 应用内 WebView 按界面语言追加 ?lang=zh|en，优先于本地保存偏好
+  const match = /[?&]lang=(zh|en)(?:&|$)/.exec(location.search)
+  if (match) {
+    applyLang(match[1] as Lang)
+    return
+  }
   let stored: Lang = 'zh'
   try {
     stored = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'zh'

@@ -87,7 +87,9 @@ fun WebPageScreen(
     // WebView 生命周期只跟 initialUrl：主题变化只切换页面配色，不销毁实例，
     // 否则 AndroidView 不会重新执行 factory，页面会停在已销毁的实例上（白屏）。
     val darkTheme = LocalPocketDarkTheme.current
-    val themedInitialUrl = remember(initialUrl) { themeUrl(initialUrl, darkTheme) }
+    val lang = currentLang(context)
+    // 注入 theme + lang（app=1 由调用方 URL 自带，初始加载保持原样）
+    val themedInitialUrl = remember(initialUrl) { siteUrl(initialUrl, darkTheme, lang) }
     // 文档阅读页（官网隐私/协议带 app=1 查询参数）按纯净阅读处理，不显示浏览器导航；
     // 其余 http(s) 页面作为内置浏览器。
     val isWeb = isHttpUrl(themedInitialUrl)
@@ -101,8 +103,9 @@ fun WebPageScreen(
     val pageTitle = remember(initialUrl) { mutableStateOf<String?>(null) }
     val menuExpanded = remember(initialUrl) { mutableStateOf(false) }
     val canGoForward = remember(initialUrl) { mutableStateOf(false) }
-    // 导航回调在主题切换后仍要读最新深浅，避免把旧主题写进站内链接
+    // 导航回调在主题/语言切换后仍要读最新值，避免把旧参数写进站内链接
     val darkState = rememberUpdatedState(darkTheme)
+    val langState = rememberUpdatedState(lang)
     val loadFailedMsg = stringResource(R.string.web_load_failed, "%s")
     val urlCopiedMsg = stringResource(R.string.web_url_copied)
     val menuLabel = stringResource(R.string.web_menu)
@@ -145,18 +148,29 @@ fun WebPageScreen(
                     val url = request.url.toString()
                     return when {
                         isHttpUrl(url) ->
-                            if (browserMode) {
-                                // 站内导航保留当前深浅：WebView 不会沿用 URL 参数
-                                val themed = themeUrl(url, darkState.value)
-                                if (themed != url) {
-                                    view.loadUrl(themed, NO_CACHE_HEADERS)
-                                    true
-                                } else {
-                                    false
+                            when {
+                                browserMode -> {
+                                    // 站内导航保留当前深浅与语言：WebView 不会沿用 URL 参数
+                                    val themed = siteUrl(url, darkState.value, langState.value)
+                                    if (themed != url) {
+                                        view.loadUrl(themed, NO_CACHE_HEADERS)
+                                        true
+                                    } else {
+                                        false
+                                    }
                                 }
-                            } else {
-                                openExternal?.invoke(url)
-                                true
+                                // 应用内嵌页（app=1）内同域导航：本页加载并带上 app/theme/lang，
+                                // 保证隐私政策/协议等子页参数齐全、顶部栏同样隐藏
+                                isOfficialSite(url) -> {
+                                    view.loadUrl(siteUrl(url, darkState.value, langState.value, embedded = true), NO_CACHE_HEADERS)
+                                    true
+                                }
+                                // 外部链接：优先交调用方（切内置浏览器），否则系统浏览器
+                                else -> {
+                                    val handler = openExternal
+                                    if (handler != null) handler(url) else openWithSystem(context, url)
+                                    true
+                                }
                             }
                         // 文档页允许加载同目录内置资产；其余 file:// 一律拦截
                         url.startsWith("file:///android_asset/") && !browserMode -> false
@@ -196,12 +210,14 @@ fun WebPageScreen(
         val view = currentView ?: return@LaunchedEffect
         if (!isOfficialSite(view.url ?: "")) return@LaunchedEffect
         view.evaluateJavascript(themeScript(darkTheme), null)
-        if (browserMode) address.value = themeUrl(address.value, darkTheme)
+        if (browserMode) address.value = siteUrl(address.value, darkTheme, lang)
     }
 
     val handleBack = {
         val view = webView.value
-        if (browserMode && view?.canGoBack() == true) {
+        // 按 WebView 历史返回，与 browserMode 解耦：应用内嵌页内导航（如首页→隐私）也能逐级回退，
+        // 只有无历史时才退出整个页面。
+        if (view?.canGoBack() == true) {
             view.goBack()
         } else {
             onBack()
@@ -303,27 +319,42 @@ internal fun cacheModeFor(url: String): Int = if (isOfficialSite(url)) WebSettin
 internal fun themeScript(dark: Boolean): String = "document.documentElement.setAttribute('data-theme', '${if (dark) "dark" else "light"}')"
 
 /**
- * 给官网地址补上当前深浅的 `theme` 参数（已有则替换），其余地址原样返回。
+ * 给官网地址补上当前深浅的 `theme` 与界面语言 `lang` 参数（已有则替换），其余地址原样返回。
  *
+ * <p>[embedded] 为真时额外补 `app=1`（应用内嵌页内同域导航，保持「应用主页」的纯净阅读与隐藏顶部栏）。
  * 查询串按 `&` 重组，避免 `appendQueryParameter` 在重复调用时堆出多个同名参数。
  */
-internal fun themeUrl(
+internal fun siteUrl(
     url: String,
     dark: Boolean,
+    lang: String,
+    embedded: Boolean = false,
 ): String {
     val uri = runCatching { url.toUri() }.getOrNull() ?: return url
     if (!isOfficialSite(url)) return url
     val query =
         (uri.query ?: "")
             .split('&')
-            .filter { it.isNotEmpty() && !it.startsWith("theme=") }
+            .filter { it.isNotEmpty() && !it.startsWith("theme=") && !it.startsWith("lang=") && !(embedded && it.startsWith("app=")) }
             .plus("theme=" + if (dark) "dark" else "light")
+            .plus("lang=" + lang)
+            .let { if (embedded) it.plus("app=1") else it }
             .joinToString("&")
     val builder = uri.buildUpon().encodedQuery(query)
     // 官网首页地址没有路径，补上根路径，避免生成 `https://host?theme=...` 这类写法
     if (uri.path.isNullOrEmpty()) builder.path("/")
     return builder.build().toString()
 }
+
+/** 当前界面语言：`en`/`zh`（跟随 App 语言覆盖后的资源配置）。 */
+internal fun currentLang(context: Context): String =
+    if (context.resources.configuration.locales[0]
+            .language == "en"
+    ) {
+        "en"
+    } else {
+        "zh"
+    }
 
 /** 同步浏览器前进可用状态。 */
 private fun refreshHistoryState(

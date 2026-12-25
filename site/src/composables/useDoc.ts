@@ -1,10 +1,20 @@
 /**
- * 文档页（隐私政策 / 用户服务协议）行为：
- * 通过 PocketEnv 应用内 WebView 加载时（URL 带 app=1），隐藏顶部导航。
+ * 应用内 WebView 加载时的顶部导航隐藏：
+ * URL 带 `?app=1`（应用内嵌标记）时隐藏指定顶部栏，避免与 App 自带导航重复。
  */
-export function initAppDoc(): void {
+function hideNavWhenApp(selector: string): void {
   if (/[?&]app=1/.test(location.search)) {
-    const nav = document.querySelector<HTMLElement>('.doc-nav')
+    const nav = document.querySelector<HTMLElement>(selector)
     if (nav) nav.style.display = 'none'
   }
+}
+
+/** 文档页（隐私政策 / 用户服务协议）：隐藏文档顶部栏。 */
+export function initAppDoc(): void {
+  hideNavWhenApp('.doc-nav')
+}
+
+/** 首页（应用主页）：隐藏站点顶部栏（logo + 语言/主题切换）。 */
+export function initAppHome(): void {
+  hideNavWhenApp('.nav')
 }
