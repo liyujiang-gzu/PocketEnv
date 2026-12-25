@@ -150,13 +150,21 @@ private fun envRows(
                         tool,
                         FilterCard(tool.id(), tool.title(context), tool.summary(context), listOf(tool.id())),
                     )
-            renderedGroups.add(group.titleKey()) ->
+            renderedGroups.add(group.titleKey()) -> {
+                val members = section.tools().filter { it.id() in group.toolIds() }
                 rows +=
                     EnvRow.Group(
                         group = group,
-                        tools = section.tools().filter { it.id() in group.toolIds() },
-                        card = FilterCard(group.titleKey(), group.title(context), matchKeys = group.toolIds().toList()),
+                        tools = members,
+                        card =
+                            FilterCard(
+                                group.titleKey(),
+                                group.title(context),
+                                // 成员卡展开后可见的名字/简介/ id 一并参与搜索：搜 OpenJDK 21 要能命中分组
+                                matchKeys = members.flatMap { listOf(it.id(), it.title(context), it.summary(context)) },
+                            ),
                     )
+            }
         }
     }
     return rows
@@ -182,14 +190,17 @@ internal fun EnvTab(
         if (hits.isEmpty()) return@forEach
         hitSections++
         // 搜索态强制展开：命中项直接可操作，不必再点一次
-        val expanded = state.toolQuery.isNotBlank() || section.titleKey() in state.expandedSections
+        val searching = state.toolQuery.isNotBlank()
+        val expanded = searching || section.titleKey() in state.expandedSections
         SectionDisclosure(
             title = sectionTitle,
-            count = hits.size,
+            // 搜索态分组强制展开，按实际渲染的卡片数计；未搜索时分组算一张卡
+            count = if (searching) hits.sumOf { if (it is EnvRow.Group) it.tools.size else 1 } else hits.size,
             expanded = expanded,
             names = hits.joinToString(separator) { it.card.title },
             tag = TestTags.settingsSection(section.titleKey()),
-            onToggle = { callbacks.onSectionToggle(section.titleKey()) },
+            // 搜索态强制展开，点击不改写折叠集合
+            onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.titleKey()) }),
         )
         if (!expanded) return@forEach
         hits.forEach { row ->
@@ -224,7 +235,8 @@ private fun VersionGroupCard(
 ) {
     val context = LocalContext.current
     // 搜索态强制展开，命中直接落到版本卡
-    val expanded = state.toolQuery.isNotBlank() || group.titleKey() in state.expandedVersionGroups
+    val searching = state.toolQuery.isNotBlank()
+    val expanded = searching || group.titleKey() in state.expandedVersionGroups
     val installedNames = tools.filter { state.installed[it.id()] == true }.map { it.title(context) }
     val separator = stringResource(R.string.settings_group_separator)
     val versionCount = pluralStringResource(R.plurals.settings_group_versions, tools.size, tools.size)
@@ -249,7 +261,8 @@ private fun VersionGroupCard(
             )
         },
         modifier = Modifier.testTag(TestTags.versionGroup(group.titleKey())),
-        onClick = { callbacks.onVersionGroupToggle(group.titleKey()) },
+        // 搜索态已强制展开，点击不再改写展开集合
+        onClick = if (searching) null else ({ callbacks.onVersionGroupToggle(group.titleKey()) }),
     )
     if (expanded) {
         tools.forEach { tool ->

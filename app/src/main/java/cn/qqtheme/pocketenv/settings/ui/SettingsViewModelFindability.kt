@@ -32,8 +32,9 @@ internal fun SettingsViewModel.expandSection(key: String) {
     ui.expandedSections = ui.expandedSections + key
 }
 
-/** 离开设置页时清空页内搜索与折叠集合，下次进入回到全收起首屏。 */
+/** 离开设置页时清空页内搜索与折叠状态，下次进入回到全收起首屏。 */
 internal fun SettingsViewModel.clearFindability() {
     ui.toolQuery = ""
     ui.expandedSections = emptySet()
+    ui.expandedVersionGroups = emptySet()
 }

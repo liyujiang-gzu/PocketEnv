@@ -30,6 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -79,9 +81,15 @@ fun SettingsScreen(
                         onQueryChange = callbacks::onToolQueryChange,
                     )
                 }
-                // 进入搜索态回到顶部，露出第一条命中
+                // 进入或退出搜索都回到顶部：进入露出第一条命中，清空后停在收起态首屏。
+                // 只在「搜索态」真正翻转时滚动，首次进入设置页仍保留上次的滚动位置。
+                var searching by remember { mutableStateOf(state.toolQuery.isNotBlank()) }
                 LaunchedEffect(state.toolQuery.isNotBlank()) {
-                    if (state.toolQuery.isNotBlank()) state.scroll.scrollTo(0)
+                    val now = state.toolQuery.isNotBlank()
+                    if (now != searching) {
+                        searching = now
+                        state.scroll.scrollTo(0)
+                    }
                 }
                 Column(
                     modifier =

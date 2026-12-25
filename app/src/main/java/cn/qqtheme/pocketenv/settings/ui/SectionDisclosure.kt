@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
@@ -46,15 +52,26 @@ internal fun SectionDisclosure(
     expanded: Boolean,
     names: String,
     tag: String,
-    onToggle: () -> Unit,
+    onToggle: (() -> Unit)?,
 ) {
+    val stateText =
+        if (expanded) {
+            stringResource(R.string.settings_section_expanded)
+        } else {
+            stringResource(R.string.settings_section_collapsed)
+        }
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .testTag(tag)
-                .clickable(onClick = onToggle)
-                .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 2.dp),
+                .heightIn(min = 48.dp)
+                .clickable(enabled = onToggle != null, onClick = { onToggle?.invoke() })
+                .semantics {
+                    // 读屏据此播报展开/收起；搜索态不可折叠时不暴露按钮角色
+                    if (onToggle != null) role = Role.Button
+                    stateDescription = stateText
+                }.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 0.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -69,12 +86,14 @@ internal fun SectionDisclosure(
                 modifier = Modifier.padding(start = 6.dp),
             )
             Spacer(Modifier.weight(1f))
-            Icon(
-                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            if (onToggle != null) {
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         if (!expanded) {
             Text(

@@ -108,6 +108,15 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `clearFindability 同时清空版本分组展开`() {
+        viewModel.toggleVersionGroup("group_openjdk")
+
+        viewModel.clearFindability()
+
+        assertTrue("版本分组应回到默认折叠", viewModel.ui.expandedVersionGroups.isEmpty())
+    }
+
+    @Test
     fun `toggleVersionGroup 展开后再点收起`() {
         viewModel.toggleVersionGroup("group_openjdk")
         assertEquals(setOf("group_openjdk"), viewModel.ui.expandedVersionGroups)

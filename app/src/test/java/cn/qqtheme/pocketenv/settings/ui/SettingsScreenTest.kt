@@ -15,11 +15,13 @@ package cn.qqtheme.pocketenv.settings.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -253,9 +255,6 @@ class SettingsScreenTest {
         }
     }
 
-    /** 预置分区展开集合：环境/智能页分区默认收起，需要看到卡片时显式展开。 */
-    private fun SettingsUiState.expand(vararg keys: String) = apply { expandedSections = keys.toSet() }
-
     @Test
     fun 环境与智能页显示搜索框其余页不显示() {
         val state = SettingsUiState()
@@ -310,7 +309,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 进入搜索态回到顶部() =
+    fun 进入搜索与清空搜索都回到顶部() =
         runBlocking {
             val state =
                 SettingsUiState().apply {
@@ -324,16 +323,23 @@ class SettingsScreenTest {
 
             state.toolQuery = "a"
             compose.waitForIdle()
-            assertEquals(0, state.scroll.value)
+            assertEquals("进入搜索应回顶", 0, state.scroll.value)
+
+            state.scroll.scrollTo(800)
+            state.toolQuery = ""
+            compose.waitForIdle()
+            assertEquals("清空搜索也应回顶", 0, state.scroll.value)
         }
 
     @Test
     fun 环境页一屏渲染全部分区行() {
-        render(SettingsUiState().apply { tab = 1 })
+        val state = SettingsUiState().apply { tab = 1 }
+        render(state)
 
         Toolbox.SECTIONS.forEach { section ->
-            compose.onNodeWithTag(TestTags.settingsSection(section.titleKey())).assertExists()
+            compose.onNodeWithTag(TestTags.settingsSection(section.titleKey())).assertIsDisplayed()
         }
+        assertEquals("默认收起态应一屏看全，不需要滚动", 0, state.scroll.maxValue)
     }
 
     @Test
@@ -357,6 +363,80 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).performClick()
 
         assertEquals("section_vcs", callbacks.toggledSection)
+    }
+
+    @Test
+    fun 环境页搜版本名命中分组并展开版本卡() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "OpenJDK 21"
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.tool("jdk21")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("section_db")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 搜索命中分组时数量按实际渲染卡数计() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "jdk21"
+            },
+        )
+
+        val app = RuntimeEnvironment.getApplication()
+        val two = app.resources.getQuantityString(R.plurals.settings_section_count, 2, 2)
+        compose.onNodeWithText(two).assertExists()
+    }
+
+    @Test
+    fun 搜索态点分区行不改写折叠状态() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "node"
+            },
+            callbacks,
+        )
+
+        compose.onNodeWithTag(TestTags.settingsSection("section_language")).performClick()
+
+        assertNull("搜索态分区行不应改写折叠集合", callbacks.toggledSection)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
+    fun 搜索中文分区名展开整组() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "数据库"
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.tool("mysql")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 智能页搜索无命中显示空态() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                toolQuery = "zzz"
+            },
+            callbacks,
+        )
+
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.settings_search_empty, "zzz")).assertIsDisplayed()
+        compose.onNodeWithText(app.getString(R.string.settings_search_clear)).performClick()
+        assertEquals("", callbacks.toolQuery)
     }
 
     @Test
@@ -580,10 +660,15 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 环境页不再重复展示Git卡片() {
-        render(SettingsUiState().apply { tab = 1 })
+    fun 环境页Git卡只渲染一次() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = Toolbox.SECTIONS.map { it.titleKey() }.toSet()
+            },
+        )
 
-        compose.onNodeWithTag(TestTags.tool("git")).assertDoesNotExist()
+        compose.onAllNodesWithTag(TestTags.settingsRow("git")).assertCountEquals(1)
     }
 
     @Test

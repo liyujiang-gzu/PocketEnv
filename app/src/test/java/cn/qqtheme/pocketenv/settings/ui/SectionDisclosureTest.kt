@@ -12,11 +12,16 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -64,6 +69,26 @@ class SectionDisclosureTest {
 
         compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).performClick()
         assertEquals(1, toggled)
+    }
+
+    @Test
+    fun `收起态暴露收起状态且触控高度达标`() {
+        render(expanded = false)
+
+        val collapsed = RuntimeEnvironment.getApplication().getString(R.string.settings_section_collapsed)
+        val node = compose.onNodeWithTag(TestTags.settingsSection("section_vcs"))
+        node.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, collapsed))
+        node.assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `展开态暴露展开状态`() {
+        render(expanded = true)
+
+        val expandedDesc = RuntimeEnvironment.getApplication().getString(R.string.settings_section_expanded)
+        compose
+            .onNodeWithTag(TestTags.settingsSection("section_vcs"))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expandedDesc))
     }
 
     @Test

@@ -10,6 +10,8 @@
     <string name="settings_section_other_agents">其他智能体</string>
     <string name="settings_section_agent_skills">技能包</string>
     <string name="settings_skill_hint">安装到通用目录 ~/.agents/skills，支持该目录的智能体可直接读取</string>
+    <string name="settings_section_collapsed">已收起</string>
+    <string name="settings_section_expanded">已展开</string>
     <string name="settings_search_label">搜索</string>
     <string name="settings_search_hint">工具名、简介或分区名</string>
     <string name="settings_search_empty">没有匹配「%1$s」的条目</string>

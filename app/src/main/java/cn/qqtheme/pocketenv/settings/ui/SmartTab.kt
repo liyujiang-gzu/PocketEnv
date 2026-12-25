@@ -109,17 +109,19 @@ internal fun SmartTab(
         if (hits.isEmpty()) return@forEach
         hitSections++
         // 搜索态强制展开：命中项直接可操作，不必再点一次
-        val expanded = state.toolQuery.isNotBlank() || section.key in state.expandedSections
+        val searching = state.toolQuery.isNotBlank()
+        val expanded = searching || section.key in state.expandedSections
         SectionDisclosure(
             title = section.title,
             count = hits.size,
             expanded = expanded,
             names = hits.joinToString(separator) { it.card.title },
             tag = TestTags.settingsSection(section.key),
-            onToggle = { callbacks.onSectionToggle(section.key) },
+            // 搜索态强制展开，点击不改写折叠集合
+            onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.key) }),
         )
         if (!expanded) return@forEach
-        if (section.key == SKILLS_SECTION_KEY && state.toolQuery.isBlank()) {
+        if (section.key == SKILLS_SECTION_KEY && !searching) {
             Text(
                 text = stringResource(R.string.settings_skill_hint),
                 style = MaterialTheme.typography.bodySmall,
