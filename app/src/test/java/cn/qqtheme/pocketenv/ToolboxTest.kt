@@ -309,6 +309,24 @@ class ToolboxTest {
     }
 
     @Test
+    fun `连接器检测脚本按注册名生成覆盖全部智能体`() {
+        val script = Toolbox.mcpDetectScript("ai-search-mcp")!!
+        // CLI 型：mcp list 查注册名，输出 <id>=1/0
+        assertTrue("claude 分支查 mcp list", script.contains("claude mcp list 2>/dev/null | grep -qw ai-search"))
+        assertTrue("输出注册状态键值", script.contains("echo claude=1") && script.contains("echo claude=0"))
+        // antigravity 的 CLI 是 agy，但输出键必须是智能体 id
+        assertTrue(script.contains("agy mcp list 2>/dev/null | grep -qw ai-search"))
+        assertTrue(script.contains("echo antigravity=1"))
+        // 配置文件型（opencode/kilo）：查带引号的 JSON 键
+        assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
+        // 九个智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖）
+        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")) {
+            assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
+        }
+        assertNull("未知连接器无检测脚本", Toolbox.mcpDetectScript("mysql"))
+    }
+
+    @Test
     fun `projectAgents 排除代码审查 CLI`() {
         val ids = Toolbox.projectAgents().map { it.id() }
         assertEquals(9, ids.size)

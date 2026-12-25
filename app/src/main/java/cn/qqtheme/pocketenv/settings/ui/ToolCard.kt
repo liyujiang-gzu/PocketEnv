@@ -148,23 +148,6 @@ private fun ConfigAction(
                     ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) { expanded = true }
                 },
             )
-        tool.id() == "gen-image" && state.installed["node"] == true ->
-            SettingsMenu(
-                expanded = expanded,
-                onDismiss = { expanded = false },
-                choices =
-                    listOf(
-                        MenuChoice("model", stringResource(R.string.settings_gen_image_menu_model)),
-                        MenuChoice("agents", stringResource(R.string.settings_gen_image_menu_agents)),
-                    ),
-                onPick = { key ->
-                    expanded = false
-                    callbacks.onGenImageConfigAction(key)
-                },
-                anchor = {
-                    ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) { expanded = true }
-                },
-            )
         else ->
             ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
                 callbacks.onConfigureTool(tool.id())

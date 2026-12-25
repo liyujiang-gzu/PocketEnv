@@ -311,6 +311,9 @@ class Toolbox private constructor() {
         @JvmStatic
         fun mcpRemoveScript(name: String): String = ToolboxMcp.mcpRemoveScript(name)
 
+        /** 连接器注册检测脚本：输出各已安装智能体的 `<id>=1/0`（MCP 配置是否含该连接器）。 */
+        fun mcpDetectScript(connectorId: String): String? = ToolboxMcp.mcpDetectScript(connectorId)
+
         /** 状态检测与解析，实现见 [ToolboxStatus]。 */
         @JvmStatic
         fun statusScript(): String = ToolboxStatus.statusScript()

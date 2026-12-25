@@ -300,13 +300,6 @@ class SettingsController(
         }
     }
 
-    override fun onGenImageConfigAction(key: String) {
-        when (key) {
-            "model" -> viewModel.showGenImageModelConfig()
-            "agents" -> viewModel.showGenImageAgentConfig()
-        }
-    }
-
     override fun onSkillInstall(
         packId: String,
         title: String,

@@ -100,19 +100,6 @@ internal fun SettingsViewModel.showGenImageModelConfig() {
     }
 }
 
-/** 智能体配置：模型配置未完成时先提示并跳到模型配置，避免注册一个不可用的连接器。 */
-internal fun SettingsViewModel.showGenImageAgentConfig() {
-    viewModelScope.launch {
-        val config = prefs.genImageConfig()
-        if (!config.isComplete()) {
-            SnackbarManager.warning(context.getString(R.string.settings_gen_image_model_required))
-            showGenImageConfigForm(config.baseUrl(), config.apiKey(), config.models(), null, emptyList())
-            return@launch
-        }
-        applyGenImageConfig(config)
-    }
-}
-
 /**
  * 弹 Gen Image 配置表单。options 为已获取的模型列表，非空时模型框可下拉选择；
  * error 用于校验或拉取失败后原地回显。
@@ -163,7 +150,7 @@ internal fun SettingsViewModel.showGenImageConfigForm(
     }
 }
 
-/** 校验并保存表单；缺项时带错误重弹，不落盘。 */
+/** 校验并保存表单；缺项时带错误重弹，不落盘。保存完整配置后继续第二步：勾选智能体注册。 */
 private fun SettingsViewModel.onGenImageConfigSaved(
     values: List<String>,
     options: List<String>,
@@ -179,11 +166,10 @@ private fun SettingsViewModel.onGenImageConfigSaved(
         )
         return
     }
-    clearDialog()
     viewModelScope.launch {
         prefs.putGenImageConfig(config)
-        // 模型配置只落盘；注册智能体走「智能体配置」，避免每次改模型都强制勾选。
-        SnackbarManager.success(context.getString(R.string.settings_gen_image_model_saved))
+        // 与 AI 搜索连接器同构的两步流程：第一步保存配置，第二步勾选智能体注册
+        applyGenImageConfig(config)
     }
 }
 
