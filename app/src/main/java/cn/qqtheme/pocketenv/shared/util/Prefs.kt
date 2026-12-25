@@ -93,7 +93,7 @@ private val Context.prefsDataStore by preferencesDataStore(
 class Prefs(
     context: Context,
 ) {
-    // applicationContext 供主题偏好镜像写 SharedPreferences（ThemeOverride 同步读）；
+    // applicationContext 供主题/语言偏好镜像写 SharedPreferences（attachBaseContext 同步读）；
     // 其余场景不使用，且不保留对入参 Activity 的引用，规避长生命周期泄漏。
     private val appContext: Context = context.applicationContext
 
@@ -150,7 +150,16 @@ class Prefs(
         mirrorLanguageToSp(language)
     }
 
-    /** 同步写入界面语言镜像，供切换后立即重建 Activity 时 attachBaseContext 读取。 */
+    /**
+     * 交互切换语言：同步写镜像供立即重建 Activity 时 attachBaseContext 读取，
+     * 并在进程级作用域落盘 DataStore，避免页面重建/退出取消写请求。
+     */
+    fun persistLanguage(language: AppLanguage) {
+        mirrorLanguageToSp(language)
+        updateInBackground(block = { it[K_LANGUAGE] = language.name })
+    }
+
+    /** 同步写入界面语言镜像。 */
     fun mirrorLanguageToSp(language: AppLanguage) {
         appContext
             .getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)

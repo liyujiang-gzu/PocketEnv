@@ -14,12 +14,12 @@ package cn.qqtheme.pocketenv
 
 import android.content.Context
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.util.LocaleOverride
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +48,11 @@ class LocaleOverrideTest {
     private fun clearMirror() {
         app
             .getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        app
+            .getSharedPreferences(ThemeMode.MIRROR_SP, Context.MODE_PRIVATE)
             .edit()
             .clear()
             .commit()
@@ -100,10 +105,30 @@ class LocaleOverrideTest {
         }
 
     @Test
-    fun `跟随系统时BaseContext不覆盖`() =
+    fun `跟随系统时保持系统locale`() =
         runBlocking {
             Prefs(app).putLanguage(AppLanguage.SYSTEM)
-            assertSame(app, LocaleOverride.newBaseContext(app))
+            val result = LocaleOverride.newBaseContext(app)
+
+            assertEquals(
+                app.resources.configuration.locales[0],
+                result.resources.configuration.locales[0],
+            )
+            assertEquals(
+                app.getString(R.string.settings_language_follow_system),
+                result.getString(R.string.settings_language_follow_system),
+            )
+        }
+
+    @Test
+    fun `persistLanguage 同步镜像并后台落盘`() =
+        runBlocking {
+            val prefs = Prefs(app)
+            prefs.persistLanguage(AppLanguage.EN)
+
+            val sp = app.getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
+            assertEquals(AppLanguage.EN.name, sp.getString(AppLanguage.MIRROR_KEY, null))
+            await { runBlocking { prefs.language() } == AppLanguage.EN }
         }
 
     @Test
