@@ -195,7 +195,7 @@
     <string name="settings_pick_update_source">选择更新源</string>
     <string name="settings_check_update">检查更新</string>
     <string name="settings_pick_feedback_platform">选择反馈平台</string>
-    <string name="settings_open">打开</string>
+    <string name="settings_open">用浏览器打开</string>
     <string name="settings_pick_source_repo">选择源码平台</string>
     <string name="settings_checking_update">正在检查更新…</string>
     <string name="settings_already_latest">已是最新版本（%1$s）</string>

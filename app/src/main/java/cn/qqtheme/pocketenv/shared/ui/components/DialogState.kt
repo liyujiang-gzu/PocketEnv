@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -128,6 +127,7 @@ private fun InputDialog(
                     placeholder = { Text(state.hint) },
                     singleLine = true,
                     isError = state.error != null,
+                    trailingIcon = { ClearInputIcon(value, onClear = { value = "" }) },
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.DIALOG_INPUT),
                 )
                 state.error?.let {
@@ -239,6 +239,7 @@ private fun ChecklistDialog(
                     label = { Text(state.textHint) },
                     singleLine = true,
                     isError = state.error != null,
+                    trailingIcon = { ClearInputIcon(text, onClear = { text = "" }) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 state.error?.let {
@@ -247,7 +248,7 @@ private fun ChecklistDialog(
             }
         },
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = {
                     onEvent(
                         DialogEvent.ChecklistConfirmed(
@@ -388,6 +389,7 @@ private fun FormField(
             singleLine = !field.multiline,
             visualTransformation = visualTransformation,
             minLines = if (field.multiline) 3 else 1,
+            trailingIcon = { ClearInputIcon(value, onClear = { onValueChange("") }) },
             modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
         )
         return
@@ -658,7 +660,7 @@ private fun CredentialsListDialog(
         },
         confirmButton = {
             // 与「取消」同排放在弹窗底部，不占满整行
-            Button(
+            TextButton(
                 onClick = { onEvent(DialogEvent.CredentialsAddClicked) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) {
