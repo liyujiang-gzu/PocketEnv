@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import LangSwitch from '../components/LangSwitch.vue'
-import ThemeSwitch from '../components/ThemeSwitch.vue'
+import SiteFooter from '../components/SiteFooter.vue'
+import SiteNav from '../components/SiteNav.vue'
 import { restoreLang } from '../composables/useI18n'
 import { restoreTheme } from '../composables/useTheme'
 import { initReveal } from '../composables/useReveal'
@@ -15,27 +15,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- 顶部导航：与首页同构，额外提供首页/专业版入口 -->
-  <header class="nav">
-    <div class="nav-inner">
-      <a class="brand" href="/">
-        <img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv">
-        <img class="logo-on-dark" src="/logo/logo-inverse.svg" alt="">
-        <span class="brand-name">
-          <span class="brand-name-zh">口袋环境</span>
-          <span class="brand-name-sub">PocketEnv</span>
-        </span>
-      </a>
-      <nav class="nav-links">
-        <a href="/" data-zh="首页" data-en="Home">首页</a>
-        <a href="/pro.html" aria-current="page" data-zh="专业版" data-en="Pro">专业版</a>
-      </nav>
-      <div class="nav-actions">
-        <LangSwitch />
-        <ThemeSwitch />
-      </div>
-    </div>
-  </header>
+  <!-- 顶部导航 -->
+  <SiteNav active="pro" />
 
   <!-- 首屏 -->
   <section class="hero pro-hero">
@@ -187,7 +168,7 @@ onMounted(() => {
       <h2 class="reveal" data-zh="下载专业版" data-en="Get Pro">下载专业版</h2>
       <p class="reveal" data-zh="下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 在 Gitee 仓库点 Star 并提交 Issue，附上设备码；③ 作者回复设备绑定解锁码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。" data-en="Install the -pro.apk over your current build, then: 1) open settings to see your device code; 2) star the Gitee repo and open an issue with the code; 3) enter the device-bound unlock code the author replies with. Install -oss.apk to switch back.">下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 在 Gitee 仓库点 Star 并提交 Issue，附上设备码；③ 作者回复设备绑定解锁码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。</p>
       <div class="license-repos reveal">
-        <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="Gitee Releases" data-en="Gitee Releases">Gitee Releases</a>
+        <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="码云发行版" data-en="Gitee Releases">码云发行版</a>
         <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="GitHub Releases" data-en="GitHub Releases">GitHub Releases</a>
       </div>
       <p class="dl-note reveal" data-zh="需要 arm64 Android 10（API 29）及以上；首次启动仍需联网下载 Ubuntu rootfs。" data-en="Requires arm64 Android 10 (API 29) or newer; the first launch still downloads the Ubuntu rootfs.">需要 arm64 Android 10（API 29）及以上；首次启动仍需联网下载 Ubuntu rootfs。</p>
@@ -195,34 +176,5 @@ onMounted(() => {
   </section>
 
   <!-- 页脚 -->
-  <footer class="footer">
-    <div class="wrap">
-      <div class="footer-inner">
-        <div class="footer-col">
-          <a class="f-brand" href="/"><img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/logo/logo-inverse.svg" alt=""><span data-zh="口袋环境（PocketEnv）" data-en="PocketEnv">口袋环境（PocketEnv）</span></a>
-          <span style="color:var(--faint);font-size:0.85rem;" data-zh="口袋里完整的智能体开发环境" data-en="A complete agentic development environment in your pocket">口袋里完整的智能体开发环境</span>
-        </div>
-        <div class="footer-col">
-          <h5 data-zh="下载" data-en="Download">下载</h5>
-          <a href="/pro.html" data-zh="专业版" data-en="Pro edition">专业版</a>
-          <a href="/" data-zh="开源版" data-en="Open source">开源版</a>
-          <a href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="Gitee Releases" data-en="Gitee Releases">Gitee Releases</a>
-        </div>
-        <div class="footer-col">
-          <h5 data-zh="开源" data-en="Open source">开源</h5>
-          <a href="https://gitee.com/li_yu_jiang/PocketEnv" target="_blank" rel="noopener" data-zh="Gitee 仓库" data-en="Gitee repo">Gitee 仓库</a>
-          <a href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="GitHub 仓库" data-en="GitHub repo">GitHub 仓库</a>
-        </div>
-        <div class="footer-col">
-          <h5 data-zh="法律" data-en="Legal">法律</h5>
-          <a href="privacy.html" data-zh="隐私政策" data-en="Privacy policy">隐私政策</a>
-          <a href="agreement.html" data-zh="用户服务协议" data-en="User agreement">用户服务协议</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span data-zh="© 2026 口袋环境（PocketEnv）· MulanPSL-2.0" data-en="© 2026 PocketEnv · MulanPSL-2.0">© 2026 口袋环境（PocketEnv）· MulanPSL-2.0</span>
-        <a href="mailto:1032694760@qq.com">gzu-liyujiang (1032694760@qq.com)</a>
-      </div>
-    </div>
-  </footer>
+  <SiteFooter />
 </template>
