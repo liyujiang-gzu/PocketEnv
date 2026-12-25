@@ -6,6 +6,7 @@
 #   ubox-install uv [下载源]
 #   ubox-install go [下载源]
 #   ubox-install gradle [下载源]
+#   ubox-install just [下载源]
 #   ubox-install android-sdk [36|37] [下载源|remove]
 #   ubox-install android-ndk [下载源|remove]
 #   ubox-install java-trust              校验并重建 JVM 信任库（cacerts）
@@ -197,6 +198,41 @@ install_uv() {
   uv --version
 }
 
+install_just() {
+  local src="${1:-}"
+  JUST_VER=1.60.0
+  JUST_FILE="just-${JUST_VER}-aarch64-unknown-linux-musl.tar.gz"
+  JUST_SHA=0f87f3faa0b6de4316e75e599543d9011476299702015191ad085870466125ca
+  # 版本不符或跑不起来就重装，避免坏安装无法自愈
+  if [ -x /usr/local/bin/just ]; then
+    installed=$(/usr/local/bin/just --version 2>/dev/null || true)
+    case "$installed" in
+      "just ${JUST_VER}"*) if [ -z "$src" ]; then echo "==> Just 已安装: $installed"; return 0; fi ;;
+    esac
+    echo "==> 重新安装 Just（${installed:-无输出}）"
+  fi
+  echo "==> 下载 Just ${JUST_VER}（官方 arm64 预编译包）"
+  local urls=()
+  append_source urls "$(artifact_url "$src" "$JUST_FILE" "$JUST_VER")"
+  append_source urls "https://gh-proxy.com/https://github.com/casey/just/releases/download/${JUST_VER}/${JUST_FILE}"
+  append_source urls "https://ghproxy.net/https://github.com/casey/just/releases/download/${JUST_VER}/${JUST_FILE}"
+  append_source urls "https://github.com/casey/just/releases/download/${JUST_VER}/${JUST_FILE}"
+  local tmp
+  tmp=$(mktemp -d)
+  if ! download_verified "$tmp/$JUST_FILE" "$JUST_SHA" "${urls[@]}"; then
+    rm -rf "$tmp"
+    return 1
+  fi
+  tar -xzf "$tmp/$JUST_FILE" -C "$tmp" || { rm -rf "$tmp"; return 1; }
+  install -m 755 "$tmp/just" /usr/local/bin/just || { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+  if ! just --version | grep -q "just ${JUST_VER}"; then
+    echo "==> Just 版本不符：期望 ${JUST_VER}"
+    return 1
+  fi
+  just --version
+}
+
 case "$kind" in
   apt)        repair_dpkg; apt-get update && apt-get install -y --no-install-recommends "$@" && ensure_java_trust ;;
   apt-remove) repair_dpkg; apt-get remove -y "$@" && apt-get autoremove -y ;;
@@ -206,6 +242,7 @@ case "$kind" in
   uv)         install_uv "${1:-}" ;;
   go)         install_go "${1:-}" ;;
   gradle)     install_gradle "${1:-}" ;;
+  just)       install_just "${1:-}" ;;
   android-sdk) ubox-android-sdk "${1:-36}" "${2:-}" ;;
   android-ndk) ubox-android-ndk "${1:-}" ;;
   java-trust) ensure_java_trust; exit $? ;;

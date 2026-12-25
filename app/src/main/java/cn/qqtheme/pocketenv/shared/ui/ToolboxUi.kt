@@ -90,6 +90,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_jdk17_title" -> R.string.tool_jdk17_title
             "tool_jdk21_summary" -> R.string.tool_jdk21_summary
             "tool_jdk21_title" -> R.string.tool_jdk21_title
+            "tool_just_summary" -> R.string.tool_just_summary
+            "tool_just_title" -> R.string.tool_just_title
             "tool_kilo_summary" -> R.string.tool_kilo_summary
             "tool_kilo_title" -> R.string.tool_kilo_title
             "tool_make_summary" -> R.string.tool_make_summary

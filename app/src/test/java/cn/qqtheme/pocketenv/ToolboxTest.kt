@@ -462,7 +462,7 @@ class ToolboxTest {
 
     @Test
     fun `直装工具提供下载源 apt 不需要选源`() {
-        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "androidsdk", "androidsdk37", "androidndk")) {
+        for (id in listOf("node", "golang", "gradle9", "uv", "rust", "just", "androidsdk", "androidsdk37", "androidndk")) {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
         assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
@@ -482,6 +482,10 @@ class ToolboxTest {
         assertEquals("ubox-install android-sdk 37 '$url'", tool("androidsdk37").installCommand(url))
         assertEquals("ubox-rust '$url'", tool("rust").installCommand(url))
         assertEquals("ubox-rust", tool("rust").installCommand())
+        assertEquals(
+            "ubox-install just 'https://ghproxy.net/https://github.com/casey/just/releases/download'",
+            tool("just").installCommand("https://ghproxy.net/https://github.com/casey/just/releases/download"),
+        )
         // 无下载源的工具忽略该参数，保持原命令
         assertEquals(
             "ubox-install apt curl wget ca-certificates dnsutils net-tools",
@@ -536,6 +540,34 @@ class ToolboxTest {
         assertTrue("状态应检查 apt 包", make.statusCheck().contains("dpkg-query"))
         val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
         assertTrue("Make 应归入构建与包管理", make in build.tools())
+    }
+
+    /** Just：官方 arm64 预编译包，国内先走 ghproxy 代理，装到 /usr/local/bin。 */
+    @Test
+    fun `Just 直装官方 arm64 包并支持国内代理源`() {
+        val just = tool("just")
+        assertEquals(Toolbox.Kind.CURL, just.kind())
+        assertEquals("ubox-install just", just.installCommand())
+        assertEquals("rm -f /usr/local/bin/just && echo 已卸载 Just", just.removeCommand())
+        assertTrue("状态检测走 just 命令", just.statusCheck().contains("command -v just"))
+        assertEquals(
+            listOf("ghproxy", "ghproxy_backup", "official"),
+            just.sources().map { it.id },
+        )
+        assertTrue(
+            "代理源应指向 GitHub Releases",
+            just
+                .sources()
+                .first()
+                .url
+                .contains("github.com/casey/just/releases/download"),
+        )
+        val build =
+            Toolbox.SECTIONS
+                .first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
+                .tools()
+                .map { it.id() }
+        assertEquals("Just 应紧随 GNU Make", listOf("uv", "make", "just"), build.take(3))
     }
 
     @Test

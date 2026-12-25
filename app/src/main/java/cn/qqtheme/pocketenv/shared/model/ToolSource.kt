@@ -73,6 +73,26 @@ class ToolSource(
                 ToolSource("official", "source_official", "https://sh.rustup.rs"),
             )
 
+        /** Just 官方 arm64 预编译包：国内先走 ghproxy 代理，失败回退直连 GitHub Releases。 */
+        private val JUST =
+            arrayOf(
+                ToolSource(
+                    "ghproxy",
+                    "source_ghproxy",
+                    "https://gh-proxy.com/https://github.com/casey/just/releases/download",
+                ),
+                ToolSource(
+                    "ghproxy_backup",
+                    "source_ghproxy_backup",
+                    "https://ghproxy.net/https://github.com/casey/just/releases/download",
+                ),
+                ToolSource(
+                    "official",
+                    "source_official",
+                    "https://github.com/casey/just/releases/download",
+                ),
+            )
+
         /**
          * Playwright 浏览器二进制下载源（配置菜单用）。
          * 安装不下载浏览器，故不进 [forTool]；official 的 url 为空表示不注入
@@ -105,6 +125,7 @@ class ToolSource(
                 kind == Toolbox.Kind.ANDROID_SDK -> ANDROID_SDK
                 kind == Toolbox.Kind.ANDROID_NDK -> ANDROID_SDK
                 kind == Toolbox.Kind.CURL && id == "rust" -> RUST
+                kind == Toolbox.Kind.CURL && id == "just" -> JUST
                 else -> emptyArray()
             }
 

@@ -89,6 +89,10 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             // 按固定 SHA-256 校验自定义地址，并切国内 dist 源加速工具链下载。
             if (id() == "rust") {
                 "ubox-rust" + source
+            } else if (id() == "just") {
+                // 官方 arm64 预编译包：guest 侧按所选源 → ghproxy → GitHub 直连的顺序回退，
+                // 并校验固定 SHA-256；所选源在终端命令里透传。
+                "ubox-install just" + source
             } else if (id() == "gitea") {
                 // 官方无安装脚本：下载 arm64 单二进制（版本升级需同步 Toolbox 里的 url），
                 // 落 /usr/local/bin 并以 --version 自检可执行；运行数据目录待真机验证后补 userData。
@@ -220,6 +224,9 @@ fun Toolbox.Tool.removeCommand(): String =
                     // 本体只是 /usr/local/bin/gitea 单个二进制；运行数据目录（首次运行时自选
                     // WORK_PATH）待真机验证后按需补 userData 弹窗清理。
                     "rm -f /usr/local/bin/gitea && echo 已卸载 Gitea"
+                "just" ->
+                    // 官方预编译包只落 /usr/local/bin/just 单个二进制，无运行时数据。
+                    "rm -f /usr/local/bin/just && echo 已卸载 Just"
                 "opencode" ->
                     // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
                     // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
@@ -381,6 +388,8 @@ fun Toolbox.Tool.statusCheck(): String {
                 "\$HOME/.local/bin"
             } else if (id() == "rust") {
                 "\$HOME/.cargo/bin"
+            } else if (id() == "just") {
+                "/usr/local/bin"
             } else {
                 "\$HOME/.opencode/bin"
             }
