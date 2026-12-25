@@ -59,8 +59,8 @@ internal fun SystemTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    // 外观与个人观感相关，放在首位；系统信息、权限等紧随其后
-    SectionHeader(stringResource(R.string.settings_section_appearance))
+    // 通用偏好（主题、熄屏保活）放在首位；系统信息、权限等紧随其后
+    SectionHeader(stringResource(R.string.settings_section_general))
     var themeMenu by remember { mutableStateOf(false) }
     SettingsMenu(
         expanded = themeMenu,
@@ -83,6 +83,13 @@ internal fun SystemTab(
                 onClick = { themeMenu = true },
             )
         },
+    )
+    PermissionCard(
+        titleRes = R.string.settings_keep_awake,
+        descRes = R.string.settings_keep_awake_desc,
+        checked = state.keepAwake,
+        tag = "keep_awake",
+        onClick = callbacks::onKeepAwakeToggle,
     )
 
     SectionHeader(stringResource(R.string.settings_section_sources))

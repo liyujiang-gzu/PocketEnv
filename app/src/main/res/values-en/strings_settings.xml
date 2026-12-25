@@ -105,11 +105,13 @@
 
     <!-- Settings: permissions and data management -->
     <string name="settings_section_permissions">App permissions</string>
-    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_general">General preferences</string>
     <string name="settings_theme_row">Theme</string>
     <string name="settings_theme_dark">Dark theme</string>
     <string name="settings_theme_light">Light theme</string>
     <string name="settings_theme_follow_system">Follow system</string>
+    <string name="settings_keep_awake">Keep awake</string>
+    <string name="settings_keep_awake_desc">Keep CPU and network awake after screen-off so terminal tasks and connections stay alive</string>
     <string name="settings_section_data">Data management</string>
     <string name="settings_ubuntu_desc">When on, third-party apps can access Ubuntu files through a file manager for Ubuntu data sharing; turn off to hide</string>
     <string name="settings_notification_desc">Allow the app to show notifications in the system notification bar, including session status, SSH connections, download progress, and other important alerts; turn off to disable</string>

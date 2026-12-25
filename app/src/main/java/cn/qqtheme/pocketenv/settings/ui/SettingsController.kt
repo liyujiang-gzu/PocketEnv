@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.BuildConfig
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
+import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
@@ -44,6 +45,7 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -111,16 +113,23 @@ class SettingsController(
     private fun storage(): StorageBridge = storage ?: StorageBridge(activity.applicationContext).also { storage = it }
 
     private var service: SshApi? = null
+
+    /** 绑定到的终端服务：保持唤醒开关即时生效用。 */
+    private var terminalApi: TerminalSessionApi? = null
     private var sshSection: SshSection? = null
     private var licenseSection: LicenseSection? = null
 
     private val connection =
         host.terminalServiceConnection(
-            onConnected = { ssh, _ ->
+            onConnected = { ssh, sessionApi ->
                 service = ssh
+                terminalApi = sessionApi
                 sshSection?.bind(ssh)
             },
-            onDisconnected = { service = null },
+            onDisconnected = {
+                service = null
+                terminalApi = null
+            },
         )
 
     /** 由宿主在进入设置目的地时调用：初始化状态、绑定服务。 */
@@ -383,6 +392,17 @@ class SettingsController(
         toggleUbuntuAccess()
     }
 
+    override fun onKeepAwakeToggle() {
+        val enabled = !ui.keepAwake
+        ui.keepAwake = enabled
+        // 服务已绑定时立即持/放锁；未绑定（服务未起）则仅持久化，服务下次启动生效
+        terminalApi?.setKeepAwake(enabled)
+        host.lifecycleScope.launch {
+            val prefs = Prefs(activity)
+            prefs.putBoolean(prefs.keepAwake, enabled)
+        }
+    }
+
     override fun onBackup() {
         viewModel.showBackupConfirm(::runInTerminal)
     }
@@ -498,6 +518,10 @@ class SettingsController(
         ui.battery = ignoringBatteryOptimizations()
         ui.notification = isNotificationPermissionGranted()
         ui.ubuntu = SafAccess.granted()
+        host.lifecycleScope.launch {
+            val prefs = Prefs(activity)
+            ui.keepAwake = prefs.booleanOrNull(prefs.keepAwake) ?: true
+        }
         viewModel.refreshStatus()
     }
 

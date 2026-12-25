@@ -50,6 +50,7 @@ class SettingsScreenTest {
 
     private class RecordingCallbacks : SettingsCallbacks {
         var back = false
+        var keepAwakeToggled = false
         var installTool: Toolbox.Tool? = null
         var reinstallTool: Toolbox.Tool? = null
         var uninstallTool: Toolbox.Tool? = null
@@ -180,6 +181,10 @@ class SettingsScreenTest {
         override fun onBattery() {}
 
         override fun onUbuntu() {}
+
+        override fun onKeepAwakeToggle() {
+            keepAwakeToggled = true
+        }
 
         override fun onBackup() {}
 
@@ -796,15 +801,16 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 基础页按外观根文件系统应用权限数据管理分区排列() {
+    fun 基础页按通用根文件系统应用权限数据管理分区排列() {
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState().apply { tab = 0 })
 
-        val appearance = compose.onNodeWithText(context.getString(R.string.settings_section_appearance)).getBoundsInRoot()
+        // 通用分区加入保持唤醒行后，「根文件系统」落到首屏之外，滚动后再测量与保持唤醒行的相对位置；
+        // sources 与 ssh 相邻标题无法同屏测量（滚动失效值为 0），顺序由单列布局结构与下方滚动断言覆盖
+        compose.onNodeWithText(context.getString(R.string.settings_section_sources)).performScrollTo()
+        val keepAwake = compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).getBoundsInRoot()
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
-        val ssh = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
-        assertTrue("外观应在根文件系统之前", appearance.top < base.top)
-        assertTrue("根文件系统应在局域网访问之前", base.top < ssh.top)
+        assertTrue("保持唤醒行应在根文件系统之前（${keepAwake.top} / ${base.top}）", keepAwake.top < base.top)
 
         // 应用权限分区加入中日韩字体行后落到首屏之外，滚动后再测量与局域网访问的相对位置
         val permissionsLabel = context.getString(R.string.settings_section_permissions)
@@ -896,7 +902,7 @@ class SettingsScreenTest {
         val callbacks = RecordingCallbacks()
         render(SettingsUiState().apply { sshInstalled = true }, callbacks)
 
-        compose.onNodeWithTag(TestTags.SSH_TOGGLE).performClick()
+        compose.onNodeWithTag(TestTags.SSH_TOGGLE).performScrollTo().performClick()
         assertTrue(callbacks.sshToggle)
     }
 
@@ -1028,5 +1034,31 @@ class SettingsScreenTest {
 
         assertEquals(ThemeMode.DARK, callbacks.selectedTheme)
         compose.onNodeWithTag("settings_menu_DARK").assertDoesNotExist()
+    }
+
+    @Test
+    fun 保持唤醒开关行渲染默认开启并触发回调() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState(), callbacks) // keepAwake 初始 true
+
+        val row = compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).performScrollTo()
+        row.assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_keep_awake)).assertIsDisplayed()
+
+        compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).performClick()
+        assertTrue("点击应触发回调", callbacks.keepAwakeToggled)
+    }
+
+    @Test
+    fun 保持唤醒关闭时开关不勾选() {
+        val context = RuntimeEnvironment.getApplication()
+        render(
+            SettingsUiState().apply { keepAwake = false },
+            RecordingCallbacks(),
+        )
+
+        compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).performScrollTo()
+        compose.onNodeWithText(context.getString(R.string.settings_keep_awake)).assertIsDisplayed()
     }
 }

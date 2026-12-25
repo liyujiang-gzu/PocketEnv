@@ -149,6 +149,8 @@ private object NoOpSettingsCallbacks : SettingsCallbacks {
 
     override fun onNotification() {}
 
+    override fun onKeepAwakeToggle() {}
+
     override fun onBattery() {}
 
     override fun onUbuntu() {}

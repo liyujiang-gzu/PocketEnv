@@ -68,6 +68,9 @@ class SettingsUiState {
     /** 权限开关。 */
     var notification by mutableStateOf(false)
     var battery by mutableStateOf(false)
+
+    /** 熄屏保活：熄屏后保持 CPU 与网络唤醒。缺键视为开，初始值即默认。 */
+    var keepAwake by mutableStateOf(true)
     var ubuntu by mutableStateOf(false)
 
     /** SSH（局域网访问）分区。 */
@@ -183,6 +186,9 @@ interface SettingsCallbacks {
     fun onBattery()
 
     fun onUbuntu()
+
+    /** 切换「保持唤醒」：写 prefs 并通知服务即时生效。 */
+    fun onKeepAwakeToggle()
 
     fun onBackup()
 

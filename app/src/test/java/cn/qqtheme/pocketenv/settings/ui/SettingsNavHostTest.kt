@@ -88,6 +88,8 @@ class SettingsNavHostTest {
 
             override fun onNotification() {}
 
+            override fun onKeepAwakeToggle() {}
+
             override fun onBattery() {}
 
             override fun onUbuntu() {}
