@@ -58,7 +58,8 @@ class SectionDisclosureTest {
 
         val count = RuntimeEnvironment.getApplication().resources.getQuantityString(R.plurals.settings_section_count, 3, 3)
         compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).assertIsDisplayed()
-        compose.onNodeWithText("版本工具 · $count").assertExists()
+        compose.onNodeWithText("版本工具").assertExists()
+        compose.onNodeWithText(count).assertExists()
         compose.onNodeWithText("Git、Gitea、Forgejo").assertExists()
 
         compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).performClick()
@@ -70,7 +71,8 @@ class SectionDisclosureTest {
         render(expanded = true)
 
         val count = RuntimeEnvironment.getApplication().resources.getQuantityString(R.plurals.settings_section_count, 3, 3)
-        compose.onNodeWithText("版本工具 · $count").assertExists()
+        compose.onNodeWithText("版本工具").assertExists()
+        compose.onNodeWithText(count).assertExists()
         compose.onNodeWithText("Git、Gitea、Forgejo").assertDoesNotExist()
     }
 }
