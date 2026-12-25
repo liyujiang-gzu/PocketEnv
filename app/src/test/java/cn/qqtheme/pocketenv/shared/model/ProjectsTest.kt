@@ -345,11 +345,11 @@ class ProjectsTest {
     @Test
     fun `导出标记按行解析并去重`() {
         val output =
-            "构建中\n${Projects.EXPORT_MARKER}/sdcard/Download/a.apk\n" +
+            "构建中\n${Projects.EXPORT_MARKER}/sdcard/Download/backups/a.apk\n" +
                 "${Projects.EXPORT_MARKER}/sdcard/Download/backups/b.tar.gz\n" +
-                "${Projects.EXPORT_MARKER}/sdcard/Download/a.apk\n"
+                "${Projects.EXPORT_MARKER}/sdcard/Download/backups/a.apk\n"
         assertEquals(
-            listOf("/sdcard/Download/a.apk", "/sdcard/Download/backups/b.tar.gz"),
+            listOf("/sdcard/Download/backups/a.apk", "/sdcard/Download/backups/b.tar.gz"),
             Projects.exportsFromOutput(output),
         )
         assertTrue(Projects.exportsFromOutput("").isEmpty())
@@ -488,7 +488,7 @@ class ProjectsTest {
         val release = Projects.releaseLaunch(boot, "/root/work/svc")
         assertEquals("发布", release.label)
         assertTrue(release.script.contains("./mvnw clean package -DskipTests"))
-        assertTrue("发布产物拷到下载目录", release.script.contains("/sdcard/Download"))
+        assertTrue("发布产物拷到公共备份目录", release.script.contains("/sdcard/Download/backups/"))
         assertTrue("排除 sources/javadoc 与 original 备份", release.script.contains("! -name '*.original'"))
         assertFalse(release.installApk)
     }
@@ -558,10 +558,32 @@ class ProjectsTest {
     }
 
     @Test
+    fun `构建与导出产物统一写到公共备份目录`() {
+        assertEquals("/sdcard/Download/backups", Projects.EXPORT_DIR)
+        assertEquals(Projects.EXPORT_DIR, Projects.DOWNLOAD_DIR)
+        val scripts =
+            listOf(
+                Projects.mavenReleaseScript("/root/work/svc"),
+                Projects.debugBuildScript("/root/work/app"),
+                Projects.releaseBuildScript("/root/work/app"),
+                Projects.viteBuildScript("/root/work/web"),
+                Projects.exportScript("/root/work/demo", false),
+                Projects.exportScript("/root/work/demo", true),
+            )
+        for (script in scripts) {
+            assertTrue("产物应统一写到公共备份目录", script.contains(Projects.EXPORT_DIR))
+            assertFalse(
+                "不应写到 Download 根目录",
+                script.replace(Projects.EXPORT_DIR, "").contains("/sdcard/Download"),
+            )
+        }
+    }
+
+    @Test
     fun `导出脚本按格式打包到备份目录并排除依赖与构建产物`() {
         val tar = Projects.exportScript("/root/work/demo", false)
         assertTrue(tar.startsWith("cd '/root/work/demo' || {"))
-        assertTrue("备份目录在下载目录下", tar.contains("OUT=" + Projects.EXPORT_DIR))
+        assertTrue("备份目录与构建产物共用同一目录", tar.contains("OUT=" + Projects.EXPORT_DIR))
         assertTrue(tar.contains("mkdir -p \"\$OUT\""))
         assertTrue("文件名带时间戳", tar.contains("date +%Y%m%d-%H%M%S"))
         assertTrue(tar.contains("tar -czf"))

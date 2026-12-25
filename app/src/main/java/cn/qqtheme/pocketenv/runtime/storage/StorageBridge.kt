@@ -20,11 +20,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** 批量发布导出产物的结果计数。 */
+data class ExportOutcome(
+    val exported: Int,
+    val failed: Int,
+)
+
 /**
  * 应用可写目录与 guest `/sdcard` 的桥。
  *
- * <p>guest 的 `/sdcard` 映射到应用专属外部目录下的 `sdcard/`；公共 `Download` 由 [DownloadsStore]
- * 经 MediaStore 导出，不需要全文件访问。
+ * <p>guest 的 `/sdcard` 映射到应用专属外部目录下的 `sdcard/`；公共 `Download/backups` 由
+ * [DownloadsStore] 经 MediaStore 导出，不需要全文件访问。
  */
 class StorageBridge(
     context: Context,
@@ -75,7 +81,7 @@ class StorageBridge(
         }
     }
 
-    /** 把 guest 文件导出到公共 Download；[deleteLocal] 为 true 时导出成功后删除应用内副本。 */
+    /** 把 guest 文件导出到公共 Download/backups；[deleteLocal] 为 true 时导出成功后删除应用内副本。 */
     fun exportGuest(
         guestPath: String,
         deleteLocal: Boolean,
@@ -86,6 +92,19 @@ class StorageBridge(
         val uri = downloads.export(source, relative, mimeOf(source.name)) ?: return null
         if (deleteLocal) source.delete()
         return uri
+    }
+
+    /** 批量发布脚本导出产物到公共 Download/backups，返回成功与失败计数；[keepLocal] 为 true 的保留应用内副本。 */
+    fun publishExports(
+        paths: List<String>,
+        keepLocal: (String) -> Boolean = { false },
+    ): ExportOutcome {
+        var exported = 0
+        var failed = 0
+        for (path in paths) {
+            if (exportGuest(path, deleteLocal = !keepLocal(path)) != null) exported++ else failed++
+        }
+        return ExportOutcome(exported, failed)
     }
 
     /** 导出宿主文件到公共 Download。 */
@@ -168,19 +187,11 @@ class StorageBridge(
         /** 公共备份目录的 MediaStore 相对路径。 */
         const val BACKUP_RELATIVE_PATH = "$DOWNLOAD_DIR_NAME/$BACKUP_DIR_NAME/"
 
-        /** 固定宿主备份目录（guest 可见路径）：备份与导入/导出共用。 */
+        /** 固定宿主备份目录（guest 可见路径）：构建、备份与导入/导出共用。 */
         const val BACKUP_DIR_PATH = "$SDCARD/$BACKUP_RELATIVE_PATH"
 
-        /** 公共下载目录的 MediaStore 相对路径。 */
-        const val DOWNLOAD_RELATIVE_PATH = "$DOWNLOAD_DIR_NAME/"
-
-        /** guest 路径对应的 MediaStore 相对路径；不在 Download 下返回 null。 */
-        fun relativePathOf(guestPath: String): String? =
-            when {
-                guestPath.startsWith("$SDCARD/$DOWNLOAD_DIR_NAME/$BACKUP_DIR_NAME/") -> BACKUP_RELATIVE_PATH
-                guestPath.startsWith("$SDCARD/$DOWNLOAD_DIR_NAME/") -> DOWNLOAD_RELATIVE_PATH
-                else -> null
-            }
+        /** guest 路径对应的 MediaStore 相对路径；统一只发布到公共备份目录，其余返回 null。 */
+        fun relativePathOf(guestPath: String): String? = if (guestPath.startsWith(BACKUP_DIR_PATH)) BACKUP_RELATIVE_PATH else null
 
         /** 单次导入上限：2 GB。 */
         private const val MAX_IMPORT_BYTES = 2L * 1024 * 1024 * 1024

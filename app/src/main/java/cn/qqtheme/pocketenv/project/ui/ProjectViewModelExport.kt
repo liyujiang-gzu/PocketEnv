@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 
-// 项目台导出：把项目打包到下载目录下的 backups，排除依赖与构建产物。按域拆自 ProjectViewModel。
+// 项目台导出：把项目打包到公共备份目录，排除依赖与构建产物。按域拆自 ProjectViewModel。
 
 /**
  * 导出项目：等待弹窗实时展示打包输出，结束后把归档发布到公共 Download/backups 并提示结果。
@@ -40,13 +40,7 @@ fun ProjectViewModel.exportProject(
     runCommandDialog(
         app.getString(R.string.project_export_started, project.name()),
         { onLine -> repository.exportProject(dir, zip, onLine).also(output::set) },
-        { ok ->
-            if (ok) {
-                publishExportedProject(output.get().orEmpty())
-            } else {
-                emitSnack(app.getString(R.string.project_export_failed), SnackbarType.ERROR)
-            }
-        },
+        { ok -> if (ok) publishExportedProject(output.get().orEmpty()) },
     )
 }
 
@@ -59,16 +53,11 @@ private fun ProjectViewModel.publishExportedProject(output: String) {
     }
     val bridge = storage
     viewModelScope.launch {
-        var exported = 0
-        var failed = 0
-        withContext(Dispatchers.IO) {
-            for (path in paths) {
-                if (bridge.exportGuest(path, deleteLocal = true) != null) exported++ else failed++
-            }
-        }
+        val outcome = withContext(Dispatchers.IO) { bridge.publishExports(paths) }
         when {
-            exported == 0 -> emitSnack(app.getString(R.string.project_export_failed), SnackbarType.ERROR)
-            failed > 0 -> emitSnack(app.getString(R.string.project_export_partial, failed), SnackbarType.WARNING)
+            outcome.exported == 0 -> emitSnack(app.getString(R.string.project_export_failed), SnackbarType.ERROR)
+            outcome.failed > 0 ->
+                emitSnack(app.getString(R.string.project_export_partial, outcome.failed), SnackbarType.WARNING)
             else -> emitSnack(app.getString(R.string.project_export_done, Projects.EXPORT_DIR), SnackbarType.SUCCESS)
         }
     }

@@ -118,8 +118,58 @@ class StorageBridgeTest {
 
     @Test
     fun `导出不存在的文件不触发写入`() {
-        assertNull(bridge.exportGuest("/sdcard/Download/none.apk", deleteLocal = false))
+        assertNull(bridge.exportGuest("/sdcard/Download/backups/none.apk", deleteLocal = false))
         assertTrue(downloads.exported.isEmpty())
+    }
+
+    @Test
+    fun `批量发布按策略保留本地副本并返回计数`() {
+        val apk =
+            File(bridge.guestRoot, "Download/backups/app.apk").apply {
+                parentFile?.mkdirs()
+                writeText("apk")
+            }
+        val archive =
+            File(bridge.guestRoot, "Download/backups/backup.tar.gz").apply {
+                parentFile?.mkdirs()
+                writeText("backup")
+            }
+
+        val outcome =
+            bridge.publishExports(
+                listOf("/sdcard/Download/backups/app.apk", "/sdcard/Download/backups/backup.tar.gz"),
+            ) { it.endsWith(".apk") }
+
+        assertEquals(2, outcome.exported)
+        assertEquals(0, outcome.failed)
+        assertTrue("按策略保留 APK 本地副本", apk.exists())
+        assertTrue("归档发布后删除本地副本", !archive.exists())
+        assertTrue("统一发布到公共备份目录", downloads.exported.all { it.second == StorageBridge.BACKUP_RELATIVE_PATH })
+    }
+
+    @Test
+    fun `批量发布缺失文件计入失败`() {
+        val outcome = bridge.publishExports(listOf("/sdcard/Download/backups/missing.tar.gz"))
+
+        assertEquals(0, outcome.exported)
+        assertEquals(1, outcome.failed)
+        assertTrue(downloads.exported.isEmpty())
+    }
+
+    @Test
+    fun `不发布下载根目录下的文件`() {
+        val file =
+            File(bridge.guestRoot, "Download/app.apk").apply {
+                parentFile?.mkdirs()
+                writeText("apk")
+            }
+
+        val outcome = bridge.publishExports(listOf("/sdcard/Download/app.apk"))
+
+        assertEquals(0, outcome.exported)
+        assertEquals(1, outcome.failed)
+        assertTrue(downloads.exported.isEmpty())
+        assertTrue("拒绝发布时不应删除本地文件", file.exists())
     }
 
     @Test
@@ -169,15 +219,12 @@ class StorageBridgeTest {
         }
 
     @Test
-    fun `guest 路径映射到 Download 相对路径并推断 MIME`() {
+    fun `guest 路径统一映射到备份目录并推断 MIME`() {
         assertEquals(
             StorageBridge.BACKUP_RELATIVE_PATH,
             StorageBridge.relativePathOf("/sdcard/Download/backups/a.tar.gz"),
         )
-        assertEquals(
-            StorageBridge.DOWNLOAD_RELATIVE_PATH,
-            StorageBridge.relativePathOf("/sdcard/Download/a.apk"),
-        )
+        assertNull("不再发布到 Download 根目录", StorageBridge.relativePathOf("/sdcard/Download/a.apk"))
         assertNull(StorageBridge.relativePathOf("/sdcard/Music/a.mp3"))
         assertEquals("application/gzip", StorageBridge.mimeOf("a.tar.gz"))
         assertEquals("application/vnd.android.package-archive", StorageBridge.mimeOf("a.apk"))

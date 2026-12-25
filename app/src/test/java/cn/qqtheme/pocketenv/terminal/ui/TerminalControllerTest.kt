@@ -188,11 +188,11 @@ class TerminalControllerTest {
         Mockito.`when`(created.emulator).thenReturn(emulator)
         Mockito.`when`(emulator.screen).thenReturn(screen)
         val apk =
-            StorageBridge(activity()).guestToHost("/sdcard/Download/built.apk")!!.apply {
+            StorageBridge(activity()).guestToHost("/sdcard/Download/backups/built.apk")!!.apply {
                 parentFile?.mkdirs()
                 writeText("apk")
             }
-        Mockito.`when`(screen.transcriptText).thenReturn("building...\n${"UBOX_APK=/sdcard/Download/built.apk"}\n")
+        Mockito.`when`(screen.transcriptText).thenReturn("building...\n${"UBOX_APK=/sdcard/Download/backups/built.apk"}\n")
         val fixture = fixture(FakeTerminalApi { created })
 
         fixture.controller.onAttach(
@@ -209,7 +209,8 @@ class TerminalControllerTest {
     }
 
     @Test
-    fun `会话结束把导出标记交给下载目录`() {
+    fun `会话结束把导出标记发布到公共备份目录并提示路径`() {
+        SnackbarManager.clearQueue()
         val created = newSession(name = "backup", title = "backup")
         val emulator = Mockito.mock(TerminalEmulator::class.java)
         val screen = Mockito.mock(TerminalBuffer::class.java)
@@ -228,12 +229,18 @@ class TerminalControllerTest {
         fixture.api.lastClient!!.onSessionFinished(created)
 
         await { downloads.exported.size == 1 }
+        assertEquals(StorageBridge.BACKUP_RELATIVE_PATH, downloads.exported.single().second)
         assertTrue("导出后删除本地副本", !backup.exists())
+        await { SnackbarManager.lastMessage?.type == SnackbarType.SUCCESS }
+        assertTrue(
+            "提示应展示公共备份目录",
+            SnackbarManager.lastMessage?.message?.contains(Projects.EXPORT_DIR) == true,
+        )
         fixture.controller.onDetach()
     }
 
     private class RecordingDownloads : DownloadsStore {
-        val exported = mutableListOf<String>()
+        val exported = mutableListOf<Pair<String, String>>()
         var fail = false
 
         override fun export(
@@ -242,7 +249,7 @@ class TerminalControllerTest {
             mime: String,
         ): Uri? {
             if (fail) return null
-            exported.add(source.name)
+            exported.add(source.name to relativePath)
             return Uri.parse("content://downloads/${source.name}")
         }
 

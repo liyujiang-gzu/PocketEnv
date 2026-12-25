@@ -30,6 +30,7 @@ class ProjectRunRouteTest {
     fun `Android debug 脚本包含构建与下载目录拷贝`() {
         val script = Projects.debugBuildScript("/root/work/app")
         assertTrue(script.contains("./gradlew assembleDebug --info"))
+        assertTrue(script.contains("/sdcard/Download/backups/"))
         assertTrue(script.contains("cp \"\$APK\" ${Projects.DOWNLOAD_DIR}/"))
         // 终端页只认机器标记，提示文案出现次数不再是契约
         assertTrue(script.contains("echo \"${Projects.APK_MARKER}${Projects.DOWNLOAD_DIR}/\$NAME\""))

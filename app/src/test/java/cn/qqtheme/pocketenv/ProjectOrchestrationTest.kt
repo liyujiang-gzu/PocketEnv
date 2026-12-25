@@ -878,8 +878,8 @@ class ProjectOrchestrationTest {
         assertTrue("弹窗应展示归档路径", dialog.text.contains("demo-20261223-120000.tar.gz"))
         await { downloads.exported.size == 1 }
         assertEquals(StorageBridge.BACKUP_RELATIVE_PATH, downloads.exported.single().second)
-        assertFalse("发布成功后应删除应用内副本", archive.exists())
         await { SnackbarManager.lastMessage != null }
+        assertFalse("发布成功后应删除应用内副本", archive.exists())
         assertEquals(
             app.getString(R.string.project_export_done, Projects.EXPORT_DIR),
             SnackbarManager.lastMessage?.message,
@@ -903,6 +903,19 @@ class ProjectOrchestrationTest {
         )
         assertEquals(SnackbarType.ERROR, SnackbarManager.lastMessage?.type)
         assertTrue("发布失败应保留本地副本", archive.exists())
+    }
+
+    @Test
+    fun `导出脚本失败时弹窗展示原因且不提示成功`() {
+        repo.exportError = IllegalStateException("未安装 zip")
+        viewModel.storage = storage
+
+        viewModel.exportProject(Projects.Project("demo", "Maven"), false)
+
+        await { (viewModel.ui.dialog as? DialogState.Output)?.busy == false }
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertTrue("弹窗应展示失败原因", dialog.text.contains("未安装 zip"))
+        assertNull("脚本失败不应提示导出成功", SnackbarManager.lastMessage)
     }
 
     /** 在应用专属 `/sdcard` 目录造一个导出脚本产出的归档。 */
@@ -954,6 +967,7 @@ class ProjectOrchestrationTest {
         var buildEnvStatusResult: String = "DIR=1\nJDK=1\nMVNW=1\nMVN=1\nGRADLEW=1\ngradle9=1"
         var buildEnvError: Exception? = null
         var exportResult: String = ""
+        var exportError: Exception? = null
         var gitFileDiffResult: String = ""
         val staged = ArrayList<String>()
         val unstaged = ArrayList<String>()
@@ -969,6 +983,7 @@ class ProjectOrchestrationTest {
             queue.clear()
             gitStatusError = null
             buildEnvError = null
+            exportError = null
             staged.clear()
             unstaged.clear()
             discarded.clear()
@@ -1126,6 +1141,10 @@ class ProjectOrchestrationTest {
             dir: String,
             zip: Boolean,
             onLine: Consumer<String>?,
-        ): String = record("exportProject:$zip", exportResult)
+        ): String {
+            val result = record("exportProject:$zip", exportResult)
+            exportError?.let { throw it }
+            return result
+        }
     }
 }

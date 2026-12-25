@@ -85,12 +85,12 @@ class Projects private constructor() {
         /** 需要导出到公共 Download 的产物路径标记前缀。 */
         const val EXPORT_MARKER = "UBOX_EXPORT="
 
-        /** 构建产物统一落到宿主的公共下载目录；guest 内经 proot 映射为同一路径。 */
+        /** 构建与导出产物统一落到宿主的公共备份目录；guest 内经 proot 映射为同一路径。 */
         @Suppress("SdCardPath") // 这是 guest 内路径，宿主侧不做文件访问，不能换成 Context API
-        const val DOWNLOAD_DIR = "/sdcard/Download"
+        const val DOWNLOAD_DIR = "/sdcard/Download/backups"
 
-        /** 项目导出（备份）目录：放在公共下载目录下，便于用文件管理器取走。 */
-        const val EXPORT_DIR = DOWNLOAD_DIR + "/backups"
+        /** 项目导出（备份）目录：与构建产物共用公共备份目录，便于用文件管理器取走。 */
+        const val EXPORT_DIR = DOWNLOAD_DIR
 
         /** 发布包/导出归档文件名的时间戳格式（`date` 命令参数），两处脚本共用，改一处即全生效。 */
         const val STAMP_FORMAT = "+%Y%m%d-%H%M%S"

@@ -704,19 +704,17 @@ class TerminalController(
         if (paths.isEmpty()) return
         val bridge = storage()
         host.lifecycleScope.launch(Dispatchers.IO) {
-            var exported = 0
-            var failed = 0
-            for (path in paths) {
-                val keepLocal = path.endsWith(".apk", ignoreCase = true) || path.endsWith(".jar", ignoreCase = true)
-                if (bridge.exportGuest(path, deleteLocal = !keepLocal) != null) exported++ else failed++
-            }
+            val outcome =
+                bridge.publishExports(paths) { path ->
+                    path.endsWith(".apk", ignoreCase = true) || path.endsWith(".jar", ignoreCase = true)
+                }
             withContext(Dispatchers.Main) {
                 when {
-                    exported > 0 && failed > 0 ->
-                        SnackbarManager.warning(activity.getString(R.string.project_export_partial, failed))
-                    exported > 0 ->
+                    outcome.exported > 0 && outcome.failed > 0 ->
+                        SnackbarManager.warning(activity.getString(R.string.project_export_partial, outcome.failed))
+                    outcome.exported > 0 ->
                         SnackbarManager.success(
-                            activity.getString(R.string.project_export_done, StorageBridge.DOWNLOAD_RELATIVE_PATH),
+                            activity.getString(R.string.project_export_done, Projects.EXPORT_DIR),
                         )
                     else -> SnackbarManager.error(activity.getString(R.string.project_export_failed))
                 }
