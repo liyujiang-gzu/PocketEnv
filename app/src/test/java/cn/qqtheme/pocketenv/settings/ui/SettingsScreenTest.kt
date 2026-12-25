@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
@@ -68,6 +70,7 @@ class SettingsScreenTest {
         var notificationClicked = false
         var checkUpdate = false
         var selectedTheme: ThemeMode? = null
+        var selectedLanguage: AppLanguage? = null
 
         override fun onBack() {
             back = true
@@ -77,6 +80,10 @@ class SettingsScreenTest {
 
         override fun onSelectTheme(mode: ThemeMode) {
             selectedTheme = mode
+        }
+
+        override fun onSelectLanguage(language: AppLanguage) {
+            selectedLanguage = language
         }
 
         override fun onInstallTool(tool: Toolbox.Tool) {
@@ -805,6 +812,12 @@ class SettingsScreenTest {
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState().apply { tab = 0 })
 
+        val theme = compose.onNodeWithTag(TestTags.settingsRow("theme")).getBoundsInRoot()
+        val language = compose.onNodeWithTag(TestTags.settingsRow("language")).getBoundsInRoot()
+        val keepAwakeRow = compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).getBoundsInRoot()
+        assertTrue("界面语言应排在主题之后", theme.top < language.top)
+        assertTrue("保持唤醒应排在界面语言之后", language.top < keepAwakeRow.top)
+
         // 通用分区加入保持唤醒行后，「根文件系统」落到首屏之外，滚动后再测量与保持唤醒行的相对位置；
         // sources 与 ssh 相邻标题无法同屏测量（滚动失效值为 0），顺序由单列布局结构与下方滚动断言覆盖
         compose.onNodeWithText(context.getString(R.string.settings_section_sources)).performScrollTo()
@@ -1004,8 +1017,13 @@ class SettingsScreenTest {
             },
         )
 
-        compose.onNodeWithTag(TestTags.settingsRow("theme")).performScrollTo().assertExists()
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.settings_theme_follow_system)).assertExists()
+        compose
+            .onNodeWithTag(TestTags.settingsRow("theme"))
+            .performScrollTo()
+            .assertTextContains(
+                RuntimeEnvironment.getApplication().getString(R.string.settings_theme_follow_system),
+                substring = true,
+            )
     }
 
     @Test
@@ -1034,6 +1052,35 @@ class SettingsScreenTest {
 
         assertEquals(ThemeMode.DARK, callbacks.selectedTheme)
         compose.onNodeWithTag("settings_menu_DARK").assertDoesNotExist()
+    }
+
+    @Test
+    fun 语言行默认显示跟随系统() {
+        render(SettingsUiState().apply { tab = 0 })
+
+        compose
+            .onNodeWithTag(TestTags.settingsRow("language"))
+            .performScrollTo()
+            .assertTextContains(
+                RuntimeEnvironment.getApplication().getString(R.string.settings_language_follow_system),
+                substring = true,
+            )
+    }
+
+    @Test
+    fun 点语言行弹三项且选择英文触发回调() {
+        val callbacks = RecordingCallbacks()
+        render(SettingsUiState().apply { tab = 0 }, callbacks)
+
+        compose.onNodeWithTag(TestTags.settingsRow("language")).performScrollTo().performClick()
+        compose.onNodeWithTag("settings_menu_ZH").assertExists()
+        compose.onNodeWithTag("settings_menu_EN").assertExists()
+        compose.onNodeWithTag("settings_menu_SYSTEM").assertExists()
+        compose.onNodeWithTag("settings_menu_selected_SYSTEM", useUnmergedTree = true).assertExists()
+
+        compose.onNodeWithTag("settings_menu_EN").performClick()
+        assertEquals(AppLanguage.EN, callbacks.selectedLanguage)
+        compose.onNodeWithTag("settings_menu_EN").assertDoesNotExist()
     }
 
     @Test

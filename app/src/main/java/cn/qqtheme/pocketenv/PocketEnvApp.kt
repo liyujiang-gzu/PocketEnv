@@ -13,12 +13,14 @@
 package cn.qqtheme.pocketenv
 
 import android.app.Application
+import android.content.Context
 import cn.qqtheme.pocketenv.crash.handler.CrashHandler
 import cn.qqtheme.pocketenv.runtime.container.GenImageLauncher
 import cn.qqtheme.pocketenv.runtime.container.GuestRepair
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
+import cn.qqtheme.pocketenv.shared.util.LocaleOverride
 import cn.qqtheme.pocketenv.shared.util.syncApplicationNightMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,11 @@ import kotlinx.coroutines.runBlocking
  */
 class PocketEnvApp : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    override fun attachBaseContext(base: Context) {
+        // 语言偏好镜像同步可读，冷启动即让 Application 资源按应用内选择解析
+        super.attachBaseContext(LocaleOverride.newBaseContext(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

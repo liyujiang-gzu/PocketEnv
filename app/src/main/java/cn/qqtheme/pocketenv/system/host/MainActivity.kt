@@ -43,6 +43,7 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarOverlay
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.theme.enablePocketEdgeToEdge
 import cn.qqtheme.pocketenv.shared.ui.theme.resolveDarkTheme
+import cn.qqtheme.pocketenv.shared.util.LocaleOverride
 import cn.qqtheme.pocketenv.system.nav.AppNavigator
 import cn.qqtheme.pocketenv.system.nav.MainNavHost
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
@@ -183,8 +184,8 @@ class MainActivity :
     }
 
     override fun attachBaseContext(newBase: Context) {
-        // 闪屏主题偏好：镜像 SP 同步可读，attach 时覆盖 uiMode，让 night 资源按应用内选择解析
-        super.attachBaseContext(ThemeOverride.newBaseContext(newBase))
+        // 主题与语言偏好均镜像到 SP 同步可读，attach 时分别覆盖 uiMode 与 locale
+        super.attachBaseContext(LocaleOverride.newBaseContext(ThemeOverride.newBaseContext(newBase)))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

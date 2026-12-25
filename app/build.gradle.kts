@@ -147,6 +147,13 @@ android {
         }
     }
 
+    // 应用内语言切换：AAB 不按语言拆分，避免切换后缺少其它语言资源
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     packaging {
         jniLibs {
             // proot 及其 loader 必须解压到 nativeLibraryDir 才能被 exec（W^X）

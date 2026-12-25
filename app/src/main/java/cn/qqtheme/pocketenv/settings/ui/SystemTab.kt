@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -59,7 +60,7 @@ internal fun SystemTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
-    // 通用偏好（主题、熄屏保活）放在首位；系统信息、权限等紧随其后
+    // 通用偏好（主题、界面语言、熄屏保活）放在首位；系统信息、权限等紧随其后
     SectionHeader(stringResource(R.string.settings_section_general))
     var themeMenu by remember { mutableStateOf(false) }
     SettingsMenu(
@@ -81,6 +82,29 @@ internal fun SystemTab(
                 subtitle = stringResource(themeLabelRes(state.themeMode)),
                 modifier = Modifier.testTag(TestTags.settingsRow("theme")),
                 onClick = { themeMenu = true },
+            )
+        },
+    )
+    var languageMenu by remember { mutableStateOf(false) }
+    SettingsMenu(
+        expanded = languageMenu,
+        onDismiss = { languageMenu = false },
+        choices =
+            listOf(
+                MenuChoice(AppLanguage.ZH.name, stringResource(R.string.settings_language_zh), selected = state.language == AppLanguage.ZH),
+                MenuChoice(AppLanguage.EN.name, stringResource(R.string.settings_language_en), selected = state.language == AppLanguage.EN),
+                MenuChoice(AppLanguage.SYSTEM.name, stringResource(R.string.settings_language_follow_system), selected = state.language == AppLanguage.SYSTEM),
+            ),
+        onPick = { key ->
+            languageMenu = false
+            callbacks.onSelectLanguage(AppLanguage.valueOf(key))
+        },
+        anchor = {
+            ItemCard(
+                title = stringResource(R.string.settings_language_row),
+                subtitle = stringResource(languageLabelRes(state.language)),
+                modifier = Modifier.testTag(TestTags.settingsRow("language")),
+                onClick = { languageMenu = true },
             )
         },
     )
@@ -328,6 +352,13 @@ internal fun themeLabelRes(mode: ThemeMode): Int =
         ThemeMode.DARK -> R.string.settings_theme_dark
         ThemeMode.LIGHT -> R.string.settings_theme_light
         ThemeMode.SYSTEM -> R.string.settings_theme_follow_system
+    }
+
+internal fun languageLabelRes(language: AppLanguage): Int =
+    when (language) {
+        AppLanguage.ZH -> R.string.settings_language_zh
+        AppLanguage.EN -> R.string.settings_language_en
+        AppLanguage.SYSTEM -> R.string.settings_language_follow_system
     }
 
 @Composable

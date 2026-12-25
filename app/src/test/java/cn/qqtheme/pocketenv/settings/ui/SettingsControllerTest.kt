@@ -47,6 +47,7 @@ import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.settings.repository.RootfsDownloadResult
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.Shell
@@ -57,6 +58,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
+import cn.qqtheme.pocketenv.shared.util.LocaleOverride
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -103,6 +105,12 @@ class SettingsControllerTest {
             SafAccess.setGranted(app, false)
             Prefs(app).clear()
         }
+        app
+            .getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)
         activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         activity = activityController.get()
         host = FakeHost(activity)
@@ -381,6 +389,32 @@ class SettingsControllerTest {
         val fresh = SettingsViewModel(app)
         await { fresh.ui.themeMode == ThemeMode.DARK }
     }
+
+    @Test
+    fun `选择界面语言持久化镜像并重建页面`() =
+        runBlocking {
+            try {
+                controller.onSelectLanguage(AppLanguage.EN)
+
+                assertEquals(AppLanguage.EN, viewModel.ui.language)
+                assertEquals(1, host.recreateCount)
+                val sp = app.getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
+                assertEquals(AppLanguage.EN.name, sp.getString(AppLanguage.MIRROR_KEY, null))
+                await { runBlocking { Prefs(app).language() } == AppLanguage.EN }
+                assertEquals(
+                    "en",
+                    app.resources.configuration.locales[0]
+                        .language,
+                )
+
+                // 重复选择同一语言不重建
+                controller.onSelectLanguage(AppLanguage.EN)
+                assertEquals(1, host.recreateCount)
+            } finally {
+                runBlocking { Prefs(app).putLanguage(AppLanguage.SYSTEM) }
+                LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)
+            }
+        }
 
     @Test
     fun `恢复主题不覆盖用户已选模式`() =
@@ -764,6 +798,7 @@ class SettingsControllerTest {
         ViewModelStoreOwner by delegate {
         var bindCount = 0
         var unbindCount = 0
+        var recreateCount = 0
         var boundConnection: ServiceConnection? = null
         var unboundConnection: ServiceConnection? = null
         val startedIntents = mutableListOf<Intent>()
@@ -829,6 +864,8 @@ class SettingsControllerTest {
 
         override fun finishAndRemoveTask() = Unit
 
-        override fun recreate() = Unit
+        override fun recreate() {
+            recreateCount++
+        }
     }
 }

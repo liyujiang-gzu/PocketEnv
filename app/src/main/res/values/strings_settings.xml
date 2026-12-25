@@ -110,6 +110,10 @@
     <string name="settings_theme_dark">深色模式</string>
     <string name="settings_theme_light">浅色模式</string>
     <string name="settings_theme_follow_system">跟随系统</string>
+    <string name="settings_language_row">界面语言</string>
+    <string name="settings_language_zh">中文</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_follow_system">跟随系统</string>
     <string name="settings_keep_awake">保持唤醒</string>
     <string name="settings_keep_awake_desc">熄屏后保持 CPU 与网络唤醒，终端任务与连接不中断</string>
     <string name="settings_section_data">数据管理</string>

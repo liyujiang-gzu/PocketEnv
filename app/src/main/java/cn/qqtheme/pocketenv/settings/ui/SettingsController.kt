@@ -31,6 +31,7 @@ import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
@@ -195,6 +196,13 @@ class SettingsController(
     override fun onSelectTheme(mode: ThemeMode) {
         ui.themeMode = mode
         host.lifecycleScope.launch { viewModel.prefs.putThemeMode(mode) }
+    }
+
+    /** 选择界面语言：写镜像并刷新资源后重建 Activity，使全部界面文案立即切换。 */
+    override fun onSelectLanguage(language: AppLanguage) {
+        if (ui.language == language) return
+        viewModel.selectLanguage(language)
+        host.recreate()
     }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
