@@ -52,8 +52,8 @@ import io.github.rosemoe.sora.widget.CodeEditor
  * <p>只读切换固定在第一位；字号/缩进调节收在 [EditorMenu] 里，菜单固定在最后一位并贴右边缘，
  * 其余动作靠左、中间用权重留白。撤销/重做直接驱动 sora [CodeEditor]，可用性由 [revision]
  * 触发重组后查询（sora 撤销栈非 Compose 状态，需在内容变化时自增修订号）。
- * sora 的 undo/redo 不触发 ContentListener，[onContentEdited] 由页面在撤销/重做后
- * 重算脏标记并刷新撤销栈可用性。
+ * sora 的 undo/redo 也会触发 ContentListener（内部 Content 增删派发）；[onContentEdited]
+ * 是页面在撤销/重做后的防御性兜底：重算脏标记并刷新撤销栈可用性，双重触发无副作用。
  */
 @Composable
 internal fun EditorToolbar(

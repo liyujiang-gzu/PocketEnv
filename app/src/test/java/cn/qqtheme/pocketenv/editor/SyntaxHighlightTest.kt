@@ -73,4 +73,13 @@ class SyntaxHighlightTest {
             }
         }
     }
+
+    @Test
+    fun `极长单行不会让 Monarch Kotlin 分词崩溃`() {
+        // 压缩/超长字符串的单行（10k 字符）不得使分词抛异常或产出空结果（软换行下逐行分词仍要稳定）。
+        val longLine = "val a = " + "x".repeat(10_000) + " // tail"
+        var state: TokenizeState = tokenizer.getInitialState()
+        val result = tokenizer.tokenize(longLine, true, state)
+        assertNotNull("极长单行分词结果不应为空", result.tokens)
+    }
 }

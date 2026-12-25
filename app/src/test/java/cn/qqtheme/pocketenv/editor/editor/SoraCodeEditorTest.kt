@@ -176,4 +176,23 @@ class SoraCodeEditorTest {
         assertEquals("内容应回到基线", saved, editor!!.text.toString())
         assertFalse("回到基线应干净", dirtyStates.last())
     }
+
+    @Test
+    fun 软换行超长单行不崩溃且正文保留() {
+        // 重点 3：软换行下的超长单行不得使编辑器卡死/崩溃，正文原样保留。
+        val longText = "val a = " + "x".repeat(10_000) + "\n"
+        var editor: CodeEditor? = null
+        compose.setContent {
+            SoraCodeEditor(
+                document = EditorDocument(text = longText, language = EditorLanguage.KOTLIN),
+                language = EditorLanguage.KOTLIN,
+                preferences = EditorPreferences(wordWrap = true),
+                readOnly = false,
+                onDirtyChange = {},
+                onEditorReady = { editor = it },
+            )
+        }
+        compose.waitForIdle()
+        assertEquals("软换行下超长单行正文应原样保留", longText, editor!!.text.toString())
+    }
 }

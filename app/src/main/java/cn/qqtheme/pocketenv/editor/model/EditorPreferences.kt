@@ -22,9 +22,7 @@ package cn.qqtheme.pocketenv.editor.model
 data class EditorPreferences(
     val fontSize: Int = DEFAULT_FONT_SIZE,
     val tabSize: Int = DEFAULT_TAB_SIZE,
-    val useTabs: Boolean = false,
     val showLineNumbers: Boolean = true,
-    val showIndentGuides: Boolean = true,
     val enableAutocomplete: Boolean = true,
     /** 配色方案；持久化只存 [EditorColorSchema.themeName]，未知值回退 [EditorColorSchema.DEFAULT]。 */
     val colorSchema: EditorColorSchema = EditorColorSchema.DEFAULT,
@@ -54,9 +52,7 @@ data class EditorPreferences(
 data class SoraEditorConfig(
     val fontSizeSp: Float,
     val tabSize: Int,
-    val useTabs: Boolean,
     val showLineNumbers: Boolean,
-    val showIndentGuides: Boolean,
     val enableAutocomplete: Boolean,
     val colorSchema: EditorColorSchema,
     val wordWrap: Boolean,
@@ -68,9 +64,7 @@ fun EditorPreferences.toSoraConfig(): SoraEditorConfig {
     return SoraEditorConfig(
         fontSizeSp = safe.fontSize.toFloat(),
         tabSize = safe.tabSize,
-        useTabs = safe.useTabs,
         showLineNumbers = safe.showLineNumbers,
-        showIndentGuides = safe.showIndentGuides,
         enableAutocomplete = safe.enableAutocomplete,
         colorSchema = safe.colorSchema,
         wordWrap = safe.wordWrap,

@@ -19,9 +19,7 @@
     <!-- Code editor top-bar menu: undo/redo and display, indentation options -->
     <string name="editor_menu">Menu</string>
     <string name="editor_menu_line_numbers">Line numbers</string>
-    <string name="editor_menu_indent_guides">Indent guides</string>
     <string name="editor_menu_autocomplete">Autocomplete</string>
-    <string name="editor_menu_spaces">Indent with spaces</string>
     <string name="editor_menu_word_wrap">Word wrap</string>
     <string name="editor_menu_save_failed">Failed to save editor settings</string>
     <string name="editor_tool_undo">Undo</string>

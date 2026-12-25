@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.qqtheme.pocketenv.editor.language.EditorLanguages
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
@@ -61,7 +60,6 @@ fun SoraCodeEditor(
     // 基线是「最后加载/保存的干净正文」：保存后页面更新 baseline，脏标记随之归零。
     val latestDirty = rememberUpdatedState(onDirtyChange)
     val latestBaseline = rememberUpdatedState(baseline)
-    val context = LocalContext.current
 
     AndroidView(
         factory = { ctx ->

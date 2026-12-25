@@ -52,9 +52,7 @@ class EditorPreferencesStoreTest {
             EditorPreferences(
                 fontSize = 18,
                 tabSize = 2,
-                useTabs = true,
                 showLineNumbers = false,
-                showIndentGuides = false,
                 enableAutocomplete = false,
                 colorSchema = EditorColorSchema.MONOKAI,
             )

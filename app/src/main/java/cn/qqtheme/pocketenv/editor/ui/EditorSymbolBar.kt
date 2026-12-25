@@ -51,6 +51,12 @@ private val SYMBOL_ROWS =
 /** 成对符号：插入后光标停在两个字符之间。 */
 private val PAIRED_SYMBOLS = setOf("()", "[]", "{}")
 
+/** 符号栏高度（两行按钮）。 */
+private val SymbolBarHeight = 48.dp
+
+/** 单个符号键最小触控宽度：窄屏不足时整行横向滚动。 */
+private val MinSymbolKeyWidth = 48.dp
+
 /**
  * 编辑器底部快捷符号栏：两行八列，点击在光标处插入符号。
  *
@@ -89,9 +95,9 @@ private fun SymbolRow(
     readOnly: Boolean,
     onClick: (String) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
-        // 每键至少 48dp：宽度够就平分填满，不够（窄屏/大字号）则横向滚动保证触控目标。
-        val needScroll = maxWidth < 48.dp * symbols.size
+    BoxWithConstraints(Modifier.fillMaxWidth().height(SymbolBarHeight)) {
+        // 每键至少最小宽度：宽度够就平分填满，不够（窄屏/大字号）则横向滚动保证触控目标。
+        val needScroll = maxWidth < MinSymbolKeyWidth * symbols.size
         Row(
             Modifier
                 .fillMaxWidth()
@@ -104,7 +110,7 @@ private fun SymbolRow(
                         Modifier
                             .then(
                                 if (needScroll) {
-                                    Modifier.widthIn(min = 48.dp).fillMaxHeight()
+                                    Modifier.widthIn(min = MinSymbolKeyWidth).fillMaxHeight()
                                 } else {
                                     Modifier.weight(1f).fillMaxHeight()
                                 },

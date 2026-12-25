@@ -67,14 +67,6 @@ class EditorMenuTest {
     }
 
     @Test
-    fun 切换缩进参考线() {
-        val state = render()
-        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_indent_guides)).performClick()
-        assertFalse(state.value.showIndentGuides)
-    }
-
-    @Test
     fun 软换行默认开并可关闭() {
         val state = render()
         assertTrue("软换行应默认开启", state.value.wordWrap)

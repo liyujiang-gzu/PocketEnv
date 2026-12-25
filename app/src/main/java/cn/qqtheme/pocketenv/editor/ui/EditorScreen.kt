@@ -190,8 +190,9 @@ private fun EditorContent(
                     withContext(Dispatchers.IO) {
                         repository.write(route.guestPath, text, document)
                     }
-                    dirty = false
+                    // 基线推进到已写盘的快照；若写盘期间用户继续编辑，dirty 应仍为脏。
                     savedText = text
+                    dirty = (codeEditor?.text?.toString() ?: text) != savedText
                     SnackbarManager.success(context.getString(R.string.editor_saved))
                 } catch (error: EditorFileException) {
                     val detail = editorFailureText(context, EditorFailure(error.error, null))
@@ -238,7 +239,8 @@ private fun EditorContent(
                 language = language,
                 onLanguageChange = { language = it },
                 onContentEdited = {
-                    // sora undo/redo 不触发 ContentListener：撤销/重做后由页面重算脏标记并刷新撤销栈。
+                    // sora undo/redo 也会触发 ContentListener（内部 Content.insert/delete 派发）；
+                    // 此回调是防御性兜底：撤销/重做后重算脏标记并刷新撤销栈，双重触发无副作用。
                     dirty = codeEditor?.text?.toString() != savedText
                     revision++
                 },

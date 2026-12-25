@@ -54,9 +54,7 @@ class EditorRepository(
         return EditorPreferences(
             fontSize = stored?.get(KEY_FONT_SIZE) ?: EditorPreferences.DEFAULT_FONT_SIZE,
             tabSize = stored?.get(KEY_TAB_SIZE) ?: EditorPreferences.DEFAULT_TAB_SIZE,
-            useTabs = stored?.get(KEY_USE_TABS) ?: false,
             showLineNumbers = stored?.get(KEY_LINE_NUMBERS) ?: true,
-            showIndentGuides = stored?.get(KEY_INDENT_GUIDES) ?: true,
             enableAutocomplete = stored?.get(KEY_AUTOCOMPLETE) ?: true,
             colorSchema = stored?.get(KEY_COLOR_SCHEMA)?.let { EditorColorSchema.fromThemeName(it, dark) } ?: EditorColorSchema.defaultFor(dark),
             wordWrap = stored?.get(KEY_WORD_WRAP) ?: true,
@@ -75,9 +73,7 @@ class EditorRepository(
             {
                 it[KEY_FONT_SIZE] = safe.fontSize
                 it[KEY_TAB_SIZE] = safe.tabSize
-                it[KEY_USE_TABS] = safe.useTabs
                 it[KEY_LINE_NUMBERS] = safe.showLineNumbers
-                it[KEY_INDENT_GUIDES] = safe.showIndentGuides
                 it[KEY_AUTOCOMPLETE] = safe.enableAutocomplete
                 it[KEY_COLOR_SCHEMA] = safe.colorSchema.themeName
                 it[KEY_WORD_WRAP] = safe.wordWrap
@@ -89,9 +85,7 @@ class EditorRepository(
     private companion object {
         val KEY_FONT_SIZE: Preferences.Key<Int> = intPreferencesKey("editor_font_size")
         val KEY_TAB_SIZE: Preferences.Key<Int> = intPreferencesKey("editor_tab_size")
-        val KEY_USE_TABS: Preferences.Key<Boolean> = booleanPreferencesKey("editor_use_tabs")
         val KEY_LINE_NUMBERS: Preferences.Key<Boolean> = booleanPreferencesKey("editor_line_numbers")
-        val KEY_INDENT_GUIDES: Preferences.Key<Boolean> = booleanPreferencesKey("editor_indent_guides")
         val KEY_AUTOCOMPLETE: Preferences.Key<Boolean> = booleanPreferencesKey("editor_autocomplete")
         val KEY_COLOR_SCHEMA: Preferences.Key<String> = stringPreferencesKey("editor_color_schema")
         val KEY_WORD_WRAP: Preferences.Key<Boolean> = booleanPreferencesKey("editor_word_wrap")

@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.editor.language
 
 import android.content.Context
+import android.util.Log
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import io.github.dingyi222666.monarch.language.Language
 import io.github.dingyi222666.monarch.language.LanguageRegistry
@@ -54,6 +55,8 @@ import io.github.rosemoe.sora.lang.Language as SoraLanguage
  * [LanguageRegistry]，缺口的 JSON/TOML/Gradle 语法由 [loadGapGrammars] 补齐。
  */
 object EditorLanguages {
+    private const val TAG = "EditorLanguages"
+
     /** 注册表底层语言注册器；供 [registry] 注册语法，测试可直接取 tokenizer。 */
     val languageRegistry: LanguageRegistry = LanguageRegistry()
 
@@ -193,5 +196,8 @@ object EditorLanguages {
                 embeddedLanguages = emptyMap(),
                 scopeName = languageId,
             )
+        }.onFailure { error ->
+            // 缺口语法加载失败会静默回退纯文本（EmptyLanguage），至少留日志便于排障。
+            Log.w(TAG, "Monarch 缺口语法加载失败：$path（$name），该语言回退纯文本", error)
         }.getOrNull()
 }

@@ -63,6 +63,9 @@ private enum class EditorMenuPage { MAIN, COLOR_SCHEMAS, LANGUAGES }
 /** 二级列表（主题/语言）限高：条目多于一屏时由 AnchoredDropdownMenu 提供滚动与翻页箭头。 */
 private val ListMenuMaxHeight = 360.dp
 
+/** 菜单项最小高度（触控目标不小于 48dp）。 */
+private val MinMenuItemHeight = 48.dp
+
 /**
  * 编辑器菜单（工具栏最后一位）：开关类选项（含软换行）+ 字号/缩进调节 + 配色方案/语法方案二级列表。
  *
@@ -155,26 +158,10 @@ private fun MainPage(
         },
     )
     ToggleItem(
-        label = stringResource(R.string.editor_menu_indent_guides),
-        checked = preferences.showIndentGuides,
-        onToggle = {
-            onPreferencesChange(preferences.copy(showIndentGuides = !preferences.showIndentGuides))
-            close()
-        },
-    )
-    ToggleItem(
         label = stringResource(R.string.editor_menu_autocomplete),
         checked = preferences.enableAutocomplete,
         onToggle = {
             onPreferencesChange(preferences.copy(enableAutocomplete = !preferences.enableAutocomplete))
-            close()
-        },
-    )
-    ToggleItem(
-        label = stringResource(R.string.editor_menu_spaces),
-        checked = !preferences.useTabs,
-        onToggle = {
-            onPreferencesChange(preferences.copy(useTabs = !preferences.useTabs))
             close()
         },
     )
@@ -359,7 +346,7 @@ private fun AdjustItem(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
+                .heightIn(min = MinMenuItemHeight)
                 .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

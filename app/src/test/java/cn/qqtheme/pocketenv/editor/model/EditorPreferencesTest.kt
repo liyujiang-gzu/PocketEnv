@@ -29,9 +29,7 @@ class EditorPreferencesTest {
         val preferences = EditorPreferences()
         assertEquals(13, preferences.fontSize)
         assertEquals(4, preferences.tabSize)
-        assertFalse(preferences.useTabs)
         assertTrue(preferences.showLineNumbers)
-        assertTrue(preferences.showIndentGuides)
         assertTrue(preferences.enableAutocomplete)
     }
 

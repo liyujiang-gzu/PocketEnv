@@ -40,6 +40,7 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -258,5 +259,62 @@ class EditorScreenTest {
         val afterUndo = editor.text.toString()
         assertEquals("撤销后应回到保存点", "// val a = 1\n", afterUndo)
         compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsNotEnabled()
+    }
+
+    @Test
+    fun 带脏切换配色保留正文() {
+        render(EditorRoute(newFile("dirtyc.txt", "val a = 1\n"), "project/dirtyc.txt"))
+        waitForTag(TestTags.EDITOR_MENU)
+
+        // 切到编辑模式并写入，制造脏标记
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).performClick()
+        compose.waitForIdle()
+        compose.runOnIdle { findEditor().commitText("// ") }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsEnabled()
+        val before = findEditor().text.toString()
+
+        // 带脏切换配色：正文保留、不弹拦截框
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithTag(TestTags.EDITOR_MENU_THEME).performClick()
+        compose.onNodeWithText(EditorColorSchema.MONOKAI.themeName).performClick()
+        compose.waitForIdle()
+
+        assertEquals("切换配色不应丢正文", before, findEditor().text.toString())
+        assertEquals("切换配色后仍保持脏", "// val a = 1\n", findEditor().text.toString())
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsEnabled()
+    }
+
+    @Test
+    fun 有未保存修改时返回弹确认框() {
+        var backCalled = false
+        compose.setContent {
+            PocketEnvTheme(themeMode = ThemeMode.DARK) {
+                EditorScreen(
+                    route = EditorRoute(newFile("back.txt", "val a = 1\n"), "project/back.txt"),
+                    context = context,
+                    onBack = { backCalled = true },
+                )
+            }
+        }
+        waitForTag(TestTags.EDITOR_TOOL_READ_ONLY)
+
+        // 编辑 → 脏
+        compose.onNodeWithTag(TestTags.EDITOR_TOOL_READ_ONLY).performClick()
+        compose.waitForIdle()
+        compose.runOnIdle { findEditor().commitText("// ") }
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.EDITOR_SAVE).assertIsEnabled()
+
+        // 返回：有脏应弹确认框，不直接退出
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.editor_discard_title)).assertExists()
+        assertFalse("有脏返回不应直接退出", backCalled)
+
+        // 确认放弃 → 返回
+        compose.onNodeWithText(context.getString(R.string.editor_discard_confirm)).performClick()
+        compose.waitForIdle()
+        assertTrue("确认后应返回", backCalled)
     }
 }
