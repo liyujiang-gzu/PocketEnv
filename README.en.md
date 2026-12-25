@@ -3,7 +3,7 @@
 > **A complete agentic development environment in your pocket.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — ten agents, three databases and the common language runtimes, installed on demand. No root, no Termux, no VM, no PC.
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
-[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
 [![ARM64](https://img.shields.io/badge/CPU-ARM64-5B8DEF?style=flat-square)](#)
 [![APK 3 MB](https://img.shields.io/badge/APK-3%20MB-lightgrey?style=flat-square)](#)
 [![License](https://img.shields.io/badge/License-MulanPSL--2.0-8B7CF6?style=flat-square)](LICENSE)
@@ -37,7 +37,7 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 ## Features
 
 - A complete Ubuntu 24.04 environment on Android
-- Android 8 (API 26) through Android 17 (API 37)
+- Android 10 (API 29) through Android 17 (API 37)
 - No root, no Termux, no virtual machine, no remote server
 - Ubuntu rootfs downloaded on demand from a configurable mirror
 - Android apps can browse the Ubuntu filesystem, and vice versa
@@ -97,7 +97,7 @@ Enable filesystem access in Settings, then open any SAF-capable file manager (th
 - Everything except `/root/` is read-only
 - `/root/` supports create, edit, delete and rename — handy for moving files in and out
 - The rootfs must stay in app-internal storage: `/sdcard` is FUSE and supports neither symlinks nor the execute bit
-- Inside the guest, `/sdcard` points to app-specific storage; public `Download/backups` is exported by the app, and older backups are discovered after authorizing the backup folder in Settings
+- Inside the guest, `/sdcard` points to app-specific storage; public `Download/backups` is exported by the app as the fixed host backup folder (for backups and import/export)
 
 ### SSH
 

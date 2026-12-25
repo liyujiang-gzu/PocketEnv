@@ -22,7 +22,7 @@ import java.nio.charset.StandardCharsets
  * 流读写工具，命名与签名对齐 API 33 才加入的
  * `InputStream.transferTo(OutputStream)` 和 `InputStream.readAllBytes()`。
  *
- * <p>项目 minSdk 26，直接调用原生方法会在 Android 8–12（API 26–32）抛
+ * <p>项目 minSdk 29，直接调用原生方法会在 Android 10–12（API 29–32）抛
  * `NoSuchMethodError`，故统一走这里的手动缓冲实现（全版本可用）。调用点写
  * `Io.transferTo(in, out)` / `Io.readAllBytes(in)`，与原生 API 读法一致，
  * 仅多一个 `Io.` 前缀。

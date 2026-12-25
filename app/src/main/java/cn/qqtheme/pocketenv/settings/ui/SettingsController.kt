@@ -39,7 +39,6 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
-import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -128,10 +127,6 @@ class SettingsController(
     fun onAttach() {
         host.lifecycleScope.launch { SafAccess.load(activity) }
         host.lifecycleScope.launch { viewModel.restorePlaywrightChoice() }
-        host.lifecycleScope.launch {
-            refreshBackupTree()
-            if (!storage().tree.migrated()) showBackupTreeMigration()
-        }
         ui.kernel = activity.getString(R.string.settings_reading)
         ui.distro = activity.getString(R.string.settings_reading)
         ui.mirror = activity.getString(R.string.settings_reading)
@@ -395,72 +390,31 @@ class SettingsController(
     override fun onRestore() {
         host.lifecycleScope.launch {
             val bridge = storage()
-            val access = runCatching { bridge.tree.valid() }.getOrNull()
-            if (access == null) {
-                pickBackup()
-                return@launch
-            }
-            val files = withContext(Dispatchers.IO) { runCatching { bridge.tree.listArchives() }.getOrDefault(emptyList()) }
+            val files =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        bridge.listExported(StorageBridge.BACKUP_RELATIVE_PATH, "", ".tar.gz") +
+                            bridge.listExported(StorageBridge.BACKUP_RELATIVE_PATH, "", ".tgz")
+                    }.getOrDefault(emptyList())
+                }
             if (files.isEmpty()) {
-                SnackbarManager.info(activity.getString(R.string.settings_restore_tree_empty))
+                pickBackup()
                 return@launch
             }
             viewModel.showRestoreList(files) { file ->
                 host.lifecycleScope.launch {
                     val checksum =
                         withContext(Dispatchers.IO) {
-                            runCatching { bridge.tree.findChecksum(file.name)?.uri }.getOrNull()
+                            runCatching {
+                                bridge
+                                    .listExported(StorageBridge.BACKUP_RELATIVE_PATH, file.name, ".sha256")
+                                    .firstOrNull { it.name == file.name + ".sha256" }
+                                    ?.uri
+                            }.getOrNull()
                         }
                     viewModel.confirmRestore(file.uri, file.name, checksum, ::stopSshThenRestore)
                 }
             }
-        }
-    }
-
-    override fun onPickBackupTree() {
-        host.treeLauncher.launch(storage().tree.requestIntent())
-    }
-
-    /** 目录选择结果：持久化授权并刷新设置页状态。 */
-    fun handleTreePicked(uri: Uri) {
-        host.lifecycleScope.launch {
-            try {
-                storage().tree.remember(uri)
-                storage().tree.markMigrated()
-                refreshBackupTree()
-                SnackbarManager.success(activity.getString(R.string.settings_backup_tree_done))
-            } catch (error: Exception) {
-                SnackbarManager.error(activity.getString(R.string.settings_backup_tree_failed, error.message ?: error.toString()))
-            }
-        }
-    }
-
-    private suspend fun refreshBackupTree() {
-        val access = runCatching { storage().tree.valid() }.getOrNull()
-        ui.backupTreeAuthorized = access != null
-        ui.backupTreeName =
-            access
-                ?.uri
-                ?.lastPathSegment
-                ?.let { Uri.decode(it) }
-                ?.substringAfterLast('/')
-                .orEmpty()
-    }
-
-    /** 升级/重装后的一次性提示：授权旧备份目录，可稍后。 */
-    private fun showBackupTreeMigration() {
-        viewModel.showDialog(
-            DialogState.Confirm(
-                activity.getString(R.string.settings_backup_tree_migration_title),
-                activity.getString(R.string.settings_backup_tree_migration_message),
-                activity.getString(R.string.settings_backup_tree_migration_confirm),
-                false,
-                activity.getString(R.string.settings_backup_tree_migration_later),
-            ),
-        ) { event ->
-            viewModel.clearDialog()
-            host.lifecycleScope.launch { storage().tree.markMigrated() }
-            if (event is DialogEvent.ConfirmPressed) onPickBackupTree()
         }
     }
 

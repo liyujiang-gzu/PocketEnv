@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.runtime.storage
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,6 @@ import java.io.File
 class StorageBridge(
     context: Context,
     private val downloads: DownloadsStore = MediaStoreDownloads(context),
-    val tree: BackupTree = BackupTree(context),
 ) {
     private val appContext: Context = context.applicationContext
 
@@ -168,6 +168,9 @@ class StorageBridge(
         /** 公共备份目录的 MediaStore 相对路径。 */
         const val BACKUP_RELATIVE_PATH = "$DOWNLOAD_DIR_NAME/$BACKUP_DIR_NAME/"
 
+        /** 固定宿主备份目录（guest 可见路径）：备份与导入/导出共用。 */
+        const val BACKUP_DIR_PATH = "$SDCARD/$BACKUP_RELATIVE_PATH"
+
         /** 公共下载目录的 MediaStore 相对路径。 */
         const val DOWNLOAD_RELATIVE_PATH = "$DOWNLOAD_DIR_NAME/"
 
@@ -189,6 +192,16 @@ class StorageBridge(
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
                 DocumentsContract.Document.COLUMN_SIZE,
             )
+
+        /** 系统目录选择器 Intent（项目导入选择目录）。 */
+        @JvmStatic
+        fun treePickerIntent(): Intent =
+            Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+            }
 
         /** 从目录树 Uri 取根目录名；无法识别或越界返回 null。 */
         fun importRootName(treeUri: Uri): String? {
