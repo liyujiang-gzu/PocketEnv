@@ -3,7 +3,7 @@
 > 状态：已批准（2026-12-24）
 > 日期：2026-12-24
 > 关联：`docs/HLD.md`、`PRODUCT.md`、`EVALS.md`
-> 实现计划：`docs/plans/2026-12-24-scoped-storage-and-reset.md`
+> 实现计划：`superpowers/plans/2026-12-24-scoped-storage-and-reset.md`
 
 ## 一、意图与原因
 

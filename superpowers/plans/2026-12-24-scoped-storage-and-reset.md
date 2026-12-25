@@ -8,7 +8,7 @@
 
 **技术栈：** Kotlin、Compose、MediaStore（API 29+）、SAF `DocumentsContract`、proot、Robolectric。
 
-**规格：** `docs/design/2026-12-24-scoped-storage-and-reset.md`（执行者两份都读）
+**规格：** `superpowers/specs/2026-12-24-scoped-storage-and-reset.md`（执行者两份都读）
 
 ## 全局约束
 
