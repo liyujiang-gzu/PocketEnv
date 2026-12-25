@@ -236,6 +236,10 @@
     </plurals>
     <string name="settings_group_installed">Installed %1$s</string>
     <string name="settings_group_separator">, </string>
+    <plurals name="settings_section_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
     <string name="settings_git_author_title">Commit identity</string>
     <string name="settings_git_author_message">Set the global user name and email used for Git commit signatures.</string>
     <string name="settings_git_branch_title">Default branch</string>

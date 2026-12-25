@@ -235,6 +235,10 @@
     </plurals>
     <string name="settings_group_installed">已安装 %1$s</string>
     <string name="settings_group_separator">、</string>
+    <plurals name="settings_section_count">
+        <item quantity="one">%1$d 个</item>
+        <item quantity="other">%1$d 个</item>
+    </plurals>
     <string name="settings_git_author_title">提交署名</string>
     <string name="settings_git_author_message">设置用于 Git 提交署名的全局用户名与邮箱。</string>
     <string name="settings_git_branch_title">默认分支</string>

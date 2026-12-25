@@ -72,6 +72,7 @@ object TestTags {
     const val SHEET_SCROLL_BOTTOM = "sheet_scroll_bottom"
     const val LICENSE_EMPTY = "license_empty"
     const val SSH_TOGGLE = "ssh_toggle"
+    const val SETTINGS_SEARCH = "settings_search"
     const val TERMINAL_VIEW = "terminal_view"
     const val TERMINAL_MENU = "terminal_menu"
     const val TERMINAL_DRAWER_OUTSIDE = "terminal_drawer_outside"
@@ -146,6 +147,9 @@ object TestTags {
     fun skillCard(id: String) = "skill_card_$id"
 
     fun settingsRow(name: String) = "settings_row_$name"
+
+    /** 环境/智能页的折叠分区行：key 为分区 titleKey。 */
+    fun settingsSection(key: String) = "settings_section_$key"
 
     fun extraKey(key: String) = "extra_key_${key.trim()}"
 
