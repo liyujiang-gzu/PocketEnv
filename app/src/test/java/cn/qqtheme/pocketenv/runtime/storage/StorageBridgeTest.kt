@@ -143,6 +143,7 @@ class StorageBridgeTest {
 
         assertEquals(2, outcome.exported)
         assertEquals(0, outcome.failed)
+        assertEquals("成功发布应携带 content:// 地址供「打开」拉起", 2, outcome.uris.size)
         assertTrue("按策略保留 APK 本地副本", apk.exists())
         assertTrue("归档发布后删除本地副本", !archive.exists())
         assertTrue("统一发布到公共备份目录", downloads.exported.all { it.second == StorageBridge.BACKUP_RELATIVE_PATH })

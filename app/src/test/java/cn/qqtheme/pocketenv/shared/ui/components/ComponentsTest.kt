@@ -466,6 +466,61 @@ class ComponentsTest {
     }
 
     @Test
+    fun 输出弹窗带待打开文件时展示打开按钮并回调() {
+        var opened = false
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output(
+                        title = "导出",
+                        text = "done",
+                        monospace = true,
+                        openUri = "content://downloads/demo.tar.gz",
+                    ),
+                    onEvent = { event -> if (event is DialogEvent.OpenPressed) opened = true },
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.DIALOG_OPEN).assertIsDisplayed()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.dialog_open)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.DIALOG_OPEN).performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun 输出弹窗无待打开文件不展示打开按钮() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output(title = "日志", text = "done", monospace = true),
+                    onEvent = {},
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.DIALOG_OPEN).assertDoesNotExist()
+    }
+
+    @Test
+    fun 执行中输出弹窗不展示打开按钮() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output(
+                        title = "导出",
+                        text = "执行中…",
+                        monospace = true,
+                        busy = true,
+                        openUri = "content://downloads/demo.tar.gz",
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+        // 执行中即使携带 openUri 也不提供「打开」：任务未结束，文件可能尚未发布
+        compose.onNodeWithTag(TestTags.DIALOG_OPEN).assertDoesNotExist()
+    }
+
+    @Test
     fun 空态展示文案与引导按钮() {
         var clicked = false
         compose.setContent {

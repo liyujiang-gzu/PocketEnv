@@ -530,17 +530,31 @@ private fun OutputDialog(
         onDismiss = { if (!state.busy) onEvent(DialogEvent.Dismiss) },
         dismissEnabled = !state.busy,
         actions =
-            if (state.busy && state.stoppable) {
-                {
-                    TextButton(
-                        onClick = { onEvent(DialogEvent.StopPressed) },
-                        modifier = Modifier.testTag(TestTags.DIALOG_STOP),
-                    ) {
-                        Text(stringResource(R.string.dialog_stop), color = MaterialTheme.colorScheme.error)
+            when {
+                state.busy && state.stoppable -> {
+                    {
+                        TextButton(
+                            onClick = { onEvent(DialogEvent.StopPressed) },
+                            modifier = Modifier.testTag(TestTags.DIALOG_STOP),
+                        ) {
+                            Text(stringResource(R.string.dialog_stop), color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
-            } else {
-                {}
+                // 完成后携带待打开文件（如导出归档）时，提供「打开」动作交由系统 Intent 拉起
+                !state.busy && state.openUri != null -> {
+                    {
+                        TextButton(
+                            onClick = { onEvent(DialogEvent.OpenPressed) },
+                            modifier = Modifier.testTag(TestTags.DIALOG_OPEN),
+                        ) {
+                            Text(stringResource(R.string.dialog_open))
+                        }
+                    }
+                }
+                else -> {
+                    {}
+                }
             },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

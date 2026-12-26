@@ -138,6 +138,8 @@ sealed interface DialogState {
             val stoppable: Boolean = false,
             /** 差异文本：按行着色（文件头/`@@`/增删），而非按 ANSI 解析。 */
             val diff: Boolean = false,
+            /** 非空时弹窗展示「打开」按钮：携带要拉起的文件 URI（如导出归档的 content://）。 */
+            val openUri: String? = null,
         ) : DialogState
 
     /** 同意弹窗的单份文档：id 供事件识别，label 用于勾选行，url 为官网文档页面地址。 */

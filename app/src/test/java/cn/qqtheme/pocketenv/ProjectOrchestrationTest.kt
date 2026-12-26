@@ -892,6 +892,23 @@ class ProjectOrchestrationTest {
     }
 
     @Test
+    fun `导出成功输出弹窗补打开按钮点击经回调拉起归档`() {
+        exportArchive("/sdcard/Download/backups/demo-20261223-120000.tar.gz")
+        repo.exportResult = "${Projects.EXPORT_MARKER}/sdcard/Download/backups/demo-20261223-120000.tar.gz"
+        viewModel.storage = storage
+        var opened: String? = null
+
+        viewModel.exportProject(Projects.Project("demo", "Maven"), false) { opened = it }
+
+        await { (viewModel.ui.dialog as? DialogState.Output)?.openUri != null }
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals("content://downloads/demo-20261223-120000.tar.gz", dialog.openUri)
+
+        viewModel.onDialogEvent(DialogEvent.OpenPressed)
+        assertEquals("content://downloads/demo-20261223-120000.tar.gz", opened)
+    }
+
+    @Test
     fun `导出归档发布失败时不报成功并保留本地副本`() {
         val archive = exportArchive("/sdcard/Download/backups/demo-20261223-120000.tar.gz")
         repo.exportResult = "${Projects.EXPORT_MARKER}/sdcard/Download/backups/demo-20261223-120000.tar.gz"
