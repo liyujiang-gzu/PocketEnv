@@ -43,7 +43,7 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 - Android apps can browse the Ubuntu filesystem, and vice versa
 - Built-in SSH server for LAN access; sessions survive screen lock
 - I18N with Chinese as the default; one-tap switching to China-friendly mirrors (APT, NPM, PyPI and more)
-- Appearance themes (dark / light / follow system) that apply instantly; status-bar icons, terminal canvas and the editor's default color scheme follow the UI depth
+- Appearance themes (dark / light / follow system) that apply instantly; logo icons, terminal canvas and the code editor's default color scheme follow the UI depth
 - Reset to a base system, plus incremental backup and restore
 - Multiple sessions and terminal extra keys (ESC/TAB/SHIFT/CTRL/ALT, ⏎/⌫/⌦, /, -, arrow keys, HOME, END and SIGINT)
 - VS Code-style Git source control: a file tree marked added / modified / deleted / renamed, per-file diffs, long-press to stage, unstage, discard, rename or delete by status, and an inline commit box that commits only staged changes — plus commit history with full patches for individual commits and file/content search, making agent-written code easy to review

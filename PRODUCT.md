@@ -45,6 +45,7 @@ android
 - 名称：中文「口袋环境」，英文「PocketEnv」。
 - 中文为默认语言，英文文案需完整对应，不出现仅中文或仅英文的界面路径。
 - 开源与上游署名是产品身份的一部分：自有代码采用 MulanPSL-2.0；保留 ubuntu-box（MIT）、proot（GPL-2.0）、Termux terminal-view（Apache-2.0）等许可与版权声明；对外分发 APK 时不得移除许可信息。
+- 支持与可持续：站外建立自愿赞助通道，不设付费墙、不换取软件功能；支持资金用于 AI 编程额度、真机验证、域名与证书及开发基础设施。开源版与 Pro 能力照常免费（Pro 用 Gitee Star / GitHub Star 解锁）。
 
 ## Evidence on Hand
 
