@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import cn.qqtheme.pocketenv.editor.awaitSoraLayoutIdle
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
@@ -86,6 +87,7 @@ class SoraCodeEditorTest {
         }
         compose.waitForIdle()
         // 用 commitText 模拟真实编辑（setText 直接替换 Content，不触发 ContentListener）。
+        awaitSoraLayoutIdle()
         compose.runOnIdle { editor!!.commitText("// ") }
         compose.waitForIdle()
         assertTrue("编辑后应触发脏标记", dirtyStates.any { it })
@@ -125,6 +127,7 @@ class SoraCodeEditorTest {
             )
         }
         compose.waitForIdle()
+        awaitSoraLayoutIdle()
         compose.runOnIdle { editor!!.commitText("// ") }
         compose.waitForIdle()
         assertTrue("编辑后应触发脏标记", dirtyStates.any { it })
@@ -157,6 +160,7 @@ class SoraCodeEditorTest {
         compose.waitForIdle()
 
         // 编辑 → 脏
+        awaitSoraLayoutIdle()
         compose.runOnIdle { editor!!.commitText("// ") }
         compose.waitForIdle()
         assertTrue("编辑后应触发脏标记", dirtyStates.last())
