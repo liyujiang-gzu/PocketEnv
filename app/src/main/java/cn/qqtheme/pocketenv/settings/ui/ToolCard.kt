@@ -40,10 +40,10 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.title
 
 /** Git / Node / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
-internal val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image", "playwright", "open-code-review", "nginx", "gitea")
+internal val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image", "open-code-review", "gitea")
 
 /** 配置能力未实现的工具：已安装显示「配置」按钮，点击仅提示开发中。 */
-internal val CONFIG_PLACEHOLDER = setOf("open-code-review", "nginx", "gitea")
+internal val CONFIG_PLACEHOLDER = setOf("open-code-review", "gitea")
 
 /** 已安装且可配置：弹窗式工具或 MCP 连接器。 */
 internal fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || Toolbox.isConnector(tool.id())
@@ -100,7 +100,6 @@ private fun ConfigAction(
 ) {
     val context = LocalContext.current
     val comingSoon = stringResource(R.string.tool_coming_soon)
-    val needPlaywrightCli = stringResource(R.string.settings_playwright_mcp_need_cli)
     val kind = MirrorKinds.of(tool.id())
     var expanded by remember { mutableStateOf(false) }
     when {
@@ -126,33 +125,6 @@ private fun ConfigAction(
             ) {
                 SnackbarManager.info(comingSoon)
             }
-        tool.id() == "playwright-mcp" && state.installed["playwright"] != true ->
-            // 复用环境页 Playwright：本体未装时不可配置，点击提示先装
-            ToolAction(
-                R.string.settings_tool_config,
-                TestTags.toolConfig(tool.id()),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            ) {
-                SnackbarManager.info(needPlaywrightCli)
-            }
-        tool.id() == "playwright-mcp" ->
-            // 本体已装：走通用连接器配置（勾选智能体注册 playwright mcp）
-            ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
-                callbacks.onConfigureTool(tool.id())
-            }
-        tool.id() == "playwright" && state.installed["playwright"] == true ->
-            SettingsMenu(
-                expanded = expanded,
-                onDismiss = { expanded = false },
-                choices = playwrightBrowserChoices(state, context),
-                onPick = { key ->
-                    expanded = false
-                    callbacks.onPlaywrightBrowserAction(key)
-                },
-                anchor = {
-                    ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) { expanded = true }
-                },
-            )
         else ->
             ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
                 callbacks.onConfigureTool(tool.id())
@@ -162,7 +134,7 @@ private fun ConfigAction(
 
 /** 安装/重装入口：有下载源的工具先弹源菜单，无源工具直接安装。 */
 @Composable
-private fun InstallAction(
+internal fun InstallAction(
     tool: Toolbox.Tool,
     installed: Boolean,
     callbacks: SettingsCallbacks,
@@ -210,7 +182,7 @@ private fun InstallAction(
 
 /** 卸载入口：有用户数据的工具先弹「保留/一并清理」菜单，否则直接确认卸载。 */
 @Composable
-private fun UninstallAction(
+internal fun UninstallAction(
     tool: Toolbox.Tool,
     callbacks: SettingsCallbacks,
 ) {

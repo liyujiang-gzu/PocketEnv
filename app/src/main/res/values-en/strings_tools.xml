@@ -6,9 +6,8 @@
     <string name="section_language">Language runtimes</string>
     <string name="section_build">Build &amp; packages</string>
     <string name="section_client">Client development</string>
-    <string name="section_vcs">Version tools</string>
-    <string name="section_other">Other</string>
-    <string name="section_db">Databases</string>
+    <string name="section_vcs">Version control</string>
+    <string name="section_db">Data services</string>
     <!-- Multi-version tool groups -->
     <string name="group_openjdk">OpenJDK</string>
     <string name="group_android_sdk">Android SDK</string>
@@ -19,16 +18,22 @@
     <string name="group_go">Go</string>
     <!-- Common tools -->
     <string name="tool_net_title">Network commands</string>
-    <string name="tool_net_summary">curl, wget, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>
-    <string name="tool_cli_title">CLI basics</string>
-    <string name="tool_cli_summary">tree, zip/unzip, ripgrep, file and more; AI agents often use zip/unzip to pack and unpack</string>
+    <string name="tool_net_summary">curl, wget, nslookup, netcat, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>
+    <string name="tool_cli_title">File commands</string>
+    <string name="tool_cli_summary">tree, zip/unzip, ripgrep, jq and more; AI agents often use zip/unzip to pack and unpack</string>
+    <string name="tool_sys_title">System commands</string>
+    <string name="tool_sys_summary">lsof, htop, dust, strace, tmux and more for ports, processes and disk usage</string>
+    <string name="tool_edit_title">Editor commands</string>
+    <string name="tool_edit_summary">vim, neovim, micro and more; AI agents edit files right in the terminal</string>
+    <string name="tool_helix_title">Helix</string>
+    <string name="tool_helix_summary">Modal terminal editor with built-in LSP; not in the apt archive yet, install pending</string>
     <!-- Dev tools -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">Source code version control; AI agents basically need it to change code</string>
     <string name="tool_node_title">Node.js 22</string>
     <string name="tool_node_summary">Official linux-arm64 build with npm; most AI agents depend on it and are distributed via npm packages</string>
     <string name="tool_python_title">Python 3</string>
-    <string name="tool_python_summary">python3, pip, venv; AI agents use it for all kinds of scratch scripts, and most Agent Skills rely on it</string>
+    <string name="tool_python_summary">python3, pip, venv, pipx; AI agents use it for all kinds of scratch scripts, and most Agent Skills rely on it</string>
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral\'s fast Python package manager (replaces pip/venv); requires Python 3</string>
     <string name="tool_build_title">C/C++</string>
@@ -39,8 +44,8 @@
     <string name="tool_jdk21_summary">Java/Kotlin development kit (newer LTS); can coexist with JDK 17</string>
     <string name="tool_php_title">PHP 8</string>
     <string name="tool_php_summary">Server-side scripting language for web and CLI, with curl, mbstring, zip, gd and other common extensions</string>
-    <string name="tool_composer_title">Composer 2</string>
-    <string name="tool_composer_summary">PHP dependency manager; requires PHP CLI and installs PHP automatically</string>
+    <string name="tool_composer_title">Composer</string>
+    <string name="tool_composer_summary">v2 · PHP dependency manager; requires PHP CLI and installs PHP automatically</string>
     <string name="tool_androidsdk_title">Android SDK 36</string>
     <string name="tool_androidsdk_summary">platform-36 + build-tools 36.0.0 (arm64 ready)</string>
     <string name="tool_androidsdk37_title">Android SDK 37</string>
@@ -54,12 +59,10 @@
     <string name="tool_nginx_title">HTTP service</string>
     <string name="tool_nginx_summary">Built on nginx: high-performance HTTP server, reverse proxy and load balancer; site configuration managed from Config</string>
     <string name="tool_coming_soon">In development — stay tuned</string>
-    <string name="tool_maven3_title">Maven 3</string>
-    <string name="tool_maven3_summary">Java build and dependency management</string>
-    <string name="tool_gradle9_title">Gradle 9</string>
-    <string name="tool_gradle9_summary">Official 9.x binaries (checksum); installs OpenJDK 17 when Java is missing</string>
-    <string name="tool_garble_title">Garble</string>
-    <string name="tool_garble_summary">Go code obfuscator: renames identifiers and strips build info; requires Go</string>
+    <string name="tool_maven3_title">Maven</string>
+    <string name="tool_maven3_summary">v3 · Java build and dependency management</string>
+    <string name="tool_gradle9_title">Gradle</string>
+    <string name="tool_gradle9_summary">v9 · Official binaries (checksum); installs OpenJDK 17 when Java is missing</string>
     <string name="tool_golang_title">Go 1.27</string>
     <string name="tool_golang_summary">Official linux-arm64 binaries (golang.google.cn mirror), includes go and gofmt</string>
     <string name="tool_rust_title">Rust</string>
@@ -77,6 +80,8 @@
     <string name="tool_redis_summary">In-memory key-value database; runs as a service right after install</string>
     <string name="tool_neo4j_title">Neo4j</string>
     <string name="tool_neo4j_summary">Native graph database with Cypher queries</string>
+    <string name="tool_mongodb_title">MongoDB</string>
+    <string name="tool_mongodb_summary">Document-oriented NoSQL database storing and querying BSON</string>
     <string name="tool_playwright_title">Playwright</string>
     <string name="tool_playwright_summary">Browser automation and E2E testing; Headless browsers via Config</string>
     <string name="tool_rustfs_title">RustFS</string>
@@ -88,9 +93,7 @@
     <string name="tool_forgejo_title">Forgejo</string>
     <string name="tool_forgejo_summary">Community-driven self-hosted Git service (Gitea fork)</string>
     <string name="tool_playwright_mcp_title">Browser Automation</string>
-    <string name="tool_playwright_mcp_summary">playwright-mcp · reuses the Playwright tool (Environment tab) to drive browsers for agents</string>
-    <string name="tool_rabbitmq_title">RabbitMQ</string>
-    <string name="tool_rabbitmq_summary">Erlang-based message queue supporting AMQP and other protocols</string>
+    <string name="tool_playwright_mcp_summary">playwright-mcp · installs Playwright and a headless browser itself, then drives browsers for agents</string>
     <!-- AI agents -->
     <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · official install script (bundles background service dependencies)</string>

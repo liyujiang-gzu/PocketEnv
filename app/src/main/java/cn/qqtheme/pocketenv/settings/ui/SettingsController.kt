@@ -37,10 +37,8 @@ import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
-import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
-import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -320,20 +318,6 @@ class SettingsController(
         viewModel.onGitConfigAction(key)
     }
 
-    override fun onPlaywrightBrowserAction(key: String) {
-        val browser = key.substringBefore('_')
-        // 白名单外的浏览器名直接忽略，防止把不可预期的值拼进终端命令
-        if (browser !in PLAYWRIGHT_BROWSERS) return
-        val mirror = ToolSource.PLAYWRIGHT_MIRRORS.firstOrNull { it.id == key.substringAfter('_') } ?: return
-        viewModel.rememberPlaywrightChoice(key)
-        val title =
-            activity.getString(
-                R.string.settings_playwright_browser_action,
-                activity.getString(playwrightBrowserName(browser)),
-            )
-        runInTerminal(title, playwrightBrowserInstallCommand(browser, mirror.url.ifBlank { null }))
-    }
-
     override fun onConfigureTool(toolId: String) {
         if (toolId == "gen-image") {
             viewModel.configureGenImage(::runInTerminal)
@@ -412,6 +396,14 @@ class SettingsController(
 
     override fun onSshLog() {
         sshSection?.showLog()
+    }
+
+    override fun onHttpConfig() {
+        viewModel.showHttpConfigDialog()
+    }
+
+    override fun onHttpLog() {
+        viewModel.showHttpLog()
     }
 
     // ---------------------------------------------------------------- 权限与数据管理

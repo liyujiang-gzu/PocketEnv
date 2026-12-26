@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -104,18 +105,29 @@ fun SettingsViewModel.configureMcp(tool: Toolbox.Tool?) {
         }
         return
     }
+    if (tool.id() == "playwright-mcp") {
+        // 浏览器自动化：先选浏览器与下载源（决定安装脚本），再勾选智能体注册；
+        // Playwright 主包与浏览器的安装随连接器一并完成，不再依赖环境页条目
+        viewModelScope.launch {
+            showPlaywrightBrowserPicker(tool) { key ->
+                viewModelScope.launch { runMcpConfigure(tool, prepare = playwrightPrepareScript(key)) }
+            }
+        }
+        return
+    }
     viewModelScope.launch {
         runMcpConfigure(tool)
     }
 }
 
-/** 连接器注册公共执行：勾选智能体生成脚本并执行，[env] 注入运行环境变量，空勾选视为仅清理。 */
+/** 连接器注册公共执行：勾选智能体生成脚本并执行，[env] 注入运行环境变量，[prepare] 为注册前前置脚本，空勾选视为仅清理。 */
 internal suspend fun SettingsViewModel.runMcpConfigure(
     tool: Toolbox.Tool,
     env: List<String> = emptyList(),
+    prepare: String = "",
 ) {
     showMcpAgentPicker(tool) { ids ->
-        val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids), env)
+        val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids), env, prepare)
         if (script == null) return@showMcpAgentPicker
         runConnectorScript(
             "configure-" + tool.id(),
@@ -124,6 +136,43 @@ internal suspend fun SettingsViewModel.runMcpConfigure(
             R.string.settings_mcp_config_failed,
             false,
         )
+    }
+}
+
+/** 浏览器自动化前置脚本：缺命令先装 Playwright 主包，再装所选浏览器（含下载源）。 */
+private fun playwrightPrepareScript(key: String): String {
+    val browser = key.substringBefore('_')
+    // 白名单外的浏览器名直接忽略，防止把不可预期的值拼进终端命令
+    if (browser !in PLAYWRIGHT_BROWSERS) return ""
+    val mirror = ToolSource.PLAYWRIGHT_MIRRORS.firstOrNull { it.id == key.substringAfter('_') }
+    return "command -v playwright >/dev/null 2>&1 || ubox-install npm-install playwright\n" +
+        playwrightBrowserInstallCommand(browser, mirror?.url?.ifBlank { null })
+}
+
+/** 弹出浏览器自动化的浏览器/下载源选择（上次选择预选），确认后进入智能体勾选。 */
+internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
+    tool: Toolbox.Tool,
+    onConfirm: (String) -> Unit,
+) {
+    val saved = prefs.playwrightBrowserChoice()
+    val choices = playwrightBrowserChoices(ui, context).map { DialogState.Choice(it.key, it.label) }
+    val preselect = choices.indexOfFirst { it.id == saved }.takeIf { it >= 0 } ?: 0
+    showDialog(
+        DialogState.MultiSelect(
+            context.getString(R.string.settings_mcp_playwright_browser_title, tool.title(context)),
+            context.getString(R.string.settings_mcp_playwright_browser_message),
+            choices,
+            setOf(preselect),
+            context.getString(R.string.settings_mcp_playwright_browser_next),
+        ),
+    ) { event ->
+        if (event is DialogEvent.MultiSelectConfirmed) {
+            clearDialog()
+            // 单选语义：只取唯一勾选项；异常勾选兜底第一项（Chromium）
+            val key = event.selectedIds.singleOrNull() ?: choices[0].id
+            rememberPlaywrightChoice(key)
+            onConfirm(key)
+        }
     }
 }
 

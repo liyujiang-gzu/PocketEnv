@@ -21,10 +21,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +44,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
@@ -52,40 +54,43 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 /** 网络服务分区 key：参与环境页折叠与手风琴互斥，与工具目录共用同一 key。 */
 internal const val NETWORK_SECTION_KEY = Toolbox.SECTION_NETWORK_KEY
 
-/** SSH 服务行 key：用于搜索命中与渲染筛选。 */
+/** 远程登录行 key：用于搜索命中与渲染筛选。 */
 internal const val NETWORK_SSH_KEY = "ssh"
 
-/** FTP 服务行 key：用于搜索命中与渲染筛选。 */
+/** 文件传输行 key：用于搜索命中与渲染筛选。 */
 internal const val NETWORK_FTP_KEY = "ftp"
 
-/** HTTP 服务行 key：复用工具目录的 nginx 条目，详情配置仍走 ToolCard。 */
+/** 万维网行 key：HTTP 服务（nginx），详情含配置表单与日志。 */
 internal const val NETWORK_HTTP_KEY = "http"
 
-/** 内网穿透服务行 key：用于搜索命中与渲染筛选。 */
+/** 内网穿透行 key：用于搜索命中与渲染筛选。 */
 internal const val NETWORK_FRP_KEY = "frp"
 
-/** FTP 标准控制端口（占位服务用，未实装）。 */
-internal const val FTP_PORT = 21
+/** 服务副标题里的进程名：与 guest 内实际守护进程一致，不做翻译。 */
+private const val PROCESS_SSHD = "sshd"
+private const val PROCESS_VSFTPD = "vsftpd"
+private const val PROCESS_NGINX = "nginx"
+private const val PROCESS_FRPC = "frpc"
 
 /** 网络服务分区内可搜索的四条服务行。 */
 internal fun networkServiceCards(context: Context): List<FilterCard> =
     listOf(
         FilterCard(
             key = NETWORK_SSH_KEY,
-            title = context.getString(R.string.ssh_service_row, SshApi.SSH_PORT),
+            title = context.getString(R.string.ssh_service_row),
             summary = context.getString(R.string.ssh_not_installed),
             matchKeys = listOf(NETWORK_SSH_KEY),
         ),
         FilterCard(
             key = NETWORK_FTP_KEY,
-            title = context.getString(R.string.ftp_service_row, FTP_PORT),
+            title = context.getString(R.string.ftp_service_row),
             summary = context.getString(R.string.ftp_not_installed),
             matchKeys = listOf(NETWORK_FTP_KEY),
         ),
         FilterCard(
             key = NETWORK_HTTP_KEY,
-            title = context.getString(R.string.tool_nginx_title),
-            summary = context.getString(R.string.tool_nginx_summary),
+            title = context.getString(R.string.http_service_row),
+            summary = context.getString(R.string.http_not_installed),
             matchKeys = listOf("http", "nginx"),
         ),
         FilterCard(
@@ -96,7 +101,7 @@ internal fun networkServiceCards(context: Context): List<FilterCard> =
         ),
     )
 
-/** 按搜索命中渲染 SSH / FTP / HTTP(nginx) / frp 服务行。 */
+/** 按搜索命中渲染远程登录 / 文件传输 / 万维网 / 内网穿透服务行。 */
 @Composable
 internal fun NetworkServiceRows(
     state: SettingsUiState,
@@ -113,11 +118,76 @@ internal fun NetworkServiceRows(
         FtpRows()
     }
     if (showHttp) {
-        val nginx = Toolbox.require("nginx")
-        ToolCard(nginx, state.installed[nginx.id()] == true, state, callbacks)
+        HttpRows(state, callbacks)
     }
     if (showFrp) {
         FrpRows()
+    }
+}
+
+/**
+ * 可折叠服务行（网络服务区共用）：父卡承载标题、副标题、行尾动作与展开箭头；
+ * 展开时父卡背景加深一档、子项整体缩进，以示层级区分。
+ *
+ * @param action 行尾动作按钮（安装/卸载/启停等），自带测试标签与点击行为
+ * @param children 展开后显示的子项，缩进渲染
+ */
+@Composable
+internal fun CollapsibleServiceRow(
+    title: String,
+    subtitle: String,
+    rowTag: String,
+    action: @Composable () -> Unit,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+    children: @Composable () -> Unit,
+) {
+    val containerColor =
+        if (expanded) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        }
+    Card(
+        onClick = onToggleExpand,
+        modifier = Modifier.fillMaxWidth().testTag(rowTag),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                action()
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+    if (expanded) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+            children()
+        }
     }
 }
 
@@ -131,7 +201,7 @@ private fun SshRows(
         when {
             state.sshBusy && state.sshRunning -> stringResource(R.string.ssh_stopping)
             state.sshBusy -> stringResource(R.string.ssh_starting)
-            !state.sshInstalled -> stringResource(R.string.ssh_not_installed)
+            !state.sshInstalled -> stringResource(R.string.network_not_installed)
             state.sshRunning -> stringResource(R.string.ssh_running)
             else -> stringResource(R.string.ssh_stopped)
         }
@@ -141,31 +211,20 @@ private fun SshRows(
             state.sshRunning -> stringResource(R.string.ssh_stop)
             else -> stringResource(R.string.ssh_start)
         }
-    ItemCard(
-        title = stringResource(R.string.ssh_service_row, SshApi.SSH_PORT),
-        subtitle = stateText,
-        trailing = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = callbacks::onSshToggle,
-                    enabled = !state.sshBusy,
-                    modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
-                ) { Text(action, color = if (state.sshRunning) LocalPocketWarning.current else MaterialTheme.colorScheme.primary) }
-                Icon(
-                    imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+    CollapsibleServiceRow(
+        title = stringResource(R.string.ssh_service_row),
+        subtitle = stringResource(R.string.network_service_subtitle, PROCESS_SSHD, stateText),
+        rowTag = TestTags.settingsRow("ssh"),
+        action = {
+            TextButton(
+                onClick = callbacks::onSshToggle,
+                enabled = !state.sshBusy,
+                modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
+            ) { Text(action, color = if (state.sshRunning) LocalPocketWarning.current else MaterialTheme.colorScheme.primary) }
         },
-        modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
-        onClick = { sshExpanded = !sshExpanded },
-    )
-    if (sshExpanded) {
+        expanded = sshExpanded,
+        onToggleExpand = { sshExpanded = !sshExpanded },
+    ) {
         ContentCard {
             Row(
                 modifier =
@@ -236,13 +295,53 @@ private fun SshRows(
     }
 }
 
-/** FTP 服务占位：对齐 SSH 服务设计，安装与展开后的条目点击均提示「开发中，敬请期待」。 */
+/** 万维网服务（nginx）：未装显示安装，已装显示卸载；展开后提供配置表单与日志。 */
+@Composable
+private fun HttpRows(
+    state: SettingsUiState,
+    callbacks: SettingsCallbacks,
+) {
+    val nginx = Toolbox.require("nginx")
+    val installed = state.installed[nginx.id()] == true
+    var httpExpanded by rememberSaveable { mutableStateOf(false) }
+    val stateText = if (installed) stringResource(R.string.http_installed) else stringResource(R.string.network_not_installed)
+    val comingSoon = stringResource(R.string.tool_coming_soon)
+    CollapsibleServiceRow(
+        title = stringResource(R.string.http_service_row),
+        subtitle = stringResource(R.string.network_service_subtitle, PROCESS_NGINX, stateText),
+        rowTag = TestTags.settingsRow("http"),
+        action = {
+            if (installed) {
+                UninstallAction(nginx, callbacks)
+            } else {
+                InstallAction(nginx, installed = false, callbacks, comingSoon)
+            }
+        },
+        expanded = httpExpanded,
+        onToggleExpand = { httpExpanded = !httpExpanded },
+    ) {
+        ItemCard(
+            title = stringResource(R.string.http_config_row),
+            subtitle = stringResource(R.string.http_config_desc),
+            modifier = Modifier.testTag(TestTags.settingsRow("http_config")),
+            onClick = callbacks::onHttpConfig,
+        )
+        ItemCard(
+            title = stringResource(R.string.http_log_row),
+            subtitle = stringResource(R.string.http_log_desc),
+            modifier = Modifier.testTag(TestTags.settingsRow("http_log")),
+            onClick = callbacks::onHttpLog,
+        )
+    }
+}
+
+/** 文件传输服务占位：对齐远程登录设计，安装与展开后的条目点击均提示「开发中，敬请期待」。 */
 @Composable
 private fun FtpRows() =
     PlaceholderServiceRows(
         rowKey = "ftp",
-        title = stringResource(R.string.ftp_service_row, FTP_PORT),
-        subtitle = stringResource(R.string.ftp_not_installed),
+        title = stringResource(R.string.ftp_service_row),
+        subtitle = stringResource(R.string.network_service_subtitle, PROCESS_VSFTPD, stringResource(R.string.network_not_installed)),
         toggleTag = TestTags.FTP_TOGGLE,
         rows =
             listOf(
@@ -252,13 +351,13 @@ private fun FtpRows() =
             ),
     )
 
-/** 内网穿透服务占位壳（基于 frp）：对齐 FTP 服务，安装与展开条目点击均提示「开发中，敬请期待」。 */
+/** 内网穿透服务占位壳（基于 frp）：对齐文件传输服务，安装与展开条目点击均提示「开发中，敬请期待」。 */
 @Composable
 private fun FrpRows() =
     PlaceholderServiceRows(
         rowKey = "frp",
         title = stringResource(R.string.frp_service_row),
-        subtitle = stringResource(R.string.frp_not_installed),
+        subtitle = stringResource(R.string.network_service_subtitle, PROCESS_FRPC, stringResource(R.string.network_not_installed)),
         toggleTag = TestTags.FRP_TOGGLE,
         rows =
             listOf(
@@ -279,30 +378,19 @@ private fun PlaceholderServiceRows(
 ) {
     val comingSoon = stringResource(R.string.tool_coming_soon)
     var expanded by rememberSaveable { mutableStateOf(false) }
-    ItemCard(
+    CollapsibleServiceRow(
         title = title,
         subtitle = subtitle,
-        trailing = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = { SnackbarManager.info(comingSoon) },
-                    modifier = Modifier.testTag(toggleTag),
-                ) { Text(stringResource(R.string.ssh_install), color = MaterialTheme.colorScheme.primary) }
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+        rowTag = TestTags.settingsRow(rowKey),
+        action = {
+            TextButton(
+                onClick = { SnackbarManager.info(comingSoon) },
+                modifier = Modifier.testTag(toggleTag),
+            ) { Text(stringResource(R.string.ssh_install), color = MaterialTheme.colorScheme.primary) }
         },
-        modifier = Modifier.testTag(TestTags.settingsRow(rowKey)),
-        onClick = { expanded = !expanded },
-    )
-    if (expanded) {
+        expanded = expanded,
+        onToggleExpand = { expanded = !expanded },
+    ) {
         rows.forEach { row ->
             ItemCard(
                 title = stringResource(row.title),

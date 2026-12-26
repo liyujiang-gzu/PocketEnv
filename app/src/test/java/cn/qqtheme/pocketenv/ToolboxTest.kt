@@ -34,7 +34,7 @@ class ToolboxTest {
     @Test
     fun `apt 安装命令包含全部包名`() {
         assertEquals(
-            "ubox-install apt curl wget ca-certificates dnsutils net-tools",
+            "ubox-install apt curl wget ca-certificates dnsutils netcat-openbsd net-tools",
             tool("net").installCommand(),
         )
     }
@@ -46,8 +46,8 @@ class ToolboxTest {
         assertTrue(
             "应按包逐个探测，已安装的跳过",
             command.contains(
-                "for p in curl wget ca-certificates dnsutils net-tools" +
-                    " less htop tree zip unzip xz-utils jq ripgrep file procps tmux git;",
+                "for p in curl wget ca-certificates dnsutils netcat-openbsd net-tools" +
+                    " less tree zip unzip xz-utils jq yq fzf ripgrep file git;",
             ),
         )
         assertTrue("ca-certificates 应去重", Regex("ca-certificates").findAll(command).count() == 1)
@@ -72,13 +72,12 @@ class ToolboxTest {
                 Toolbox.SECTION_BUILD_KEY,
                 Toolbox.SECTION_CLIENT_KEY,
                 Toolbox.SECTION_DB_KEY,
-                Toolbox.SECTION_OTHER_KEY,
             ),
             Toolbox.SECTIONS.map { it.titleKey() },
         )
         assertEquals(
-            "常用工具依次为常用命令、网络命令（Git 移到版本工具分区）",
-            listOf("cli", "net"),
+            "常用工具依次为系统命令、文件命令、网络命令、编辑命令与 Helix 占位",
+            listOf("sys", "cli", "net", "edit", "helix"),
             Toolbox.SECTIONS[0].tools().map { it.id() },
         )
         assertEquals(
@@ -139,8 +138,6 @@ class ToolboxTest {
         assertEquals("nginx 应单独归入网络服务工具分区", listOf("nginx"), Toolbox.NETWORK_SECTION.tools().map { it.id() })
         assertTrue("网络服务工具分区应纳入状态检测", Toolbox.ALL_SECTIONS.any { it === Toolbox.NETWORK_SECTION })
         assertTrue("状态检测应包含 nginx", Toolbox.statusScript().contains("nginx"))
-        // 已安装后可配置（点击仅提示开发中）
-        assertTrue("nginx" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }
 
     @Test
@@ -203,24 +200,25 @@ class ToolboxTest {
         assertEquals("MCP 连接器依次为 Gen Image、AI 搜索、Playwright MCP、Sculta 3D", listOf("gen-image", "ai-search-mcp", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
         val connector = tool("playwright-mcp")
         // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器不装独立 npm 包，
-        // 本体复用环境页 Playwright（CLI 与浏览器同一份），对齐 gen-image 的 configOnly 模式
+        // 本体由连接器配置时自带安装（CLI 与浏览器同一份），对齐 gen-image 的 configOnly 模式
         assertEquals(Toolbox.Kind.SCRIPT, connector.kind())
         assertTrue(
-            "仅配置入口（复用环境页本体）",
+            "仅配置入口（本体随连接器安装）",
             cn.qqtheme.pocketenv.settings.ui
                 .isConfigOnly(connector),
         )
         assertFalse("复用模式不独立安装，不应有下载源", connector.sources().isNotEmpty())
-        // id 不得与环境页 Playwright 工具撞车：find 应返回环境页工具（NPM 本体）
-        assertEquals(Toolbox.Kind.NPM, Toolbox.find("playwright")?.kind())
-        // 状态 = 环境页 Playwright 是否已装（playwright 命令存在）
+        // 状态 = Playwright 是否已装（playwright 命令存在）
         assertTrue(connector.statusCheck().contains("command -v playwright"))
         // 状态 key 即工具 id（连字符），与 installed map 的 key 一致
         assertTrue(connector.statusCheck().contains("playwright-mcp="))
-        // 注册映射：注册名 playwright（官方约定）、命令复用环境页全局 bin 的 `playwright mcp`；
-        // 必须 --headless——环境页只装无头 shell，MCP 默认 headed 会找不到完整 Chromium
+        // 注册映射：注册名 playwright（官方约定）、命令复用全局 bin 的 `playwright mcp`；
+        // 必须 --headless——只装无头 shell，MCP 默认 headed 会找不到完整 Chromium；
+        // 前置脚本自带 Playwright 主包与浏览器安装（prepare 注入，含下载源）
         val script = Toolbox.connectorConfigScript("playwright-mcp", setOf("opencode"))
         assertTrue("应生成注册脚本", script != null && script.contains("playwright mcp --headless"))
+        val prepared = Toolbox.connectorConfigScript("playwright-mcp", setOf("opencode"), prepare = "echo hi")
+        assertTrue("前置脚本应拼接在注册脚本之前", prepared!!.startsWith("echo hi"))
     }
 
     @Test
@@ -253,11 +251,11 @@ class ToolboxTest {
     }
 
     @Test
-    fun `数据库分区含 Neo4j 未实装条目`() {
+    fun `数据服务分区含 Neo4j 与新增占位条目`() {
         val db = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DB_KEY }
         assertEquals(
-            "数据库分区顺序",
-            listOf("mysql", "postgres", "redis", "neo4j"),
+            "数据服务分区顺序",
+            listOf("mysql", "postgres", "redis", "neo4j", "mongodb", "rustfs", "opensearch"),
             db.tools().map { it.id() },
         )
         val neo4j = Toolbox.find("neo4j")!!
@@ -266,19 +264,16 @@ class ToolboxTest {
     }
 
     @Test
-    fun `其他分区仅Playwright可安装其余未实装`() {
-        val other = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_OTHER_KEY }
-        assertEquals(
-            "其他分区依次为 Playwright、RustFS、OpenSearch、RabbitMQ",
-            listOf("playwright", "rustfs", "opensearch", "rabbitmq"),
-            other.tools().map { it.id() },
-        )
-        // Playwright 已实现安装（NPM），其余未实装
-        assertEquals(Toolbox.Kind.NPM, other.tools().first().kind())
-        other.tools().drop(1).forEach { tool ->
-            assertEquals("${tool.id()} 应为未实装条目", Toolbox.Kind.COMING_SOON, tool.kind())
-            assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
-        }
+    fun `数据服务分区新增MongoDB RustFS OpenSearch占位且RabbitMQ移除`() {
+        val db = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DB_KEY }
+        val ids = db.tools().map { it.id() }
+        // MongoDB 排在 neo4j 之后；RustFS/OpenSearch 自其他分区并入；RabbitMQ 整体移除
+        assertTrue("MongoDB 应在 neo4j 之后", ids.indexOf("mongodb") > ids.indexOf("neo4j"))
+        assertEquals("mongodb 应为未实装条目", Toolbox.Kind.COMING_SOON, Toolbox.require("mongodb").kind())
+        assertEquals("rustfs 应为未实装条目", Toolbox.Kind.COMING_SOON, Toolbox.require("rustfs").kind())
+        assertEquals("opensearch 应为未实装条目", Toolbox.Kind.COMING_SOON, Toolbox.require("opensearch").kind())
+        assertNull("RabbitMQ 应整体移除", Toolbox.find("rabbitmq"))
+        assertTrue("Playwright 不再作为环境页工具", Toolbox.find("playwright") == null)
     }
 
     @Test
@@ -487,7 +482,7 @@ class ToolboxTest {
         assertEquals("ubox-rust", tool("rust").installCommand())
         // 无下载源的工具忽略该参数，保持原命令
         assertEquals(
-            "ubox-install apt curl wget ca-certificates dnsutils net-tools",
+            "ubox-install apt curl wget ca-certificates dnsutils netcat-openbsd net-tools",
             tool("net").installCommand(url),
         )
     }
@@ -497,23 +492,6 @@ class ToolboxTest {
         val remove = tool("uv").removeCommand()
         assertTrue("直装版 uvx 应一并删除", remove.contains("/usr/local/bin/uvx"))
         assertTrue("旧脚本版落点应继续清理", remove.contains("\$HOME/.local/bin/uvx"))
-    }
-
-    /** Garble：Go 模块装到系统 PATH，卸载删软链，状态检测走命令名。 */
-    @Test
-    fun `Garble 走 go install 并归入构建与包管理`() {
-        val garble = tool("garble")
-        assertEquals(Toolbox.Kind.GO_INSTALL, garble.kind())
-        assertEquals("mvdan.cc/garble", garble.packages().single())
-        assertTrue(
-            "安装命令应指定 GOBIN 并装最新版",
-            garble.installCommand().contains("GOBIN=/usr/local/bin go install mvdan.cc/garble@latest"),
-        )
-        assertTrue("缺 Go 时应给出引导提示", garble.installCommand().contains("command -v go"))
-        assertEquals("rm -f /usr/local/bin/garble && echo 已卸载 Garble", garble.removeCommand())
-        assertTrue("状态检测应查 garble 命令", garble.statusCheck().contains("command -v garble"))
-        val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
-        assertTrue("Garble 应归入构建与包管理", garble in build.tools())
     }
 
     /** C/C++ 与 make 拆分：gcc/g++ 归语言运行时，make 与 Task 合并到构建区。 */
