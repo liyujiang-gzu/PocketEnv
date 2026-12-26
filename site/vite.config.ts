@@ -4,12 +4,13 @@ import vue from '@vitejs/plugin-vue'
 /**
  * PocketEnv 官网前端构建。
  *
- * 形态：Vite 多页应用（MPA），五个 HTML 入口与部署 URL 一一对应：
+ * 形态：Vite 多页应用（MPA），六个 HTML 入口与部署 URL 一一对应：
  *   - index.html     → 官网首页（/）
  *   - pro.html       → 专业版介绍/下载引导（/pro.html）
  *   - desktop.html   → 桌面版规划页（/desktop.html）
  *   - privacy.html   → 隐私政策（/privacy.html）
  *   - agreement.html → 用户服务协议（/agreement.html）
+ *   - compare.html   → 同类产品横向对比（/compare.html）
  *
  * 约束（与 app 内 WebView 及单测保持一致，勿随意更改）：
  *   - Android 端加载 `https://pocketenv.qqtheme.cn/...` 并注入 `?theme=`、`?lang=`、
@@ -34,6 +35,7 @@ export default defineConfig({
         desktop: 'desktop.html',
         privacy: 'privacy.html',
         agreement: 'agreement.html',
+        compare: 'compare.html',
       },
     },
   },

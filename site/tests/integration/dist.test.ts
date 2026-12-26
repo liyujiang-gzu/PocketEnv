@@ -10,6 +10,7 @@ const proHtml = readFileSync(resolve(siteRoot, 'dist/pro.html'), 'utf8')
 const desktopHtml = readFileSync(resolve(siteRoot, 'dist/desktop.html'), 'utf8')
 const privacyHtml = readFileSync(resolve(siteRoot, 'dist/privacy.html'), 'utf8')
 const agreementHtml = readFileSync(resolve(siteRoot, 'dist/agreement.html'), 'utf8')
+const compareHtml = readFileSync(resolve(siteRoot, 'dist/compare.html'), 'utf8')
 
 function distFile(rel: string): string {
   return resolve(siteRoot, 'dist', rel)
@@ -108,4 +109,21 @@ void test('产物样式包含暗/明主题与双 logo 规则', () => {
   assert.match(siteCss, /\.lang-switch,\.theme-switch/)
   assert.match(siteCss, /logo-on-light/)
   assert.match(siteCss, /\[data-theme=light\] \.logo-on-dark\{display:none\}/)
+})
+
+void test('对比页产物包含核心产品、PocketEnv 高亮与导航入口', () => {
+  for (const name of ['DSHA', 'MobileHarness', 'Termux', 'FlyEnv', 'Acode', 'GitHub Codespaces', 'Dev Containers']) {
+    assert.match(compareHtml, new RegExp(name), `缺 ${name}`)
+  }
+  assert.match(compareHtml, /compare\/(this|pocketenv)/i)
+  assert.match(compareHtml, /class="compare"/)
+  assert.match(compareHtml, /横向滑动/)
+  assert.doesNotMatch(compareHtml, /1Panel|宝塔/)
+})
+
+void test('导航与页脚提供对比入口', () => {
+  for (const html of [indexHtml, compareHtml]) {
+    assert.match(html, /href="\/compare\.html"/)
+  }
+  assert.match(indexHtml, /对比/)
 })

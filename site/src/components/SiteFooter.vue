@@ -23,6 +23,10 @@
           <a href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="GitHub 仓库" data-en="GitHub repo">GitHub 仓库</a>
         </div>
         <div class="footer-col">
+          <h5 data-zh="站点" data-en="Site">站点</h5>
+          <a href="/compare.html" data-zh="对比" data-en="Compare">对比</a>
+        </div>
+        <div class="footer-col">
           <h5 data-zh="法律" data-en="Legal">法律</h5>
           <a href="privacy.html" data-zh="隐私政策" data-en="Privacy policy">隐私政策</a>
           <a href="agreement.html" data-zh="用户服务协议" data-en="User agreement">用户服务协议</a>
