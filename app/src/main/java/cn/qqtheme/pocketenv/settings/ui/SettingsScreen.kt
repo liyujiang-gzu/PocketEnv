@@ -102,7 +102,7 @@ fun SettingsScreen(
                     when (state.tab) {
                         0 -> SystemTab(state, callbacks)
                         1 -> EnvTab(state, callbacks)
-                        2 -> SmartTab(state, callbacks)
+                        2 -> AgenticTab(state, callbacks)
                         else ->
                             AboutTab(
                                 state,
