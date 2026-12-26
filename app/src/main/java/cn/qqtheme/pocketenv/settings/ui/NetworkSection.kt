@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.settings.ui
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -237,62 +238,50 @@ private fun SshRows(
 
 /** FTP 服务占位：对齐 SSH 服务设计，安装与展开后的条目点击均提示「开发中，敬请期待」。 */
 @Composable
-private fun FtpRows() {
-    val comingSoon = stringResource(R.string.tool_coming_soon)
-    var ftpExpanded by rememberSaveable { mutableStateOf(false) }
-    ItemCard(
+private fun FtpRows() =
+    PlaceholderServiceRows(
+        rowKey = "ftp",
         title = stringResource(R.string.ftp_service_row, FTP_PORT),
         subtitle = stringResource(R.string.ftp_not_installed),
-        trailing = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = { SnackbarManager.info(comingSoon) },
-                    modifier = Modifier.testTag(TestTags.FTP_TOGGLE),
-                ) { Text(stringResource(R.string.ssh_install), color = MaterialTheme.colorScheme.primary) }
-                Icon(
-                    imageVector = if (ftpExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        },
-        modifier = Modifier.testTag(TestTags.settingsRow("ftp")),
-        onClick = { ftpExpanded = !ftpExpanded },
+        toggleTag = TestTags.FTP_TOGGLE,
+        rows =
+            listOf(
+                PlaceholderRow(R.string.ftp_command_row, R.string.ftp_command_desc, "ftp_command"),
+                PlaceholderRow(R.string.ftp_account_row, R.string.ftp_account_desc, "ftp_account"),
+                PlaceholderRow(R.string.ftp_log_row, R.string.ftp_log_desc, "ftp_log"),
+            ),
     )
-    if (ftpExpanded) {
-        ItemCard(
-            title = stringResource(R.string.ftp_command_row),
-            subtitle = stringResource(R.string.ftp_command_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("ftp_command")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-        ItemCard(
-            title = stringResource(R.string.ftp_account_row),
-            subtitle = stringResource(R.string.ftp_account_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("ftp_account")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-        ItemCard(
-            title = stringResource(R.string.ftp_log_row),
-            subtitle = stringResource(R.string.ftp_log_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("ftp_log")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-    }
-}
 
 /** 内网穿透服务占位壳（基于 frp）：对齐 FTP 服务，安装与展开条目点击均提示「开发中，敬请期待」。 */
 @Composable
-private fun FrpRows() {
-    val comingSoon = stringResource(R.string.tool_coming_soon)
-    var frpExpanded by rememberSaveable { mutableStateOf(false) }
-    ItemCard(
+private fun FrpRows() =
+    PlaceholderServiceRows(
+        rowKey = "frp",
         title = stringResource(R.string.frp_service_row),
         subtitle = stringResource(R.string.frp_not_installed),
+        toggleTag = TestTags.FRP_TOGGLE,
+        rows =
+            listOf(
+                PlaceholderRow(R.string.frp_config_row, R.string.frp_config_desc, "frp_config"),
+                PlaceholderRow(R.string.frp_status_row, R.string.frp_status_desc, "frp_status"),
+                PlaceholderRow(R.string.frp_log_row, R.string.frp_log_desc, "frp_log"),
+            ),
+    )
+
+/** 占位服务分区通用壳：一行卡 + 展开后若干条目，安装/条目点击均提示「开发中」。 */
+@Composable
+private fun PlaceholderServiceRows(
+    rowKey: String,
+    title: String,
+    subtitle: String,
+    toggleTag: String,
+    rows: List<PlaceholderRow>,
+) {
+    val comingSoon = stringResource(R.string.tool_coming_soon)
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    ItemCard(
+        title = title,
+        subtitle = subtitle,
         trailing = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -300,37 +289,34 @@ private fun FrpRows() {
             ) {
                 TextButton(
                     onClick = { SnackbarManager.info(comingSoon) },
-                    modifier = Modifier.testTag(TestTags.FRP_TOGGLE),
+                    modifier = Modifier.testTag(toggleTag),
                 ) { Text(stringResource(R.string.ssh_install), color = MaterialTheme.colorScheme.primary) }
                 Icon(
-                    imageVector = if (frpExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
             }
         },
-        modifier = Modifier.testTag(TestTags.settingsRow("frp")),
-        onClick = { frpExpanded = !frpExpanded },
+        modifier = Modifier.testTag(TestTags.settingsRow(rowKey)),
+        onClick = { expanded = !expanded },
     )
-    if (frpExpanded) {
-        ItemCard(
-            title = stringResource(R.string.frp_config_row),
-            subtitle = stringResource(R.string.frp_config_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("frp_config")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-        ItemCard(
-            title = stringResource(R.string.frp_status_row),
-            subtitle = stringResource(R.string.frp_status_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("frp_status")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-        ItemCard(
-            title = stringResource(R.string.frp_log_row),
-            subtitle = stringResource(R.string.frp_log_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("frp_log")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
+    if (expanded) {
+        rows.forEach { row ->
+            ItemCard(
+                title = stringResource(row.title),
+                subtitle = stringResource(row.subtitle),
+                modifier = Modifier.testTag(TestTags.settingsRow(row.key)),
+                onClick = { SnackbarManager.info(comingSoon) },
+            )
+        }
     }
 }
+
+/** 占位服务分区展开后的子条目：标题/说明资源与测试 key。 */
+private data class PlaceholderRow(
+    @StringRes val title: Int,
+    @StringRes val subtitle: Int,
+    val key: String,
+)

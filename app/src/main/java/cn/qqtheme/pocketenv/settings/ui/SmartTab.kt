@@ -38,6 +38,14 @@ import cn.qqtheme.pocketenv.shared.ui.title
 /** 技能包分区 key：与工具分区 titleKey 同一命名空间，折叠集合按它记忆。 */
 internal const val SKILLS_SECTION_KEY = "settings_section_agent_skills"
 
+/** 智能页分区 key（渲染顺序）：AI Agent 分区、技能包分区、MCP Server 分区；渲染与手风琴互斥共用同一来源。 */
+internal val SMART_SECTION_KEYS: List<String> =
+    buildList {
+        Toolbox.AGENT_SECTIONS.forEach { add(it.titleKey()) }
+        add(SKILLS_SECTION_KEY)
+        add(Toolbox.MCP_SECTION.titleKey())
+    }
+
 /** 智能页卡片行：工具卡或技能包卡，搜索按卡片粒度匹配。 */
 private sealed interface SmartRow {
     val card: FilterCard
@@ -80,23 +88,20 @@ internal fun SmartTab(
     val skillsTitle = stringResource(R.string.settings_section_agent_skills)
     val sections =
         buildList {
-            Toolbox.AGENT_SECTIONS.forEach { section ->
-                add(SmartSection(section.titleKey(), section.title(context), section.tools().map { toolRow(it, context) }))
+            SMART_SECTION_KEYS.forEach { key ->
+                add(
+                    when (key) {
+                        SKILLS_SECTION_KEY ->
+                            SmartSection(key, skillsTitle, state.skillPacks.map { skillRow(it, context) })
+                        Toolbox.MCP_SECTION.titleKey() ->
+                            SmartSection(key, Toolbox.MCP_SECTION.title(context), Toolbox.MCP_SECTION.tools().map { toolRow(it, context) })
+                        else ->
+                            Toolbox.AGENT_SECTIONS
+                                .first { it.titleKey() == key }
+                                .let { SmartSection(key, it.title(context), it.tools().map { toolRow(it, context) }) }
+                    },
+                )
             }
-            add(
-                SmartSection(
-                    key = SKILLS_SECTION_KEY,
-                    title = skillsTitle,
-                    rows = state.skillPacks.map { skillRow(it, context) },
-                ),
-            )
-            add(
-                SmartSection(
-                    Toolbox.MCP_SECTION.titleKey(),
-                    Toolbox.MCP_SECTION.title(context),
-                    Toolbox.MCP_SECTION.tools().map { toolRow(it, context) },
-                ),
-            )
         }
     var hitSections = 0
     sections.forEach { section ->
