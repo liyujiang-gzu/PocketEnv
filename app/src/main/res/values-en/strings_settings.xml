@@ -65,7 +65,10 @@
     <string name="settings_gen_image_missing_credentials">Fill in the base URL and API key first</string>
     <string name="settings_section_sources">Root filesystem</string>
     <string name="settings_row_kernel">Kernel version</string>
-    <string name="settings_row_distro">Distribution</string>
+    <string name="settings_row_distro">Linux distribution</string>
+    <string name="settings_distro_update_index">Update package index</string>
+    <string name="settings_distro_security_upgrade">Upgrade security patches</string>
+    <string name="settings_distro_clean_orphans">Clean up orphaned dependencies</string>
     <string name="settings_row_apt">APT mirror</string>
     <string name="settings_row_github_proxy">GitHub proxy</string>
     <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other GitHub downloads through one proxy for higher success rates</string>

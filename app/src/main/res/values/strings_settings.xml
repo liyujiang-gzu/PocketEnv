@@ -65,7 +65,10 @@
     <string name="settings_gen_image_missing_credentials">请先填写服务地址和 API Key</string>
     <string name="settings_section_sources">根文件系统</string>
     <string name="settings_row_kernel">内核版本</string>
-    <string name="settings_row_distro">发行版</string>
+    <string name="settings_row_distro">Linux 发行版</string>
+    <string name="settings_distro_update_index">更新包索引</string>
+    <string name="settings_distro_security_upgrade">升级安全补丁</string>
+    <string name="settings_distro_clean_orphans">清理孤儿依赖</string>
     <string name="settings_row_apt">软件源</string>
     <string name="settings_row_github_proxy">GitHub 代理</string>
     <string name="settings_github_proxy_desc">国内加速：curl、git clone 等 GitHub 下载统一走代理，提高下载成功率</string>

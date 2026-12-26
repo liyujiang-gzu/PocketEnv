@@ -132,6 +132,9 @@ interface SettingsCallbacks {
         id: String,
     ) = Unit
 
+    /** Linux 发行版上下文菜单动作：key 见 [DistroActions]。 */
+    fun onDistroAction(key: String) = Unit
+
     /** 安装中日韩字体：跳转终端执行 apt 安装。 */
     fun onInstallFont(font: CjkFonts.Font) = Unit
 

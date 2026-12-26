@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -124,7 +125,36 @@ internal fun SystemTab(
 
     SectionHeader(stringResource(R.string.settings_section_sources))
     InfoCard(R.string.settings_row_kernel, state.kernel)
-    InfoCard(R.string.settings_row_distro, state.distro)
+    var distroMenu by remember { mutableStateOf(false) }
+    SettingsMenu(
+        expanded = distroMenu,
+        onDismiss = { distroMenu = false },
+        choices =
+            listOf(
+                MenuChoice(DistroActions.UPDATE_INDEX, stringResource(R.string.settings_distro_update_index)),
+                MenuChoice(DistroActions.SECURITY_UPGRADE, stringResource(R.string.settings_distro_security_upgrade)),
+                MenuChoice(DistroActions.CLEAN_ORPHANS, stringResource(R.string.settings_distro_clean_orphans)),
+            ),
+        onPick = { key ->
+            distroMenu = false
+            callbacks.onDistroAction(key)
+        },
+        anchor = {
+            ItemCard(
+                title = stringResource(R.string.settings_row_distro),
+                subtitle = state.distro.ifEmpty { stringResource(R.string.settings_reading) },
+                trailing = {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                modifier = Modifier.testTag(TestTags.settingsRow("distro")),
+                onClick = { distroMenu = true },
+            )
+        },
+    )
     var aptMenu by remember { mutableStateOf(false) }
     SettingsMenu(
         expanded = aptMenu,
