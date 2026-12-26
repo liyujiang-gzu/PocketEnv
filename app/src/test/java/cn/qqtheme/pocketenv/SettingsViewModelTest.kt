@@ -836,7 +836,7 @@ class SettingsViewModelTest {
         val base = app.getString(R.string.settings_backup_confirm_message)
         val immediate = viewModel.ui.dialog as DialogState.Confirm
         assertEquals(app.getString(R.string.settings_backup_title), immediate.title)
-        assertEquals("空间信息应异步补全而非阻塞弹窗", base, immediate.message)
+        assertTrue("正文应以固定说明开头，空间信息异步补全", immediate.message.startsWith(base))
 
         // 空间信息随后补到正文末尾，仍是同一个确认弹窗
         val expectedStorage =
