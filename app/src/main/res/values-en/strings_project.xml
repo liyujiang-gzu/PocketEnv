@@ -62,6 +62,26 @@
     <string name="project_git_init_started">Initializing Git repository…</string>
     <string name="project_commit_empty">Select files first</string>
     <string name="project_log_empty">No commits yet</string>
+    <plurals name="git_time_seconds_ago">
+        <item quantity="one">%1$d second ago</item>
+        <item quantity="other">%1$d seconds ago</item>
+    </plurals>
+    <plurals name="git_time_minutes_ago">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="git_time_hours_ago">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="git_time_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="git_time_years_ago">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
     <string name="project_log_detail_title">Commit details %1$s</string>
     <string name="project_log_detail_empty">No diff to show for this commit</string>
     <string name="project_commit_need_message">Enter a commit message</string>

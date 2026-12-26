@@ -62,6 +62,21 @@
     <string name="project_git_init_started">正在初始化 Git 仓库…</string>
     <string name="project_commit_empty">请先勾选文件</string>
     <string name="project_log_empty">暂无提交历史</string>
+    <plurals name="git_time_seconds_ago">
+        <item quantity="other">%1$d秒前</item>
+    </plurals>
+    <plurals name="git_time_minutes_ago">
+        <item quantity="other">%1$d分钟前</item>
+    </plurals>
+    <plurals name="git_time_hours_ago">
+        <item quantity="other">%1$d小时前</item>
+    </plurals>
+    <plurals name="git_time_days_ago">
+        <item quantity="other">%1$d天前</item>
+    </plurals>
+    <plurals name="git_time_years_ago">
+        <item quantity="other">%1$d年前</item>
+    </plurals>
     <string name="project_log_detail_title">提交详情 %1$s</string>
     <string name="project_log_detail_empty">该提交没有可显示的差异</string>
     <string name="project_commit_need_message">请输入提交信息</string>

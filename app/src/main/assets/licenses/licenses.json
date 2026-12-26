@@ -1,5 +1,13 @@
 [
     {
+        "name": "OpenMono",
+        "version": "1.002",
+        "license": "OFL-1.1",
+        "homepage": "https://openmono.com",
+        "licenseFile": "licenses/OFL-1.1.txt",
+        "type": "bundled"
+    },
+    {
         "name": "ubuntu-box (\u57fa\u7ebf\u4ee3\u7801\uff0c\u5265\u79bb\u81ea DSHA)",
         "version": null,
         "license": "MIT",

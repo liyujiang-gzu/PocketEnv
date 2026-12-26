@@ -243,12 +243,13 @@ class ProjectViewModelTest {
 
     @Test
     fun `showGitLogDialog 解析提交为可点击列表项`() {
-        viewModel.showGitLogDialog("abc1234\u001f2026-12-18\u001falice\u001f修复登录\n", "/tmp/demo")
+        viewModel.showGitLogDialog("* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\n", "/tmp/demo")
         val list = viewModel.ui.dialog as DialogState.GitLogList
         val item = list.items.single()
         assertEquals("abc1234", item.hash)
         assertEquals("修复登录", item.subject)
-        assertEquals("abc1234 · 2026-12-18 · alice", item.meta)
+        assertTrue("副文案应含短 hash", item.meta.contains("abc1234"))
+        assertTrue("副文案应含作者", item.meta.contains("alice"))
     }
 
     @Test

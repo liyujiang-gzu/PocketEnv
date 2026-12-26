@@ -20,7 +20,6 @@ import cn.qqtheme.pocketenv.shared.model.GitCommit
 import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
 import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.state.toLogItem
 import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 
 /** 项目台与终端页共用的 Git 弹窗构造：纯数据，事件处理由各 ViewModel 适配。 */
@@ -128,7 +127,7 @@ object GitDialogs {
             dismissLabel = context.getString(R.string.dialog_cancel),
         )
 
-    /** 提交历史列表弹窗。 */
+    /** 提交历史列表弹窗：时间用相对格式，图线前缀随条目带出供等宽渲染。 */
     @JvmStatic
     fun logList(
         context: Context,
@@ -136,9 +135,50 @@ object GitDialogs {
     ): DialogState.GitLogList =
         DialogState.GitLogList(
             title = context.getString(R.string.project_action_log),
-            items = commits.map { it.toLogItem() },
+            items =
+                commits.map { commit ->
+                    DialogState.GitLogItem(
+                        hash = commit.shortHash,
+                        subject = commit.subject,
+                        meta =
+                            if (commit.shortHash.isEmpty()) {
+                                ""
+                            } else {
+                                commit.shortHash + " · " + relativeTime(context, commit.timestamp) + " · " + commit.author
+                            },
+                        graph = commit.graph,
+                    )
+                },
             emptyLabel = context.getString(R.string.project_log_empty),
         )
+
+    /** 提交时间相对当下的展示（N秒/分钟/小时/天/年前）；按 App 内语言取资源，[now] 便于测试注入。 */
+    @JvmStatic
+    fun relativeTime(
+        context: Context,
+        epochSeconds: Long,
+        now: Long = System.currentTimeMillis() / 1000,
+    ): String {
+        val diff = (now - epochSeconds).coerceAtLeast(0)
+        val res = context.resources
+        return when {
+            diff < SECONDS_PER_MINUTE ->
+                res.getQuantityString(R.plurals.git_time_seconds_ago, diff.toInt(), diff)
+            diff < SECONDS_PER_HOUR ->
+                res.getQuantityString(R.plurals.git_time_minutes_ago, (diff / SECONDS_PER_MINUTE).toInt(), diff / SECONDS_PER_MINUTE)
+            diff < SECONDS_PER_DAY ->
+                res.getQuantityString(R.plurals.git_time_hours_ago, (diff / SECONDS_PER_HOUR).toInt(), diff / SECONDS_PER_HOUR)
+            diff < SECONDS_PER_YEAR ->
+                res.getQuantityString(R.plurals.git_time_days_ago, (diff / SECONDS_PER_DAY).toInt(), diff / SECONDS_PER_DAY)
+            else ->
+                res.getQuantityString(R.plurals.git_time_years_ago, (diff / SECONDS_PER_YEAR).toInt(), diff / SECONDS_PER_YEAR)
+        }
+    }
+
+    private const val SECONDS_PER_MINUTE = 60L
+    private const val SECONDS_PER_HOUR = 3_600L
+    private const val SECONDS_PER_DAY = 86_400L
+    private const val SECONDS_PER_YEAR = 31_536_000L
 
     /** 提交补丁展示弹窗。 */
     @JvmStatic

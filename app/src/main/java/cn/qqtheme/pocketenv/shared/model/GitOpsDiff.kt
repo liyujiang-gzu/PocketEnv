@@ -63,10 +63,10 @@ object GitOpsDiff {
     fun logScript(dir: String): String =
         "cd " +
             Shell.quote(dir) +
-            " && git log -n 30" +
-            " --pretty=format:'%h%x1f%ad%x1f%an%x1f%s' --date=format:'%Y-%m-%d %H:%M:%S' 2>/dev/null || true"
+            " && git log -n 30 --graph" +
+            " --pretty=format:'%x1e%h%x1f%at%x1f%an%x1f%s' 2>/dev/null || true"
 
-    /** 解析 [logScript] 输出；字段不足或空行跳过，避免坏行污染列表。 */
+    /** 解析 [logScript] 输出；提交行还原字段，图线独占行作为占位保留，坏行跳过。 */
     @JvmStatic
     fun parseLog(output: String): List<GitCommit> =
         output
@@ -74,19 +74,28 @@ object GitOpsDiff {
             .map { it.trimEnd('\r') }
             .filter { it.isNotBlank() }
             .mapNotNull { line ->
-                // limit = 4 保留空说明（行尾分隔符），说明里若含分隔符也并入末段
-                val parts = line.split(LOG_FIELD_SEPARATOR, limit = 4)
-                if (parts.size != 4) return@mapNotNull null
-                GitCommit(
-                    shortHash = parts[0],
-                    date = parts[1],
-                    author = parts[2],
-                    subject = parts[3],
-                )
+                val marker = line.indexOf(GRAPH_COMMIT_MARKER)
+                if (marker >= 0) {
+                    // 提交行：<图线前缀>\u001e<短hash>\u001f<Unix秒>\u001f<作者>\u001f<说明>（limit=4 保留空说明）
+                    val graph = line.substring(0, marker)
+                    val parts = line.substring(marker + 1).split(LOG_FIELD_SEPARATOR, limit = 4)
+                    if (parts.size != 4) return@mapNotNull null
+                    val timestamp = parts[1].toLongOrNull() ?: return@mapNotNull null
+                    GitCommit(parts[0], timestamp, parts[2], parts[3], graph)
+                } else {
+                    // 图线独占行（如 "|\"、"|/"）：仅由图线字符组成，作为占位行保留；其余坏行跳过
+                    if (GRAPH_LINE.matches(line)) GitCommit("", 0L, "", "", line) else null
+                }
             }.toList()
 
     /** 历史记录字段分隔符：ASCII 单元分隔符，说明文本中不会出现。 */
     private const val LOG_FIELD_SEPARATOR = '\u001f'
+
+    /** 提交行标记：`git log --graph` 在图线前缀后原样输出 format，用记录分隔符定位字段起点。 */
+    private const val GRAPH_COMMIT_MARKER = '\u001e'
+
+    /** 图线独占行：只含 `* | \ /` 与空格。 */
+    private val GRAPH_LINE = Regex("^[ *|\\\\/]+$")
 
     /**
      * 单个提交的完整补丁（提交信息 + 逐文件 diff）。

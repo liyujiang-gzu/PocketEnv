@@ -13,7 +13,6 @@
 package cn.qqtheme.pocketenv.shared.state
 
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitCommit
 
 /**
  * 全应用统一弹窗模型：纯数据，不携带任何回调（单向数据流）。
@@ -204,16 +203,10 @@ sealed interface DialogState {
         val hash: String,
         val subject: String,
         val meta: String,
+        /** 分支图线前缀（等宽渲染）；图线独占行 [hash] 为空。 */
+        val graph: String = "",
     )
 }
 
 /** [ChangeSet] 的动作模式：提交（带提交消息）或回退（丢弃未提交更改）。 */
 enum class ChangeSetMode { COMMIT, DISCARD }
-
-/** 历史列表项：说明为主文案，「短 hash · 日期 · 作者」为副文案，项目台与终端共用同一格式。 */
-fun GitCommit.toLogItem(): DialogState.GitLogItem =
-    DialogState.GitLogItem(
-        hash = shortHash,
-        subject = subject,
-        meta = "$shortHash · $date · $author",
-    )
