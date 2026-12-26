@@ -30,7 +30,6 @@ import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.editor.repository.EditorRepository
-import cn.qqtheme.pocketenv.editor.theme.SoraThemes
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
@@ -66,7 +65,6 @@ class EditorScreenTest {
     @Before
     fun clearPreferences() {
         runBlocking { Prefs(context).clear() }
-        SoraThemes.init(context)
     }
 
     private fun newFile(

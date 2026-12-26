@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import android.app.Application
 import android.content.Context
 import cn.qqtheme.pocketenv.crash.handler.CrashHandler
+import cn.qqtheme.pocketenv.editor.theme.SoraThemes
 import cn.qqtheme.pocketenv.runtime.container.GenImageLauncher
 import cn.qqtheme.pocketenv.runtime.container.GuestRepair
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
@@ -49,6 +50,8 @@ class PocketEnvApp : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashHandler.install(this)
+        // 编辑器配色要读 assets/editor/themes，必须在任何编辑页渲染前注入上下文
+        SoraThemes.init(this)
         // 启动即按偏好镜像同步系统夜间模式（API 31+），让下次冷启动闪屏与偏好一致
         syncApplicationNightMode(
             this,
