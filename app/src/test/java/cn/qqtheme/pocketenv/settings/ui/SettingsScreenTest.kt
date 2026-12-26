@@ -1312,6 +1312,10 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
         compose.onNodeWithTag("settings_menu_clean_orphans").assertExists().performClick()
         assertEquals(DistroActions.CLEAN_ORPHANS, callbacks.distroAction)
+
+        compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
+        compose.onNodeWithTag("settings_menu_cross_version_upgrade").assertExists().performClick()
+        assertEquals(DistroActions.CROSS_VERSION_UPGRADE, callbacks.distroAction)
     }
 
     @Test

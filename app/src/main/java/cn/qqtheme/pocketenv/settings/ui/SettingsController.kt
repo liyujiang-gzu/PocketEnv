@@ -235,6 +235,8 @@ class SettingsController(
                 runInTerminal(activity.getString(R.string.settings_distro_security_upgrade), DistroActions.SECURITY_UPGRADE_COMMAND)
             DistroActions.CLEAN_ORPHANS ->
                 runInTerminal(activity.getString(R.string.settings_distro_clean_orphans), DistroActions.CLEAN_ORPHANS_COMMAND)
+            DistroActions.CROSS_VERSION_UPGRADE ->
+                viewModel.showDistroCrossUpgradeConfirm(::runInTerminal)
         }
     }
 
