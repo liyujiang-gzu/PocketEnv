@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -337,6 +338,9 @@ private fun NewProjectMenuButton(
 /** 新建项目模板菜单高度上限：14 个模板超过一屏，限高后由菜单组件滚动。 */
 private val NewProjectMenuMaxHeight = 360.dp
 
+/** 环境状态 chip 字号：略小于 labelSmall，压缩状态条视觉体积。 */
+private val StatusChipFontSize = 10.sp
+
 /**
  * 环境状态条：Ubuntu 就绪 / 智能体数量 / SSH、FTP、HTTP 运行状态 / 发现新版本徽标。
  * 每个 chip 自带圆角背景，超宽时经 [FlowRow] 自动换行。
@@ -372,6 +376,7 @@ private fun EnvironmentStatusBar(
                     AgentLoadState.DONE -> MaterialTheme.colorScheme.tertiary
                     AgentLoadState.FAILED -> MaterialTheme.colorScheme.error
                 },
+            normal = agentState == AgentLoadState.DONE,
         )
 
         // 智能体数量
@@ -400,6 +405,7 @@ private fun ServiceStatusChip(
     StatusChip(
         text = stringResource(if (running) runningRes else stoppedRes),
         color = if (running) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+        normal = running,
     )
 }
 
@@ -437,7 +443,7 @@ private fun ChipScaffold(
             ) {}
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = StatusChipFontSize),
                 fontWeight = FontWeight.Medium,
             )
         }
@@ -450,11 +456,12 @@ private fun StatusChip(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
+    normal: Boolean = false,
 ) {
     ChipScaffold(
         text = text,
         dotColor = color,
-        background = MaterialTheme.colorScheme.surfaceContainer,
+        background = if (normal) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )

@@ -352,7 +352,7 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 
 ### Status Chips
 
-流式换行环境状态条：每 chip 自带全圆角 `surfaceContainer` 背景，超宽换行，chip 间距 8dp；chip 内行首 6dp 状态圆点（圆形）+ `labelSmall` 文案，圆点色按 3.7 语义，文案统一 `onSurfaceVariant`。
+流式换行环境状态条：每 chip 自带全圆角背景，超宽换行，chip 间距 8dp；正常态（Ubuntu 就绪、服务运行中）用 `tertiaryContainer` 浅绿背景，其余维持 `surfaceContainer`。chip 内行首 6dp 状态圆点（圆形）+ 10sp 文案，圆点色按 3.7 语义，文案统一 `onSurfaceVariant`。
 
 ### Inputs / Fields
 
