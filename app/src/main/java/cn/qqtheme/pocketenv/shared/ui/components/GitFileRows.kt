@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
@@ -91,17 +93,20 @@ internal fun GitDirectoryRow(
                     .testTag("git_file_${node.path}"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (status != null) {
-                Text(
-                    text = status.marker.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = statusColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.width(18.dp),
-                )
-            } else {
-                Spacer(Modifier.width(18.dp))
+            when {
+                // 目录只用圆点表达「无变动 / 有修改」，字母让位给文件夹图标
+                status != null && (status.marker == 'M' || status.marker == 'H') ->
+                    DirectoryStatusDot(status.marker, "git_dir_status_dot_${node.path}")
+                status != null ->
+                    Text(
+                        text = status.marker.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = statusColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.width(18.dp),
+                    )
+                else -> Spacer(Modifier.width(18.dp))
             }
             Icon(
                 Icons.Default.Folder,
@@ -135,6 +140,23 @@ internal fun GitDirectoryRow(
                 onAction = { menuOpen = false },
             )
         }
+    }
+}
+
+/** 目录行状态圆点：8dp 实心圆，颜色沿用状态语义（H 绿 / M 琥珀）。 */
+@Composable
+private fun DirectoryStatusDot(
+    status: Char,
+    tag: String,
+) {
+    Box(modifier = Modifier.width(18.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier =
+                Modifier
+                    .testTag(tag)
+                    .size(8.dp)
+                    .background(fileStatusColor(status), CircleShape),
+        )
     }
 }
 
