@@ -273,6 +273,38 @@ class ProjectHubScreenTest {
     }
 
     @Test
+    fun 顶部状态条默认展示SSH与FTP与HTTP未运行() {
+        render(ProjectUiState(), RecordingCallbacks())
+
+        listOf(
+            R.string.status_ssh_stopped,
+            R.string.status_ftp_stopped,
+            R.string.status_http_stopped,
+        ).forEach { res ->
+            compose.onNodeWithText(context.getString(res)).assertExists()
+        }
+    }
+
+    @Test
+    fun 顶部状态条按运行态展示SSH与FTP与HTTP运行中() {
+        val state =
+            ProjectUiState().apply {
+                sshRunning = true
+                ftpRunning = true
+                httpRunning = true
+            }
+        render(state, RecordingCallbacks())
+
+        listOf(
+            R.string.status_ssh_running,
+            R.string.status_ftp_running,
+            R.string.status_http_running,
+        ).forEach { res ->
+            compose.onNodeWithText(context.getString(res)).assertExists()
+        }
+    }
+
+    @Test
     fun 发现新版本徽标渲染并可点击打开更新() {
         val callbacks = RecordingCallbacks()
         val state =

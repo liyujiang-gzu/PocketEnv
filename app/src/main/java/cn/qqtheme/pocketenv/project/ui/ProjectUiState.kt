@@ -97,6 +97,12 @@ class ProjectUiState {
     /** SSH 服务运行状态，由 Activity 从 TerminalService 获取。 */
     var sshRunning by mutableStateOf(false)
 
+    /** FTP 服务运行状态；当前为占位服务，待后续接入运行态后回写。 */
+    var ftpRunning by mutableStateOf(false)
+
+    /** HTTP 服务运行状态；当前仅提供 nginx 安装入口，待后续接入运行态后回写。 */
+    var httpRunning by mutableStateOf(false)
+
     /** 当前弹窗；null 表示无弹窗。 */
     var dialog by mutableStateOf<DialogState?>(null)
 

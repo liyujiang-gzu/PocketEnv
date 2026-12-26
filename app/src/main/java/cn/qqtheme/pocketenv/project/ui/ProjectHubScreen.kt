@@ -133,12 +133,14 @@ fun ProjectHubScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH 运行状态
+                // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH/FTP/HTTP 运行状态
                 item {
                     EnvironmentStatusBar(
                         agentState = state.agentState,
                         installedAgents = state.installedAgents.size,
                         sshRunning = state.sshRunning,
+                        ftpRunning = state.ftpRunning,
+                        httpRunning = state.httpRunning,
                         hasNewVersion = state.newVersion != null,
                         onOpenUpdate = callbacks::onOpenUpdate,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -336,7 +338,7 @@ private fun NewProjectMenuButton(
 private val NewProjectMenuMaxHeight = 360.dp
 
 /**
- * 环境状态条：Ubuntu 就绪 / 智能体数量 / SSH 运行状态 / 发现新版本徽标。
+ * 环境状态条：Ubuntu 就绪 / 智能体数量 / SSH、FTP、HTTP 运行状态 / 发现新版本徽标。
  * 每个 chip 自带圆角背景，超宽时经 [FlowRow] 自动换行。
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -345,6 +347,8 @@ private fun EnvironmentStatusBar(
     agentState: AgentLoadState,
     installedAgents: Int,
     sshRunning: Boolean,
+    ftpRunning: Boolean,
+    httpRunning: Boolean,
     hasNewVersion: Boolean,
     onOpenUpdate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -376,15 +380,27 @@ private fun EnvironmentStatusBar(
             color = if (installedAgents > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        // SSH 状态
-        StatusChip(
-            text = if (sshRunning) stringResource(R.string.status_ssh_running) else stringResource(R.string.status_ssh_stopped),
-            color = if (sshRunning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // SSH / FTP / HTTP 服务状态
+        ServiceStatusChip(sshRunning, R.string.status_ssh_running, R.string.status_ssh_stopped)
+        ServiceStatusChip(ftpRunning, R.string.status_ftp_running, R.string.status_ftp_stopped)
+        ServiceStatusChip(httpRunning, R.string.status_http_running, R.string.status_http_stopped)
 
         // 发现新版本徽标（启动检查到新版本且本次启动未读过时渲染）
         if (hasNewVersion) NewVersionChip(onOpenUpdate)
     }
+}
+
+/** 网络服务状态 chip：运行中高亮，未运行用中性色。 */
+@Composable
+private fun ServiceStatusChip(
+    running: Boolean,
+    runningRes: Int,
+    stoppedRes: Int,
+) {
+    StatusChip(
+        text = stringResource(if (running) runningRes else stoppedRes),
+        color = if (running) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**

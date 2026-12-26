@@ -194,6 +194,10 @@
     <string name="status_agents_count">%1$d 个智能体</string>
     <string name="status_ssh_running">SSH 运行中</string>
     <string name="status_ssh_stopped">SSH 未运行</string>
+    <string name="status_ftp_running">FTP 运行中</string>
+    <string name="status_ftp_stopped">FTP 未运行</string>
+    <string name="status_http_running">HTTP 运行中</string>
+    <string name="status_http_stopped">HTTP 未运行</string>
     <string name="status_new_version">发现新版本</string>
 
     <!-- 终端按键状态 -->
