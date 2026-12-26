@@ -664,6 +664,27 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 中日韩字体已安装点击仅收起菜单不执行安装() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(
+            SettingsUiState().apply {
+                fonts = mapOf("noto_cjk" to true)
+            },
+            callbacks,
+        )
+
+        val row = compose.onNodeWithTag(TestTags.settingsRow("fonts")).performScrollTo()
+        row.performClick()
+        // 已安装字体行尾是 ✓（非下载图标），点击应只收起菜单，不触发安装回调
+        compose.onNodeWithTag("settings_menu_selected_noto_cjk", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText(context.getString(R.string.font_noto_cjk)).performClick()
+        compose.waitForIdle()
+        assertNull("已安装字体不应执行安装", callbacks.installedFont)
+        row.assertIsDisplayed()
+    }
+
+    @Test
     fun 中日韩字体未安装时提示可能显示方块() {
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState())

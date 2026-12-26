@@ -254,7 +254,10 @@ private fun FontsRow(
         choices = fontChoices(state, context),
         onPick = { id ->
             fontMenu = false
-            CjkFonts.find(id)?.let(callbacks::onInstallFont)
+            // 已安装的字体点击仅收起菜单，不重复执行安装命令
+            if (state.fonts[id] != true) {
+                CjkFonts.find(id)?.let(callbacks::onInstallFont)
+            }
         },
         anchor = {
             ItemCard(
