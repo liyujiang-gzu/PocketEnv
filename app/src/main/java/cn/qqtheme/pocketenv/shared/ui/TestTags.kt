@@ -72,6 +72,7 @@ object TestTags {
     const val SHEET_SCROLL_BOTTOM = "sheet_scroll_bottom"
     const val LICENSE_EMPTY = "license_empty"
     const val SSH_TOGGLE = "ssh_toggle"
+    const val FTP_TOGGLE = "ftp_toggle"
     const val SETTINGS_SEARCH = "settings_search"
     const val TERMINAL_VIEW = "terminal_view"
     const val TERMINAL_MENU = "terminal_menu"

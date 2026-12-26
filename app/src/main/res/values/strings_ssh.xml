@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- SSH 分区（SshSection） -->
-    <string name="ssh_section_title">局域网访问</string>
+    <!-- 网络访问分区（SSH / FTP 与 GitHub 代理） -->
+    <string name="ssh_section_title">网络访问</string>
     <string name="ssh_service_row">SSH 服务（端口 %1$d）</string>
     <string name="ssh_copy">复制</string>
     <string name="ssh_command_row">连接命令</string>
@@ -44,4 +44,14 @@
     <string name="ssh_log_title">SSH 日志</string>
     <string name="ssh_log_desc">sshd 的启动信息和登录记录</string>
     <string name="ssh_not_installed">未安装 openssh-server</string>
+
+    <!-- 网络访问分区：FTP 服务（占位，未实装） -->
+    <string name="ftp_service_row">FTP 服务（端口 %1$d）</string>
+    <string name="ftp_not_installed">未安装</string>
+    <string name="ftp_command_row">连接命令</string>
+    <string name="ftp_command_desc">配置后显示局域网 FTP 地址</string>
+    <string name="ftp_account_row">设置账号密码</string>
+    <string name="ftp_account_desc">未设置</string>
+    <string name="ftp_log_row">查看 FTP 日志</string>
+    <string name="ftp_log_desc">FTP 服务的启动信息和登录记录</string>
 </resources>

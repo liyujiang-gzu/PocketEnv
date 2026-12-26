@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- SSH sections (SshSection) -->
-    <string name="ssh_section_title">LAN access</string>
+    <!-- Network access section (SSH / FTP and GitHub proxy) -->
+    <string name="ssh_section_title">Network access</string>
     <string name="ssh_service_row">SSH service (port %1$d)</string>
     <string name="ssh_copy">Copy</string>
     <string name="ssh_command_row">Connect command</string>
@@ -44,4 +44,14 @@
     <string name="ssh_log_title">SSH log</string>
     <string name="ssh_log_desc">sshd startup information and login records</string>
     <string name="ssh_not_installed">openssh-server is not installed</string>
+
+    <!-- Network access section: FTP service (placeholder, not implemented) -->
+    <string name="ftp_service_row">FTP service (port %1$d)</string>
+    <string name="ftp_not_installed">Not installed</string>
+    <string name="ftp_command_row">Connect command</string>
+    <string name="ftp_command_desc">Shows the LAN FTP address once configured</string>
+    <string name="ftp_account_row">Set account &amp; password</string>
+    <string name="ftp_account_desc">Not set</string>
+    <string name="ftp_log_row">View FTP log</string>
+    <string name="ftp_log_desc">FTP service startup information and login records</string>
 </resources>
