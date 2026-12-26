@@ -36,6 +36,12 @@ object SafAccess {
     @JvmStatic
     fun granted(): Boolean = cached
 
+    /** 同步更新内存缓存（provider 即时可见），供 UI 切换先置缓存、再由协程落盘。 */
+    @JvmStatic
+    fun setCached(granted: Boolean) {
+        cached = granted
+    }
+
     /** 启动时从 DataStore 加载状态到缓存。应在 Activity/Service 早期调用。 */
     suspend fun load(context: Context) {
         val prefs = Prefs(context)

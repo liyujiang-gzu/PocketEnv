@@ -569,6 +569,8 @@ class SettingsController(
     private fun toggleUbuntuAccess() {
         val granted = !SafAccess.granted()
         ui.ubuntu = granted
+        // 同步置缓存让 provider 即时可见，再由协程落盘，避免 UI 已切换而第三方仍读到旧值
+        SafAccess.setCached(granted)
         host.lifecycleScope.launch { SafAccess.setGranted(activity, granted) }
     }
 
