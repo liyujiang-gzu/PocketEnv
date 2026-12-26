@@ -4,11 +4,11 @@
 
 set shell := ["bash", "-cu"]
 
-# 应用模块：Android 构建、测试、静态检查与打包
-mod app 'app.just'
+# 应用模块：Android 构建、测试、静态检查与打包（模块文件归口 just/）
+mod app 'just/app.just'
 
-# 官网模块：站点构建、测试与 E2E
-mod site 'site.just'
+# 官网模块：站点构建、测试与 E2E（模块文件归口 just/）
+mod site 'just/site.just'
 
 # 列出全部配方（默认）
 default:
