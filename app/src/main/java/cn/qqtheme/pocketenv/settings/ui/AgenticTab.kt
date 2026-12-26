@@ -47,39 +47,39 @@ internal val SMART_SECTION_KEYS: List<String> =
     }
 
 /** 智能页卡片行：工具卡或技能包卡，搜索按卡片粒度匹配。 */
-private sealed interface SmartRow {
+private sealed interface AgenticRow {
     val card: FilterCard
 
     data class Tool(
         val tool: Toolbox.Tool,
         override val card: FilterCard,
-    ) : SmartRow
+    ) : AgenticRow
 
     data class Skill(
         val pack: SkillPacks.Pack,
         override val card: FilterCard,
-    ) : SmartRow
+    ) : AgenticRow
 }
 
 /** 智能页分区：标题、折叠 key 与卡片行。 */
-private data class SmartSection(
+private data class AgenticSection(
     val key: String,
     val title: String,
-    val rows: List<SmartRow>,
+    val rows: List<AgenticRow>,
 )
 
-private fun toolRow(
+private fun agenticToolRow(
     tool: Toolbox.Tool,
     context: Context,
-): SmartRow.Tool = SmartRow.Tool(tool, FilterCard(tool.id(), tool.title(context), tool.summary(context), listOf(tool.id())))
+): AgenticRow.Tool = AgenticRow.Tool(tool, FilterCard(tool.id(), tool.title(context), tool.summary(context), listOf(tool.id())))
 
-private fun skillRow(
+private fun agenticSkillRow(
     pack: SkillPacks.Pack,
     context: Context,
-): SmartRow.Skill = SmartRow.Skill(pack, FilterCard(pack.id(), skillTitle(context, pack.id()), skillSummary(context, pack.id()), listOf(pack.id())))
+): AgenticRow.Skill = AgenticRow.Skill(pack, FilterCard(pack.id(), skillTitle(context, pack.id()), skillSummary(context, pack.id()), listOf(pack.id())))
 
 @Composable
-internal fun SmartTab(
+internal fun AgenticTab(
     state: SettingsUiState,
     callbacks: SettingsCallbacks,
 ) {
@@ -92,13 +92,13 @@ internal fun SmartTab(
                 add(
                     when (key) {
                         SKILLS_SECTION_KEY ->
-                            SmartSection(key, skillsTitle, state.skillPacks.map { skillRow(it, context) })
+                            AgenticSection(key, skillsTitle, state.skillPacks.map { agenticSkillRow(it, context) })
                         Toolbox.MCP_SECTION.titleKey() ->
-                            SmartSection(key, Toolbox.MCP_SECTION.title(context), Toolbox.MCP_SECTION.tools().map { toolRow(it, context) })
+                            AgenticSection(key, Toolbox.MCP_SECTION.title(context), Toolbox.MCP_SECTION.tools().map { agenticToolRow(it, context) })
                         else ->
                             Toolbox.AGENT_SECTIONS
                                 .first { it.titleKey() == key }
-                                .let { SmartSection(key, it.title(context), it.tools().map { toolRow(it, context) }) }
+                                .let { AgenticSection(key, it.title(context), it.tools().map { agenticToolRow(it, context) }) }
                     },
                 )
             }
@@ -136,14 +136,14 @@ internal fun SmartTab(
         }
         hits.forEach { row ->
             when (row) {
-                is SmartRow.Tool ->
+                is AgenticRow.Tool ->
                     ToolCard(
                         tool = row.tool,
                         installed = state.installed[row.tool.id()] == true,
                         state = state,
                         callbacks = callbacks,
                     )
-                is SmartRow.Skill ->
+                is AgenticRow.Skill ->
                     SkillCard(
                         title = row.card.title,
                         summary = row.card.summary,
