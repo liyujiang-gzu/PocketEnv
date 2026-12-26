@@ -729,9 +729,12 @@ class ProjectViewModel(
         )
     }
 
-    /** 扫描工作区下的项目并刷新 [ui]。 */
-    fun refreshProjects(workspace: String?) {
-        ui.loading = true
+    /** 扫描工作区下的项目并刷新 [ui]；[silent] 为 true 时保留旧列表与加载态，扫描完成后直接替换。 */
+    fun refreshProjects(
+        workspace: String?,
+        silent: Boolean = false,
+    ) {
+        if (!silent) ui.loading = true
         ui.scanError = null
         runTask(
             "scan-projects",
