@@ -8,6 +8,7 @@ colors:
   on-primary-container: "#B4E8F0"
   background: "#000000"
   surface: "#1C1B1F"
+  surface-container-low: "#17161A"
   surface-container: "#211F26"
   surface-container-high: "#2B2930"
   surface-snackbar: "#3A3740"
@@ -17,6 +18,8 @@ colors:
   outline-variant: "#49454F"
   error: "#EF5350"
   on-error: "#FFFFFF"
+  error-container: "#8C1D18"
+  on-error-container: "#F9DEDC"
   tertiary: "#66BB6A"
   secondary: "#A5B4FC"
   warning: "#FFB74D"
@@ -30,6 +33,7 @@ colors:
   light-on-primary-container: "#002023"
   light-background: "#F4FAFB"
   light-surface: "#F4FAFB"
+  light-surface-container-low: "#EEF4F5"
   light-surface-container: "#E9EFEF"
   light-surface-container-high: "#E3E9EA"
   light-on-surface: "#161D1E"
@@ -37,6 +41,8 @@ colors:
   light-outline: "#6F797A"
   light-outline-variant: "#BFC8C9"
   light-error: "#BA1A1A"
+  light-error-container: "#FFDAD6"
+  light-on-error-container: "#410002"
   light-tertiary: "#38693C"
   light-secondary: "#44549F"
   light-warning: "#7E5700"
@@ -97,7 +103,7 @@ spacing:
   screen: "16dp"
   list-gap: "8dp"
   card-padding: "16dp"
-  card-padding-y: "14dp"
+  section-card-padding-y: "14dp"
   section-top: "8dp"
   section-bottom: "2dp"
   key-height: "48dp"
@@ -107,7 +113,7 @@ components:
     textColor: "{colors.on-surface}"
     typography: "{typography.title-medium}"
     rounded: "{rounded.card}"
-    padding: "14dp 16dp"
+    padding: "16dp"
   card-content:
     backgroundColor: "{colors.surface-container}"
     textColor: "{colors.on-surface}"
@@ -199,22 +205,25 @@ components:
 | primary / onPrimary | `#4DD0E1` / `#001E21` | `#00666E` / `#FFFFFF` |
 | primaryContainer / on | `#004E57` / `#B4E8F0` | `#9CF1F7` / `#002023` |
 | background / surface | `#000000` / `#1C1B1F` | `#F4FAFB` / `#F4FAFB` |
+| surfaceContainerLow | `#17161A` | `#EEF4F5` |
 | surfaceContainer | `#211F26` | `#E9EFEF` |
 | surfaceContainerHigh | `#2B2930` | `#E3E9EA` |
 | onSurface / onSurfaceVariant | `#E6E1E5` / `#CAC4D0` | `#161D1E` / `#3F4849` |
 | outline / outlineVariant | `#7A737C` / `#49454F` | `#6F797A` / `#BFC8C9` |
 | error / onError | `#EF5350` / `#FFFFFF` | `#BA1A1A` / `#FFFFFF` |
+| errorContainer / on | `#8C1D18` / `#F9DEDC` | `#FFDAD6` / `#410002` |
 | tertiary / secondary | `#66BB6A` / `#A5B4FC` | `#38693C` / `#44549F` |
 
 - **Tertiary**：成功反馈色（已安装勾选与文字），不是第二个品牌色，不得扩展成装饰色。
 - **Secondary**：section 标题与重要标题文字，淡冷调层次，不作可操作色。
-- **Error**：破坏性操作，仅染文字与图标，不整块铺红。
+- **Error**：破坏性操作，仅染文字与图标，不整块铺红；`errorContainer`/`onErrorContainer` 只用于小尺寸状态徽标（如「有新版本」），不用作整卡或整屏底。
+- **内嵌只读区**：命令日志、差异视图等只读区块用 `surfaceContainerLow`，比卡片再低一档，避免与页面卡片同色。
 - **Warning**：取消/跳过/关闭/暂停/重启等可中断操作；M3 无此槽位，经主题语义色下发，组件不得直接引用常量；下发值按深浅切换（深色 `#FFB74D`、浅色 `#7E5700`）。
 - **Snackbar 语义容器**：靠色相区分成功/警告/失败（`#17421B`/`#3E2A00`/`#4A1416`），其上正文用配套浅色高对比文字。
 
 **The One Cyan Rule.** 青蓝只用于「可操作」或「已选中」信号；分区标题用中性色或 secondary 保持结构感而不暗示可点击；不做大面积青色背景或纯装饰。
 
-**The Contrast Floor Rule.** 正文与次要文字对各自承载背景不低于 4.5:1，大字（≥18sp 或 ≥14sp 加粗）不低于 3:1；非文字 UI（图标、状态点、焦点环、控件边界）对承载背景不低于 3:1；填充型 chip/徽标凭内部文字对比度达标即可（PRO 徽标文字 `onPrimaryContainer/primaryContainer` 约 7.1:1）。新增深浅色组合必须按此核查。现行基线（实测，均达标）：深色 `onSurface/surfaceContainer` 12.6:1、`onSurfaceVariant` 9.6:1、Warning 9.4:1；浅色 `onSurface` 14.7:1、`onSurfaceVariant` 8.1:1、`primary/background` 6.4:1、Warning 浅变体 5.6:1。
+**The Contrast Floor Rule.** 正文与次要文字对各自承载背景不低于 4.5:1，大字（≥18sp 或 ≥14sp 加粗）不低于 3:1；非文字 UI（图标、状态点、焦点环、控件边界）对承载背景不低于 3:1；填充型 chip/徽标凭内部文字对比度达标即可（PRO 徽标文字 `onPrimaryContainer/primaryContainer` 约 7.1:1）。新增深浅色组合必须按此核查。现行基线（实测，均达标）：深色 `onSurface/surfaceContainer` 12.6:1、`onSurfaceVariant` 9.6:1、Warning 9.4:1；浅色 `onSurface` 14.7:1、`onSurfaceVariant` 8.1:1、`primary/background` 6.4:1、Warning 浅变体 5.6:1；内嵌区与错误容器：深色 `onSurfaceVariant/surfaceContainerLow` 10.6:1、`onErrorContainer/errorContainer` 7.2:1，浅色 8.5:1 与 13.3:1；ANSI 16 色对日志底最低 5.2:1（深）/ 4.6:1（浅）。
 
 **The Theme Triplet Rule.** 主题为深色/浅色/跟随系统三态，默认跟随系统；选择经本地持久化，切换即时换肤、不重建页面。
 
@@ -253,6 +262,7 @@ components:
 - 手机单列是唯一布局：产品仅面向 arm64-v8a 手机（见 `PRODUCT.md`），不设平板目标，故单列为有意取舍；横屏、折叠与多窗口只让单列伸缩，网格（16dp/8dp）与组件形态不变，不因宽屏改双栏，也不引入导航栏/双栏布局。
 - 紧凑高度（IME 弹出或横屏矮屏）：聚焦输入时收起次级分组与说明区，把空间让给输入与结果；离开焦点恢复。
 - 大字号：文本区跟随 sp 缩放并以行数上限省略兜底，不换行撑破卡片；dp 保底的控件（终端按键 48dp）保持固定，必要时横向滚动。
+- **不做窗口尺寸适配**：不引入 `WindowWidthSizeClass`、导航轨或双栏；折叠屏展开态与分屏只让单列伸缩，16dp/8dp 节奏与组件形态不变。该取舍以「仅 arm64 手机」定位为前提，未来若支持平板需重做本节。
 
 ### Shapes
 
@@ -260,7 +270,7 @@ components:
 
 ### Elevation & Depth
 
-不使用卡片阴影与任意 drop shadow，深度完全由色调表面层级表达：`background` → `surface` → `surfaceContainer` → `surfaceContainerHigh`。禁止用阴影弥补层级不清。
+不使用卡片阴影与任意 drop shadow，深度完全由色调表面层级表达：页面底为 `background`/`surface`，卡片 `surfaceContainer`，选中/展开 `surfaceContainerHigh`，内嵌只读区（日志、差异）`surfaceContainerLow` 比卡片再低一档。禁止用阴影弥补层级不清。
 
 **The Tonal-Only Rule.** 卡片与列表永远扁平；层级只经 surface 角色表达，不使用描边。弹层（菜单/弹窗/抽屉）沿用 M3 组件自身浮层处理——Snackbar 与上下文菜单等**临时浮层是 Tonal-Only 的显式例外**，允许按浮层语义使用投影与细描边（见下）。
 
@@ -308,6 +318,8 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 - **纯内容展示（无操作）**：半屏底部弹窗（M3 底部弹窗）：初始约半屏，上拉最大 80% 屏高，底对齐贴屏幕底（经 navigationBars inset 避让），下拽把手/点遮罩/返回收起，无文字关闭按钮；执行中的输出弹窗禁止关闭并保留「停止」入口。纯内容不做成独立导航全页。
 - **少量列表且仅点击**：锚定上下文菜单；超一屏清单保留独立列表页，点条目再弹详情半屏弹窗。
 - **差异与命令输出渲染**：`DiffLogView` 统一配色——`@@` hunk 头 `secondary`、新增行 `tertiary`、删除行 `error`，文件头与提交元信息加粗，差异从顶部阅读。
+- **提示必须被播报**：Snackbar 正文是实时区域——错误用打断级（`Assertive`），其余与等待态用排队级（`Polite`）；瞬时提示不能只有视觉通道，遮罩与倒计时收起前也必须先播报文案。
+- **日志内嵌区配色**：CLI 日志/命令输出用 `surfaceContainerLow` 底 + `bodySmall` 等宽正文；ANSI 16 色按深浅各一套（深色按深底调过对比度、浅色取 GitHub Light 方案），两套都必须满足正文 ≥4.5:1，不共用一套调色板。
 
 ### 3.6 文案约束
 
@@ -318,7 +330,8 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 
 ### 3.7 状态与选色语义
 
-- **8dp 状态圆点**：`tertiary` 就绪/运行中/无变动；`onSurfaceVariant` 中性/未运行；Warning 修改类（修改 M、未跟踪 ?）；`error` 异常/删除/冲突；`secondary` 转移类（重命名/复制）；`outline` 忽略（实测深 3.55:1 / 浅 3.85:1，均达非文字 3:1 且区别于中性）。文件树状态字母与图标同色渲染。
+- **8dp 状态圆点**：`tertiary` 就绪/运行中/无变动；`onSurfaceVariant` 中性/未运行；Warning 修改类（修改 M、新增 A、未跟踪 ?）；`error` 异常/删除/冲突（D/U）；`secondary` 转移类（重命名 R/复制 C）；`outline` 忽略 `!`（实测深 3.55:1 / 浅 3.85:1，均达非文字 3:1 且区别于中性）。
+- **文件树状态呈现**：目录行的 `M`/`H` 不显示字母，改 8dp 同色圆点（与状态点同径同色）；其余状态（A/D/R/C/U/?/!）与所有文件行仍用字母，字母与图标同色渲染。读屏描述始终保留「状态词 · 路径」完整语义，不因换成圆点而丢失状态。
 - **状态表达**：只染文字、图标与圆点，不整块铺色；Selected 用 `surfaceContainerHigh` + 实心单选按钮，不加描边。
 - **已安装**：`tertiary` Check 图标 + `labelMedium` 文案；整卡仍是安装/更新入口。
 
@@ -336,6 +349,13 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 - 模态浮层内焦点循环封闭，不逃逸到下层内容；系统返回或「关闭」动作后按原顺序继续。
 - 长列表项按视觉顺序进入读屏焦点；分区行折叠状态经读屏状态描述播报（见 3.8）。
 
+### 3.10 Git 侧边栏（文件树）
+
+- **入口分工**：分组标题栏右侧并排三个图标按钮——图例（ⓘ，弹锚定弹层「文件列表说明」）、刷新状态（循环箭头）、设置（齿轮）。刷新只重读工作区状态；齿轮进入设置页并**预填 Git 工具名作为搜索关键词、展开 Git 卡**，不展开全部分区；两者并存，不互相替代。
+- **目录聚合状态**：目录行按子树最强状态聚合（优先级 U > D > M > A > R > C > ?），`M`/`H` 用 8dp 圆点（见 3.7），其余状态保留字母；状态未知时不提供暂存/放弃操作。
+- **图例弹层**：沿用 3.2 的锚定弹层规范（1dp `outlineVariant` + 8dp 投影），逐行「字母 + 状态词 + 中文释义」；`H`、`M` 两行行尾追加同色 8dp 圆点与「目录」小字，说明目录按圆点看；末行给长按提示。图例不新增独立分组行，避免弹层超高触发滚动。
+- **长按操作**：文件行与目录行长按弹操作菜单（暂存/放弃/重命名/删除），运行中先确认；菜单不承担进度显示。
+
 ## 4. 组件规范
 
 ### Buttons
@@ -348,7 +368,7 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 
 ### Cards / Containers
 
-16dp 圆角；默认 `surfaceContainer`，选中/当前项/展开分区卡 `surfaceContainerHigh`；无阴影、默认无边框；条目卡 16dp/14dp 内边距，内容卡 16dp，内含单选按钮的卡用 12dp/6dp（自身留白补偿）。
+16dp 圆角；默认 `surfaceContainer`，选中/当前项/展开分区卡 `surfaceContainerHigh`；无阴影、默认无边框；条目卡四边 16dp（垂直 16dp 与 24sp 标题行共同保证 56dp 行高），分区头卡 16dp/14dp 且最小高度 56dp，内容卡 16dp，内含单选按钮的卡用 12dp/6dp（自身留白补偿）。内嵌只读区（命令日志、差异视图）用 `surfaceContainerLow`，比卡片再低一档以区分。
 
 ### Status Chips
 
@@ -362,7 +382,7 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 
 ### Terminal Extra Keys
 
-两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：深色 `#000000`、浅色 `#FFFFFF`；默认前景、背景与 ANSI 16 色同随深浅切换（浅色为 GitHub Light 方案，集中在终端配色，实现见 `docs/RID.md`）。画布底色必须等于模拟器默认背景色——整块画布由背景呈现，二者不一致会露底。程序运行期若终端改写默认前景/背景，画布仍保持应用主题色，属已知取舍。
+两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：深色 `#000000`、浅色 `#FFFFFF`；默认前景、背景与 ANSI 16 色同随深浅切换（浅色为 GitHub Light 方案，集中在终端配色，实现见 `docs/RID.md`；命令日志视图共用同一深浅规则，见 3.5）。画布底色必须等于模拟器默认背景色——整块画布由背景呈现，二者不一致会露底。程序运行期若终端改写默认前景/背景，画布仍保持应用主题色，属已知取舍。
 
 ### Icons
 
@@ -376,6 +396,7 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 - **WebView 主题**：应用内 WebView 背景透明、关闭系统强制深色，配色完全由页面主题属性决定；应用内深浅经主题查询参数传递，站内导航保留该参数，外部网站不追加。生命周期只跟初始地址，主题变化仅改页面主题，不销毁或重载页面，保留滚动与页内状态。
 - **官网防缓存**：官网域名下页面（首页、隐私政策、用户协议）禁用缓存，更新后应用内立即生效；离开官网恢复默认缓存。无主题参数的普通浏览器跟随系统配色，禁 JS 回退深色。
 - **浏览模式顶栏**：返回兼后退，前进紧随（不可前进时禁用）；标题居中，更多菜单留右缘；菜单项文字前带同色图标，禁用项随文字变灰。
+- **官网响应式（Website Responsive）**：官网以「移动端单列、桌面端居中容器加宽」为基准，不引入多栏营销布局；凡表格类内容必须可横向滚动。宽表（如对比矩阵）契约：① 外层滚动容器 `overflow-x:auto` + 手机惯性滚动（`-webkit-overflow-scrolling:touch`），并带 `aria-label` 提示；② 行标题/维度首列 `position:sticky; left:0`，带底色与右侧阴影，滚动可对照；③ 被强调列（当前产品）紧随粘性首列，用 accent 底色 + 1px `accent-dim` 描边，初始即可见；④ 类别分组行用 `bg-soft` 底 + 次要色小字，随表横向；⑤ 断点：桌面（≥1200px）表格分区容器可加宽（≤1920px/96vw）减滚动，手机（<768px）收敛单元格 padding 10px 与字号 0.85rem；⑥ 手机顶部给「← 横向滑动查看全部 →」提示。手机端不重排为卡片堆叠，保持表格语义与逐维横比，只做滚动 + 粘性适配。
 
 ## 6. Do's and Don'ts
 
@@ -400,4 +421,4 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 - **Don't** 在菜单里用居中列表弹窗；列表选择一律锚定触发元素。
 - **Don't** 在界面文案中并列双语名称（如中文名后括注英文名）；每种语言只展示本语言自然名。
 - **Don't** 让菜单条目说明超过 12 字（中文）；更多信息放详情或弹窗。
-- **Don't** 依赖 `PocketOk` 等未接入主题的预留色；新增状态色必须同时进入深浅两套色板。
+- **Don't** 依赖未定义进色板的裸色值或预留常量；状态色只能取 `colorScheme` 角色（`PocketOk` 已作为 `tertiary` 接入，禁止直接引用常量）；新增状态色必须同时进入深浅两套色板。
