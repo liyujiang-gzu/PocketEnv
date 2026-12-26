@@ -35,6 +35,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -592,9 +593,22 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_action_legend").assertIsDisplayed().performClick()
         compose.onNodeWithTag("git_legend_dir_clean", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("git_legend_dir_modified", useUnmergedTree = true).assertExists()
+        val dirLabel = app.getString(R.string.terminal_git_legend_directories)
         compose
-            .onAllNodes(hasText(app.getString(R.string.terminal_git_legend_directories)))
+            .onAllNodes(hasText(dirLabel, substring = true))
             .assertCountEquals(2)
+        // 圆点图例排在 Ignored 之后，各自带无变动 / 已修改说明
+        val ignored = compose.onNodeWithText(app.getString(R.string.terminal_git_word_ignored)).getBoundsInRoot()
+        listOf("git_legend_dir_clean", "git_legend_dir_modified").forEach { tag ->
+            val dot = compose.onNodeWithTag(tag, useUnmergedTree = true).getBoundsInRoot()
+            assertTrue("$tag 应排在 Ignored 之后", dot.top > ignored.top)
+        }
+        listOf(
+            R.string.terminal_git_status_clean,
+            R.string.terminal_git_status_modified,
+        ).forEach { res ->
+            compose.onNodeWithText(dirLabel + " · " + app.getString(res)).assertIsDisplayed()
+        }
     }
 
     @Test
