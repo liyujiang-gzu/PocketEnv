@@ -1,0 +1,114 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+package cn.qqtheme.pocketenv.onboarding.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
+import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
+import cn.qqtheme.pocketenv.shared.state.InstallUiState
+import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** 首启快捷开始：展示文案 + 开始按钮，点击触发自动测速，手动选源可展开。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp")
+class InstallQuickStartTest {
+    @get:Rule val compose = createComposeRule()
+
+    private class RecordingCallbacks : InstallCallbacks {
+        var autoStarted = false
+
+        override fun onAutoStartInstall() {
+            autoStarted = true
+        }
+
+        override fun onStartInstall(
+            sourceIndex: Int,
+            customUrl: String,
+            customSha256: String,
+        ) {}
+
+        override fun onCancelInstall() {}
+
+        override fun showCancelConfirm() {}
+
+        override fun onRetryInstall() {}
+
+        override fun onAptSourceSelected(mirrorId: String) {}
+
+        override fun onInstallTools() {}
+
+        override fun onSkipTools() {}
+
+        override fun onChangeAptSource() {}
+
+        override fun onPickAgent(agentId: String?) {}
+
+        override fun onToggleNode() {}
+
+        override fun onTogglePython() {}
+
+        override fun onInstallEnvBundle() {}
+
+        override fun onSkipEnvBundle() {}
+
+        override fun onRequestBattery() {}
+
+        override fun onRequestNotification() {}
+
+        override fun onGrantUbuntu() {}
+
+        override fun onContinuePermissions() {}
+
+        override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
+    }
+
+    @Test
+    fun 快捷开始展示文案与开始按钮并点击触发自动安装() {
+        val callbacks = RecordingCallbacks()
+        val state = InstallUiState().apply { quickStart = true }
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                InstallScreen(state = state, callbacks = callbacks)
+            }
+        }
+
+        compose.onNodeWithTag(TestTags.INSTALL_START).assertIsDisplayed().performClick()
+        assertTrue(callbacks.autoStarted)
+        compose.onNodeWithTag(TestTags.source(0)).assertDoesNotExist()
+    }
+
+    @Test
+    fun 手动选择下载源可展开完整选源列表() {
+        val callbacks = RecordingCallbacks()
+        val state = InstallUiState().apply { quickStart = true }
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                InstallScreen(state = state, callbacks = callbacks)
+            }
+        }
+
+        compose.onNodeWithTag(TestTags.INSTALL_MANUAL_SOURCE).performClick()
+        compose.onNodeWithTag(TestTags.source(0)).assertExists()
+        compose.onNodeWithTag(TestTags.source(RootfsDownloader.SOURCES.size)).assertExists()
+    }
+}

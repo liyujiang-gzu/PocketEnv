@@ -38,6 +38,7 @@ object TestTags {
     const val INSTALL_DOWNLOAD_INFO = "install_download_info"
     const val INSTALL_SPEED_TEST = "install_speed_test"
     const val INSTALL_MANUAL_SOURCE = "install_manual_source"
+    const val INSTALL_START = "install_start"
     const val INSTALL_APT_NEXT = "install_apt_next"
     const val INSTALL_TOOLS_START = "install_tools_start"
     const val INSTALL_TOOLS_SKIP = "install_tools_skip"

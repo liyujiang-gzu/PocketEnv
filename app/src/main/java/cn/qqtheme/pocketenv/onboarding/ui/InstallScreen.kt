@@ -36,7 +36,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,13 +82,6 @@ fun InstallScreen(
     state: InstallUiState,
     callbacks: InstallCallbacks,
 ) {
-    // 首启进入选源页（且无待处理弹窗、当前未在测速）时请求自动测速并开始下载；
-    // 失败重试回到 SOURCE 时会再次触发重新测速。
-    LaunchedEffect(state.phase, state.dialog, state.speedTesting) {
-        if (state.phase == InstallPhase.SOURCE && state.dialog == null && !state.speedTesting) {
-            callbacks.onAutoStartInstall()
-        }
-    }
     Box {
         PageScaffold(
             title = stringResource(R.string.project_install_title),
@@ -229,9 +221,35 @@ private fun SourcePicker(
                 ) { Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current) }
             }
         }
+    } else if (state.phase == InstallPhase.SOURCE && state.quickStart) {
+        ContentCard {
+            Text(
+                text = stringResource(R.string.install_quick_start_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.install_quick_start_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Button(
+                onClick = callbacks::onAutoStartInstall,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                        .testTag(TestTags.INSTALL_START),
+            ) { Text(stringResource(R.string.install_start_now)) }
+        }
+        TextButton(
+            onClick = { manualExpanded = !manualExpanded },
+            modifier = Modifier.testTag(TestTags.INSTALL_MANUAL_SOURCE),
+        ) { Text(stringResource(R.string.install_manual_source_toggle)) }
     }
 
-    if (!state.speedTesting || manualExpanded) {
+    val quickStartOnly = state.phase == InstallPhase.SOURCE && state.quickStart && !state.speedTesting && !manualExpanded
+    if (!quickStartOnly && (!state.speedTesting || manualExpanded)) {
         SectionHeader(stringResource(R.string.project_mirror_pick_title))
 
         // 本地归档（重置后默认选它，不再联网）

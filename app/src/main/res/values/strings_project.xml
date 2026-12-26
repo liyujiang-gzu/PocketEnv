@@ -179,6 +179,9 @@
     <string name="install_speed_test_failed">超时不可用</string>
     <string name="install_speed_test_choosing">已选择 %1$s，即将开始下载…</string>
     <string name="install_manual_source_toggle">手动选择下载源</string>
+    <string name="install_quick_start_title">一键准备 Ubuntu 环境</string>
+    <string name="install_quick_start_desc">点击开始后自动测试国内镜像速度，优先使用最快的镜像下载 Ubuntu rootfs，并显示下载进度。</string>
+    <string name="install_start_now">开始</string>
 
     <!-- 环境状态条 -->
     <string name="status_ubuntu_loading">Ubuntu 检测中</string>

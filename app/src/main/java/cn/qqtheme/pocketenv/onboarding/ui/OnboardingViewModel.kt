@@ -108,6 +108,7 @@ class OnboardingViewModel(
             it.speedTesting = false
             it.sourceOrder = emptyList()
             it.sourceName = sourceNameFor(sourceIndex)
+            it.quickStart = false
         }
         onSourceSelected(sourceIndex, customUrl, customSha256)
     }
@@ -259,6 +260,7 @@ class OnboardingViewModel(
             it.speedTestResults = emptyMap()
             it.sourceOrder = emptyList()
             it.sourceName = ""
+            it.quickStart = from != InstallPhase.TOOLS && from != InstallPhase.ENV_BUNDLE && from != InstallPhase.APT_SOURCE
         }
         // 回退到选源阶段时允许选源页的效果重新触发自动测速与下载
         if (from != InstallPhase.TOOLS && from != InstallPhase.ENV_BUNDLE && from != InstallPhase.APT_SOURCE) {

@@ -84,6 +84,9 @@ class InstallUiState {
     /** 首启自动测速选源中：仍在 SOURCE 阶段，但展示各源测速进度。 */
     var speedTesting by mutableStateOf(false)
 
+    /** 选源页是否展示「文案 + 开始」快捷入口（进入安装流程时开启）。 */
+    var quickStart by mutableStateOf(false)
+
     /** 各内置源测速结果（key 为内置下载源下标）。 */
     var speedTestResults by mutableStateOf<Map<Int, SpeedTestResult>>(emptyMap())
 
