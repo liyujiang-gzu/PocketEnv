@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const indexHtml = readFileSync(resolve(siteRoot, 'dist/index.html'), 'utf8')
 const proHtml = readFileSync(resolve(siteRoot, 'dist/pro.html'), 'utf8')
+const desktopHtml = readFileSync(resolve(siteRoot, 'dist/desktop.html'), 'utf8')
 const privacyHtml = readFileSync(resolve(siteRoot, 'dist/privacy.html'), 'utf8')
 const agreementHtml = readFileSync(resolve(siteRoot, 'dist/agreement.html'), 'utf8')
 
@@ -69,6 +70,13 @@ void test('专业版页独立提供介绍、对比与下载引导', () => {
   assert.match(proHtml, /为什么不开源/)
   assert.match(proHtml, /解锁码/)
   assert.match(proHtml, /releases/)
+})
+
+void test('便携环境（PortableEnv）页独立展示规划中提示与返回官网入口', () => {
+  assert.match(desktopHtml, /便携环境（PortableEnv）/)
+  assert.match(desktopHtml, /规划中，敬请期待/)
+  assert.match(desktopHtml, /href="index\.html"/)
+  assert.match(desktopHtml, /class="brand-name"/)
 })
 
 void test('首页导航与页脚提供专业版入口并承诺无广告', () => {

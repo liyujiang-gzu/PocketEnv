@@ -31,6 +31,12 @@ interface Navigator : TerminalLauncherApi {
     /** 进终端页；终端为单例目的地，实现负责先清旧路由再入栈。 */
     fun navigateToTerminal(route: TerminalRoute)
 
+    /** 打开官网专业版介绍页：应用内内置浏览器展示，不跳外部浏览器。 */
+    fun openPro()
+
+    /** 打开官网便携环境（PortableEnv）规划页：应用内内置浏览器展示，不跳外部浏览器。 */
+    fun openDesktop()
+
     /** 打开代码编辑器：`guestPath` 为 rootfs 内绝对路径，`title` 为展示用相对路径。 */
     fun openEditor(
         guestPath: String,

@@ -134,6 +134,7 @@ fun TerminalScreen(
                 onNewSession = callbacks::onNewSession,
                 onSwitchSession = callbacks::onSwitchSession,
                 onStopSession = callbacks::onStopSession,
+                onOpenPro = callbacks::onOpenPro,
             )
         },
         scrimModifier = Modifier.testTag(TestTags.TERMINAL_DRAWER_OUTSIDE),

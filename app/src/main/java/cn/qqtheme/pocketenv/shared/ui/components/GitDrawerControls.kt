@@ -12,19 +12,15 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -34,99 +30,19 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-
-/**
- * 抽屉内紧凑输入框：44dp 高、16dp 圆角的描边样式，替代默认 56dp 的 OutlinedTextField。
- *
- * <p>复用 M3 的 [OutlinedTextFieldDefaults.DecorationBox] 与 [OutlinedTextFieldDefaults.Container]，
- * 保留浮动标签与前后图标槽，仅压缩内容内边距与容器形状。
- *
- * <p>[contentPadding] 可覆盖默认上下 4dp 内边距：提交栏用上下 0 让内嵌按钮与输入框融为一体。
- */
-@Composable
-private fun GitCompactTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    placeholder: String = "",
-    enabled: Boolean = true,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
-    onFocusChanged: (Boolean) -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(start = 12.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val colors = OutlinedTextFieldDefaults.colors()
-    // 椭圆角（完全圆角胶囊）：44dp 高两端呈半圆
-    val shape = CircleShape
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.height(44.dp).onFocusChanged { onFocusChanged(it.isFocused) },
-        enabled = enabled,
-        singleLine = true,
-        // BasicTextField 不会自动取 M3 的 onSurface 色，缺省黑字在深色抽屉里看不见
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        interactionSource = interactionSource,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        decorationBox = { inner ->
-            OutlinedTextFieldDefaults.DecorationBox(
-                value = value,
-                innerTextField = inner,
-                enabled = enabled,
-                singleLine = true,
-                visualTransformation = VisualTransformation.None,
-                interactionSource = interactionSource,
-                isError = false,
-                label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                prefix = null,
-                suffix = null,
-                supportingText = null,
-                colors = colors,
-                contentPadding = contentPadding,
-                container = {
-                    OutlinedTextFieldDefaults.Container(
-                        enabled = enabled,
-                        isError = false,
-                        interactionSource = interactionSource,
-                        modifier = Modifier,
-                        colors = colors,
-                        shape = shape,
-                    )
-                },
-            )
-        },
-    )
-}
 
 /** 紧凑操作栏：提交 / 拉取 / 推送 / 历史。提交按钮带「暂存数/变更数」计数，无变更时禁用。 */
 @Composable
@@ -198,7 +114,7 @@ internal fun GitSearchBar(
     onFocusChanged: (Boolean) -> Unit,
     onSearch: () -> Unit,
 ) {
-    GitCompactTextField(
+    PocketTextField(
         value = query,
         onValueChange = onQueryChange,
         label = stringResource(R.string.terminal_git_search_label),

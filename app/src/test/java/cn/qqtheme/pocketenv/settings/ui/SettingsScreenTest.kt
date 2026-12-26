@@ -30,7 +30,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
@@ -229,9 +229,14 @@ class SettingsScreenTest {
         }
 
         var downloadPro = false
+        var desktopVersion = false
 
         override fun onDownloadPro() {
             downloadPro = true
+        }
+
+        override fun onDesktopVersion() {
+            desktopVersion = true
         }
 
         override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
@@ -338,14 +343,15 @@ class SettingsScreenTest {
         }
 
     @Test
-    fun 环境页一屏渲染全部分区行() {
+    fun 环境页默认收起全部分区且可滚动到达() {
         val state = SettingsUiState().apply { tab = 1 }
         render(state)
 
-        Toolbox.SECTIONS.forEach { section ->
-            compose.onNodeWithTag(TestTags.settingsSection(section.titleKey())).assertIsDisplayed()
+        (Toolbox.SECTIONS.map { it.titleKey() } + NETWORK_SECTION_KEY).forEach { key ->
+            compose.onNodeWithTag(TestTags.settingsSection(key)).performScrollTo().assertIsDisplayed()
         }
-        assertEquals("默认收起态应一屏看全，不需要滚动", 0, state.scroll.maxValue)
+        assertTrue("默认应收起所有分区", state.expandedSections.isEmpty())
+        compose.onNodeWithTag(TestTags.tool("node")).assertDoesNotExist()
     }
 
     @Test
@@ -359,6 +365,105 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).assertIsDisplayed()
         compose.onNodeWithText(names).assertExists()
         compose.onNodeWithTag(TestTags.tool("git")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 环境页网络服务分区位于语言运行时之前() {
+        render(SettingsUiState().apply { tab = 1 })
+
+        val context = RuntimeEnvironment.getApplication()
+        compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).performScrollTo().assertIsDisplayed()
+        val network = compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).getBoundsInRoot()
+        val language = compose.onNodeWithTag(TestTags.settingsSection("section_language")).getBoundsInRoot()
+        assertTrue("网络服务应排在语言运行时之前（${network.top} / ${language.top}）", network.top < language.top)
+        compose.onNodeWithText(context.getString(R.string.ssh_section_title)).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("section_web_server")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 环境页展开网络服务显示四条服务行() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf(NETWORK_SECTION_KEY)
+            },
+        )
+
+        val context = RuntimeEnvironment.getApplication()
+        compose.onNodeWithTag(TestTags.settingsRow("ssh")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("ftp")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.tool("nginx")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("frp")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.tool_nginx_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.frp_service_row)).assertExists()
+    }
+
+    @Test
+    fun 环境页搜索SSH命中并强制展开网络服务分区() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "ssh"
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("ssh")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("ftp")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.tool("nginx")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("frp")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 环境页搜索nginx或http命中HTTP服务() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "nginx"
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).assertExists()
+        compose.onNodeWithTag(TestTags.tool("nginx")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("ssh")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("frp")).assertDoesNotExist()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_nginx_summary)).assertExists()
+    }
+
+    @Test
+    fun 环境页搜索frp命中内网穿透占位服务() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                toolQuery = "frp"
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("frp")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("ssh")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.tool("nginx")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 环境页网络服务收起时显示四项服务名() {
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState().apply { tab = 1 })
+
+        val names =
+            listOf(
+                context.getString(R.string.ssh_service_row, SshApi.SSH_PORT),
+                context.getString(R.string.ftp_service_row, FTP_PORT),
+                context.getString(R.string.tool_nginx_title),
+                context.getString(R.string.frp_service_row),
+            ).joinToString(context.getString(R.string.settings_group_separator))
+        compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).performScrollTo()
+        compose.onNodeWithText(names).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("ssh")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.tool("nginx")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("frp")).assertDoesNotExist()
     }
 
     @Test
@@ -471,7 +576,8 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 系统页展示内核与软件源() {
+    fun 系统页发行版副标题融合内核并展示软件源() {
+        val context = RuntimeEnvironment.getApplication()
         val state =
             SettingsUiState().apply {
                 kernel = "Linux 6.8"
@@ -480,9 +586,13 @@ class SettingsScreenTest {
             }
         render(state)
 
-        compose.onNodeWithText("Linux 6.8").assertIsDisplayed()
-        compose.onNodeWithText("Ubuntu 24.04.5 LTS").assertIsDisplayed()
-        compose.onNodeWithText("清华大学 mirrors.tuna.tsinghua.edu.cn").assertIsDisplayed()
+        val separator = context.getString(R.string.settings_meta_separator)
+        compose
+            .onNodeWithText("Ubuntu 24.04.5 LTS${separator}Linux 6.8")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithText("内核版本").assertDoesNotExist()
+        compose.onNodeWithText("清华大学 mirrors.tuna.tsinghua.edu.cn").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -495,20 +605,35 @@ class SettingsScreenTest {
         compose.onNodeWithTag("settings_badge_pro", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performClick()
         compose.onNodeWithText(context.getString(R.string.pro_guide_title)).assertExists()
-        compose.onNodeWithTag("pro_guide_download").performClick()
-        assertTrue("下载专业版应回调", callbacks.downloadPro)
+        compose
+            .onNodeWithTag("pro_guide_download")
+            .assertTextContains(context.getString(R.string.settings_download_pro))
+            .performClick()
+        assertTrue("看专业版应回调", callbacks.downloadPro)
         compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
     }
 
     @Test
-    fun 关于页身份卡显示开源版徽标与下载专业版() {
+    fun 关于页身份卡显示开源版徽标与看专业版看桌面版() {
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState().apply { tab = 3 }, callbacks)
 
         compose.onNodeWithText(context.getString(R.string.settings_edition_label)).assertExists()
-        compose.onNodeWithTag(TestTags.settingsRow("download_pro")).assertExists().performClick()
-        assertTrue("下载专业版应回调", callbacks.downloadPro)
+        compose
+            .onNodeWithTag(TestTags.settingsRow("download_pro"))
+            .assertExists()
+            .assertTextContains(
+                context.getString(R.string.settings_download_pro),
+            ).performClick()
+        assertTrue("看专业版应回调", callbacks.downloadPro)
+        compose
+            .onNodeWithTag(TestTags.settingsRow("desktop_version"))
+            .assertExists()
+            .assertTextContains(
+                context.getString(R.string.settings_view_desktop),
+            ).performClick()
+        assertTrue("看桌面版应回调", callbacks.desktopVersion)
         // 检查更新仍在同一卡内
         compose.onNodeWithTag(TestTags.settingsRow("version")).assertExists()
     }
@@ -1050,12 +1175,12 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 环境页nginx未实装配置点击不回调() {
+    fun 环境页HTTP服务nginx未实装配置点击不回调() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
                 tab = 1
-                expandedSections = setOf("section_web_server")
+                expandedSections = setOf(NETWORK_SECTION_KEY)
                 installed = mapOf("nginx" to true)
             },
             callbacks,
@@ -1172,20 +1297,28 @@ class SettingsScreenTest {
         assertTrue("界面语言应排在主题之后", theme.top < language.top)
         assertTrue("保持唤醒应排在界面语言之后", language.top < keepAwakeRow.top)
 
-        // 通用分区加入保持唤醒行后，「根文件系统」落到首屏之外，滚动后再测量与保持唤醒行的相对位置；
-        // sources 与 ssh 相邻标题无法同屏测量（滚动失效值为 0），顺序由单列布局结构与下方滚动断言覆盖
+        // 根文件系统内：软件源之后紧接 GitHub 代理，随后是中日韩字体行
         compose.onNodeWithText(context.getString(R.string.settings_section_sources)).performScrollTo()
         val keepAwake = compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).getBoundsInRoot()
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
         assertTrue("保持唤醒行应在根文件系统之前（${keepAwake.top} / ${base.top}）", keepAwake.top < base.top)
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performScrollTo()
+        val apt = compose.onNodeWithTag(TestTags.settingsRow("apt")).getBoundsInRoot()
+        val githubProxy = compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).getBoundsInRoot()
+        val fonts = compose.onNodeWithTag(TestTags.settingsRow("fonts")).getBoundsInRoot()
+        assertTrue("GitHub 代理应排在软件源之后", apt.top < githubProxy.top)
+        assertTrue("GitHub 代理应排在字体行之前", githubProxy.top < fonts.top)
 
-        // 应用权限分区加入中日韩字体行后落到首屏之外，滚动后再测量与网络访问的相对位置
+        // 网络服务分区已迁至环境页，系统页不再出现 SSH/FTP 分区标题
+        compose.onNodeWithText(context.getString(R.string.ssh_section_title)).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("ssh")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("ftp")).assertDoesNotExist()
+
+        // 应用权限分区加入中日韩字体行后落到首屏之外，滚动后再测量与数据管理的相对位置
         val permissionsLabel = context.getString(R.string.settings_section_permissions)
         compose.onNodeWithText(permissionsLabel).performScrollTo()
         compose.onNodeWithTag(TestTags.settingsRow("storage")).assertDoesNotExist()
-        val sshAfterScroll = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
         val permissions = compose.onNodeWithText(permissionsLabel).getBoundsInRoot()
-        assertTrue("网络访问应在应用权限之前（${sshAfterScroll.top} / ${permissions.top}）", sshAfterScroll.top < permissions.top)
 
         // 数据管理分区在首屏之外，滚动后重新测量相邻两项
         val dataLabel = context.getString(R.string.settings_section_data)
@@ -1195,23 +1328,17 @@ class SettingsScreenTest {
         assertTrue("应用权限应在数据管理之前（${ubuntu.top} / ${data.top}）", ubuntu.top < data.top)
 
         compose.onNodeWithTag(TestTags.settingsRow("reset")).performScrollTo()
-        val backupDir = compose.onNodeWithTag(TestTags.settingsRow("backup_dir")).getBoundsInRoot()
         val backup = compose.onNodeWithTag(TestTags.settingsRow("backup")).getBoundsInRoot()
         val reset = compose.onNodeWithTag(TestTags.settingsRow("reset")).getBoundsInRoot()
-        assertTrue("备份目录应排在备份之前", backupDir.top < backup.top)
         assertTrue("重置应排在备份之后", reset.top > backup.top)
     }
 
     @Test
-    fun 数据区固定展示宿主备份目录() {
-        val context = RuntimeEnvironment.getApplication()
-        val callbacks = RecordingCallbacks()
-        render(SettingsUiState(), callbacks)
+    fun 数据区不展示备份目录条目且保留备份入口() {
+        render(SettingsUiState())
 
-        val row = compose.onNodeWithTag(TestTags.settingsRow("backup_dir")).performScrollTo()
-        compose.onNodeWithText(context.getString(R.string.settings_backup_dir)).assertExists()
-        compose.onNodeWithText(StorageBridge.BACKUP_DIR_PATH, substring = true).assertExists()
-        row.assertHasNoClickAction()
+        compose.onNodeWithTag(TestTags.settingsRow("backup_dir")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("backup")).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -1258,34 +1385,47 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun Web服务器nginx可直接安装apache未实装提示开发中() {
+    fun 网络服务HTTP服务nginx可直接安装且frp占位提示开发中() {
         val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
         SnackbarManager.clearQueue()
         render(
             SettingsUiState().apply {
                 tab = 1
-                expandedSections = setOf("section_web_server")
+                expandedSections = setOf(NETWORK_SECTION_KEY)
             },
             callbacks,
         )
 
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.section_web_server)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.tool_nginx_title)).assertExists()
         // nginx 已实现安装：点击直接回调
         compose.onNodeWithTag(TestTags.toolInstall("nginx")).performScrollTo().performClick()
         assertEquals("nginx", callbacks.installTool?.id())
-        // apache 未实装：点击提示开发中
-        compose.onNodeWithTag(TestTags.toolInstall("apache")).performScrollTo().performClick()
-        assertEquals(
-            RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon),
-            SnackbarManager.lastMessage?.message,
-        )
+        // frp 仅占位壳：点击安装与展开子项均提示开发中
+        compose.onNodeWithTag(TestTags.FRP_TOGGLE).performScrollTo().performClick()
+        assertEquals(context.getString(R.string.tool_coming_soon), SnackbarManager.lastMessage?.message)
+        compose.onNodeWithTag(TestTags.settingsRow("frp")).performScrollTo().performClick()
+        SnackbarManager.clearQueue()
+        compose.onNodeWithTag(TestTags.settingsRow("frp_config")).performScrollTo().performClick()
+        assertEquals(context.getString(R.string.tool_coming_soon), SnackbarManager.lastMessage?.message)
+        compose.onNodeWithTag(TestTags.settingsRow("frp_status")).performScrollTo().performClick()
+        assertEquals(context.getString(R.string.tool_coming_soon), SnackbarManager.lastMessage?.message)
+        compose.onNodeWithTag(TestTags.settingsRow("frp_log")).performScrollTo().performClick()
+        assertEquals(context.getString(R.string.tool_coming_soon), SnackbarManager.lastMessage?.message)
         assertEquals("未实装条目不应覆盖已触发的安装回调", "nginx", callbacks.installTool?.id())
     }
 
     @Test
     fun SSH开关触发回调() {
         val callbacks = RecordingCallbacks()
-        render(SettingsUiState().apply { sshInstalled = true }, callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf(NETWORK_SECTION_KEY)
+                sshInstalled = true
+            },
+            callbacks,
+        )
 
         compose.onNodeWithTag(TestTags.SSH_TOGGLE).performScrollTo().performClick()
         assertTrue(callbacks.sshToggle)
@@ -1323,9 +1463,15 @@ class SettingsScreenTest {
         val callbacks = RecordingCallbacks()
         val comingSoon = RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon)
         SnackbarManager.clearQueue()
-        render(SettingsUiState(), callbacks)
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf(NETWORK_SECTION_KEY)
+            },
+            callbacks,
+        )
 
-        // 分区已改名「网络访问」，GitHub 代理与 SSH/FTP 同处其中
+        // 网络服务分区位于环境页，已改名并由分区卡展开
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.ssh_section_title)).assertExists()
 
         // 安装按钮 → 开发中提示

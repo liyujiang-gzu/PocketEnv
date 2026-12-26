@@ -16,6 +16,7 @@ const entry = await import(resolve(root, 'dist-ssr/ssg-entry.js'))
 const pages = [
   { file: 'index.html', page: 'home' },
   { file: 'pro.html', page: 'pro' },
+  { file: 'desktop.html', page: 'desktop' },
   { file: 'privacy.html', page: 'privacy' },
   { file: 'agreement.html', page: 'agreement' },
 ]

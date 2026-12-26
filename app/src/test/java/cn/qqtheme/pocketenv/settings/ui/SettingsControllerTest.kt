@@ -737,6 +737,22 @@ class SettingsControllerTest {
         assertTrue("折叠集合应清空", viewModel.ui.expandedSections.isEmpty())
     }
 
+    @Test
+    fun `看专业版经全局导航打开内置网页而不外跳浏览器`() {
+        controller.onDownloadPro()
+
+        assertTrue("应请求导航到内置专业版页", navigator.proOpened)
+        assertTrue("不应启动外部浏览器 Activity", host.startedIntents.isEmpty())
+    }
+
+    @Test
+    fun `看桌面版经全局导航打开内置网页而不外跳浏览器`() {
+        controller.onDesktopVersion()
+
+        assertTrue("应请求导航到内置桌面版页", navigator.desktopOpened)
+        assertTrue("不应启动外部浏览器 Activity", host.startedIntents.isEmpty())
+    }
+
     private fun backupUri(displayName: String): Uri {
         val authority = "cn.qqtheme.pocketenv.test.${displayName.hashCode()}"
         val provider =
@@ -885,6 +901,8 @@ class SettingsControllerTest {
     private class FakeNavigator : Navigator {
         val routes = mutableListOf<TerminalRoute>()
         val events = mutableListOf<String>()
+        var proOpened = false
+        var desktopOpened = false
 
         override fun openSettings(
             tab: Int?,
@@ -900,6 +918,14 @@ class SettingsControllerTest {
             guestPath: String,
             title: String,
         ) = Unit
+
+        override fun openPro() {
+            proOpened = true
+        }
+
+        override fun openDesktop() {
+            desktopOpened = true
+        }
 
         override fun navigateToProjectReset() = Unit
 

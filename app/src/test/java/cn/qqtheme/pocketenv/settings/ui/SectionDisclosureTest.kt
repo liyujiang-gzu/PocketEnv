@@ -78,7 +78,7 @@ class SectionDisclosureTest {
         val collapsed = RuntimeEnvironment.getApplication().getString(R.string.settings_section_collapsed)
         val node = compose.onNodeWithTag(TestTags.settingsSection("section_vcs"))
         node.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, collapsed))
-        node.assertHeightIsAtLeast(48.dp)
+        node.assertHeightIsAtLeast(56.dp)
     }
 
     @Test
@@ -89,6 +89,7 @@ class SectionDisclosureTest {
         compose
             .onNodeWithTag(TestTags.settingsSection("section_vcs"))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expandedDesc))
+            .assertHeightIsAtLeast(56.dp)
     }
 
     @Test

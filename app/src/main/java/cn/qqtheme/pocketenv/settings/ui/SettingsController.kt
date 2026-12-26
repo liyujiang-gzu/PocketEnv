@@ -42,7 +42,6 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
-import cn.qqtheme.pocketenv.shared.state.OfficialSite
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -648,9 +647,14 @@ class SettingsController(
         }
     }
 
-    /** 下载专业版：跳官网独立的专业版介绍/下载页（不与应用下载地址共用）。 */
+    /** 看专业版：应用内内置浏览器打开官网专业版介绍/下载页。 */
     override fun onDownloadPro() {
-        openUrl(OfficialSite.PRO_URL)
+        navigator.openPro()
+    }
+
+    /** 看桌面版：应用内内置浏览器打开官网便携环境（PortableEnv）规划页。 */
+    override fun onDesktopVersion() {
+        navigator.openDesktop()
     }
 
     override fun onDialogEvent(event: DialogEvent) {

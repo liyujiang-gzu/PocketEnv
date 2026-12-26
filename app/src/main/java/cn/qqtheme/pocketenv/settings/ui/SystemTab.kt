@@ -12,56 +12,33 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
-import android.text.format.Formatter
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.api.SshApi
-import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
-import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
 import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
-import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.title
-
-/** FTP 标准控制端口（占位服务用，未实装）。 */
-private const val FTP_PORT = 21
 
 @Composable
 internal fun SystemTab(
@@ -125,7 +102,6 @@ internal fun SystemTab(
     )
 
     SectionHeader(stringResource(R.string.settings_section_sources))
-    InfoCard(R.string.settings_row_kernel, state.kernel)
     var distroMenu by remember { mutableStateOf(false) }
     SettingsMenu(
         expanded = distroMenu,
@@ -142,9 +118,14 @@ internal fun SystemTab(
             callbacks.onDistroAction(key)
         },
         anchor = {
+            val separator = stringResource(R.string.settings_meta_separator)
             ItemCard(
                 title = stringResource(R.string.settings_row_distro),
-                subtitle = state.distro.ifEmpty { stringResource(R.string.settings_reading) },
+                subtitle =
+                    listOf(state.distro, state.kernel)
+                        .filter { it.isNotBlank() }
+                        .joinToString(separator)
+                        .ifEmpty { stringResource(R.string.settings_reading) },
                 trailing = {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowRight,
@@ -175,10 +156,7 @@ internal fun SystemTab(
             )
         },
     )
-    FontsRow(state, callbacks)
-
-    SectionHeader(stringResource(R.string.ssh_section_title))
-    // GitHub 代理为网络访问分区首项，置于 SSH 服务之前
+    // GitHub 代理归入根文件系统分区，紧跟软件源之后
     ProPlaceholderRow(
         titleRes = R.string.settings_row_github_proxy,
         subtitleRes = R.string.settings_github_proxy_desc,
@@ -186,8 +164,7 @@ internal fun SystemTab(
         featureRes = R.string.settings_row_github_proxy,
         onDownloadPro = callbacks::onDownloadPro,
     )
-    SshRows(state, callbacks)
-    FtpRows()
+    FontsRow(state, callbacks)
 
     SectionHeader(stringResource(R.string.settings_section_permissions))
     PermissionCard(
@@ -213,28 +190,6 @@ internal fun SystemTab(
     )
 
     SectionHeader(stringResource(R.string.settings_section_data))
-    // 固定宿主备份目录：必选、不可编辑，备份与导入/导出共用；右侧显示外置存储可用/总空间
-    val storageContext = LocalContext.current
-    val storageSpace = remember { StorageBridge.externalSpace(storageContext, storageContext.getExternalFilesDir(null)) }
-    ItemCard(
-        title = stringResource(R.string.settings_backup_dir),
-        subtitle = stringResource(R.string.settings_backup_dir_desc, StorageBridge.BACKUP_DIR_PATH),
-        trailing = {
-            Text(
-                text =
-                    if (storageSpace.available) {
-                        Formatter.formatFileSize(storageContext, storageSpace.free) +
-                            " / " +
-                            Formatter.formatFileSize(storageContext, storageSpace.total)
-                    } else {
-                        stringResource(R.string.settings_backup_storage_unavailable)
-                    },
-                color = if (storageSpace.available) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        },
-        modifier = Modifier.testTag(TestTags.settingsRow("backup_dir")),
-    )
     ItemCard(
         title = stringResource(R.string.settings_row_backup),
         subtitle = stringResource(R.string.settings_backup_desc),
@@ -309,182 +264,6 @@ private fun FontsRow(
                 modifier = Modifier.testTag(TestTags.settingsRow("fonts")),
             )
         },
-    )
-}
-
-@Composable
-private fun SshRows(
-    state: SettingsUiState,
-    callbacks: SettingsCallbacks,
-) {
-    var sshExpanded by rememberSaveable { mutableStateOf(false) }
-    val stateText =
-        when {
-            state.sshBusy && state.sshRunning -> stringResource(R.string.ssh_stopping)
-            state.sshBusy -> stringResource(R.string.ssh_starting)
-            !state.sshInstalled -> stringResource(R.string.ssh_not_installed)
-            state.sshRunning -> stringResource(R.string.ssh_running)
-            else -> stringResource(R.string.ssh_stopped)
-        }
-    val action =
-        when {
-            !state.sshInstalled -> stringResource(R.string.ssh_install)
-            state.sshRunning -> stringResource(R.string.ssh_stop)
-            else -> stringResource(R.string.ssh_start)
-        }
-    ItemCard(
-        title = stringResource(R.string.ssh_service_row, SshApi.SSH_PORT),
-        subtitle = stateText,
-        trailing = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = callbacks::onSshToggle,
-                    enabled = !state.sshBusy,
-                    modifier = Modifier.testTag(TestTags.SSH_TOGGLE),
-                ) { Text(action, color = if (state.sshRunning) LocalPocketWarning.current else MaterialTheme.colorScheme.primary) }
-                Icon(
-                    imageVector = if (sshExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        },
-        modifier = Modifier.testTag(TestTags.settingsRow("ssh")),
-        onClick = { sshExpanded = !sshExpanded },
-    )
-    if (sshExpanded) {
-        ContentCard {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .testTag(TestTags.settingsRow("ssh_command"))
-                        .clickable(onClick = callbacks::onSshCopy),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.ssh_command_row),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    SelectionContainer {
-                        Text(
-                            text =
-                                if (state.sshCommands.isEmpty()) {
-                                    stringResource(R.string.ssh_no_wifi)
-                                } else {
-                                    state.sshCommands.joinToString("\n")
-                                },
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                TextButton(onClick = callbacks::onSshCopy) {
-                    Text(stringResource(R.string.ssh_copy))
-                }
-            }
-        }
-        ItemCard(
-            title = stringResource(R.string.ssh_add_key_row),
-            subtitle =
-                if (state.sshKeyCount > 0) {
-                    stringResource(R.string.ssh_keys_count, state.sshKeyCount)
-                } else {
-                    stringResource(R.string.ssh_keys_hint)
-                },
-            modifier = Modifier.testTag(TestTags.settingsRow("ssh_keys")),
-            onClick = callbacks::onSshAddKey,
-        )
-        ItemCard(
-            title = stringResource(R.string.ssh_password_row),
-            subtitle =
-                if (state.sshHasPassword) {
-                    stringResource(R.string.ssh_password_set)
-                } else {
-                    stringResource(R.string.ssh_password_unset)
-                },
-            modifier = Modifier.testTag(TestTags.settingsRow("ssh_password")),
-            onClick = callbacks::onSshSetPassword,
-        )
-        ItemCard(
-            title = stringResource(R.string.ssh_log_row),
-            subtitle = stringResource(R.string.ssh_log_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("ssh_log")),
-            onClick = callbacks::onSshLog,
-        )
-        Text(
-            text = stringResource(R.string.ssh_vpn_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-    }
-}
-
-/** FTP 服务占位：对齐 SSH 服务设计，安装与展开后的条目点击均提示「开发中，敬请期待」。 */
-@Composable
-private fun FtpRows() {
-    val comingSoon = stringResource(R.string.tool_coming_soon)
-    var ftpExpanded by rememberSaveable { mutableStateOf(false) }
-    ItemCard(
-        title = stringResource(R.string.ftp_service_row, FTP_PORT),
-        subtitle = stringResource(R.string.ftp_not_installed),
-        trailing = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(
-                    onClick = { SnackbarManager.info(comingSoon) },
-                    modifier = Modifier.testTag(TestTags.FTP_TOGGLE),
-                ) { Text(stringResource(R.string.ssh_install), color = MaterialTheme.colorScheme.primary) }
-                Icon(
-                    imageVector = if (ftpExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        },
-        modifier = Modifier.testTag(TestTags.settingsRow("ftp")),
-        onClick = { ftpExpanded = !ftpExpanded },
-    )
-    if (ftpExpanded) {
-        ItemCard(
-            title = stringResource(R.string.ftp_command_row),
-            subtitle = stringResource(R.string.ftp_command_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("ftp_command")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-        ItemCard(
-            title = stringResource(R.string.ftp_account_row),
-            subtitle = stringResource(R.string.ftp_account_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("ftp_account")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-        ItemCard(
-            title = stringResource(R.string.ftp_log_row),
-            subtitle = stringResource(R.string.ftp_log_desc),
-            modifier = Modifier.testTag(TestTags.settingsRow("ftp_log")),
-            onClick = { SnackbarManager.info(comingSoon) },
-        )
-    }
-}
-
-@Composable
-private fun InfoCard(
-    titleRes: Int,
-    value: String,
-) {
-    ItemCard(
-        title = stringResource(titleRes),
-        subtitle = value.ifEmpty { stringResource(R.string.settings_reading) },
     )
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -27,6 +28,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.serialization.SavedStateConfiguration
+import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.ui.EditorRoute
 import cn.qqtheme.pocketenv.editor.ui.EditorScreen
 import cn.qqtheme.pocketenv.host.TerminalRoute
@@ -37,6 +39,8 @@ import cn.qqtheme.pocketenv.settings.ui.LicenseSection
 import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsNavHost
 import cn.qqtheme.pocketenv.settings.ui.SettingsRoute
+import cn.qqtheme.pocketenv.shared.state.OfficialSite
+import cn.qqtheme.pocketenv.shared.ui.components.WebPageScreen
 import cn.qqtheme.pocketenv.terminal.ui.TerminalController
 import cn.qqtheme.pocketenv.terminal.ui.TerminalScreen
 import kotlinx.serialization.modules.SerializersModule
@@ -53,6 +57,8 @@ private val SAVED_STATE_CONFIGURATION =
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(TerminalRoute::class, TerminalRoute.serializer())
                     subclass(EditorRoute::class, EditorRoute.serializer())
+                    subclass(ProRoute::class, ProRoute.serializer())
+                    subclass(DesktopRoute::class, DesktopRoute.serializer())
                 }
             }
     }
@@ -165,6 +171,20 @@ fun MainNavHost(
                         EditorScreen(
                             route = route,
                             context = context,
+                            onBack = navigator::back,
+                        )
+                    }
+                    entry<ProRoute> {
+                        WebPageScreen(
+                            title = stringResource(R.string.settings_download_pro),
+                            initialUrl = OfficialSite.PRO_URL,
+                            onBack = navigator::back,
+                        )
+                    }
+                    entry<DesktopRoute> {
+                        WebPageScreen(
+                            title = stringResource(R.string.settings_desktop_title),
+                            initialUrl = OfficialSite.DESKTOP_URL,
                             onBack = navigator::back,
                         )
                     }

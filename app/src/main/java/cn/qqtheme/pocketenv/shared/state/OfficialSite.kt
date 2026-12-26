@@ -32,6 +32,9 @@ object OfficialSite {
     /** 专业版介绍与下载引导页：与开源版下载地址分开，App 内引导统一跳这里。 */
     const val PRO_URL = "$BASE_URL/pro.html"
 
+    /** 便携环境（PortableEnv）规划页：关于页「看桌面版」经内置网页打开。 */
+    const val DESKTOP_URL = "$BASE_URL/desktop.html"
+
     /** 隐私政策（App 内纯净阅读）。 */
     const val PRIVACY_URL = "$BASE_URL/privacy.html?app=1"
 

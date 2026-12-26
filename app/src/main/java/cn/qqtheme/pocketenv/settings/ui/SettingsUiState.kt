@@ -77,7 +77,7 @@ class SettingsUiState {
     var keepAwake by mutableStateOf(true)
     var ubuntu by mutableStateOf(false)
 
-    /** SSH（网络访问）分区。 */
+    /** SSH（网络服务）分区。 */
     var sshInstalled by mutableStateOf(false)
     var sshRunning by mutableStateOf(false)
     var sshBusy by mutableStateOf(false)
@@ -224,8 +224,11 @@ interface SettingsCallbacks {
 
     fun onCheckUpdate()
 
-    /** 下载专业版：开源版在关于页提供入口，跳转官网专业版介绍/下载页。 */
+    /** 看专业版：开源版在关于页提供入口，应用内打开官网专业版介绍/下载页。 */
     fun onDownloadPro() = Unit
+
+    /** 看桌面版：开源版在关于页提供入口，应用内打开官网便携环境（PortableEnv）规划页。 */
+    fun onDesktopVersion() = Unit
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */
     fun onDialogEvent(event: DialogEvent)

@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -46,10 +45,11 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ClearInputIcon
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
+import cn.qqtheme.pocketenv.shared.ui.components.PocketTextField
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.title
 
-/** 设置页：系统 / 环境 / 智能 / 关于四个 Tab，SSH 分区并入系统页。 */
+/** 设置页：系统 / 环境 / 智能 / 关于四个 Tab，SSH/FTP 网络服务分区位于环境页。 */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -132,12 +132,11 @@ private fun SettingsSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    PocketTextField(
         value = query,
         onValueChange = onQueryChange,
-        label = { Text(stringResource(R.string.settings_search_label)) },
-        placeholder = { Text(stringResource(R.string.settings_search_hint)) },
-        singleLine = true,
+        label = stringResource(R.string.settings_search_label),
+        placeholder = stringResource(R.string.settings_search_hint),
         leadingIcon = {
             Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp))
         },

@@ -88,6 +88,15 @@ class TerminalControllerTest {
     }
 
     @Test
+    fun `Pro入口经全局导航打开内置专业版页`() {
+        val fixture = fixture(FakeTerminalApi { error("不应新建会话") })
+
+        fixture.controller.onOpenPro()
+
+        assertTrue("应请求打开内置专业版页", fixture.navigator.proOpened)
+    }
+
+    @Test
     fun `挂载启动并绑定服务，连接后新建默认会话，离开时解绑并切换空回调`() {
         val created = newSession(title = "bash")
         val fixture = fixture(FakeTerminalApi { created })
@@ -570,6 +579,7 @@ class TerminalControllerTest {
         var backCount = 0
         var settingsTab: Int? = null
         var settingsGitConfig = false
+        var proOpened = false
 
         override fun openSettings(
             tab: Int?,
@@ -580,6 +590,12 @@ class TerminalControllerTest {
         }
 
         override fun navigateToTerminal(route: TerminalRoute) {}
+
+        override fun openPro() {
+            proOpened = true
+        }
+
+        override fun openDesktop() = Unit
 
         override fun openEditor(
             guestPath: String,
