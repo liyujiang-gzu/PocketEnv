@@ -363,11 +363,15 @@ class TerminalController(
         viewModel.mutate { it.copy(isGitProject = GitOpsStatus.isInsideGitRepo(Rootfs(activity).rootfs, dir)) }
     }
 
-    /** Git 管理抽屉操作：刷新/拉取/推送/历史，动作在仓库根执行。 */
+    /** Git 管理抽屉操作：设置入口/拉取/推送/历史；除设置外动作在仓库根执行。 */
     override fun onGitAction(key: String) {
+        // 设置入口不依赖仓库根目录，先于 root 解析处理
+        if (key == GitDrawerAction.SETTINGS) {
+            navigator.openSettings(tab = 1, openGitConfig = true)
+            return
+        }
         val root = ui.repoRoot ?: return
         when (key) {
-            GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
             GitDrawerAction.COMMIT -> viewModel.showGitChanges(root)
             GitDrawerAction.PULL -> viewModel.gitPull(root)
             GitDrawerAction.PUSH -> viewModel.gitPush(root)

@@ -28,6 +28,7 @@ import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.system.host.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,20 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class ProjectControllerResetTest {
     private val app = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun `Git设置动作进入环境页并展开Git卡`() {
+        val activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val navigator = FakeNavigator()
+        val controller =
+            ProjectController(FakeProjectHost(activityController.get()), navigator, ProjectViewModel(app), OnboardingViewModel(app))
+
+        controller.onGitAction(GitDrawerAction.SETTINGS)
+
+        assertEquals("应定位到环境页", 1, navigator.settingsTab)
+        assertTrue("应展开 Git 配置卡", navigator.settingsGitConfig)
+        activityController.destroy()
+    }
 
     @Test
     fun `重置环境删除rootfs并重启宿主不带设置页tab`() {
@@ -149,10 +164,16 @@ class ProjectControllerResetTest {
     }
 
     private class FakeNavigator : Navigator {
+        var settingsTab: Int? = null
+        var settingsGitConfig = false
+
         override fun openSettings(
             tab: Int?,
             openGitConfig: Boolean,
-        ) = Unit
+        ) {
+            settingsTab = tab
+            settingsGitConfig = openGitConfig
+        }
 
         override fun navigateToTerminal(route: TerminalRoute) = Unit
 

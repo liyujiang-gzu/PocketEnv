@@ -33,6 +33,7 @@ import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import com.termux.terminal.TerminalBuffer
@@ -74,6 +75,16 @@ class TerminalControllerTest {
     fun tearDown() {
         activities.forEach { it.finish() }
         activities.clear()
+    }
+
+    @Test
+    fun `Git设置动作进入环境页并展开Git卡`() {
+        val fixture = fixture(FakeTerminalApi { error("不应新建会话") })
+
+        fixture.controller.onGitAction(GitDrawerAction.SETTINGS)
+
+        assertEquals("应定位到环境页", 1, fixture.navigator.settingsTab)
+        assertTrue("应展开 Git 配置卡", fixture.navigator.settingsGitConfig)
     }
 
     @Test
@@ -557,11 +568,16 @@ class TerminalControllerTest {
 
     private class FakeNavigator : Navigator {
         var backCount = 0
+        var settingsTab: Int? = null
+        var settingsGitConfig = false
 
         override fun openSettings(
             tab: Int?,
             openGitConfig: Boolean,
-        ) {}
+        ) {
+            settingsTab = tab
+            settingsGitConfig = openGitConfig
+        }
 
         override fun navigateToTerminal(route: TerminalRoute) {}
 

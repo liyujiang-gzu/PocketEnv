@@ -28,7 +28,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -212,7 +212,7 @@ private fun LazyListScope.gitGroup(
     item(key = "drawer-git-header") {
         HorizontalDivider(Modifier.padding(top = 8.dp))
         DrawerGroupHeader(R.string.terminal_menu_git) {
-            // 仓库已加载时提供字母对照与手动刷新；首次加载或忙碌期间禁用刷新
+            // 仓库已加载时提供字母对照与 Git 设置入口（跳设置页环境分区并展开 Git 卡）
             if (state.repoRoot != null) {
                 var legendOpen by remember { mutableStateOf(false) }
                 AnchoredInfoPopup(
@@ -232,13 +232,12 @@ private fun LazyListScope.gitGroup(
                     },
                 ) { GitLegend() }
                 IconButton(
-                    onClick = { callbacks.onAction(GitDrawerAction.REFRESH) },
-                    enabled = !state.busy && !state.loading,
-                    modifier = Modifier.testTag("git_action_refresh"),
+                    onClick = { callbacks.onAction(GitDrawerAction.SETTINGS) },
+                    modifier = Modifier.testTag("git_action_settings"),
                 ) {
                     Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = stringResource(R.string.terminal_git_refresh),
+                        Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.terminal_git_settings),
                     )
                 }
             }

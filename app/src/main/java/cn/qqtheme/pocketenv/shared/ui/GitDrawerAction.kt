@@ -18,7 +18,8 @@ package cn.qqtheme.pocketenv.shared.ui
  * <p>键值同时用于测试标识 `git_action_<key>`，改名会牵动 UI 测试，故只集中定义、不改值。
  */
 internal object GitDrawerAction {
-    const val REFRESH = "refresh"
+    /** 进入设置页环境分区并展开 Git 配置卡。 */
+    const val SETTINGS = "settings"
     const val COMMIT = "commit"
     const val PULL = "pull"
     const val PUSH = "push"

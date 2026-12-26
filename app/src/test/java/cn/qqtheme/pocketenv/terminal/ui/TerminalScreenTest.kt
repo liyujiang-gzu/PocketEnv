@@ -567,18 +567,18 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git分组标题刷新图标触发刷新回调() {
+    fun Git分组标题齿轮图标跳转Git设置() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
                 drawerOpen = true,
-                repoRoot = "/root/work/demo-refresh",
+                repoRoot = "/root/work/demo-settings",
                 repoFiles = GitOpsTree.buildTree(listOf("README.md")),
             )
         render(state, callbacks)
         compose.waitForIdle()
-        compose.onNodeWithTag("git_action_refresh").assertIsDisplayed().performClick()
-        assertEquals("refresh", callbacks.gitAction)
+        compose.onNodeWithTag("git_action_settings").assertIsDisplayed().performClick()
+        assertEquals("settings", callbacks.gitAction)
     }
 
     @Test

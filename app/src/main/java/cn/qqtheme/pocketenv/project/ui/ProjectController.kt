@@ -761,11 +761,15 @@ class ProjectController(
     }
 
     override fun onGitAction(key: String) {
+        // 设置入口不依赖仓库根目录，先于 root 解析处理
+        if (key == GitDrawerAction.SETTINGS) {
+            navigator.openSettings(tab = 1, openGitConfig = true)
+            return
+        }
         val root = ui.gitDrawer.repoRoot ?: return
         // 任务名/日志用仓库目录名，便于区分同页多个项目
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
-            GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
             GitDrawerAction.COMMIT -> viewModel.showGitChanges(root)
             GitDrawerAction.PULL -> gitPull(root)
             GitDrawerAction.PUSH -> gitPush(root)
