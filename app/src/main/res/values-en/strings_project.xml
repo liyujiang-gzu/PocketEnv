@@ -109,6 +109,7 @@
     <string name="project_rootfs_export_failed">rootfs installed, but could not write to Download/backups</string>
     <string name="terminal_apk_missing">Build artifact not found: %1$s</string>
     <string name="project_export_done">Export finished, saved to %1$s</string>
+    <string name="project_export_open_failed">Unable to open the file; please check it in a file manager</string>
     <string name="project_signing_missing_message">A release APK must be signed to install. Configure signingConfigs.release and storeFile in app/build.gradle(.kts), then retry.</string>
     <string name="project_signing_cancel">Cancel</string>
     <string name="project_signing_generate">Generate signing</string>

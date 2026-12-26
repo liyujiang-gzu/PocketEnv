@@ -33,6 +33,9 @@ sealed interface DialogEvent {
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.Output] 执行中的「终止」：向命令进程发送 SIGINT。 */
     data object StopPressed : DialogEvent
 
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.Output] 完成后点击「打开」：交由 ViewModel 用 Intent 拉起导出文件。 */
+    data object OpenPressed : DialogEvent
+
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.Confirm] 的确认按钮。 */
     data object ConfirmPressed : DialogEvent
 

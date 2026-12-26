@@ -407,6 +407,20 @@ class ProjectController(
         }
     }
 
+    /** 导出成功弹窗点「打开」：ACTION_VIEW 拉起系统文件管理器/归档应用查看归档，无处理应用时提示。 */
+    private fun openExported(uri: String) {
+        try {
+            val data = uri.toUri()
+            host.startActivity(
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(data, activity.contentResolver.getType(data) ?: "*/*")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+            )
+        } catch (error: Exception) {
+            SnackbarManager.error(activity.getString(R.string.project_export_open_failed))
+        }
+    }
+
     override fun onRestartEnvironment() {
         viewModel.showRestartConfirm { AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget) }
     }
@@ -498,7 +512,9 @@ class ProjectController(
                 ensureGit(Runnable { viewModel.showGitInitConfirm(project.name()) { viewModel.gitInit(dir) } })
             key == ProjectMenuKeys.SETTINGS -> onOpenSettings()
             key == ProjectMenuKeys.EXPORT ->
-                viewModel.openExportMenu(project) { zip -> viewModel.exportProject(project, zip) }
+                viewModel.openExportMenu(project) { zip ->
+                    viewModel.exportProject(project, zip) { uri -> openExported(uri) }
+                }
             key == ProjectMenuKeys.RENAME -> viewModel.showRenameProjectDialog(project.name(), dir)
             key.startsWith(ProjectMenuKeys.AGENT_PREFIX) -> {
                 val agent = viewModel.installedAgents[key.removePrefix(ProjectMenuKeys.AGENT_PREFIX)]

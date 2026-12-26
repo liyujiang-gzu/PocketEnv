@@ -22,10 +22,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
-/** 批量发布导出产物的结果计数。 */
+/** 批量发布导出产物的结果计数；[uris] 为已发布文件的 content:// 地址，供「打开」经 Intent 拉起。 */
 data class ExportOutcome(
     val exported: Int,
     val failed: Int,
+    val uris: List<Uri> = emptyList(),
 )
 
 /** 外置存储卷的空间：available=false 表示不可用（未挂载或无法读取）。 */
@@ -110,10 +111,17 @@ class StorageBridge(
     ): ExportOutcome {
         var exported = 0
         var failed = 0
+        val uris = ArrayList<Uri>(paths.size)
         for (path in paths) {
-            if (exportGuest(path, deleteLocal = !keepLocal(path)) != null) exported++ else failed++
+            val uri = exportGuest(path, deleteLocal = !keepLocal(path))
+            if (uri != null) {
+                exported++
+                uris += uri
+            } else {
+                failed++
+            }
         }
-        return ExportOutcome(exported, failed)
+        return ExportOutcome(exported, failed, uris)
     }
 
     /** 导出宿主文件到公共 Download。 */
