@@ -12,6 +12,11 @@
     <!-- 多版本工具分组 -->
     <string name="group_openjdk">OpenJDK</string>
     <string name="group_android_sdk">Android SDK</string>
+    <string name="group_android_ndk">Android NDK</string>
+    <string name="group_node">Node.js</string>
+    <string name="group_python">Python</string>
+    <string name="group_php">PHP</string>
+    <string name="group_go">Go</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">网络命令</string>
     <string name="tool_net_summary">curl、wget、ifconfig、ping 和 HTTPS 根证书，智能体常调用 curl 获取网页数据</string>

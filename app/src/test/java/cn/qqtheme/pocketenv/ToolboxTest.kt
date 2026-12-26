@@ -565,12 +565,17 @@ class ToolboxTest {
         assertFalse("环境页工具清单不含 Task", "task" in ids)
     }
 
-    /** 多版本工具按组折叠：JDK 17/21、Android SDK 36/37；NDK 不并入 SDK 组。 */
+    /** 多版本工具按组折叠：JDK、Android SDK/NDK 与语言运行时单版本分组均已登记，NDK 不并入 SDK 组。 */
     @Test
-    fun `多版本工具分组覆盖 JDK 与 Android SDK`() {
+    fun `多版本工具分组覆盖 JDK Android 与语言运行时`() {
         val groups = Toolbox.VERSION_GROUPS.associateBy { it.titleKey() }
         assertEquals(listOf("jdk17", "jdk21"), groups["group_openjdk"]!!.toolIds().toList())
         assertEquals(listOf("androidsdk", "androidsdk37"), groups["group_android_sdk"]!!.toolIds().toList())
+        assertEquals(listOf("androidndk"), groups["group_android_ndk"]!!.toolIds().toList())
+        assertEquals(listOf("node"), groups["group_node"]!!.toolIds().toList())
+        assertEquals(listOf("python"), groups["group_python"]!!.toolIds().toList())
+        assertEquals(listOf("php"), groups["group_php"]!!.toolIds().toList())
+        assertEquals(listOf("golang"), groups["group_go"]!!.toolIds().toList())
         for (group in Toolbox.VERSION_GROUPS) {
             for (id in group.toolIds()) {
                 assertNotNull("分组 $id 应有对应工具", Toolbox.find(id))
@@ -586,7 +591,12 @@ class ToolboxTest {
         }
         assertEquals("group_openjdk", Toolbox.groupOf("jdk17")?.titleKey())
         assertEquals("group_android_sdk", Toolbox.groupOf("androidsdk37")?.titleKey())
-        assertNull("NDK 保持独立，不并入 Android SDK 组", Toolbox.groupOf("androidndk"))
+        assertEquals("group_android_ndk", Toolbox.groupOf("androidndk")?.titleKey())
+        assertEquals("group_node", Toolbox.groupOf("node")?.titleKey())
+        assertEquals("group_python", Toolbox.groupOf("python")?.titleKey())
+        assertEquals("group_php", Toolbox.groupOf("php")?.titleKey())
+        assertEquals("group_go", Toolbox.groupOf("golang")?.titleKey())
+        assertNull("未分组工具不应被误归入版本组", Toolbox.groupOf("build"))
     }
 
     /** Android NDK 31：官方 r31 beta1 起提供 linux-arm64 宿主包，独立装卸。 */

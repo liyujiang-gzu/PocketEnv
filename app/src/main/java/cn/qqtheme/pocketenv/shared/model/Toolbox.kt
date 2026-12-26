@@ -93,7 +93,7 @@ class Toolbox private constructor() {
         fun tools(): Array<out Tool> = tools
     }
 
-    /** 多版本工具分组：环境页把成员收进一张可折叠的分组卡，默认折叠。 */
+    /** 多版本工具分组：环境页把成员收进一张可折叠的分组卡，默认折叠；单成员分组用于预留给后续版本共存。 */
     class VersionGroup(
         /** 组标题的 string 资源 key，由 UI 层映射到资源 id。 */
         private val titleKey: String,
@@ -650,12 +650,17 @@ class Toolbox private constructor() {
         /** 全部分区（含网络服务工具 / AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
         internal val ALL_SECTIONS = arrayOf(*SECTIONS, NETWORK_SECTION, AI_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
 
-        /** 多版本工具分组：组内工具在环境页折叠为一张卡，成员须存在于 [SECTIONS]。 */
+        /** 多版本工具分组：组内工具在环境页折叠为一张卡，成员须存在于 [SECTIONS]；单成员分组预留后续版本。 */
         @JvmField
         val VERSION_GROUPS =
             arrayOf(
                 VersionGroup("group_openjdk", arrayOf("jdk17", "jdk21")),
                 VersionGroup("group_android_sdk", arrayOf("androidsdk", "androidsdk37")),
+                VersionGroup("group_android_ndk", arrayOf("androidndk")),
+                VersionGroup("group_node", arrayOf("node")),
+                VersionGroup("group_python", arrayOf("python")),
+                VersionGroup("group_php", arrayOf("php")),
+                VersionGroup("group_go", arrayOf("golang")),
             )
 
         /** 按工具 id 找所属版本分组；未分组返回 null。 */
