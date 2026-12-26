@@ -391,25 +391,47 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `选择界面语言持久化镜像并重建页面`() =
+    fun `选择界面语言弹重启确认并持久化镜像`() =
         runBlocking {
             try {
                 controller.onSelectLanguage(AppLanguage.EN)
 
                 assertEquals(AppLanguage.EN, viewModel.ui.language)
-                assertEquals(1, host.recreateCount)
+                assertEquals("选择语言不应立即重建页面", 0, host.recreateCount)
+                val dialog = viewModel.ui.dialog
+                assertTrue("选择语言应弹重启确认框，实际：$dialog", dialog is DialogState.Confirm)
+                assertEquals(
+                    app.getString(R.string.settings_language_restart_title),
+                    (dialog as DialogState.Confirm).title,
+                )
                 val sp = app.getSharedPreferences(AppLanguage.MIRROR_SP, Context.MODE_PRIVATE)
                 assertEquals(AppLanguage.EN.name, sp.getString(AppLanguage.MIRROR_KEY, null))
                 await { runBlocking { Prefs(app).language() } == AppLanguage.EN }
+
+                // 确认后应用语言并复用项目页重启：拉起目标页、清空旧任务
+                controller.onDialogEvent(DialogEvent.ConfirmPressed)
+                assertNull("确认后应关闭弹窗", viewModel.ui.dialog)
                 assertEquals(
+                    "确认后应把语言应用到 Application 资源",
                     "en",
                     app.resources.configuration.locales[0]
                         .language,
                 )
+                val started = Shadows.shadowOf(activity).nextStartedActivity
+                assertEquals(
+                    "确认后应拉起重启目标页，实际：$started",
+                    ComponentActivity::class.java.name,
+                    started?.component?.className,
+                )
+                assertTrue(
+                    "重启意图应清空旧任务",
+                    started?.flags?.and(Intent.FLAG_ACTIVITY_CLEAR_TASK) != 0,
+                )
 
-                // 重复选择同一语言不重建
+                // 重复选择当前语言不再弹窗
                 controller.onSelectLanguage(AppLanguage.EN)
-                assertEquals(1, host.recreateCount)
+                assertNull("重复选择当前语言不应弹窗", viewModel.ui.dialog)
+                assertEquals(0, host.recreateCount)
             } finally {
                 runBlocking { Prefs(app).putLanguage(AppLanguage.SYSTEM) }
                 LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)

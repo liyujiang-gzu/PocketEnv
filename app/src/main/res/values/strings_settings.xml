@@ -129,6 +129,9 @@
     <string name="settings_language_zh">中文</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_follow_system">跟随系统</string>
+    <string name="settings_language_restart_title">重启应用？</string>
+    <string name="settings_language_restart_message">界面语言已更改，重启应用后生效。</string>
+    <string name="settings_language_restart">重启</string>
     <string name="settings_keep_awake">保持唤醒</string>
     <string name="settings_keep_awake_desc">熄屏后保持 CPU 与网络唤醒，终端任务与连接不中断</string>
     <string name="settings_section_data">数据管理</string>
