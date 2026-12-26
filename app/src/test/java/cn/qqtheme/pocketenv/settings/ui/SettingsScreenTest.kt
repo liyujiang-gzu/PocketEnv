@@ -1173,13 +1173,13 @@ class SettingsScreenTest {
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
         assertTrue("保持唤醒行应在根文件系统之前（${keepAwake.top} / ${base.top}）", keepAwake.top < base.top)
 
-        // 应用权限分区加入中日韩字体行后落到首屏之外，滚动后再测量与局域网访问的相对位置
+        // 应用权限分区加入中日韩字体行后落到首屏之外，滚动后再测量与网络访问的相对位置
         val permissionsLabel = context.getString(R.string.settings_section_permissions)
         compose.onNodeWithText(permissionsLabel).performScrollTo()
         compose.onNodeWithTag(TestTags.settingsRow("storage")).assertDoesNotExist()
         val sshAfterScroll = compose.onNodeWithText(context.getString(R.string.ssh_section_title)).getBoundsInRoot()
         val permissions = compose.onNodeWithText(permissionsLabel).getBoundsInRoot()
-        assertTrue("局域网访问应在应用权限之前（${sshAfterScroll.top} / ${permissions.top}）", sshAfterScroll.top < permissions.top)
+        assertTrue("网络访问应在应用权限之前（${sshAfterScroll.top} / ${permissions.top}）", sshAfterScroll.top < permissions.top)
 
         // 数据管理分区在首屏之外，滚动后重新测量相邻两项
         val dataLabel = context.getString(R.string.settings_section_data)
@@ -1283,6 +1283,27 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag(TestTags.SSH_TOGGLE).performScrollTo().performClick()
         assertTrue(callbacks.sshToggle)
+    }
+
+    @Test
+    fun FTP服务占位安装与展开条目均提示开发中() {
+        val callbacks = RecordingCallbacks()
+        val comingSoon = RuntimeEnvironment.getApplication().getString(R.string.tool_coming_soon)
+        SnackbarManager.clearQueue()
+        render(SettingsUiState(), callbacks)
+
+        // 分区已改名「网络访问」，GitHub 代理与 SSH/FTP 同处其中
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.ssh_section_title)).assertExists()
+
+        // 安装按钮 → 开发中提示
+        compose.onNodeWithTag(TestTags.FTP_TOGGLE).performScrollTo().performClick()
+        assertEquals(comingSoon, SnackbarManager.lastMessage?.message)
+
+        // 展开后条目点击 → 开发中提示
+        SnackbarManager.clearQueue()
+        compose.onNodeWithTag(TestTags.settingsRow("ftp")).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("ftp_command")).performScrollTo().performClick()
+        assertEquals(comingSoon, SnackbarManager.lastMessage?.message)
     }
 
     @Test

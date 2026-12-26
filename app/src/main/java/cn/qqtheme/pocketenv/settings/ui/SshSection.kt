@@ -29,7 +29,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Collections
 
 /**
- * 设置页「局域网访问」（SSH）逻辑：启停、公钥/密码管理、日志。
+ * 设置页「网络访问」（SSH）逻辑：启停、公钥/密码管理、日志。
  *
  * <p>UI 由 Compose 渲染，本类只更新 [SettingsUiState] 与弹窗状态。
  * SSH 静态状态（installed/keys/password）由 ViewModel 状态检测写入；

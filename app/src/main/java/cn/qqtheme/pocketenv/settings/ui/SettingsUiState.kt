@@ -77,7 +77,7 @@ class SettingsUiState {
     var keepAwake by mutableStateOf(true)
     var ubuntu by mutableStateOf(false)
 
-    /** SSH（局域网访问）分区。 */
+    /** SSH（网络访问）分区。 */
     var sshInstalled by mutableStateOf(false)
     var sshRunning by mutableStateOf(false)
     var sshBusy by mutableStateOf(false)

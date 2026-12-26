@@ -54,8 +54,12 @@ import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
 import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.title
+
+/** FTP 标准控制端口（占位服务用，未实装）。 */
+private const val FTP_PORT = 21
 
 @Composable
 internal fun SystemTab(
@@ -139,6 +143,10 @@ internal fun SystemTab(
             )
         },
     )
+    FontsRow(state, callbacks)
+
+    SectionHeader(stringResource(R.string.ssh_section_title))
+    // GitHub 代理为网络访问分区首项，置于 SSH 服务之前
     ProPlaceholderRow(
         titleRes = R.string.settings_row_github_proxy,
         subtitleRes = R.string.settings_github_proxy_desc,
@@ -146,10 +154,8 @@ internal fun SystemTab(
         featureRes = R.string.settings_row_github_proxy,
         onDownloadPro = callbacks::onDownloadPro,
     )
-    FontsRow(state, callbacks)
-
-    SectionHeader(stringResource(R.string.ssh_section_title))
     SshRows(state, callbacks)
+    FtpRows()
 
     SectionHeader(stringResource(R.string.settings_section_permissions))
     PermissionCard(
@@ -369,6 +375,56 @@ private fun SshRows(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
+/** FTP 服务占位：对齐 SSH 服务设计，安装与展开后的条目点击均提示「开发中，敬请期待」。 */
+@Composable
+private fun FtpRows() {
+    val comingSoon = stringResource(R.string.tool_coming_soon)
+    var ftpExpanded by rememberSaveable { mutableStateOf(false) }
+    ItemCard(
+        title = stringResource(R.string.ftp_service_row, FTP_PORT),
+        subtitle = stringResource(R.string.ftp_not_installed),
+        trailing = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = { SnackbarManager.info(comingSoon) },
+                    modifier = Modifier.testTag(TestTags.FTP_TOGGLE),
+                ) { Text(stringResource(R.string.ssh_install), color = MaterialTheme.colorScheme.primary) }
+                Icon(
+                    imageVector = if (ftpExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        modifier = Modifier.testTag(TestTags.settingsRow("ftp")),
+        onClick = { ftpExpanded = !ftpExpanded },
+    )
+    if (ftpExpanded) {
+        ItemCard(
+            title = stringResource(R.string.ftp_command_row),
+            subtitle = stringResource(R.string.ftp_command_desc),
+            modifier = Modifier.testTag(TestTags.settingsRow("ftp_command")),
+            onClick = { SnackbarManager.info(comingSoon) },
+        )
+        ItemCard(
+            title = stringResource(R.string.ftp_account_row),
+            subtitle = stringResource(R.string.ftp_account_desc),
+            modifier = Modifier.testTag(TestTags.settingsRow("ftp_account")),
+            onClick = { SnackbarManager.info(comingSoon) },
+        )
+        ItemCard(
+            title = stringResource(R.string.ftp_log_row),
+            subtitle = stringResource(R.string.ftp_log_desc),
+            modifier = Modifier.testTag(TestTags.settingsRow("ftp_log")),
+            onClick = { SnackbarManager.info(comingSoon) },
         )
     }
 }
