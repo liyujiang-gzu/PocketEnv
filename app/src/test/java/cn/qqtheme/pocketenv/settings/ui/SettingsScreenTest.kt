@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -72,6 +73,7 @@ class SettingsScreenTest {
         var skillUninstallId: String? = null
         var skillUninstallTitle: String? = null
         var sshToggle = false
+        var distroAction: String? = null
         var notificationClicked = false
         var checkUpdate = false
         var selectedTheme: ThemeMode? = null
@@ -195,6 +197,10 @@ class SettingsScreenTest {
         override fun onSshSetPassword() {}
 
         override fun onSshLog() {}
+
+        override fun onDistroAction(key: String) {
+            distroAction = key
+        }
 
         override fun onNotification() {
             notificationClicked = true
@@ -1283,6 +1289,29 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag(TestTags.SSH_TOGGLE).performScrollTo().performClick()
         assertTrue(callbacks.sshToggle)
+    }
+
+    @Test
+    fun 发行版行弹上下文菜单并回调更新动作() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState().apply { distro = "Ubuntu 24.04.5 LTS" }, callbacks)
+
+        // 行标题改为「Linux 发行版」且可点击
+        compose.onNodeWithTag(TestTags.settingsRow("distro")).performScrollTo().assertHasClickAction()
+        compose.onNodeWithText(context.getString(R.string.settings_row_distro)).assertExists()
+
+        compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
+        compose.onNodeWithTag("settings_menu_update_index").assertExists().performClick()
+        assertEquals(DistroActions.UPDATE_INDEX, callbacks.distroAction)
+
+        compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
+        compose.onNodeWithTag("settings_menu_security_upgrade").assertExists().performClick()
+        assertEquals(DistroActions.SECURITY_UPGRADE, callbacks.distroAction)
+
+        compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
+        compose.onNodeWithTag("settings_menu_clean_orphans").assertExists().performClick()
+        assertEquals(DistroActions.CLEAN_ORPHANS, callbacks.distroAction)
     }
 
     @Test

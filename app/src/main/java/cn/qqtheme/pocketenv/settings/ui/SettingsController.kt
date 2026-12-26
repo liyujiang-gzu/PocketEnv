@@ -226,6 +226,18 @@ class SettingsController(
         viewModel.switchMirror(option)
     }
 
+    /** Linux 发行版上下文菜单：更新索引 / 仅升级安全补丁，均跳终端执行。 */
+    override fun onDistroAction(key: String) {
+        when (key) {
+            DistroActions.UPDATE_INDEX ->
+                runInTerminal(activity.getString(R.string.settings_distro_update_index), DistroActions.UPDATE_INDEX_COMMAND)
+            DistroActions.SECURITY_UPGRADE ->
+                runInTerminal(activity.getString(R.string.settings_distro_security_upgrade), DistroActions.SECURITY_UPGRADE_COMMAND)
+            DistroActions.CLEAN_ORPHANS ->
+                runInTerminal(activity.getString(R.string.settings_distro_clean_orphans), DistroActions.CLEAN_ORPHANS_COMMAND)
+        }
+    }
+
     /** 安装中日韩字体：与其他工具一致，跳终端执行 apt 安装，返回设置页后刷新状态。 */
     override fun onInstallFont(font: CjkFonts.Font) {
         val name = activity.getString(fontStringRes(font.titleKey()))

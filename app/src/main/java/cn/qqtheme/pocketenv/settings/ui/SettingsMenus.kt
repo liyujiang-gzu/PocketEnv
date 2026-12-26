@@ -33,6 +33,23 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.label
 
+/** Linux 发行版上下文菜单动作：key 与对应 guest 命令。 */
+internal object DistroActions {
+    const val UPDATE_INDEX = "update_index"
+    const val SECURITY_UPGRADE = "security_upgrade"
+    const val CLEAN_ORPHANS = "clean_orphans"
+
+    /** 更新包索引（-y 自动确认，非交互）。 */
+    const val UPDATE_INDEX_COMMAND = "apt-get update -y"
+
+    /** 仅升级安全补丁：确保安装 unattended-upgrades 后执行安全源升级。 */
+    const val SECURITY_UPGRADE_COMMAND =
+        "apt-get update -y && apt-get install -y unattended-upgrades && unattended-upgrade -d"
+
+    /** 清理孤儿依赖：-y 自动确认后移除不再被依赖的包。 */
+    const val CLEAN_ORPHANS_COMMAND = "apt-get autoremove --purge -y"
+}
+
 /** 设置页软件源类别：菜单选项与当前值都按类别取用。 */
 internal object MirrorKinds {
     const val APT = "apt"
