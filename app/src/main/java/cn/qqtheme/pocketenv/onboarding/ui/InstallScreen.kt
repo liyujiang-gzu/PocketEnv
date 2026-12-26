@@ -36,6 +36,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -204,12 +205,21 @@ private fun SourcePicker(
     var customShaError by rememberSaveable { mutableStateOf(false) }
     var manualExpanded by rememberSaveable { mutableStateOf(false) }
 
+    // 开始测速后自动收起手动列表，避免测速面板旁堆叠整个选源列表
+    LaunchedEffect(state.speedTesting) { if (state.speedTesting) manualExpanded = false }
+
     if (state.speedTesting) {
         SpeedTestPanel(state)
         TextButton(
             onClick = { manualExpanded = !manualExpanded },
             modifier = Modifier.testTag(TestTags.INSTALL_MANUAL_SOURCE),
-        ) { Text(stringResource(R.string.install_manual_source_toggle)) }
+        ) {
+            Text(
+                stringResource(
+                    if (manualExpanded) R.string.install_manual_source_collapse else R.string.install_manual_source_toggle,
+                ),
+            )
+        }
         if (!manualExpanded && state.phase == InstallPhase.SOURCE) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -245,7 +255,13 @@ private fun SourcePicker(
         TextButton(
             onClick = { manualExpanded = !manualExpanded },
             modifier = Modifier.testTag(TestTags.INSTALL_MANUAL_SOURCE),
-        ) { Text(stringResource(R.string.install_manual_source_toggle)) }
+        ) {
+            Text(
+                stringResource(
+                    if (manualExpanded) R.string.install_manual_source_collapse else R.string.install_manual_source_toggle,
+                ),
+            )
+        }
     }
 
     val quickStartOnly = state.phase == InstallPhase.SOURCE && state.quickStart && !state.speedTesting && !manualExpanded
@@ -413,8 +429,9 @@ private fun SpeedTestPanel(state: InstallUiState) {
                 text = state.status.ifBlank { stringResource(R.string.install_speed_testing) },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            sources.forEachIndexed { index, source ->
-                val result = state.speedTestResults[index] ?: return@forEachIndexed
+            state.speedTestResults.keys.sorted().forEach { index ->
+                val source = sources.getOrNull(index) ?: return@forEach
+                val result = state.speedTestResults[index] ?: return@forEach
                 Row(
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.speedTest(index)),
                     horizontalArrangement = Arrangement.SpaceBetween,

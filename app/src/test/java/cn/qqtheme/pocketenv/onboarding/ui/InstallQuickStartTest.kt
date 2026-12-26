@@ -19,6 +19,8 @@ import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
+import cn.qqtheme.pocketenv.shared.state.SpeedTestResult
+import cn.qqtheme.pocketenv.shared.state.SpeedTestStatus
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertTrue
@@ -110,5 +112,34 @@ class InstallQuickStartTest {
         compose.onNodeWithTag(TestTags.INSTALL_MANUAL_SOURCE).performClick()
         compose.onNodeWithTag(TestTags.source(0)).assertExists()
         compose.onNodeWithTag(TestTags.source(RootfsDownloader.SOURCES.size)).assertExists()
+    }
+
+    @Test
+    fun 测速面板仅展示已写入的国内源状态() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            InstallUiState().apply {
+                quickStart = true
+                speedTesting = true
+                status = "正在测速"
+                speedTestResults =
+                    mapOf(
+                        0 to SpeedTestResult(SpeedTestStatus.DONE, 2048L),
+                        1 to SpeedTestResult(SpeedTestStatus.TESTING),
+                        2 to SpeedTestResult(SpeedTestStatus.WAITING),
+                        3 to SpeedTestResult(SpeedTestStatus.FAILED),
+                    )
+            }
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                InstallScreen(state = state, callbacks = callbacks)
+            }
+        }
+
+        compose.onNodeWithTag(TestTags.INSTALL_SPEED_TEST).assertExists()
+        compose.onNodeWithTag(TestTags.speedTest(0)).assertExists()
+        compose.onNodeWithTag(TestTags.speedTest(3)).assertExists()
+        // 未测速的官方源不显示
+        compose.onNodeWithTag(TestTags.speedTest(RootfsDownloader.SOURCES.size - 1)).assertDoesNotExist()
     }
 }

@@ -40,7 +40,6 @@ fun ProjectViewModel.install(
 ) {
     val app = getApplication<Application>()
     val sourceOrder = installUi.sourceOrder
-    val sourceName = installUi.sourceName
     installUi.phase = InstallPhase.RUNNING
     installUi.speedTesting = false
     installUi.indeterminate = false
@@ -62,15 +61,21 @@ fun ProjectViewModel.install(
                         customUrl,
                         customSha256,
                         sourceOrder = sourceOrder,
+                        onAttempt = { name ->
+                            // 下载源可能回退到下一个镜像：状态文案跟随实际使用的源
+                            postToMain {
+                                installUi.sourceName = name
+                                installUi.status =
+                                    if (name.isBlank()) {
+                                        app.getString(R.string.project_rootfs_downloading)
+                                    } else {
+                                        app.getString(R.string.project_rootfs_downloading_from, name)
+                                    }
+                            }
+                        },
                         progress =
                             RootfsDownloader.Progress { done, total ->
                                 postToMain {
-                                    installUi.status =
-                                        if (sourceName.isBlank()) {
-                                            app.getString(R.string.project_rootfs_downloading)
-                                        } else {
-                                            app.getString(R.string.project_rootfs_downloading_from, sourceName)
-                                        }
                                     installUi.progress =
                                         if (total > 0) done.toFloat() / total else 0f
                                     installUi.indeterminate = total <= 0
