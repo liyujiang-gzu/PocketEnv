@@ -19,6 +19,7 @@ const pages = [
   { file: 'desktop.html', page: 'desktop' },
   { file: 'privacy.html', page: 'privacy' },
   { file: 'agreement.html', page: 'agreement' },
+  { file: 'compare.html', page: 'compare' },
 ]
 
 for (const { file, page } of pages) {

@@ -5,8 +5,9 @@ import ProPage from './pages/ProPage.vue'
 import DesktopPage from './pages/DesktopPage.vue'
 import PrivacyDoc from './pages/PrivacyDoc.vue'
 import AgreementDoc from './pages/AgreementDoc.vue'
+import ComparePage from './pages/ComparePage.vue'
 
-export type PageName = 'home' | 'pro' | 'desktop' | 'privacy' | 'agreement'
+export type PageName = 'home' | 'pro' | 'desktop' | 'privacy' | 'agreement' | 'compare'
 
 const pages = {
   home: HomePage,
@@ -14,6 +15,7 @@ const pages = {
   desktop: DesktopPage,
   privacy: PrivacyDoc,
   agreement: AgreementDoc,
+  compare: ComparePage,
 } as const
 
 /**
