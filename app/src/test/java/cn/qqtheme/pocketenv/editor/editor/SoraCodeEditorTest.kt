@@ -20,12 +20,10 @@ import cn.qqtheme.pocketenv.editor.awaitSoraLayoutIdle
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
-import cn.qqtheme.pocketenv.editor.theme.SoraThemes
 import io.github.rosemoe.sora.widget.CodeEditor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,11 +44,6 @@ class SoraCodeEditorTest {
     val compose = createComposeRule()
 
     private val context = RuntimeEnvironment.getApplication()
-
-    @Before
-    fun initThemes() {
-        SoraThemes.init(context)
-    }
 
     private fun document(text: String = "val x = 1") = EditorDocument(text = text, language = EditorLanguage.KOTLIN)
 
