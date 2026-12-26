@@ -309,6 +309,7 @@ apksigner verify --verbose "$APK"
 
 - 默认前景 / 背景与 ANSI 16 色集中在 `TerminalPalette`（浅色为 GitHub Light 方案），随解析深浅切换。
 - `terminal-view` 渲染器跳过默认背景格：终端画布底色必须等于模拟器默认背景色（深 `#000000`、浅 `#FFFFFF`），否则露底。
+- CLI 日志（`CliLogView`）的 ANSI 16 色独立于终端，在 `shared/ui/AnsiText.kt`（`ANSI_COLORS`/`ANSI_BRIGHT_COLORS` 与 `*_LIGHT` 两套），按 `LocalPocketDarkTheme` 选择；两套都必须满足正文对比度底线（见 `DESIGN.md` 3.5），日志底色用 `surfaceContainerLow`。
 
 ### 官网 / WebView
 
