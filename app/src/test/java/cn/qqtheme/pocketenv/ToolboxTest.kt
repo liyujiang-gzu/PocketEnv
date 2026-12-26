@@ -77,8 +77,8 @@ class ToolboxTest {
             Toolbox.SECTIONS.map { it.titleKey() },
         )
         assertEquals(
-            "常用工具依次为常用命令、网络命令、编辑器（Git 移到版本工具分区）",
-            listOf("cli", "net", "editor"),
+            "常用工具依次为常用命令、网络命令（Git 移到版本工具分区）",
+            listOf("cli", "net"),
             Toolbox.SECTIONS[0].tools().map { it.id() },
         )
         assertEquals(
