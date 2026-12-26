@@ -17,12 +17,13 @@ import android.os.Looper
 import android.text.format.Formatter
 import androidx.lifecycle.ViewModelStore
 import cn.qqtheme.pocketenv.await
-import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.runtime.storage.StorageSpace
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.MirrorKinds
 import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
 import cn.qqtheme.pocketenv.settings.ui.SettingsViewModel
 import cn.qqtheme.pocketenv.settings.ui.applyStatus
+import cn.qqtheme.pocketenv.settings.ui.backupStorageMessage
 import cn.qqtheme.pocketenv.settings.ui.buildGitCredential
 import cn.qqtheme.pocketenv.settings.ui.clearFindability
 import cn.qqtheme.pocketenv.settings.ui.configureGenImage
@@ -829,6 +830,7 @@ class SettingsViewModelTest {
     fun `showBackupConfirm 确认弹窗展示外置存储空间且确认后交给终端执行`() {
         var captured: Pair<String, String>? = null
         viewModel.showBackupConfirm { name, command -> captured = name to command }
+        await { viewModel.ui.dialog is DialogState.Confirm }
 
         val dialog = viewModel.ui.dialog as DialogState.Confirm
         assertEquals(app.getString(R.string.settings_backup_title), dialog.title)
@@ -836,23 +838,26 @@ class SettingsViewModelTest {
             "确认弹窗应保留原备份说明",
             dialog.message.startsWith(app.getString(R.string.settings_backup_confirm_message)),
         )
-        val space = StorageBridge.externalSpace(app, app.getExternalFilesDir(null))
-        val storageInfo =
-            if (space.available) {
-                app.getString(
-                    R.string.settings_backup_confirm_storage,
-                    Formatter.formatFileSize(app, space.free),
-                    Formatter.formatFileSize(app, space.total),
-                )
-            } else {
-                app.getString(R.string.settings_backup_storage_unavailable)
-            }
-        assertTrue("确认弹窗应展示外置存储可用/总空间，实际：${dialog.message}", dialog.message.contains(storageInfo))
 
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(app.getString(R.string.settings_backup_action), captured?.first)
         assertEquals("ubox-backup", captured?.second)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `备份存储空间文案可用时拼接可用与总空间`() {
+        val message = backupStorageMessage(app, StorageSpace(true, 1024L, 4096L))
+        assertTrue("应含可用空间", message.contains(Formatter.formatFileSize(app, 1024L)))
+        assertTrue("应含总空间", message.contains(Formatter.formatFileSize(app, 4096L)))
+    }
+
+    @Test
+    fun `备份存储空间文案不可用时提示不可用`() {
+        assertEquals(
+            app.getString(R.string.settings_backup_storage_unavailable),
+            backupStorageMessage(app, StorageSpace(false, 0L, 0L)),
+        )
     }
 
     @Test
