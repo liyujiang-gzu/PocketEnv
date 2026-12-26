@@ -117,7 +117,7 @@ internal data class MenuChoice(
     val selected: Boolean = false,
     /** 未选中时行尾展示下载图标（如字体/浏览器组合菜单的「未安装项」）；选中项仍以 ✓ 表示。 */
     val downloadable: Boolean = false,
-    /** 危险动作：菜单项文字标红（如跨版本升级）。 */
+    /** 危险动作：菜单项文字标红（如升级 LTS 发行版）。 */
     val danger: Boolean = false,
 )
 
