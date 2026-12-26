@@ -67,6 +67,10 @@ internal fun GitLegend() {
     // 未纳入版本管理的条目
     GitLegendRow('?')
     GitLegendRow('!')
+    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    // 目录行不用字母，改用同色圆点区分无变动与已修改
+    GitLegendDirRow('H')
+    GitLegendDirRow('M')
 }
 
 @Composable
@@ -97,9 +101,20 @@ private fun GitLegendRow(marker: Char) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // 目录行的 M / H 用圆点表达，行尾同色圆点提示「目录也这么看」
-        if (marker == 'H' || marker == 'M') {
-            Spacer(Modifier.weight(1f))
+    }
+}
+
+/** 目录圆点图例行：圆点占字母列宽，与上方字母行左对齐。 */
+@Composable
+private fun GitLegendDirRow(marker: Char) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.width(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 modifier =
                     Modifier
@@ -107,13 +122,14 @@ private fun GitLegendRow(marker: Char) {
                         .size(8.dp)
                         .background(fileStatusColor(marker), CircleShape),
             )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = stringResource(R.string.terminal_git_legend_directories),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
+        Spacer(Modifier.width(12.dp))
+        // 目录与状态合成一行，避免英文下状态词与字母行重复
+        Text(
+            text = stringResource(R.string.terminal_git_legend_directories) + " · " + fileStatusLabel(marker),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
