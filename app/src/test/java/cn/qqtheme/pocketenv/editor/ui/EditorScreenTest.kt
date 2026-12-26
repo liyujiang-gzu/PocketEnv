@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.awaitSoraLayoutIdle
 import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
@@ -102,7 +103,11 @@ class EditorScreenTest {
         queue.add(compose.activity.window.decorView)
         while (queue.isNotEmpty()) {
             val view = queue.removeFirst()
-            if (view is CodeEditor) return view
+            if (view is CodeEditor) {
+                // 等 sora 后台行测量完成后再让测试 commitText，避免异步布局竞态越界。
+                awaitSoraLayoutIdle()
+                return view
+            }
             if (view is ViewGroup) {
                 for (index in 0 until view.childCount) queue.add(view.getChildAt(index))
             }

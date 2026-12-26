@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.editor.awaitSoraLayoutIdle
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
@@ -66,6 +67,8 @@ class EditorToolbarTest {
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
         )
         editor.layout(0, 0, width, height)
+        // sora 行布局测量在后台线程池异步完成，等其空闲再允许 commitText，避免偶发越界。
+        awaitSoraLayoutIdle()
         return editor
     }
 
