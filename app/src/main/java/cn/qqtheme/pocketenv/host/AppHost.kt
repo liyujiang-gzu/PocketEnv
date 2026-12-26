@@ -52,7 +52,7 @@ interface AppHost :
     /** 系统文件选择器启动器（原 SettingsController.backupLauncher）。 */
     val backupLauncher: ActivityResultLauncher<Intent>
 
-    /** 系统目录选择器（从手机存储导入项目）。 */
+    /** 系统目录选择器（从 SD 卡导入项目）。 */
     val importLauncher: ActivityResultLauncher<Intent>
 
     // ------------------------------------------------------------ 服务绑定

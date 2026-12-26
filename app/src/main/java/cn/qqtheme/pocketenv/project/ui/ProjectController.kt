@@ -261,7 +261,7 @@ class ProjectController(
             ProjectTemplateKeys.ANDROID to { showNewAndroidNameDialog() },
         )
 
-    /** 从手机存储导入项目到工作区。 */
+    /** 从 SD 卡导入项目到工作区。 */
     fun onImportProject() {
         host.importLauncher.launch(StorageBridge.treePickerIntent())
     }

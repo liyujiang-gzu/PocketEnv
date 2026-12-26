@@ -100,7 +100,7 @@
     <string name="project_export_tar">tar.gz</string>
     <string name="project_export_zip">zip</string>
     <string name="project_export_started">Exporting %1$s…</string>
-    <string name="project_import_title">Import project from phone storage</string>
+    <string name="project_import_title">Import project from sdcard</string>
     <string name="project_import_busy">Copying project files…</string>
     <string name="project_import_done">Files imported: %1$d</string>
     <string name="project_import_failed">Import failed: %1$s</string>
