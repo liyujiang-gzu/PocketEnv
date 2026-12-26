@@ -23,7 +23,7 @@
     <string name="settings_skill_brooks_title">Code Quality</string>
     <string name="settings_skill_brooks_summary">Diagnose six code decay risks against 12 classic software engineering books</string>
     <string name="settings_skill_impeccable_title">Impeccable</string>
-    <string name="settings_skill_impeccable_summary">Design skills and UI anti-pattern detection for higher-quality interfaces</string>
+    <string name="settings_skill_impeccable_summary">Design skills and UI anti-pattern detection; a superset of frontend-design</string>
     <string name="settings_skill_jscpd_title">Jscpd</string>
     <string name="settings_skill_jscpd_summary">Detect copy-paste and near-duplicate code to find refactoring hotspots</string>
     <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills. Agents will stop loading them.</string>
