@@ -42,6 +42,10 @@ const sources: Array<{ name: string; href?: string }> = [
   { name: 'DSHA' },
   { name: 'MobileHarness' },
   { name: 'OpenCode Mobile' },
+  { name: 'AntiGem' },
+  { name: 'Buddy' },
+  { name: 'cl0udly' },
+  { name: 'Horus' },
   { name: 'Termux', href: 'https://github.com/termux/termux-app' },
   { name: 'Andronix', href: 'https://andronix.app' },
   { name: 'UserLAnd', href: 'https://github.com/CypherpunkArmory/UserLAnd' },
@@ -95,9 +99,9 @@ const sources: Array<{ name: string; href?: string }> = [
       <div class="compare-scroll" aria-label="对比表可横向滚动" tabindex="0">
         <table class="compare">
           <thead>
-            <tr v-for="cat in categories" :key="'cat-' + cat.key">
+            <tr v-for="cat in categories" :key="'cat-' + cat.key" class="cat">
               <th class="dim-col" scope="col" aria-hidden="true"></th>
-              <th class="cat cat-band" :colspan="products.length" :data-zh="cat.zh" :data-en="cat.en">{{ cat.zh }}</th>
+              <th class="cat cat-band" scope="colgroup" :colspan="products.length" :data-zh="cat.zh" :data-en="cat.en">{{ cat.zh }}</th>
             </tr>
             <tr class="prod-head">
               <th class="dim-col" scope="col" data-zh="维度" data-en="Dimension">维度</th>
@@ -113,6 +117,7 @@ const sources: Array<{ name: string; href?: string }> = [
                 <span
                   v-if="isMe(p.key)"
                   class="me-flag"
+                  aria-hidden="true"
                   style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);"
                   :data-zh="p.zh"
                   :data-en="'compare/this'"
@@ -172,6 +177,7 @@ const sources: Array<{ name: string; href?: string }> = [
           <span v-else>{{ s.name }}</span>
         </li>
       </ul>
+      <p class="source-note reveal" data-zh="注：带链接者为已核实的官方仓库/文档/商店页；仅列名称者暂未核实到官方链接，其数据出自公开渠道，存疑处一律以「—」标注。" data-en="Note: linked entries are verified official repos/docs/store pages; name-only entries have no verified official link yet — their data comes from public channels and anything uncertain is marked “—”.">注：带链接者为已核实的官方仓库/文档/商店页；仅列名称者暂未核实到官方链接，其数据出自公开渠道，存疑处一律以「—」标注。</p>
     </div>
   </section>
 

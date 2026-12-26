@@ -800,24 +800,28 @@ section { padding: 96px 0; }
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
 }
-.compare th:first-child,
-.compare td:first-child {
+/* 以下规则全部限定在 .compare-scroll 作用域内，避免泄漏到既有页面（如 ProPage）
+   同样使用 .compare 的版本对比表（首列 sticky/投影/高亮仅属于对比页宽表）。 */
+.compare-scroll th:first-child,
+.compare-scroll td:first-child {
     position: sticky;
     left: 0;
     z-index: 1;
     background: var(--surface);
     box-shadow: 4px 0 8px rgba(0, 0, 0, .12);
 }
-.compare th.cat {
+.compare-scroll th.cat {
     background: var(--bg-soft);
     color: var(--muted);
 }
-.compare th.cat-band {
+.compare-scroll th.cat-band {
     text-transform: none;
     letter-spacing: 1px;
     font-size: 0.8rem;
 }
-.compare .me {
+/* 类别 band 行最左侧粘性空格随 band 主体配色，避免横向滚动时出现颜色断层。 */
+.compare-scroll tr.cat th.dim-col { background: var(--bg-soft); }
+.compare-scroll .me {
     background: color-mix(in srgb, var(--accent) 12%, var(--surface));
     box-shadow: inset 0 0 0 1px var(--accent-dim);
 }
@@ -826,6 +830,11 @@ section { padding: 96px 0; }
     color: var(--faint);
     font-size: 0.85rem;
     margin: 0 0 16px;
+}
+.source-note {
+    color: var(--faint);
+    font-size: 0.85rem;
+    margin: 16px 0 0;
 }
 @media (min-width: 1200px) {
     .compare-section .wrap { max-width: min(1920px, 96vw); }
