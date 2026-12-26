@@ -628,26 +628,30 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 关于页身份卡显示开源版徽标与看专业版看桌面版() {
+    fun 关于页身份卡展示开源版专业版桌面版三枚入口() {
+        var official = false
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
-        render(SettingsUiState().apply { tab = 3 }, callbacks)
+        render(SettingsUiState().apply { tab = 3 }, callbacks, onOfficialSite = { official = true })
 
-        compose.onNodeWithText(context.getString(R.string.settings_edition_label)).assertExists()
+        compose
+            .onNodeWithTag(TestTags.settingsRow("open_source"))
+            .assertExists()
+            .assertTextContains(context.getString(R.string.settings_edition_open_source))
+            .performClick()
+        assertTrue("开源版应回调官网", official)
         compose
             .onNodeWithTag(TestTags.settingsRow("download_pro"))
             .assertExists()
-            .assertTextContains(
-                context.getString(R.string.settings_download_pro),
-            ).performClick()
-        assertTrue("看专业版应回调", callbacks.downloadPro)
+            .assertTextContains(context.getString(R.string.settings_edition_pro))
+            .performClick()
+        assertTrue("专业版应回调", callbacks.downloadPro)
         compose
             .onNodeWithTag(TestTags.settingsRow("desktop_version"))
             .assertExists()
-            .assertTextContains(
-                context.getString(R.string.settings_view_desktop),
-            ).performClick()
-        assertTrue("看桌面版应回调", callbacks.desktopVersion)
+            .assertTextContains(context.getString(R.string.settings_edition_desktop))
+            .performClick()
+        assertTrue("桌面版应回调", callbacks.desktopVersion)
         // 检查更新仍在同一卡内
         compose.onNodeWithTag(TestTags.settingsRow("version")).assertExists()
     }

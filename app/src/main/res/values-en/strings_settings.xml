@@ -79,9 +79,10 @@
     <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other GitHub downloads through one proxy for higher success rates</string>
     <string name="settings_pro_badge">PRO</string>
     <string name="settings_download_pro">See Pro</string>
-    <string name="settings_view_desktop">See desktop</string>
     <string name="settings_desktop_title">PortableEnv</string>
-    <string name="settings_edition_label">Open source</string>
+    <string name="settings_edition_open_source">Open source</string>
+    <string name="settings_edition_pro">Pro</string>
+    <string name="settings_edition_desktop">Desktop</string>
     <string name="pro_guide_title">Pro-only feature</string>
     <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the open-source edition. These advanced features are polished out of pure passion, yet developing, testing and maintaining them still costs real money. So they sit behind a modest threshold that keeps only loyal users willing to support the project, letting it keep going.\n\nGet Pro to unlock it.</string>
     <string name="pro_review_title">Git review workbench</string>
@@ -201,8 +202,7 @@
 
     <!-- Settings: about -->
     <string name="settings_section_channels">Official channels</string>
-    <string name="settings_section_terms">User terms</string>
-    <string name="settings_section_licenses">Open-source licenses</string>
+    <string name="settings_section_legal">Legal information</string>
     <string name="settings_about_source_repos">Gitee / GitHub repositories — tap to choose a host</string>
     <string name="settings_row_official">Homepage</string>
     <string name="settings_official_desc">Visit the official site for features, downloads and guides</string>

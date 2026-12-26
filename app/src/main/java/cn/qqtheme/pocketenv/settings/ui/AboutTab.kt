@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +63,7 @@ internal fun AboutTab(
     AboutIdentityCard(
         state,
         onCheckUpdate = callbacks::onCheckUpdate,
+        onOpenSource = onOfficialSite,
         onDownloadPro = callbacks::onDownloadPro,
         onDesktopVersion = callbacks::onDesktopVersion,
     )
@@ -88,7 +88,7 @@ internal fun AboutTab(
         onClick = callbacks::onFeedback,
     )
 
-    SectionHeader(stringResource(R.string.settings_section_terms))
+    SectionHeader(stringResource(R.string.settings_section_legal))
     ItemCard(
         title = stringResource(R.string.settings_row_privacy),
         subtitle = stringResource(R.string.settings_privacy_desc),
@@ -101,8 +101,6 @@ internal fun AboutTab(
         modifier = Modifier.testTag(TestTags.settingsRow("agreement")),
         onClick = onAgreement,
     )
-
-    SectionHeader(stringResource(R.string.settings_section_licenses))
     ItemCard(
         title = stringResource(R.string.settings_row_license),
         subtitle = stringResource(R.string.settings_license_desc),
@@ -126,15 +124,15 @@ internal fun AboutTab(
     }
 }
 
-/** 关于页顶部身份卡：居中展示图标 + 名称 + 版本与版本徽标，检查更新/看专业版/看桌面版作为卡内动作。 */
+/** 关于页顶部身份卡：居中展示图标 + 名称 + 版本号，版本号下、检查更新上水平居中三枚版本入口（开源版/专业版/桌面版）。 */
 @Composable
 internal fun AboutIdentityCard(
     state: SettingsUiState,
     onCheckUpdate: () -> Unit,
+    onOpenSource: () -> Unit = {},
     onDownloadPro: () -> Unit = {},
     onDesktopVersion: () -> Unit = {},
 ) {
-    val isPro = booleanResource(R.bool.settings_is_pro)
     ContentCard(
         modifier = Modifier.testTag(TestTags.settingsRow("identity")),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp),
@@ -175,56 +173,58 @@ internal fun AboutIdentityCard(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(2.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = state.appVersion,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                EditionBadge(isPro)
-            }
+            Text(
+                text = state.appVersion,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
             Spacer(Modifier.height(8.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(
-                    onClick = onCheckUpdate,
-                    modifier = Modifier.testTag(TestTags.settingsRow("version")),
-                ) { Text(stringResource(R.string.settings_check_update)) }
-                if (!isPro) {
-                    TextButton(
-                        onClick = onDownloadPro,
-                        modifier = Modifier.testTag(TestTags.settingsRow("download_pro")),
-                    ) { Text(stringResource(R.string.settings_download_pro)) }
-                    TextButton(
-                        onClick = onDesktopVersion,
-                        modifier = Modifier.testTag(TestTags.settingsRow("desktop_version")),
-                    ) { Text(stringResource(R.string.settings_view_desktop)) }
-                }
+                EditionChip(
+                    text = stringResource(R.string.settings_edition_open_source),
+                    onClick = onOpenSource,
+                    tag = "open_source",
+                )
+                EditionChip(
+                    text = stringResource(R.string.settings_edition_pro),
+                    onClick = onDownloadPro,
+                    tag = "download_pro",
+                )
+                EditionChip(
+                    text = stringResource(R.string.settings_edition_desktop),
+                    onClick = onDesktopVersion,
+                    tag = "desktop_version",
+                )
             }
+            Spacer(Modifier.height(4.dp))
+            TextButton(
+                onClick = onCheckUpdate,
+                modifier = Modifier.testTag(TestTags.settingsRow("version")),
+            ) { Text(stringResource(R.string.settings_check_update)) }
         }
     }
 }
 
-/** 版本徽标：开源版/专业版由 `settings_edition_label` 与 `settings_is_pro` 决定，Pro 构建覆盖资源即可。 */
+/** 版本入口 chip：点按跳转到对应版本介绍页（开源版→官网首页，专业版→professional.html，桌面版→desktop.html）。 */
 @Composable
-private fun EditionBadge(isPro: Boolean) {
-    val container = if (isPro) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
-    val content = if (isPro) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
-    Text(
-        text = stringResource(R.string.settings_edition_label),
-        style = MaterialTheme.typography.labelSmall,
-        color = content,
+private fun EditionChip(text: String, onClick: () -> Unit, tag: String) {
+    TextButton(
+        onClick = onClick,
         modifier =
             Modifier
                 .clip(RoundedCornerShape(50))
-                .background(container)
-                .padding(horizontal = 6.dp, vertical = 1.dp)
-                .testTag(TestTags.settingsRow("edition_badge")),
-    )
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .testTag(TestTags.settingsRow(tag)),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    }
 }
