@@ -607,15 +607,13 @@ class SettingsControllerTest {
         controller.onUbuntu()
 
         assertTrue(viewModel.ui.ubuntu)
-        // 先 idle 主线程让 toggle 启动的协程把内存缓存置位并派发 DataStore 写入；
-        // 再用独立 suspend 轮询等待持久化收敛，避免在主线程 idle 期间与在途写争用导致超时。
-        await { SafAccess.granted() }
+        assertTrue("切换后内存缓存应同步置位", SafAccess.granted())
         awaitPersistedSaf(expected = true)
 
         controller.onUbuntu()
 
         assertFalse(viewModel.ui.ubuntu)
-        await { !SafAccess.granted() }
+        assertFalse("再次切换后内存缓存应同步清除", SafAccess.granted())
         awaitPersistedSaf(expected = false)
     }
 
@@ -788,14 +786,19 @@ class SettingsControllerTest {
 
     private fun archiveFile(name: String): File = StorageBridge(app).guestToHost("/sdcard/Download/backups/restore-$name")!!
 
-    /** 在 DataStore 自有线程上轮询持久化值收敛；不 idle 主线程，避免与写入协程争用。 */
-    private fun awaitPersistedSaf(expected: Boolean) =
+    /** 推进主线程让落盘协程继续，并轮询 DataStore 收敛；30s 超时容错满载。 */
+    private fun awaitPersistedSaf(expected: Boolean) {
+        val looper = Shadows.shadowOf(android.os.Looper.getMainLooper())
+        val prefs = Prefs(app)
         runBlocking {
-            val prefs = Prefs(app)
             withTimeout(30_000) {
-                while (prefs.boolean(prefs.safGranted) != expected) delay(10)
+                while (prefs.boolean(prefs.safGranted) != expected) {
+                    looper.idle()
+                    delay(10)
+                }
             }
         }
+    }
 
     private class FakeSettingsRepository(
         context: Context,
