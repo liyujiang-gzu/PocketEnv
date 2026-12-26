@@ -120,6 +120,9 @@ interface TerminalCallbacks {
 
     fun onShowKeyboard()
 
+    /** 切换输入法中英文（优先同输入法语言子类型，其次下一个输入法/系统选择器）。 */
+    fun onSwitchIme() {}
+
     fun onToggleWakeLock()
 
     fun onExtraKey(label: String)

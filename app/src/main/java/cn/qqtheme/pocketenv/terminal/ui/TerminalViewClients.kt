@@ -32,7 +32,9 @@ internal fun terminalViewClient(c: TerminalController): TerminalViewClient =
 
         override fun shouldBackButtonBeMappedToEscape(): Boolean = false
 
-        override fun shouldEnforceCharBasedInput(): Boolean = true
+        // 输入连接由 TerminalInputBox 提供（普通文本多行 + 组词隔离），
+        // 不再走上游强制字符输入分支。
+        override fun shouldEnforceCharBasedInput(): Boolean = false
 
         override fun shouldUseCtrlSpaceWorkaround(): Boolean = false
 
