@@ -12,7 +12,10 @@
  */
 package cn.qqtheme.pocketenv.shared.git
 
+import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.util.LocaleOverride
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,5 +46,38 @@ class GitDialogsTest {
 
         assertTrue(state is DialogState.Output)
         assertTrue("提交补丁应启用 diff 着色", state.diff)
+    }
+
+    @Test
+    fun `相对时间按档位渲染英文`() {
+        val app = RuntimeEnvironment.getApplication()
+        try {
+            LocaleOverride.applyToApplication(app, AppLanguage.EN)
+            val now = 1_800_000_000L
+            assertEquals("30 seconds ago", GitDialogs.relativeTime(app, now - 30, now))
+            assertEquals("1 minute ago", GitDialogs.relativeTime(app, now - 60, now))
+            assertEquals("59 minutes ago", GitDialogs.relativeTime(app, now - 3_599, now))
+            assertEquals("1 hour ago", GitDialogs.relativeTime(app, now - 3_600, now))
+            assertEquals("1 day ago", GitDialogs.relativeTime(app, now - 86_400, now))
+            assertEquals("1 year ago", GitDialogs.relativeTime(app, now - 31_536_000, now))
+        } finally {
+            LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)
+        }
+    }
+
+    @Test
+    fun `相对时间按档位渲染中文且时钟回拨归零`() {
+        val app = RuntimeEnvironment.getApplication()
+        try {
+            LocaleOverride.applyToApplication(app, AppLanguage.ZH)
+            val now = 1_800_000_000L
+            assertEquals("30秒前", GitDialogs.relativeTime(app, now - 30, now))
+            assertEquals("2分钟前", GitDialogs.relativeTime(app, now - 120, now))
+            assertEquals("1年前", GitDialogs.relativeTime(app, now - 31_536_000, now))
+            // 提交时间晚于当下（时钟回拨/异常数据）按 0 秒处理，避免负档位
+            assertEquals("0秒前", GitDialogs.relativeTime(app, now + 60, now))
+        } finally {
+            LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)
+        }
     }
 }
