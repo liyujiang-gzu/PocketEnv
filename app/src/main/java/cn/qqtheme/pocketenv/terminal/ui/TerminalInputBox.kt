@@ -36,6 +36,9 @@ class TerminalInputBox(
     val terminalView: TerminalView,
     var shiftProvider: () -> Boolean = { false },
 ) : FrameLayout(context) {
+    /** 供布局工具识别的单参构造：内部包裹一个空白终端视图。 */
+    constructor(context: Context) : this(context, TerminalView(context, null))
+
     init {
         // 复用的 TerminalView 可能仍挂在旧容器上，先摘下来再挂入当前输入宿主。
         (terminalView.parent as? ViewGroup)?.removeView(terminalView)

@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Intent
 import android.content.ServiceConnection
@@ -373,7 +374,12 @@ class TerminalController(
         imm.showInputMethodPicker()
     }
 
-    /** 循环切换当前输入法已启用的语言子类型；不可切换时返回 false 交由兜底逻辑。 */
+    /**
+     * 循环切换当前输入法已启用的语言子类型；不可切换时返回 false 交由兜底逻辑。
+     * setCurrentInputMethodSubtype 在标准 Android 上需要 WRITE_SECURE_SETTINGS，
+     * 普通应用通常会抛 SecurityException，已捕获并回退到切换输入法/选择器。
+     */
+    @SuppressLint("MissingPermission")
     private fun switchImeSubtype(imm: InputMethodManager): Boolean {
         val imeId =
             Settings.Secure.getString(activity.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
