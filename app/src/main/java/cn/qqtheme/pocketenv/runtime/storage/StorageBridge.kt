@@ -15,15 +15,24 @@ package cn.qqtheme.pocketenv.runtime.storage
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /** 批量发布导出产物的结果计数。 */
 data class ExportOutcome(
     val exported: Int,
     val failed: Int,
+)
+
+/** 外置存储卷的空间：available=false 表示不可用（未挂载或无法读取）。 */
+data class StorageSpace(
+    val available: Boolean,
+    val free: Long,
+    val total: Long,
 )
 
 /**
@@ -192,6 +201,24 @@ class StorageBridge(
 
         /** guest 路径对应的 MediaStore 相对路径；统一只发布到公共备份目录，其余返回 null。 */
         fun relativePathOf(guestPath: String): String? = if (guestPath.startsWith(BACKUP_DIR_PATH)) BACKUP_RELATIVE_PATH else null
+
+        /** 目录所在卷的可用/总空间；dir 为 null 或无法读取（total<=0）时 available=false。可用字节取 StorageManager 的可分配字节。 */
+        @JvmStatic
+        fun externalSpace(
+            context: Context,
+            dir: File?,
+        ): StorageSpace {
+            if (dir == null) return StorageSpace(false, 0L, 0L)
+            val total = dir.totalSpace
+            if (total <= 0L) return StorageSpace(false, 0L, 0L)
+            val free =
+                try {
+                    context.getSystemService(StorageManager::class.java)?.getAllocatableBytes(StorageManager.UUID_DEFAULT) ?: 0L
+                } catch (error: IOException) {
+                    0L
+                }
+            return StorageSpace(true, free, total)
+        }
 
         /** 单次导入上限：2 GB。 */
         private const val MAX_IMPORT_BYTES = 2L * 1024 * 1024 * 1024

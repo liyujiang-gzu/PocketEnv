@@ -20,6 +20,7 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -276,6 +277,20 @@ class StorageBridgeTest {
             selection: String?,
             selectionArgs: Array<out String>?,
         ): Int = 0
+    }
+
+    @Test
+    fun `外置存储不可用时返回不可用`() {
+        val space = StorageBridge.externalSpace(context, null)
+        assertFalse("null 目录应判定为不可用", space.available)
+        assertEquals(0L, space.total)
+    }
+
+    @Test
+    fun `外置存储可用时返回可用空间`() {
+        val space = StorageBridge.externalSpace(context, context.cacheDir)
+        assertTrue("真实目录应判定为可用", space.available)
+        assertTrue("总空间应大于 0", space.total > 0L)
     }
 
     companion object {

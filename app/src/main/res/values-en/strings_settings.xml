@@ -80,7 +80,7 @@
     <string name="settings_download_pro">Get Pro</string>
     <string name="settings_edition_label">Open source</string>
     <string name="pro_guide_title">Pro-only feature</string>
-    <string name="pro_guide_message">%1$s is a Pro-only feature: free but not open source. Get Pro to use it.</string>
+    <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the open-source edition. These advanced features are polished out of pure passion, yet developing, testing and maintaining them still costs real money. So they sit behind a modest threshold that keeps only loyal users willing to support the project, letting it keep going.\n\nGet Pro to unlock it.</string>
     <string name="pro_review_title">Git review workbench</string>
     <string name="pro_review_desc">Risk grading, hunk-by-hunk review and ask-AI, plus a pre-commit quality gate</string>
     <string name="settings_row_fonts">CJK fonts</string>
@@ -175,6 +175,7 @@
     <string name="settings_restore_path_failed">Cannot resolve the backup guest path; please retry</string>
     <string name="settings_restore_action">Restore Ubuntu backup file</string>
     <string name="settings_backup_dir">Backup folder</string>
+    <string name="settings_backup_storage_unavailable">External storage unavailable</string>
     <string name="settings_backup_dir_desc">Host shared folder for backups and import/export\n%1$s</string>
     <string name="settings_restore_choose_title">Choose a backup to restore</string>
     <string name="settings_reset_no_backup_title">No incremental backup found</string>
