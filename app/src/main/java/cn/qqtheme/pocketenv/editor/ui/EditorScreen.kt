@@ -216,7 +216,7 @@ private fun EditorContent(
                 Text(
                     text = stringResource(R.string.editor_unsaved),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = LocalPocketWarning.current,
                     modifier = Modifier.padding(end = 4.dp),
                 )
             }

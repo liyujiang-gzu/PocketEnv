@@ -43,7 +43,7 @@
 
 | 令牌 | 色值 | 用途 |
 | --- | --- | --- |
-| `PocketWarning` | `#FFB74D` | 经 `LocalPocketWarning` 下发：取消/跳过/关闭/暂停/重启，以及 Git `M`/`A`/`?` 状态色 |
+| `PocketWarning` | `#FFB74D` | 经 `LocalPocketWarning` 下发：取消/跳过/关闭/暂停/重启、编辑器未保存提示，以及 Git `M`/`A`/`?` 状态色 |
 | `PocketOk` | `#66BB6A` | 同 `tertiary`；Snackbar 成功图标色 |
 | `PocketSnackbarSurface` | `#3A3740` | Snackbar 信息/加载底色 |
 | `PocketSnackbarSuccess` | `#17421B` | 成功 Snackbar 容器 |
