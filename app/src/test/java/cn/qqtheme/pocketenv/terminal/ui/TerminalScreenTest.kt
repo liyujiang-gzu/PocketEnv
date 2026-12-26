@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -564,6 +565,68 @@ class TerminalScreenTest {
         compose.onNodeWithText(app.getString(R.string.terminal_git_word_unmerged)).assertIsDisplayed()
         compose.onNodeWithText(app.getString(R.string.terminal_hint_long_press_menu)).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.INFO_POPUP).assertIsDisplayed()
+    }
+
+    @Test
+    fun 图例弹层展示目录状态圆点() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-legend-dir",
+                repoFiles = GitOpsTree.buildTree(listOf("README.md")),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithTag("git_action_legend").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("git_legend_dir_clean", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("git_legend_dir_modified", useUnmergedTree = true).assertExists()
+        compose
+            .onAllNodes(hasText(app.getString(R.string.terminal_git_legend_directories)))
+            .assertCountEquals(2)
+    }
+
+    @Test
+    fun 目录行修改与无变动状态改用圆点() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-dir-dot",
+                repoFiles =
+                    statusTree(
+                        listOf("src/main.kt", "clean/keep.txt"),
+                        " M src/main.kt\u0000",
+                    ),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("git_dir_status_dot_src", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("git_dir_status_dot_clean", useUnmergedTree = true).assertExists()
+        // 圆点替代字母：目录行内不再出现 M / H 字母
+        compose
+            .onAllNodes(hasText("M") and hasAnyAncestor(hasTestTag("git_file_src")), useUnmergedTree = true)
+            .assertCountEquals(0)
+        compose
+            .onAllNodes(hasText("H") and hasAnyAncestor(hasTestTag("git_file_clean")), useUnmergedTree = true)
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun 目录行其他状态保留字母() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-dir-letter",
+                repoFiles = statusTree(listOf("docs/new.txt"), "?? docs/new.txt\u0000"),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        compose
+            .onAllNodes(hasText("?") and hasAnyAncestor(hasTestTag("git_file_docs")), useUnmergedTree = true)
+            .assertCountEquals(1)
+        compose.onNodeWithTag("git_dir_status_dot_docs").assertDoesNotExist()
     }
 
     @Test
