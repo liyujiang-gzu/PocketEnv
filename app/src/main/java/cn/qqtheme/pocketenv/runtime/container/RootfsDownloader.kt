@@ -116,6 +116,68 @@ class RootfsDownloader(
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
 
+        /** 自动测速时每个源采样的最大字节数（Range 请求前 256KB）。 */
+        internal const val SPEED_TEST_SAMPLE_BYTES = 256 * 1024
+
+        /** 自动测速单源连接/读取超时（毫秒）；超时视为该源不可用。 */
+        internal const val SPEED_TEST_TIMEOUT_MS = 2_500
+
+        /**
+         * 对单个下载源做轻量测速：Range GET 采样前 [sampleBytes] 字节并返回估算吞吐（字节/秒）；
+         * 连接失败、超时或响应异常时返回 null。
+         */
+        internal fun measureSpeed(
+            url: String,
+            sampleBytes: Int = SPEED_TEST_SAMPLE_BYTES,
+            timeoutMs: Int = SPEED_TEST_TIMEOUT_MS,
+        ): Long? {
+            var connection: HttpURLConnection? = null
+            return try {
+                connection =
+                    (URL(url).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = timeoutMs
+                        readTimeout = timeoutMs
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "PocketEnv-rootfs")
+                        setRequestProperty("Range", "bytes=0-" + (sampleBytes - 1))
+                    }
+                val code = connection.responseCode
+                if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
+                    return null
+                }
+                val startNs = System.nanoTime()
+                var read = 0
+                BufferedInputStream(connection.inputStream, 8 * 1024).use { input ->
+                    val buffer = ByteArray(8 * 1024)
+                    while (read < sampleBytes) {
+                        val n = input.read(buffer, 0, minOf(buffer.size, sampleBytes - read))
+                        if (n == -1) break
+                        read += n
+                    }
+                }
+                val elapsedNs = System.nanoTime() - startNs
+                if (read <= 0 || elapsedNs <= 0) null else read.toLong() * 1_000_000_000L / elapsedNs
+            } catch (error: Exception) {
+                null
+            } finally {
+                connection?.disconnect()
+            }
+        }
+
+        /**
+         * 国内镜像按测速结果降序排序：测出速度的在前，未测出（null）的排后并保持原顺序；
+         * 官方源不参与首选，始终留给 [attempts] 末尾兜底。
+         */
+        internal fun rankMirrors(
+            speeds: List<Long?>,
+            domesticCount: Int = SOURCES.size - 1,
+        ): List<Int> {
+            val indices = (0 until minOf(domesticCount, speeds.size)).toList()
+            return indices.sortedWith(
+                compareByDescending<Int> { index -> speeds[index] ?: -1L }.thenBy { it },
+            )
+        }
+
         /** 空白校验值视为未填写；其余去首尾空白后交给校验逻辑。 */
         internal fun normalizeSha256(value: String?): String? {
             if (value == null) return null
@@ -178,12 +240,13 @@ class RootfsDownloader(
                 url
             }
 
-        /** 组装待尝试的下载源：自定义地址优先，其次选定源，最后其余内置源兜底。 */
+        /** 组装待尝试的下载源：自定义地址优先，其次选定源，再按 [mirrorOrder]（测速序）补齐其余源兜底。 */
         internal fun attempts(
             preferredSource: Int,
             customUrl: String?,
             customSha256: String?,
             sources: Array<Source> = SOURCES,
+            mirrorOrder: List<Int> = emptyList(),
         ): List<Attempt> {
             val list = ArrayList<Attempt>()
             if (customUrl != null && customUrl.trim().isNotEmpty()) {
@@ -194,7 +257,10 @@ class RootfsDownloader(
                 val source = sources[preferredSource]
                 list.add(Attempt(source.url, source.sha256))
             }
-            for (i in sources.indices) {
+            val ordered =
+                mirrorOrder.filter { it in sources.indices } +
+                    sources.indices.filter { it !in mirrorOrder }
+            for (i in ordered) {
                 if (i == preferredSource) continue
                 list.add(Attempt(sources[i].url, sources[i].sha256))
             }
@@ -220,6 +286,7 @@ class RootfsDownloader(
         preferredSource: Int,
         customUrl: String?,
         customSha256: String?,
+        sourceOrder: List<Int> = emptyList(),
         progress: Progress,
     ): File {
         val target = archive.localFile()
@@ -234,7 +301,7 @@ class RootfsDownloader(
         val partial = File(target.path + ".part")
         var lastError: IOException? = null
 
-        for (attempt in attempts(preferredSource, customUrl, customSha256)) {
+        for (attempt in attempts(preferredSource, customUrl, customSha256, mirrorOrder = sourceOrder)) {
             try {
                 downloadOne(attempt.url, partial, progress)
                 if (attempt.sha256 != null) verify(partial, attempt.sha256)

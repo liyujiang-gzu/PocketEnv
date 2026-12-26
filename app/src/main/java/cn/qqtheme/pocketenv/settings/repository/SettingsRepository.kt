@@ -304,7 +304,7 @@ open class SettingsRepository(
 
     /** 下载 rootfs 归档并导出到公共 Download/backups；[exported] 表示公共副本是否写入成功。 */
     open suspend fun downloadRootfsArchive(progress: RootfsDownloader.Progress): RootfsDownloadResult {
-        val file = RootfsDownloader(context).download(0, null, null, progress)
+        val file = RootfsDownloader(context).download(0, null, null, progress = progress)
         val exported = RootfsArchive(context).export() != null
         return RootfsDownloadResult(file, exported)
     }

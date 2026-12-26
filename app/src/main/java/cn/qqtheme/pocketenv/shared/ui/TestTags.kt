@@ -36,6 +36,8 @@ object TestTags {
     const val INSTALL_PROGRESS = "install_progress"
     const val INSTALL_LOG = "install_log"
     const val INSTALL_DOWNLOAD_INFO = "install_download_info"
+    const val INSTALL_SPEED_TEST = "install_speed_test"
+    const val INSTALL_MANUAL_SOURCE = "install_manual_source"
     const val INSTALL_APT_NEXT = "install_apt_next"
     const val INSTALL_TOOLS_START = "install_tools_start"
     const val INSTALL_TOOLS_SKIP = "install_tools_skip"
@@ -102,6 +104,8 @@ object TestTags {
     const val DIALOG_STOP = "dialog_stop"
 
     fun source(index: Int) = "install_source_$index"
+
+    fun speedTest(index: Int) = "install_speed_test_$index"
 
     fun aptSource(index: Int) = "install_apt_source_$index"
 

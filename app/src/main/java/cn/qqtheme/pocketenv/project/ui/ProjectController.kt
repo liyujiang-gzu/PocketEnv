@@ -88,6 +88,12 @@ class ProjectController(
     /** 是否已进入项目启动台：安装流程未挂 toolbar，不应填充右上角菜单。 */
     private var hubReady = false
 
+    /** [onCreate] 是否已完成安装流程回调注入：自动选源触发早于它就绪时先挂起。 */
+    private var installFlowReady = false
+
+    /** 选源页提前请求了自动安装，等 [onCreate] 就绪后补触发一次。 */
+    private var pendingAutoStart = false
+
     /** 项目台/安装向导返回键回调；仅在根目的地显示时 enabled，离开即禁用（交还 Navigation 返回）。 */
     private var backCallback: androidx.activity.OnBackPressedCallback? = null
 
@@ -155,14 +161,20 @@ class ProjectController(
         viewModel.onOpenBuildInstall = { openSettingsForBuild() }
         // 每次启动检查一次新版本（守卫保证仅首次调用生效）：根入口覆盖项目台与终端恢复两条首帧路径
         viewModel.checkUpdateOnStartup()
+        installFlowReady = true
         val r = rootfs()
         if (r.isInstalled()) {
+            pendingAutoStart = false
             if (r.isSetupPending()) showSetup() else showHub()
             if (ConsentSection.needsConsent()) showConsent()
             return
         }
         showInstall()
         if (ConsentSection.needsConsent()) showConsent()
+        if (pendingAutoStart) {
+            pendingAutoStart = false
+            installFlow.onAutoStartInstall()
+        }
     }
 
     /** 由宿主在回到项目台时调用（替代 onResume）：同步真实权限状态 + 重扫。 */
@@ -616,6 +628,15 @@ class ProjectController(
 
     override fun onRetryInstall() {
         installFlow.onRetryInstall()
+    }
+
+    override fun onAutoStartInstall() {
+        if (!installFlowReady) {
+            pendingAutoStart = true
+            return
+        }
+        pendingAutoStart = false
+        installFlow.onAutoStartInstall()
     }
 
     override fun onAptSourceSelected(mirrorId: String) {

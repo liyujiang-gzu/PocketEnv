@@ -81,6 +81,18 @@ class InstallUiState {
     /** 预计剩余秒数；速度未知时为 -1。 */
     var etaSeconds by mutableLongStateOf(-1L)
 
+    /** 首启自动测速选源中：仍在 SOURCE 阶段，但展示各源测速进度。 */
+    var speedTesting by mutableStateOf(false)
+
+    /** 各内置源测速结果（key 为内置下载源下标）。 */
+    var speedTestResults by mutableStateOf<Map<Int, SpeedTestResult>>(emptyMap())
+
+    /** 测速后确定的下载尝试顺序（国内源按速度降序，官方源兜底）；空表示未测速。 */
+    var sourceOrder by mutableStateOf<List<Int>>(emptyList())
+
+    /** 当前下载源展示名（用于下载状态文案）；空表示未指定。 */
+    var sourceName by mutableStateOf("")
+
     /** 权限步骤：是否已忽略电池优化。 */
     var batteryGranted by mutableStateOf(false)
 
@@ -113,6 +125,27 @@ class InstallUiState {
         const val DEFAULT_AGENT = "opencode"
     }
 }
+
+/** 单个镜像源的测速状态。 */
+enum class SpeedTestStatus {
+    /** 等待测速。 */
+    WAITING,
+
+    /** 测速中。 */
+    TESTING,
+
+    /** 测速完成，[SpeedTestResult.bytesPerSec] 为估算吞吐。 */
+    DONE,
+
+    /** 超时或不可用。 */
+    FAILED,
+}
+
+/** 单个镜像源的测速结果。 */
+data class SpeedTestResult(
+    val status: SpeedTestStatus,
+    val bytesPerSec: Long = 0L,
+)
 
 /** 本地 rootfs 归档的展示信息。 */
 data class LocalArchiveInfo(
@@ -158,6 +191,9 @@ interface InstallCallbacks {
     fun showCancelConfirm()
 
     fun onRetryInstall()
+
+    /** 首启进入选源页时请求自动测速并开始下载（默认空实现，预览与测试 fake 无需覆写）。 */
+    fun onAutoStartInstall() {}
 
     /** 选定 APT 源，进入常用工具安装确认。 */
     fun onAptSourceSelected(mirrorId: String)

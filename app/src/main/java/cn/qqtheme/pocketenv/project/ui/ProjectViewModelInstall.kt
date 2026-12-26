@@ -39,7 +39,10 @@ fun ProjectViewModel.install(
     customSha256: String,
 ) {
     val app = getApplication<Application>()
+    val sourceOrder = installUi.sourceOrder
+    val sourceName = installUi.sourceName
     installUi.phase = InstallPhase.RUNNING
+    installUi.speedTesting = false
     installUi.indeterminate = false
     installUi.status = app.getString(R.string.project_preparing_download)
     installUi.progress = 0f
@@ -58,17 +61,24 @@ fun ProjectViewModel.install(
                         sourceIndex,
                         customUrl,
                         customSha256,
-                        RootfsDownloader.Progress { done, total ->
-                            postToMain {
-                                installUi.status = app.getString(R.string.project_rootfs_downloading)
-                                installUi.progress =
-                                    if (total > 0) done.toFloat() / total else 0f
-                                installUi.indeterminate = total <= 0
-                                installUi.downloadDone = done
-                                installUi.downloadTotal = total
-                                updateDownloadSpeed(done)
-                            }
-                        },
+                        sourceOrder = sourceOrder,
+                        progress =
+                            RootfsDownloader.Progress { done, total ->
+                                postToMain {
+                                    installUi.status =
+                                        if (sourceName.isBlank()) {
+                                            app.getString(R.string.project_rootfs_downloading)
+                                        } else {
+                                            app.getString(R.string.project_rootfs_downloading_from, sourceName)
+                                        }
+                                    installUi.progress =
+                                        if (total > 0) done.toFloat() / total else 0f
+                                    installUi.indeterminate = total <= 0
+                                    installUi.downloadDone = done
+                                    installUi.downloadTotal = total
+                                    updateDownloadSpeed(done)
+                                }
+                            },
                     )
                 rootfs.install(
                     app,

@@ -112,6 +112,7 @@
     <string name="project_mirror_custom_url_label">Download URL</string>
     <string name="project_mirror_custom_required">Please enter a custom download URL</string>
     <string name="project_rootfs_downloading">Downloading Ubuntu rootfs…</string>
+    <string name="project_rootfs_downloading_from">Downloading Ubuntu rootfs from %1$s…</string>
     <string name="project_rootfs_size">Downloaded %1$s / %2$s</string>
     <string name="project_rootfs_size_done">Downloaded %1$s</string>
     <string name="project_rootfs_speed">%1$s/s</string>
@@ -166,6 +167,13 @@
     <string name="install_mirror_recommended">Recommended</string>
     <string name="install_local_archive">Local archive (rootfs.tar.gz)</string>
     <string name="install_more_mirrors">More mirrors</string>
+    <string name="install_speed_testing">Testing mirror speed to pick the fastest domestic mirror…</string>
+    <string name="install_speed_test_testing">Testing…</string>
+    <string name="install_speed_test_waiting">Waiting</string>
+    <string name="install_speed_test_done">%1$s/s</string>
+    <string name="install_speed_test_failed">Unavailable</string>
+    <string name="install_speed_test_choosing">Selected %1$s, starting download…</string>
+    <string name="install_manual_source_toggle">Choose download source manually</string>
 
     <!-- Environment status bar -->
     <string name="status_ubuntu_loading">Checking Ubuntu…</string>
