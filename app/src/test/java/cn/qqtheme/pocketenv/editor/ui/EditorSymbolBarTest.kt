@@ -77,7 +77,7 @@ class EditorSymbolBarTest {
                 "()",
                 "[]",
                 "{}",
-                "?",
+                "#",
             )
         expected.forEachIndexed { index, symbol ->
             compose.onNodeWithTag(TestTags.editorSymbol(index)).assertTextEquals(symbol)

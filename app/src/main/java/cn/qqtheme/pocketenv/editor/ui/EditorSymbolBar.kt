@@ -45,7 +45,7 @@ import io.github.rosemoe.sora.widget.CodeEditor
 private val SYMBOL_ROWS =
     listOf(
         listOf("/", "-", "_", "=", "`", "'", "\"", ","),
-        listOf(";", ":", "<", ">", "()", "[]", "{}", "?"),
+        listOf(";", ":", "<", ">", "()", "[]", "{}", "#"),
     )
 
 /** 成对符号：插入后光标停在两个字符之间。 */
