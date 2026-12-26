@@ -291,6 +291,32 @@ apksigner verify --verbose "$APK"
 
 ---
 
+## 十、设计实现约定
+
+> 本节的实现层符号对应 `DESIGN.md` 的语义规则：设计文档只写设计意图，具体类名 / API 与机制在此登记，避免设计规范与实现强耦合。
+
+### 主题
+
+- 深浅两色板定义在 `shared/ui/theme/Color.kt`（`PocketDarkColors` / `PocketLightColors`），角色与 `DESIGN.md` 对照表一一对应；新增颜色必须同时进入两板，只配一套不得合入。
+- 警告语义色（M3 无此槽位）经 `LocalPocketWarning` 下发（深 `#FFB74D`、浅 `#7E5700`），组件不得直接引用常量。
+- 解析深浅经 `LocalPocketDarkTheme` 提供，供「与观感一致」的行为（编辑器默认配色、品牌标、系统栏图标）。
+- 动态取色（Android 12+）：默认关闭保证品牌一致；用户开启后按解析深浅取 `dynamicDarkColorScheme` / `dynamicLightColorScheme`。
+- edge-to-edge 统一入口 `enablePocketEdgeToEdge`；系统返回经 `OnBackPressedDispatcher` 配合预测性返回手势，不得劫持或禁用。
+- 确认 / 警示弹窗状态枚举 `DialogState`（含 `Confirm`）。
+
+### 终端渲染
+
+- 默认前景 / 背景与 ANSI 16 色集中在 `TerminalPalette`（浅色为 GitHub Light 方案），随解析深浅切换。
+- `terminal-view` 渲染器跳过默认背景格：终端画布底色必须等于模拟器默认背景色（深 `#000000`、浅 `#FFFFFF`），否则露底。
+
+### 官网 / WebView
+
+- 品牌标：`site/` 提供 `logo.svg`（浅底深图形）与 `logo-inverse.svg`（深底浅图形），导航 / 页脚按深浅切换；favicon 按 `prefers-color-scheme` 取对应版。
+- 应用内 WebView 主题：页面经 `data-theme` 属性表达，应用内深浅经 `?theme=light|dark` 查询参数传递，站内导航保留参数、外部网站不追加。
+- 官网防缓存：官网域名页面（首页、隐私政策、用户协议）禁用缓存；无 `?theme=` 的普通浏览器跟随 `prefers-color-scheme`，禁 JS 回退深色。
+
+---
+
 ## 附录：Gradle / AGP / 内置 KGP（Kotlin）官方支持矩阵
 
 > 数据来源：Kotlin 官方「Configure a Gradle project」兼容性矩阵、Gradle 官方「Compatibility Notes」（`https://docs.gradle.org/current/userguide/compatibility.html`）、Google「Android Gradle plugin」发行说明。数据快照 **2026-12-06**，2026-12-13 复核：KGP 已对齐内置 Kotlin 2.4.21，Gradle 9.9.3 / AGP 9.5.3。
