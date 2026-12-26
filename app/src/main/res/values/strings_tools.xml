@@ -17,8 +17,6 @@
     <string name="tool_net_summary">curl、wget、ifconfig、ping 和 HTTPS 根证书，智能体常调用 curl 获取网页数据</string>
     <string name="tool_cli_title">常用命令</string>
     <string name="tool_cli_summary">tree、zip/unzip、ripgrep、file 等，智能体常调用 zip/unzip 打包/解压缩</string>
-    <string name="tool_editor_title">终端编辑器</string>
-    <string name="tool_editor_summary">nano、vim，上古时代终端里的手工编辑神器</string>
     <!-- 开发工具 -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">源代码版本控制，智能体改代码基本都需要</string>

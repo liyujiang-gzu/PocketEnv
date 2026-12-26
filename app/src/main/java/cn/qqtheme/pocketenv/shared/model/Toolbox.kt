@@ -506,7 +506,7 @@ class Toolbox private constructor() {
             userData: Array<String>?,
         ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData)
 
-        /** 常用工具分区 key：常用命令、网络命令、编辑器与 Git 配置卡。 */
+        /** 常用工具分区 key：常用命令、网络命令与 Git 配置卡。 */
         internal const val SECTION_COMMON_KEY = "section_common"
 
         /** 语言运行时分区 key。 */
@@ -534,7 +534,6 @@ class Toolbox private constructor() {
                     SECTION_COMMON_KEY,
                     apt("cli", "tool_cli_title", "tool_cli_summary", "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file", "procps", "tmux"),
                     apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
-                    apt("editor", "tool_editor_title", "tool_editor_summary", "nano", "vim"),
                 ),
                 Section(
                     SECTION_VCS_KEY,
