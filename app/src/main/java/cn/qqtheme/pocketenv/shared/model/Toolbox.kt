@@ -111,6 +111,9 @@ class Toolbox private constructor() {
         /** Open Code Review 的 id：它是代码审查 CLI，不作为项目启动器或安装向导的智能体选项。 */
         private const val OPEN_CODE_REVIEW_ID = "open-code-review"
 
+        /** 创作智能体：ainovel-cli（voocel，写长篇小说）。 */
+        private const val AINOVEL_CLI_ID = "ainovel-cli"
+
         /**
          * AI Agent 分区的工具集，单独持有以便 [aiAgents] 按引用取用，
          * 避免用展示标题「AI Agent」作查找键（标题改动会静默失效）。须先于
@@ -194,6 +197,14 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.qwen"),
                 ),
                 curlData(
+                    AINOVEL_CLI_ID,
+                    "tool_ainovel_title",
+                    "tool_ainovel_summary",
+                    "https://raw.githubusercontent.com/voocel/ainovel-cli/main/scripts/install.sh",
+                    "ainovel-cli",
+                    arrayOf("\$HOME/.ainovel"),
+                ),
+                curlData(
                     OPEN_CODE_REVIEW_ID,
                     "tool_open_code_review_title",
                     "tool_open_code_review_summary",
@@ -206,9 +217,20 @@ class Toolbox private constructor() {
         /** 其他智能体清单：只在终端使用的 AI CLI（如代码审查），不作为项目启动器。 */
         private val OTHER_AGENT_IDS = setOf(OPEN_CODE_REVIEW_ID)
 
+        /** 创作智能体清单：非编程向的 AI CLI（如长篇小说创作），不作为项目启动器。 */
+        private val CREATIVE_AGENT_IDS = setOf(AINOVEL_CLI_ID)
+
         /** 编程智能体分区（独立持有，设置页「智能」标签页据此渲染，不与 [SECTIONS] 混排）。 */
         @JvmField
         val AI_AGENT_SECTION = Section("settings_section_ai_agents", *projectAgents().toTypedArray())
+
+        /** 创作智能体分区：非编程向的 AI CLI（如长篇小说创作），置于编程智能体之后。 */
+        @JvmField
+        val CREATIVE_AGENT_SECTION =
+            Section(
+                "settings_section_creative_agents",
+                *AI_AGENT_TOOLS.filter { it.id() in CREATIVE_AGENT_IDS }.toTypedArray(),
+            )
 
         /** 其他智能体分区：[OTHER_AGENT_IDS] 的归属处，与编程智能体分区互斥。 */
         @JvmField
@@ -218,20 +240,20 @@ class Toolbox private constructor() {
                 *AI_AGENT_TOOLS.filter { it.id() in OTHER_AGENT_IDS }.toTypedArray(),
             )
 
-        /** 智能页智能体分区的渲染顺序：编程智能体在前，其他智能体紧随其后。 */
+        /** 智能页智能体分区的渲染顺序：编程智能体、创作智能体，其他智能体紧随其后。 */
         @JvmField
-        val AGENT_SECTIONS = arrayOf(AI_AGENT_SECTION, OTHER_AGENT_SECTION)
+        val AGENT_SECTIONS = arrayOf(AI_AGENT_SECTION, CREATIVE_AGENT_SECTION, OTHER_AGENT_SECTION)
 
-        /** 全部智能体（编程智能体 + 其他智能体）：状态检测与安装计数用全集，与分区归属无关。 */
+        /** 全部智能体（编程智能体 + 创作智能体 + 其他智能体）：状态检测与安装计数用全集，与分区归属无关。 */
         @JvmStatic
         fun aiAgents(): List<Tool> = AI_AGENT_TOOLS.toList()
 
         /**
-         * 可作为项目启动器的编程智能体：排除「其他智能体」（[OTHER_AGENT_IDS]），
-         * 供项目菜单与安装向导的智能体单选使用。
+         * 可作为项目启动器的编程智能体：排除「其他智能体」（[OTHER_AGENT_IDS]）与
+         * 「创作智能体」（[CREATIVE_AGENT_IDS]），供项目菜单与安装向导的智能体单选使用。
          */
         @JvmStatic
-        fun projectAgents(): List<Tool> = AI_AGENT_TOOLS.filter { it.id() !in OTHER_AGENT_IDS }
+        fun projectAgents(): List<Tool> = AI_AGENT_TOOLS.filter { it.id() !in OTHER_AGENT_IDS && it.id() !in CREATIVE_AGENT_IDS }
 
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
@@ -522,6 +544,9 @@ class Toolbox private constructor() {
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
+        /** 部署与运维分区 key：DNS/证书与自动化部署、CI 运行器等。 */
+        internal const val SECTION_DEPLOY_KEY = "section_deploy"
+
         /** 版本控制分区 key：Git 客户端与自托管 Git 服务。 */
         internal const val SECTION_VCS_KEY = "section_vcs"
 
@@ -623,6 +648,23 @@ class Toolbox private constructor() {
                     Tool("rustfs", "tool_rustfs_title", "tool_rustfs_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("opensearch", "tool_opensearch_title", "tool_opensearch_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
+                Section(
+                    SECTION_DEPLOY_KEY,
+                    apt("dnsmasq", "tool_dnsmasq_title", "tool_dnsmasq_summary", "dnsmasq"),
+                    curlData(
+                        "mkcert",
+                        "tool_mkcert_title",
+                        "tool_mkcert_summary",
+                        "https://github.com/FiloSottile/mkcert/releases/download/v1.4.4/mkcert-v1.4.4-linux-arm64",
+                        "mkcert",
+                        null,
+                    ),
+                    Tool("pyinfra", "tool_pyinfra_title", "tool_pyinfra_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("ansible", "tool_ansible_title", "tool_ansible_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("woodpecker", "tool_woodpecker_title", "tool_woodpecker_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("rehearse", "tool_rehearse_title", "tool_rehearse_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                    Tool("actrun", "tool_actrun_title", "tool_actrun_summary", Kind.COMING_SOON, emptyArray(), null, null),
+                ),
             )
 
         /** 网络服务分区 key：环境页网络服务分区与工具目录共用，避免自定义服务行与工具分区漂移。 */
@@ -637,7 +679,8 @@ class Toolbox private constructor() {
             )
 
         /** 全部分区（含网络服务工具 / AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
-        internal val ALL_SECTIONS = arrayOf(*SECTIONS, NETWORK_SECTION, AI_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
+        internal val ALL_SECTIONS =
+            arrayOf(*SECTIONS, NETWORK_SECTION, AI_AGENT_SECTION, CREATIVE_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
 
         /** 多版本工具分组：组内工具在环境页折叠为一张卡，成员须存在于 [SECTIONS]；单成员分组预留后续版本。 */
         @JvmField

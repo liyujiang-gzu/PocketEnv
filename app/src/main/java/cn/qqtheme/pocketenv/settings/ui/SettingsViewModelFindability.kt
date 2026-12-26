@@ -12,8 +12,8 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
-/** 智能页分区 key 集合：复用 [SMART_SECTION_KEYS] 单一来源，保证手风琴只在同页内互斥。 */
-private val SMART_PAGE_KEYS: Set<String> = SMART_SECTION_KEYS.toSet()
+/** 智能页分区 key 集合：复用 [SMART_SECTION_KEYS] 单一来源并纳入模型供应商分组，保证手风琴只在同页内互斥。 */
+private val SMART_PAGE_KEYS: Set<String> = SMART_SECTION_KEYS.toSet() + setOf(MODEL_PROVIDERS_KEY)
 
 /** 写入环境/智能页的页内搜索关键词；空串表示未搜索。 */
 internal fun SettingsViewModel.setToolQuery(query: String) {

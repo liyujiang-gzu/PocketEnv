@@ -32,6 +32,8 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_CLIENT_KEY -> R.string.section_client
             Toolbox.SECTION_NETWORK_KEY -> R.string.ssh_section_title
             Toolbox.SECTION_DB_KEY -> R.string.section_db
+            Toolbox.SECTION_DEPLOY_KEY -> R.string.section_deploy
+            "settings_section_creative_agents" -> R.string.settings_section_creative_agents
             "group_android_ndk" -> R.string.group_android_ndk
             "group_android_sdk" -> R.string.group_android_sdk
             "group_go" -> R.string.group_go
@@ -108,6 +110,22 @@ private fun Context.toolboxString(key: String): String =
             "tool_edit_title" -> R.string.tool_edit_title
             "tool_helix_summary" -> R.string.tool_helix_summary
             "tool_helix_title" -> R.string.tool_helix_title
+            "tool_dnsmasq_summary" -> R.string.tool_dnsmasq_summary
+            "tool_dnsmasq_title" -> R.string.tool_dnsmasq_title
+            "tool_mkcert_summary" -> R.string.tool_mkcert_summary
+            "tool_mkcert_title" -> R.string.tool_mkcert_title
+            "tool_pyinfra_summary" -> R.string.tool_pyinfra_summary
+            "tool_pyinfra_title" -> R.string.tool_pyinfra_title
+            "tool_ansible_summary" -> R.string.tool_ansible_summary
+            "tool_ansible_title" -> R.string.tool_ansible_title
+            "tool_woodpecker_summary" -> R.string.tool_woodpecker_summary
+            "tool_woodpecker_title" -> R.string.tool_woodpecker_title
+            "tool_rehearse_summary" -> R.string.tool_rehearse_summary
+            "tool_rehearse_title" -> R.string.tool_rehearse_title
+            "tool_actrun_summary" -> R.string.tool_actrun_summary
+            "tool_actrun_title" -> R.string.tool_actrun_title
+            "tool_ainovel_summary" -> R.string.tool_ainovel_summary
+            "tool_ainovel_title" -> R.string.tool_ainovel_title
             "tool_net_summary" -> R.string.tool_net_summary
             "tool_net_title" -> R.string.tool_net_title
             "tool_nginx_summary" -> R.string.tool_nginx_summary

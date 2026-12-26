@@ -20,6 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +34,8 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
+import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
+import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 
@@ -45,6 +49,9 @@ internal val SMART_SECTION_KEYS: List<String> =
         add(SKILLS_SECTION_KEY)
         add(Toolbox.MCP_SECTION.titleKey())
     }
+
+/** 模型供应商分组 key：Pro 专属的可折叠介绍分组，置于编程智能体之前。 */
+internal const val MODEL_PROVIDERS_KEY = "settings_section_model_providers"
 
 /** 智能页卡片行：工具卡或技能包卡，搜索按卡片粒度匹配。 */
 private sealed interface AgenticRow {
@@ -104,6 +111,41 @@ internal fun AgenticTab(
             }
         }
     var hitSections = 0
+    // 模型供应商：Pro 专属分组，置于编程智能体之前；展开显示能力介绍与升级入口，
+    // 折叠状态并入智能页手风琴（同页互斥）
+    var showModelGuide by remember { mutableStateOf(false) }
+    CollapsibleServiceRow(
+        title = stringResource(R.string.settings_section_model_providers),
+        subtitle = stringResource(R.string.model_providers_teaser),
+        rowTag = TestTags.settingsSection(MODEL_PROVIDERS_KEY),
+        action = { ProBadge() },
+        expanded = MODEL_PROVIDERS_KEY in state.expandedSections,
+        onToggleExpand = { callbacks.onSectionToggle(MODEL_PROVIDERS_KEY) },
+    ) {
+        Text(
+            text = stringResource(R.string.model_providers_intro),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        ItemCard(
+            title = stringResource(R.string.model_providers_pro_row),
+            subtitle = stringResource(R.string.model_providers_pro_note),
+            trailing = { ProBadge() },
+            modifier = Modifier.testTag(TestTags.settingsRow("model_providers_pro")),
+            onClick = { showModelGuide = true },
+        )
+    }
+    if (showModelGuide) {
+        ProGuideDialog(
+            feature = stringResource(R.string.settings_section_model_providers),
+            onDismiss = { showModelGuide = false },
+            onDownload = {
+                showModelGuide = false
+                callbacks.onDownloadPro()
+            },
+        )
+    }
     sections.forEach { section ->
         val hits =
             if (state.toolQuery.isBlank()) {

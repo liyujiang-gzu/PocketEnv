@@ -8,6 +8,7 @@
     <string name="section_client">客户端开发</string>
     <string name="section_vcs">版本控制</string>
     <string name="section_db">数据服务</string>
+    <string name="section_deploy">部署与运维</string>
     <!-- 多版本工具分组 -->
     <string name="group_openjdk">OpenJDK</string>
     <string name="group_android_sdk">Android SDK</string>
@@ -88,6 +89,23 @@
     <string name="tool_rustfs_summary">Rust 编写的 S3 兼容分布式对象存储，替代 MinIO</string>
     <string name="tool_opensearch_title">OpenSearch</string>
     <string name="tool_opensearch_summary">开源搜索与分析引擎，兼容 Elasticsearch API</string>
+    <!-- 部署与运维 -->
+    <string name="tool_dnsmasq_title">dnsmasq</string>
+    <string name="tool_dnsmasq_summary">轻量 DNS 与 DHCP 服务，局域网域名解析与地址分配</string>
+    <string name="tool_mkcert_title">mkcert</string>
+    <string name="tool_mkcert_summary">本地受信任的 HTTPS 证书，零配置自签本地 CA</string>
+    <string name="tool_pyinfra_title">pyinfra</string>
+    <string name="tool_pyinfra_summary">基于 Python 的自动化部署与配置管理</string>
+    <string name="tool_ansible_title">Ansible</string>
+    <string name="tool_ansible_summary">基于 Python 的自动化运维与配置编排</string>
+    <string name="tool_woodpecker_title">Woodpecker</string>
+    <string name="tool_woodpecker_summary">轻量自托管 CI/CD 流水线</string>
+    <string name="tool_rehearse_title">Rehearse</string>
+    <string name="tool_rehearse_summary">部署演练与发布验证工具</string>
+    <string name="tool_actrun_title">actrun</string>
+    <string name="tool_actrun_summary">本地 CI 运行器，执行 Actions 工作流</string>
+    <string name="tool_ainovel_title">ainovel-cli</string>
+    <string name="tool_ainovel_summary">voocel · 官方脚本安装（写长篇小说）</string>
     <string name="tool_gitea_title">Gitea</string>
     <string name="tool_gitea_summary">轻量级自托管 Git 服务；官方 linux-arm64 二进制包，数据目录首次运行时自选</string>
     <string name="tool_forgejo_title">Forgejo</string>

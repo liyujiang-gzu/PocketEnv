@@ -108,7 +108,8 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             } else {
                 // Open Code Review 的官方安装脚本按 POSIX sh 设计（文档安装命令为 | sh）；
                 // 终端执行时用 --progress-bar 显示脚本下载进度，去掉 -s 让 HTTP 错误原因也可见。
-                val shell = if (id() == "open-code-review") "sh" else "bash"
+                // 官方文档给的就是 `| sh`（POSIX sh 脚本），按官方口径用 sh 执行
+                val shell = if (id() == "open-code-review" || id() == "ainovel-cli") "sh" else "bash"
                 "curl -fL --progress-bar " + packages()[0] + " | " + shell
             }
         Toolbox.Kind.COMING_SOON -> throw IllegalStateException("工具尚未开放安装: " + id())

@@ -9,6 +9,12 @@
     <string name="settings_section_ai_agents">Coding agents</string>
     <string name="settings_section_other_agents">Other agents</string>
     <string name="settings_section_agent_skills">Agent Skills</string>
+    <string name="settings_section_creative_agents">Creative agents</string>
+    <string name="settings_section_model_providers">Model providers</string>
+    <string name="model_providers_teaser">Configure once, reuse everywhere</string>
+    <string name="model_providers_intro">Adapts to every agent automatically: configure providers in one place and every installed agent reuses them.</string>
+    <string name="model_providers_pro_row">Pro-only feature</string>
+    <string name="model_providers_pro_note">Available in the Pro edition</string>
     <string name="settings_skill_hint">Installs to the shared ~/.agents/skills directory, readable by supported AI agents</string>
     <string name="settings_section_collapsed">Collapsed</string>
     <string name="settings_section_expanded">Expanded</string>

@@ -8,6 +8,7 @@
     <string name="section_client">Client development</string>
     <string name="section_vcs">Version control</string>
     <string name="section_db">Data services</string>
+    <string name="section_deploy">Deployment &amp; ops</string>
     <!-- Multi-version tool groups -->
     <string name="group_openjdk">OpenJDK</string>
     <string name="group_android_sdk">Android SDK</string>
@@ -88,6 +89,23 @@
     <string name="tool_rustfs_summary">S3-compatible distributed object storage written in Rust, a MinIO replacement</string>
     <string name="tool_opensearch_title">OpenSearch</string>
     <string name="tool_opensearch_summary">Open-source search and analytics engine with Elasticsearch-compatible APIs</string>
+    <!-- Deployment and ops -->
+    <string name="tool_dnsmasq_title">dnsmasq</string>
+    <string name="tool_dnsmasq_summary">Lightweight DNS and DHCP for LAN name resolution and addressing</string>
+    <string name="tool_mkcert_title">mkcert</string>
+    <string name="tool_mkcert_summary">Locally trusted HTTPS certificates with a zero-config local CA</string>
+    <string name="tool_pyinfra_title">pyinfra</string>
+    <string name="tool_pyinfra_summary">Python-based automation deployment and configuration</string>
+    <string name="tool_ansible_title">Ansible</string>
+    <string name="tool_ansible_summary">Python-based automation ops and configuration orchestration</string>
+    <string name="tool_woodpecker_title">Woodpecker</string>
+    <string name="tool_woodpecker_summary">Lightweight self-hosted CI/CD pipelines</string>
+    <string name="tool_rehearse_title">Rehearse</string>
+    <string name="tool_rehearse_summary">Deployment rehearsal and release verification</string>
+    <string name="tool_actrun_title">actrun</string>
+    <string name="tool_actrun_summary">Local CI runner executing Actions workflows</string>
+    <string name="tool_ainovel_title">ainovel-cli</string>
+    <string name="tool_ainovel_summary">by voocel · official script install (writes full-length novels)</string>
     <string name="tool_gitea_title">Gitea</string>
     <string name="tool_gitea_summary">Lightweight self-hosted Git service; official linux-arm64 binary, data directory chosen on first run</string>
     <string name="tool_forgejo_title">Forgejo</string>
