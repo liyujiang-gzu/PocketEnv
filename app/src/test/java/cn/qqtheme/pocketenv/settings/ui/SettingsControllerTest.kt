@@ -52,7 +52,6 @@ import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
-import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -132,27 +131,6 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `Playwright配置动作执行终端命令并记录勾选`() =
-        runBlocking {
-            controller.onPlaywrightBrowserAction("firefox_npmmirror")
-
-            await { navigator.routes.isNotEmpty() }
-            val mirror = ToolSource.PLAYWRIGHT_MIRRORS.first { it.id == "npmmirror" }
-            assertEquals(
-                "PLAYWRIGHT_DOWNLOAD_HOST='" + mirror.url + "' playwright install --with-deps firefox",
-                navigator.routes.single().command,
-            )
-            // DataStore 异步写，轮询等待落盘后再断言（await 的条件 lambda 非 suspend）
-            val deadline = System.currentTimeMillis() + 10_000
-            while (System.currentTimeMillis() < deadline &&
-                Prefs(app).playwrightBrowserChoice() != "firefox_npmmirror"
-            ) {
-                kotlinx.coroutines.delay(10)
-            }
-            assertEquals("firefox_npmmirror", Prefs(app).playwrightBrowserChoice())
-        }
-
-    @Test
     fun `安装中日韩字体跳转终端执行apt`() =
         runBlocking {
             controller.onInstallFont(CjkFonts.find("lxgw_wenkai")!!)
@@ -190,16 +168,6 @@ class SettingsControllerTest {
         controller.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(DistroActions.CROSS_VERSION_UPGRADE_COMMAND, navigator.routes.single().command)
     }
-
-    @Test
-    fun `Playwright配置动作忽略非法key不执行`() =
-        runBlocking {
-            // 恶意/残缺 key：mirror 查不到或浏览器名不在白名单，都不应生成命令
-            controller.onPlaywrightBrowserAction("chromium; rm -rf /_npmmirror")
-            controller.onPlaywrightBrowserAction("evil")
-
-            assertTrue(navigator.routes.isEmpty())
-        }
 
     @Test
     fun `gen-image 启动器缺失时安装按已保存配置重写启动器`() =

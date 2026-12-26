@@ -202,9 +202,8 @@ internal fun playwrightBrowserName(browser: String): Int =
     }
 
 /**
- * Playwright 配置菜单：浏览器 × 下载源组合，行尾状态与字体菜单同构——
- * 上次下载的组合打 ✓，其余组合显示下载图标（点击即下载该组合）。
- * key 形如 firefox_npmmirror；无自定义源、无兼容性描述。
+ * Playwright 浏览器 × 下载源组合：key 形如 firefox_npmmirror，
+ * 供「浏览器自动化」连接器配置前的浏览器选择使用。
  */
 internal fun playwrightBrowserChoices(
     state: SettingsUiState,

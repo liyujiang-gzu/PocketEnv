@@ -32,7 +32,6 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_CLIENT_KEY -> R.string.section_client
             Toolbox.SECTION_NETWORK_KEY -> R.string.ssh_section_title
             Toolbox.SECTION_DB_KEY -> R.string.section_db
-            Toolbox.SECTION_OTHER_KEY -> R.string.section_other
             "group_android_ndk" -> R.string.group_android_ndk
             "group_android_sdk" -> R.string.group_android_sdk
             "group_go" -> R.string.group_go
@@ -69,8 +68,6 @@ private fun Context.toolboxString(key: String): String =
             "tool_copilot_title" -> R.string.tool_copilot_title
             "tool_flutter_summary" -> R.string.tool_flutter_summary
             "tool_flutter_title" -> R.string.tool_flutter_title
-            "tool_garble_summary" -> R.string.tool_garble_summary
-            "tool_garble_title" -> R.string.tool_garble_title
             "tool_gemini_summary" -> R.string.tool_gemini_summary
             "tool_gemini_title" -> R.string.tool_gemini_title
             "tool_forgejo_summary" -> R.string.tool_forgejo_summary
@@ -103,6 +100,14 @@ private fun Context.toolboxString(key: String): String =
             "tool_mysql_title" -> R.string.tool_mysql_title
             "tool_neo4j_summary" -> R.string.tool_neo4j_summary
             "tool_neo4j_title" -> R.string.tool_neo4j_title
+            "tool_mongodb_summary" -> R.string.tool_mongodb_summary
+            "tool_mongodb_title" -> R.string.tool_mongodb_title
+            "tool_sys_summary" -> R.string.tool_sys_summary
+            "tool_sys_title" -> R.string.tool_sys_title
+            "tool_edit_summary" -> R.string.tool_edit_summary
+            "tool_edit_title" -> R.string.tool_edit_title
+            "tool_helix_summary" -> R.string.tool_helix_summary
+            "tool_helix_title" -> R.string.tool_helix_title
             "tool_net_summary" -> R.string.tool_net_summary
             "tool_net_title" -> R.string.tool_net_title
             "tool_nginx_summary" -> R.string.tool_nginx_summary
@@ -127,8 +132,6 @@ private fun Context.toolboxString(key: String): String =
             "tool_python_title" -> R.string.tool_python_title
             "tool_qwen_summary" -> R.string.tool_qwen_summary
             "tool_qwen_title" -> R.string.tool_qwen_title
-            "tool_rabbitmq_summary" -> R.string.tool_rabbitmq_summary
-            "tool_rabbitmq_title" -> R.string.tool_rabbitmq_title
             "tool_redis_summary" -> R.string.tool_redis_summary
             "tool_redis_title" -> R.string.tool_redis_title
             "tool_rust_summary" -> R.string.tool_rust_summary

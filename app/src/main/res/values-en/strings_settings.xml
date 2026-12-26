@@ -40,6 +40,9 @@
     <string name="settings_mcp_ai_search_region_cn">China mainland</string>
     <string name="settings_mcp_ai_search_region_intl">International</string>
     <string name="settings_mcp_ai_search_region_next">Next</string>
+    <string name="settings_mcp_playwright_browser_title">Configure %1$s</string>
+    <string name="settings_mcp_playwright_browser_message">Choose the headless browser and download mirror; the Playwright package is installed too when missing.</string>
+    <string name="settings_mcp_playwright_browser_next">Next</string>
     <string name="settings_mcp_agents_message">Checked coding agents will register the connector; unchecking removes an existing registration.</string>
     <string name="settings_mcp_agents_confirm">Apply</string>
     <string name="settings_gen_image_config_title">Image Generation configuration</string>
@@ -157,8 +160,6 @@
     <string name="settings_playwright_chromium">Chromium</string>
     <string name="settings_playwright_firefox">Firefox</string>
     <string name="settings_playwright_webkit">WebKit</string>
-    <string name="settings_playwright_browser_action">Download %1$s</string>
-    <string name="settings_playwright_mcp_need_cli">Install Playwright from the Environment tab first</string>
     <string name="settings_row_reset">Reset Ubuntu environment</string>
     <string name="settings_reset_desc">Ends all sessions and deletes the entire Ubuntu environment, resetting to the base system. This cannot be undone</string>
     <string name="settings_backup_pick_hint">Choose a .tar.gz or .tgz backup file</string>

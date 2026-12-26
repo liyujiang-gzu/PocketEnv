@@ -285,7 +285,8 @@ class Toolbox private constructor() {
             connectorId: String,
             selected: Set<String>,
             env: List<String> = emptyList(),
-        ): String? = ToolboxMcp.connectorConfigScript(connectorId, selected, env)
+            prepare: String = "",
+        ): String? = ToolboxMcp.connectorConfigScript(connectorId, selected, env, prepare)
 
         @JvmStatic
         fun mcpConfigureScript(
@@ -521,19 +522,19 @@ class Toolbox private constructor() {
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
-        /** 版本工具分区 key：Git 客户端与自托管 Git 服务。 */
+        /** 版本控制分区 key：Git 客户端与自托管 Git 服务。 */
         internal const val SECTION_VCS_KEY = "section_vcs"
-
-        /** 其他分区 key（Playwright 与 RustFS、OpenSearch、RabbitMQ 等条目）。 */
-        internal const val SECTION_OTHER_KEY = "section_other"
 
         @JvmField
         val SECTIONS =
             arrayOf(
                 Section(
                     SECTION_COMMON_KEY,
-                    apt("cli", "tool_cli_title", "tool_cli_summary", "less", "htop", "tree", "zip", "unzip", "xz-utils", "jq", "ripgrep", "file", "procps", "tmux"),
-                    apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
+                    apt("sys", "tool_sys_title", "tool_sys_summary", "lsof", "htop", "du-dust", "procps", "strace", "tmux"),
+                    apt("cli", "tool_cli_title", "tool_cli_summary", "less", "tree", "zip", "unzip", "xz-utils", "jq", "yq", "fzf", "ripgrep", "file"),
+                    apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "netcat-openbsd", "net-tools"),
+                    apt("edit", "tool_edit_title", "tool_edit_summary", "vim", "neovim", "micro"),
+                    Tool("helix", "tool_helix_title", "tool_helix_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
                     SECTION_VCS_KEY,
@@ -551,7 +552,7 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_LANGUAGE_KEY,
                     Tool("node", "tool_node_title", "tool_node_summary", Kind.NODE, emptyArray(), "node", null),
-                    apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv"),
+                    apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv", "pipx"),
                     apt("build", "tool_build_title", "tool_build_summary", "gcc", "g++", "libc6-dev"),
                     apt("jdk17", "tool_jdk17_title", "tool_jdk17_summary", "openjdk-17-jdk"),
                     apt("jdk21", "tool_jdk21_title", "tool_jdk21_summary", "openjdk-21-jdk"),
@@ -585,7 +586,6 @@ class Toolbox private constructor() {
                     ),
                     aptData("maven3", "tool_maven3_title", "tool_maven3_summary", arrayOf("\$HOME/.m2"), "maven"),
                     gradle(),
-                    goInstall("garble", "tool_garble_title", "tool_garble_summary", "mvdan.cc/garble", "garble"),
                 ),
                 Section(
                     SECTION_CLIENT_KEY,
@@ -619,20 +619,9 @@ class Toolbox private constructor() {
                         "redis-server",
                     ),
                     Tool("neo4j", "tool_neo4j_title", "tool_neo4j_summary", Kind.COMING_SOON, emptyArray(), null, null),
-                ),
-                Section(
-                    SECTION_OTHER_KEY,
-                    npmData(
-                        "playwright",
-                        "tool_playwright_title",
-                        "tool_playwright_summary",
-                        "playwright",
-                        arrayOf("\$HOME/.cache/ms-playwright"),
-                        "playwright",
-                    ),
+                    Tool("mongodb", "tool_mongodb_title", "tool_mongodb_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("rustfs", "tool_rustfs_title", "tool_rustfs_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     Tool("opensearch", "tool_opensearch_title", "tool_opensearch_summary", Kind.COMING_SOON, emptyArray(), null, null),
-                    Tool("rabbitmq", "tool_rabbitmq_title", "tool_rabbitmq_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
             )
 

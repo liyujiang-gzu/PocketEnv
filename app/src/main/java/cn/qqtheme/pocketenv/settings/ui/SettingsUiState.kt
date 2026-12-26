@@ -151,9 +151,6 @@ interface SettingsCallbacks {
     /** 选择「自定义地址」下载源：仍走表单输入。 */
     fun onCustomToolSource(tool: Toolbox.Tool) = Unit
 
-    /** Playwright 配置菜单动作：key 为「浏览器_源id」组合（如 firefox_npmmirror）。 */
-    fun onPlaywrightBrowserAction(key: String) = Unit
-
     /** 卸载：keepData 为 true 时保留用户数据。 */
     fun onUninstallTool(
         tool: Toolbox.Tool,
@@ -202,6 +199,12 @@ interface SettingsCallbacks {
     fun onSshSetPassword()
 
     fun onSshLog()
+
+    /** 万维网服务「配置」：弹出表单编辑监听端口/网站根目录/反向代理，保存写入受管站点配置并重载。 */
+    fun onHttpConfig() = Unit
+
+    /** 万维网服务「日志」：查看 nginx 访问与错误日志尾部。 */
+    fun onHttpLog() = Unit
 
     fun onNotification()
 

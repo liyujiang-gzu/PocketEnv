@@ -40,6 +40,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.charset.StandardCharsets
 
 /** rootfs 下载结果：应用内文件 + 是否已成功导出到公共下载目录。 */
@@ -113,6 +114,86 @@ open class SettingsRepository(
             UbuntuProcess.timeoutMs(20),
         )
     }
+
+    // ---------------- 万维网服务（nginx） ----------------
+
+    /** 保存万维网服务配置：宿主侧直写受管站点配置，再经 nginx -t 校验并 reload；返回脚本输出。 */
+    fun saveHttpConfig(
+        port: Int,
+        root: String,
+        proxy: String,
+    ): String {
+        val conf = File(Rootfs(context).rootfs, "etc/nginx/conf.d/pocketenv.conf")
+        conf.parentFile?.mkdirs()
+        val proxyBlock =
+            if (proxy.isEmpty()) {
+                ""
+            } else {
+                "    location / {\n        proxy_pass http://127.0.0.1:$proxy;\n    }\n"
+            }
+        conf.writeText(
+            "server {\n" +
+                "    listen $port;\n" +
+                "    server_name _;\n" +
+                "    root $root;\n" +
+                "    index index.html index.htm;\n" +
+                proxyBlock +
+                "}\n",
+        )
+        return scriptApi.runScript(
+            context,
+            "nginx -t 2>&1 && nginx -s reload 2>&1 && echo $HTTP_CONFIG_OK",
+            UbuntuProcess.timeoutMs(20),
+        )
+    }
+
+    /** 读取受管站点配置当前值；无配置文件时返回默认（端口 8080，根目录与反向代理为空）。 */
+    fun httpConfigRead(): HttpConfig {
+        val conf = File(Rootfs(context).rootfs, "etc/nginx/conf.d/pocketenv.conf")
+        if (!conf.isFile) return HttpConfig(HTTP_DEFAULT_PORT.toString(), "", "")
+        val text = conf.readText()
+        return HttpConfig(
+            port = Regex("listen\\s+(\\d+)").find(text)?.groupValues?.get(1) ?: HTTP_DEFAULT_PORT.toString(),
+            root =
+                Regex("root\\s+([^;]+);")
+                    .find(text)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.trim() ?: "",
+            proxy = Regex("proxy_pass\\s+http://127\\.0\\.0\\.1:(\\d+)").find(text)?.groupValues?.get(1) ?: "",
+        )
+    }
+
+    /** 读取 nginx 访问与错误日志尾部；无日志返回空串。 */
+    fun httpLogs(): String {
+        val logDir = File(Rootfs(context).rootfs, "var/log/nginx")
+        val parts =
+            listOf("access.log", "error.log").mapNotNull { name ->
+                val file = File(logDir, name)
+                if (!file.isFile) return@mapNotNull null
+                val tail = tail(file)
+                if (tail.isBlank()) return@mapNotNull null
+                name + "\n" + tail
+            }
+        return parts.joinToString("\n\n")
+    }
+
+    /** 读文件尾部字节，超出 [maxBytes] 的历史内容丢弃；读失败返回空串。 */
+    private fun tail(
+        file: File,
+        maxBytes: Int = HTTP_LOG_TAIL_BYTES,
+    ): String =
+        try {
+            RandomAccessFile(file, "r").use { input ->
+                val start = maxOf(0L, input.length() - maxBytes)
+                val bytes = ByteArray((input.length() - start).toInt())
+                input.seek(start)
+                input.readFully(bytes)
+                String(bytes, StandardCharsets.UTF_8)
+            }
+        } catch (ignored: IOException) {
+            ""
+        }
 
     // ---------------- Git 配置 ----------------
 
@@ -357,3 +438,19 @@ open class SettingsRepository(
         }
     }
 }
+
+/** 万维网服务默认监听端口。 */
+internal const val HTTP_DEFAULT_PORT = 8080
+
+/** 万维网服务配置保存成功的脚本标记。 */
+internal const val HTTP_CONFIG_OK = "http_config_ok"
+
+/** 万维网服务日志尾部读取上限（字节）。 */
+private const val HTTP_LOG_TAIL_BYTES = 8192
+
+/** 万维网服务受管站点配置的当前值。 */
+data class HttpConfig(
+    val port: String,
+    val root: String,
+    val proxy: String,
+)

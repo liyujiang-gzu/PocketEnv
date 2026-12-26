@@ -30,7 +30,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
@@ -65,7 +64,7 @@ class SettingsScreenTest {
         var configuredTool: String? = null
         var installWithSource: Pair<Toolbox.Tool, String>? = null
         var pickedMirror: Pair<String, String>? = null
-        var playwrightAction: String? = null
+
         var skillId: String? = null
         var skillTitle: String? = null
         var skillUpdateId: String? = null
@@ -132,8 +131,15 @@ class SettingsScreenTest {
             installedFont = font
         }
 
-        override fun onPlaywrightBrowserAction(key: String) {
-            playwrightAction = key
+        var httpConfig = false
+        var httpLog = false
+
+        override fun onHttpConfig() {
+            httpConfig = true
+        }
+
+        override fun onHttpLog() {
+            httpLog = true
         }
 
         val gitConfigActions = mutableListOf<String>()
@@ -393,9 +399,9 @@ class SettingsScreenTest {
         val context = RuntimeEnvironment.getApplication()
         compose.onNodeWithTag(TestTags.settingsRow("ssh")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.settingsRow("ftp")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.tool("nginx")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("http")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.settingsRow("frp")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.tool_nginx_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.http_service_row)).assertExists()
         compose.onNodeWithText(context.getString(R.string.frp_service_row)).assertExists()
     }
 
@@ -426,10 +432,17 @@ class SettingsScreenTest {
         )
 
         compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).assertExists()
-        compose.onNodeWithTag(TestTags.tool("nginx")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsRow("http")).assertExists()
         compose.onNodeWithTag(TestTags.settingsRow("ssh")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.settingsRow("frp")).assertDoesNotExist()
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_nginx_summary)).assertExists()
+        compose
+            .onNodeWithText(
+                RuntimeEnvironment.getApplication().getString(
+                    R.string.network_service_subtitle,
+                    "nginx",
+                    RuntimeEnvironment.getApplication().getString(R.string.network_not_installed),
+                ),
+            ).assertExists()
     }
 
     @Test
@@ -454,9 +467,9 @@ class SettingsScreenTest {
 
         val names =
             listOf(
-                context.getString(R.string.ssh_service_row, SshApi.SSH_PORT),
-                context.getString(R.string.ftp_service_row, FTP_PORT),
-                context.getString(R.string.tool_nginx_title),
+                context.getString(R.string.ssh_service_row),
+                context.getString(R.string.ftp_service_row),
+                context.getString(R.string.http_service_row),
                 context.getString(R.string.frp_service_row),
             ).joinToString(context.getString(R.string.settings_group_separator))
         compose.onNodeWithTag(TestTags.settingsSection(NETWORK_SECTION_KEY)).performScrollTo()
@@ -1247,7 +1260,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 环境页HTTP服务nginx未实装配置点击不回调() {
+    fun 万维网已装展开配置与日志并回调() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -1258,46 +1271,13 @@ class SettingsScreenTest {
             callbacks,
         )
 
-        // 已安装：未实装配置按钮，点击仅提示开发中，不触发任何配置流程
-        compose.onNodeWithTag(TestTags.tool("nginx")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.toolConfig("nginx")).performScrollTo().performClick()
-        assertEquals(null, callbacks.configuredTool)
-    }
-
-    @Test
-    fun 环境页playwright配置菜单选浏览器() {
-        val callbacks = RecordingCallbacks()
-        val context = RuntimeEnvironment.getApplication()
-        render(
-            SettingsUiState().apply {
-                tab = 1
-                expandedSections = setOf("section_other")
-                installed = mapOf("playwright" to true)
-            },
-            callbacks,
-        )
-
-        compose.onNodeWithTag(TestTags.toolConfig("playwright")).performScrollTo().performClick()
-        val mirrorLabel = context.getString(R.string.mirror_npm_alibaba)
-        compose.onNodeWithText("Firefox · $mirrorLabel").performClick()
-        assertEquals("firefox_npmmirror", callbacks.playwrightAction)
-    }
-
-    @Test
-    fun 智能页playwright_mcp本体未装时配置仅提示() {
-        val callbacks = RecordingCallbacks()
-        // 环境页 Playwright 未装：连接器复用它，配置按钮存在但仅提示先装
-        render(
-            SettingsUiState().apply {
-                tab = 2
-                expandedSections = setOf("settings_section_mcp")
-                installed = emptyMap()
-            },
-            callbacks,
-        )
-        compose.onNodeWithTag(TestTags.tool("playwright-mcp")).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag(TestTags.toolConfig("playwright-mcp")).performScrollTo().performClick()
-        assertEquals(null, callbacks.configuredTool)
+        // 已安装：行尾为卸载；先点行展开，配置/日志条目分别回调对应入口
+        compose.onNodeWithTag(TestTags.toolUninstall("nginx")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("http")).performScrollTo().performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("http_config")).performScrollTo().performClick()
+        assertTrue(callbacks.httpConfig)
+        compose.onNodeWithTag(TestTags.settingsRow("http_log")).performScrollTo().performClick()
+        assertTrue(callbacks.httpLog)
     }
 
     @Test
@@ -1469,8 +1449,8 @@ class SettingsScreenTest {
             callbacks,
         )
 
-        compose.onNodeWithText(context.getString(R.string.tool_nginx_title)).assertExists()
-        // nginx 已实现安装：点击直接回调
+        compose.onNodeWithText(context.getString(R.string.http_service_row)).assertExists()
+        // 万维网未装：行尾「安装」点击直接回调安装 nginx
         compose.onNodeWithTag(TestTags.toolInstall("nginx")).performScrollTo().performClick()
         assertEquals("nginx", callbacks.installTool?.id())
         // frp 仅占位壳：点击安装与展开子项均提示开发中

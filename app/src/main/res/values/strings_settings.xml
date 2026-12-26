@@ -40,6 +40,9 @@
     <string name="settings_mcp_ai_search_region_cn">中国大陆</string>
     <string name="settings_mcp_ai_search_region_intl">国际</string>
     <string name="settings_mcp_ai_search_region_next">下一步</string>
+    <string name="settings_mcp_playwright_browser_title">配置 %1$s</string>
+    <string name="settings_mcp_playwright_browser_message">选择要安装的无头浏览器与下载源；Playwright 主包缺失时将一并安装。</string>
+    <string name="settings_mcp_playwright_browser_next">下一步</string>
     <string name="settings_mcp_agents_message">勾选的编程智能体将注册连接器；取消勾选会移除已有注册。</string>
     <string name="settings_mcp_agents_confirm">应用</string>
     <string name="settings_gen_image_config_title">图像生成配置</string>
@@ -157,8 +160,6 @@
     <string name="settings_playwright_chromium">Chromium</string>
     <string name="settings_playwright_firefox">Firefox</string>
     <string name="settings_playwright_webkit">WebKit</string>
-    <string name="settings_playwright_browser_action">下载 %1$s</string>
-    <string name="settings_playwright_mcp_need_cli">请先在环境页安装 Playwright</string>
     <string name="settings_row_reset">重置 Ubuntu 环境</string>
     <string name="settings_reset_desc">结束所有会话并删除整个 Ubuntu 环境后重置到初始的 Base 系统，数据不可恢复</string>
     <string name="settings_backup_pick_hint">请选择 .tar.gz 或 .tgz 格式的备份文件</string>

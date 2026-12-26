@@ -30,11 +30,13 @@ internal object ToolboxMcp {
      * 生成连接器的注册脚本。需要额外准备启动器的连接器（gen-image）返回 null。
      * [env] 为注入运行环境变量（如 SEARCH_REGION=cn-zh），经 coreutils `env` 包装进
      * 命令——`--` 之后宿主按 command=env 解析，execvp 语义下各宿主零差异。
+     * [prepare] 为注册前的前置脚本（如 playwright-mcp 的主包与浏览器安装），逐行拼接在其前。
      */
     fun connectorConfigScript(
         connectorId: String,
         selected: Set<String>,
         env: List<String> = emptyList(),
+        prepare: String = "",
     ): String? {
         if (connectorId == "ai-search-mcp") {
             // 注册名取短为 ai-search（对齐 sculta 先例）；命令即 npm 全局 bin 本体。
@@ -43,11 +45,14 @@ internal object ToolboxMcp {
             return mcpConfigureScript(mcpRegisterName(connectorId)!!, command, selected)
         }
         if (connectorId == "playwright-mcp") {
-            // 注册名 playwright（官方约定）；命令复用环境页 Playwright 全局 bin 的
+            // 注册名 playwright（官方约定）；命令复用 Playwright 全局 bin 的
             // `playwright mcp` 子命令（>=1.62 主包内置 MCP server），浏览器与 CLI 同一份。
             // `--` 之后的词由各宿主 CLI 解析为 command=playwright args=[mcp, --headless]；
-            // 必须 --headless——环境页只装无头 shell，MCP 默认 headed 会找不到完整 Chromium。
-            return mcpConfigureScript(mcpRegisterName(connectorId)!!, "playwright mcp --headless", selected)
+            // 必须 --headless——这里只装无头 shell，MCP 默认 headed 会找不到完整 Chromium。
+            // [prepare] 承载 Playwright 主包与浏览器的安装（连接器自带，不再依赖环境页条目）。
+            val registration = mcpConfigureScript(mcpRegisterName(connectorId)!!, "playwright mcp --headless", selected)
+            if (prepare.isEmpty()) return registration
+            return prepare + "\n" + registration
         }
         if (connectorId == "sculta-3d") return mcpConfigureScript(mcpRegisterName(connectorId)!!, "sculta-3d-mcp", selected)
         return null
