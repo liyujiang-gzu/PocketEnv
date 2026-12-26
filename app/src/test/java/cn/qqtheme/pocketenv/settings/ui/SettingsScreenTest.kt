@@ -1497,10 +1497,6 @@ class SettingsScreenTest {
         assertEquals(DistroActions.UPDATE_INDEX, callbacks.distroAction)
 
         compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
-        compose.onNodeWithTag("settings_menu_security_upgrade").assertExists().performClick()
-        assertEquals(DistroActions.SECURITY_UPGRADE, callbacks.distroAction)
-
-        compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
         compose.onNodeWithTag("settings_menu_clean_orphans").assertExists().performClick()
         assertEquals(DistroActions.CLEAN_ORPHANS, callbacks.distroAction)
 

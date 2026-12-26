@@ -167,13 +167,11 @@ class SettingsControllerTest {
     @Test
     fun `发行版更新类动作直接跳终端执行`() {
         controller.onDistroAction(DistroActions.UPDATE_INDEX)
-        controller.onDistroAction(DistroActions.SECURITY_UPGRADE)
         controller.onDistroAction(DistroActions.CLEAN_ORPHANS)
 
         assertEquals(
             listOf(
                 DistroActions.UPDATE_INDEX_COMMAND,
-                DistroActions.SECURITY_UPGRADE_COMMAND,
                 DistroActions.CLEAN_ORPHANS_COMMAND,
             ),
             navigator.routes.map { it.command },

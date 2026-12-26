@@ -66,9 +66,8 @@
     <string name="settings_section_sources">Root filesystem</string>
     <string name="settings_row_distro">Linux distribution</string>
     <string name="settings_distro_update_index">Update package index</string>
-    <string name="settings_distro_security_upgrade">Upgrade security patches</string>
     <string name="settings_distro_clean_orphans">Clean up orphaned dependencies</string>
-    <string name="settings_distro_cross_upgrade">Cross-version upgrade</string>
+    <string name="settings_distro_cross_upgrade">Upgrade LTS release</string>
     <string name="settings_distro_cross_upgrade_title">Cross-version upgrade?</string>
     <string name="settings_distro_cross_upgrade_message">This upgrades the system across major LTS versions. It takes a long time and may fail; back up your environment first. Do not interrupt during the upgrade. Continue?</string>
     <string name="settings_distro_cross_upgrade_confirm">Continue</string>
