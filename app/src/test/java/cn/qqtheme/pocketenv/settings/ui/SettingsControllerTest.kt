@@ -653,14 +653,14 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `深链进入环境页清空搜索并展开版本工具`() {
+    fun `Git设置入口用搜索过滤定位Git卡`() {
         viewModel.setToolQuery("zzz")
 
         controller.openGitConfig()
 
-        assertEquals("深链应先清空搜索", "", viewModel.ui.toolQuery)
-        assertTrue("版本工具分区应展开", Toolbox.SECTION_VCS_KEY in viewModel.ui.expandedSections)
-        assertTrue("Git 卡应展开", viewModel.ui.gitSectionExpanded)
+        val gitTitle = RuntimeEnvironment.getApplication().getString(R.string.tool_git_title)
+        assertEquals("应用 Git 关键词过滤", gitTitle, viewModel.ui.toolQuery)
+        assertTrue("Git 卡配置项应展开", viewModel.ui.gitSectionExpanded)
         assertEquals(1, viewModel.ui.tab)
     }
 

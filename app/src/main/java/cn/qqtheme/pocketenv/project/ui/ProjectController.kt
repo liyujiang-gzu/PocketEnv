@@ -770,6 +770,7 @@ class ProjectController(
         // 任务名/日志用仓库目录名，便于区分同页多个项目
         val name = root.trimEnd('/').substringAfterLast('/')
         when (key) {
+            GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
             GitDrawerAction.COMMIT -> viewModel.showGitChanges(root)
             GitDrawerAction.PULL -> gitPull(root)
             GitDrawerAction.PUSH -> gitPush(root)

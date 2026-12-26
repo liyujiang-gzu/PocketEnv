@@ -277,11 +277,13 @@ class SettingsController(
         openSourceControl()
     }
 
-    /** 定位到环境页并展开版本工具分区与 Git 卡；该卡只在环境页渲染，tab、分区与展开必须成对设置。 */
+    /**
+     * 定位到环境页：把搜索框设为 Git 工具名，过滤出 Git 项（搜索态自动展开命中分区），
+     * 再展开 Git 卡的配置项。该卡只在环境页渲染，tab、关键词与展开必须成对设置。
+     */
     private fun openSourceControl() {
         ui.tab = 1
-        viewModel.setToolQuery("")
-        viewModel.expandSection(Toolbox.SECTION_VCS_KEY)
+        viewModel.setToolQuery(activity.getString(R.string.tool_git_title))
         viewModel.expandGitSection()
     }
 
