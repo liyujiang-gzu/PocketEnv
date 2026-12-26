@@ -128,7 +128,7 @@ class SkillPacks private constructor() {
          *
          * <p>superpowers / jscpd 走 skills CLI 的 {@code update --global --yes}；
          * superpowers-zh / brooks 的安装器无 update 子命令，官方口径是重跑安装即更新；
-         * impeccable 的 {@code skills update} 是官方保留的旧命名空间（等价 {@code update}）。
+         * impeccable 走官方当前推荐的 {@code update}；{@code skills update} 是仍受支持的旧命名空间。
          */
         @JvmStatic
         fun updateCommand(id: String): String =
@@ -136,7 +136,7 @@ class SkillPacks private constructor() {
                 when (id) {
                     "superpowers", "jscpd" -> "npx --yes --loglevel info skills update --global --yes"
                     "superpowers_zh", "brooks" -> npxCommand(id)
-                    "impeccable" -> "npx --yes --loglevel info impeccable skills update"
+                    "impeccable" -> "npx --yes --loglevel info impeccable update"
                     else -> throw IllegalArgumentException("未知技能包: " + id)
                 }
 

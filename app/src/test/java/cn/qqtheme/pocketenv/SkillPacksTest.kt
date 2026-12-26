@@ -98,11 +98,11 @@ class SkillPacksTest {
                 .updateCommand("brooks")
                 .endsWith("npx --yes --loglevel info brooks-lint install agents"),
         )
-        // impeccable 的 skills update 是官方保留的旧命名空间
+        // impeccable 走官方当前推荐的 update（skills update 是仍受支持的旧命名空间）
         assertTrue(
             SkillPacks
                 .updateCommand("impeccable")
-                .endsWith("npx --yes --loglevel info impeccable skills update"),
+                .endsWith("npx --yes --loglevel info impeccable update"),
         )
     }
 
@@ -111,7 +111,7 @@ class SkillPacksTest {
         val command = SkillPacks.updateCommand("impeccable")
         assertTrue(command.startsWith("command -v npx >/dev/null 2>&1 || {"))
         assertTrue(command.contains("ubox-install node"))
-        assertTrue(command.contains("&& npx --yes --loglevel info impeccable skills update"))
+        assertTrue(command.contains("&& npx --yes --loglevel info impeccable update"))
     }
 
     @Test
