@@ -74,6 +74,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -269,7 +272,12 @@ private fun SnackbarRow(
                 Modifier
                     .weight(1f)
                     .testTag(TestTags.SNACKBAR_MESSAGE)
-                    .copyOnLongPress(snack.message),
+                    .copyOnLongPress(snack.message)
+                    // 瞬时提示必须播报：错误打断当前朗读，其余排队
+                    .semantics {
+                        liveRegion =
+                            if (snack.type == SnackbarType.ERROR) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                    },
         )
         if (remainingSeconds > 0) {
             Spacer(modifier = Modifier.width(8.dp))
@@ -322,7 +330,9 @@ private fun LoadingRow(snack: SnackbarMessage) {
                 Modifier
                     .weight(1f)
                     .testTag(TestTags.SNACKBAR_MESSAGE)
-                    .copyOnLongPress(snack.message),
+                    .copyOnLongPress(snack.message)
+                    // 等待态同样播报，让读屏用户知道任务已开始
+                    .semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
 }

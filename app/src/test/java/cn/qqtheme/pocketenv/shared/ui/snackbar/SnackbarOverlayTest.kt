@@ -13,6 +13,8 @@
 package cn.qqtheme.pocketenv.shared.ui.snackbar
 
 import android.content.ClipboardManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -207,4 +209,43 @@ class SnackbarOverlayTest {
         compose.waitUntil(5_000) { SnackbarManager.loadingState.value == null }
         compose.onNodeWithText("完成").assertIsDisplayed()
     }
+
+    @Test
+    fun 错误提示以打断级实时区域播报() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        SnackbarManager.error("安装失败")
+        compose.onNodeWithTag(TestTags.SNACKBAR_MESSAGE).assertIsDisplayed()
+        assertEquals(
+            "错误提示应打断当前朗读",
+            LiveRegionMode.Assertive,
+            liveRegionOfMessage(),
+        )
+    }
+
+    @Test
+    fun 普通提示以排队级实时区域播报() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                SnackbarOverlay()
+            }
+        }
+        SnackbarManager.success("安装完成")
+        compose.onNodeWithTag(TestTags.SNACKBAR_MESSAGE).assertIsDisplayed()
+        assertEquals(
+            "普通提示应排队播报而非打断",
+            LiveRegionMode.Polite,
+            liveRegionOfMessage(),
+        )
+    }
+
+    /** 读屏只在实时区域节点变化时播报，故正文必须携带该语义。 */
+    private fun liveRegionOfMessage(): LiveRegionMode? =
+        compose
+            .onNodeWithTag(TestTags.SNACKBAR_MESSAGE)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.LiveRegion]
 }
