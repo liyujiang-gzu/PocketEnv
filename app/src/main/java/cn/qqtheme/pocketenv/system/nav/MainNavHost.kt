@@ -121,7 +121,7 @@ fun MainNavHost(
             entryProvider =
                 entryProvider {
                     entry<ProjectRoute> {
-                        // 从编辑器/设置返回时重新可见：抽屉仍打开则刷新 Git 分组
+                        // 从编辑器/设置返回时重新可见：静默重扫项目列表；抽屉仍打开则刷新 Git 分组
                         LaunchedEffect(Unit) { projectController.onVisible() }
                         if (projectController.hubVisible) {
                             ProjectHubScreen(

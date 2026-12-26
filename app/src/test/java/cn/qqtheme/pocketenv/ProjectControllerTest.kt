@@ -17,6 +17,7 @@ import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -40,6 +41,7 @@ import org.robolectric.Shadows
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
 
 /** 项目台 Controller 级编排：首帧分流、初始化完成回调、同意弹窗与 onResume 刷新。 */
 @RunWith(RobolectricTestRunner::class)
@@ -156,6 +158,40 @@ class ProjectControllerTest {
     }
 
     @Test
+    fun `项目页重新可见时静默刷新项目列表`() {
+        TestRootfs.fakeInstalled(app)
+        val controller = buildActivity().projectController
+        controller.onCreate()
+        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+        projectRepo.clear()
+        projectRepo.scanOutput = "package.json,|new\n"
+        controller.ui.projects = listOf(Projects.Project("old", "Old"))
+        val gate = CountDownLatch(1)
+        projectRepo.scanGate = gate
+        try {
+            controller.onVisible()
+            await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+            assertFalse("静默刷新不应切回加载态", controller.ui.loading)
+            assertEquals(
+                "加载完成前保留旧列表",
+                "old",
+                controller.ui.projects
+                    .single()
+                    .name(),
+            )
+        } finally {
+            gate.countDown()
+            projectRepo.scanGate = null
+        }
+        await {
+            controller.ui.projects
+                .singleOrNull()
+                ?.name() == "new"
+        }
+        assertFalse(controller.ui.loading)
+    }
+
+    @Test
     fun `未安装时取消与返回键直接弹AppExit退出确认`() {
         TestRootfs.reset(app)
         val activity = buildActivity()
@@ -248,12 +284,22 @@ class ProjectControllerTest {
 
         fun clear() = queue.clear()
 
+        @Volatile
+        var scanGate: CountDownLatch? = null
+
+        @Volatile
+        var scanOutput = ""
+
         private fun record(name: String): String {
             queue.add(name)
             return ""
         }
 
-        override fun scanProjects(workspace: String?): String = record("scanProjects:$workspace")
+        override fun scanProjects(workspace: String?): String {
+            record("scanProjects:$workspace")
+            scanGate?.await()
+            return scanOutput
+        }
 
         override fun agentsStatus(): String = record("agentsStatus")
 
