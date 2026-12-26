@@ -12,6 +12,11 @@
     <!-- Multi-version tool groups -->
     <string name="group_openjdk">OpenJDK</string>
     <string name="group_android_sdk">Android SDK</string>
+    <string name="group_android_ndk">Android NDK</string>
+    <string name="group_node">Node.js</string>
+    <string name="group_python">Python</string>
+    <string name="group_php">PHP</string>
+    <string name="group_go">Go</string>
     <!-- Common tools -->
     <string name="tool_net_title">Network commands</string>
     <string name="tool_net_summary">curl, wget, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>

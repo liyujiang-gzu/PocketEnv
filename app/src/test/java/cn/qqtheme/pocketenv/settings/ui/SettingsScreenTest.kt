@@ -559,7 +559,8 @@ class SettingsScreenTest {
             },
         )
 
-        compose.onNodeWithText("Node.js", substring = true).assertExists()
+        compose.onNodeWithTag(TestTags.versionGroup("group_node")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("node")).assertExists()
         compose.onNodeWithTag(TestTags.settingsSection("section_db")).assertDoesNotExist()
     }
 
@@ -729,6 +730,7 @@ class SettingsScreenTest {
             SettingsUiState().apply {
                 tab = 1
                 expandedSections = setOf("section_language")
+                expandedVersionGroups = setOf("group_node")
                 installed = mapOf("node" to true)
             },
             callbacks,
@@ -779,6 +781,7 @@ class SettingsScreenTest {
             SettingsUiState().apply {
                 tab = 1
                 expandedSections = setOf("section_language")
+                expandedVersionGroups = setOf("group_node")
                 installed = mapOf("node" to true)
             },
         )
@@ -821,7 +824,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 展开的版本组显示各版本卡且NDK独立() {
+    fun 展开的版本组显示各版本卡且NDK归入独立分组() {
         render(
             SettingsUiState().apply {
                 tab = 1
@@ -832,9 +835,57 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag(TestTags.tool("androidsdk")).assertExists()
         compose.onNodeWithTag(TestTags.tool("androidsdk37")).assertExists()
-        // NDK 不属于 SDK 组，始终独立显示
-        compose.onNodeWithTag(TestTags.tool("androidndk")).assertExists()
+        // NDK 不并入 SDK 组，而是作为独立版本分组卡默认折叠
+        compose.onNodeWithTag(TestTags.versionGroup("group_android_ndk")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("androidndk")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.tool("jdk17")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 展开AndroidNDK分组显示版本卡() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_client")
+                expandedVersionGroups = setOf("group_android_ndk")
+            },
+        )
+
+        compose.onNodeWithTag(TestTags.versionGroup("group_android_ndk")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("androidndk")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("androidsdk")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 语言运行时单版本分组默认折叠() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_language")
+            },
+        )
+
+        listOf("group_node", "group_python", "group_php", "group_go").forEach { key ->
+            compose.onNodeWithTag(TestTags.versionGroup(key)).performScrollTo().assertIsDisplayed()
+        }
+        listOf("node", "python", "php", "golang").forEach { id ->
+            compose.onNodeWithTag(TestTags.tool(id)).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun 展开语言运行时单版本分组显示工具卡() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_language")
+                expandedVersionGroups = setOf("group_node", "group_python", "group_php", "group_go")
+            },
+        )
+
+        listOf("node", "python", "php", "golang").forEach { id ->
+            compose.onNodeWithTag(TestTags.tool(id)).performScrollTo().assertIsDisplayed()
+        }
     }
 
     @Test

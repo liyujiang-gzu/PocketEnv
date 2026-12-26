@@ -33,8 +33,13 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_NETWORK_KEY -> R.string.ssh_section_title
             Toolbox.SECTION_DB_KEY -> R.string.section_db
             Toolbox.SECTION_OTHER_KEY -> R.string.section_other
+            "group_android_ndk" -> R.string.group_android_ndk
             "group_android_sdk" -> R.string.group_android_sdk
+            "group_go" -> R.string.group_go
+            "group_node" -> R.string.group_node
             "group_openjdk" -> R.string.group_openjdk
+            "group_php" -> R.string.group_php
+            "group_python" -> R.string.group_python
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_other_agents" -> R.string.settings_section_other_agents
             "settings_section_mcp" -> R.string.settings_section_mcp
