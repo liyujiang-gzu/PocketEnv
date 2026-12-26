@@ -95,6 +95,17 @@ class SettingsViewModel(
         if (current is DialogState.Output && current.busy) ui.dialog = current.copy(text = text)
     }
 
+    /** 异步补全确认弹窗正文（如存储空间）：仅当弹窗仍是这次打开的那一个时追加，保留其事件处理器。 */
+    internal fun appendConfirmMessage(
+        baseMessage: String,
+        suffix: String,
+    ) {
+        val current = ui.dialog
+        if (current is DialogState.Confirm && current.message == baseMessage) {
+            ui.dialog = current.copy(message = baseMessage + suffix)
+        }
+    }
+
     companion object {
         private const val PROGRESS_INTERVAL_MS = 500L
     }

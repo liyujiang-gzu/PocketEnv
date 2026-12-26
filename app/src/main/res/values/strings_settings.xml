@@ -66,10 +66,9 @@
     <string name="settings_section_sources">根文件系统</string>
     <string name="settings_row_distro">Linux 发行版</string>
     <string name="settings_distro_update_index">更新包索引</string>
-    <string name="settings_distro_security_upgrade">升级安全补丁</string>
     <string name="settings_distro_clean_orphans">清理孤儿依赖</string>
-    <string name="settings_distro_cross_upgrade">跨版本升级</string>
-    <string name="settings_distro_cross_upgrade_title">跨版本升级？</string>
+    <string name="settings_distro_cross_upgrade">升级 LTS 发行版</string>
+    <string name="settings_distro_cross_upgrade_title">升级 LTS 发行版？</string>
     <string name="settings_distro_cross_upgrade_message">将跨 LTS 大版本升级系统，耗时较长且可能失败，建议先备份环境。升级期间请勿中断。确定继续？</string>
     <string name="settings_distro_cross_upgrade_confirm">继续</string>
     <string name="settings_row_apt">软件源</string>

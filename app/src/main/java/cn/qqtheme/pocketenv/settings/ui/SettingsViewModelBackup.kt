@@ -58,29 +58,30 @@ fun SettingsViewModel.showRestoreList(
     }
 }
 
-/** 备份确认；消息附带宿主外置存储可用/总空间，确认后把备份命令交给宿主终端执行。 */
+/** 备份确认：弹窗先显示，再异步补上宿主外置存储可用/总空间，确认后把备份命令交给宿主终端执行。 */
 fun SettingsViewModel.showBackupConfirm(onRunInTerminal: (String, String) -> Unit) {
-    // 外置存储空间读取涉及 statfs/binder 同步调用，移到 IO 线程，避免打开弹窗即阻塞主线程
+    val message = context.getString(R.string.settings_backup_confirm_message)
+    showDialog(
+        DialogState.Confirm(
+            context.getString(R.string.settings_backup_title),
+            message,
+            context.getString(R.string.settings_backup_confirm_label),
+            false,
+            context.getString(R.string.dialog_cancel),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            onRunInTerminal(context.getString(R.string.settings_backup_action), "ubox-backup")
+        }
+    }
+    // 外置存储空间读取涉及 statfs/binder 同步调用：弹窗显示后再到 IO 线程补全，不阻塞弹窗
     viewModelScope.launch {
         val space =
             withContext(Dispatchers.IO) {
                 StorageBridge.externalSpace(context, context.getExternalFilesDir(null))
             }
-        val message = context.getString(R.string.settings_backup_confirm_message) + "\n\n" + backupStorageMessage(context, space)
-        showDialog(
-            DialogState.Confirm(
-                context.getString(R.string.settings_backup_title),
-                message,
-                context.getString(R.string.settings_backup_confirm_label),
-                false,
-                context.getString(R.string.dialog_cancel),
-            ),
-        ) { event ->
-            if (event is DialogEvent.ConfirmPressed) {
-                clearDialog()
-                onRunInTerminal(context.getString(R.string.settings_backup_action), "ubox-backup")
-            }
-        }
+        appendConfirmMessage(message, "\n\n" + backupStorageMessage(context, space))
     }
 }
 

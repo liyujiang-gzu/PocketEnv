@@ -225,13 +225,11 @@ class SettingsController(
         viewModel.switchMirror(option)
     }
 
-    /** Linux 发行版上下文菜单：更新索引 / 仅升级安全补丁，均跳终端执行。 */
+    /** Linux 发行版上下文菜单：更新索引 / 清理孤儿依赖直接执行；升级 LTS 发行版先弹危险确认。 */
     override fun onDistroAction(key: String) {
         when (key) {
             DistroActions.UPDATE_INDEX ->
                 runInTerminal(activity.getString(R.string.settings_distro_update_index), DistroActions.UPDATE_INDEX_COMMAND)
-            DistroActions.SECURITY_UPGRADE ->
-                runInTerminal(activity.getString(R.string.settings_distro_security_upgrade), DistroActions.SECURITY_UPGRADE_COMMAND)
             DistroActions.CLEAN_ORPHANS ->
                 runInTerminal(activity.getString(R.string.settings_distro_clean_orphans), DistroActions.CLEAN_ORPHANS_COMMAND)
             DistroActions.CROSS_VERSION_UPGRADE ->

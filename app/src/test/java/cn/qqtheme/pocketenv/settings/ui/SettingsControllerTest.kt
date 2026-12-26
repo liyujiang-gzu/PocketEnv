@@ -167,13 +167,11 @@ class SettingsControllerTest {
     @Test
     fun `发行版更新类动作直接跳终端执行`() {
         controller.onDistroAction(DistroActions.UPDATE_INDEX)
-        controller.onDistroAction(DistroActions.SECURITY_UPGRADE)
         controller.onDistroAction(DistroActions.CLEAN_ORPHANS)
 
         assertEquals(
             listOf(
                 DistroActions.UPDATE_INDEX_COMMAND,
-                DistroActions.SECURITY_UPGRADE_COMMAND,
                 DistroActions.CLEAN_ORPHANS_COMMAND,
             ),
             navigator.routes.map { it.command },
@@ -181,11 +179,11 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `跨版本升级先弹风险确认再跳终端执行`() {
+    fun `升级 LTS 发行版先弹风险确认再跳终端执行`() {
         controller.onDistroAction(DistroActions.CROSS_VERSION_UPGRADE)
 
         val dialog = viewModel.ui.dialog
-        assertTrue("跨版本升级应弹确认弹窗，实际：$dialog", dialog is DialogState.Confirm)
+        assertTrue("升级 LTS 发行版应弹确认弹窗，实际：$dialog", dialog is DialogState.Confirm)
         assertTrue("确认弹窗应为危险样式", (dialog as DialogState.Confirm).danger)
         assertTrue("确认前不应执行命令", navigator.routes.isEmpty())
 

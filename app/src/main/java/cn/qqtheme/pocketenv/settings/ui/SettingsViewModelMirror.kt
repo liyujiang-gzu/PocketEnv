@@ -46,7 +46,7 @@ fun SettingsViewModel.switchMirror(option: MirrorOption) {
 
 internal fun SettingsViewModel.describeMirror(uri: String): String = Mirrors.APT.describe(context, uri)
 
-/** 跨版本升级确认：危险样式弹窗，确认后把跨 LTS 升级命令交给终端执行。 */
+/** 升级 LTS 发行版确认：危险样式弹窗，确认后把跨 LTS 升级命令交给终端执行。 */
 fun SettingsViewModel.showDistroCrossUpgradeConfirm(onRunInTerminal: (String, String) -> Unit) {
     showDialog(
         DialogState.Confirm(
