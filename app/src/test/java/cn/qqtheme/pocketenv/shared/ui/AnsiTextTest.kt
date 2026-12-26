@@ -13,11 +13,18 @@
 package cn.qqtheme.pocketenv.shared.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
+import cn.qqtheme.pocketenv.shared.ui.ANSI_BRIGHT_COLORS
+import cn.qqtheme.pocketenv.shared.ui.ANSI_BRIGHT_COLORS_LIGHT
 import cn.qqtheme.pocketenv.shared.ui.ANSI_COLORS
+import cn.qqtheme.pocketenv.shared.ui.ANSI_COLORS_LIGHT
 import cn.qqtheme.pocketenv.shared.ui.ansiLogString
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketDarkColors
+import cn.qqtheme.pocketenv.shared.ui.theme.PocketLightColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** CLI 日志的 ANSI SGR 解析：颜色、加粗、复位与扩展参数跳过。 */
@@ -58,5 +65,36 @@ class AnsiTextTest {
                 .last()
                 .item.fontWeight,
         )
+    }
+
+    @Test
+    fun `浅色主题解析取浅色调色板`() {
+        val styled = ansiLogString("\u001B[32mX", default, dark = false)
+        assertEquals(
+            ANSI_COLORS_LIGHT[2],
+            styled.spanStyles
+                .first()
+                .item.color,
+        )
+    }
+
+    @Test
+    fun `深浅两套调色板在各自日志底色上都达到正文对比度`() {
+        assertPaletteContrast("深色", ANSI_COLORS + ANSI_BRIGHT_COLORS, PocketDarkColors.surfaceContainerLow)
+        assertPaletteContrast("浅色", ANSI_COLORS_LIGHT + ANSI_BRIGHT_COLORS_LIGHT, PocketLightColors.surfaceContainerLow)
+    }
+
+    /** 日志正文用 bodySmall（12sp），按 Contrast Floor Rule 需 ≥4.5:1。 */
+    private fun assertPaletteContrast(
+        theme: String,
+        palette: Array<Color>,
+        background: Color,
+    ) {
+        val bg = background.luminance().toDouble()
+        palette.forEachIndexed { index, color ->
+            val fg = color.luminance().toDouble()
+            val ratio = (maxOf(fg, bg) + 0.05) / (minOf(fg, bg) + 0.05)
+            assertTrue("$theme 调色板第 $index 色对比度 ${"%.2f".format(ratio)} 低于 4.5:1", ratio >= 4.5)
+        }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.shared.ui.ansiLogString
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 
 /**
  * 通用 CLI 执行日志视图：等宽字体、可滚动，内容追加时自动滚到底部。
@@ -48,9 +49,10 @@ fun CliLogView(
     LaunchedEffect(text) {
         if (scrollState.maxValue > 0) scrollState.scrollTo(scrollState.maxValue)
     }
-    // ANSI 颜色仅在文本变化时重新解析，避免滚动/重组时重复处理
+    // ANSI 颜色仅在文本或主题深浅变化时重新解析，避免滚动/重组时重复处理
     val defaultColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val styled = remember(text, defaultColor) { ansiLogString(text, defaultColor) }
+    val dark = LocalPocketDarkTheme.current
+    val styled = remember(text, defaultColor, dark) { ansiLogString(text, defaultColor, dark) }
     LogSurface(styled, scrollState, modifier)
 }
 
