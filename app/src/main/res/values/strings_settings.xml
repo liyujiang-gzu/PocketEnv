@@ -76,7 +76,7 @@
     <string name="settings_download_pro">下载专业版</string>
     <string name="settings_edition_label">开源版</string>
     <string name="pro_guide_title">专业版专属功能</string>
-    <string name="pro_guide_message">「%1$s」为专业版专属功能，免费但不开源。下载专业版即可使用。</string>
+    <string name="pro_guide_message">「%1$s」为专业版专属功能。\n\nPocketEnv 专业版同样免费，只是不开放源代码，并完整包含开源版的全部功能。这些高级功能由作者「为爱发电」持续打磨，但开发、测试与维护同样需要成本。为此设置一定门槛，只为筛选愿意支持的忠实用户，让项目能长久运转。\n\n获取专业版即可解锁。</string>
     <string name="pro_review_title">Git 审查台</string>
     <string name="pro_review_desc">风险分级、逐块审查与问 AI，提交前质量门禁</string>
     <string name="settings_row_fonts">中日韩字体</string>
@@ -171,6 +171,7 @@
     <string name="settings_restore_path_failed">无法定位备份文件的 guest 路径，请重试</string>
     <string name="settings_restore_action">恢复 Ubuntu 备份文件</string>
     <string name="settings_backup_dir">备份目录</string>
+    <string name="settings_backup_storage_unavailable">外置存储不可用</string>
     <string name="settings_backup_dir_desc">宿主共享目录，用于备份、导入/导出\n%1$s</string>
     <string name="settings_restore_choose_title">选择要恢复的备份</string>
     <string name="settings_reset_no_backup_title">未检测到增量备份</string>

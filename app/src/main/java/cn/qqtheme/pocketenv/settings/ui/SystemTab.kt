@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -211,10 +212,26 @@ internal fun SystemTab(
     )
 
     SectionHeader(stringResource(R.string.settings_section_data))
-    // 固定宿主备份目录：必选、不可编辑，备份与导入/导出共用
+    // 固定宿主备份目录：必选、不可编辑，备份与导入/导出共用；右侧显示外置存储可用/总空间
+    val storageContext = LocalContext.current
+    val storageSpace = remember { StorageBridge.externalSpace(storageContext, storageContext.getExternalFilesDir(null)) }
     ItemCard(
         title = stringResource(R.string.settings_backup_dir),
         subtitle = stringResource(R.string.settings_backup_dir_desc, StorageBridge.BACKUP_DIR_PATH),
+        trailing = {
+            Text(
+                text =
+                    if (storageSpace.available) {
+                        Formatter.formatFileSize(storageContext, storageSpace.free) +
+                            " / " +
+                            Formatter.formatFileSize(storageContext, storageSpace.total)
+                    } else {
+                        stringResource(R.string.settings_backup_storage_unavailable)
+                    },
+                color = if (storageSpace.available) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        },
         modifier = Modifier.testTag(TestTags.settingsRow("backup_dir")),
     )
     ItemCard(
