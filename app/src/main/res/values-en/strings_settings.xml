@@ -2,7 +2,7 @@
 <resources>
     <!-- Settings: mirrors -->
     <string name="settings_status_check_failed">Failed to check installation status: %1$s</string>
-    <string name="settings_tab_env">Environment</string>
+    <string name="settings_tab_env">Environ</string>
     <string name="settings_tab_system">General</string>
     <string name="settings_tab_smart">Smart</string>
     <string name="settings_tab_about">About</string>
