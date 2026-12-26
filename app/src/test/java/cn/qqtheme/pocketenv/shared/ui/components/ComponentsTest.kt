@@ -20,6 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
@@ -122,6 +123,7 @@ class ComponentsTest {
         }
         // 输入框带 label（默认取 title），与首装页自定义下载地址一致
         compose.onNode(hasTestTag(TestTags.DIALOG_INPUT) and hasText("克隆项目")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.DIALOG_INPUT).assertHeightIsEqualTo(44.dp)
         compose.onNodeWithTag(TestTags.DIALOG_INPUT).performTextInput("https://example.com/a.git")
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         assertEquals("https://example.com/a.git", value)

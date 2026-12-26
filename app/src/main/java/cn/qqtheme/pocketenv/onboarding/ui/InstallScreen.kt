@@ -31,7 +31,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,6 +63,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.CliLogView
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
+import cn.qqtheme.pocketenv.shared.ui.components.PocketTextField
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.summary
@@ -268,15 +268,14 @@ private fun SourcePicker(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedTextField(
+            PocketTextField(
                 value = customUrl,
                 onValueChange = {
                     customUrl = it
                     customError = false
                 },
-                placeholder = { Text("https://…/ubuntu-base-24.04-base-arm64.tar.gz") },
-                label = { Text(stringResource(R.string.project_mirror_custom_url_label)) },
-                singleLine = true,
+                placeholder = "https://…/ubuntu-base-24.04-base-arm64.tar.gz",
+                label = stringResource(R.string.project_mirror_custom_url_label),
                 isError = customError,
                 trailingIcon = {
                     ClearInputIcon(customUrl) {
@@ -294,15 +293,14 @@ private fun SourcePicker(
                     modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_ERROR),
                 )
             }
-            OutlinedTextField(
+            PocketTextField(
                 value = customSha256,
                 onValueChange = {
                     customSha256 = it
                     customShaError = false
                 },
-                label = { Text(stringResource(R.string.project_mirror_custom_sha_label)) },
-                placeholder = { Text(stringResource(R.string.project_mirror_custom_sha_placeholder)) },
-                singleLine = true,
+                label = stringResource(R.string.project_mirror_custom_sha_label),
+                placeholder = stringResource(R.string.project_mirror_custom_sha_placeholder),
                 isError = customShaError,
                 trailingIcon = {
                     ClearInputIcon(customSha256) {

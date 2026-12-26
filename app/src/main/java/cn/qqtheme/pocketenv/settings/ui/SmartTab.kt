@@ -36,7 +36,7 @@ import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 
 /** 技能包分区 key：与工具分区 titleKey 同一命名空间，折叠集合按它记忆。 */
-private const val SKILLS_SECTION_KEY = "settings_section_agent_skills"
+internal const val SKILLS_SECTION_KEY = "settings_section_agent_skills"
 
 /** 智能页卡片行：工具卡或技能包卡，搜索按卡片粒度匹配。 */
 private sealed interface SmartRow {

@@ -14,8 +14,10 @@ package cn.qqtheme.pocketenv
 
 import android.net.Uri
 import android.os.Looper
+import android.text.format.Formatter
 import androidx.lifecycle.ViewModelStore
 import cn.qqtheme.pocketenv.await
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.MirrorKinds
 import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
@@ -31,6 +33,7 @@ import cn.qqtheme.pocketenv.settings.ui.confirmRestore
 import cn.qqtheme.pocketenv.settings.ui.confirmSkillUninstall
 import cn.qqtheme.pocketenv.settings.ui.credentialFor
 import cn.qqtheme.pocketenv.settings.ui.expandGitSection
+import cn.qqtheme.pocketenv.settings.ui.expandSection
 import cn.qqtheme.pocketenv.settings.ui.maybeShowBatteryWarning
 import cn.qqtheme.pocketenv.settings.ui.mirrorChoices
 import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
@@ -94,6 +97,63 @@ class SettingsViewModelTest {
 
         viewModel.toggleSection("section_vcs")
         assertTrue("再次点击应折叠", viewModel.ui.expandedSections.isEmpty())
+    }
+
+    @Test
+    fun `toggleSection 同页手风琴只保留一个展开分区`() {
+        viewModel.toggleSection("section_vcs")
+        viewModel.toggleSection("section_language")
+
+        assertEquals("同页展开新分区应自动收起旧分区", setOf("section_language"), viewModel.ui.expandedSections)
+    }
+
+    @Test
+    fun `toggleSection 环境与智能页各保留一个展开分区`() {
+        viewModel.toggleSection("section_vcs")
+        viewModel.toggleSection("settings_section_mcp")
+        assertEquals(setOf("section_vcs", "settings_section_mcp"), viewModel.ui.expandedSections)
+
+        viewModel.toggleSection("settings_section_ai_agents")
+        assertEquals(
+            "智能页展开新分区只收起智能页旧分区",
+            setOf("section_vcs", "settings_section_ai_agents"),
+            viewModel.ui.expandedSections,
+        )
+
+        viewModel.toggleSection("section_language")
+        assertEquals(
+            "环境页展开新分区只收起环境页旧分区",
+            setOf("section_language", "settings_section_ai_agents"),
+            viewModel.ui.expandedSections,
+        )
+    }
+
+    @Test
+    fun `toggleSection 网络服务分区按环境页参与手风琴`() {
+        viewModel.toggleSection("settings_section_mcp")
+        viewModel.toggleSection("section_vcs")
+        viewModel.toggleSection("section_network")
+
+        assertEquals(
+            "网络服务分区展开应只收起环境页旧分区",
+            setOf("settings_section_mcp", "section_network"),
+            viewModel.ui.expandedSections,
+        )
+    }
+
+    @Test
+    fun `expandSection 同页互斥且不影响他页`() {
+        viewModel.toggleSection("section_vcs")
+        viewModel.expandSection("section_language")
+        assertEquals(setOf("section_language"), viewModel.ui.expandedSections)
+
+        viewModel.expandSection("settings_section_mcp")
+        viewModel.expandSection("settings_section_agent_skills")
+        assertEquals(
+            "智能页连续展开后只保留最后一个",
+            setOf("section_language", "settings_section_agent_skills"),
+            viewModel.ui.expandedSections,
+        )
     }
 
     @Test
@@ -766,9 +826,29 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `showBackupConfirm 确认后经回调交给终端执行`() {
+    fun `showBackupConfirm 确认弹窗展示外置存储空间且确认后交给终端执行`() {
         var captured: Pair<String, String>? = null
         viewModel.showBackupConfirm { name, command -> captured = name to command }
+
+        val dialog = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.settings_backup_title), dialog.title)
+        assertTrue(
+            "确认弹窗应保留原备份说明",
+            dialog.message.startsWith(app.getString(R.string.settings_backup_confirm_message)),
+        )
+        val space = StorageBridge.externalSpace(app, app.getExternalFilesDir(null))
+        val storageInfo =
+            if (space.available) {
+                app.getString(
+                    R.string.settings_backup_confirm_storage,
+                    Formatter.formatFileSize(app, space.free),
+                    Formatter.formatFileSize(app, space.total),
+                )
+            } else {
+                app.getString(R.string.settings_backup_storage_unavailable)
+            }
+        assertTrue("确认弹窗应展示外置存储可用/总空间，实际：${dialog.message}", dialog.message.contains(storageInfo))
+
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(app.getString(R.string.settings_backup_action), captured?.first)
         assertEquals("ubox-backup", captured?.second)

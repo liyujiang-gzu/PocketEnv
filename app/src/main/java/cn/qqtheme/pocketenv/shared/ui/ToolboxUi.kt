@@ -30,7 +30,7 @@ private fun Context.toolboxString(key: String): String =
             Toolbox.SECTION_LANGUAGE_KEY -> R.string.section_language
             Toolbox.SECTION_BUILD_KEY -> R.string.section_build
             Toolbox.SECTION_CLIENT_KEY -> R.string.section_client
-            Toolbox.SECTION_WEB_SERVER_KEY -> R.string.section_web_server
+            Toolbox.SECTION_NETWORK_KEY -> R.string.ssh_section_title
             Toolbox.SECTION_DB_KEY -> R.string.section_db
             Toolbox.SECTION_OTHER_KEY -> R.string.section_other
             "group_android_sdk" -> R.string.group_android_sdk
@@ -48,12 +48,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_androidsdk_title" -> R.string.tool_androidsdk_title
             "tool_antigravity_summary" -> R.string.tool_antigravity_summary
             "tool_antigravity_title" -> R.string.tool_antigravity_title
-            "tool_apache_summary" -> R.string.tool_apache_summary
-            "tool_apache_title" -> R.string.tool_apache_title
             "tool_build_summary" -> R.string.tool_build_summary
             "tool_build_title" -> R.string.tool_build_title
-            "tool_caddy_summary" -> R.string.tool_caddy_summary
-            "tool_caddy_title" -> R.string.tool_caddy_title
             "tool_claude_summary" -> R.string.tool_claude_summary
             "tool_claude_title" -> R.string.tool_claude_title
             "tool_cli_summary" -> R.string.tool_cli_summary

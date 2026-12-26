@@ -90,6 +90,7 @@ class TerminalScreenTest {
         var back = false
         var drawerChanged: Boolean? = null
         var settings = false
+        var openedPro = false
         var extraKey: String? = null
         var switched = -1
         var newSession = 0
@@ -114,6 +115,10 @@ class TerminalScreenTest {
 
         override fun onOpenSettings() {
             settings = true
+        }
+
+        override fun onOpenPro() {
+            openedPro = true
         }
 
         var stoppedSession = -1
@@ -529,20 +534,26 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git抽屉提供专业版审查台入口并弹下载引导() {
+    fun Git抽屉提供专业版审查台入口并弹看专业版引导() {
         val app = RuntimeEnvironment.getApplication()
+        val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
                 drawerOpen = true,
                 repoRoot = "/root/work/demo-pro",
                 repoFiles = GitOpsTree.buildTree(listOf("README.md")),
             )
-        render(state, RecordingCallbacks())
+        render(state, callbacks)
         compose.waitForIdle()
 
         compose.onNodeWithTag("git_pro_review").assertIsDisplayed().performClick()
         compose.onNodeWithText(app.getString(R.string.pro_guide_title)).assertIsDisplayed()
-        compose.onNodeWithTag("pro_guide_download").assertIsDisplayed()
+        compose
+            .onNodeWithTag("pro_guide_download")
+            .assertIsDisplayed()
+            .assert(hasText(app.getString(R.string.settings_download_pro)))
+            .performClick()
+        assertTrue("抽屉专业版入口应回调宿主打开内置专业版页", callbacks.openedPro)
     }
 
     @Test

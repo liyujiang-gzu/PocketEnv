@@ -35,7 +35,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -125,12 +124,11 @@ private fun InputDialog(
         title = { Text(state.title) },
         text = {
             Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                PocketTextField(
                     value = value,
                     onValueChange = { value = it },
-                    label = { Text(state.label) },
-                    placeholder = { Text(state.hint) },
-                    singleLine = true,
+                    label = state.label,
+                    placeholder = state.hint,
                     isError = state.error != null,
                     trailingIcon = { ClearInputIcon(value, onClear = { value = "" }) },
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.DIALOG_INPUT),
@@ -312,11 +310,10 @@ private fun ChangeSetDialog(
                     ChangeSetModeRow(ChangeSetMode.DISCARD, mode) { mode = it }
                 }
                 if (mode == ChangeSetMode.COMMIT) {
-                    OutlinedTextField(
+                    PocketTextField(
                         value = text,
                         onValueChange = { text = it },
-                        label = { Text(state.textHint) },
-                        singleLine = true,
+                        label = state.textHint,
                         trailingIcon = { ClearInputIcon(text, onClear = { text = "" }) },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -473,13 +470,13 @@ private fun FormField(
             VisualTransformation.None
         }
     if (field.options.isEmpty()) {
-        OutlinedTextField(
+        PocketTextField(
             value = value,
             onValueChange = onValueChange,
-            label = { Text(field.label) },
+            label = field.label,
             singleLine = !field.multiline,
-            visualTransformation = visualTransformation,
             minLines = if (field.multiline) 3 else 1,
+            visualTransformation = visualTransformation,
             trailingIcon = { ClearInputIcon(value, onClear = { onValueChange("") }) },
             modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
         )
@@ -491,11 +488,10 @@ private fun FormField(
         onExpandedChange = { expanded = it },
         modifier = Modifier.fillMaxWidth(),
     ) {
-        OutlinedTextField(
+        PocketTextField(
             value = value,
             onValueChange = onValueChange,
-            label = { Text(field.label) },
-            singleLine = true,
+            label = field.label,
             visualTransformation = visualTransformation,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier =

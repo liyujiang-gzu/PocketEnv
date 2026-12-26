@@ -4,9 +4,10 @@ import vue from '@vitejs/plugin-vue'
 /**
  * PocketEnv 官网前端构建。
  *
- * 形态：Vite 多页应用（MPA），四个 HTML 入口与部署 URL 一一对应：
+ * 形态：Vite 多页应用（MPA），五个 HTML 入口与部署 URL 一一对应：
  *   - index.html     → 官网首页（/）
  *   - pro.html       → 专业版介绍/下载引导（/pro.html）
+ *   - desktop.html   → 桌面版规划页（/desktop.html）
  *   - privacy.html   → 隐私政策（/privacy.html）
  *   - agreement.html → 用户服务协议（/agreement.html）
  *
@@ -30,6 +31,7 @@ export default defineConfig({
       input: {
         index: 'index.html',
         pro: 'pro.html',
+        desktop: 'desktop.html',
         privacy: 'privacy.html',
         agreement: 'agreement.html',
       },

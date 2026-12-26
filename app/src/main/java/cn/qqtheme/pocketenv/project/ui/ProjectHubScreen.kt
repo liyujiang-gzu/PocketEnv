@@ -103,6 +103,7 @@ fun ProjectHubScreen(
                 onNewSession = callbacks::onNewSession,
                 onSwitchSession = callbacks::onSwitchSession,
                 onStopSession = callbacks::onStopSession,
+                onOpenPro = callbacks::onOpenPro,
             )
         },
         overlay = {

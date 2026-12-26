@@ -61,7 +61,12 @@ internal fun AboutTab(
     onAgreement: () -> Unit,
     onOfficialSite: () -> Unit,
 ) {
-    AboutIdentityCard(state, callbacks::onCheckUpdate, callbacks::onDownloadPro)
+    AboutIdentityCard(
+        state,
+        onCheckUpdate = callbacks::onCheckUpdate,
+        onDownloadPro = callbacks::onDownloadPro,
+        onDesktopVersion = callbacks::onDesktopVersion,
+    )
 
     SectionHeader(stringResource(R.string.settings_section_channels))
     ItemCard(
@@ -121,12 +126,13 @@ internal fun AboutTab(
     }
 }
 
-/** 关于页顶部身份卡：居中展示图标 + 名称 + 版本与版本徽标，检查更新/下载专业版作为卡内动作。 */
+/** 关于页顶部身份卡：居中展示图标 + 名称 + 版本与版本徽标，检查更新/看专业版/看桌面版作为卡内动作。 */
 @Composable
 internal fun AboutIdentityCard(
     state: SettingsUiState,
     onCheckUpdate: () -> Unit,
     onDownloadPro: () -> Unit = {},
+    onDesktopVersion: () -> Unit = {},
 ) {
     val isPro = booleanResource(R.bool.settings_is_pro)
     ContentCard(
@@ -195,6 +201,10 @@ internal fun AboutIdentityCard(
                         onClick = onDownloadPro,
                         modifier = Modifier.testTag(TestTags.settingsRow("download_pro")),
                     ) { Text(stringResource(R.string.settings_download_pro)) }
+                    TextButton(
+                        onClick = onDesktopVersion,
+                        modifier = Modifier.testTag(TestTags.settingsRow("desktop_version")),
+                    ) { Text(stringResource(R.string.settings_view_desktop)) }
                 }
             }
         }

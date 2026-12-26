@@ -13,9 +13,11 @@
 package cn.qqtheme.pocketenv.settings.ui
 
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -54,12 +56,24 @@ fun SettingsViewModel.showRestoreList(
     }
 }
 
-/** 备份确认；确认后把备份命令交给宿主终端执行。 */
+/** 备份确认；消息附带宿主外置存储可用/总空间，确认后把备份命令交给宿主终端执行。 */
 fun SettingsViewModel.showBackupConfirm(onRunInTerminal: (String, String) -> Unit) {
+    val space = StorageBridge.externalSpace(context, context.getExternalFilesDir(null))
+    val storageInfo =
+        if (space.available) {
+            context.getString(
+                R.string.settings_backup_confirm_storage,
+                Formatter.formatFileSize(context, space.free),
+                Formatter.formatFileSize(context, space.total),
+            )
+        } else {
+            context.getString(R.string.settings_backup_storage_unavailable)
+        }
+    val message = context.getString(R.string.settings_backup_confirm_message) + "\n\n" + storageInfo
     showDialog(
         DialogState.Confirm(
             context.getString(R.string.settings_backup_title),
-            context.getString(R.string.settings_backup_confirm_message),
+            message,
             context.getString(R.string.settings_backup_confirm_label),
             false,
             context.getString(R.string.dialog_cancel),

@@ -64,7 +64,6 @@
     <string name="settings_gen_image_models_failed">获取模型列表失败：%1$s</string>
     <string name="settings_gen_image_missing_credentials">请先填写服务地址和 API Key</string>
     <string name="settings_section_sources">根文件系统</string>
-    <string name="settings_row_kernel">内核版本</string>
     <string name="settings_row_distro">Linux 发行版</string>
     <string name="settings_distro_update_index">更新包索引</string>
     <string name="settings_distro_security_upgrade">升级安全补丁</string>
@@ -77,7 +76,9 @@
     <string name="settings_row_github_proxy">GitHub 代理</string>
     <string name="settings_github_proxy_desc">国内加速：curl、git clone 等 GitHub 下载统一走代理，提高下载成功率</string>
     <string name="settings_pro_badge">PRO</string>
-    <string name="settings_download_pro">下载专业版</string>
+    <string name="settings_download_pro">看专业版</string>
+    <string name="settings_view_desktop">看桌面版</string>
+    <string name="settings_desktop_title">便携环境（PortableEnv）</string>
     <string name="settings_edition_label">开源版</string>
     <string name="pro_guide_title">专业版专属功能</string>
     <string name="pro_guide_message">「%1$s」为专业版专属功能。\n\nPocketEnv 专业版同样免费，只是不开放源代码，并完整包含开源版的全部功能。这些高级功能由作者「为爱发电」持续打磨，但开发、测试与维护同样需要成本。为此设置一定门槛，只为筛选愿意支持的忠实用户，让项目能长久运转。\n\n获取专业版即可解锁。</string>
@@ -151,6 +152,7 @@
     <string name="settings_backup_title">备份 Ubuntu 数据</string>
     <string name="settings_backup_confirm_message">将扫描并打包以下内容到 /sdcard/Download/backups/：\n\n• Ubuntu Base 之上新增或修改的文件\n• 已安装的新增软件包清单\n• 构建产物（node_modules、.gradle、target 等）会自动排除\n\n输出文件：ubuntu-delta-*.tar.gz\n大环境下耗时可能数分钟，请勿退出应用。</string>
     <string name="settings_backup_confirm_label">开始备份</string>
+    <string name="settings_backup_confirm_storage">可用空间 / 总空间：%1$s / %2$s</string>
     <string name="settings_row_restore">恢复 Ubuntu 备份</string>
     <string name="settings_restore_desc">从 .tar.gz 备份文件恢复，覆盖现有同名文件</string>
     <string name="settings_playwright_chromium">Chromium</string>
@@ -174,9 +176,7 @@
     <string name="settings_restore_copy_failed">复制失败：%1$s</string>
     <string name="settings_restore_path_failed">无法定位备份文件的 guest 路径，请重试</string>
     <string name="settings_restore_action">恢复 Ubuntu 备份文件</string>
-    <string name="settings_backup_dir">备份目录</string>
     <string name="settings_backup_storage_unavailable">外置存储不可用</string>
-    <string name="settings_backup_dir_desc">宿主共享目录，用于备份、导入/导出\n%1$s</string>
     <string name="settings_restore_choose_title">选择要恢复的备份</string>
     <string name="settings_reset_no_backup_title">未检测到增量备份</string>
     <string name="settings_reset_no_backup_message">/sdcard/Download/backups 下没有可识别的 ubuntu-delta-*.tar.gz。重置后 /root 下的文件与已安装软件无法恢复，仍要忽略备份继续吗？</string>
@@ -252,6 +252,7 @@
     </plurals>
     <string name="settings_group_installed">已安装 %1$s</string>
     <string name="settings_group_separator">、</string>
+    <string name="settings_meta_separator">" · "</string>
     <plurals name="settings_section_count">
         <item quantity="one">%1$d 个</item>
         <item quantity="other">%1$d 个</item>

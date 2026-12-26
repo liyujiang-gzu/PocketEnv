@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Network access section (SSH / FTP and GitHub proxy) -->
-    <string name="ssh_section_title">Network access</string>
+    <!-- Network services section (SSH / FTP / HTTP(nginx) / frp) -->
+    <string name="ssh_section_title">Network services</string>
     <string name="ssh_service_row">SSH service (port %1$d)</string>
     <string name="ssh_copy">Copy</string>
     <string name="ssh_command_row">Connect command</string>
@@ -45,7 +45,7 @@
     <string name="ssh_log_desc">sshd startup information and login records</string>
     <string name="ssh_not_installed">openssh-server is not installed</string>
 
-    <!-- Network access section: FTP service (placeholder, not implemented) -->
+    <!-- Network services section: FTP service (placeholder, not implemented) -->
     <string name="ftp_service_row">FTP service (port %1$d)</string>
     <string name="ftp_not_installed">Not installed</string>
     <string name="ftp_command_row">Connect command</string>
@@ -54,4 +54,14 @@
     <string name="ftp_account_desc">Not set</string>
     <string name="ftp_log_row">View FTP log</string>
     <string name="ftp_log_desc">FTP service startup information and login records</string>
+
+    <!-- Network services section: intranet penetration service (frp, placeholder, not implemented) -->
+    <string name="frp_service_row">Intranet penetration service (frp)</string>
+    <string name="frp_not_installed">Not installed</string>
+    <string name="frp_config_row">Tunnel configuration</string>
+    <string name="frp_config_desc">Server address, auth token and tunnel mappings</string>
+    <string name="frp_status_row">Service status</string>
+    <string name="frp_status_desc">frpc process and tunnel connection status</string>
+    <string name="frp_log_row">View frp log</string>
+    <string name="frp_log_desc">frpc startup information and tunnel connection logs</string>
 </resources>

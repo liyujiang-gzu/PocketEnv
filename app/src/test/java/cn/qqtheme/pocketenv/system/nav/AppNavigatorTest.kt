@@ -55,4 +55,30 @@ class AppNavigatorTest {
 
         assertEquals("未指定分区时应由页面沿用上次分区", SettingsRoute(), stack.last())
     }
+
+    @Test
+    fun `openDesktop 推入内置便携环境网页路由`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.openDesktop()
+
+        assertEquals(listOf<NavKey>(ProjectRoute, DesktopRoute), stack.toList())
+        navigator.back()
+        assertEquals(ProjectRoute, stack.last())
+    }
+
+    @Test
+    fun `openPro 推入内置专业版网页路由`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.openPro()
+
+        assertEquals(listOf<NavKey>(ProjectRoute, ProRoute), stack.toList())
+        navigator.back()
+        assertEquals(ProjectRoute, stack.last())
+    }
 }

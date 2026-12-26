@@ -391,6 +391,10 @@ class ProjectController(
         navigator.openSettings()
     }
 
+    override fun onOpenPro() {
+        navigator.openPro()
+    }
+
     override fun onOpenUpdate() {
         viewModel.showUpdateDialog { url -> openUrl(url) }
     }

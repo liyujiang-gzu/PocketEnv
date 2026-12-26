@@ -518,9 +518,6 @@ class Toolbox private constructor() {
         /** 客户端开发分区 key：Android SDK/NDK、MinGW 与 Flutter。 */
         internal const val SECTION_CLIENT_KEY = "section_client"
 
-        /** Web 服务器分区 key。 */
-        internal const val SECTION_WEB_SERVER_KEY = "section_web_server"
-
         /** 数据库分区 key。 */
         internal const val SECTION_DB_KEY = "section_db"
 
@@ -600,12 +597,6 @@ class Toolbox private constructor() {
                     Tool("flutter", "tool_flutter_title", "tool_flutter_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
-                    SECTION_WEB_SERVER_KEY,
-                    apt("nginx", "tool_nginx_title", "tool_nginx_summary", "nginx"),
-                    Tool("apache", "tool_apache_title", "tool_apache_summary", Kind.COMING_SOON, emptyArray(), null, null),
-                    Tool("caddy", "tool_caddy_title", "tool_caddy_summary", Kind.COMING_SOON, emptyArray(), null, null),
-                ),
-                Section(
                     SECTION_DB_KEY,
                     aptData(
                         "mysql",
@@ -646,8 +637,19 @@ class Toolbox private constructor() {
                 ),
             )
 
-        /** 全部分区（含 AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
-        internal val ALL_SECTIONS = arrayOf(*SECTIONS, AI_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
+        /** 网络服务分区 key：环境页网络服务分区与工具目录共用，避免自定义服务行与工具分区漂移。 */
+        internal const val SECTION_NETWORK_KEY = "section_network"
+
+        /** 网络服务分区内的可安装工具：仅 nginx（HTTP 服务），SSH/FTP/frp 由设置页自定义服务行承载。 */
+        @JvmField
+        val NETWORK_SECTION =
+            Section(
+                SECTION_NETWORK_KEY,
+                apt("nginx", "tool_nginx_title", "tool_nginx_summary", "nginx"),
+            )
+
+        /** 全部分区（含网络服务工具 / AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
+        internal val ALL_SECTIONS = arrayOf(*SECTIONS, NETWORK_SECTION, AI_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
 
         /** 多版本工具分组：组内工具在环境页折叠为一张卡，成员须存在于 [SECTIONS]。 */
         @JvmField

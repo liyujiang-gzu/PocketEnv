@@ -71,7 +71,6 @@ class ToolboxTest {
                 Toolbox.SECTION_LANGUAGE_KEY,
                 Toolbox.SECTION_BUILD_KEY,
                 Toolbox.SECTION_CLIENT_KEY,
-                Toolbox.SECTION_WEB_SERVER_KEY,
                 Toolbox.SECTION_DB_KEY,
                 Toolbox.SECTION_OTHER_KEY,
             ),
@@ -137,8 +136,9 @@ class ToolboxTest {
         assertEquals(Toolbox.Kind.APT, nginx.kind())
         assertEquals("ubox-install apt nginx", nginx.installCommand())
         assertEquals("ubox-install apt-remove nginx", nginx.removeCommand())
-        val web = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_WEB_SERVER_KEY }
-        assertEquals("nginx 应为 Web 服务器分区第一位", "nginx", web.tools().first().id())
+        assertEquals("nginx 应单独归入网络服务工具分区", listOf("nginx"), Toolbox.NETWORK_SECTION.tools().map { it.id() })
+        assertTrue("网络服务工具分区应纳入状态检测", Toolbox.ALL_SECTIONS.any { it === Toolbox.NETWORK_SECTION })
+        assertTrue("状态检测应包含 nginx", Toolbox.statusScript().contains("nginx"))
         // 已安装后可配置（点击仅提示开发中）
         assertTrue("nginx" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
     }
@@ -241,14 +241,15 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Web服务器分区仅nginx可安装其余未实装`() {
-        val web = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_WEB_SERVER_KEY }
-        assertEquals("Web 服务器含 nginx、Apache、Caddy", listOf("nginx", "apache", "caddy"), web.tools().map { it.id() })
+    fun `取消Web服务器分区并移除Apache与Caddy`() {
+        assertTrue(
+            "环境页不再包含 Web 服务器分区",
+            Toolbox.SECTIONS.none { it.titleKey() == "section_web_server" },
+        )
+        assertNull("不再提供 Apache", Toolbox.find("apache"))
+        assertNull("不再提供 Caddy", Toolbox.find("caddy"))
+        assertEquals("nginx 归入网络服务工具分区", Toolbox.SECTION_NETWORK_KEY, Toolbox.NETWORK_SECTION.titleKey())
         assertEquals(Toolbox.Kind.APT, tool("nginx").kind())
-        web.tools().drop(1).forEach { tool ->
-            assertEquals("${tool.id()} 应为未实装条目", Toolbox.Kind.COMING_SOON, tool.kind())
-            assertTrue("${tool.id()} 状态应为未安装", tool.statusCheck().contains("${tool.id()}=0"))
-        }
     }
 
     @Test
@@ -673,7 +674,7 @@ class ToolboxTest {
             "statusScript 含 `\" ]` 相邻（缺失空格），会导致 [: missing ']']",
             script.contains("\"" + "]"),
         )
-        val sections = Toolbox.SECTIONS.toList() + listOf(Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
+        val sections = Toolbox.SECTIONS.toList() + listOf(Toolbox.NETWORK_SECTION, Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
         for (section in sections) {
             for (t in section.tools()) {
                 assertFalse(

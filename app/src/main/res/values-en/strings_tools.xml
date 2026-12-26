@@ -7,7 +7,6 @@
     <string name="section_build">Build &amp; packages</string>
     <string name="section_client">Client development</string>
     <string name="section_vcs">Version tools</string>
-    <string name="section_web_server">Web servers</string>
     <string name="section_other">Other</string>
     <string name="section_db">Databases</string>
     <!-- Multi-version tool groups -->
@@ -49,12 +48,8 @@
     <string name="tool_mingw_summary">Cross-compiler toolchain for Windows desktop apps (GCC for Windows)</string>
     <string name="tool_flutter_title">Flutter</string>
     <string name="tool_flutter_summary">Google’s cross-platform UI toolkit: one Dart codebase for Android, iOS, web, Windows, macOS and Linux</string>
-    <string name="tool_nginx_title">NGINX</string>
-    <string name="tool_nginx_summary">High-performance HTTP server, reverse proxy and load balancer; site configuration managed from Config</string>
-    <string name="tool_apache_title">Apache</string>
-    <string name="tool_apache_summary">Apache HTTP Server (httpd), a modular web server</string>
-    <string name="tool_caddy_title">Caddy</string>
-    <string name="tool_caddy_summary">Modern web server with automatic HTTPS</string>
+    <string name="tool_nginx_title">HTTP service</string>
+    <string name="tool_nginx_summary">Built on nginx: high-performance HTTP server, reverse proxy and load balancer; site configuration managed from Config</string>
     <string name="tool_coming_soon">In development — stay tuned</string>
     <string name="tool_maven3_title">Maven 3</string>
     <string name="tool_maven3_summary">Java build and dependency management</string>

@@ -64,7 +64,6 @@
     <string name="settings_gen_image_models_failed">Failed to fetch models: %1$s</string>
     <string name="settings_gen_image_missing_credentials">Fill in the base URL and API key first</string>
     <string name="settings_section_sources">Root filesystem</string>
-    <string name="settings_row_kernel">Kernel version</string>
     <string name="settings_row_distro">Linux distribution</string>
     <string name="settings_distro_update_index">Update package index</string>
     <string name="settings_distro_security_upgrade">Upgrade security patches</string>
@@ -77,7 +76,9 @@
     <string name="settings_row_github_proxy">GitHub proxy</string>
     <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other GitHub downloads through one proxy for higher success rates</string>
     <string name="settings_pro_badge">PRO</string>
-    <string name="settings_download_pro">Get Pro</string>
+    <string name="settings_download_pro">See Pro</string>
+    <string name="settings_view_desktop">See desktop</string>
+    <string name="settings_desktop_title">PortableEnv</string>
     <string name="settings_edition_label">Open source</string>
     <string name="pro_guide_title">Pro-only feature</string>
     <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the open-source edition. These advanced features are polished out of pure passion, yet developing, testing and maintaining them still costs real money. So they sit behind a modest threshold that keeps only loyal users willing to support the project, letting it keep going.\n\nGet Pro to unlock it.</string>
@@ -151,6 +152,7 @@
     <string name="settings_backup_title">Back up Ubuntu data</string>
     <string name="settings_backup_confirm_message">Will scan and pack the following to /sdcard/Download/backups/:\n\n• Files added or modified since Ubuntu Base\n• Installed package list\n• Build artifacts (node_modules, .gradle, target, etc.) are excluded automatically\n\nOutput: ubuntu-delta-*.tar.gz\nMay take several minutes on a large environment; do not close the app.</string>
     <string name="settings_backup_confirm_label">Start backup</string>
+    <string name="settings_backup_confirm_storage">Free / total space: %1$s / %2$s</string>
     <string name="settings_row_restore">Restore Ubuntu backup</string>
     <string name="settings_restore_desc">Restore from a .tar.gz backup, overwriting existing files with the same name</string>
     <string name="settings_playwright_chromium">Chromium</string>
@@ -174,9 +176,7 @@
     <string name="settings_restore_copy_failed">Copy failed: %1$s</string>
     <string name="settings_restore_path_failed">Cannot resolve the backup guest path; please retry</string>
     <string name="settings_restore_action">Restore Ubuntu backup file</string>
-    <string name="settings_backup_dir">Backup folder</string>
     <string name="settings_backup_storage_unavailable">External storage unavailable</string>
-    <string name="settings_backup_dir_desc">Host shared folder for backups and import/export\n%1$s</string>
     <string name="settings_restore_choose_title">Choose a backup to restore</string>
     <string name="settings_reset_no_backup_title">No incremental backup found</string>
     <string name="settings_reset_no_backup_message">No recognizable ubuntu-delta-*.tar.gz under /sdcard/Download/backups. Files under /root and installed software cannot be recovered after reset. Ignore the backup and continue?</string>
@@ -253,6 +253,7 @@
     </plurals>
     <string name="settings_group_installed">Installed %1$s</string>
     <string name="settings_group_separator">, </string>
+    <string name="settings_meta_separator">" · "</string>
     <plurals name="settings_section_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
