@@ -17,6 +17,7 @@ import android.os.Looper
 import android.text.format.Formatter
 import androidx.lifecycle.ViewModelStore
 import cn.qqtheme.pocketenv.await
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.runtime.storage.StorageSpace
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.settings.ui.MirrorKinds
@@ -827,17 +828,22 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `showBackupConfirm 确认弹窗展示外置存储空间且确认后交给终端执行`() {
+    fun `showBackupConfirm 弹窗立即出现并异步补全外置存储空间`() {
         var captured: Pair<String, String>? = null
         viewModel.showBackupConfirm { name, command -> captured = name to command }
-        await { viewModel.ui.dialog is DialogState.Confirm }
 
-        val dialog = viewModel.ui.dialog as DialogState.Confirm
-        assertEquals(app.getString(R.string.settings_backup_title), dialog.title)
-        assertTrue(
-            "确认弹窗应保留原备份说明",
-            dialog.message.startsWith(app.getString(R.string.settings_backup_confirm_message)),
-        )
+        // 点击后不等存储读取：弹窗同步可见，正文为固定说明
+        val base = app.getString(R.string.settings_backup_confirm_message)
+        val immediate = viewModel.ui.dialog as DialogState.Confirm
+        assertEquals(app.getString(R.string.settings_backup_title), immediate.title)
+        assertEquals("空间信息应异步补全而非阻塞弹窗", base, immediate.message)
+
+        // 空间信息随后补到正文末尾，仍是同一个确认弹窗
+        val expectedStorage =
+            backupStorageMessage(app, StorageBridge.externalSpace(app, app.getExternalFilesDir(null)))
+        await {
+            (viewModel.ui.dialog as? DialogState.Confirm)?.message?.endsWith("\n\n" + expectedStorage) == true
+        }
 
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertEquals(app.getString(R.string.settings_backup_action), captured?.first)
