@@ -1,3 +1,4 @@
+# https://just.systems/man/zh/
 # PocketEnv 统一入口：环境自检、本地复现 CI、按模块执行。
 # 用法：just（列出）｜just doctor｜just ci｜just app::test｜just site::build
 # 需要 just >= 1.31（模块特性已稳定）；环境页安装项走官方 arm64 预编译包。
