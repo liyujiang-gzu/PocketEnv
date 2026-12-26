@@ -248,19 +248,19 @@ class GitOpsTest {
     }
 
     @Test
-    fun `log 脚本使用单行字段并容忍空仓库`() {
+    fun `log 脚本带分支图并容忍空仓库`() {
         assertEquals(
-            "cd '/root/work/web' && git log -n 30" +
-                " --pretty=format:'%h%x1f%ad%x1f%an%x1f%s' --date=format:'%Y-%m-%d %H:%M:%S' 2>/dev/null || true",
+            "cd '/root/work/web' && git log -n 30 --graph" +
+                " --pretty=format:'%x1e%h%x1f%at%x1f%an%x1f%s' 2>/dev/null || true",
             GitOpsDiff.logScript("/root/work/web"),
         )
     }
 
     @Test
     fun `历史解析按分隔符还原字段并跳过坏行`() {
-        val output = "abc1234\u001f2026-12-18 10:20:30\u001falice\u001f修复 登录\n坏行\n"
+        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复 登录\n坏行\n"
         assertEquals(
-            listOf(GitCommit("abc1234", "2026-12-18 10:20:30", "alice", "修复 登录")),
+            listOf(GitCommit("abc1234", 1766100030L, "alice", "修复 登录", "* ")),
             GitOpsDiff.parseLog(output),
         )
         assertTrue(GitOpsDiff.parseLog("").isEmpty())
@@ -276,11 +276,22 @@ class GitOpsTest {
 
     @Test
     fun `历史解析保留空说明提交`() {
-        val output = "abc1234\u001f2026-12-18 10:20:30\u001falice\u001f\n"
+        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f\n"
         assertEquals(
-            listOf(GitCommit("abc1234", "2026-12-18 10:20:30", "alice", "")),
+            listOf(GitCommit("abc1234", 1766100030L, "alice", "", "* ")),
             GitOpsDiff.parseLog(output),
         )
+    }
+
+    @Test
+    fun `历史解析保留图线独占行`() {
+        // 合并点：提交行 -> "|\" 图线独占行 -> 另一分支提交行
+        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f合并\n|\\\n| * \u001edef5678\u001f1766100000\u001fbob\u001f特性\n"
+        val commits = GitOpsDiff.parseLog(output)
+        assertEquals(3, commits.size)
+        assertTrue("图线独占行应保留为占位", commits[1].shortHash.isEmpty())
+        assertEquals("|\\", commits[1].graph)
+        assertEquals("def5678", commits[2].shortHash)
     }
 
     @Test

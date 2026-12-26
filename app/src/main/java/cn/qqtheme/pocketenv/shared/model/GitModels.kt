@@ -82,12 +82,17 @@ data class GitSearchHit(
     val text: String,
 )
 
-/** 一条提交历史：短 hash、日期、作者与说明，供历史列表展示与查 diff。 */
+/**
+ * 一条提交历史：短 hash、提交时间（Unix 秒）、作者与说明，供历史列表展示与查 diff。
+ *
+ * <p>[graph] 是该行在 `git log --graph` 中的图线前缀（等宽渲染）；图线独占行的 [shortHash] 为空。
+ */
 data class GitCommit(
     val shortHash: String,
-    val date: String,
+    val timestamp: Long,
     val author: String,
     val subject: String,
+    val graph: String = "",
 )
 
 /**

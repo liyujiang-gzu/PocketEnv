@@ -51,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
@@ -762,6 +764,9 @@ private fun CredentialsListDialog(
     )
 }
 
+/** 历史列表图线字体：随包的 OpenMono（等宽，保证分支网络对齐；OFL-1.1）。 */
+private val GitGraphFont = FontFamily(Font(R.font.openmono_regular))
+
 /** 提交历史列表：半屏底部形态，整行可点击，右侧箭头提示进入详情；点击经事件回传 hash，无文字关闭按钮。 */
 @Composable
 private fun GitLogListDialog(
@@ -781,33 +786,49 @@ private fun GitLogListDialog(
                 )
             } else {
                 state.items.forEach { item ->
-                    Row(
-                        modifier =
+                    val clickable = item.hash.isNotEmpty()
+                    val rowModifier =
+                        if (clickable) {
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { onEvent(DialogEvent.GitLogItemClicked(item.hash)) }
                                 .testTag(TestTags.gitLogItem(item.hash))
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 10.dp)
+                        } else {
+                            Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                        }
+                    Row(
+                        modifier = rowModifier,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        if (item.graph.isNotEmpty()) {
                             Text(
-                                text = item.subject,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = item.meta,
+                                text = item.graph,
                                 style = MaterialTheme.typography.bodySmall,
+                                fontFamily = GitGraphFont,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Default.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (clickable) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = item.subject,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = item.meta,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
