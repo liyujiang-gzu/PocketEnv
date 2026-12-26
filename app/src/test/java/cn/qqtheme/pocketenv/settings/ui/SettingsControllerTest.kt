@@ -60,7 +60,9 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.LocaleOverride
 import cn.qqtheme.pocketenv.shared.util.Prefs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -605,14 +607,16 @@ class SettingsControllerTest {
         controller.onUbuntu()
 
         assertTrue(viewModel.ui.ubuntu)
-        // DataStore 写的续体在主线程、文件 IO 在其自有线程：await 轮询（idle 推进写链 + 读收敛）直到落盘，
-        // 避免单次读与在途写竞态出陈旧值。
-        await { SafAccess.granted() && runBlocking { persistedSafGranted() } }
+        // 先 idle 主线程让 toggle 启动的协程把内存缓存置位并派发 DataStore 写入；
+        // 再用独立 suspend 轮询等待持久化收敛，避免在主线程 idle 期间与在途写争用导致超时。
+        await { SafAccess.granted() }
+        awaitPersistedSaf(expected = true)
 
         controller.onUbuntu()
 
         assertFalse(viewModel.ui.ubuntu)
-        await { !SafAccess.granted() && runBlocking { !persistedSafGranted() } }
+        await { !SafAccess.granted() }
+        awaitPersistedSaf(expected = false)
     }
 
     @Test
@@ -784,10 +788,13 @@ class SettingsControllerTest {
 
     private fun archiveFile(name: String): File = StorageBridge(app).guestToHost("/sdcard/Download/backups/restore-$name")!!
 
-    private fun persistedSafGranted(): Boolean =
+    /** 在 DataStore 自有线程上轮询持久化值收敛；不 idle 主线程，避免与写入协程争用。 */
+    private fun awaitPersistedSaf(expected: Boolean) =
         runBlocking {
             val prefs = Prefs(app)
-            prefs.boolean(prefs.safGranted)
+            withTimeout(30_000) {
+                while (prefs.boolean(prefs.safGranted) != expected) delay(10)
+            }
         }
 
     private class FakeSettingsRepository(
