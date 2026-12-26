@@ -237,9 +237,12 @@ class TerminalScreenTest {
         // ROW2 的 "/" 与 "-" 为直接输入字符键
         compose.onNodeWithTag(TestTags.extraKey("/")).assertExists()
         compose.onNodeWithTag(TestTags.extraKey("-")).assertExists()
+        // 新增复制/粘贴键（ROW1）
+        compose.onNodeWithTag(TestTags.extraKey("COPY")).assertExists()
+        compose.onNodeWithTag(TestTags.extraKey("PASTE")).assertExists()
     }
 
-    /** w320dp 下 ROW2 共 9 键 × 48dp 超出屏宽：视口外键的语义 bounds 被裁剪为空（width=0）。 */
+    /** w320dp 下 ROW2 多键 × 48dp 超出屏宽：视口外键的语义 bounds 被裁剪为空（width=0）。 */
     private fun assertSigintInitiallyOffscreen() {
         val bounds = compose.onNodeWithTag(TestTags.extraKey("SIGINT")).fetchSemanticsNode().boundsInRoot
         assertTrue("前置：SIGINT 初始应在屏外（bounds 被视口裁剪为空）", bounds.width == 0f)

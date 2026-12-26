@@ -144,21 +144,45 @@ internal fun terminalSessionClient(
             session: TerminalSession,
             text: String,
         ) {
-            activity
-                .getSystemService(ClipboardManager::class.java)
-                .setPrimaryClip(ClipData.newPlainText("terminal", text))
+            copyToTerminalClipboard(activity, text)
         }
 
         override fun onPasteTextFromClipboard(session: TerminalSession?) {
-            val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip ?: return
-            if (clip.itemCount == 0 || session == null) return
-            val text = clip.getItemAt(0).coerceToText(activity)
-            if (text != null && session.emulator != null) {
-                session.emulator.paste(text.toString())
-            }
+            if (session == null) return
+            pasteFromTerminalClipboard(activity, session)
         }
 
         override fun onColorsChanged(session: TerminalSession) {
             c.invalidateIfCurrent(session)
         }
     }
+
+/** 将终端文本写入系统剪贴板（额外按键复制与文本选择复制共用）；空文本不覆盖剪贴板。 */
+internal fun copyToTerminalClipboard(
+    activity: Activity,
+    text: String,
+) {
+    if (text.isEmpty()) return
+    activity
+        .getSystemService(ClipboardManager::class.java)
+        .setPrimaryClip(ClipData.newPlainText("terminal", text))
+}
+
+/** 将系统剪贴板文本粘贴到终端会话（额外按键粘贴与 Termux 长按粘贴共用）。 */
+internal fun pasteFromTerminalClipboard(
+    activity: Activity,
+    session: TerminalSession,
+): Boolean {
+    val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip ?: return false
+    if (clip.itemCount == 0) return false
+    val text =
+        clip
+            .getItemAt(0)
+            .coerceToText(activity)
+            ?.toString()
+            .orEmpty()
+    if (text.isEmpty()) return false
+    val emulator = session.emulator ?: return false
+    emulator.paste(text)
+    return true
+}
