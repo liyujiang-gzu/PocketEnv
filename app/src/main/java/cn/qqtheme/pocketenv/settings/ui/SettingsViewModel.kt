@@ -171,13 +171,37 @@ class SettingsViewModel(
     }
 
     /**
-     * 切换界面语言：即时更新状态、写镜像与 DataStore，并刷新 Application 资源与内置技能包语言。
-     * Activity 重建由 [SettingsController.onSelectLanguage] 触发。
+     * 切换界面语言：更新状态并持久化选择（写镜像与 DataStore），弹「重启」确认框；
+     * 确认后应用语言到 Application 资源并回调 [onConfirmed]（宿主执行彻底重启）。
+     * 取消则本次不生效，新语言下次冷启动由 [LocaleOverride] 读取镜像应用。
      */
-    fun selectLanguage(language: AppLanguage) {
+    fun selectLanguage(
+        language: AppLanguage,
+        onConfirmed: () -> Unit = {},
+    ) {
         if (ui.language == language) return
         ui.language = language
         prefs.persistLanguage(language)
+        showDialog(
+            DialogState.Confirm(
+                context.getString(R.string.settings_language_restart_title),
+                context.getString(R.string.settings_language_restart_message),
+                context.getString(R.string.settings_language_restart),
+                danger = false,
+                dismissLabel = context.getString(R.string.dialog_cancel),
+                warning = true,
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                applyLanguage(language)
+                onConfirmed()
+            }
+        }
+    }
+
+    /** 应用界面语言到 Application 资源并刷新内置技能包语言（重启前调用，使同进程重拉后的 ViewModel 同步新语言）。 */
+    private fun applyLanguage(language: AppLanguage) {
         LocaleOverride.applyToApplication(context, language)
         refreshSkillPacksForCurrentLocale()
     }

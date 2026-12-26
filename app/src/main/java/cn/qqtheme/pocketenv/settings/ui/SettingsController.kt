@@ -27,6 +27,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppHost
+import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
@@ -202,11 +203,12 @@ class SettingsController(
         host.lifecycleScope.launch { viewModel.prefs.putThemeMode(mode) }
     }
 
-    /** 选择界面语言：写镜像并刷新资源后重建 Activity，使全部界面文案立即切换。 */
+    /** 选择界面语言：持久化后弹「重启」确认框，确认走项目页同一套彻底重启，语言在重启后生效。 */
     override fun onSelectLanguage(language: AppLanguage) {
         if (ui.language == language) return
-        viewModel.selectLanguage(language)
-        host.recreate()
+        viewModel.selectLanguage(language) {
+            AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget)
+        }
     }
 
     /** 状态刷新委托：由 ViewModel 后台执行状态检测脚本并解析更新 UI。 */
