@@ -106,7 +106,7 @@
     <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
     <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
-    <string name="tool_codebuddy_title">CodeBuddy Code</string>
+    <string name="tool_codebuddy_title">CodeBuddy</string>
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
     <string name="tool_open_code_review_title">Open Code Review</string>
     <string name="tool_open_code_review_summary">Alibaba · official install script (ocr command to review code)</string>
