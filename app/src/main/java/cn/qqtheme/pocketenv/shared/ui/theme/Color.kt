@@ -56,6 +56,9 @@ val PocketSurface = Color(0xFF1C1B1F)
 val PocketSurfaceContainer = Color(0xFF211F26)
 val PocketSurfaceContainerHigh = Color(0xFF2B2930)
 
+/** 比卡片更低一层：日志/代码等内嵌只读区用它，避免与页面卡片同色。 */
+val PocketSurfaceContainerLow = Color(0xFF17161A)
+
 /** 临时浮层（Snackbar）专用：比卡片高一层，避免与页面/卡片背景混淆。 */
 val PocketSnackbarSurface = Color(0xFF3A3740)
 val PocketOnSurface = Color(0xFFE6E1E5)
@@ -110,11 +113,14 @@ val PocketDarkColors =
         surfaceVariant = PocketSurfaceContainer,
         onSurfaceVariant = PocketOnSurfaceVariant,
         surfaceContainer = PocketSurfaceContainer,
+        surfaceContainerLow = PocketSurfaceContainerLow,
         surfaceContainerHigh = PocketSurfaceContainerHigh,
         surfaceContainerHighest = PocketSurfaceContainerHigh,
         outline = PocketOutlineHigh,
         outlineVariant = PocketOutlineVariant,
         error = PocketError,
+        errorContainer = Color(0xFF8C1D18),
+        onErrorContainer = Color(0xFFF9DEDC),
         onError = PocketOnError,
         tertiary = PocketOk,
         onTertiary = Color(0xFF0B1A0B),
@@ -140,11 +146,14 @@ val PocketLightColors =
         surfaceVariant = Color(0xFFDAE4E5),
         onSurfaceVariant = Color(0xFF3F4849),
         surfaceContainer = Color(0xFFE9EFEF),
+        surfaceContainerLow = Color(0xFFEEF4F5),
         surfaceContainerHigh = Color(0xFFE3E9EA),
         surfaceContainerHighest = Color(0xFFE3E9EA),
         outline = Color(0xFF6F797A),
         outlineVariant = Color(0xFFBFC8C9),
         error = Color(0xFFBA1A1A),
+        errorContainer = Color(0xFFFFDAD6),
+        onErrorContainer = Color(0xFF410002),
         onError = Color(0xFFFFFFFF),
         tertiary = Color(0xFF38693C),
         onTertiary = Color(0xFFFFFFFF),

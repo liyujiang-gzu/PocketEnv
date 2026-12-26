@@ -106,4 +106,27 @@ class PocketThemeTest {
         assertEquals("浅色界面字标沿用品牌青蓝", pocketCyan, light.wordmark)
         assertEquals("深色界面字标加深以保可读性", Color(0xFF00666E), dark.wordmark)
     }
+
+    @Test
+    fun `深浅色板都为内嵌只读区与错误容器定义了合规对比度`() {
+        val schemes = listOf("深色" to PocketDarkColors, "浅色" to PocketLightColors)
+        for ((name, scheme) in schemes) {
+            val low = scheme.surfaceContainerLow
+            assertTrue(
+                "$name 板内嵌区应独立于卡片两档之外",
+                low != scheme.surfaceContainer && low != scheme.surfaceContainerHigh,
+            )
+            assertTrue("$name 板错误容器文字应达正文对比度", contrast(scheme.onErrorContainer, scheme.errorContainer) >= 4.5)
+            assertTrue("$name 板内嵌区正文应达正文对比度", contrast(scheme.onSurfaceVariant, low) >= 4.5)
+        }
+    }
+
+    private fun contrast(
+        a: Color,
+        b: Color,
+    ): Double {
+        val la = a.luminance().toDouble()
+        val lb = b.luminance().toDouble()
+        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+    }
 }
