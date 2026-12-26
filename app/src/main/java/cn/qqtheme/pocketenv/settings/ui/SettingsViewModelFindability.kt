@@ -12,12 +12,8 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
-import cn.qqtheme.pocketenv.shared.model.Toolbox
-
-/** 智能页分区 key 集合：用于判断分区归属页，保证手风琴只在同页内互斥。 */
-private val SMART_SECTION_KEYS: Set<String> =
-    Toolbox.AGENT_SECTIONS.map { it.titleKey() }.toSet() +
-        setOf(SKILLS_SECTION_KEY, Toolbox.MCP_SECTION.titleKey())
+/** 智能页分区 key 集合：复用 [SMART_SECTION_KEYS] 单一来源，保证手风琴只在同页内互斥。 */
+private val SMART_PAGE_KEYS: Set<String> = SMART_SECTION_KEYS.toSet()
 
 /** 写入环境/智能页的页内搜索关键词；空串表示未搜索。 */
 internal fun SettingsViewModel.setToolQuery(query: String) {
@@ -53,6 +49,6 @@ private fun samePageSections(
     expanded: Set<String>,
     key: String,
 ): Set<String> {
-    val smartPage = key in SMART_SECTION_KEYS
-    return expanded.filterTo(mutableSetOf()) { it != key && (it in SMART_SECTION_KEYS) == smartPage }
+    val smartPage = key in SMART_PAGE_KEYS
+    return expanded.filterTo(mutableSetOf()) { it != key && (it in SMART_PAGE_KEYS) == smartPage }
 }

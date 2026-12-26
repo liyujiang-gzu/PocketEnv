@@ -12,12 +12,14 @@
  */
 package cn.qqtheme.pocketenv.settings.ui
 
+import android.content.Context
 import android.net.Uri
 import android.text.format.Formatter
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.runtime.storage.StorageSpace
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -58,33 +60,44 @@ fun SettingsViewModel.showRestoreList(
 
 /** 备份确认；消息附带宿主外置存储可用/总空间，确认后把备份命令交给宿主终端执行。 */
 fun SettingsViewModel.showBackupConfirm(onRunInTerminal: (String, String) -> Unit) {
-    val space = StorageBridge.externalSpace(context, context.getExternalFilesDir(null))
-    val storageInfo =
-        if (space.available) {
-            context.getString(
-                R.string.settings_backup_confirm_storage,
-                Formatter.formatFileSize(context, space.free),
-                Formatter.formatFileSize(context, space.total),
-            )
-        } else {
-            context.getString(R.string.settings_backup_storage_unavailable)
-        }
-    val message = context.getString(R.string.settings_backup_confirm_message) + "\n\n" + storageInfo
-    showDialog(
-        DialogState.Confirm(
-            context.getString(R.string.settings_backup_title),
-            message,
-            context.getString(R.string.settings_backup_confirm_label),
-            false,
-            context.getString(R.string.dialog_cancel),
-        ),
-    ) { event ->
-        if (event is DialogEvent.ConfirmPressed) {
-            clearDialog()
-            onRunInTerminal(context.getString(R.string.settings_backup_action), "ubox-backup")
+    // 外置存储空间读取涉及 statfs/binder 同步调用，移到 IO 线程，避免打开弹窗即阻塞主线程
+    viewModelScope.launch {
+        val space =
+            withContext(Dispatchers.IO) {
+                StorageBridge.externalSpace(context, context.getExternalFilesDir(null))
+            }
+        val message = context.getString(R.string.settings_backup_confirm_message) + "\n\n" + backupStorageMessage(context, space)
+        showDialog(
+            DialogState.Confirm(
+                context.getString(R.string.settings_backup_title),
+                message,
+                context.getString(R.string.settings_backup_confirm_label),
+                false,
+                context.getString(R.string.dialog_cancel),
+            ),
+        ) { event ->
+            if (event is DialogEvent.ConfirmPressed) {
+                clearDialog()
+                onRunInTerminal(context.getString(R.string.settings_backup_action), "ubox-backup")
+            }
         }
     }
 }
+
+/** 备份确认弹窗中的外置存储可用/总空间文案；[space] 由调用方在 IO 线程取得，此处纯字符串拼接便于测试。 */
+internal fun backupStorageMessage(
+    context: Context,
+    space: StorageSpace,
+): String =
+    if (space.available) {
+        context.getString(
+            R.string.settings_backup_confirm_storage,
+            Formatter.formatFileSize(context, space.free),
+            Formatter.formatFileSize(context, space.total),
+        )
+    } else {
+        context.getString(R.string.settings_backup_storage_unavailable)
+    }
 
 /** 恢复确认；确认后复制归档，成功后回调宿主停止 SSH 并进入恢复终端。 */
 fun SettingsViewModel.confirmRestore(
