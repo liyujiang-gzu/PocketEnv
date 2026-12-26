@@ -790,3 +790,48 @@ section { padding: 96px 0; }
     .reveal { opacity: 1; transform: none; transition: none; }
     * { animation: none !important; }
 }
+
+/* 官网对比页：21 列分组宽表响应式（详见 DESIGN.md 第 5 节「官网响应式」）。
+   .compare 基础样式带 overflow:hidden 会把表格自身变成滚动容器，导致 sticky
+   相对表格而非外层 .compare-scroll 定位而失效，故在对比页作用域内覆写为 visible。 */
+.compare-section .compare { overflow: visible; }
+.compare-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+.compare th:first-child,
+.compare td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: 4px 0 8px rgba(0, 0, 0, .12);
+}
+.compare th.cat {
+    background: var(--bg-soft);
+    color: var(--muted);
+}
+.compare th.cat-band {
+    text-transform: none;
+    letter-spacing: 1px;
+    font-size: 0.8rem;
+}
+.compare .me {
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--accent-dim);
+}
+.compare-hint {
+    text-align: center;
+    color: var(--faint);
+    font-size: 0.85rem;
+    margin: 0 0 16px;
+}
+@media (min-width: 1200px) {
+    .compare-section .wrap { max-width: min(1920px, 96vw); }
+}
+@media (max-width: 768px) {
+    .compare th, .compare td { padding: 10px 12px; font-size: 0.85rem; }
+    .compare th { font-size: 0.7rem; }
+    .compare-hint { font-size: 0.78rem; margin: 0 0 12px; }
+}

@@ -95,9 +95,9 @@ const sources: Array<{ name: string; href?: string }> = [
       <div class="compare-scroll" aria-label="对比表可横向滚动" tabindex="0">
         <table class="compare">
           <thead>
-            <tr v-for="cat in categories" :key="'cat-' + cat.key" class="cat">
+            <tr v-for="cat in categories" :key="'cat-' + cat.key">
               <th class="dim-col" scope="col" aria-hidden="true"></th>
-              <th class="cat-band" :colspan="products.length" :data-zh="cat.zh" :data-en="cat.en">{{ cat.zh }}</th>
+              <th class="cat cat-band" :colspan="products.length" :data-zh="cat.zh" :data-en="cat.en">{{ cat.zh }}</th>
             </tr>
             <tr class="prod-head">
               <th class="dim-col" scope="col" data-zh="维度" data-en="Dimension">维度</th>
