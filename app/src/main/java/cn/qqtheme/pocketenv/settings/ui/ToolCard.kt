@@ -36,6 +36,7 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.summary
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.title
 
 /** Git / Node / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
@@ -118,7 +119,11 @@ private fun ConfigAction(
             )
         tool.id() in CONFIG_PLACEHOLDER ->
             // 配置先占位：仅提示开发中，不回调任何配置流程
-            ToolAction(R.string.settings_tool_config, TestTags.toolConfig(tool.id())) {
+            ToolAction(
+                R.string.settings_tool_config,
+                TestTags.toolConfig(tool.id()),
+                color = LocalPocketWarning.current,
+            ) {
                 SnackbarManager.info(comingSoon)
             }
         tool.id() == "playwright-mcp" && state.installed["playwright"] != true ->
@@ -126,7 +131,7 @@ private fun ConfigAction(
             ToolAction(
                 R.string.settings_tool_config,
                 TestTags.toolConfig(tool.id()),
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
                 SnackbarManager.info(needPlaywrightCli)
             }
@@ -173,7 +178,7 @@ private fun InstallAction(
         ToolAction(
             labelRes,
             tag,
-            color = if (comingSoon) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+            color = if (comingSoon) LocalPocketWarning.current else MaterialTheme.colorScheme.primary,
         ) {
             if (comingSoon) {
                 SnackbarManager.info(comingSoonMessage)

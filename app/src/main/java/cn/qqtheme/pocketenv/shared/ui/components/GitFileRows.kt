@@ -366,6 +366,6 @@ internal fun fileStatusColor(status: Char): Color =
         'H' -> MaterialTheme.colorScheme.tertiary
         'D', 'U' -> MaterialTheme.colorScheme.error
         'R', 'C' -> MaterialTheme.colorScheme.secondary
-        '!' -> MaterialTheme.colorScheme.outlineVariant
+        '!' -> MaterialTheme.colorScheme.outline
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
