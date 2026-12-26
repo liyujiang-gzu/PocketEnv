@@ -1,17 +1,17 @@
 import { createSSRApp } from 'vue'
 import { renderToString } from '@vue/server-renderer'
 import HomePage from './pages/HomePage.vue'
-import ProPage from './pages/ProPage.vue'
+import ProfessionalPage from './pages/ProfessionalPage.vue'
 import DesktopPage from './pages/DesktopPage.vue'
 import PrivacyDoc from './pages/PrivacyDoc.vue'
 import AgreementDoc from './pages/AgreementDoc.vue'
 import ComparePage from './pages/ComparePage.vue'
 
-export type PageName = 'home' | 'pro' | 'desktop' | 'privacy' | 'agreement' | 'compare'
+export type PageName = 'home' | 'professional' | 'desktop' | 'privacy' | 'agreement' | 'compare'
 
 const pages = {
   home: HomePage,
-  pro: ProPage,
+  professional: ProfessionalPage,
   desktop: DesktopPage,
   privacy: PrivacyDoc,
   agreement: AgreementDoc,

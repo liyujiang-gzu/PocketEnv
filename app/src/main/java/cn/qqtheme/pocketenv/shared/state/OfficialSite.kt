@@ -30,7 +30,7 @@ object OfficialSite {
     const val HOME_URL = "$BASE_URL/index.html?app=1"
 
     /** 专业版介绍与下载引导页：与开源版下载地址分开，App 内引导统一跳这里。 */
-    const val PRO_URL = "$BASE_URL/pro.html"
+    const val PRO_URL = "$BASE_URL/professional.html"
 
     /** 便携环境（PortableEnv）规划页：关于页「看桌面版」经内置网页打开。 */
     const val DESKTOP_URL = "$BASE_URL/desktop.html"

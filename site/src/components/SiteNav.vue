@@ -5,7 +5,7 @@ import ThemeSwitch from './ThemeSwitch.vue'
 // 官网共用顶部导航：首页/专业版/对比页高亮由 active 决定，品牌链接可指回锚点或根路径。
 withDefaults(
   defineProps<{
-    active: 'home' | 'pro' | 'compare'
+    active: 'home' | 'professional' | 'compare'
     brandHref?: string
   }>(),
   { brandHref: '/' },
@@ -25,7 +25,7 @@ withDefaults(
       </a>
       <nav class="nav-links">
         <a href="/" :aria-current="active === 'home' ? 'page' : undefined" data-zh="首页" data-en="Home">首页</a>
-        <a href="/pro.html" :aria-current="active === 'pro' ? 'page' : undefined" data-zh="专业版" data-en="Pro">专业版</a>
+        <a href="/professional.html" :aria-current="active === 'professional' ? 'page' : undefined" data-zh="专业版" data-en="Pro">专业版</a>
         <a href="/compare.html" :aria-current="active === 'compare' ? 'page' : undefined" data-zh="对比" data-en="Compare">对比</a>
       </nav>
       <div class="nav-actions">

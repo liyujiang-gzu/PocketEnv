@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const siteRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const indexHtml = readFileSync(resolve(siteRoot, 'dist/index.html'), 'utf8')
-const proHtml = readFileSync(resolve(siteRoot, 'dist/pro.html'), 'utf8')
+const proHtml = readFileSync(resolve(siteRoot, 'dist/professional.html'), 'utf8')
 const desktopHtml = readFileSync(resolve(siteRoot, 'dist/desktop.html'), 'utf8')
 const privacyHtml = readFileSync(resolve(siteRoot, 'dist/privacy.html'), 'utf8')
 const agreementHtml = readFileSync(resolve(siteRoot, 'dist/agreement.html'), 'utf8')
@@ -81,7 +81,7 @@ void test('便携环境（PortableEnv）页独立展示规划中提示与返回�
 })
 
 void test('首页导航与页脚提供专业版入口并承诺无广告', () => {
-  assert.match(indexHtml, /href="\/pro\.html"/)
+  assert.match(indexHtml, /href="\/professional\.html"/)
   assert.match(indexHtml, /无广告/)
 })
 

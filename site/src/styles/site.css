@@ -800,7 +800,7 @@ section { padding: 96px 0; }
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
 }
-/* 以下规则全部限定在 .compare-scroll 作用域内，避免泄漏到既有页面（如 ProPage）
+/* 以下规则全部限定在 .compare-scroll 作用域内，避免泄漏到既有页面（如 ProfessionalPage）
    同样使用 .compare 的版本对比表（首列 sticky/投影/高亮仅属于对比页宽表）。 */
 .compare-scroll th:first-child,
 .compare-scroll td:first-child {

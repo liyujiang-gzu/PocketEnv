@@ -16,7 +16,7 @@ onMounted(() => {
 
 <template>
   <!-- 顶部导航 -->
-  <SiteNav active="pro" />
+  <SiteNav active="professional" />
 
   <!-- 首屏 -->
   <section class="hero pro-hero">

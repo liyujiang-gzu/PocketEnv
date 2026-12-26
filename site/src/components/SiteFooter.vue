@@ -12,7 +12,7 @@
         </div>
         <div class="footer-col">
           <h5 data-zh="下载" data-en="Download">下载</h5>
-          <a href="/pro.html" data-zh="专业版" data-en="Pro edition">专业版</a>
+          <a href="/professional.html" data-zh="专业版" data-en="Pro edition">专业版</a>
           <a href="/" data-zh="开源版" data-en="Open source">开源版</a>
           <a href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="码云发行版" data-en="Gitee Releases">码云发行版</a>
           <a href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="GitHub Releases" data-en="GitHub Releases">GitHub Releases</a>
