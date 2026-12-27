@@ -197,20 +197,20 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.qwen"),
                 ),
                 curlData(
-                    AINOVEL_CLI_ID,
-                    "tool_ainovel_title",
-                    "tool_ainovel_summary",
-                    "https://raw.githubusercontent.com/voocel/ainovel-cli/main/scripts/install.sh",
-                    "ainovel-cli",
-                    arrayOf("\$HOME/.ainovel"),
-                ),
-                curlData(
                     OPEN_CODE_REVIEW_ID,
                     "tool_open_code_review_title",
                     "tool_open_code_review_summary",
                     "https://open-codereview.ai/install.sh",
                     "ocr",
                     arrayOf("\$HOME/.ocr"),
+                ),
+                curlData(
+                    AINOVEL_CLI_ID,
+                    "tool_ainovel_title",
+                    "tool_ainovel_summary",
+                    "https://raw.githubusercontent.com/voocel/ainovel-cli/main/scripts/install.sh",
+                    "ainovel-cli",
+                    arrayOf("\$HOME/.ainovel"),
                 ),
             )
 

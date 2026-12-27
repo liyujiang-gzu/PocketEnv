@@ -112,11 +112,11 @@ class ToolboxTest {
     fun `官方脚本智能体安装命令与排位`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // QwenCode 之后是 ainovel-cli（创作类，并入其他智能体分区），Open Code Review 收尾
+        // QwenCode 之后是 Open Code Review，ainovel-cli（创作类，并入其他智能体分区）收尾
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("qwen", agents[agents.size - 3])
-        assertEquals("ainovel-cli", agents[agents.size - 2])
-        assertEquals("open-code-review", agents.last())
+        assertEquals("open-code-review", agents[agents.size - 2])
+        assertEquals("ainovel-cli", agents.last())
         // 官方安装命令逐字一致（sh 而非 bash），并显示下载进度
         assertEquals(
             "curl -fL --progress-bar https://open-codereview.ai/install.sh | sh",
@@ -324,7 +324,7 @@ class ToolboxTest {
         assertFalse("open-code-review" in codingIds)
         assertFalse("ainovel-cli" in codingIds)
         assertEquals(
-            listOf("ainovel-cli", "open-code-review"),
+            listOf("open-code-review", "ainovel-cli"),
             Toolbox.OTHER_AGENT_SECTION.tools().map { it.id() },
         )
         assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
