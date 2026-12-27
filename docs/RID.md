@@ -203,6 +203,7 @@ app/build/reports/lint-results-debug.txt
 - 判定口径：**0 issue 视为通过**。`app/build.gradle.kts` 已开启 `warningsAsErrors true`，且 `assembleDebug` / `assembleRelease` / `bundleRelease` 会先跑对应变体的 lint，任何 lint 问题都会中断构建。
 - 定向忽略放在 `app/lint.xml`，每条需注明原因（当前为上游 AAR 无法修复的 `Aligned16KB`、有意裁剪的 `ChromeOsAbiSupport`、暂缓升级的 `androidx.activity`）。其余问题不设基线、不静默忽略。
 - 多语言：`values/strings.xml` 为默认中文，`values-en/strings.xml` 为英文；新增文案两处键必须一一对应，`values-en` 文件内注释用英文。
+- **英文文案的数字占位符不要紧跟名词**（`%1$d sessions` 触发 lint `PluralsCandidate` error 并中断 `assembleDebug`）：把数字放在句尾，如 `Sessions: %1$d`、`Selected to commit: %1$d`；确需区分单复数时改用 `<plurals>` + `pluralStringResource`。
 - **新增工具/连接器文案资源必须同步 `ToolboxUi.kt` 的 titleKey→`R.string` 显式映射表**：模型层只存 key，映射表是 lint 判定 used 的依据，漏加则 `UnusedResources`（error）拦截 `assembleDebug`。
 - **Compose 点击回调内不得 `context.getString`**（lint `LocalContextGetResourceValueCall` error）：须组合期 `stringResource` 预取局部 val 再在回调里使用。
 

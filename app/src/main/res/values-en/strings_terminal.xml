@@ -28,8 +28,8 @@
     <string name="terminal_git_changeset_commit_message">Files to commit: %1$d</string>
     <string name="terminal_git_changeset_discard_title">Discard changes?</string>
     <string name="terminal_git_changeset_discard_message">Files to discard, uncommitted changes will be lost, cannot be undone: %1$d</string>
-    <string name="terminal_git_changeset_summary_commit">Commit %1$d selected files</string>
-    <string name="terminal_git_changeset_summary_discard">Discard %1$d selected files</string>
+    <string name="terminal_git_changeset_summary_commit">Selected to commit: %1$d</string>
+    <string name="terminal_git_changeset_summary_discard">Selected to discard: %1$d</string>
     <string name="terminal_git_commit_count">Changes %1$d/%2$d</string>
     <string name="terminal_git_stage">Stage</string>
     <string name="terminal_git_view_diff">View diff</string>
