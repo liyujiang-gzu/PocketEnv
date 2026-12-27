@@ -173,7 +173,6 @@ class ProjectController(
         } else if (hubReady) {
             refreshGit(false)
             refreshSshState()
-            refreshRunningAgents()
             refreshSessions()
             // 从后台回来时静默重扫项目列表，并顺带刷新仍可见的 Git 抽屉
             onVisible()
@@ -200,7 +199,6 @@ class ProjectController(
         refreshProjects()
         refreshGit(true)
         refreshSshState()
-        refreshRunningAgents()
         refreshSessions()
     }
 
@@ -571,17 +569,6 @@ class ProjectController(
         ui.sshRunning = service != null && service.isSshRunning()
     }
 
-    /** 同步「已启动运行中」的智能体：终端会话名以「 · <智能体标题>」结尾且仍在运行。 */
-    private fun refreshRunningAgents() {
-        val runningNames =
-            host.terminalSessionApi
-                ?.sessions()
-                .orEmpty()
-                .filter { it.isRunning() }
-                .map { it.mSessionName }
-        ui.runningAgents = matchRunningAgents(runningNames, Toolbox.projectAgents().map { it.title(activity) })
-    }
-
     /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
     fun ensureGit(onReady: Runnable) = viewModel.ensureGit(ConsentSection.needsConsent(), onReady)
 
@@ -791,6 +778,8 @@ class ProjectController(
                     current = false,
                 )
             }
+        // 状态条 chip 与会话快照同源刷新：导航返回、抽屉结束会话等所有刷新点都会同步计数
+        ui.runningSessions = ui.sessions.count { it.running }
     }
 
     override fun onGitAction(key: String) {

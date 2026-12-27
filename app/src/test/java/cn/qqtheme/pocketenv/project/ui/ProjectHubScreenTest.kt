@@ -305,6 +305,18 @@ class ProjectHubScreenTest {
     }
 
     @Test
+    fun 顶部状态条默认展示零个会话() {
+        render(ProjectUiState(), RecordingCallbacks())
+        compose.onNodeWithText(context.getString(R.string.status_sessions_count, 0)).assertExists()
+    }
+
+    @Test
+    fun 顶部状态条按运行中会话数展示() {
+        render(ProjectUiState().apply { runningSessions = 2 }, RecordingCallbacks())
+        compose.onNodeWithText(context.getString(R.string.status_sessions_count, 2)).assertExists()
+    }
+
+    @Test
     fun 发现新版本徽标渲染并可点击打开更新() {
         val callbacks = RecordingCallbacks()
         val state =
