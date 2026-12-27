@@ -50,6 +50,7 @@ import cn.qqtheme.pocketenv.settings.ui.showGitAuthorForm
 import cn.qqtheme.pocketenv.settings.ui.showGitBranchInput
 import cn.qqtheme.pocketenv.settings.ui.showGitCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showGitCredentialsList
+import cn.qqtheme.pocketenv.settings.ui.showHostCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
 import cn.qqtheme.pocketenv.settings.ui.sourceChoices
@@ -68,6 +69,7 @@ import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -431,6 +433,53 @@ class SettingsViewModelTest {
         assertEquals("alice", form.fields[1].initial)
         assertEquals("令牌不回显，留空沿用原令牌", "", form.fields[2].initial)
         assertTrue("令牌字段应掩码", form.fields[2].password)
+    }
+
+    @Test
+    fun `固定主机凭据入口预填主机且不可编辑`() {
+        viewModel.credentialReader = { "https://alice:secret-token@gitee.com\n" }
+        viewModel.showHostCredentialForm("gitee.com")
+
+        await { viewModel.ui.dialog is DialogState.Form }
+        val form = viewModel.ui.dialog as DialogState.Form
+        assertEquals("已有同主机凭据时进入编辑", app.getString(R.string.settings_git_credential_edit_title), form.title)
+        assertEquals("gitee.com", form.fields[0].initial)
+        assertTrue("固定主机字段应只读", form.fields[0].readOnly)
+        assertFalse("用户名仍可编辑", form.fields[1].readOnly)
+    }
+
+    @Test
+    fun `固定主机无凭据时进入新增且主机只读`() {
+        viewModel.credentialReader = { "" }
+        viewModel.showHostCredentialForm("github.com")
+
+        await { viewModel.ui.dialog is DialogState.Form }
+        val form = viewModel.ui.dialog as DialogState.Form
+        assertEquals(app.getString(R.string.settings_git_credential_add_title), form.title)
+        assertEquals("github.com", form.fields[0].initial)
+        assertTrue("固定主机字段应只读", form.fields[0].readOnly)
+    }
+
+    @Test
+    fun `固定主机凭据入口取消即关闭`() {
+        viewModel.credentialReader = { "" }
+        viewModel.showHostCredentialForm("gitee.com")
+        await { viewModel.ui.dialog is DialogState.Form }
+
+        viewModel.onDialogEvent(DialogEvent.Dismiss)
+        assertNull("固定主机入口取消后不应弹出凭据列表", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `固定主机校验失败重弹仍保持主机只读`() {
+        viewModel.credentialReader = { "" }
+        viewModel.showHostCredentialForm("gitee.com")
+        await { viewModel.ui.dialog is DialogState.Form }
+
+        viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("gitee.com", "", "")))
+        val errorForm = viewModel.ui.dialog as DialogState.Form
+        assertNotNull("用户名为空应带错误重弹", errorForm.error)
+        assertTrue("重弹后主机仍只读", errorForm.fields[0].readOnly)
     }
 
     @Test

@@ -319,6 +319,8 @@ internal fun SettingsViewModel.showGitCredentialForm(
     username: String = existing?.username.orEmpty(),
     token: String = "",
     error: String? = null,
+    hostReadOnly: Boolean = false,
+    onDismiss: () -> Unit = { showGitCredentials() },
 ) {
     val editing = existing != null
     showDialog(
@@ -330,7 +332,7 @@ internal fun SettingsViewModel.showGitCredentialForm(
                 if (editing) R.string.settings_git_credential_edit_message else R.string.settings_git_credentials_notice,
             ),
             listOf(
-                DialogState.Field(context.getString(R.string.settings_git_credential_host_label), host),
+                DialogState.Field(context.getString(R.string.settings_git_credential_host_label), host, readOnly = hostReadOnly),
                 DialogState.Field(context.getString(R.string.settings_git_credential_user_label), username),
                 DialogState.Field(context.getString(R.string.settings_git_credential_token_label), token, true),
             ),
@@ -339,8 +341,8 @@ internal fun SettingsViewModel.showGitCredentialForm(
         ),
     ) { event ->
         when (event) {
-            is DialogEvent.FormConfirmed -> onGitCredentialSubmitted(existing, event.values)
-            is DialogEvent.Dismiss -> showGitCredentials() // 取消时重新显示列表
+            is DialogEvent.FormConfirmed -> onGitCredentialSubmitted(existing, event.values, hostReadOnly, onDismiss)
+            is DialogEvent.Dismiss -> onDismiss()
             else -> {
                 // 其它事件类型仅在对应弹窗打开时产生，当前 Form handler 不会收到
             }
@@ -348,10 +350,32 @@ internal fun SettingsViewModel.showGitCredentialForm(
     }
 }
 
+/** 固定主机凭据入口（Gitee/GitHub）：有记录则编辑、否则新增；主机不可编辑，取消即关闭。 */
+internal fun SettingsViewModel.showHostCredentialForm(host: String) {
+    viewModelScope.launch {
+        val output =
+            try {
+                credentialReader()
+            } catch (error: Exception) {
+                SnackbarManager.error(
+                    context.getString(
+                        R.string.settings_git_credentials_read_failed,
+                        error.message ?: error.toString(),
+                    ),
+                )
+                return@launch
+            }
+        val existing = GitOpsCredentials.parseCredentials(output).firstOrNull { it.host == host }
+        showGitCredentialForm(existing, host = host, hostReadOnly = true, onDismiss = { clearDialog() })
+    }
+}
+
 /** 校验凭据表单：不通过则带错误回显；通过则保留旧令牌（若留空）并写回本机。 */
 private fun SettingsViewModel.onGitCredentialSubmitted(
     existing: GitCredential?,
     values: List<String>,
+    hostReadOnly: Boolean = false,
+    onDismiss: () -> Unit = { showGitCredentials() },
 ) {
     val host = values[0].trim()
     val username = values[1].trim()
@@ -366,11 +390,11 @@ private fun SettingsViewModel.onGitCredentialSubmitted(
             null -> null
         }
     if (error != null) {
-        showGitCredentialForm(existing, host, username, token, error)
+        showGitCredentialForm(existing, host, username, token, error, hostReadOnly, onDismiss)
         return
     }
     clearDialog()
-    saveGitCredential(buildGitCredential(existing, host, username, token), existing)
+    saveGitCredential(buildGitCredential(existing, host, username, token), existing, onDismiss)
 }
 
 /** 用表单输入组装凭据：协议沿用旧记录（新增默认 https），空白令牌沿用旧令牌，非空白原样保留。 */
@@ -391,6 +415,7 @@ internal fun buildGitCredential(
 private fun SettingsViewModel.saveGitCredential(
     credential: GitCredential,
     previous: GitCredential?,
+    onDone: () -> Unit = { showGitCredentials() },
 ) {
     viewModelScope.launch {
         try {
@@ -404,7 +429,7 @@ private fun SettingsViewModel.saveGitCredential(
                 ),
             )
         }
-        showGitCredentials()
+        onDone()
     }
 }
 

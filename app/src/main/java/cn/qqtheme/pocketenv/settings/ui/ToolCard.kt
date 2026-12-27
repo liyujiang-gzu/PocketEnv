@@ -48,8 +48,8 @@ internal val CONFIG_PLACEHOLDER = setOf("open-code-review", "gitea", "dnsmasq", 
 /** 已安装且可配置：弹窗式工具或 MCP 连接器。 */
 internal fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || Toolbox.isConnector(tool.id())
 
-/** 仅保留「配置」入口的连接器：本体复用环境页工具或随 rootfs 常驻，无需安装/重装/卸载。 */
-internal val CONFIG_ONLY = setOf("gen-image", "playwright-mcp")
+/** 仅保留「配置」入口的连接器与凭据项：本体复用环境页工具或随 rootfs 常驻，无需安装/重装/卸载。 */
+internal val CONFIG_ONLY = setOf("gen-image", "playwright-mcp", "gitee", "github")
 
 internal fun isConfigOnly(tool: Toolbox.Tool) = tool.id() in CONFIG_ONLY
 

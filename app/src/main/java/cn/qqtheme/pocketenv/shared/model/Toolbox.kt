@@ -48,6 +48,9 @@ class Toolbox private constructor() {
 
         /** 占位条目：安装能力尚未开放，点击安装只提示「开发中，敬请期待」。 */
         COMING_SOON,
+
+        /** 凭据配置入口：无安装物，卡片只保留「配置」按钮（HTTPS 凭据按固定主机编辑）。 */
+        CREDENTIALS,
     }
 
     /** packages：apt/npm 包名；check：NODE/NPM 用来判断是否已安装的命令名。 */
@@ -552,6 +555,9 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_VCS_KEY,
                     apt("git", "tool_git_title", "tool_git_summary", "git", "ca-certificates"),
+                    // 凭据配置入口：HTTPS 凭据按固定主机编辑，无安装物
+                    Tool("gitee", "tool_gitee_title", "tool_gitee_summary", Kind.CREDENTIALS, emptyArray(), null, null),
+                    Tool("github", "tool_github_title", "tool_github_summary", Kind.CREDENTIALS, emptyArray(), null, null),
                     curlData(
                         "gitea",
                         "tool_gitea_title",

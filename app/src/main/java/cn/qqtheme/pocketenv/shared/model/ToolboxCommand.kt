@@ -302,6 +302,10 @@ fun Toolbox.Tool.statusCheck(): String {
         // 安装能力未开放，状态恒为未安装，避免向 guest 下发空命令
         return "echo " + id() + "=0"
     }
+    if (kind() == Toolbox.Kind.CREDENTIALS) {
+        // 凭据配置入口无安装物，状态恒为未安装
+        return "echo " + id() + "=0"
+    }
     if (kind() == Toolbox.Kind.APT) {
         return "n=\$(dpkg-query -W -f='\${db:Status-Status}\\n' " +
             packages().joinToString(" ") +

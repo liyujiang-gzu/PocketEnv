@@ -29,6 +29,10 @@
     <!-- 开发工具 -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">源代码版本控制，智能体改代码基本都需要</string>
+    <string name="tool_gitee_title">码云 Gitee</string>
+    <string name="tool_gitee_summary">配置 gitee.com 的 HTTPS 凭据，推送时免输账号密码</string>
+    <string name="tool_github_title">GitHub</string>
+    <string name="tool_github_summary">配置 github.com 的 HTTPS 凭据，推送时免输账号密码</string>
     <string name="tool_node_title">Node.js 22</string>
     <string name="tool_node_summary">官方 linux-arm64 版本，含 npm；大多数智能体依赖它，通过 npm 包分发</string>
     <string name="tool_python_title">Python 3</string>
