@@ -17,6 +17,7 @@ import androidx.navigation3.runtime.NavKey
 import cn.qqtheme.pocketenv.settings.ui.SettingsRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,10 +30,31 @@ class AppNavigatorTest {
         navigator.backStack = stack
 
         navigator.openSettings(1, openGitConfig = true)
-        assertEquals(listOf<NavKey>(ProjectRoute, SettingsRoute(1)), stack.toList())
+        assertEquals(listOf<NavKey>(ProjectRoute, SettingsRoute()), stack.toList())
+        assertEquals("显式分区应在进入设置页时消费一次", 1, navigator.consumeSettingsTab())
+        assertNull(navigator.consumeSettingsTab())
         assertTrue(navigator.consumeGitConfigOpen())
         assertFalse(navigator.consumeGitConfigOpen())
-        assertEquals("路由不应持久携带一次性标记", SettingsRoute(1), stack.last())
+        assertEquals("路由不应持久携带一次性标记", SettingsRoute(), stack.last())
+    }
+
+    @Test
+    fun `从专业版或桌面版网页返回设置页不再重置分区`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.openSettings(1)
+        assertEquals(1, navigator.consumeSettingsTab())
+
+        navigator.openPro()
+        navigator.back()
+        assertNull("从专业版返回设置页不应再次定位分区", navigator.consumeSettingsTab())
+
+        navigator.openDesktop()
+        navigator.back()
+        assertNull("从桌面版返回设置页不应再次定位分区", navigator.consumeSettingsTab())
+        assertEquals(SettingsRoute(), stack.last())
     }
 
     @Test

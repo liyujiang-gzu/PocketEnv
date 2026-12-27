@@ -38,7 +38,7 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
-/** 设置页（Navigation 3 路由）；tab 为 null 表示沿用上次分区，非 null 时定位到该分区（0 系统 / 1 环境 / 2 智能 / 3 关于）。 */
+/** 设置页（Navigation 3 路由）；tab 为 null 表示沿用上次分区，非 null 时定位到该分区（0 系统 / 1 环境 / 2 智能 / 3 关于）。显式分区经 AppNavigator 一次性待办传递，不随路由持久携带。 */
 @Serializable
 data class SettingsRoute(
     val tab: Int? = null,
