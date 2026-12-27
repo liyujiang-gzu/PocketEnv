@@ -214,23 +214,12 @@ class Toolbox private constructor() {
                 ),
             )
 
-        /** 其他智能体清单：只在终端使用的 AI CLI（如代码审查），不作为项目启动器。 */
-        private val OTHER_AGENT_IDS = setOf(OPEN_CODE_REVIEW_ID)
-
-        /** 创作智能体清单：非编程向的 AI CLI（如长篇小说创作），不作为项目启动器。 */
-        private val CREATIVE_AGENT_IDS = setOf(AINOVEL_CLI_ID)
+        /** 其他智能体清单：只在终端使用的 AI CLI（如代码审查、长篇小说创作），不作为项目启动器。 */
+        private val OTHER_AGENT_IDS = setOf(OPEN_CODE_REVIEW_ID, AINOVEL_CLI_ID)
 
         /** 编程智能体分区（独立持有，设置页「智能」标签页据此渲染，不与 [SECTIONS] 混排）。 */
         @JvmField
         val AI_AGENT_SECTION = Section("settings_section_ai_agents", *projectAgents().toTypedArray())
-
-        /** 创作智能体分区：非编程向的 AI CLI（如长篇小说创作），置于编程智能体之后。 */
-        @JvmField
-        val CREATIVE_AGENT_SECTION =
-            Section(
-                "settings_section_creative_agents",
-                *AI_AGENT_TOOLS.filter { it.id() in CREATIVE_AGENT_IDS }.toTypedArray(),
-            )
 
         /** 其他智能体分区：[OTHER_AGENT_IDS] 的归属处，与编程智能体分区互斥。 */
         @JvmField
@@ -240,20 +229,20 @@ class Toolbox private constructor() {
                 *AI_AGENT_TOOLS.filter { it.id() in OTHER_AGENT_IDS }.toTypedArray(),
             )
 
-        /** 智能页智能体分区的渲染顺序：编程智能体、创作智能体，其他智能体紧随其后。 */
+        /** 智能页智能体分区的渲染顺序：编程智能体在前，其他智能体（含创作类）紧随其后。 */
         @JvmField
-        val AGENT_SECTIONS = arrayOf(AI_AGENT_SECTION, CREATIVE_AGENT_SECTION, OTHER_AGENT_SECTION)
+        val AGENT_SECTIONS = arrayOf(AI_AGENT_SECTION, OTHER_AGENT_SECTION)
 
-        /** 全部智能体（编程智能体 + 创作智能体 + 其他智能体）：状态检测与安装计数用全集，与分区归属无关。 */
+        /** 全部智能体（编程智能体 + 其他智能体）：状态检测与安装计数用全集，与分区归属无关。 */
         @JvmStatic
         fun aiAgents(): List<Tool> = AI_AGENT_TOOLS.toList()
 
         /**
-         * 可作为项目启动器的编程智能体：排除「其他智能体」（[OTHER_AGENT_IDS]）与
-         * 「创作智能体」（[CREATIVE_AGENT_IDS]），供项目菜单与安装向导的智能体单选使用。
+         * 可作为项目启动器的编程智能体：排除「其他智能体」（[OTHER_AGENT_IDS]，
+         * 含代码审查与创作类 CLI），供项目菜单与安装向导的智能体单选使用。
          */
         @JvmStatic
-        fun projectAgents(): List<Tool> = AI_AGENT_TOOLS.filter { it.id() !in OTHER_AGENT_IDS && it.id() !in CREATIVE_AGENT_IDS }
+        fun projectAgents(): List<Tool> = AI_AGENT_TOOLS.filter { it.id() !in OTHER_AGENT_IDS }
 
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
@@ -680,7 +669,7 @@ class Toolbox private constructor() {
 
         /** 全部分区（含网络服务工具 / AI Agent / MCP Server）：查找、状态检测等跨全部分区的逻辑据此遍历。 */
         internal val ALL_SECTIONS =
-            arrayOf(*SECTIONS, NETWORK_SECTION, AI_AGENT_SECTION, CREATIVE_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
+            arrayOf(*SECTIONS, NETWORK_SECTION, AI_AGENT_SECTION, OTHER_AGENT_SECTION, MCP_SECTION)
 
         /** 多版本工具分组：组内工具在环境页折叠为一张卡，成员须存在于 [SECTIONS]；单成员分组预留后续版本。 */
         @JvmField

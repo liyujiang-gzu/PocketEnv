@@ -112,7 +112,7 @@ class ToolboxTest {
     fun `官方脚本智能体安装命令与排位`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // QwenCode 之后是创作智能体 ainovel-cli，Open Code Review 收尾（其他智能体分区）
+        // QwenCode 之后是 ainovel-cli（创作类，并入其他智能体分区），Open Code Review 收尾
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("qwen", agents[agents.size - 3])
         assertEquals("ainovel-cli", agents[agents.size - 2])
@@ -318,12 +318,13 @@ class ToolboxTest {
         for (section in Toolbox.SECTIONS) {
             assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
-        // 分区归属：编程智能体不含 Open Code Review，其他智能体恰含它
+        // 分区归属：编程智能体不含 Open Code Review 与 ainovel-cli，其他智能体恰含二者
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
         assertEquals(9, codingIds.size)
         assertFalse("open-code-review" in codingIds)
+        assertFalse("ainovel-cli" in codingIds)
         assertEquals(
-            listOf("open-code-review"),
+            listOf("ainovel-cli", "open-code-review"),
             Toolbox.OTHER_AGENT_SECTION.tools().map { it.id() },
         )
         assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
@@ -334,7 +335,7 @@ class ToolboxTest {
     }
 
     @Test
-    fun `aiAgents 为三个智能体分区合集`() {
+    fun `aiAgents 为两个智能体分区合集`() {
         val merged = Toolbox.AGENT_SECTIONS.flatMap { section -> section.tools().map { it.id() } }
         assertEquals(merged, Toolbox.aiAgents().map { it.id() })
     }
@@ -358,7 +359,7 @@ class ToolboxTest {
     }
 
     @Test
-    fun `projectAgents 排除代码审查与创作 CLI`() {
+    fun `projectAgents 排除代码审查与创作类 CLI`() {
         val ids = Toolbox.projectAgents().map { it.id() }
         assertEquals(9, ids.size)
         assertEquals("opencode", ids.first())

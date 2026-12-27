@@ -9,7 +9,6 @@
     <string name="settings_section_ai_agents">编程智能体</string>
     <string name="settings_section_other_agents">其他智能体</string>
     <string name="settings_section_agent_skills">技能包</string>
-    <string name="settings_section_creative_agents">创作智能体</string>
     <string name="settings_section_model_providers">模型供应商</string>
     <string name="model_providers_teaser">一处配置，处处复用</string>
     <string name="model_providers_intro">自动适配各种智能体：在一处完成供应商配置，所有已装智能体直接复用。</string>

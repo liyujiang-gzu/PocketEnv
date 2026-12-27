@@ -9,7 +9,6 @@
     <string name="settings_section_ai_agents">Coding agents</string>
     <string name="settings_section_other_agents">Other agents</string>
     <string name="settings_section_agent_skills">Agent Skills</string>
-    <string name="settings_section_creative_agents">Creative agents</string>
     <string name="settings_section_model_providers">Model providers</string>
     <string name="model_providers_teaser">Configure once, reuse everywhere</string>
     <string name="model_providers_intro">Adapts to every agent automatically: configure providers in one place and every installed agent reuses them.</string>
