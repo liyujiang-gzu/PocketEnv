@@ -56,6 +56,7 @@ private fun SettingsViewModel.applyStatus(output: String) {
     val result = HashMap<String, Boolean>()
     val skills = HashMap<String, Boolean>()
     val fonts = HashMap<String, Boolean>()
+    val browsers = HashMap<String, Boolean>()
     var mirror = ""
     var npmRegistry = ""
     var pypiMirror = ""
@@ -98,6 +99,8 @@ private fun SettingsViewModel.applyStatus(output: String) {
             key.startsWith("skill_") -> skills[key.substring("skill_".length)] = value == "1"
             // 与 ui.installed 同语义：只保留已安装项，避免「有键即已装」的误读
             key.startsWith("font_") -> if (value == "1") fonts[key.substring("font_".length)] = true
+            // Playwright 无头浏览器：只保留已下载项，供配置弹窗区分勾选与下载入口
+            key.startsWith("pw_") -> if (value == "1") browsers[key.substring("pw_".length)] = true
             else -> result[key] = value == "1"
         }
     }
@@ -105,6 +108,7 @@ private fun SettingsViewModel.applyStatus(output: String) {
     ui.distro = if (distro.isEmpty()) context.getString(R.string.settings_reading) else distro
     ui.skillInstalled = skills
     ui.fonts = fonts
+    ui.playwrightBrowsers = browsers
     applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
 }
 

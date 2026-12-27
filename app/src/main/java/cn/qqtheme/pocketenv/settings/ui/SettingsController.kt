@@ -39,6 +39,7 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -329,7 +330,7 @@ class SettingsController(
         }
         val tool = Toolbox.find(toolId)
         if (Toolbox.isConnector(toolId)) {
-            viewModel.configureMcp(tool)
+            viewModel.configureMcp(tool, ::downloadPlaywrightBrowser)
             return
         }
         when (toolId) {
@@ -380,6 +381,17 @@ class SettingsController(
     ) {
         viewModel.clearDialog()
         navigator.navigateToTerminal(TerminalRoute(name = name, command = command))
+    }
+
+    /** 跳终端下载 Playwright 无头浏览器；返回设置页时状态刷新会更新安装标记。 */
+    private fun downloadPlaywrightBrowser(
+        browser: String,
+        mirrorUrl: String?,
+    ) {
+        runInTerminal(
+            activity.getString(R.string.settings_playwright_download_action, activity.getString(playwrightBrowserName(browser))),
+            playwrightBrowserInstallCommand(browser, mirrorUrl),
+        )
     }
 
     // ---------------------------------------------------------------- SSH

@@ -210,6 +210,7 @@ internal fun playwrightBrowserChoices(
     context: Context,
 ): List<MenuChoice> =
     PLAYWRIGHT_BROWSERS.flatMap { browser ->
+        val installed = state.playwrightBrowsers[browser] == true
         ToolSource.PLAYWRIGHT_MIRRORS.map { mirror ->
             val key = browser + "_" + mirror.id
             val selected = key == state.playwrightBrowserChoice
@@ -217,7 +218,8 @@ internal fun playwrightBrowserChoices(
                 key = key,
                 label = context.getString(playwrightBrowserName(browser)) + " · " + mirror.label(context),
                 selected = selected,
-                downloadable = !selected,
+                // 未下载的浏览器显示下载图标；已下载的浏览器可直接勾选
+                downloadable = !installed,
             )
         }
     }

@@ -70,6 +70,11 @@ sealed interface DialogEvent {
         val selectedIds: List<String>,
     ) : DialogEvent
 
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.MultiSelect] 点击未安装项的下载图标：触发该 id 的下载流程。 */
+    data class MultiSelectDownloadRequested(
+        val id: String,
+    ) : DialogEvent
+
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.Form] 确认：全部字段值（按 fields 顺序）。 */
     data class FormConfirmed(
         val values: List<String>,

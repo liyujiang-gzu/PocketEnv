@@ -46,8 +46,13 @@
     <string name="settings_mcp_ai_search_region_intl">International</string>
     <string name="settings_mcp_ai_search_region_next">Next</string>
     <string name="settings_mcp_playwright_browser_title">Configure %1$s</string>
-    <string name="settings_mcp_playwright_browser_message">Choose the headless browser and download mirror; the Playwright package is installed too when missing.</string>
+    <string name="settings_mcp_playwright_browser_message">Downloaded browsers can be checked directly; tap the download icon on others to install with a chosen mirror.</string>
     <string name="settings_mcp_playwright_browser_next">Next</string>
+    <string name="settings_playwright_source_title">Download %1$s</string>
+    <string name="settings_playwright_source_message">Choose a download mirror. The download runs in the terminal; this page refreshes when you come back.</string>
+    <string name="settings_playwright_source_confirm">Download</string>
+    <string name="settings_playwright_download_action">Download %1$s</string>
+    <string name="settings_playwright_browser_required">Download a headless browser first</string>
     <string name="settings_mcp_agents_message">Checked coding agents will register the connector; unchecking removes an existing registration.</string>
     <string name="settings_mcp_agents_confirm">Apply</string>
     <string name="settings_gen_image_config_title">Image Generation configuration</string>

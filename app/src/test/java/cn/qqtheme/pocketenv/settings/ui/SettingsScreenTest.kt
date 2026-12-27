@@ -1306,16 +1306,18 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 智能页playwright_mcp本体已装可点配置() {
+    fun 智能页playwright_mcp已装可重装卸载并点配置() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
                 tab = 2
                 expandedSections = setOf("settings_section_mcp")
-                installed = mapOf("playwright" to true)
+                installed = mapOf("playwright-mcp" to true)
             },
             callbacks,
         )
+        compose.onNodeWithTag(TestTags.toolReinstall("playwright-mcp")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.toolUninstall("playwright-mcp")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.toolConfig("playwright-mcp")).performScrollTo().performClick()
         assertEquals("playwright-mcp", callbacks.configuredTool)
     }

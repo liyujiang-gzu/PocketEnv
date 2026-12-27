@@ -54,10 +54,11 @@ sealed interface DialogState {
             val confirmLabel: String? = null,
         ) : DialogState
 
-    /** 多选项：id 供事件识别，label 用于展示。 */
+    /** 多选项：id 供事件识别，label 用于展示；downloadable 为 true 表示尚未安装，渲染为下载入口而非勾选框。 */
     data class Choice(
         val id: String,
         val label: String,
+        val downloadable: Boolean = false,
     )
 
     /** 纯多选（MCP 连接器选择要注册的智能体）。 */

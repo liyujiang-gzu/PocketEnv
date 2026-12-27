@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -219,6 +220,27 @@ private fun CheckboxChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = { onToggle() })
+        Text(label, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** 多选弹窗里的未安装项：下载图标 + 文案，点击整行发起下载（不参与勾选）。 */
+@Composable
+private fun DownloadChoiceRow(
+    label: String,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(tag).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Default.Download,
+            contentDescription = stringResource(R.string.dialog_download),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+        )
         Text(label, modifier = Modifier.padding(start = 8.dp))
     }
 }
@@ -443,19 +465,28 @@ private fun MultiSelectDialog(
                     )
                 }
                 state.options.forEachIndexed { index, option ->
-                    CheckboxChoiceRow(
-                        checked = selected.contains(index),
-                        label = option.label,
-                        tag = TestTags.dialogItem(index),
-                        onToggle = {
-                            selected =
-                                if (selected.contains(index)) {
-                                    selected - index
-                                } else {
-                                    selected + index
-                                }
-                        },
-                    )
+                    if (option.downloadable) {
+                        // 未安装项：不参与勾选，点击整行进入下载流程
+                        DownloadChoiceRow(
+                            label = option.label,
+                            tag = TestTags.dialogItem(index),
+                            onClick = { onEvent(DialogEvent.MultiSelectDownloadRequested(option.id)) },
+                        )
+                    } else {
+                        CheckboxChoiceRow(
+                            checked = selected.contains(index),
+                            label = option.label,
+                            tag = TestTags.dialogItem(index),
+                            onToggle = {
+                                selected =
+                                    if (selected.contains(index)) {
+                                        selected - index
+                                    } else {
+                                        selected + index
+                                    }
+                            },
+                        )
+                    }
                 }
             }
         },

@@ -44,6 +44,13 @@ internal object ToolboxStatus {
             }
         }
         script.append(Toolbox.SSH_STATUS_CHECKS)
+        // Playwright 无头浏览器安装状态：~/.cache/ms-playwright 下 <browser>-* 目录存在即已安装
+        for (browser in PLAYWRIGHT_BROWSERS) {
+            script.append(
+                "if ls -d \"\$HOME/.cache/ms-playwright/$browser-\"* >/dev/null 2>&1;" +
+                    " then echo pw_$browser=1; else echo pw_$browser=0; fi\n",
+            )
+        }
         return script.toString()
     }
 
