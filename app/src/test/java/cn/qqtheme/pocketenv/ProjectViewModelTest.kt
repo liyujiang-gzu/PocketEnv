@@ -243,7 +243,7 @@ class ProjectViewModelTest {
 
     @Test
     fun `showGitLogDialog 解析提交为可点击列表项`() {
-        viewModel.showGitLogDialog("* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\n", "/tmp/demo")
+        viewModel.showGitLogDialog("* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n", "/tmp/demo")
         val list = viewModel.ui.dialog as DialogState.GitLogList
         val item = list.items.single()
         assertEquals("abc1234", item.hash)

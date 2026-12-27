@@ -159,11 +159,6 @@ afterEvaluate {
             "license" to "MIT", "homepage" to "https://github.com/biyan113/ubuntu-box",
             "licenseFile" to "licenses/DSHA-LICENSE.txt", "type" to "forked",
         ),
-        mapOf(
-            "name" to "OpenMono", "version" to "1.002",
-            "license" to "OFL-1.1", "homepage" to "https://openmono.com",
-            "licenseFile" to "licenses/OFL-1.1.txt", "type" to "bundled",
-        ),
     )
 
     // 用 Provider 捕获 runtimeClasspath，执行期不再直接访问 configurations（配置缓存友好）。

@@ -147,6 +147,7 @@ object GitDialogs {
                                 commit.shortHash + " · " + relativeTime(context, commit.timestamp) + " · " + commit.author
                             },
                         graph = commit.graph,
+                        refs = commit.refs,
                     )
                 },
             emptyLabel = context.getString(R.string.project_log_empty),

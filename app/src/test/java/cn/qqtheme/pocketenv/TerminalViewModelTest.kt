@@ -810,7 +810,7 @@ class TerminalViewModelTest {
     fun `终端历史记录列表点击提交查看完整补丁`() {
         val repo = FakeGitRepository(app)
         repo.gitInstalledStatusResult = "git=1"
-        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\n"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
         repo.gitCommitDiffResult = "commit abc1234\n\n    修复登录\n\ndiff --git a/a.kt b/a.kt\n"
         viewModel.repository = repo
 
