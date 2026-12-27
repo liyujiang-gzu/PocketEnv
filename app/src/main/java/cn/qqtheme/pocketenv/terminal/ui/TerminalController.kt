@@ -322,7 +322,7 @@ class TerminalController(
     }
 
     override fun onOpenPro() {
-        navigator.openPro()
+        navigator.openProfessional()
     }
 
     override fun onBack() {

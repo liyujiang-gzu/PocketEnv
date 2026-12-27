@@ -885,7 +885,7 @@ class SettingsControllerTest {
             title: String,
         ) = Unit
 
-        override fun openPro() {
+        override fun openProfessional() {
             proOpened = true
         }
 

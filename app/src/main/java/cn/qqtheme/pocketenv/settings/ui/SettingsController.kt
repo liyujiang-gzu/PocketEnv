@@ -668,7 +668,7 @@ class SettingsController(
 
     /** 看专业版：应用内内置浏览器打开官网专业版介绍/下载页。 */
     override fun onDownloadPro() {
-        navigator.openPro()
+        navigator.openProfessional()
     }
 
     /** 看桌面版：应用内内置浏览器打开官网便携环境（PortableEnv）规划页。 */

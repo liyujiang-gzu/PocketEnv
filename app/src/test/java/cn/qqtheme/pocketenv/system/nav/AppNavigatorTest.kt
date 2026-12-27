@@ -47,7 +47,7 @@ class AppNavigatorTest {
         navigator.openSettings(1)
         assertEquals(1, navigator.consumeSettingsTab())
 
-        navigator.openPro()
+        navigator.openProfessional()
         navigator.back()
         assertNull("从专业版返回设置页不应再次定位分区", navigator.consumeSettingsTab())
 
@@ -92,12 +92,12 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `openPro 推入内置专业版网页路由`() {
+    fun `openProfessional 推入内置专业版网页路由`() {
         val navigator = AppNavigator()
         val stack = NavBackStack<NavKey>(ProjectRoute)
         navigator.backStack = stack
 
-        navigator.openPro()
+        navigator.openProfessional()
 
         assertEquals(listOf<NavKey>(ProjectRoute, ProRoute), stack.toList())
         navigator.back()

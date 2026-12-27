@@ -191,7 +191,7 @@ class ProjectControllerResetTest {
 
         override fun navigateToTerminal(route: TerminalRoute) = Unit
 
-        override fun openPro() {
+        override fun openProfessional() {
             proOpened = true
         }
 
