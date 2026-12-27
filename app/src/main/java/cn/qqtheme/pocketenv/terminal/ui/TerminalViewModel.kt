@@ -675,7 +675,10 @@ class TerminalViewModel(
     internal fun startGitLog(dir: String) {
         viewModelScope.launch {
             if (!gitInstalled()) return@launch
-            val commits = withContext(Dispatchers.IO) { git.log(dir) }
+            val commits =
+                SnackbarManager.withLoading(app.getString(R.string.project_git_log_loading)) {
+                    withContext(Dispatchers.IO) { git.log(dir) }
+                }
             gitLogDir = dir
             _ui.value = _ui.value.copy(dialog = GitDialogs.logList(app, commits))
         }

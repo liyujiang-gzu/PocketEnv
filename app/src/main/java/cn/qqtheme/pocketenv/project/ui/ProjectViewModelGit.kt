@@ -424,6 +424,7 @@ fun ProjectViewModel.startGitLog(
         onError = { error ->
             emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), SnackbarType.ERROR)
         },
+        loadingMessage = app.getString(R.string.project_git_log_loading),
     )
 }
 

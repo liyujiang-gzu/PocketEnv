@@ -764,16 +764,26 @@ class ProjectViewModel(
     /**
      * 在后台执行任意任务，结束回主线程回调。
      * 用于需要宿主侧预处理（如模板解压）再执行脚本的场景。
+     *
+     * @param loadingMessage 非空时任务执行期间显示等待 snackbar，结束（成功/失败）即收起
      */
     fun <T> runTask(
         name: String,
         task: () -> T,
         onDone: (result: T) -> Unit,
         onError: (error: Exception) -> Unit,
+        loadingMessage: CharSequence? = null,
     ) {
         viewModelScope.launch {
             try {
-                val result = withContext(Dispatchers.IO) { task() }
+                val result =
+                    if (loadingMessage != null) {
+                        SnackbarManager.withLoading(loadingMessage) {
+                            withContext(Dispatchers.IO) { task() }
+                        }
+                    } else {
+                        withContext(Dispatchers.IO) { task() }
+                    }
                 onDone(result)
             } catch (error: Exception) {
                 Log.e(TAG, "$name failed", error)

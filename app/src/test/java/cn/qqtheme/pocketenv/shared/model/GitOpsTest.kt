@@ -250,7 +250,7 @@ class GitOpsTest {
     @Test
     fun `log 脚本带分支图并容忍空仓库`() {
         assertEquals(
-            "cd '/root/work/web' && git log -n 30 --graph" +
+            "cd '/root/work/web' && git log -n 100 --graph" +
                 " --pretty=format:'%x1e%h%x1f%at%x1f%an%x1f%s%x1f%d' 2>/dev/null || true",
             GitOpsDiff.logScript("/root/work/web"),
         )
