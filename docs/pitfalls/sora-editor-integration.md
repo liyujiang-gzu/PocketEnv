@@ -20,8 +20,8 @@
   用 `assets/editor/monarch/*.json` 补齐；C/C 头复用 C++ 词法、
   JSX/TSX→JavaScript/TypeScript 为别名。
 - **配色**：13 套 Monarch 主题——8 套内置 VS Code 主题（Dracula/Monokai/VS Code Dark/Solarized Dark/
-  Night Owl/VS Code Light/GitHub Light/Solarized Light）+ 5 套复刻自 sora 官方 `EditorColorScheme`
-  （Darcula/Eclipse/GitHub/Notepad++/VS 2019）；默认深色 VS Code Dark、浅色 VS Code Light。
+  Night Owl/VS Code Light/Github Light/Solarized Light）+ 5 套复刻自 sora 官方 `EditorColorScheme`
+  （Darcula/Eclipse/Github/Notepad++/VS 2019）；默认深色 VS Code Dark、浅色 VS Code Light。
   旧 Nemo 主题名未收录，`fromThemeName` 按界面深浅回退默认。
 - **注册模型**：`MonarchGrammarRegistry` 为应用级单例；pack 语法同步注册，
   JSON 缺口语法异步加载由适配层统一，复用既有 loading 态。
@@ -117,7 +117,7 @@
   会误报「回退空语言」。正确判据是 `editorLanguage is MonarchLanguage`（或 `javaClass != EmptyLanguage::class.java`）。
   该继承关系可用 `javap` 核实。
 - **配色两套机制不可混用**：
-  - `io.github.rosemoe.sora.widget.schemes.SchemeXxx`（`SchemeDarcula`/`SchemeEclipse`/`SchemeGitHub`/
+  - `io.github.rosemoe.sora.widget.schemes.SchemeXxx`（`SchemeDarcula`/`SchemeEclipse`/`SchemeGithub`/
     `SchemeNotepadXX`/`SchemeVS2019`）都是 `EditorColorScheme`，按 sora **内置高亮器的 token 类型 int** 上色，
     与 Monarch 语言的**作用域 scope** 体系不匹配——直接拿来配 Monarch 语言，多数 token 会回退默认色。
   - Monarch 语言用 `MonarchColorScheme`，其来源是 **VS Code 主题 JSON**（按 scope 上色）。

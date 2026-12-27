@@ -78,9 +78,9 @@ class EditorPreferencesTest {
 
     @Test
     fun 旧主题名迁移到改名或合并后的配色() {
-        // Darcula 改名 JetBrains Darcula；原 GitHub 与 GitHub Light 重复，统一并入后者
+        // Darcula 改名 JetBrains Darcula；原 Github 与 Github Light 重复，统一并入后者
         assertEquals(EditorColorSchema.JETBRAINS_DARCULA, EditorColorSchema.fromThemeName("Darcula", dark = true))
-        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("GitHub", dark = false))
+        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("Github", dark = false))
     }
 
     @Test
@@ -88,13 +88,13 @@ class EditorPreferencesTest {
         assertEquals(EditorColorSchema.VS_CODE_LIGHT, EditorColorSchema.fromThemeName("VS Code Dark", dark = false))
         assertEquals(EditorColorSchema.VS_CODE_DARK, EditorColorSchema.fromThemeName("VS Code Light", dark = true))
         assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Dracula", dark = true))
-        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("GitHub Light", dark = false))
+        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("Github Light", dark = false))
     }
 
     @Test
     fun 旧主题名跨深浅时也回退对应默认() {
-        // 旧名 GitHub 是浅色主题，深色界面应回退 VS Code Dark，而不是套用浅色
-        assertEquals(EditorColorSchema.VS_CODE_DARK, EditorColorSchema.fromThemeName("GitHub", dark = true))
-        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("GitHub", dark = false))
+        // 旧名 Github 是浅色主题，深色界面应回退 VS Code Dark，而不是套用浅色
+        assertEquals(EditorColorSchema.VS_CODE_DARK, EditorColorSchema.fromThemeName("Github", dark = true))
+        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("Github", dark = false))
     }
 }

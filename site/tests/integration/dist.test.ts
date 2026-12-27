@@ -51,8 +51,8 @@ void test('首页顶部导航操作区由语言与主题偏好切换构成', () 
 })
 
 void test('首页默认渲染中文产品介绍与下载入口', () => {
-  assert.match(indexHtml, /码云下载/)
-  assert.match(indexHtml, /GitHub 下载/)
+  assert.match(indexHtml, /Gitee 下载/)
+  assert.match(indexHtml, /Github 下载/)
   assert.match(indexHtml, /手机上<em>完整的智能体开发环境<\/em>/)
 })
 
@@ -71,7 +71,7 @@ void test('站点产物包含品牌 logo、官网截图与海报资源', () => {
 void test('专业版页独立提供介绍、对比与下载引导', () => {
   assert.match(proHtml, /专业版/)
   assert.match(proHtml, /Git 审查台/)
-  assert.match(proHtml, /GitHub 代理/)
+  assert.match(proHtml, /Github 代理/)
   assert.match(proHtml, /-pro\.apk/)
   assert.match(proHtml, /无广告/)
   assert.match(proHtml, /免费/)
@@ -120,7 +120,7 @@ void test('产物样式包含暗/明主题且 logo 不再按主题切换', () =>
 })
 
 void test('对比页产物包含核心产品、PocketEnv 高亮与导航入口', () => {
-  for (const name of ['DSHA', 'MobileHarness', 'Termux', 'FlyEnv', 'Acode', 'GitHub Codespaces', 'Dev Containers']) {
+  for (const name of ['DSHA', 'MobileHarness', 'Termux', 'FlyEnv', 'Acode', 'Github Codespaces', 'Dev Containers']) {
     assert.match(compareHtml, new RegExp(name), `缺 ${name}`)
   }
   assert.match(compareHtml, /compare\/(this|pocketenv)/i)

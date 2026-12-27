@@ -631,7 +631,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 系统页GitHub代理为Pro占位点击弹专业版引导() {
+    fun 系统页Github代理为Pro占位点击弹专业版引导() {
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState(), callbacks)
@@ -1379,7 +1379,7 @@ class SettingsScreenTest {
         assertTrue("界面语言应排在主题之后", theme.top < language.top)
         assertTrue("保持唤醒应排在界面语言之后", language.top < keepAwakeRow.top)
 
-        // 根文件系统内：软件源之后紧接 GitHub 代理，随后是中日韩字体行
+        // 根文件系统内：软件源之后紧接 Github 代理，随后是中日韩字体行
         compose.onNodeWithText(context.getString(R.string.settings_section_sources)).performScrollTo()
         val keepAwake = compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).getBoundsInRoot()
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
@@ -1388,8 +1388,8 @@ class SettingsScreenTest {
         val apt = compose.onNodeWithTag(TestTags.settingsRow("apt")).getBoundsInRoot()
         val githubProxy = compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).getBoundsInRoot()
         val fonts = compose.onNodeWithTag(TestTags.settingsRow("fonts")).getBoundsInRoot()
-        assertTrue("GitHub 代理应排在软件源之后", apt.top < githubProxy.top)
-        assertTrue("GitHub 代理应排在字体行之前", githubProxy.top < fonts.top)
+        assertTrue("Github 代理应排在软件源之后", apt.top < githubProxy.top)
+        assertTrue("Github 代理应排在字体行之前", githubProxy.top < fonts.top)
 
         // 网络服务分区已迁至环境页，系统页不再出现 SSH/FTP 分区标题
         compose.onNodeWithText(context.getString(R.string.ssh_section_title)).assertDoesNotExist()

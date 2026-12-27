@@ -85,8 +85,8 @@
     <string name="settings_distro_cross_upgrade_message">This upgrades the system across major LTS versions. It takes a long time and may fail; back up your environment first. Do not interrupt during the upgrade. Continue?</string>
     <string name="settings_distro_cross_upgrade_confirm">Continue</string>
     <string name="settings_row_apt">APT mirror</string>
-    <string name="settings_row_github_proxy">GitHub proxy</string>
-    <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other GitHub downloads through one proxy for higher success rates</string>
+    <string name="settings_row_github_proxy">Github proxy</string>
+    <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other Github downloads through one proxy for higher success rates</string>
     <string name="settings_pro_badge">PRO</string>
     <string name="settings_download_pro">See Pro</string>
     <string name="settings_desktop_title">PortableEnv</string>
@@ -214,7 +214,7 @@
     <!-- Settings: about -->
     <string name="settings_section_channels">Official channels</string>
     <string name="settings_section_legal">Legal information</string>
-    <string name="settings_about_source_repos">Gitee / GitHub repositories — tap to choose a host</string>
+    <string name="settings_about_source_repos">Gitee / Github repositories — tap to choose a host</string>
     <string name="settings_row_official">Homepage</string>
     <string name="settings_official_desc">Visit the official site for features, downloads and guides</string>
     <string name="settings_row_source">Source code</string>

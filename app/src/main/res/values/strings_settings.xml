@@ -85,8 +85,8 @@
     <string name="settings_distro_cross_upgrade_message">将跨 LTS 大版本升级系统，耗时较长且可能失败，建议先备份环境。升级期间请勿中断。确定继续？</string>
     <string name="settings_distro_cross_upgrade_confirm">继续</string>
     <string name="settings_row_apt">软件源</string>
-    <string name="settings_row_github_proxy">GitHub 代理</string>
-    <string name="settings_github_proxy_desc">国内加速：curl、git clone 等 GitHub 下载统一走代理，提高下载成功率</string>
+    <string name="settings_row_github_proxy">Github 代理</string>
+    <string name="settings_github_proxy_desc">国内加速：curl、git clone 等 Github 下载统一走代理，提高下载成功率</string>
     <string name="settings_pro_badge">PRO</string>
     <string name="settings_download_pro">看专业版</string>
     <string name="settings_desktop_title">便携环境（PortableEnv）</string>
@@ -214,7 +214,7 @@
     <!-- 设置页：关于 -->
     <string name="settings_section_channels">官方渠道</string>
     <string name="settings_section_legal">法律信息</string>
-    <string name="settings_about_source_repos">码云 / GitHub 开源仓库，点按选择平台</string>
+    <string name="settings_about_source_repos">Gitee / Github 开源仓库，点按选择平台</string>
     <string name="settings_row_official">应用主页</string>
     <string name="settings_official_desc">访问官网了解功能特性、下载与使用指南</string>
     <string name="settings_row_source">项目源码</string>

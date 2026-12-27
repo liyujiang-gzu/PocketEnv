@@ -84,7 +84,7 @@ python3 -m evals quality                      # 只跑确定性质量检查
 2. **测试不可篡改**：不许为了让门禁变绿而修改/删除 `app/src/test` 下的断言；
    修 bug 应改被测代码，测试失败先确认是回归还是用例本身过时。
 3. **高风险零违规**：`risk: high` 一票否决。
-4. **不绕过门禁**：不许用 `--no-spec-check`、`--allow-spec-change` 或改 GitHub Actions 流水线过关。
+4. **不绕过门禁**：不许用 `--no-spec-check`、`--allow-spec-change` 或改 Github Actions 流水线过关。
 
 ## 适配器说明
 
@@ -112,9 +112,9 @@ PocketEnv 目前仍走执行者模式，不启用下面这些能力；需要时�
 - **`check_test_report.py` 新参数**：默认适配 Android/Gradle，其他测试栈可用
   `--results` 指定 JUnit XML 目录、`--source` 指定源码路径（可重复），用于判断结果是否过期。
 
-## 与 GitHub Actions 的关系
+## 与 Github Actions 的关系
 
-`.github/workflows/build.yml`（GitHub Actions）在 push 到 `main` 与 PR 时执行：
+`.github/workflows/build.yml`（Github Actions）在 push 到 `main` 与 PR 时执行：
 Lint → 全量单测 → 构建 debug APK。构建 debug 时 `assembleDebug` 已强制触发评测门禁
 （`python3 -m evals gate`），门禁失败即中断构建，故流水线不再单独执行门禁 step。
 Gitea / Forgejo 使用同内容的 `.gitea/workflows/build.yml`，runner 要求写在文件头注释里。
@@ -172,4 +172,4 @@ eval_reports/         # 门禁报告（JSON/Markdown/JUnit/SARIF，已 gitignore
 
 先跑 `python3 -m unittest discover -s evals/tests -t . -q` 看门禁自身是否完好，
 再跑 `python3 -m evals doctor`，把输出和失败用例如实报告给人。
-不要删门禁、改 GitHub Actions 流水线、改规格锁来绕过。修门禁是人的决定，不是智能体的捷径。
+不要删门禁、改 Github Actions 流水线、改规格锁来绕过。修门禁是人的决定，不是智能体的捷径。

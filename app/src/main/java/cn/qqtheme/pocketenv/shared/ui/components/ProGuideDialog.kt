@@ -24,7 +24,7 @@ import cn.qqtheme.pocketenv.R
 /**
  * 专业版引导弹窗：说明该功能「免费但不开源」，并提供看专业版入口（应用内内置网页打开）。
  *
- * <p>[feature] 为功能名（如「GitHub 代理」「Git 审查台」），由调用方在组合期取好文案。
+ * <p>[feature] 为功能名（如「Github 代理」「Git 审查台」），由调用方在组合期取好文案。
  */
 @Composable
 fun ProGuideDialog(

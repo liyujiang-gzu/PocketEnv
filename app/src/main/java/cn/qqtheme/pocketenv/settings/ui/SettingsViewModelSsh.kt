@@ -350,7 +350,7 @@ internal fun SettingsViewModel.showGitCredentialForm(
     }
 }
 
-/** 固定主机凭据入口（Gitee/GitHub）：有记录则编辑、否则新增；主机不可编辑，取消即关闭。 */
+/** 固定主机凭据入口（Gitee/Github）：有记录则编辑、否则新增；主机不可编辑，取消即关闭。 */
 internal fun SettingsViewModel.showHostCredentialForm(host: String) {
     viewModelScope.launch {
         val output =

@@ -59,9 +59,9 @@ class GuestFetchTest {
         org.junit.Assert.assertTrue("以下 curl 下载缺少 --progress-bar：$offenders", offenders.isEmpty())
     }
 
-    /** 开源版 GitHub 下载统一走直连：guest 脚本不得再内置 ghproxy/gh-proxy 前缀。 */
+    /** 开源版 Github 下载统一走直连：guest 脚本不得再内置 ghproxy/gh-proxy 前缀。 */
     @Test
-    fun `guest 脚本不内置 GitHub 代理前缀`() {
+    fun `guest 脚本不内置 Github 代理前缀`() {
         val dir = guestDir ?: return
         val offenders =
             (dir.listFiles() ?: emptyArray())
@@ -72,7 +72,7 @@ class GuestFetchTest {
                         .filter { it.contains("gh-proxy") || it.contains("ghproxy") }
                         .map { "${file.name}: ${it.trim()}" }
                 }
-        org.junit.Assert.assertTrue("以下脚本仍内置 GitHub 代理：$offenders", offenders.isEmpty())
+        org.junit.Assert.assertTrue("以下脚本仍内置 Github 代理：$offenders", offenders.isEmpty())
     }
 
     /** 源地址归一、去重追加，以及下载失败 / 校验失败时的回退语义。 */

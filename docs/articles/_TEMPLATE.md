@@ -30,8 +30,8 @@
 
 PocketEnv 项目地址
 
-- 码云 https://gitee.com/li_yu_jiang/PocketEnv
-- GitHub https://github.com/liyujiang-gzu/PocketEnv
+- Gitee https://gitee.com/li_yu_jiang/PocketEnv
+- Github https://github.com/liyujiang-gzu/PocketEnv
 
 本文案例截至 2026 年 X 月。相关功能或许可动态，以仓库和官方公告为准。
 

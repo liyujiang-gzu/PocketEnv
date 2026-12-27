@@ -56,7 +56,7 @@ import java.io.File
 import java.util.Calendar
 import java.util.Locale
 
-/** 固定主机凭据入口（Gitee/GitHub）对应的 Git 托管主机。 */
+/** 固定主机凭据入口（Gitee/Github）对应的 Git 托管主机。 */
 private const val GIT_HOST_GITEE = "gitee.com"
 private const val GIT_HOST_GITHUB = "github.com"
 
@@ -100,10 +100,10 @@ class SettingsController(
             return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "restore.tar.gz" else cleaned
         }
 
-        /** 项目 GitHub 开源地址。 */
+        /** 项目 Github 开源地址。 */
         private const val GITHUB_URL = "https://github.com/liyujiang-gzu/PocketEnv"
 
-        /** 项目码云开源地址。 */
+        /** 项目 Gitee 开源地址。 */
         private const val GITEE_URL = "https://gitee.com/li_yu_jiang/PocketEnv"
 
         /** 意见反馈地址，按平台跳转对应 Issues。 */

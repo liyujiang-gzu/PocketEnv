@@ -155,7 +155,7 @@ internal fun SystemTab(
             )
         },
     )
-    // GitHub 代理归入根文件系统分区，紧跟软件源之后
+    // Github 代理归入根文件系统分区，紧跟软件源之后
     ProPlaceholderRow(
         titleRes = R.string.settings_row_github_proxy,
         subtitleRes = R.string.settings_github_proxy_desc,

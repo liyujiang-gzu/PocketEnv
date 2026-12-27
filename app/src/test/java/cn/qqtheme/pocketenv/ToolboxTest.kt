@@ -82,7 +82,7 @@ class ToolboxTest {
             Toolbox.SECTIONS[0].tools().map { it.id() },
         )
         assertEquals(
-            "版本工具依次为 Git、Gitee、GitHub、Gitea、Forgejo",
+            "版本工具依次为 Git、Gitee、Github、Gitea、Forgejo",
             listOf("git", "gitee", "github", "gitea", "forgejo"),
             Toolbox.SECTIONS[1].tools().map { it.id() },
         )
@@ -300,7 +300,7 @@ class ToolboxTest {
             listOf("dnsmasq", "mkcert", "pyinfra", "ansible", "woodpecker", "rehearse", "actrun"),
             deploy.tools().map { it.id() },
         )
-        // dnsmasq 走 apt，mkcert 走 GitHub 单文件下载；二者均已实装
+        // dnsmasq 走 apt，mkcert 走 Github 单文件下载；二者均已实装
         assertEquals(Toolbox.Kind.APT, Toolbox.require("dnsmasq").kind())
         assertEquals(Toolbox.Kind.CURL, Toolbox.require("mkcert").kind())
         assertTrue("mkcert 应指向 linux-arm64 二进制", Toolbox.require("mkcert").installCommand().contains("mkcert-v1.4.4-linux-arm64"))
@@ -504,8 +504,8 @@ class ToolboxTest {
         for (id in listOf("node", "golang", "gradle9", "rust", "androidsdk", "androidsdk37", "androidndk")) {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
-        assertTrue("uv 直连 GitHub，不弹下载源", tool("uv").sources().isEmpty())
-        assertTrue("just 直连 GitHub，不弹下载源", tool("just").sources().isEmpty())
+        assertTrue("uv 直连 Github，不弹下载源", tool("uv").sources().isEmpty())
+        assertTrue("just 直连 Github，不弹下载源", tool("just").sources().isEmpty())
         assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
         assertTrue("npm 工具不应弹下载源", tool("opencode").sources().isEmpty())
         assertEquals(
@@ -562,7 +562,7 @@ class ToolboxTest {
         assertTrue("Make 应归入构建与包管理", make in build.tools())
     }
 
-    /** Just：官方 arm64 预编译包，直连 GitHub Releases，装到 /usr/local/bin。 */
+    /** Just：官方 arm64 预编译包，直连 Github Releases，装到 /usr/local/bin。 */
     @Test
     fun `Just 直装官方 arm64 包且下载直连`() {
         val just = tool("just")
@@ -570,7 +570,7 @@ class ToolboxTest {
         assertEquals("ubox-install just", just.installCommand())
         assertEquals("rm -f /usr/local/bin/just && echo 已卸载 Just", just.removeCommand())
         assertTrue("状态检测走 just 命令", just.statusCheck().contains("command -v just"))
-        assertTrue("GitHub 下载统一走直连，不再提供加速源", just.sources().isEmpty())
+        assertTrue("Github 下载统一走直连，不再提供加速源", just.sources().isEmpty())
         val build =
             Toolbox.SECTIONS
                 .first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }

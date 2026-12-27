@@ -50,7 +50,7 @@ export const products: CompareProduct[] = [
   { key: 'aide', zh: 'AIDE+', en: 'AIDE+', category: 'mobile-ide' },
   { key: 'spck', zh: 'Spck Editor', en: 'Spck Editor', category: 'mobile-ide' },
   // 远程/云端开发（3）
-  { key: 'codespaces', zh: 'GitHub Codespaces', en: 'GitHub Codespaces', category: 'remote-cloud' },
+  { key: 'codespaces', zh: 'Github Codespaces', en: 'Github Codespaces', category: 'remote-cloud' },
   { key: 'code-server', zh: 'code-server', en: 'code-server', category: 'remote-cloud' },
   { key: 'termius', zh: 'Termius/Blink Shell', en: 'Termius/Blink Shell', category: 'remote-cloud' },
   // 桌面本地开发环境（1）
@@ -595,7 +595,7 @@ export const dimensions: CompareDimension[] = [
       acode: c('本地·无遥测', 'Local · no telemetry'),
       aide: c('本地·无遥测', 'Local · no telemetry'),
       spck: c('本地（部分在线功能）', 'Local (some online features)'),
-      codespaces: c('云端·托管（GitHub 账号）', 'Cloud-hosted (GitHub account)'),
+      codespaces: c('云端·托管（Github 账号）', 'Cloud-hosted (Github account)'),
       'code-server': c('本地（自托管）', 'Local (self-hosted)'),
       termius: c('云端同步（可选）', 'Cloud sync (optional)'),
       flyenv: c('本地（许可限制）', 'Local (license limits)'),

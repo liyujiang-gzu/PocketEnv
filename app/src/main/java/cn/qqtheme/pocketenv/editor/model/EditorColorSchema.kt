@@ -34,7 +34,7 @@ enum class EditorColorSchema(
     SOLARIZED_DARK("Solarized Dark", true),
     NIGHT_OWL("Night Owl", true),
     VS_CODE_LIGHT("VS Code Light", false),
-    GITHUB_LIGHT("GitHub Light", false),
+    GITHUB_LIGHT("Github Light", false),
     SOLARIZED_LIGHT("Solarized Light", false),
     ;
 
@@ -52,8 +52,8 @@ enum class EditorColorSchema(
         private val LEGACY_THEME_NAMES =
             mapOf(
                 "Darcula" to JETBRAINS_DARCULA,
-                // 原 GitHub 主题实为浅色，与 GitHub Light 重复，统一并入
-                "GitHub" to GITHUB_LIGHT,
+                // 原 Github 主题实为浅色，与 Github Light 重复，统一并入
+                "Github" to GITHUB_LIGHT,
             )
 
         /**

@@ -319,7 +319,7 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 - **少量列表且仅点击**：锚定上下文菜单；超一屏清单保留独立列表页，点条目再弹详情半屏弹窗。
 - **差异与命令输出渲染**：`DiffLogView` 统一配色——`@@` hunk 头 `secondary`、新增行 `tertiary`、删除行 `error`，文件头与提交元信息加粗，差异从顶部阅读。
 - **提示必须被播报**：Snackbar 正文是实时区域——错误用打断级（`Assertive`），其余与等待态用排队级（`Polite`）；瞬时提示不能只有视觉通道，遮罩与倒计时收起前也必须先播报文案。
-- **日志内嵌区配色**：CLI 日志/命令输出用 `surfaceContainerLow` 底 + `bodySmall` 等宽正文；ANSI 16 色按深浅各一套（深色按深底调过对比度、浅色取 GitHub Light 方案），两套都必须满足正文 ≥4.5:1，不共用一套调色板。
+- **日志内嵌区配色**：CLI 日志/命令输出用 `surfaceContainerLow` 底 + `bodySmall` 等宽正文；ANSI 16 色按深浅各一套（深色按深底调过对比度、浅色取 Github Light 方案），两套都必须满足正文 ≥4.5:1，不共用一套调色板。
 
 ### 3.6 文案约束
 
@@ -382,7 +382,7 @@ Snackbar 是临时浮层：`surface-snackbar` 色、12dp 阴影与细描边，�
 
 ### Terminal Extra Keys
 
-两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：深色 `#000000`、浅色 `#FFFFFF`；默认前景、背景与 ANSI 16 色同随深浅切换（浅色为 GitHub Light 方案，集中在终端配色，实现见 `docs/RID.md`；命令日志视图共用同一深浅规则，见 3.5）。画布底色必须等于模拟器默认背景色——整块画布由背景呈现，二者不一致会露底。程序运行期若终端改写默认前景/背景，画布仍保持应用主题色，属已知取舍。
+两行每行八键、行高 48dp、键宽平分、1dp 间隙、4dp 圆角；窄屏或大字号每键保底 48dp 并横向滚动。标签 `labelMedium` 默认 `onSurface`，CTRL/ALT/SHIFT 激活转 `primary`；行背景 `surface`，键盒 `surfaceContainer`（激活 `primaryContainer`），不硬编码终端黑。终端画布底色跟解析深浅：深色 `#000000`、浅色 `#FFFFFF`；默认前景、背景与 ANSI 16 色同随深浅切换（浅色为 Github Light 方案，集中在终端配色，实现见 `docs/RID.md`；命令日志视图共用同一深浅规则，见 3.5）。画布底色必须等于模拟器默认背景色——整块画布由背景呈现，二者不一致会露底。程序运行期若终端改写默认前景/背景，画布仍保持应用主题色，属已知取舍。
 
 ### Icons
 

@@ -14,13 +14,13 @@
           <h5 data-zh="下载" data-en="Download">下载</h5>
           <a href="/professional.html" data-zh="专业版" data-en="Pro edition">专业版</a>
           <a href="/" data-zh="开源版" data-en="Open source">开源版</a>
-          <a href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="码云发行版" data-en="Gitee Releases">码云发行版</a>
-          <a href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="GitHub Releases" data-en="GitHub Releases">GitHub Releases</a>
+          <a href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="Gitee发行版" data-en="Gitee Releases">Gitee发行版</a>
+          <a href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="Github Releases" data-en="Github Releases">Github Releases</a>
         </div>
         <div class="footer-col">
           <h5 data-zh="开源" data-en="Open source">开源</h5>
           <a href="https://gitee.com/li_yu_jiang/PocketEnv" target="_blank" rel="noopener" data-zh="Gitee 仓库" data-en="Gitee repo">Gitee 仓库</a>
-          <a href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="GitHub 仓库" data-en="GitHub repo">GitHub 仓库</a>
+          <a href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="Github 仓库" data-en="Github repo">Github 仓库</a>
         </div>
         <div class="footer-col">
           <h5 data-zh="站点" data-en="Site">站点</h5>

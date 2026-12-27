@@ -52,7 +52,7 @@ const sources: Array<{ name: string; href?: string }> = [
   { name: 'Acode', href: 'https://github.com/deadlyjack/Acode' },
   { name: 'AIDE+' },
   { name: 'Spck Editor' },
-  { name: 'GitHub Codespaces', href: 'https://github.com/features/codespaces' },
+  { name: 'Github Codespaces', href: 'https://github.com/features/codespaces' },
   { name: 'code-server', href: 'https://github.com/coder/code-server' },
   { name: 'Termius/Blink Shell', href: 'https://termius.com' },
   { name: 'FlyEnv' },
@@ -75,10 +75,10 @@ const sources: Array<{ name: string; href?: string }> = [
         <p class="hero-lede" data-zh="PocketEnv 是免 root 的完整 Ubuntu + 10 个智能体 + 数据库 + Git 审查 + SSH，装包约 3MB、rootfs 按需下载。这里把它与 20 款同类产品放在同一张表里，按形态分 6 类，逐个维度诚实对比。" data-en="PocketEnv is a root-free, complete Ubuntu with 10 agents, a database, Git review and SSH — a ~3MB APK with the rootfs downloaded on demand. Here it sits on one table with 20 peers, grouped into 6 form factors, compared honestly dimension by dimension.">PocketEnv 是免 root 的完整 Ubuntu + 10 个智能体 + 数据库 + Git 审查 + SSH，装包约 3MB、rootfs 按需下载。这里把它与 20 款同类产品放在同一张表里，按形态分 6 类，逐个维度诚实对比。</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
-            <span data-zh="码云下载" data-en="Get it on Gitee">码云下载</span>
+            <span data-zh="Gitee 下载" data-en="Get it on Gitee">Gitee 下载</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener">
-            <span data-zh="GitHub 下载" data-en="Get it on GitHub">GitHub 下载</span>
+            <span data-zh="Github 下载" data-en="Get it on Github">Github 下载</span>
           </a>
         </div>
       </div>

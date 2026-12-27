@@ -127,8 +127,8 @@ tar -tf backup.tar.gz | grep '\.l2s' | head
 
 PocketEnv 项目地址
 
-- 码云 https://gitee.com/li_yu_jiang/PocketEnv
-- GitHub https://github.com/liyujiang-gzu/PocketEnv
+- Gitee https://gitee.com/li_yu_jiang/PocketEnv
+- Github https://github.com/liyujiang-gzu/PocketEnv
 
 本文案例截至 2026 年 12 月。性能数字来自仓库文档，真机表现以实际设备为准。
 

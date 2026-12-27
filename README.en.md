@@ -85,7 +85,7 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 
 ### First launch
 
-1. Install the APK (Gitee releases and GitHub Releases) and open the app.
+1. Install the APK (Gitee releases and Github Releases) and open the app.
 2. Wait for the rootfs download and extraction to finish (about 1–10 minutes, depending on the device).
 3. Follow the wizard to switch the APT mirror and install common commands, network tools and Git, then optionally install Node.js, Python and one coding agent.
 4. Open the project screen and start a coding agent on a project.

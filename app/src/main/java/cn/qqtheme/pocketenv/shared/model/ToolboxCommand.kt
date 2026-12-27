@@ -91,7 +91,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
             if (id() == "rust") {
                 "ubox-rust" + source
             } else if (id() == "just") {
-                // 官方 arm64 预编译包：guest 侧按所选源 → GitHub 直连的顺序回退，
+                // 官方 arm64 预编译包：guest 侧按所选源 → Github 直连的顺序回退，
                 // 并校验固定 SHA-256；所选源在终端命令里透传。
                 "ubox-install just" + source
             } else if (id() == "gitea") {

@@ -24,13 +24,13 @@ onMounted(() => {
       <div class="hero-copy">
         <p class="eyebrow" data-zh="专业版" data-en="Pro edition">专业版</p>
         <h1 data-html="1" data-zh="给<em>代码审查</em>加一层保障" data-en="A safety net for <em>code review</em>">给<em>代码审查</em>加一层保障</h1>
-        <p class="hero-lede" data-zh="开源版的全部能力，加上 Git 审查台、GitHub 代理与模型供应商统一配置。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需为本项目做点回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，发截图凭证到作者邮箱即可获取专业版授权码。" data-en="Every open-source feature, plus the Git review workbench, GitHub proxy and unified model provider configuration. Pro is free to use but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the project: star it on Gitee or GitHub, post about it on social media (text/image/video), or tip any amount via WeChat, then email a screenshot as proof to the author for your Pro unlock code.">开源版的全部能力，加上 Git 审查台、GitHub 代理与模型供应商统一配置。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需为本项目做点回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，发截图凭证到作者邮箱即可获取专业版授权码。</p>
+        <p class="hero-lede" data-zh="开源版的全部能力，加上 Git 审查台、Github 代理与模型供应商统一配置。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需为本项目做点回馈：Gitee 或 Github Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，发截图凭证到作者邮箱即可获取专业版授权码。" data-en="Every open-source feature, plus the Git review workbench, Github proxy and unified model provider configuration. Pro is free to use but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the project: star it on Gitee or Github, post about it on social media (text/image/video), or tip any amount via WeChat, then email a screenshot as proof to the author for your Pro unlock code.">开源版的全部能力，加上 Git 审查台、Github 代理与模型供应商统一配置。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需为本项目做点回馈：Gitee 或 Github Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，发截图凭证到作者邮箱即可获取专业版授权码。</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
             <span data-zh="Gitee 下载专业版" data-en="Get Pro on Gitee">Gitee 下载专业版</span>
           </a>
           <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener">
-            <span data-zh="GitHub 下载" data-en="GitHub release">GitHub 下载</span>
+            <span data-zh="Github 下载" data-en="Github release">Github 下载</span>
           </a>
           <a class="btn btn-ghost" href="/" data-zh="了解开源版" data-en="Explore open source">了解开源版</a>
           <p class="dl-note" data-zh="在 Releases 页面选择文件名带 -pro.apk 的安装包；与开源版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入授权码即可开启 Pro 能力。" data-en="On the Releases page, pick the APK whose name ends with -pro.apk. It shares the open-source build's signature, so it installs over it and keeps your environment and data. Then enter your unlock code in settings to enable Pro features.">在 Releases 页面选择文件名带 -pro.apk 的安装包；与开源版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入授权码即可开启 Pro 能力。</p>
@@ -61,8 +61,8 @@ onMounted(() => {
         </article>
         <article class="pro-card reveal">
           <span class="pro-pill">PRO</span>
-          <h3 data-zh="GitHub 代理" data-en="GitHub proxy">GitHub 代理</h3>
-          <p data-zh="为国内网络准备：curl、git clone 等 GitHub 下载统一走代理，提高下载成功率。" data-en="Built for networks in China: route curl, git clone and other GitHub downloads through one proxy for higher success rates.">为国内网络准备：curl、git clone 等 GitHub 下载统一走代理，提高下载成功率。</p>
+          <h3 data-zh="Github 代理" data-en="Github proxy">Github 代理</h3>
+          <p data-zh="为国内网络准备：curl、git clone 等 Github 下载统一走代理，提高下载成功率。" data-en="Built for networks in China: route curl, git clone and other Github downloads through one proxy for higher success rates.">为国内网络准备：curl、git clone 等 Github 下载统一走代理，提高下载成功率。</p>
           <ul class="pro-list">
             <li data-zh="直连（默认）/ ghproxy.net / gh-proxy.com 一键切换" data-en="Direct (default) / ghproxy.net / gh-proxy.com, one tap to switch">直连（默认）/ ghproxy.net / gh-proxy.com 一键切换</li>
             <li data-zh="git clone / fetch 走 insteadOf 改写，不挑仓库" data-en="git clone / fetch rewritten via insteadOf, works with any repo">git clone / fetch 走 insteadOf 改写，不挑仓库</li>
@@ -111,7 +111,7 @@ onMounted(() => {
             <td class="yes">✓</td>
           </tr>
           <tr>
-            <td data-zh="GitHub 代理（国内加速）" data-en="GitHub proxy (faster in China)">GitHub 代理（国内加速）</td>
+            <td data-zh="Github 代理（国内加速）" data-en="Github proxy (faster in China)">Github 代理（国内加速）</td>
             <td class="no">—</td>
             <td class="yes">✓</td>
           </tr>
@@ -167,11 +167,11 @@ onMounted(() => {
         </li>
         <li class="reveal">
           <h4 data-zh="AI 有真实成本" data-en="AI has a real cost">AI 有真实成本</h4>
-          <p data-zh="Git 审查台、GitHub 代理与模型供应商统一配置的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。" data-en="Building the Git review workbench, GitHub proxy and unified model provider setup relies heavily on directing AI to write code, which consumes paid model credits — a cost the author covers.">Git 审查台、GitHub 代理与模型供应商统一配置的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。</p>
+          <p data-zh="Git 审查台、Github 代理与模型供应商统一配置的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。" data-en="Building the Git review workbench, Github proxy and unified model provider setup relies heavily on directing AI to write code, which consumes paid model credits — a cost the author covers.">Git 审查台、Github 代理与模型供应商统一配置的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。</p>
         </li>
         <li class="reveal">
           <h4 data-zh="回馈换门槛" data-en="Give back, get access">回馈换门槛</h4>
-          <p data-zh="高端功能只设一道很轻的门槛：通过以下方式为本项目做回馈，发截图凭证到作者邮箱获取专业版授权码：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额。回馈越多，继续投入的动力越足。" data-en="The only gate is light: give back to the project and email a screenshot as proof to the author for a Pro unlock code — star it on Gitee or GitHub, post about it on social media (text/image/video), or tip any amount via WeChat. More give-back means more motivation to keep building.">高端功能只设一道很轻的门槛：通过以下方式为本项目做回馈，发截图凭证到作者邮箱获取专业版授权码：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额。回馈越多，继续投入的动力越足。</p>
+          <p data-zh="高端功能只设一道很轻的门槛：通过以下方式为本项目做回馈，发截图凭证到作者邮箱获取专业版授权码：Gitee 或 Github Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额。回馈越多，继续投入的动力越足。" data-en="The only gate is light: give back to the project and email a screenshot as proof to the author for a Pro unlock code — star it on Gitee or Github, post about it on social media (text/image/video), or tip any amount via WeChat. More give-back means more motivation to keep building.">高端功能只设一道很轻的门槛：通过以下方式为本项目做回馈，发截图凭证到作者邮箱获取专业版授权码：Gitee 或 Github Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额。回馈越多，继续投入的动力越足。</p>
         </li>
       </ol>
     </div>
@@ -181,10 +181,10 @@ onMounted(() => {
   <section class="license">
     <div class="wrap">
       <h2 class="reveal" data-zh="下载专业版" data-en="Get Pro">下载专业版</h2>
-      <p class="reveal" data-zh="下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 任选一种方式为本项目做回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，将截图凭证连同设备码发送到作者邮箱 1032694760@qq.com；③ 作者回复专业版授权码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。" data-en="Install the -pro.apk over your current build, then: 1) open settings to see your device code; 2) give back to the project in any of these ways — star it on Gitee or GitHub, post about it on social media (text/image/video), or tip any amount via WeChat — and email a screenshot along with your device code to 1032694760@qq.com; 3) enter the Pro unlock code the author replies with. Install -oss.apk to switch back.">下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 任选一种方式为本项目做回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，将截图凭证连同设备码发送到作者邮箱 1032694760@qq.com；③ 作者回复专业版授权码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。</p>
+      <p class="reveal" data-zh="下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 任选一种方式为本项目做回馈：Gitee 或 Github Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，将截图凭证连同设备码发送到作者邮箱 1032694760@qq.com；③ 作者回复专业版授权码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。" data-en="Install the -pro.apk over your current build, then: 1) open settings to see your device code; 2) give back to the project in any of these ways — star it on Gitee or Github, post about it on social media (text/image/video), or tip any amount via WeChat — and email a screenshot along with your device code to 1032694760@qq.com; 3) enter the Pro unlock code the author replies with. Install -oss.apk to switch back.">下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 任选一种方式为本项目做回馈：Gitee 或 Github Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，将截图凭证连同设备码发送到作者邮箱 1032694760@qq.com；③ 作者回复专业版授权码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。</p>
       <div class="license-repos reveal">
-        <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="码云发行版" data-en="Gitee Releases">码云发行版</a>
-        <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="GitHub Releases" data-en="GitHub Releases">GitHub Releases</a>
+        <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="Gitee发行版" data-en="Gitee Releases">Gitee发行版</a>
+        <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="Github Releases" data-en="Github Releases">Github Releases</a>
       </div>
       <p class="dl-note reveal" data-zh="需要 arm64 Android 10（API 29）及以上；首次启动仍需联网下载 Ubuntu rootfs。" data-en="Requires arm64 Android 10 (API 29) or newer; the first launch still downloads the Ubuntu rootfs.">需要 arm64 Android 10（API 29）及以上；首次启动仍需联网下载 Ubuntu rootfs。</p>
     </div>

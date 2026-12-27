@@ -36,10 +36,10 @@ onMounted(() => {
           <p class="hero-sub" data-zh="蹲坑、通勤、旅行、没有电脑时，也绝不中断开发。" data-en="Squat toilet, commute, travel, or no computer around — your dev flow never stops.">蹲坑、通勤、旅行、没有电脑时，也绝不中断开发。</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
-              <span data-zh="码云下载" data-en="Gitee release">码云下载</span>
+              <span data-zh="Gitee 下载" data-en="Gitee release">Gitee 下载</span>
             </a>
             <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener">
-              <span data-zh="GitHub 下载" data-en="GitHub release">GitHub 下载</span>
+              <span data-zh="Github 下载" data-en="Github release">Github 下载</span>
             </a>
             <a class="btn btn-ghost" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
               <span data-zh="查看全部版本" data-en="All releases">查看全部版本</span>
@@ -199,7 +199,7 @@ onMounted(() => {
       <p class="reveal" data-zh="代码以木兰宽松许可证（MulanPSL-2.0）开源，完整构建、许可与版权声明都在仓库里。" data-en="Open-sourced under the MulanPSL-2.0 license; builds, licenses and credits all live in the repo.">代码以木兰宽松许可证（MulanPSL-2.0）开源，完整构建、许可与版权声明都在仓库里。</p>
       <div class="license-repos reveal">
         <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv" target="_blank" rel="noopener" data-zh="Gitee 源码" data-en="Source on Gitee">Gitee 源码</a>
-        <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="GitHub 源码" data-en="Source on GitHub">GitHub 源码</a>
+        <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="Github 源码" data-en="Source on Github">Github 源码</a>
       </div>
     </div>
   </section>
