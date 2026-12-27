@@ -87,3 +87,52 @@
 - `./gradlew :app:generateLicenseReport` 重生成许可清单（若上游许可声明有变）。
 - 跑编辑器测试集 `:app:testDebugUnitTest --tests 'cn.qqtheme.pocketenv.editor.*'`。
 - 全量 `./gradlew check`（含 `verifyLicenseReport` 许可一致性护栏）。
+
+## 六、扩展语言/语法与主题/配色的踩坑
+
+> 本章记录「新增一门 Monarch 语言」「补齐缺口语法」「新增/复刻配色」时实际踩过的坑，
+> 以及判断「编辑器到底有没有拿到真实语法」的正确姿势。核心实现集中在
+> `editor/language/EditorLanguages.kt`（语法注册）与 `editor/theme/SoraThemes.kt`（配色）。
+
+- **新增一门 pack 语言＝四处一起改**：① `EditorLanguage` 枚举加项（带展示名）；
+  ② 导入语法对象 `io.github.dingyi222666.monarch.languages.<Name>Language`；
+  ③ `languageIdOf` 映射到注册用 id；④ `packGrammars()` 用 `grammar(id, <Name>Language, 展示名)` 注册。
+  四处任一漏改都会导致 `grammarFor` 返回 null、该语言静默回退纯文本。
+- **语法对象命名约定**：monarch-language-pack 的**文件名**是 `Language<Name>.kt`，但里面的
+  **对象名**是 `<Name>Language`（如文件 `LanguageCpp.kt` → 对象 `CppLanguage`）。个别命名不规则
+  （如 `LanguageObjective-c.kt`、`LanguageR.kt`、`LanguageSt.kt`），**不要靠猜**——
+  升级 pack 或新增语言前，直接对依赖产物核名：解压 gradle 缓存里的
+  `monarch-language-pack-*.jar` 后 `javap -cp . io.github.dingyi222666.monarch.languages.<Name>Language`。
+- **缺口语法（pack 未含）走资产 JSON**：JSON/TOML/Gradle 不在 pack 里，由
+  `assets/editor/monarch/*.json`（VS Code Monarch JSON）经 `monarch-json-loader` 的
+  `loadMonarchJson` 解析、`MonarchGrammarRegistry.loadGrammars` 注册。
+- **缺口语法必须在编辑器构建语言之前加载（真·时序坑）**：`loadGapGrammars` 是 `suspend`
+  （读资产走 IO），必须在 `EditorScreen` 的 `LaunchedEffect` 里、**置 `loading=false` 之前** `await`
+  完成。否则编辑器先 `newLanguage(...)` 时 `grammarFor(缺口语言)` 仍是 null，`newLanguage` 回退
+  `EmptyLanguage` 并被 `remember` 缓存，之后即使语法加载完也不会重算——表现为「JSON 永远不高亮」。
+- **判断「是否真实高亮」别用 `!is EmptyLanguage`（测试大坑）**：
+  `io.github.rosemoe.sora.langs.monarch.MonarchLanguage` **继承自** `io.github.rosemoe.sora.lang.EmptyLanguage`。
+  因此 `editor.editorLanguage !is EmptyLanguage` 对任何真实 Monarch 语言恒为 `false`，
+  会误报「回退空语言」。正确判据是 `editorLanguage is MonarchLanguage`（或 `javaClass != EmptyLanguage::class.java`）。
+  该继承关系可用 `javap` 核实。
+- **配色两套机制不可混用**：
+  - `io.github.rosemoe.sora.widget.schemes.SchemeXxx`（`SchemeDarcula`/`SchemeEclipse`/`SchemeGitHub`/
+    `SchemeNotepadXX`/`SchemeVS2019`）都是 `EditorColorScheme`，按 sora **内置高亮器的 token 类型 int** 上色，
+    与 Monarch 语言的**作用域 scope** 体系不匹配——直接拿来配 Monarch 语言，多数 token 会回退默认色。
+  - Monarch 语言用 `MonarchColorScheme`，其来源是 **VS Code 主题 JSON**（按 scope 上色）。
+- **「复刻官方配色」= 按其调色板写 VS Code 主题 JSON**：从官方 `EditorColorScheme` 子类提取色值，
+  映射为 `colors`（编辑器底色 `editor.background`、行号 `editorLineNumber.*`、当前行 `editor.lineHighlightBackground`、
+  选区 `editor.selectionBackground`、光标 `editorCursor.foreground` 等）与 `tokenColors`
+  （comment→COMMENT、keyword→KEYWORD、string→STRING/LITERAL、function→FUNCTION_NAME、
+  variable→IDENTIFIER_VAR、type/class→IDENTIFIER_NAME 等），再经
+  `MonarchColorScheme.create(ThemeSource(path=..., name=..., rawSource=text))` 载入。
+- **主题资产与注册**：主题 JSON 放 `assets/editor/themes/<name>.json`；`SoraThemes` 按 `EditorColorSchema`
+  缓存实例、首次读取资产（需先 `SoraThemes.init(context)`）；主题只读，跨编辑器共享同一实例安全。
+- **正则引擎**：Monarch 语法正则含 oniguruma/JS 构造（如 `[^[...]]`），Java `Pattern` 编译不过；
+  注册任何语法前必须 `applyOnigRegexLibToGlobal()`（纯 Java joni，无 `.so`，arm64 无 ABI 风险）。
+- **languageId/scopeName 必须自洽**：`GrammarDefinition` 的 `languageId` 与 `scopeName` 要等于
+  `languageIdOf` 返回的字符串，否则 `registry.findGrammar(id)` 取不到该语法。
+- **别名复用词法**：C/C 头 → `cpp`、C# → `java`、MicroPython → `python`、JSX/TSX → `javascript`/`typescript`
+  都是让 `languageIdOf` 返回同一个 id、`grammarFor` 取同一个 grammar，共用一套词法；别名语言无需单独注册语法。
+- **版本耦合**：`sora-editor`（editor + language-monarch 同版本）、`monarch-language-pack`、
+  `monarch-json-loader`、底层 `monarch` 之间版本要匹配；升级按「五、升级检查表」走。
