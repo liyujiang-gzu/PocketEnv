@@ -17,6 +17,7 @@
     <string name="group_python">Python</string>
     <string name="group_php">PHP</string>
     <string name="group_go">Go</string>
+    <string name="group_mysql">MySQL</string>
     <!-- Common tools -->
     <string name="tool_net_title">Network commands</string>
     <string name="tool_net_summary">curl, wget, nslookup, netcat, ifconfig, ping and HTTPS root certificates; AI agents often use curl to fetch web data</string>
@@ -77,10 +78,12 @@
     <!-- Databases -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database; initialize and start the service after install</string>
-    <string name="tool_postgres_title">PostgreSQL 16</string>
-    <string name="tool_postgres_summary">Object-relational database; start the service after install</string>
-    <string name="tool_redis_title">Redis 7</string>
-    <string name="tool_redis_summary">In-memory key-value database; runs as a service right after install</string>
+    <string name="tool_mysql57_title">MySQL 5.7</string>
+    <string name="tool_mysql57_summary">Older release; no arm64 package in the apt archive yet, install pending</string>
+    <string name="tool_postgres_title">PostgreSQL</string>
+    <string name="tool_postgres_summary">16 · Object-relational database; start the service after install</string>
+    <string name="tool_redis_title">Redis</string>
+    <string name="tool_redis_summary">7 · In-memory key-value database; runs as a service right after install</string>
     <string name="tool_neo4j_title">Neo4j</string>
     <string name="tool_neo4j_summary">Native graph database with Cypher queries</string>
     <string name="tool_mongodb_title">MongoDB</string>

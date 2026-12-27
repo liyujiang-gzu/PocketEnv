@@ -265,12 +265,16 @@ class ToolboxTest {
         val db = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DB_KEY }
         assertEquals(
             "数据服务分区顺序",
-            listOf("mysql", "postgres", "redis", "neo4j", "mongodb", "rustfs", "opensearch"),
+            listOf("mysql57", "mysql", "postgres", "redis", "neo4j", "mongodb", "rustfs", "opensearch"),
             db.tools().map { it.id() },
         )
         val neo4j = Toolbox.find("neo4j")!!
         assertEquals(Toolbox.Kind.COMING_SOON, neo4j.kind())
         assertTrue("Neo4j 状态应为未安装", neo4j.statusCheck().contains("neo4j=0"))
+        // MySQL 5.7：官方仓库无 arm64 包，保持占位，状态恒未安装，避免被误判已装
+        val mysql57 = Toolbox.require("mysql57")
+        assertEquals(Toolbox.Kind.COMING_SOON, mysql57.kind())
+        assertTrue("MySQL 5.7 状态应为未安装", mysql57.statusCheck().contains("mysql57=0"))
     }
 
     @Test
@@ -580,9 +584,9 @@ class ToolboxTest {
         assertFalse("环境页工具清单不含 Task", "task" in ids)
     }
 
-    /** 多版本工具按组折叠：JDK、Android SDK/NDK 与语言运行时单版本分组均已登记，NDK 不并入 SDK 组。 */
+    /** 多版本工具按组折叠：JDK、Android SDK/NDK、语言运行时与数据库 MySQL 均已登记，NDK 不并入 SDK 组。 */
     @Test
-    fun `多版本工具分组覆盖 JDK Android 与语言运行时`() {
+    fun `多版本工具分组覆盖 JDK Android 语言运行时与数据库`() {
         val groups = Toolbox.VERSION_GROUPS.associateBy { it.titleKey() }
         assertEquals(listOf("jdk17", "jdk21"), groups["group_openjdk"]!!.toolIds().toList())
         assertEquals(listOf("androidsdk", "androidsdk37"), groups["group_android_sdk"]!!.toolIds().toList())
@@ -591,6 +595,7 @@ class ToolboxTest {
         assertEquals(listOf("python"), groups["group_python"]!!.toolIds().toList())
         assertEquals(listOf("php"), groups["group_php"]!!.toolIds().toList())
         assertEquals(listOf("golang"), groups["group_go"]!!.toolIds().toList())
+        assertEquals(listOf("mysql57", "mysql"), groups["group_mysql"]!!.toolIds().toList())
         for (group in Toolbox.VERSION_GROUPS) {
             for (id in group.toolIds()) {
                 assertNotNull("分组 $id 应有对应工具", Toolbox.find(id))
@@ -611,6 +616,7 @@ class ToolboxTest {
         assertEquals("group_python", Toolbox.groupOf("python")?.titleKey())
         assertEquals("group_php", Toolbox.groupOf("php")?.titleKey())
         assertEquals("group_go", Toolbox.groupOf("golang")?.titleKey())
+        assertEquals("group_mysql", Toolbox.groupOf("mysql")?.titleKey())
         assertNull("未分组工具不应被误归入版本组", Toolbox.groupOf("build"))
     }
 

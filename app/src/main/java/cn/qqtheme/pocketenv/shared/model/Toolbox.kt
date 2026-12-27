@@ -616,6 +616,8 @@ class Toolbox private constructor() {
                 ),
                 Section(
                     SECTION_DB_KEY,
+                    // MySQL 5.7 官方仓库无 arm64 包，先占位；与 MySQL 8 同组折叠
+                    Tool("mysql57", "tool_mysql57_title", "tool_mysql57_summary", Kind.COMING_SOON, emptyArray(), null, null),
                     aptData(
                         "mysql",
                         "tool_mysql_title",
@@ -687,6 +689,7 @@ class Toolbox private constructor() {
                 VersionGroup("group_python", arrayOf("python")),
                 VersionGroup("group_php", arrayOf("php")),
                 VersionGroup("group_go", arrayOf("golang")),
+                VersionGroup("group_mysql", arrayOf("mysql57", "mysql")),
             )
 
         /** 按工具 id 找所属版本分组；未分组返回 null。 */
