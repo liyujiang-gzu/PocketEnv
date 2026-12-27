@@ -72,6 +72,7 @@ class ToolboxTest {
                 Toolbox.SECTION_BUILD_KEY,
                 Toolbox.SECTION_CLIENT_KEY,
                 Toolbox.SECTION_DB_KEY,
+                Toolbox.SECTION_DEPLOY_KEY,
             ),
             Toolbox.SECTIONS.map { it.titleKey() },
         )
@@ -108,12 +109,13 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Open Code Review 用官方脚本装在智能体分区末尾`() {
+    fun `官方脚本智能体安装命令与排位`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // QwenCode 之后（编程智能体分区末位）
+        // QwenCode 之后是 ainovel-cli（创作类，并入其他智能体分区），Open Code Review 收尾
         val agents = Toolbox.aiAgents().map { it.id() }
-        assertEquals("qwen", agents[agents.size - 2])
+        assertEquals("qwen", agents[agents.size - 3])
+        assertEquals("ainovel-cli", agents[agents.size - 2])
         assertEquals("open-code-review", agents.last())
         // 官方安装命令逐字一致（sh 而非 bash），并显示下载进度
         assertEquals(
@@ -127,6 +129,14 @@ class ToolboxTest {
         assertEquals("rm -f /usr/local/bin/ocr && echo 已卸载 Open Code Review", ocr.removeCommand())
         // 配置入口为占位：进 CONFIGURABLE 后已安装可显示配置按钮
         assertTrue("open-code-review" in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+        // ainovel-cli：官方安装命令逐字一致（sh 而非 bash）；运行时数据 ~/.ainovel 交弹窗清理
+        val ainovel = tool("ainovel-cli")
+        assertEquals(
+            "curl -fL --progress-bar https://raw.githubusercontent.com/voocel/ainovel-cli/main/scripts/install.sh | sh",
+            ainovel.installCommand(),
+        )
+        assertEquals(listOf("\$HOME/.ainovel"), ainovel.userData()?.toList())
+        assertTrue("状态检测走 ainovel-cli 命令", ainovel.statusCheck().contains("command -v ainovel-cli"))
     }
 
     @Test
@@ -277,18 +287,44 @@ class ToolboxTest {
     }
 
     @Test
+    fun `部署与运维分区dnsmasq mkcert实装其余占位`() {
+        val deploy = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_DEPLOY_KEY }
+        assertEquals(
+            "部署与运维分区顺序",
+            listOf("dnsmasq", "mkcert", "pyinfra", "ansible", "woodpecker", "rehearse", "actrun"),
+            deploy.tools().map { it.id() },
+        )
+        // dnsmasq 走 apt，mkcert 走 GitHub 单文件下载；二者均已实装
+        assertEquals(Toolbox.Kind.APT, Toolbox.require("dnsmasq").kind())
+        assertEquals(Toolbox.Kind.CURL, Toolbox.require("mkcert").kind())
+        assertTrue("mkcert 应指向 linux-arm64 二进制", Toolbox.require("mkcert").installCommand().contains("mkcert-v1.4.4-linux-arm64"))
+        // 其余条目先占位不实现
+        for (id in listOf("pyinfra", "ansible", "woodpecker", "rehearse", "actrun")) {
+            assertEquals("$id 应为未实装条目", Toolbox.Kind.COMING_SOON, Toolbox.require(id).kind())
+        }
+        // dnsmasq/mkcert 已装后「配置」仅提示开发中
+        val configurable = cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE
+        val placeholder = cn.qqtheme.pocketenv.settings.ui.CONFIG_PLACEHOLDER
+        assertTrue("dnsmasq 应有配置入口", "dnsmasq" in configurable)
+        assertTrue("mkcert 应有配置入口", "mkcert" in configurable)
+        assertTrue("dnsmasq 配置应占位提示开发中", "dnsmasq" in placeholder)
+        assertTrue("mkcert 配置应占位提示开发中", "mkcert" in placeholder)
+    }
+
+    @Test
     fun `智能体分区独立且 find 跨全部分区`() {
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())
         for (section in Toolbox.SECTIONS) {
             assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
-        // 分区归属：编程智能体不含 Open Code Review，其他智能体恰含它
+        // 分区归属：编程智能体不含 Open Code Review 与 ainovel-cli，其他智能体恰含二者
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
         assertEquals(9, codingIds.size)
         assertFalse("open-code-review" in codingIds)
+        assertFalse("ainovel-cli" in codingIds)
         assertEquals(
-            listOf("open-code-review"),
+            listOf("ainovel-cli", "open-code-review"),
             Toolbox.OTHER_AGENT_SECTION.tools().map { it.id() },
         )
         assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
@@ -323,12 +359,13 @@ class ToolboxTest {
     }
 
     @Test
-    fun `projectAgents 排除代码审查 CLI`() {
+    fun `projectAgents 排除代码审查与创作类 CLI`() {
         val ids = Toolbox.projectAgents().map { it.id() }
         assertEquals(9, ids.size)
         assertEquals("opencode", ids.first())
         assertFalse("open-code-review" in ids)
-        assertEquals("设置页仍展示全部智能体", 10, Toolbox.aiAgents().size)
+        assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
+        assertEquals("设置页仍展示全部智能体", 11, Toolbox.aiAgents().size)
     }
 
     @Test

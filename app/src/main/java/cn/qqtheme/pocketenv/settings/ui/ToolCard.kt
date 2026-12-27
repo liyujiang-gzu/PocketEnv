@@ -40,10 +40,10 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.title
 
 /** Git / Node / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
-internal val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image", "open-code-review", "gitea")
+internal val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image", "open-code-review", "gitea", "dnsmasq", "mkcert")
 
 /** 配置能力未实现的工具：已安装显示「配置」按钮，点击仅提示开发中。 */
-internal val CONFIG_PLACEHOLDER = setOf("open-code-review", "gitea")
+internal val CONFIG_PLACEHOLDER = setOf("open-code-review", "gitea", "dnsmasq", "mkcert")
 
 /** 已安装且可配置：弹窗式工具或 MCP 连接器。 */
 internal fun isConfigurable(tool: Toolbox.Tool) = tool.id() in CONFIGURABLE || Toolbox.isConnector(tool.id())
