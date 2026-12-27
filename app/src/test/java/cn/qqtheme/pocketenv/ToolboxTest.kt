@@ -209,15 +209,13 @@ class ToolboxTest {
         val mcp = Toolbox.MCP_SECTION.tools()
         assertEquals("MCP 连接器依次为 Gen Image、AI 搜索、Playwright MCP、Sculta 3D", listOf("gen-image", "ai-search-mcp", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
         val connector = tool("playwright-mcp")
-        // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器不装独立 npm 包，
-        // 本体由连接器配置时自带安装（CLI 与浏览器同一份），对齐 gen-image 的 configOnly 模式
+        // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器复用主包，
+        // 卡片提供安装/重装/卸载；无头浏览器在配置弹窗按源下载
         assertEquals(Toolbox.Kind.SCRIPT, connector.kind())
-        assertTrue(
-            "仅配置入口（本体随连接器安装）",
-            cn.qqtheme.pocketenv.settings.ui
-                .isConfigOnly(connector),
-        )
-        assertFalse("复用模式不独立安装，不应有下载源", connector.sources().isNotEmpty())
+        assertFalse("不再只保留配置入口", cn.qqtheme.pocketenv.settings.ui.isConfigOnly(connector))
+        assertTrue("安装命令应装 npm 主包", connector.installCommand().contains("ubox-install npm-install playwright"))
+        assertTrue("卸载命令应清理 npm 主包", connector.removeCommand().contains("npm-remove playwright"))
+        assertFalse("复用模式不独立下载，不应有下载源", connector.sources().isNotEmpty())
         // 状态 = Playwright 是否已装（playwright 命令存在）
         assertTrue(connector.statusCheck().contains("command -v playwright"))
         // 状态 key 即工具 id（连字符），与 installed map 的 key 一致
