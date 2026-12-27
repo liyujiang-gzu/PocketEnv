@@ -101,10 +101,10 @@ class EditorMenuTest {
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_color_schema)).performClick()
-        // 官方配色置顶，首项 Darcula 首屏可见，避开限高菜单的翻页覆盖区
-        compose.onNodeWithText("Darcula").performClick()
+        // 官方配色置顶，首项 JetBrains Darcula 首屏可见，避开限高菜单的翻页覆盖区
+        compose.onNodeWithText("JetBrains Darcula").performClick()
 
-        assertEquals(EditorColorSchema.DARCULA, state.value.colorSchema)
+        assertEquals(EditorColorSchema.JETBRAINS_DARCULA, state.value.colorSchema)
         // 选中后菜单关闭，回到编辑器
         compose.onNodeWithTag(TestTags.EDITOR_MENU_THEME).assertDoesNotExist()
     }

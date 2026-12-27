@@ -59,9 +59,8 @@ object SoraThemes {
             EditorColorSchema.VS_CODE_LIGHT -> "vs-code-light.json"
             EditorColorSchema.GITHUB_LIGHT -> "github-light.json"
             EditorColorSchema.SOLARIZED_LIGHT -> "solarized-light.json"
-            EditorColorSchema.DARCULA -> "darcula.json"
+            EditorColorSchema.JETBRAINS_DARCULA -> "darcula.json"
             EditorColorSchema.ECLIPSE -> "eclipse.json"
-            EditorColorSchema.GITHUB -> "github.json"
             EditorColorSchema.NOTEPADXX -> "notepadxx.json"
             EditorColorSchema.VS2019 -> "vs2019.json"
         }

@@ -75,4 +75,11 @@ class EditorPreferencesTest {
         // 库升级改名或手工写脏值都不能让编辑器无主题
         assertEquals(EditorColorSchema.VS_CODE_DARK, EditorColorSchema.fromThemeName("Not A Theme", dark = true))
     }
+
+    @Test
+    fun 旧主题名迁移到改名或合并后的配色() {
+        // Darcula 改名 JetBrains Darcula；原 GitHub 与 GitHub Light 重复，统一并入后者
+        assertEquals(EditorColorSchema.JETBRAINS_DARCULA, EditorColorSchema.fromThemeName("Darcula", dark = true))
+        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("GitHub", dark = false))
+    }
 }

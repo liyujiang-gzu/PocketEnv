@@ -13,18 +13,17 @@
 package cn.qqtheme.pocketenv.editor.model
 
 /**
- * 编辑器配色方案：5 套复刻自 sora 官方 EditorColorScheme 的配色 + 8 套内置 Monarch 主题（共 13 套），隔离第三方类型。
+ * 编辑器配色方案：4 套复刻自 sora 官方 EditorColorScheme 的配色 + 8 套内置 Monarch 主题（共 12 套），隔离第三方类型。
  *
  * [themeName] 是持久化键，也是 [SoraThemes][cn.qqtheme.pocketenv.editor.theme.SoraThemes]
- * 匹配 assets 主题文件的关键；顺序即菜单顺序（官方复刻 5 套在前，其后内置主题）。
+ * 匹配 assets 主题文件的关键；顺序即菜单顺序（官方复刻 4 套在前，其后内置主题）。
  * 旧 Nemo 主题名未收录，[fromThemeName] 按界面深浅回退默认。
  */
 enum class EditorColorSchema(
     val themeName: String,
 ) {
-    DARCULA("Darcula"),
+    JETBRAINS_DARCULA("JetBrains Darcula"),
     ECLIPSE("Eclipse"),
-    GITHUB("GitHub"),
     NOTEPADXX("Notepad++"),
     VS2019("VS 2019"),
     DRACULA("Dracula"),
@@ -47,15 +46,24 @@ enum class EditorColorSchema(
         /** 按界面实际深浅取默认配色；用户已显式选择过时不会走到这里。 */
         fun defaultFor(dark: Boolean): EditorColorSchema = if (dark) DEFAULT else DEFAULT_LIGHT
 
+        /** 已移除/改名的旧主题名 → 现用配色，保证升级后用户选择不跳变。 */
+        private val LEGACY_THEME_NAMES =
+            mapOf(
+                "Darcula" to JETBRAINS_DARCULA,
+                // 原 GitHub 主题实为浅色，与 GitHub Light 重复，统一并入
+                "GitHub" to GITHUB_LIGHT,
+            )
+
         /**
          * 按持久化的主题名还原。
          *
-         * <p>13 套主题名精确命中；历史旧 Nemo 主题名（Nemo Dark、Candy 等）未收录，
-         * 一律按界面实际深浅 [dark] 回退默认，避免把深色主题强行塞进浅色界面（反之亦然）。
+         * <p>12 套主题名精确命中，改名/移除的旧名经 [LEGACY_THEME_NAMES] 迁移；
+         * 历史旧 Nemo 主题名（Nemo Dark、Candy 等）未收录，一律按界面实际深浅 [dark] 回退默认，
+         * 避免把深色主题强行塞进浅色界面（反之亦然）。
          */
         fun fromThemeName(
             name: String,
             dark: Boolean,
-        ): EditorColorSchema = entries.firstOrNull { it.themeName == name } ?: defaultFor(dark)
+        ): EditorColorSchema = entries.firstOrNull { it.themeName == name } ?: LEGACY_THEME_NAMES[name] ?: defaultFor(dark)
     }
 }
