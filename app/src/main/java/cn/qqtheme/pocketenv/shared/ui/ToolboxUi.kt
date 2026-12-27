@@ -36,6 +36,7 @@ private fun Context.toolboxString(key: String): String =
             "group_android_ndk" -> R.string.group_android_ndk
             "group_android_sdk" -> R.string.group_android_sdk
             "group_go" -> R.string.group_go
+            "group_mysql" -> R.string.group_mysql
             "group_node" -> R.string.group_node
             "group_openjdk" -> R.string.group_openjdk
             "group_php" -> R.string.group_php
@@ -101,6 +102,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_maven3_title" -> R.string.tool_maven3_title
             "tool_mingw_summary" -> R.string.tool_mingw_summary
             "tool_mingw_title" -> R.string.tool_mingw_title
+            "tool_mysql57_summary" -> R.string.tool_mysql57_summary
+            "tool_mysql57_title" -> R.string.tool_mysql57_title
             "tool_mysql_summary" -> R.string.tool_mysql_summary
             "tool_mysql_title" -> R.string.tool_mysql_title
             "tool_neo4j_summary" -> R.string.tool_neo4j_summary

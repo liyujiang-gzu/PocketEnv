@@ -17,6 +17,7 @@
     <string name="group_python">Python</string>
     <string name="group_php">PHP</string>
     <string name="group_go">Go</string>
+    <string name="group_mysql">MySQL</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">网络命令</string>
     <string name="tool_net_summary">curl、wget、nslookup、netcat、ifconfig、ping 和 HTTPS 根证书，智能体常调用 curl 获取网页数据</string>
@@ -77,10 +78,12 @@
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">传统关系型数据库；装完需初始化并启动服务</string>
-    <string name="tool_postgres_title">PostgreSQL 16</string>
-    <string name="tool_postgres_summary">对象关系型数据库；装完需启动服务</string>
-    <string name="tool_redis_title">Redis 7</string>
-    <string name="tool_redis_summary">内存键值数据库；装完即作为服务运行</string>
+    <string name="tool_mysql57_title">MySQL 5.7</string>
+    <string name="tool_mysql57_summary">较旧版本；apt 源暂无 arm64 包，安装待适配</string>
+    <string name="tool_postgres_title">PostgreSQL</string>
+    <string name="tool_postgres_summary">16 · 对象关系型数据库；装完需启动服务</string>
+    <string name="tool_redis_title">Redis</string>
+    <string name="tool_redis_summary">7 · 内存键值数据库；装完即作为服务运行</string>
     <string name="tool_neo4j_title">Neo4j</string>
     <string name="tool_neo4j_summary">原生图数据库，使用 Cypher 查询图关系</string>
     <string name="tool_mongodb_title">MongoDB</string>
