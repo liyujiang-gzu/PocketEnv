@@ -14,7 +14,10 @@ package cn.qqtheme.pocketenv.settings.ui
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
@@ -202,14 +205,17 @@ internal fun EnvTab(
                     onToggle = if (searching) null else ({ callbacks.onSectionToggle(NETWORK_SECTION_KEY) }),
                 )
                 if (expanded) {
-                    NetworkServiceRows(
-                        state = state,
-                        callbacks = callbacks,
-                        showSsh = networkHits.any { it.key == NETWORK_SSH_KEY },
-                        showFtp = networkHits.any { it.key == NETWORK_FTP_KEY },
-                        showHttp = networkHits.any { it.key == NETWORK_HTTP_KEY },
-                        showFrp = networkHits.any { it.key == NETWORK_FRP_KEY },
-                    )
+                    // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进
+                    Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+                        NetworkServiceRows(
+                            state = state,
+                            callbacks = callbacks,
+                            showSsh = networkHits.any { it.key == NETWORK_SSH_KEY },
+                            showFtp = networkHits.any { it.key == NETWORK_FTP_KEY },
+                            showHttp = networkHits.any { it.key == NETWORK_HTTP_KEY },
+                            showFrp = networkHits.any { it.key == NETWORK_FRP_KEY },
+                        )
+                    }
                 }
             }
         }
@@ -236,16 +242,19 @@ internal fun EnvTab(
             onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.titleKey()) }),
         )
         if (!expanded) return@forEach
-        hits.forEach { row ->
-            when (row) {
-                // Git 用可展开的配置卡替代普通工具卡：安装/卸载 + 提交署名/默认分支/HTTPS 凭据
-                is EnvRow.Tool ->
-                    if (row.tool.id() == Toolbox.GIT_ID) {
-                        GitRows(state, callbacks)
-                    } else {
-                        ToolCard(row.tool, state.installed[row.tool.id()] == true, state, callbacks)
-                    }
-                is EnvRow.Group -> VersionGroupCard(row.group, row.tools, state, callbacks)
+        // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+            hits.forEach { row ->
+                when (row) {
+                    // Git 用可展开的配置卡替代普通工具卡：安装/卸载 + 提交署名/默认分支/HTTPS 凭据
+                    is EnvRow.Tool ->
+                        if (row.tool.id() == Toolbox.GIT_ID) {
+                            GitRows(state, callbacks)
+                        } else {
+                            ToolCard(row.tool, state.installed[row.tool.id()] == true, state, callbacks)
+                        }
+                    is EnvRow.Group -> VersionGroupCard(row.group, row.tools, state, callbacks)
+                }
             }
         }
     }

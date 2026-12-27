@@ -14,7 +14,9 @@ package cn.qqtheme.pocketenv.settings.ui
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -168,31 +170,34 @@ internal fun AgenticTab(
             onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.key) }),
         )
         if (!expanded) return@forEach
-        if (section.key == SKILLS_SECTION_KEY && !searching) {
-            Text(
-                text = stringResource(R.string.settings_skill_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-        hits.forEach { row ->
-            when (row) {
-                is AgenticRow.Tool ->
-                    ToolCard(
-                        tool = row.tool,
-                        installed = state.installed[row.tool.id()] == true,
-                        state = state,
-                        callbacks = callbacks,
-                    )
-                is AgenticRow.Skill ->
-                    SkillCard(
-                        title = row.card.title,
-                        summary = row.card.summary,
-                        packId = row.pack.id(),
-                        installed = state.skillInstalled[row.pack.id()] == true,
-                        callbacks = callbacks,
-                    )
+        // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+            if (section.key == SKILLS_SECTION_KEY && !searching) {
+                Text(
+                    text = stringResource(R.string.settings_skill_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            hits.forEach { row ->
+                when (row) {
+                    is AgenticRow.Tool ->
+                        ToolCard(
+                            tool = row.tool,
+                            installed = state.installed[row.tool.id()] == true,
+                            state = state,
+                            callbacks = callbacks,
+                        )
+                    is AgenticRow.Skill ->
+                        SkillCard(
+                            title = row.card.title,
+                            summary = row.card.summary,
+                            packId = row.pack.id(),
+                            installed = state.skillInstalled[row.pack.id()] == true,
+                            callbacks = callbacks,
+                        )
+                }
             }
         }
     }
