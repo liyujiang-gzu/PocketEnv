@@ -138,7 +138,7 @@ fun ProjectHubScreen(
                 item {
                     EnvironmentStatusBar(
                         agentState = state.agentState,
-                        installedAgents = state.installedAgents.size,
+                        runningAgents = state.runningAgents,
                         sshRunning = state.sshRunning,
                         ftpRunning = state.ftpRunning,
                         httpRunning = state.httpRunning,
@@ -349,7 +349,7 @@ private val StatusChipFontSize = 10.sp
 @Composable
 private fun EnvironmentStatusBar(
     agentState: AgentLoadState,
-    installedAgents: Int,
+    runningAgents: List<String>,
     sshRunning: Boolean,
     ftpRunning: Boolean,
     httpRunning: Boolean,
@@ -379,10 +379,16 @@ private fun EnvironmentStatusBar(
             normal = agentState == AgentLoadState.DONE,
         )
 
-        // 智能体数量
+        // 已启动运行中的智能体（名称；空则灰显「无智能体运行中」）
+        val runningText =
+            if (runningAgents.isEmpty()) {
+                stringResource(R.string.status_agents_none_running)
+            } else {
+                stringResource(R.string.status_agents_running, runningAgents.joinToString(" · "))
+            }
         StatusChip(
-            text = stringResource(R.string.status_agents_count, installedAgents),
-            color = if (installedAgents > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+            text = runningText,
+            color = if (runningAgents.isNotEmpty()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         // SSH / FTP / HTTP 服务状态
