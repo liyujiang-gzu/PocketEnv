@@ -17,23 +17,77 @@ import android.util.Log
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import io.github.dingyi222666.monarch.language.Language
 import io.github.dingyi222666.monarch.language.LanguageRegistry
+import io.github.dingyi222666.monarch.languages.AbapLanguage
+import io.github.dingyi222666.monarch.languages.ApexLanguage
+import io.github.dingyi222666.monarch.languages.AzcliLanguage
+import io.github.dingyi222666.monarch.languages.BatLanguage
+import io.github.dingyi222666.monarch.languages.BicepLanguage
+import io.github.dingyi222666.monarch.languages.CameligoLanguage
+import io.github.dingyi222666.monarch.languages.ClojureLanguage
+import io.github.dingyi222666.monarch.languages.CoffeescriptLanguage
 import io.github.dingyi222666.monarch.languages.CppLanguage
+import io.github.dingyi222666.monarch.languages.CspLanguage
 import io.github.dingyi222666.monarch.languages.CssLanguage
+import io.github.dingyi222666.monarch.languages.CypherLanguage
 import io.github.dingyi222666.monarch.languages.DartLanguage
+import io.github.dingyi222666.monarch.languages.DockerfileLanguage
+import io.github.dingyi222666.monarch.languages.EclLanguage
+import io.github.dingyi222666.monarch.languages.ElixirLanguage
+import io.github.dingyi222666.monarch.languages.Flow9Language
+import io.github.dingyi222666.monarch.languages.FsharpLanguage
 import io.github.dingyi222666.monarch.languages.GoLanguage
+import io.github.dingyi222666.monarch.languages.GraphqlLanguage
+import io.github.dingyi222666.monarch.languages.HandlebarsLanguage
+import io.github.dingyi222666.monarch.languages.HclLanguage
 import io.github.dingyi222666.monarch.languages.HtmlLanguage
 import io.github.dingyi222666.monarch.languages.JavaLanguage
 import io.github.dingyi222666.monarch.languages.JavascriptLanguage
+import io.github.dingyi222666.monarch.languages.JuliaLanguage
 import io.github.dingyi222666.monarch.languages.KotlinLanguage
+import io.github.dingyi222666.monarch.languages.LessLanguage
+import io.github.dingyi222666.monarch.languages.LexonLanguage
+import io.github.dingyi222666.monarch.languages.LiquidLanguage
+import io.github.dingyi222666.monarch.languages.LuaLanguage
+import io.github.dingyi222666.monarch.languages.M3Language
 import io.github.dingyi222666.monarch.languages.MarkdownLanguage
+import io.github.dingyi222666.monarch.languages.MdxLanguage
+import io.github.dingyi222666.monarch.languages.MipsLanguage
+import io.github.dingyi222666.monarch.languages.MsdaxLanguage
+import io.github.dingyi222666.monarch.languages.MysqlLanguage
+import io.github.dingyi222666.monarch.languages.`Objective-cLanguage`
+import io.github.dingyi222666.monarch.languages.PascalLanguage
+import io.github.dingyi222666.monarch.languages.PascaligoLanguage
+import io.github.dingyi222666.monarch.languages.PerlLanguage
 import io.github.dingyi222666.monarch.languages.PhpLanguage
+import io.github.dingyi222666.monarch.languages.PlaLanguage
+import io.github.dingyi222666.monarch.languages.PostiatsLanguage
+import io.github.dingyi222666.monarch.languages.PowerqueryLanguage
+import io.github.dingyi222666.monarch.languages.PowershellLanguage
+import io.github.dingyi222666.monarch.languages.ProtobufLanguage
+import io.github.dingyi222666.monarch.languages.PugLanguage
 import io.github.dingyi222666.monarch.languages.PythonLanguage
+import io.github.dingyi222666.monarch.languages.QsharpLanguage
+import io.github.dingyi222666.monarch.languages.RLanguage
+import io.github.dingyi222666.monarch.languages.RazorLanguage
+import io.github.dingyi222666.monarch.languages.RedisLanguage
+import io.github.dingyi222666.monarch.languages.RestructuredtextLanguage
 import io.github.dingyi222666.monarch.languages.RubyLanguage
 import io.github.dingyi222666.monarch.languages.RustLanguage
+import io.github.dingyi222666.monarch.languages.SbLanguage
+import io.github.dingyi222666.monarch.languages.ScalaLanguage
+import io.github.dingyi222666.monarch.languages.SchemeLanguage
+import io.github.dingyi222666.monarch.languages.ScssLanguage
 import io.github.dingyi222666.monarch.languages.ShellLanguage
+import io.github.dingyi222666.monarch.languages.SparqlLanguage
 import io.github.dingyi222666.monarch.languages.SqlLanguage
+import io.github.dingyi222666.monarch.languages.StLanguage
 import io.github.dingyi222666.monarch.languages.SwiftLanguage
+import io.github.dingyi222666.monarch.languages.SystemverilogLanguage
+import io.github.dingyi222666.monarch.languages.TclLanguage
+import io.github.dingyi222666.monarch.languages.TwigLanguage
 import io.github.dingyi222666.monarch.languages.TypescriptLanguage
+import io.github.dingyi222666.monarch.languages.VbLanguage
+import io.github.dingyi222666.monarch.languages.WgslLanguage
 import io.github.dingyi222666.monarch.languages.XmlLanguage
 import io.github.dingyi222666.monarch.languages.YamlLanguage
 import io.github.dingyi222666.monarch.loader.json.loadMonarchJson
@@ -128,6 +182,60 @@ object EditorLanguages {
             EditorLanguage.YAML -> "yaml"
             EditorLanguage.TOML -> "toml"
             EditorLanguage.GRADLE -> "gradle"
+            EditorLanguage.ABAP -> "abap"
+            EditorLanguage.APEX -> "apex"
+            EditorLanguage.AZCLI -> "azcli"
+            EditorLanguage.BAT -> "bat"
+            EditorLanguage.BICEP -> "bicep"
+            EditorLanguage.CAMELIGO -> "cameligo"
+            EditorLanguage.CLOJURE -> "clojure"
+            EditorLanguage.COFFEESCRIPT -> "coffeescript"
+            EditorLanguage.CSP -> "csp"
+            EditorLanguage.CYPHER -> "cypher"
+            EditorLanguage.DOCKERFILE -> "dockerfile"
+            EditorLanguage.ECL -> "ecl"
+            EditorLanguage.ELIXIR -> "elixir"
+            EditorLanguage.FLOW9 -> "flow9"
+            EditorLanguage.FSHARP -> "fsharp"
+            EditorLanguage.GRAPHQL -> "graphql"
+            EditorLanguage.HANDLEBARS -> "handlebars"
+            EditorLanguage.HCL -> "hcl"
+            EditorLanguage.JULIA -> "julia"
+            EditorLanguage.LESS -> "less"
+            EditorLanguage.LEXON -> "lexon"
+            EditorLanguage.LIQUID -> "liquid"
+            EditorLanguage.LUA -> "lua"
+            EditorLanguage.M3 -> "m3"
+            EditorLanguage.MDX -> "mdx"
+            EditorLanguage.MIPS -> "mips"
+            EditorLanguage.MSDAX -> "msdax"
+            EditorLanguage.MYSQL -> "mysql"
+            EditorLanguage.OBJECTIVE_C -> "objective-c"
+            EditorLanguage.PASCAL -> "pascal"
+            EditorLanguage.PASCALIGO -> "pascaligo"
+            EditorLanguage.PERL -> "perl"
+            EditorLanguage.PLA -> "pla"
+            EditorLanguage.POSTIATS -> "postiats"
+            EditorLanguage.POWERQUERY -> "powerquery"
+            EditorLanguage.POWERSHELL -> "powershell"
+            EditorLanguage.PROTOBUF -> "protobuf"
+            EditorLanguage.PUG -> "pug"
+            EditorLanguage.QSHARP -> "qsharp"
+            EditorLanguage.R -> "r"
+            EditorLanguage.RAZOR -> "razor"
+            EditorLanguage.REDIS -> "redis"
+            EditorLanguage.RESTRUCTUREDTEXT -> "restructuredtext"
+            EditorLanguage.SB -> "sb"
+            EditorLanguage.SCALA -> "scala"
+            EditorLanguage.SCHEME -> "scheme"
+            EditorLanguage.SCSS -> "scss"
+            EditorLanguage.SPARQL -> "sparql"
+            EditorLanguage.ST -> "st"
+            EditorLanguage.SYSTEMVERILOG -> "systemverilog"
+            EditorLanguage.TCL -> "tcl"
+            EditorLanguage.TWIG -> "twig"
+            EditorLanguage.VB -> "vb"
+            EditorLanguage.WGSL -> "wgsl"
             EditorLanguage.TEXT, EditorLanguage.BLANK -> null
         }
 
@@ -166,6 +274,60 @@ object EditorLanguages {
             grammar("shell", ShellLanguage, "Shell"),
             grammar("sql", SqlLanguage, "SQL"),
             grammar("yaml", YamlLanguage, "YAML"),
+            grammar("abap", AbapLanguage, "ABAP"),
+            grammar("apex", ApexLanguage, "Apex"),
+            grammar("azcli", AzcliLanguage, "Azure CLI"),
+            grammar("bat", BatLanguage, "Batch"),
+            grammar("bicep", BicepLanguage, "Bicep"),
+            grammar("cameligo", CameligoLanguage, "CameLIGO"),
+            grammar("clojure", ClojureLanguage, "Clojure"),
+            grammar("coffeescript", CoffeescriptLanguage, "CoffeeScript"),
+            grammar("csp", CspLanguage, "CSP"),
+            grammar("cypher", CypherLanguage, "Cypher"),
+            grammar("dockerfile", DockerfileLanguage, "Dockerfile"),
+            grammar("ecl", EclLanguage, "ECL"),
+            grammar("elixir", ElixirLanguage, "Elixir"),
+            grammar("flow9", Flow9Language, "Flow9"),
+            grammar("fsharp", FsharpLanguage, "F#"),
+            grammar("graphql", GraphqlLanguage, "GraphQL"),
+            grammar("handlebars", HandlebarsLanguage, "Handlebars"),
+            grammar("hcl", HclLanguage, "HCL"),
+            grammar("julia", JuliaLanguage, "Julia"),
+            grammar("less", LessLanguage, "Less"),
+            grammar("lexon", LexonLanguage, "Lexon"),
+            grammar("liquid", LiquidLanguage, "Liquid"),
+            grammar("lua", LuaLanguage, "Lua"),
+            grammar("m3", M3Language, "M3"),
+            grammar("mdx", MdxLanguage, "MDX"),
+            grammar("mips", MipsLanguage, "MIPS"),
+            grammar("msdax", MsdaxLanguage, "MSDAX"),
+            grammar("mysql", MysqlLanguage, "MySQL"),
+            grammar("objective-c", `Objective-cLanguage`, "Objective-C"),
+            grammar("pascal", PascalLanguage, "Pascal"),
+            grammar("pascaligo", PascaligoLanguage, "PascaLIGO"),
+            grammar("perl", PerlLanguage, "Perl"),
+            grammar("pla", PlaLanguage, "PLA"),
+            grammar("postiats", PostiatsLanguage, "Postiats"),
+            grammar("powerquery", PowerqueryLanguage, "Power Query"),
+            grammar("powershell", PowershellLanguage, "PowerShell"),
+            grammar("protobuf", ProtobufLanguage, "Protocol Buffers"),
+            grammar("pug", PugLanguage, "Pug"),
+            grammar("qsharp", QsharpLanguage, "Q#"),
+            grammar("r", RLanguage, "R"),
+            grammar("razor", RazorLanguage, "Razor"),
+            grammar("redis", RedisLanguage, "Redis"),
+            grammar("restructuredtext", RestructuredtextLanguage, "reStructuredText"),
+            grammar("sb", SbLanguage, "Small Basic"),
+            grammar("scala", ScalaLanguage, "Scala"),
+            grammar("scheme", SchemeLanguage, "Scheme"),
+            grammar("scss", ScssLanguage, "SCSS"),
+            grammar("sparql", SparqlLanguage, "SPARQL"),
+            grammar("st", StLanguage, "Structured Text"),
+            grammar("systemverilog", SystemverilogLanguage, "SystemVerilog"),
+            grammar("tcl", TclLanguage, "Tcl"),
+            grammar("twig", TwigLanguage, "Twig"),
+            grammar("vb", VbLanguage, "VB"),
+            grammar("wgsl", WgslLanguage, "WGSL"),
         )
 
     /** pack 未覆盖、用 `assets/editor/monarch/` 下的 Monarch JSON 补齐的语言。 */
