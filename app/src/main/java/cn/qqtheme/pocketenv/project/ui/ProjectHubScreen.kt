@@ -138,7 +138,7 @@ fun ProjectHubScreen(
                 item {
                     EnvironmentStatusBar(
                         agentState = state.agentState,
-                        runningAgents = state.runningAgents,
+                        runningSessions = state.runningSessions,
                         sshRunning = state.sshRunning,
                         ftpRunning = state.ftpRunning,
                         httpRunning = state.httpRunning,
@@ -342,14 +342,14 @@ private val NewProjectMenuMaxHeight = 360.dp
 private val StatusChipFontSize = 10.sp
 
 /**
- * 环境状态条：Ubuntu 就绪 / 智能体数量 / SSH、FTP、HTTP 运行状态 / 发现新版本徽标。
+ * 环境状态条：Ubuntu 就绪 / 运行中会话数 / SSH、FTP、HTTP 运行状态 / 发现新版本徽标。
  * 每个 chip 自带圆角背景，超宽时经 [FlowRow] 自动换行。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EnvironmentStatusBar(
     agentState: AgentLoadState,
-    runningAgents: List<String>,
+    runningSessions: Int,
     sshRunning: Boolean,
     ftpRunning: Boolean,
     httpRunning: Boolean,
@@ -379,16 +379,11 @@ private fun EnvironmentStatusBar(
             normal = agentState == AgentLoadState.DONE,
         )
 
-        // 已启动运行中的智能体（名称；空则灰显「无智能体运行中」）
-        val runningText =
-            if (runningAgents.isEmpty()) {
-                stringResource(R.string.status_agents_none_running)
-            } else {
-                stringResource(R.string.status_agents_running, runningAgents.joinToString(" · "))
-            }
+        // 运行中的终端会话数（含普通终端与智能体）；无会话时背景置灰
         StatusChip(
-            text = runningText,
-            color = if (runningAgents.isNotEmpty()) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+            text = stringResource(R.string.status_sessions_count, runningSessions),
+            color = if (runningSessions > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+            normal = runningSessions > 0,
         )
 
         // SSH / FTP / HTTP 服务状态

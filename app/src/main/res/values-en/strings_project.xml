@@ -193,8 +193,7 @@
     <string name="status_ubuntu_loading">Checking Ubuntu…</string>
     <string name="status_ubuntu_ready">Ubuntu ready</string>
     <string name="status_ubuntu_error">Ubuntu error</string>
-    <string name="status_agents_running">%1$s running</string>
-    <string name="status_agents_none_running">No agents running</string>
+    <string name="status_sessions_count">%1$d sessions</string>
     <string name="status_ssh_running">SSH running</string>
     <string name="status_ssh_stopped">SSH stopped</string>
     <string name="status_ftp_running">FTP running</string>

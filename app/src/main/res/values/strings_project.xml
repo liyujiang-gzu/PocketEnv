@@ -193,8 +193,7 @@
     <string name="status_ubuntu_loading">Ubuntu 检测中</string>
     <string name="status_ubuntu_ready">Ubuntu 就绪</string>
     <string name="status_ubuntu_error">Ubuntu 异常</string>
-    <string name="status_agents_running">%1$s 运行中</string>
-    <string name="status_agents_none_running">无智能体运行中</string>
+    <string name="status_sessions_count">%1$d 个会话</string>
     <string name="status_ssh_running">SSH 运行中</string>
     <string name="status_ssh_stopped">SSH 未运行</string>
     <string name="status_ftp_running">FTP 运行中</string>
