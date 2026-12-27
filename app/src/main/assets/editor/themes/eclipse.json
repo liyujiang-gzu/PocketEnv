@@ -1,0 +1,162 @@
+{
+  "name": "Eclipse",
+  "type": "light",
+  "colors": {
+    "editor.background": "#FFFFFF",
+    "editor.foreground": "#000000",
+    "editorCursor.foreground": "#03EBEB",
+    "editor.selectionBackground": "#3399FF",
+    "editor.lineHighlightBackground": "#E8F2FE",
+    "editorLineNumber.foreground": "#787878",
+    "editorLineNumber.activeForeground": "#787878",
+    "editorGutter.background": "#FFFFFF",
+    "completionWindowBackground": "#FFFFFF",
+    "completionWindowBackgroundCurrent": "#3399FF"
+  },
+  "tokenColors": [
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#3F7F5F"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#2A00FF"
+      }
+    },
+    {
+      "scope": "escape",
+      "settings": {
+        "foreground": "#2A00FF"
+      }
+    },
+    {
+      "scope": "number",
+      "settings": {
+        "foreground": "#2A00FF"
+      }
+    },
+    {
+      "scope": "keyword",
+      "settings": {
+        "foreground": "#7F0074"
+      }
+    },
+    {
+      "scope": "storage",
+      "settings": {
+        "foreground": "#7F0074"
+      }
+    },
+    {
+      "scope": "type",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "namespace",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "function",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "variable",
+      "settings": {
+        "foreground": "#B8633E"
+      }
+    },
+    {
+      "scope": "identifier",
+      "settings": {
+        "foreground": "#B8633E"
+      }
+    },
+    {
+      "scope": "constant",
+      "settings": {
+        "foreground": "#2A00FF"
+      }
+    },
+    {
+      "scope": "constants",
+      "settings": {
+        "foreground": "#2A00FF"
+      }
+    },
+    {
+      "scope": "annotation",
+      "settings": {
+        "foreground": "#646464"
+      }
+    },
+    {
+      "scope": "operator",
+      "settings": {
+        "foreground": "#3A0000"
+      }
+    },
+    {
+      "scope": "operators",
+      "settings": {
+        "foreground": "#3A0000"
+      }
+    },
+    {
+      "scope": "delimiter",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "delimeter",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "punctuation",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "brackets",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "tag",
+      "settings": {
+        "foreground": "#7F0074"
+      }
+    },
+    {
+      "scope": "attribute",
+      "settings": {
+        "foreground": "#B8633E"
+      }
+    },
+    {
+      "scope": "regexp",
+      "settings": {
+        "foreground": "#2A00FF"
+      }
+    },
+    {
+      "scope": "meta",
+      "settings": {
+        "foreground": "#000000"
+      }
+    }
+  ]
+}

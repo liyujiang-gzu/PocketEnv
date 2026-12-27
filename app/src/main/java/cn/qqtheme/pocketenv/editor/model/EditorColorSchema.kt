@@ -13,7 +13,7 @@
 package cn.qqtheme.pocketenv.editor.model
 
 /**
- * 编辑器配色方案：收敛为 8 套 Monarch 主题（深 5 套、浅 3 套），隔离第三方类型。
+ * 编辑器配色方案：8 套内置 Monarch 主题 + 5 套复刻自 sora 官方 EditorColorScheme 的配色（共 13 套），隔离第三方类型。
  *
  * [themeName] 是持久化键，也是 [SoraThemes][cn.qqtheme.pocketenv.editor.theme.SoraThemes]
  * 匹配 assets 主题文件的关键；顺序即菜单顺序（深色在前、浅色在后）。
@@ -30,6 +30,11 @@ enum class EditorColorSchema(
     VS_CODE_LIGHT("VS Code Light"),
     GITHUB_LIGHT("GitHub Light"),
     SOLARIZED_LIGHT("Solarized Light"),
+    DARCULA("Darcula"),
+    ECLIPSE("Eclipse"),
+    GITHUB("GitHub"),
+    NOTEPADXX("Notepad++"),
+    VS2019("VS 2019"),
     ;
 
     companion object {

@@ -1,0 +1,162 @@
+{
+  "name": "Notepad++",
+  "type": "light",
+  "colors": {
+    "editor.background": "#FFFFFF",
+    "editor.foreground": "#000000",
+    "editorCursor.foreground": "#8000FF",
+    "editor.selectionBackground": "#75D975",
+    "editor.lineHighlightBackground": "#E8E8FF",
+    "editorLineNumber.foreground": "#808080",
+    "editorLineNumber.activeForeground": "#808080",
+    "editorGutter.background": "#E4E4E4",
+    "completionWindowBackground": "#FFFFFF",
+    "completionWindowBackgroundCurrent": "#75D975"
+  },
+  "tokenColors": [
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#008000"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#808080"
+      }
+    },
+    {
+      "scope": "escape",
+      "settings": {
+        "foreground": "#808080"
+      }
+    },
+    {
+      "scope": "number",
+      "settings": {
+        "foreground": "#808080"
+      }
+    },
+    {
+      "scope": "keyword",
+      "settings": {
+        "foreground": "#8000FF"
+      }
+    },
+    {
+      "scope": "storage",
+      "settings": {
+        "foreground": "#8000FF"
+      }
+    },
+    {
+      "scope": "type",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "namespace",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "function",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "variable",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "identifier",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "constant",
+      "settings": {
+        "foreground": "#808080"
+      }
+    },
+    {
+      "scope": "constants",
+      "settings": {
+        "foreground": "#808080"
+      }
+    },
+    {
+      "scope": "annotation",
+      "settings": {
+        "foreground": "#0000FF"
+      }
+    },
+    {
+      "scope": "operator",
+      "settings": {
+        "foreground": "#0000FF"
+      }
+    },
+    {
+      "scope": "operators",
+      "settings": {
+        "foreground": "#0000FF"
+      }
+    },
+    {
+      "scope": "delimiter",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "delimeter",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "punctuation",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "brackets",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "tag",
+      "settings": {
+        "foreground": "#8000FF"
+      }
+    },
+    {
+      "scope": "attribute",
+      "settings": {
+        "foreground": "#000000"
+      }
+    },
+    {
+      "scope": "regexp",
+      "settings": {
+        "foreground": "#008000"
+      }
+    },
+    {
+      "scope": "meta",
+      "settings": {
+        "foreground": "#000000"
+      }
+    }
+  ]
+}

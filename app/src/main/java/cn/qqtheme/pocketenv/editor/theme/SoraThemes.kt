@@ -20,7 +20,7 @@ import io.github.rosemoe.sora.langs.monarch.registry.model.ThemeSource
 /**
  * 本地 [EditorColorSchema] 到 sora-editor Monarch 主题的适配层。
  *
- * <p>8 套 VS Code 主题 JSON 位于 `assets/editor/themes/`，经 [MonarchColorScheme] 解析。
+ * <p>13 套 VS Code 主题 JSON 位于 `assets/editor/themes/`，经 [MonarchColorScheme] 解析。
  * [colorSchemeFor] 结果缓存（同配色复用同一实例），首次调用需先 [init]。
  * 主题只读，跨编辑器共享实例安全。
  */
@@ -59,5 +59,10 @@ object SoraThemes {
             EditorColorSchema.VS_CODE_LIGHT -> "vs-code-light.json"
             EditorColorSchema.GITHUB_LIGHT -> "github-light.json"
             EditorColorSchema.SOLARIZED_LIGHT -> "solarized-light.json"
+            EditorColorSchema.DARCULA -> "darcula.json"
+            EditorColorSchema.ECLIPSE -> "eclipse.json"
+            EditorColorSchema.GITHUB -> "github.json"
+            EditorColorSchema.NOTEPADXX -> "notepadxx.json"
+            EditorColorSchema.VS2019 -> "vs2019.json"
         }
 }
