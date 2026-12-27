@@ -91,6 +91,7 @@
     <string name="settings_download_pro">See Pro</string>
     <string name="settings_desktop_title">PortableEnv</string>
     <string name="settings_edition_open_source">Open source</string>
+    <string name="settings_edition_badge_oss">OSS</string>
     <string name="settings_edition_pro">Pro</string>
     <string name="settings_edition_desktop">Desktop</string>
     <string name="pro_guide_title">Pro-only feature</string>

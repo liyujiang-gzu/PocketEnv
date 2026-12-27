@@ -91,6 +91,7 @@
     <string name="settings_download_pro">看专业版</string>
     <string name="settings_desktop_title">便携环境（PortableEnv）</string>
     <string name="settings_edition_open_source">开源版</string>
+    <string name="settings_edition_badge_oss">OSS</string>
     <string name="settings_edition_pro">专业版</string>
     <string name="settings_edition_desktop">桌面版</string>
     <string name="pro_guide_title">专业版专属功能</string>

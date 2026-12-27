@@ -655,6 +655,9 @@ class SettingsScreenTest {
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState().apply { tab = 3 }, callbacks, onOfficialSite = { official = true })
 
+        // 名称后标 OSS 徽标（当前仓库固定开源版）
+        compose.onNodeWithTag(TestTags.settingsRow("edition_badge")).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_edition_badge_oss)).assertExists()
         compose
             .onNodeWithTag(TestTags.settingsRow("open_source"))
             .assertExists()
