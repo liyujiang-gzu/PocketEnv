@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * 截图瘦身：缩到 720 宽，压到 120 KB 以内。
+ * 截图瘦身：缩到 720 宽，压到 150 KB 以内。
  *
- * 文字密集的浅色截图用 JPEG 很难压进 120 KB 又不糊，这类图自动改存 WebP
+ * 文字密集的浅色截图用 JPEG 很难压进 150 KB 又不糊，这类图自动改存 WebP
  * （同样是 720 宽、体积更小、文字更清晰），并删掉同名 JPG。
  *
  * 原图先备份到 tmp/<文件名>.bak；已经是 720 宽且不超限的图跳过，避免二次压缩。
@@ -33,11 +33,11 @@ const SITE_ROOT = resolve(__dirname, '..')
 const SHOTS = join(SITE_ROOT, 'public/screens')
 const BACKUP_DIR = join(SITE_ROOT, '..', 'tmp')
 
-const TARGET_WIDTH = 720
-const LIMIT_BYTES = 120 * 1024
-const JPEG_QUALITY = 88
-const JPEG_MIN_QUALITY = 60
-const WEBP_QUALITY = 78
+const TARGET_WIDTH = 680
+const LIMIT_BYTES = 150 * 1024
+const JPEG_QUALITY = 90
+const JPEG_MIN_QUALITY = 75
+const WEBP_QUALITY = 80
 
 const kb = (n) => (n / 1024).toFixed(1)
 
@@ -79,7 +79,7 @@ async function saveWebp(src, img, keepSource) {
   console.log(`${basename(dst)}: ${c.width}x${c.height} WebP q=${quality} -> ${kb(buf.length)} KB`)
   if (!keepSource && dst !== src) {
     unlinkSync(src)
-    console.log(`  已用 WebP 替代 ${basename(src)}（JPEG 无法在 ${JPEG_MIN_QUALITY} 质量内压到 120 KB）`)
+    console.log(`  已用 WebP 替代 ${basename(src)}（JPEG 无法在 ${JPEG_MIN_QUALITY} 质量内压到 150 KB）`)
   }
 }
 
@@ -136,7 +136,7 @@ async function main() {
     // 无参：直接优化所有超限图（build 流水线用，幂等——已达标图在 resize 内跳过）。
     const todo = await pending()
     if (todo.length === 0) {
-      console.log('所有截图都已是 720 宽 / 120 KB 以内')
+      console.log('所有截图都已是 720 宽 / 150 KB 以内')
       return
     }
     for (const p of todo) await resize(p)

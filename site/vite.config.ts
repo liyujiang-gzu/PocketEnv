@@ -19,9 +19,9 @@ import vue from '@vitejs/plugin-vue'
  *     `@vue/server-renderer` SSG 预渲染进产物 `<div id="app">`，保证部署静态页含正文
  *     （SEO/爬虫/禁 JS 首屏），客户端 `createSSRApp` 做 hydration 接管交互；
  *     单测断言构建产物 `site/dist/<name>.html` 的正文关键词。
- *   - 资源放 `public/{logo,screens,posters}/`（仓库内路径 `site/public/...`，README
- *     等引用随迁），经默认 `publicDir` 原样拷贝到 `dist/{logo,screens,posters}/`，
- *     HTML 用绝对路径 `/logo/...`、`/screens/...`、`/posters/...` 引用；构建保留
+ *   - 资源放 `public/{logo.svg,screens,posters}/`（仓库内路径 `site/public/...`，README
+ *     等引用随迁），经默认 `publicDir` 原样拷贝到 `dist/`，
+ *     HTML 用绝对路径 `/logo.svg`、`/screens/...`、`/posters/...` 引用；构建保留
  *     原路径、不哈希，`og:image` 等绝对 URL 有效。
  */
 export default defineConfig({

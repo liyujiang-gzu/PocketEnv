@@ -16,8 +16,7 @@ withDefaults(
   <header class="nav">
     <div class="nav-inner">
       <a class="brand" :href="brandHref">
-        <img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv">
-        <img class="logo-on-dark" src="/logo/logo-inverse.svg" alt="">
+        <img src="/logo.svg" alt="PocketEnv">
         <span class="brand-name">
           <span class="brand-name-zh">口袋环境</span>
           <span class="brand-name-sub">PocketEnv</span>

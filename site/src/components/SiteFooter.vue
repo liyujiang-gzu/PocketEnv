@@ -7,7 +7,7 @@
     <div class="wrap">
       <div class="footer-inner">
         <div class="footer-col">
-          <a class="f-brand" href="/"><img class="logo-on-light" src="/logo/logo.svg" alt="PocketEnv"><img class="logo-on-dark" src="/logo/logo-inverse.svg" alt=""><span data-zh="口袋环境（PocketEnv）" data-en="PocketEnv">口袋环境（PocketEnv）</span></a>
+          <a class="f-brand" href="/"><img src="/logo.svg" alt="PocketEnv"><span data-zh="口袋环境（PocketEnv）" data-en="PocketEnv">口袋环境（PocketEnv）</span></a>
           <span style="color:var(--faint);font-size:0.85rem;" data-zh="口袋里完整的智能体开发环境" data-en="A complete agentic development environment in your pocket">口袋里完整的智能体开发环境</span>
         </div>
         <div class="footer-col">

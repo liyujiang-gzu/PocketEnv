@@ -50,8 +50,7 @@ void test('首页默认渲染中文产品介绍与下载入口', () => {
 
 void test('站点产物包含品牌 logo、官网截图与海报资源', () => {
   const resources = [
-    'logo/logo.svg',
-    'logo/logo-inverse.svg',
+    'logo.svg',
     'screens/1.jpg',
     'posters/poster-square.jpg',
     'posters/poster-community.jpg',
@@ -100,15 +99,16 @@ void test('文档页顶部品牌与首页一致（竖排双语）', () => {
   }
 })
 
-void test('产物样式包含暗/明主题与双 logo 规则', () => {
+void test('产物样式包含暗/明主题且 logo 不再按主题切换', () => {
   const cssHref = indexHtml.match(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/)?.[1]
   assert.ok(cssHref, '首页产物缺少样式表引用')
   const siteCss = readFileSync(distFile(cssHref.replace(/^\//, '')), 'utf8')
 
   assert.match(siteCss, /\.theme-switch/)
   assert.match(siteCss, /\.lang-switch,\.theme-switch/)
-  assert.match(siteCss, /logo-on-light/)
-  assert.match(siteCss, /\[data-theme=light\] \.logo-on-dark\{display:none\}/)
+  assert.doesNotMatch(siteCss, /logo-on-(?:light|dark)/)
+  assert.match(indexHtml, /<link rel="icon" type="image\/svg\+xml" href="\/logo\.svg">/)
+  assert.doesNotMatch(indexHtml, /logo\/logo\.svg|logo-inverse\.svg/)
 })
 
 void test('对比页产物包含核心产品、PocketEnv 高亮与导航入口', () => {

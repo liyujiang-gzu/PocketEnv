@@ -35,7 +35,7 @@ test('首页支持暗/明主题切换，偏好跨刷新保持且不影响语言�
   await themeButton.click()
   await expect(html).toHaveAttribute('data-theme', 'light')
   await expect(themeButton).toHaveAttribute('data-theme-active', 'light')
-  await expect(page.locator('.nav .logo-on-light')).toBeVisible()
+  await expect(page.locator('.nav .brand img[src="/logo.svg"]')).toBeVisible()
   await expect.poll(bodyBg).toBe('rgb(244, 250, 251)')
   expect(await page.evaluate(() => localStorage.getItem('pocketenv-theme'))).toBe('light')
 
