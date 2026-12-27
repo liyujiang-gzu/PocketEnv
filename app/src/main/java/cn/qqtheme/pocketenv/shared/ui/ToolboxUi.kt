@@ -118,6 +118,8 @@ private fun Context.toolboxString(key: String): String =
             "tool_opencode_title" -> R.string.tool_opencode_title
             "tool_opensearch_summary" -> R.string.tool_opensearch_summary
             "tool_opensearch_title" -> R.string.tool_opensearch_title
+            "tool_pi_summary" -> R.string.tool_pi_summary
+            "tool_pi_title" -> R.string.tool_pi_title
             "tool_php_summary" -> R.string.tool_php_summary
             "tool_php_title" -> R.string.tool_php_title
             "tool_postgres_summary" -> R.string.tool_postgres_summary

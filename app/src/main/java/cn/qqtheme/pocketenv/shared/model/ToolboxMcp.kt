@@ -85,6 +85,12 @@ internal object ToolboxMcp {
         command: String,
     ): String =
         when (id) {
+            "pi" ->
+                mcpCliAdd(
+                    "command -v pi >/dev/null 2>&1",
+                    "pi mcp remove " + name,
+                    "pi mcp add " + name + " -- " + command,
+                )
             "opencode" ->
                 // 装在 ~/.opencode/bin，非交互 shell 要回退绝对路径；优先写全局配置，
                 // 旧版不支持 --global 时回退项目配置。
@@ -179,6 +185,11 @@ internal object ToolboxMcp {
         name: String,
     ): String =
         when (id) {
+            "pi" ->
+                mcpCliRemove(
+                    "command -v pi >/dev/null 2>&1",
+                    "pi mcp remove " + name,
+                )
             "opencode" ->
                 mcpConfigRemoveScript(
                     name,
@@ -328,6 +339,13 @@ internal object ToolboxMcp {
         name: String,
     ): String =
         when (id) {
+            "pi" ->
+                mcpConfigDetectScript(
+                    id,
+                    name,
+                    "\"\$HOME/.pi/agent/mcp.json\"",
+                    "command -v pi >/dev/null 2>&1",
+                )
             "opencode" ->
                 mcpConfigDetectScript(
                     id,

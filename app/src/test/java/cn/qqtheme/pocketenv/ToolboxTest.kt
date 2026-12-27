@@ -289,7 +289,7 @@ class ToolboxTest {
         }
         // 分区归属：编程智能体不含 Open Code Review，其他智能体恰含它
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(9, codingIds.size)
+        assertEquals(10, codingIds.size)
         assertFalse("open-code-review" in codingIds)
         assertEquals(
             listOf("open-code-review"),
@@ -319,20 +319,39 @@ class ToolboxTest {
         assertTrue(script.contains("echo antigravity=1"))
         // 配置文件型（opencode/kilo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
-        // 九个智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖）
-        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")) {
+        // 十个智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖）
+        for (id in listOf("pi", "opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
         assertNull("未知连接器无检测脚本", Toolbox.mcpDetectScript("mysql"))
     }
 
     @Test
+    fun `Pi 排在编程智能体首位并支持 MCP`() {
+        val pi = tool("pi")
+        assertEquals("pi", Toolbox.projectAgents().first().id())
+        assertEquals(Toolbox.Kind.NPM, pi.kind())
+        assertEquals("@earendil-works/pi-coding-agent", pi.packages().single())
+        assertEquals("pi", pi.check())
+        assertEquals(listOf("\$HOME/.pi"), pi.userData()?.toList())
+        assertTrue(pi.needsNode())
+        assertTrue(pi.installCommand().startsWith("ubox-install npm @earendil-works/pi-coding-agent"))
+        assertTrue(pi.statusCheck().contains("command -v pi"))
+        val add = Toolbox.mcpConfigureScript("ai-search", "ai-search-mcp", setOf("pi"))
+        assertTrue(add.contains("pi mcp add ai-search -- ai-search-mcp"))
+        assertTrue(add.contains("pi mcp remove ai-search"))
+        val detect = Toolbox.mcpDetectScript("ai-search-mcp")!!
+        assertTrue(detect.contains("\$HOME/.pi/agent/mcp.json"))
+        assertTrue(detect.contains("echo pi=1"))
+    }
+
+    @Test
     fun `projectAgents 排除代码审查 CLI`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(9, ids.size)
-        assertEquals("opencode", ids.first())
+        assertEquals(10, ids.size)
+        assertEquals("pi", ids.first())
         assertFalse("open-code-review" in ids)
-        assertEquals("设置页仍展示全部智能体", 10, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 11, Toolbox.aiAgents().size)
     }
 
     @Test
