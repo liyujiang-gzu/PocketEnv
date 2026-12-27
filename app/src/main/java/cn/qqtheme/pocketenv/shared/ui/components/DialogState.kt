@@ -867,15 +867,15 @@ private fun GitLogListDialog(
                 val graphWidth = GIT_GRAPH_LANE_WIDTH * lanes + 8.dp
                 state.items.forEach { item ->
                     val clickable = item.hash.isNotEmpty()
+                    // 行本身不留纵向间距，内边距下沉到文字内容（下方 Column），使泳道线跨行连续
                     val rowModifier =
                         if (clickable) {
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { onEvent(DialogEvent.GitLogItemClicked(item.hash)) }
                                 .testTag(TestTags.gitLogItem(item.hash))
-                                .padding(vertical = 10.dp)
                         } else {
-                            Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                            Modifier.fillMaxWidth()
                         }
                     Row(
                         modifier = rowModifier.height(IntrinsicSize.Min),
@@ -898,7 +898,7 @@ private fun GitLogListDialog(
                             )
                         }
                         if (clickable) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).padding(vertical = 10.dp)) {
                                 Text(
                                     text = item.subject,
                                     style = MaterialTheme.typography.bodyMedium,
