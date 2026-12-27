@@ -212,7 +212,11 @@ class ToolboxTest {
         // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器复用主包，
         // 卡片提供安装/重装/卸载；无头浏览器在配置弹窗按源下载
         assertEquals(Toolbox.Kind.SCRIPT, connector.kind())
-        assertFalse("不再只保留配置入口", cn.qqtheme.pocketenv.settings.ui.isConfigOnly(connector))
+        assertFalse(
+            "不再只保留配置入口",
+            cn.qqtheme.pocketenv.settings.ui
+                .isConfigOnly(connector),
+        )
         assertTrue("安装命令应装 npm 主包", connector.installCommand().contains("ubox-install npm-install playwright"))
         assertTrue("卸载命令应清理 npm 主包", connector.removeCommand().contains("npm-remove playwright"))
         assertFalse("复用模式不独立下载，不应有下载源", connector.sources().isNotEmpty())
