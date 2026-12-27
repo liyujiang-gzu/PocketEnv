@@ -69,7 +69,7 @@ object TerminalSupport {
      *
      * 标签必须与 `TerminalScreen` 的 ROW1/ROW2 完全一致（尤其符号 ⏎⌫⌦ 与箭头 ←↓↑→，
      * 均为单字符、无空格），否则点击会落入 default 被静默忽略。
-     * 修饰键 SHIFT/CTRL/ALT 与 SIGINT 及直接输入字符 `/`、`-` 不在此组。
+     * 修饰键 SHIFT/CTRL/ALT、SIGINT/COPY/PASTE 及直接输入字符 `/`、`-` 不在此组。
      * 返回 -1 表示不是直接发送按键的标签。
      */
     @JvmStatic

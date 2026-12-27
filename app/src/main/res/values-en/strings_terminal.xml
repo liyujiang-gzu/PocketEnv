@@ -103,4 +103,8 @@
     <string name="terminal_channel">Terminal sessions</string>
     <string name="terminal_notification_running">Sessions running: %1$d</string>
     <string name="terminal_notification_wakelock"> · Keep awake</string>
+    <string name="terminal_key_copy">Copy</string>
+    <string name="terminal_key_paste">Paste</string>
+    <string name="terminal_copy_empty">Nothing to copy</string>
+    <string name="terminal_paste_empty">Clipboard is empty</string>
 </resources>

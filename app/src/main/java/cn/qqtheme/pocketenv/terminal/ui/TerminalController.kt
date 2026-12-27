@@ -595,6 +595,27 @@ class TerminalController(
                 confirmExtraKey(R.string.terminal_confirm_sigint) {
                     terminalView.inputCodePoint('C'.code, true, false)
                 }
+            "COPY" -> {
+                val session = terminalView.currentSession
+                val text =
+                    session
+                        ?.emulator
+                        ?.screen
+                        ?.getTranscriptText()
+                        ?.trimEnd()
+                        .orEmpty()
+                if (text.isEmpty()) {
+                    SnackbarManager.show(activity.getString(R.string.terminal_copy_empty), SnackbarType.INFO)
+                } else {
+                    copyToTerminalClipboard(activity, text)
+                }
+            }
+            "PASTE" -> {
+                val session = terminalView.currentSession
+                if (session == null || !pasteFromTerminalClipboard(activity, session)) {
+                    SnackbarManager.show(activity.getString(R.string.terminal_paste_empty), SnackbarType.INFO)
+                }
+            }
             "/" ->
                 terminalView.inputCodePoint('/'.code, false, false)
             "-" ->

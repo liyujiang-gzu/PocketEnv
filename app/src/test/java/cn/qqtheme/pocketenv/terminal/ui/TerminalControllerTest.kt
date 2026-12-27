@@ -13,6 +13,8 @@
 package cn.qqtheme.pocketenv.terminal.ui
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -362,6 +364,49 @@ class TerminalControllerTest {
         assertEquals(1, fixture.navigator.backCount)
         assertEquals(0, fixture.api.defaultCreates)
         assertTrue(fixture.api.sessions.isEmpty())
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `额外按键复制会把当前终端内容写入剪贴板`() {
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(screen.transcriptText).thenReturn("line1\nline2\n\n")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        val created = newSession(title = "bash")
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        val fixture = fixture(FakeTerminalApi { created })
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+
+        fixture.controller.onExtraKey("COPY")
+
+        val clipboard = fixture.host.activity.getSystemService(ClipboardManager::class.java)
+        assertEquals(
+            "line1\nline2",
+            clipboard.primaryClip
+                ?.getItemAt(0)
+                ?.text
+                ?.toString(),
+        )
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `额外按键粘贴会把剪贴板文本交给终端模拟器`() {
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val created = newSession(title = "bash")
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        val fixture = fixture(FakeTerminalApi { created })
+        fixture.host.activity
+            .getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("terminal", "echo hi"))
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+
+        fixture.controller.onExtraKey("PASTE")
+
+        Mockito.verify(emulator).paste("echo hi")
         fixture.controller.onDetach()
     }
 

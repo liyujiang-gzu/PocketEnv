@@ -277,7 +277,7 @@ private fun InstallPanel(state: TerminalUiState) {
 
 // ENTER/BKSP/DEL 用键盘符号显示（⏎⌫⌦）；语义标签与 TerminalSupport 映射、
 // TerminalController 分支保持一致，改动任一侧必须同步。
-private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "⏎", "⌫", "⌦")
+private val ROW1 = listOf("ESC", "TAB", "SHIFT", "CTRL", "ALT", "⏎", "⌫", "⌦", "COPY", "PASTE")
 private val ROW2 = listOf("/", "-", "←", "↓", "↑", "→", "HOME", "END", "SIGINT")
 
 @Composable
@@ -346,8 +346,14 @@ private fun KeyRow(
                             },
                     contentAlignment = Alignment.Center,
                 ) {
+                    val label =
+                        when (key) {
+                            "COPY" -> stringResource(R.string.terminal_key_copy)
+                            "PASTE" -> stringResource(R.string.terminal_key_paste)
+                            else -> key
+                        }
                     Text(
-                        text = key,
+                        text = label,
                         style = MaterialTheme.typography.labelMedium,
                         color =
                             if (active) {
