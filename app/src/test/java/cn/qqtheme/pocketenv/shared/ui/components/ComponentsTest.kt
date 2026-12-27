@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -309,6 +311,7 @@ class ComponentsTest {
                 DialogState.ChangeEntry("C.kt", 'D', GitChangeKind.STAGED),
             )
         var confirmed: DialogEvent.ChangeSetConfirmed? = null
+        var diff: DialogEvent.ChangeSetDiffRequested? = null
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 PocketDialog(
@@ -321,6 +324,7 @@ class ComponentsTest {
                     ),
                     onEvent = { event ->
                         if (event is DialogEvent.ChangeSetConfirmed) confirmed = event
+                        if (event is DialogEvent.ChangeSetDiffRequested) diff = event
                     },
                 )
             }
@@ -328,7 +332,8 @@ class ComponentsTest {
         compose.onNodeWithTag("changeset_dir_src").assertExists()
         compose.onNodeWithTag("changeset_item_src/A.kt").assertExists()
         compose.onNodeWithTag("changeset_check_src/main/B.kt").performClick()
-        compose.onNodeWithText("提交信息").assertIsDisplayed()
+        assertNull("点勾选框只切换选中，不应触发差异请求", diff)
+        compose.onNodeWithText("提交信息").performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         assertEquals(listOf("src/A.kt", "src/main/B.kt"), confirmed!!.selectedIds)
@@ -378,7 +383,7 @@ class ComponentsTest {
     }
 
     @Test
-    fun 变更弹窗已跟踪文件行点击发差异请求未跟踪不响应() {
+    fun 变更弹窗所有文件行点击均发差异请求含未跟踪() {
         var diff: DialogEvent.ChangeSetDiffRequested? = null
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
@@ -401,7 +406,40 @@ class ComponentsTest {
         assertEquals("A.kt", diff!!.id)
         diff = null
         compose.onNodeWithTag("changeset_item_B.kt").performClick()
-        assertNull(diff)
+        assertEquals("未跟踪文件也应可查看差异", "B.kt", diff!!.id)
+        assertEquals(GitChangeKind.UNTRACKED, diff!!.kind)
+    }
+
+    @Test
+    fun 变更弹窗底部说明随模式与勾选数量变化() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.ChangeSet(
+                        "变更情况",
+                        listOf(
+                            DialogState.ChangeEntry("A.kt", 'M', GitChangeKind.STAGED),
+                            DialogState.ChangeEntry("B.kt", 'A', GitChangeKind.STAGED),
+                        ),
+                        initialSelected = setOf("A.kt"),
+                        textHint = "提交信息",
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+        val context = RuntimeEnvironment.getApplication()
+        val summary = { count: Int, commit: Boolean ->
+            context.getString(
+                if (commit) R.string.terminal_git_changeset_summary_commit else R.string.terminal_git_changeset_summary_discard,
+                count,
+            )
+        }
+        compose.onNodeWithTag("changeset_summary").assertTextContains(summary(1, true))
+        compose.onNodeWithTag("changeset_check_B.kt").performScrollTo().performClick()
+        compose.onNodeWithTag("changeset_summary").assertTextContains(summary(2, true))
+        compose.onNodeWithTag("changeset_mode_discard").performScrollTo().performClick()
+        compose.onNodeWithTag("changeset_summary").assertTextContains(summary(2, false))
     }
 
     @Test

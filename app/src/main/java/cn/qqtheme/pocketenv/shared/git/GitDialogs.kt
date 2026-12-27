@@ -29,7 +29,7 @@ object GitDialogs {
     fun remote(context: Context): DialogState.Form = gitRemoteDialog(context)
 
     /**
-     * 变更情况弹窗：可勾选带状态文件树 + 提交/回退模式。
+     * 变更情况弹窗：可勾选带状态文件树 + 提交/舍弃模式。
      *
      * <p>条目按路径去重（已暂存在前、未暂存次之、未跟踪最后），kind 取所属分组；
      * 已暂存默认勾选，未暂存/未跟踪默认不勾选；[draft] 预填上次未成功提交的信息；
@@ -62,7 +62,7 @@ object GitDialogs {
         )
     }
 
-    /** 变更情况二次确认：提交为普通确认、回退为 danger 确认。 */
+    /** 变更情况二次确认：提交为普通确认、舍弃为 danger 确认。 */
     @JvmStatic
     fun changeSetConfirm(
         context: Context,
@@ -113,7 +113,7 @@ object GitDialogs {
             dismissLabel = context.getString(R.string.dialog_cancel),
         )
 
-    /** 回退二次确认（危险色）。 */
+    /** 舍弃二次确认（危险色）。 */
     @JvmStatic
     fun discardConfirm(
         context: Context,

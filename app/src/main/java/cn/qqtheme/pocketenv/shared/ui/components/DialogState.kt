@@ -25,12 +25,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -54,12 +57,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
@@ -219,10 +223,10 @@ private fun CheckboxChoiceRow(
     }
 }
 
-/** 已跟踪变更（可看差异）：排除未跟踪/忽略，其余 marker 均可请求 diff。 */
-private fun isDiffable(status: Char): Boolean = status != '?' && status != '!'
+/** 变更条目均可查看差异：未跟踪与空文件比较；忽略项不进入变更列表。 */
+private fun isDiffable(status: Char): Boolean = status != '!'
 
-/** Git 变更情况弹窗：可勾选带状态文件树 + 提交/回退单选 + 条件提交消息。 */
+/** Git 变更情况弹窗：可勾选带状态文件树 + 提交/舍弃单选 + 条件提交消息。 */
 @Composable
 private fun ChangeSetDialog(
     state: DialogState.ChangeSet,
@@ -246,32 +250,57 @@ private fun ChangeSetDialog(
         onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
-            Column(Modifier.imePadding()) {
+            // 内容（树 + 模式 + 说明 + 输入框）整体可滚动，避免小屏或长树时底部说明与输入框被裁
+            Column(
+                Modifier
+                    .imePadding()
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 Column(
                     Modifier
-                        .heightIn(max = 320.dp)
-                        .verticalScroll(rememberScrollState()),
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp))
+                        .padding(vertical = 4.dp),
                 ) {
                     GitOpsTree.visibleRows(tree, expanded).forEach { row ->
                         val node = row.node
                         if (node.isDir) {
                             val open = expanded.contains(node.path)
+                            val expandState =
+                                stringResource(
+                                    if (open) R.string.settings_section_expanded else R.string.settings_section_collapsed,
+                                )
                             Row(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
                                         .testTag("changeset_dir_${node.path}")
                                         .clickable {
                                             expanded = if (open) expanded - node.path else expanded + node.path
-                                        }.padding(start = (12 + row.depth * 16).dp),
+                                        }.semantics { stateDescription = expandState }
+                                        .padding(start = (12 + row.depth * 16).dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    Icons.Default.KeyboardArrowRight,
+                                    Icons.Default.Folder,
                                     contentDescription = null,
-                                    modifier = Modifier.rotate(if (open) 90f else 0f),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
                                 )
-                                Text(node.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = node.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(start = 6.dp),
+                                )
+                                // 折叠向右、展开向下；箭头固定在行尾，与文件行的打开箭头同侧
+                                Icon(
+                                    imageVector = if (open) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         } else {
                             val diffable = isDiffable(node.status?.marker ?: 'H')
@@ -296,7 +325,7 @@ private fun ChangeSetDialog(
                                             } else {
                                                 Modifier
                                             },
-                                        ).padding(start = (12 + row.depth * 16).dp),
+                                        ).padding(start = (12 + row.depth * 16).dp, end = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Checkbox(
@@ -313,7 +342,21 @@ private fun ChangeSetDialog(
                                     color = fileStatusColor(marker),
                                     modifier = Modifier.padding(end = 8.dp),
                                 )
-                                Text(node.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = node.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (diffable) {
+                                    Icon(
+                                        Icons.Default.KeyboardArrowRight,
+                                        contentDescription = stringResource(R.string.terminal_git_view_diff),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -322,6 +365,21 @@ private fun ChangeSetDialog(
                     ChangeSetModeRow(ChangeSetMode.COMMIT, mode) { mode = it }
                     ChangeSetModeRow(ChangeSetMode.DISCARD, mode) { mode = it }
                 }
+                // 动态说明：随模式与勾选数量变化，让提交/舍弃范围一目了然
+                Text(
+                    text =
+                        stringResource(
+                            if (mode == ChangeSetMode.COMMIT) {
+                                R.string.terminal_git_changeset_summary_commit
+                            } else {
+                                R.string.terminal_git_changeset_summary_discard
+                            },
+                            selected.size,
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("changeset_summary"),
+                )
                 if (mode == ChangeSetMode.COMMIT) {
                     PocketTextField(
                         value = text,
@@ -343,7 +401,7 @@ private fun ChangeSetDialog(
     )
 }
 
-/** 变更情况模式单选行：提交/回退二选一。 */
+/** 变更情况模式单选行：提交/舍弃二选一。 */
 @Composable
 private fun ChangeSetModeRow(
     value: ChangeSetMode,
