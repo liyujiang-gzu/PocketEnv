@@ -180,7 +180,7 @@ object EditorLanguages {
             EditorLanguage.SHELL -> "shell"
             EditorLanguage.SQL -> "sql"
             EditorLanguage.YAML -> "yaml"
-            EditorLanguage.TOML -> "toml"
+            EditorLanguage.TOML_LIKE -> "toml"
             EditorLanguage.GRADLE -> "gradle"
             EditorLanguage.ABAP -> "abap"
             EditorLanguage.APEX -> "apex"

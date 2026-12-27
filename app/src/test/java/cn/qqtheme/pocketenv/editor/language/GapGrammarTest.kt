@@ -82,7 +82,7 @@ class GapGrammarTest {
 
     @Test
     fun `TOML 文件被真实 tokenize 而非回退纯文本`() {
-        val lang = EditorLanguages.grammarFor(EditorLanguage.TOML)!!
+        val lang = EditorLanguages.grammarFor(EditorLanguage.TOML_LIKE)!!
         val scopes = scopesOf(lang, "# 注释\nkey = \"value\"")
         assertTrue("TOML 应产出 comment token，实际：$scopes", scopes.any { it.contains("comment") })
     }
@@ -106,7 +106,7 @@ class GapGrammarTest {
 
     @Test
     fun `缺口语言在加载后映射到非空语法`() {
-        listOf(EditorLanguage.JSON, EditorLanguage.TOML, EditorLanguage.GRADLE).forEach {
+        listOf(EditorLanguage.JSON, EditorLanguage.TOML_LIKE, EditorLanguage.GRADLE).forEach {
             assertNotNull("缺映射：$it", EditorLanguages.grammarFor(it))
         }
     }

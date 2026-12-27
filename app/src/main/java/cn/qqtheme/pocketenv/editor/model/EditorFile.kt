@@ -60,7 +60,7 @@ enum class EditorLanguage(
     SHELL("Shell"),
     SQL("SQL"),
     YAML("YAML"),
-    TOML("INI-like"),
+    TOML_LIKE("TOML-like"),
     GRADLE("Gradle"),
     ABAP("ABAP"),
     APEX("Apex"),
@@ -301,8 +301,8 @@ object EditorFiles {
             "sh", "bash", "zsh", "fish", "ksh", "ash", "dash" -> EditorLanguage.SHELL
             "sql" -> EditorLanguage.SQL
             "yml", "yaml" -> EditorLanguage.YAML
-            // INI 风格配置文件（.env/.ini/.properties 等）复用 TOML 词法
-            "toml", "env", "ini", "properties", "conf", "config", "cnf", "cfg" -> EditorLanguage.TOML
+            // INI 风格配置文件（.env/.ini/.properties/.editorconfig 等）统一按 TOML-like 识别
+            "toml", "env", "ini", "properties", "conf", "config", "cnf", "cfg", "editorconfig" -> EditorLanguage.TOML_LIKE
             "gradle" -> EditorLanguage.GRADLE
             // pack 新接入语言：常见扩展名自动识别（歧义过大的 .m/.ml/.s/.st 等仍仅菜单可选）
             "scss" -> EditorLanguage.SCSS

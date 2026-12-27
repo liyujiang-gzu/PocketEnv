@@ -71,6 +71,8 @@ class EditorFilesTest {
         // 点文件没有扩展名，按文件名识别；未知点文件与无扩展名文件仍为纯文本
         assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf(".zshrc"))
         assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf(".profile"))
+        // .editorconfig 为 INI 风格配置，按 TOML-like 识别
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf(".editorconfig"))
         assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf(".gitignore"))
         assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("Makefile"))
         // 扩展名大小写不敏感
@@ -81,14 +83,14 @@ class EditorFilesTest {
     fun 配置文件与C井号等扩展名映射() {
         assertEquals(EditorLanguage.CSHARP, EditorFiles.languageOf("Program.cs"))
         assertEquals(EditorLanguage.JSON, EditorFiles.languageOf("tsconfig.tsbuildinfo"))
-        // INI 风格配置（.env/.ini/.properties 等）复用 TOML 词法
-        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf(".env"))
-        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("app.ini"))
-        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("gradle.properties"))
-        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("nginx.conf"))
-        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("service.config"))
-        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("setup.cfg"))
-        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("x.cnf"))
+        // INI 风格配置（.env/.ini/.properties 等）统一按 TOML-like 识别
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf(".env"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("app.ini"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("gradle.properties"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("nginx.conf"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("service.config"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("setup.cfg"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("x.cnf"))
         // MicroPython 并入 Python
         assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("boot.mpy"))
         // 常见扩展名补充
