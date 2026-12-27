@@ -96,7 +96,7 @@ sealed interface DialogState {
         val label: String,
     )
 
-    /** 表单字段：label + 初始值；password 掩码，multiline 多行，options 非空时可下拉选择。 */
+    /** 表单字段：label + 初始值；password 掩码，multiline 多行，readOnly 禁用编辑（如固定主机），options 非空时可下拉选择。 */
     data class Field
         @JvmOverloads
         constructor(
@@ -105,6 +105,7 @@ sealed interface DialogState {
             val password: Boolean = false,
             val multiline: Boolean = false,
             val options: List<String> = emptyList(),
+            val readOnly: Boolean = false,
         )
 
     /** 表单字段下方的操作按钮；fieldIndex 指向所属字段，点击时经 [cn.qqtheme.pocketenv.shared.state.DialogEvent.FormActionPressed] 回传当前全部字段值。 */

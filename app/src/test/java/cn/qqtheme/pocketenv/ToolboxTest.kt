@@ -82,8 +82,8 @@ class ToolboxTest {
             Toolbox.SECTIONS[0].tools().map { it.id() },
         )
         assertEquals(
-            "版本工具依次为 Git、Gitea、Forgejo",
-            listOf("git", "gitea", "forgejo"),
+            "版本工具依次为 Git、码云、GitHub、Gitea、Forgejo",
+            listOf("git", "gitee", "github", "gitea", "forgejo"),
             Toolbox.SECTIONS[1].tools().map { it.id() },
         )
         val language =

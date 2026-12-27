@@ -487,10 +487,17 @@ private fun FormField(
             value = value,
             onValueChange = onValueChange,
             label = field.label,
+            enabled = !field.readOnly,
             singleLine = !field.multiline,
             minLines = if (field.multiline) 3 else 1,
             visualTransformation = visualTransformation,
-            trailingIcon = { ClearInputIcon(value, onClear = { onValueChange("") }) },
+            // 只读字段（如固定主机）不提供清空按钮，避免清空后无法修复只能取消重进
+            trailingIcon =
+                if (field.readOnly) {
+                    null
+                } else {
+                    { ClearInputIcon(value, onClear = { onValueChange("") }) }
+                },
             modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogField(index)),
         )
         return
@@ -505,6 +512,7 @@ private fun FormField(
             value = value,
             onValueChange = onValueChange,
             label = field.label,
+            enabled = !field.readOnly,
             visualTransformation = visualTransformation,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier =

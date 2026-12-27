@@ -29,6 +29,10 @@
     <!-- Dev tools -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">Source code version control; AI agents basically need it to change code</string>
+    <string name="tool_gitee_title">Gitee</string>
+    <string name="tool_gitee_summary">Configure HTTPS credentials for gitee.com so pushes need no password</string>
+    <string name="tool_github_title">GitHub</string>
+    <string name="tool_github_summary">Configure HTTPS credentials for github.com so pushes need no password</string>
     <string name="tool_node_title">Node.js 22</string>
     <string name="tool_node_summary">Official linux-arm64 build with npm; most AI agents depend on it and are distributed via npm packages</string>
     <string name="tool_python_title">Python 3</string>

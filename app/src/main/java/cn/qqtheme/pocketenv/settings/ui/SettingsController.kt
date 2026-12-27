@@ -55,6 +55,10 @@ import java.io.File
 import java.util.Calendar
 import java.util.Locale
 
+/** 固定主机凭据入口（Gitee/GitHub）对应的 Git 托管主机。 */
+private const val GIT_HOST_GITEE = "gitee.com"
+private const val GIT_HOST_GITHUB = "github.com"
+
 /**
  * 设置页业务逻辑宿主（单 Activity 下承接原 SettingsActivity）。
  *
@@ -330,6 +334,8 @@ class SettingsController(
         }
         when (toolId) {
             "git" -> openSourceControl()
+            "gitee" -> viewModel.showHostCredentialForm(GIT_HOST_GITEE)
+            "github" -> viewModel.showHostCredentialForm(GIT_HOST_GITHUB)
             "mysql", "postgres" -> viewModel.showDbUserDialog(toolId)
             else -> {}
         }

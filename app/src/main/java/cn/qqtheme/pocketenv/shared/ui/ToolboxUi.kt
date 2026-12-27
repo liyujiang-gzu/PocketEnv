@@ -77,6 +77,10 @@ private fun Context.toolboxString(key: String): String =
             "tool_gen_image_title" -> R.string.tool_gen_image_title
             "tool_git_summary" -> R.string.tool_git_summary
             "tool_git_title" -> R.string.tool_git_title
+            "tool_gitee_summary" -> R.string.tool_gitee_summary
+            "tool_gitee_title" -> R.string.tool_gitee_title
+            "tool_github_summary" -> R.string.tool_github_summary
+            "tool_github_title" -> R.string.tool_github_title
             "tool_gitea_summary" -> R.string.tool_gitea_summary
             "tool_gitea_title" -> R.string.tool_gitea_title
             "tool_golang_summary" -> R.string.tool_golang_summary

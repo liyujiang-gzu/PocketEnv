@@ -366,11 +366,32 @@ class SettingsScreenTest {
 
         val context = RuntimeEnvironment.getApplication()
         val names =
-            listOf(R.string.tool_git_title, R.string.tool_gitea_title, R.string.tool_forgejo_title)
-                .joinToString(context.getString(R.string.settings_group_separator)) { context.getString(it) }
+            listOf(
+                R.string.tool_git_title,
+                R.string.tool_gitee_title,
+                R.string.tool_github_title,
+                R.string.tool_gitea_title,
+                R.string.tool_forgejo_title,
+            ).joinToString(context.getString(R.string.settings_group_separator)) { context.getString(it) }
         compose.onNodeWithTag(TestTags.settingsSection("section_vcs")).assertIsDisplayed()
         compose.onNodeWithText(names).assertExists()
         compose.onNodeWithTag(TestTags.tool("git")).assertDoesNotExist()
+    }
+
+    @Test
+    fun 版本控制凭据项只有配置按钮() {
+        val state =
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_vcs")
+            }
+        render(state)
+        listOf("gitee", "github").forEach { id ->
+            compose.onNodeWithTag(TestTags.toolConfig(id)).assertExists()
+            compose.onNodeWithTag(TestTags.toolInstall(id)).assertDoesNotExist()
+            compose.onNodeWithTag(TestTags.toolReinstall(id)).assertDoesNotExist()
+            compose.onNodeWithTag(TestTags.toolUninstall(id)).assertDoesNotExist()
+        }
     }
 
     @Test
