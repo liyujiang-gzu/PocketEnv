@@ -30,6 +30,7 @@
     <string name="editor_tool_edit">Edit</string>
     <string name="editor_menu_font_size">Font size %1$d</string>
     <string name="editor_menu_color_schema">Color scheme</string>
+    <string name="editor_menu_color_schema_disabled">Not available in this theme mode</string>
     <string name="editor_menu_language">Syntax</string>
     <string name="editor_menu_back">Back</string>
     <string name="editor_scroll_top">Back to top</string>

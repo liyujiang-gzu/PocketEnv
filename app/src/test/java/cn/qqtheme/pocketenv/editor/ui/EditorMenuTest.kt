@@ -16,8 +16,12 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,6 +29,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
+import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -50,11 +55,12 @@ class EditorMenuTest {
     private fun render(
         initial: EditorPreferences = EditorPreferences(),
         language: EditorLanguage = EditorLanguage.KOTLIN,
+        themeMode: ThemeMode = ThemeMode.DARK,
         onLanguageChange: (EditorLanguage) -> Unit = {},
     ): MutableState<EditorPreferences> {
         val state = mutableStateOf(initial)
         compose.setContent {
-            PocketEnvTheme {
+            PocketEnvTheme(themeMode = themeMode) {
                 EditorMenu(
                     preferences = state.value,
                     onPreferencesChange = { state.value = it },
@@ -107,6 +113,30 @@ class EditorMenuTest {
         assertEquals(EditorColorSchema.JETBRAINS_DARCULA, state.value.colorSchema)
         // 选中后菜单关闭，回到编辑器
         compose.onNodeWithTag(TestTags.EDITOR_MENU_THEME).assertDoesNotExist()
+    }
+
+    @Test
+    fun 深色模式禁用浅色配色并显示禁用图标() {
+        render(themeMode = ThemeMode.DARK)
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_color_schema)).performClick()
+
+        compose.onNodeWithText("VS Code Light").assertIsNotEnabled()
+        compose.onNodeWithText("VS Code Dark").assertIsEnabled()
+        compose
+            .onAllNodesWithContentDescription(context.getString(R.string.editor_menu_color_schema_disabled))
+            .onFirst()
+            .assertExists()
+    }
+
+    @Test
+    fun 浅色模式禁用深色配色() {
+        render(themeMode = ThemeMode.LIGHT)
+        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
+        compose.onNodeWithText(context.getString(R.string.editor_menu_color_schema)).performClick()
+
+        compose.onNodeWithText("VS Code Dark").assertIsNotEnabled()
+        compose.onNodeWithText("VS Code Light").assertIsEnabled()
     }
 
     @Test
