@@ -80,10 +80,12 @@ class EditorPreferencesStoreTest {
     }
 
     @Test
-    fun 已选过的配色不随界面深浅变化() {
+    fun 已选配色与界面深浅不匹配时回退对应默认() {
         assertTrue(saveAndWait(EditorPreferences(colorSchema = EditorColorSchema.MONOKAI)))
 
-        assertEquals(EditorColorSchema.MONOKAI, runBlocking { repository.loadPreferences(dark = false) }.colorSchema)
+        // 深色配色存进浅色界面读回时回退浅色默认；深浅一致时原样保留
+        assertEquals(EditorColorSchema.VS_CODE_LIGHT, runBlocking { repository.loadPreferences(dark = false) }.colorSchema)
+        assertEquals(EditorColorSchema.MONOKAI, runBlocking { repository.loadPreferences(dark = true) }.colorSchema)
     }
 
     @Test
