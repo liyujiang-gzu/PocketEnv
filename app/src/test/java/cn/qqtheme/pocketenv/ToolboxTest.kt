@@ -82,7 +82,7 @@ class ToolboxTest {
             Toolbox.SECTIONS[0].tools().map { it.id() },
         )
         assertEquals(
-            "版本工具依次为 Git、码云、GitHub、Gitea、Forgejo",
+            "版本工具依次为 Git、Gitee、GitHub、Gitea、Forgejo",
             listOf("git", "gitee", "github", "gitea", "forgejo"),
             Toolbox.SECTIONS[1].tools().map { it.id() },
         )

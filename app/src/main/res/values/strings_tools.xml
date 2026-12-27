@@ -30,7 +30,7 @@
     <!-- 开发工具 -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">源代码版本控制，智能体改代码基本都需要</string>
-    <string name="tool_gitee_title">码云 Gitee</string>
+    <string name="tool_gitee_title">Gitee</string>
     <string name="tool_gitee_summary">配置 gitee.com 的 HTTPS 凭据，推送时免输账号密码</string>
     <string name="tool_github_title">GitHub</string>
     <string name="tool_github_summary">配置 github.com 的 HTTPS 凭据，推送时免输账号密码</string>
