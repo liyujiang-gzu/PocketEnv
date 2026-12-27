@@ -295,6 +295,8 @@ class GitOpsTreeTest {
         val tree = GitOpsTree.buildTree(listOf("src/main/java/com/example/Foo.kt"), statuses)
         val dir = GitOpsTree.compact(tree).single()
         assertEquals("src/main/java/com/example", dir.name)
+        // 合并后目录节点的聚合状态应随最深目录保留
+        assertEquals('M', dir.status?.marker)
         assertEquals(
             'M',
             dir.children
