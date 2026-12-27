@@ -99,7 +99,7 @@ fun MainNavHost(
 
     // 从 Terminal 拉起进设置页：launch intent 携带 tab 时导航到设置目的地。
     LaunchedEffect(Unit) {
-        if (initialTab != null) backStack.add(SettingsRoute(initialTab))
+        if (initialTab != null) navigator.openSettings(initialTab)
     }
 
     // 点击会话通知进入终端：请求计数变化时切到终端目的地（单例，已在终端则不重复入栈）。
@@ -135,12 +135,12 @@ fun MainNavHost(
                             )
                         }
                     }
-                    entry<SettingsRoute> { route ->
+                    entry<SettingsRoute> {
                         // 进入设置目的地：绑定服务并定位分区 tab；离开时解绑。
-                        LaunchedEffect(route) {
+                        LaunchedEffect(Unit) {
                             settingsController.onAttach()
                             settingsController.onResume()
-                            settingsController.applyRouteTab(route.tab)
+                            settingsController.applyRouteTab(navigator.consumeSettingsTab())
                             if (navigator.consumeGitConfigOpen()) settingsController.openGitConfig()
                         }
                         DisposableEffect(Unit) {

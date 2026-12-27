@@ -36,19 +36,30 @@ class AppNavigator : Navigator {
     /** 一次性标记：下次进入设置页时展开常用工具里的 Git 卡，不随路由持久化，避免返回设置页重复展开。 */
     private var pendingGitConfigOpen = false
 
+    /** 一次性标记：下次进入设置页时定位到的分区，不随路由持久化，避免从专业版/桌面版网页返回时被重置。 */
+    private var pendingSettingsTab: Int? = null
+
     override fun openSettings(
         tab: Int?,
         openGitConfig: Boolean,
     ) {
         val stack = backStack ?: return
+        pendingSettingsTab = tab
         if (openGitConfig) pendingGitConfigOpen = true
-        stack.add(SettingsRoute(tab))
+        stack.add(SettingsRoute())
     }
 
     /** 消费一次“进入设置页后展开常用工具里的 Git 卡”的待办标记。 */
     fun consumeGitConfigOpen(): Boolean {
         val pending = pendingGitConfigOpen
         pendingGitConfigOpen = false
+        return pending
+    }
+
+    /** 消费一次“进入设置页后定位到的分区”的待办标记。 */
+    fun consumeSettingsTab(): Int? {
+        val pending = pendingSettingsTab
+        pendingSettingsTab = null
         return pending
     }
 
