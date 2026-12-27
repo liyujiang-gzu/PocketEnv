@@ -258,4 +258,63 @@ class GitOpsTreeTest {
         assertEquals(GitRenameError.UNCHANGED, GitOpsStatus.renamePathError("a.txt", "a.txt"))
         assertNull(GitOpsStatus.renamePathError("a.txt", "dir/b.txt"))
     }
+
+    @Test
+    fun `单子项链压缩为复合路径`() {
+        val tree =
+            GitOpsTree.buildTree(
+                listOf(
+                    "src/main/java/com/example/Foo.kt",
+                    "src/main/java/com/example/Bar.kt",
+                ),
+            )
+        val dir = GitOpsTree.compact(tree).single()
+        assertTrue(dir.isDir)
+        assertEquals("src/main/java/com/example", dir.name)
+        assertEquals("src/main/java/com/example", dir.path)
+        assertEquals(listOf("Bar.kt", "Foo.kt"), dir.children.map { it.name })
+    }
+
+    @Test
+    fun `目录有多个子项时不压缩`() {
+        val compacted = GitOpsTree.compact(GitOpsTree.buildTree(listOf("src/A.kt", "src/main/B.kt")))
+        val src = compacted.single { it.name == "src" }
+        assertEquals(listOf("main", "A.kt"), src.children.map { it.name })
+    }
+
+    @Test
+    fun `唯一子项是文件时不压缩`() {
+        val src = GitOpsTree.compact(GitOpsTree.buildTree(listOf("src/Only.kt"))).single()
+        assertEquals("src", src.name)
+        assertEquals("src/Only.kt", src.children.single().path)
+    }
+
+    @Test
+    fun `压缩后保留文件状态`() {
+        val statuses = GitOpsStatus.parseFileStatuses(" M src/main/java/com/example/Foo.kt\u0000")
+        val tree = GitOpsTree.buildTree(listOf("src/main/java/com/example/Foo.kt"), statuses)
+        val dir = GitOpsTree.compact(tree).single()
+        assertEquals("src/main/java/com/example", dir.name)
+        assertEquals(
+            'M',
+            dir.children
+                .single()
+                .status
+                ?.marker,
+        )
+    }
+
+    @Test
+    fun `压缩后展平为根层级且子级深度为一`() {
+        val tree =
+            GitOpsTree.buildTree(
+                listOf(
+                    "src/main/java/com/example/Foo.kt",
+                    "src/main/java/com/example/Bar.kt",
+                ),
+            )
+        val rows = GitOpsTree.visibleRows(GitOpsTree.compact(tree), setOf("src/main/java/com/example"))
+        assertEquals(listOf("src/main/java/com/example", "Bar.kt", "Foo.kt"), rows.map { it.node.name })
+        assertEquals(listOf(0, 1, 1), rows.map { it.depth })
+    }
 }

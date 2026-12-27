@@ -223,9 +223,11 @@ private fun ChangeSetDialog(
     val kindById = state.entries.associate { it.id to it.kind }
     val tree =
         remember(state.entries) {
-            GitOpsTree.buildTree(
-                state.entries.map { it.id },
-                state.entries.associate { it.id to GitFileStatus(marker = it.status) },
+            GitOpsTree.compact(
+                GitOpsTree.buildTree(
+                    state.entries.map { it.id },
+                    state.entries.associate { it.id to GitFileStatus(marker = it.status) },
+                ),
             )
         }
     var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
@@ -301,6 +303,7 @@ private fun ChangeSetDialog(
                                     marker.toString(),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = fileStatusColor(marker),
+                                    modifier = Modifier.padding(end = 8.dp),
                                 )
                                 Text(node.name, style = MaterialTheme.typography.bodyMedium)
                             }

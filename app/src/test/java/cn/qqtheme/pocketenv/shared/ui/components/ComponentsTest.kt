@@ -336,6 +336,29 @@ class ComponentsTest {
     }
 
     @Test
+    fun 变更弹窗单子项链压缩为复合目录行() {
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.ChangeSet(
+                        title = "变更情况",
+                        entries =
+                            listOf(
+                                DialogState.ChangeEntry("src/main/java/com/example/A.kt", 'M', GitChangeKind.STAGED),
+                                DialogState.ChangeEntry("src/main/java/com/example/B.kt", 'A', GitChangeKind.STAGED),
+                            ),
+                        textHint = "提交信息",
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("changeset_dir_src/main/java/com/example").assertExists()
+        compose.onNodeWithTag("changeset_item_src/main/java/com/example/A.kt").assertExists()
+        compose.onNodeWithTag("changeset_item_src/main/java/com/example/B.kt").assertExists()
+    }
+
+    @Test
     fun 变更弹窗切回退模式隐藏输入框() {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {

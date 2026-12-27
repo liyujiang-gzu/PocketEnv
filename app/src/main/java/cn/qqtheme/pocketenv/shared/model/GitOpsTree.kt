@@ -255,6 +255,34 @@ object GitOpsTree {
         walk(nodes, 0)
         return rows
     }
+
+    /**
+     * 压缩单子项链：目录仅有一个子项且该子项也是目录时，合并为 `a/b/c` 复合路径
+     * （[GitFileNode.name] 与 [GitFileNode.path] 均取合并后的完整段）；一旦目录有多个子项、
+     * 或唯一子项是文件，即停止合并，文件行始终独立。
+     *
+     * <p>仅用于展示层，不改动状态聚合（合并节点沿用最深目录的聚合状态）。
+     */
+    @JvmStatic
+    fun compact(nodes: List<GitFileNode>): List<GitFileNode> = nodes.map(::compactNode)
+
+    private fun compactNode(node: GitFileNode): GitFileNode {
+        if (!node.isDir) return node
+        var current = node
+        var name = current.name
+        var path = current.path
+        while (current.children.size == 1 && current.children.single().isDir) {
+            val child = current.children.single()
+            name = "$name/${child.name}"
+            path = child.path
+            current = child
+        }
+        return current.copy(
+            name = name,
+            path = path,
+            children = current.children.map(::compactNode),
+        )
+    }
 }
 
 /** 建树过程中的可变节点；[freeze] 后转为不可变 [GitFileNode]。 */
