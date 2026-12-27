@@ -53,6 +53,7 @@
 
     <string name="action_back">Back</string>
     <string name="dialog_ok">OK</string>
+    <string name="dialog_download">Download</string>
     <string name="dialog_clear_input">Clear input</string>
 
     <!-- Crash screen -->

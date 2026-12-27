@@ -46,8 +46,13 @@
     <string name="settings_mcp_ai_search_region_intl">国际</string>
     <string name="settings_mcp_ai_search_region_next">下一步</string>
     <string name="settings_mcp_playwright_browser_title">配置 %1$s</string>
-    <string name="settings_mcp_playwright_browser_message">选择要安装的无头浏览器与下载源；Playwright 主包缺失时将一并安装。</string>
+    <string name="settings_mcp_playwright_browser_message">已下载的浏览器可直接勾选；未下载的点击右侧下载图标选择源安装。</string>
     <string name="settings_mcp_playwright_browser_next">下一步</string>
+    <string name="settings_playwright_source_title">下载 %1$s</string>
+    <string name="settings_playwright_source_message">选择下载源；下载在终端进行，完成后返回本页会自动刷新安装状态。</string>
+    <string name="settings_playwright_source_confirm">下载</string>
+    <string name="settings_playwright_download_action">下载 %1$s</string>
+    <string name="settings_playwright_browser_required">请先下载无头浏览器再继续</string>
     <string name="settings_mcp_agents_message">勾选的编程智能体将注册连接器；取消勾选会移除已有注册。</string>
     <string name="settings_mcp_agents_confirm">应用</string>
     <string name="settings_gen_image_config_title">图像生成配置</string>

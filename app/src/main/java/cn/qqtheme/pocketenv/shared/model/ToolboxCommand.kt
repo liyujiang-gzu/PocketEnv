@@ -76,9 +76,10 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
-                    // 本体复用环境页 Playwright（>=1.62 主包自带 `playwright mcp`），无独立安装；
-                    // isConfigOnly 不会渲染安装按钮，防御性拦截避免误用 gen-image 的校验逻辑。
-                    throw IllegalStateException("Playwright MCP 复用环境页 Playwright，无需单独安装")
+                    // 复用 Playwright 主包（>=1.62 自带 `playwright mcp`）；无头浏览器在「配置」里按需下载
+                    "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「语言运行时」安装 Node.js' >&2; exit 1; }\n" +
+                        "ubox-install npm-install playwright\n" +
+                        "echo 已安装 Playwright（无头浏览器在「配置」里按需下载）"
                 else ->
                     "command -v node >/dev/null 2>&1 || { echo '未找到 Node.js，请先在设置页「语言运行时」安装 Node.js' >&2; exit 1; }\n" +
                         "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] || { echo '未找到 Gen Image 服务脚本，请重装应用'; exit 1; }\n" +
@@ -126,8 +127,10 @@ fun Toolbox.Tool.installIfMissingCommand(): String =
     "if { " + statusCheck() + "; } | grep -q '^" + id() + "=1$'; then " +
         "echo '已安装，跳过'; else " + installCommand() + "; fi"
 
-/** Playwright 支持的浏览器白名单（配置菜单与命令生成共用同一取值域）。 */
-private val PLAYWRIGHT_BROWSER_WHITELIST = setOf("chromium", "firefox", "webkit")
+/** Playwright 支持的浏览器（配置菜单、下载命令与安装状态检测共用同一取值域）。 */
+internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
+
+private val PLAYWRIGHT_BROWSER_WHITELIST = PLAYWRIGHT_BROWSERS.toSet()
 
 /**
  * Playwright 浏览器下载命令（配置入口用）：安装只装 CLI，浏览器按「浏览器 × 源」在此下载。
@@ -259,8 +262,9 @@ fun Toolbox.Tool.removeCommand(): String =
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
-                    // 本体复用环境页 Playwright，无独立卸载；isConfigOnly 不会渲染卸载按钮，防御性拦截。
-                    throw IllegalStateException("Playwright MCP 复用环境页 Playwright，无独立卸载")
+                    // 卸载主包并清理已下载的无头浏览器缓存，再撤销各智能体的 MCP 注册
+                    "ubox-install npm-remove playwright ; rm -rf \"\$HOME/.cache/ms-playwright\"" +
+                        " ; " + Toolbox.mcpRemoveScript("playwright")
                 else ->
                     // 连接器服务脚本随 rootfs 常驻（每次会话刷新），卸载只清启动器、旧 npm 包残留与各智能体注册。
                     "rm -f /usr/local/bin/gen-image-mcp " + ToolboxMcp.GEN_IMAGE_LAUNCHER +

@@ -21,6 +21,7 @@ import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.Dispatchers
@@ -93,8 +94,11 @@ private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String
         }
     }
 
-/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除。 */
-fun SettingsViewModel.configureMcp(tool: Toolbox.Tool?) {
+/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除；[onPlaywrightDownload] 供浏览器下载跳终端。 */
+fun SettingsViewModel.configureMcp(
+    tool: Toolbox.Tool?,
+    onPlaywrightDownload: (browser: String, mirrorUrl: String?) -> Unit = { _, _ -> },
+) {
     if (tool == null) return
     if (tool.id() == "ai-search-mcp") {
         // AI 搜索：先选区域（决定是否注入 SEARCH_REGION），再勾选智能体注册
@@ -106,10 +110,13 @@ fun SettingsViewModel.configureMcp(tool: Toolbox.Tool?) {
         return
     }
     if (tool.id() == "playwright-mcp") {
-        // 浏览器自动化：先选浏览器与下载源（决定安装脚本），再勾选智能体注册；
-        // Playwright 主包与浏览器的安装随连接器一并完成，不再依赖环境页条目
+        // 浏览器自动化：已下载的浏览器可勾选，未下载的点击下载图标跳终端按源下载；
+        // 确认后勾选智能体注册，Playwright 主包缺失时随注册一并安装
         viewModelScope.launch {
-            showPlaywrightBrowserPicker(tool) { key ->
+            showPlaywrightBrowserPicker(
+                tool,
+                onDownload = onPlaywrightDownload,
+            ) { key ->
                 viewModelScope.launch { runMcpConfigure(tool, prepare = playwrightPrepareScript(key)) }
             }
         }
@@ -149,29 +156,81 @@ private fun playwrightPrepareScript(key: String): String {
         playwrightBrowserInstallCommand(browser, mirror?.url?.ifBlank { null })
 }
 
-/** 弹出浏览器自动化的浏览器/下载源选择（上次选择预选），确认后进入智能体勾选。 */
+/** 弹出浏览器自动化的浏览器/下载源选择（上次选择预选），确认后进入智能体勾选；未安装浏览器点击行尾下载图标走下载流程。 */
 internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
     tool: Toolbox.Tool,
+    onDownload: (browser: String, mirrorUrl: String?) -> Unit,
     onConfirm: (String) -> Unit,
 ) {
     val saved = prefs.playwrightBrowserChoice()
-    val choices = playwrightBrowserChoices(ui, context).map { DialogState.Choice(it.key, it.label) }
-    val preselect = choices.indexOfFirst { it.id == saved }.takeIf { it >= 0 } ?: 0
+    val installed = ui.playwrightBrowsers
+    val choices =
+        playwrightBrowserChoices(ui, context).map {
+            DialogState.Choice(
+                it.key,
+                it.label,
+                // 已下载的浏览器可勾选；未下载的显示下载图标，点击进入下载流程
+                downloadable = installed[it.key.substringBefore('_')] != true,
+            )
+        }
+    val preselect =
+        choices.indexOfFirst { it.id == saved && !it.downloadable }.takeIf { it >= 0 }
+            ?: choices.indexOfFirst { !it.downloadable }.takeIf { it >= 0 }
     showDialog(
         DialogState.MultiSelect(
             context.getString(R.string.settings_mcp_playwright_browser_title, tool.title(context)),
             context.getString(R.string.settings_mcp_playwright_browser_message),
             choices,
-            setOf(preselect),
+            setOfNotNull(preselect),
             context.getString(R.string.settings_mcp_playwright_browser_next),
+        ),
+    ) { event ->
+        when (event) {
+            is DialogEvent.MultiSelectConfirmed -> {
+                val key = event.selectedIds.singleOrNull()
+                if (key == null) {
+                    // 没有已安装浏览器可勾选：提示先点下载图标，弹窗保持打开
+                    SnackbarManager.info(context.getString(R.string.settings_playwright_browser_required))
+                    return@showDialog
+                }
+                clearDialog()
+                rememberPlaywrightChoice(key)
+                onConfirm(key)
+            }
+            is DialogEvent.MultiSelectDownloadRequested -> {
+                val browser = event.id.substringBefore('_')
+                if (browser !in PLAYWRIGHT_BROWSERS) return@showDialog
+                clearDialog()
+                viewModelScope.launch { showPlaywrightSourcePicker(browser, onDownload) }
+            }
+            else -> {
+                // 其它事件类型仅在对应弹窗打开时产生
+            }
+        }
+    }
+}
+
+/** 选择下载源后跳终端下载无头浏览器；下载完成返回设置页会随状态刷新更新安装标记。 */
+private suspend fun SettingsViewModel.showPlaywrightSourcePicker(
+    browser: String,
+    onDownload: (browser: String, mirrorUrl: String?) -> Unit,
+) {
+    val mirrors = ToolSource.PLAYWRIGHT_MIRRORS
+    val choices = mirrors.map { DialogState.Choice(it.id, it.label(context)) }
+    showDialog(
+        DialogState.MultiSelect(
+            context.getString(R.string.settings_playwright_source_title, context.getString(playwrightBrowserName(browser))),
+            context.getString(R.string.settings_playwright_source_message),
+            choices,
+            setOf(0),
+            context.getString(R.string.settings_playwright_source_confirm),
         ),
     ) { event ->
         if (event is DialogEvent.MultiSelectConfirmed) {
             clearDialog()
-            // 单选语义：只取唯一勾选项；异常勾选兜底第一项（Chromium）
-            val key = event.selectedIds.singleOrNull() ?: choices[0].id
-            rememberPlaywrightChoice(key)
-            onConfirm(key)
+            val id = event.selectedIds.singleOrNull() ?: choices[0].id
+            val mirror = mirrors.firstOrNull { it.id == id }
+            onDownload(browser, mirror?.url?.ifBlank { null })
         }
     }
 }

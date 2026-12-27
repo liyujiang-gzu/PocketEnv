@@ -51,6 +51,9 @@ class SettingsUiState {
     /** Playwright 上次通过配置菜单下载的「浏览器_源id」组合；空表示未选过。 */
     var playwrightBrowserChoice by mutableStateOf("")
 
+    /** Playwright 无头浏览器安装状态（chromium/firefox/webkit → 是否已下载）。 */
+    var playwrightBrowsers by mutableStateOf<Map<String, Boolean>>(emptyMap())
+
     /** 各软件源当前原始值：上下文菜单据此勾选当前项。 */
     var apt by mutableStateOf("")
     var npm by mutableStateOf("")
