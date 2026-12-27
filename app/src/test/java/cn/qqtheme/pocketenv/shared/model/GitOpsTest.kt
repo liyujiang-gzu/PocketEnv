@@ -251,14 +251,14 @@ class GitOpsTest {
     fun `log 脚本带分支图并容忍空仓库`() {
         assertEquals(
             "cd '/root/work/web' && git log -n 30 --graph" +
-                " --pretty=format:'%x1e%h%x1f%at%x1f%an%x1f%s' 2>/dev/null || true",
+                " --pretty=format:'%x1e%h%x1f%at%x1f%an%x1f%s%x1f%d' 2>/dev/null || true",
             GitOpsDiff.logScript("/root/work/web"),
         )
     }
 
     @Test
     fun `历史解析按分隔符还原字段并跳过坏行`() {
-        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复 登录\n坏行\n"
+        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复 登录\u001f\n坏行\n"
         assertEquals(
             listOf(GitCommit("abc1234", 1766100030L, "alice", "修复 登录", "* ")),
             GitOpsDiff.parseLog(output),
@@ -276,7 +276,7 @@ class GitOpsTest {
 
     @Test
     fun `历史解析保留空说明提交`() {
-        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f\n"
+        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f\u001f\n"
         assertEquals(
             listOf(GitCommit("abc1234", 1766100030L, "alice", "", "* ")),
             GitOpsDiff.parseLog(output),
@@ -284,9 +284,20 @@ class GitOpsTest {
     }
 
     @Test
+    fun `历史解析分支装饰为refs列表且空装饰为空列表`() {
+        val output =
+            "* \u001eabc1234\u001f1766100030\u001falice\u001f修复 登录\u001f (HEAD -> main, tag: v1.0)\n" +
+                "| * \u001edef5678\u001f1766100000\u001fbob\u001f特性\u001f (origin/feat)\n"
+        val commits = GitOpsDiff.parseLog(output)
+        assertEquals(listOf("HEAD -> main", "tag: v1.0"), commits[0].refs)
+        assertEquals(listOf("origin/feat"), commits[1].refs)
+    }
+
+    @Test
     fun `历史解析保留图线独占行`() {
         // 合并点：提交行 -> "|\" 图线独占行 -> 另一分支提交行
-        val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f合并\n|\\\n| * \u001edef5678\u001f1766100000\u001fbob\u001f特性\n"
+        val output =
+            "* \u001eabc1234\u001f1766100030\u001falice\u001f合并\u001f\n|\\\n| * \u001edef5678\u001f1766100000\u001fbob\u001f特性\u001f\n"
         val commits = GitOpsDiff.parseLog(output)
         assertEquals(3, commits.size)
         assertTrue("图线独占行应保留为占位", commits[1].shortHash.isEmpty())

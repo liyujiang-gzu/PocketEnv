@@ -12,15 +12,22 @@
  */
 package cn.qqtheme.pocketenv.shared.ui.components
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,10 +55,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
@@ -777,8 +785,65 @@ private fun CredentialsListDialog(
     )
 }
 
-/** 历史列表图线字体：随包的 OpenMono（等宽，保证分支网络对齐；OFL-1.1）。 */
-private val GitGraphFont = FontFamily(Font(R.font.openmono_regular))
+/** 分支泳道图色板：固定鲜明色循环，按泳道取色（与主题无关，深浅色下都可读）。 */
+private val GIT_GRAPH_COLORS =
+    listOf(
+        Color(0xFF2D7FF9),
+        Color(0xFF34A853),
+        Color(0xFFF9AB00),
+        Color(0xFFE5484D),
+        Color(0xFF9A5CF5),
+        Color(0xFF00B8D9),
+    )
+
+/** 泳道宽与整图的封顶泳道数：窄屏下复杂分叉截断展示。 */
+private val GIT_GRAPH_LANE_WIDTH = 12.dp
+private const val GIT_GRAPH_MAX_LANES = 6
+
+/** 历史列表分支标签最多展示的个数，超出折叠为 +N。 */
+private const val GIT_LOG_MAX_REFS = 3
+
+/** 泳道数：全列表统一，按最宽一行取并封顶，保证各行列宽一致、泳道纵向对齐。 */
+private fun graphColumnLanes(items: List<DialogState.GitLogItem>): Int =
+    items
+        .maxOfOrNull { item -> item.graph.count { it != ' ' } }
+        ?.coerceAtLeast(1)
+        ?.coerceAtMost(GIT_GRAPH_MAX_LANES)
+        ?: 1
+
+/**
+ * 分支泳道图：把 `git log --graph` 的前缀字符画成泳道——
+ * `*` 圆点（提交）、`|` 竖线（分支延续）、`\`/`/` 跨行斜线（分叉/合流），按泳道着色。
+ */
+@Composable
+private fun GitGraphCanvas(
+    graph: String,
+    lanes: Int,
+    modifier: Modifier = Modifier,
+) {
+    val laneWidth = with(LocalDensity.current) { GIT_GRAPH_LANE_WIDTH.toPx() }
+    val stroke = with(LocalDensity.current) { 2.dp.toPx() }
+    val dotRadius = with(LocalDensity.current) { 3.dp.toPx() }
+    Canvas(modifier) {
+        val cell = laneWidth
+
+        fun laneX(i: Int) = (i + 0.5f) * cell
+        for ((i, ch) in graph.withIndex()) {
+            if (ch == ' ') continue
+            val color = GIT_GRAPH_COLORS[i % GIT_GRAPH_COLORS.size]
+            val cx = laneX(i)
+            when (ch) {
+                '*', '|' -> drawLine(color, Offset(cx, 0f), Offset(cx, size.height), stroke)
+                '\\' -> drawLine(color, Offset(cx, 0f), Offset(cx + cell, size.height), stroke)
+                '/' -> drawLine(color, Offset(cx, 0f), Offset(cx - cell, size.height), stroke)
+            }
+            if (ch == '*') {
+                drawCircle(Color.White, dotRadius + stroke * 0.5f, Offset(cx, size.height / 2f))
+                drawCircle(color, dotRadius, Offset(cx, size.height / 2f))
+            }
+        }
+    }
+}
 
 /** 提交历史列表：半屏底部形态，整行可点击，右侧箭头提示进入详情；点击经事件回传 hash，无文字关闭按钮。 */
 @Composable
@@ -798,6 +863,8 @@ private fun GitLogListDialog(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                 )
             } else {
+                val lanes = graphColumnLanes(state.items)
+                val graphWidth = GIT_GRAPH_LANE_WIDTH * lanes + 8.dp
                 state.items.forEach { item ->
                     val clickable = item.hash.isNotEmpty()
                     val rowModifier =
@@ -811,15 +878,23 @@ private fun GitLogListDialog(
                             Modifier.fillMaxWidth().padding(vertical = 2.dp)
                         }
                     Row(
-                        modifier = rowModifier,
+                        modifier = rowModifier.height(IntrinsicSize.Min),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (item.graph.isNotEmpty()) {
-                            Text(
-                                text = item.graph,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = GitGraphFont,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            GitGraphCanvas(
+                                graph = item.graph,
+                                lanes = lanes,
+                                modifier =
+                                    Modifier
+                                        .width(graphWidth)
+                                        .then(
+                                            if (clickable) {
+                                                Modifier.fillMaxHeight()
+                                            } else {
+                                                Modifier.height(16.dp)
+                                            },
+                                        ).padding(end = 8.dp),
                             )
                         }
                         if (clickable) {
@@ -830,6 +905,33 @@ private fun GitLogListDialog(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                                if (item.refs.isNotEmpty()) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    ) {
+                                        item.refs.take(GIT_LOG_MAX_REFS).forEach { ref ->
+                                            Text(
+                                                text = ref,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier =
+                                                    Modifier
+                                                        .background(
+                                                            MaterialTheme.colorScheme.secondaryContainer,
+                                                            RoundedCornerShape(6.dp),
+                                                        ).padding(horizontal = 6.dp, vertical = 2.dp),
+                                            )
+                                        }
+                                        if (item.refs.size > GIT_LOG_MAX_REFS) {
+                                            Text(
+                                                text = "+" + (item.refs.size - GIT_LOG_MAX_REFS),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
                                 Text(
                                     text = item.meta,
                                     style = MaterialTheme.typography.bodySmall,

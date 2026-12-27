@@ -85,7 +85,8 @@ data class GitSearchHit(
 /**
  * 一条提交历史：短 hash、提交时间（Unix 秒）、作者与说明，供历史列表展示与查 diff。
  *
- * <p>[graph] 是该行在 `git log --graph` 中的图线前缀（等宽渲染）；图线独占行的 [shortHash] 为空。
+ * <p>[graph] 是该行在 `git log --graph` 中的泳道结构（供 Canvas 绘线）；
+ * [refs] 为指向该提交的分支/标签装饰（如 `HEAD -> main`、`tag: v1.0`）；图线独占行的 [shortHash] 为空。
  */
 data class GitCommit(
     val shortHash: String,
@@ -93,6 +94,7 @@ data class GitCommit(
     val author: String,
     val subject: String,
     val graph: String = "",
+    val refs: List<String> = emptyList(),
 )
 
 /**

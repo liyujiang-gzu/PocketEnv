@@ -205,8 +205,10 @@ sealed interface DialogState {
         val hash: String,
         val subject: String,
         val meta: String,
-        /** 分支图线前缀（等宽渲染）；图线独占行 [hash] 为空。 */
+        /** 分支泳道结构（Canvas 绘线）；图线独占行 [hash] 为空。 */
         val graph: String = "",
+        /** 指向该提交的分支/标签装饰（如 `HEAD -> main`、`tag: v1.0`），以小标签展示。 */
+        val refs: List<String> = emptyList(),
     )
 }
 
