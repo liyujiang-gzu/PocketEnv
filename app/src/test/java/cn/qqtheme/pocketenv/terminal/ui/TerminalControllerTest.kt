@@ -591,7 +591,7 @@ class TerminalControllerTest {
 
         override fun navigateToTerminal(route: TerminalRoute) {}
 
-        override fun openPro() {
+        override fun openProfessional() {
             proOpened = true
         }
 

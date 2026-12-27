@@ -80,7 +80,7 @@ class AppNavigator : Navigator {
     ) = navigateToTerminal(TerminalRoute(name = name, command = command))
 
     /** 打开官网专业版介绍页：应用内内置浏览器展示。 */
-    override fun openPro() {
+    override fun openProfessional() {
         backStack?.add(ProRoute)
     }
 

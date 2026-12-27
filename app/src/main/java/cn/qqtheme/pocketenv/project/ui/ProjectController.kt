@@ -392,7 +392,7 @@ class ProjectController(
     }
 
     override fun onOpenPro() {
-        navigator.openPro()
+        navigator.openProfessional()
     }
 
     override fun onOpenUpdate() {
