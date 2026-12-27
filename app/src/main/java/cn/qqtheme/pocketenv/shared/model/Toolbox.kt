@@ -548,7 +548,6 @@ class Toolbox private constructor() {
                     apt("cli", "tool_cli_title", "tool_cli_summary", "less", "tree", "zip", "unzip", "xz-utils", "jq", "yq", "fzf", "ripgrep", "file"),
                     apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "netcat-openbsd", "net-tools"),
                     apt("edit", "tool_edit_title", "tool_edit_summary", "vim", "neovim", "micro"),
-                    Tool("helix", "tool_helix_title", "tool_helix_summary", Kind.COMING_SOON, emptyArray(), null, null),
                 ),
                 Section(
                     SECTION_VCS_KEY,

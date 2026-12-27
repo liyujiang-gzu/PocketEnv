@@ -107,8 +107,6 @@ private fun Context.toolboxString(key: String): String =
             "tool_sys_title" -> R.string.tool_sys_title
             "tool_edit_summary" -> R.string.tool_edit_summary
             "tool_edit_title" -> R.string.tool_edit_title
-            "tool_helix_summary" -> R.string.tool_helix_summary
-            "tool_helix_title" -> R.string.tool_helix_title
             "tool_dnsmasq_summary" -> R.string.tool_dnsmasq_summary
             "tool_dnsmasq_title" -> R.string.tool_dnsmasq_title
             "tool_mkcert_summary" -> R.string.tool_mkcert_summary

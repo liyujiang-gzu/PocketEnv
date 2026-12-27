@@ -77,8 +77,8 @@ class ToolboxTest {
             Toolbox.SECTIONS.map { it.titleKey() },
         )
         assertEquals(
-            "常用工具依次为系统命令、文件命令、网络命令、编辑命令与 Helix 占位",
-            listOf("sys", "cli", "net", "edit", "helix"),
+            "常用工具依次为系统命令、文件命令、网络命令与编辑命令",
+            listOf("sys", "cli", "net", "edit"),
             Toolbox.SECTIONS[0].tools().map { it.id() },
         )
         assertEquals(

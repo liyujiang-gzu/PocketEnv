@@ -26,8 +26,6 @@
     <string name="tool_cli_summary">tree、zip/unzip、ripgrep、jq 等，智能体常调用 zip/unzip 打包/解压缩</string>
     <string name="tool_edit_title">编辑命令</string>
     <string name="tool_edit_summary">vim、neovim、micro 等，智能体在终端里直接修改文件</string>
-    <string name="tool_helix_title">Helix</string>
-    <string name="tool_helix_summary">模态终端编辑器，内置 LSP；apt 源暂无包，安装待适配</string>
     <!-- 开发工具 -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">源代码版本控制，智能体改代码基本都需要</string>

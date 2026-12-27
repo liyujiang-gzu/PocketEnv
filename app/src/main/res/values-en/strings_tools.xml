@@ -26,8 +26,6 @@
     <string name="tool_sys_summary">lsof, htop, dust, strace, tmux and more for ports, processes and disk usage</string>
     <string name="tool_edit_title">Editor commands</string>
     <string name="tool_edit_summary">vim, neovim, micro and more; AI agents edit files right in the terminal</string>
-    <string name="tool_helix_title">Helix</string>
-    <string name="tool_helix_summary">Modal terminal editor with built-in LSP; not in the apt archive yet, install pending</string>
     <!-- Dev tools -->
     <string name="tool_git_title">Git</string>
     <string name="tool_git_summary">Source code version control; AI agents basically need it to change code</string>
