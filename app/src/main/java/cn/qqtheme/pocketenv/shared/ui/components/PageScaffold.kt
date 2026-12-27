@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -64,6 +65,8 @@ val DefaultMaxContentWidth: Dp = 720.dp
 @Composable
 fun PageScaffold(
     title: String,
+    /** 富文本标题（可选）；提供时覆盖 [title]，用于标题内局部着色（如脏标记红点）。 */
+    titleAnnotated: AnnotatedString? = null,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     navigationIcon: (@Composable () -> Unit)? = null,
@@ -88,7 +91,7 @@ fun PageScaffold(
                     title = {
                         // 标题只占一行：超长时先省略，再以跑马灯滚动展示全文。
                         Text(
-                            text = title,
+                            text = titleAnnotated ?: AnnotatedString(title),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.basicMarquee(),

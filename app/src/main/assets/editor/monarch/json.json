@@ -4,6 +4,8 @@
   "tokenizer": {
     "root": [
       [ "[ \\t\\r\\n]+", "white" ],
+      [ "//.*$", "comment" ],
+      [ "/\\*", { "token": "comment", "next": "@comment" } ],
       [ "\\\"", { "token": "string", "next": "@string" } ],
       [ "-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?", "number" ],
       [ "\\{", "delimiter.bracket" ],
@@ -18,6 +20,11 @@
       [ "[^\\\\\"]+", "string" ],
       [ "\\\\.", "string.escape" ],
       [ "\\\"", { "token": "string", "next": "@pop" } ]
+    ],
+    "comment": [
+      [ "[^\\*]+", "comment" ],
+      [ "\\*/", { "token": "comment", "next": "@pop" } ],
+      [ "\\*", "comment" ]
     ]
   }
 }

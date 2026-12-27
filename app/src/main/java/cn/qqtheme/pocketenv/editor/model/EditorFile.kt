@@ -36,9 +36,6 @@ enum class EditorLanguage(
     KOTLIN("Kotlin"),
     JAVA("Java"),
     PYTHON("Python"),
-
-    /** MicroPython 源码（`.mpy`）；与 CPython 的高亮分开，便于后续差异化。 */
-    MICRO_PYTHON("MicroPython"),
     JAVASCRIPT("JavaScript"),
     REACT_JSX("React JSX"),
     TYPESCRIPT("TypeScript"),
@@ -51,6 +48,9 @@ enum class EditorLanguage(
     C("C"),
     C_HEADER("C Header"),
     CPP("C++"),
+
+    /** C# 源码（`.cs`）；词法回退复用 Java 语法，暂不单列专用 C# 语法。 */
+    CSHARP("C#"),
     RUST("Rust"),
     GO("Go"),
     SWIFT("Swift"),
@@ -60,7 +60,7 @@ enum class EditorLanguage(
     SHELL("Shell"),
     SQL("SQL"),
     YAML("YAML"),
-    TOML("TOML"),
+    TOML("INI-like"),
     GRADLE("Gradle"),
     TEXT("Text"),
 
@@ -218,8 +218,9 @@ object EditorFiles {
         return when (extension) {
             "kt", "kts" -> EditorLanguage.KOTLIN
             "java" -> EditorLanguage.JAVA
-            "py", "pyw", "pyi" -> EditorLanguage.PYTHON
-            "mpy" -> EditorLanguage.MICRO_PYTHON
+            "cs" -> EditorLanguage.CSHARP
+            "py", "pyw", "pyi", "pyx" -> EditorLanguage.PYTHON
+            "mpy" -> EditorLanguage.PYTHON
             "js", "mjs", "cjs" -> EditorLanguage.JAVASCRIPT
             "jsx" -> EditorLanguage.REACT_JSX
             "ts", "mts", "cts" -> EditorLanguage.TYPESCRIPT
@@ -228,21 +229,24 @@ object EditorFiles {
             "html", "htm", "xhtml", "vue", "svelte", "astro", "erb" -> EditorLanguage.HTML
             "css", "scss", "sass", "less", "styl" -> EditorLanguage.CSS
             "json", "json5", "jsonc", "jsonl", "ndjson", "webmanifest", "geojson" -> EditorLanguage.JSON
-            "xml", "svg", "plist", "xsd", "xsl", "xslt", "rss", "atom", "kml" -> EditorLanguage.XML
-            "md", "markdown", "mdx", "mkd" -> EditorLanguage.MARKDOWN
+            // TS 增量编译信息（.tsbuildinfo）实为 JSON
+            "tsbuildinfo" -> EditorLanguage.JSON
+            "xml", "svg", "plist", "xsd", "xsl", "xslt", "rss", "atom", "kml", "dtd", "wsdl" -> EditorLanguage.XML
+            "md", "markdown", "mdx", "mkd", "mkdn" -> EditorLanguage.MARKDOWN
             "c" -> EditorLanguage.C
             "h" -> EditorLanguage.C_HEADER
-            "cpp", "cc", "cxx", "hpp", "hh", "hxx", "ino", "ixx", "cppm" -> EditorLanguage.CPP
+            "cpp", "cc", "cxx", "hpp", "hh", "hxx", "ino", "ixx", "cppm", "ipp", "tpp" -> EditorLanguage.CPP
             "rs" -> EditorLanguage.RUST
             "go" -> EditorLanguage.GO
             "swift" -> EditorLanguage.SWIFT
             "dart" -> EditorLanguage.DART
-            "php", "phtml" -> EditorLanguage.PHP
-            "rb" -> EditorLanguage.RUBY
+            "php", "phtml", "phps" -> EditorLanguage.PHP
+            "rb", "rake", "gemspec", "ru" -> EditorLanguage.RUBY
             "sh", "bash", "zsh", "fish", "ksh", "ash", "dash", "ps1", "bat", "cmd" -> EditorLanguage.SHELL
             "sql" -> EditorLanguage.SQL
             "yml", "yaml" -> EditorLanguage.YAML
-            "toml" -> EditorLanguage.TOML
+            // INI 风格配置文件（.env/.ini/.properties 等）复用 TOML 词法
+            "toml", "env", "ini", "properties", "conf", "config", "cnf", "cfg" -> EditorLanguage.TOML
             "gradle" -> EditorLanguage.GRADLE
             else -> EditorLanguage.TEXT
         }

@@ -37,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 编辑器菜单：开关类选项（含软换行）+ 带当前值的字号/缩进调节 + 配色/语法二级列表。 */
+/** 编辑器菜单：开关类选项（含软换行）+ 带当前值的字号调节 + 配色/语法二级列表。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
 class EditorMenuTest {
@@ -95,27 +95,13 @@ class EditorMenuTest {
     }
 
     @Test
-    fun 缩进调节显示当前值() {
-        val state = render(initial = EditorPreferences(tabSize = 4))
-        compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
-        compose.onNodeWithText(context.getString(R.string.editor_menu_tab_size, 4)).assertExists()
-
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_INCREASE).performClick()
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_DECREASE).performClick()
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_DECREASE).performClick()
-
-        assertEquals(3, state.value.tabSize)
-        compose.onNodeWithText(context.getString(R.string.editor_menu_tab_size, 3)).assertExists()
-    }
-
-    @Test
-    fun 配色方案默认Dracula并可切换() {
+    fun 配色方案默认VSCodeDark并可切换() {
         val state = render()
-        assertEquals(EditorColorSchema.DRACULA, state.value.colorSchema)
+        assertEquals(EditorColorSchema.VS_CODE_DARK, state.value.colorSchema)
 
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(context.getString(R.string.editor_menu_color_schema)).performClick()
-        compose.onNodeWithText("Dracula").assertExists()
+        compose.onNodeWithText("VS Code Dark").assertExists()
         compose.onNodeWithText("Monokai").performClick()
 
         assertEquals(EditorColorSchema.MONOKAI, state.value.colorSchema)
@@ -163,6 +149,5 @@ class EditorMenuTest {
             .assertCountEquals(0)
         // 调节类动作收在菜单里
         compose.onNodeWithTag(TestTags.EDITOR_TOOL_FONT_INCREASE).assertExists()
-        compose.onNodeWithTag(TestTags.EDITOR_TOOL_TAB_INCREASE).assertExists()
     }
 }

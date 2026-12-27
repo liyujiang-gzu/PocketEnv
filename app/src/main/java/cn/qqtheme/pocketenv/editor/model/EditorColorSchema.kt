@@ -33,8 +33,8 @@ enum class EditorColorSchema(
     ;
 
     companion object {
-        /** 深色界面的默认配色：与常见 Dracula 一致。 */
-        val DEFAULT = DRACULA
+        /** 深色界面的默认配色：VS Code Dark。 */
+        val DEFAULT = VS_CODE_DARK
 
         /** 浅色界面的默认配色：与浅色代码高亮配套。 */
         val DEFAULT_LIGHT = VS_CODE_LIGHT

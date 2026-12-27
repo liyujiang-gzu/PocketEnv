@@ -59,20 +59,20 @@ class EditorPreferencesTest {
 
     @Test
     fun 回落默认配色随界面深浅() {
-        // 偏好读取失败时的回落值也要跟随界面深浅，否则浅色模式会退回 Dracula
+        // 偏好读取失败时的回落值也要跟随界面深浅：浅色 VS Code Light、深色 VS Code Dark
         assertEquals(EditorColorSchema.VS_CODE_LIGHT, defaultEditorPreferences(dark = false).colorSchema)
-        assertEquals(EditorColorSchema.DRACULA, defaultEditorPreferences(dark = true).colorSchema)
+        assertEquals(EditorColorSchema.VS_CODE_DARK, defaultEditorPreferences(dark = true).colorSchema)
     }
 
     @Test
-    fun 配色方案默认Dracula() {
-        assertEquals(EditorColorSchema.DRACULA, EditorPreferences().colorSchema)
-        assertEquals("Dracula", EditorPreferences().colorSchema.themeName)
+    fun 配色方案默认VSCodeDark() {
+        assertEquals(EditorColorSchema.VS_CODE_DARK, EditorPreferences().colorSchema)
+        assertEquals("VS Code Dark", EditorPreferences().colorSchema.themeName)
     }
 
     @Test
-    fun 未知主题名回退Dracula() {
+    fun 未知主题名回退默认深色() {
         // 库升级改名或手工写脏值都不能让编辑器无主题
-        assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Not A Theme", dark = true))
+        assertEquals(EditorColorSchema.VS_CODE_DARK, EditorColorSchema.fromThemeName("Not A Theme", dark = true))
     }
 }

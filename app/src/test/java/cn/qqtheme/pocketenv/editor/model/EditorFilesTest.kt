@@ -46,7 +46,7 @@ class EditorFilesTest {
         assertEquals(EditorLanguage.KOTLIN, EditorFiles.languageOf("Main.kt"))
         assertEquals(EditorLanguage.JAVA, EditorFiles.languageOf("Main.java"))
         assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("main.py"))
-        assertEquals(EditorLanguage.MICRO_PYTHON, EditorFiles.languageOf("board.mpy"))
+        assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("board.mpy"))
         assertEquals(EditorLanguage.TYPESCRIPT, EditorFiles.languageOf("index.ts"))
         assertEquals(EditorLanguage.REACT_TSX, EditorFiles.languageOf("App.tsx"))
         assertEquals(EditorLanguage.GO, EditorFiles.languageOf("main.go"))
@@ -75,6 +75,29 @@ class EditorFilesTest {
         assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("Makefile"))
         // 扩展名大小写不敏感
         assertEquals(EditorLanguage.KOTLIN, EditorFiles.languageOf("MAIN.KT"))
+    }
+
+    @Test
+    fun 配置文件与C井号等扩展名映射() {
+        assertEquals(EditorLanguage.CSHARP, EditorFiles.languageOf("Program.cs"))
+        assertEquals(EditorLanguage.JSON, EditorFiles.languageOf("tsconfig.tsbuildinfo"))
+        // INI 风格配置（.env/.ini/.properties 等）复用 TOML 词法
+        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf(".env"))
+        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("app.ini"))
+        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("gradle.properties"))
+        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("nginx.conf"))
+        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("service.config"))
+        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("setup.cfg"))
+        assertEquals(EditorLanguage.TOML, EditorFiles.languageOf("x.cnf"))
+        // MicroPython 并入 Python
+        assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("boot.mpy"))
+        // 常见扩展名补充
+        assertEquals(EditorLanguage.PYTHON, EditorFiles.languageOf("mod.pyx"))
+        assertEquals(EditorLanguage.XML, EditorFiles.languageOf("beans.wsdl"))
+        assertEquals(EditorLanguage.MARKDOWN, EditorFiles.languageOf("doc.mkdn"))
+        assertEquals(EditorLanguage.CPP, EditorFiles.languageOf("impl.ipp"))
+        assertEquals(EditorLanguage.PHP, EditorFiles.languageOf("index.phps"))
+        assertEquals(EditorLanguage.RUBY, EditorFiles.languageOf("tasks.rake"))
     }
 
     @Test

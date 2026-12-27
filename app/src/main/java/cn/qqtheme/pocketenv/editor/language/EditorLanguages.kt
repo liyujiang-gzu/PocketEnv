@@ -105,7 +105,9 @@ object EditorLanguages {
         when (lang) {
             EditorLanguage.KOTLIN -> "kotlin"
             EditorLanguage.JAVA -> "java"
-            EditorLanguage.PYTHON, EditorLanguage.MICRO_PYTHON -> "python"
+            // C# 回退复用 Java 词法（与 C 复用 C++ 同模式）
+            EditorLanguage.CSHARP -> "java"
+            EditorLanguage.PYTHON -> "python"
             EditorLanguage.JAVASCRIPT, EditorLanguage.REACT_JSX -> "javascript"
             EditorLanguage.TYPESCRIPT, EditorLanguage.REACT_TSX -> "typescript"
             EditorLanguage.HTML -> "html"

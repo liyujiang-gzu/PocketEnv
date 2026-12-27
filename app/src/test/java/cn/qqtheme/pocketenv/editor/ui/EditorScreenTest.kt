@@ -35,6 +35,7 @@ import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.util.Prefs
+import io.github.rosemoe.sora.langs.monarch.MonarchLanguage
 import io.github.rosemoe.sora.text.UndoManager
 import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.runBlocking
@@ -148,6 +149,18 @@ class EditorScreenTest {
         // 重新打开菜单应显示已选语法
         compose.onNodeWithTag(TestTags.EDITOR_MENU).performClick()
         compose.onNodeWithText(EditorLanguage.KOTLIN.label).assertExists()
+    }
+
+    @Test
+    fun 打开JSON文件时缺口语法已加载而非回退纯文本() {
+        render(EditorRoute(newFile("data.json", "{\"a\": 1}\n"), "project/data.json"))
+        waitForTag(TestTags.EDITOR_MENU)
+
+        // MonarchLanguage 继承自 EmptyLanguage；用 is MonarchLanguage 区分「真实高亮」与「基类空语言」
+        assertTrue(
+            "JSON 应使用 Monarch 语法而非基类空语言",
+            findEditor().editorLanguage is MonarchLanguage,
+        )
     }
 
     @Test

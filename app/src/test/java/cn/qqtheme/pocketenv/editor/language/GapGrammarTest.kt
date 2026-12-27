@@ -16,6 +16,7 @@ import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import io.github.dingyi222666.monarch.language.Language
 import io.github.dingyi222666.monarch.types.TokenizeState
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -59,6 +60,24 @@ class GapGrammarTest {
         val lang = EditorLanguages.grammarFor(EditorLanguage.JSON)!!
         val scopes = scopesOf(lang, "{\"a\": 1}")
         assertTrue("JSON 应产出 string token，实际：$scopes", scopes.any { it.contains("string") })
+    }
+
+    @Test
+    fun `JSON 支持行注释与块注释高亮`() {
+        val lang = EditorLanguages.grammarFor(EditorLanguage.JSON)!!
+        assertTrue(
+            "行注释应产出 comment token",
+            scopesOf(lang, "// 行注释").any { it.contains("comment") },
+        )
+        assertTrue(
+            "块注释应产出 comment token",
+            scopesOf(lang, "/* 块注释 */").any { it.contains("comment") },
+        )
+    }
+
+    @Test
+    fun `C# 复用 Java 语法`() {
+        assertEquals("java", EditorLanguages.grammarFor(EditorLanguage.CSHARP)?.languageId)
     }
 
     @Test

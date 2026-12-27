@@ -26,12 +26,9 @@
     <string name="editor_tool_redo">Redo</string>
     <string name="editor_tool_font_increase">Font+</string>
     <string name="editor_tool_font_decrease">Font-</string>
-    <string name="editor_tool_tab_increase">Indent+</string>
-    <string name="editor_tool_tab_decrease">Indent-</string>
     <string name="editor_tool_read_only">Read-only</string>
     <string name="editor_tool_edit">Edit</string>
     <string name="editor_menu_font_size">Font size %1$d</string>
-    <string name="editor_menu_tab_size">Indent %1$d</string>
     <string name="editor_menu_color_schema">Color scheme</string>
     <string name="editor_menu_language">Syntax</string>
     <string name="editor_menu_back">Back</string>

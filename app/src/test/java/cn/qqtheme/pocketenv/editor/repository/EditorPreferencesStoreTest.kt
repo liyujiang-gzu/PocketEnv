@@ -74,9 +74,9 @@ class EditorPreferencesStoreTest {
 
     @Test
     fun 未保存过时配色按界面深浅取默认值() {
-        // 界面呈浅色用 VS Code Light，深色用 Dracula；用户没选过才由深浅决定
+        // 界面呈浅色用 VS Code Light，深色用 VS Code Dark；用户没选过才由深浅决定
         assertEquals(EditorColorSchema.VS_CODE_LIGHT, runBlocking { repository.loadPreferences(dark = false) }.colorSchema)
-        assertEquals(EditorColorSchema.DRACULA, runBlocking { repository.loadPreferences(dark = true) }.colorSchema)
+        assertEquals(EditorColorSchema.VS_CODE_DARK, runBlocking { repository.loadPreferences(dark = true) }.colorSchema)
     }
 
     @Test
@@ -90,7 +90,7 @@ class EditorPreferencesStoreTest {
     fun 未知主题名读回时回退默认值() {
         runBlocking { Prefs(app).update { it[stringPreferencesKey("editor_color_schema")] = "Not A Theme" } }
 
-        assertEquals(EditorColorSchema.DRACULA, runBlocking { repository.loadPreferences() }.colorSchema)
+        assertEquals(EditorColorSchema.VS_CODE_DARK, runBlocking { repository.loadPreferences() }.colorSchema)
     }
 
     @Test

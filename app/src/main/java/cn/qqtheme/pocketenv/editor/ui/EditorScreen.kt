@@ -38,9 +38,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.editor.SoraCodeEditor
+import cn.qqtheme.pocketenv.editor.language.EditorLanguages
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFileError
 import cn.qqtheme.pocketenv.editor.model.EditorFileException
@@ -88,6 +92,8 @@ fun EditorScreen(
         loading = true
         failure = null
         try {
+            // 缺口语法（JSON/TOML/Gradle）由资产补齐，必须先于编辑器构建完成注册，否则回退纯文本
+            EditorLanguages.loadGapGrammars(context)
             preferences = loadPreferencesOrDefault(repository, darkTheme)
             document = withContext(Dispatchers.IO) { repository.read(route.guestPath) }
         } catch (error: EditorFileException) {
@@ -207,8 +213,16 @@ private fun EditorContent(
         }
     }
 
+    val dirtyTitle =
+        buildAnnotatedString {
+            append(route.title)
+            if (dirty) {
+                withStyle(SpanStyle(color = MaterialTheme.colorScheme.error)) { append(" •") }
+            }
+        }
     PageScaffold(
-        title = if (dirty) "${route.title} •" else route.title,
+        title = route.title,
+        titleAnnotated = dirtyTitle,
         onBack = requestBack,
         topBarTransparent = true,
         actions = {

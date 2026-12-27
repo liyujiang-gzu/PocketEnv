@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
-import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.TextDecrease
@@ -188,21 +186,6 @@ private fun MainPage(
                 icon = Icons.Default.TextIncrease,
                 label = stringResource(R.string.editor_tool_font_increase),
             ) { onPreferencesChange(preferences.copy(fontSize = preferences.fontSize + 1)) },
-    )
-    AdjustItem(
-        label = stringResource(R.string.editor_menu_tab_size, preferences.tabSize),
-        decrease =
-            AdjustButton(
-                tag = TestTags.EDITOR_TOOL_TAB_DECREASE,
-                icon = Icons.AutoMirrored.Filled.FormatIndentDecrease,
-                label = stringResource(R.string.editor_tool_tab_decrease),
-            ) { onPreferencesChange(preferences.copy(tabSize = preferences.tabSize - 1)) },
-        increase =
-            AdjustButton(
-                tag = TestTags.EDITOR_TOOL_TAB_INCREASE,
-                icon = Icons.AutoMirrored.Filled.FormatIndentIncrease,
-                label = stringResource(R.string.editor_tool_tab_increase),
-            ) { onPreferencesChange(preferences.copy(tabSize = preferences.tabSize + 1)) },
     )
     HorizontalDivider()
     ValueItem(
