@@ -160,6 +160,8 @@ internal fun LazyListScope.gitContentItems(
 ) {
     val search = state.search
     when {
+        // 加载中文件树为空不代表真的没有受版本管理文件，由上方进度条表达加载态
+        state.files.isEmpty() && state.loading -> Unit
         state.files.isEmpty() && state.workspaceDirs.isNotEmpty() -> workspaceDirItems(state.workspaceDirs, onWorkspaceDir)
         state.files.isEmpty() -> item(key = "git-empty-hint") { DrawerHint(R.string.terminal_git_empty_hint) }
         search.searched != null && search.searched == search.query -> {

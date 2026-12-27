@@ -711,6 +711,8 @@ class ProjectController(
     override fun onOpenDrawer() {
         refreshSessions()
         ui.drawerOpen = true
+        // 抽屉打开动画期间尚未触发 onDrawerChanged 加载，先置加载态避免误显示「无受版本管理的文件」
+        ui.gitDrawer = ui.gitDrawer.copy(loading = true)
     }
 
     override fun onSwitchSession(index: Int) {

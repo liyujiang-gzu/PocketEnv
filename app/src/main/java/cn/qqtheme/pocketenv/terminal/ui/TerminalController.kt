@@ -347,6 +347,8 @@ class TerminalController(
     override fun onOpenDrawer() {
         refreshSessions()
         setDrawerOpen(true)
+        // 抽屉打开动画期间尚未触发 onDrawerChanged 加载，先置加载态避免误显示「无受版本管理的文件」
+        viewModel.mutate { it.copy(repoLoading = true) }
     }
 
     private fun setDrawerOpen(open: Boolean) {
