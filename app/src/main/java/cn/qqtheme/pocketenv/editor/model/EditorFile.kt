@@ -49,7 +49,7 @@ enum class EditorLanguage(
     C_HEADER("C Header"),
     CPP("C++"),
 
-    /** C# 源码（`.cs`）；词法回退复用 Java 语法，暂不单列专用 C# 语法。 */
+    /** C# 源码（`.cs`）；使用 pack 自带的专用 C# 语法。 */
     CSHARP("C#"),
     RUST("Rust"),
     GO("Go"),
@@ -268,6 +268,8 @@ object EditorFiles {
         val name = fileName.lowercase(Locale.ROOT)
         // 无扩展名的 Shell 启动配置按点文件名识别
         if (name in SHELL_DOTFILES) return EditorLanguage.SHELL
+        // Dockerfile 无扩展名，按文件名识别（含 dockerfile.dev 等变体）
+        if (name == "dockerfile" || name.startsWith("dockerfile.")) return EditorLanguage.DOCKERFILE
         val extension = name.substringAfterLast('.', "")
         return when (extension) {
             "kt", "kts" -> EditorLanguage.KOTLIN
@@ -281,12 +283,12 @@ object EditorFiles {
             "tsx" -> EditorLanguage.REACT_TSX
             // 前端单文件组件只有标记可高亮，脚本段退化为普通文本
             "html", "htm", "xhtml", "vue", "svelte", "astro", "erb" -> EditorLanguage.HTML
-            "css", "scss", "sass", "less", "styl" -> EditorLanguage.CSS
+            "css", "sass", "styl" -> EditorLanguage.CSS
             "json", "json5", "jsonc", "jsonl", "ndjson", "webmanifest", "geojson" -> EditorLanguage.JSON
             // TS 增量编译信息（.tsbuildinfo）实为 JSON
             "tsbuildinfo" -> EditorLanguage.JSON
             "xml", "svg", "plist", "xsd", "xsl", "xslt", "rss", "atom", "kml", "dtd", "wsdl" -> EditorLanguage.XML
-            "md", "markdown", "mdx", "mkd", "mkdn" -> EditorLanguage.MARKDOWN
+            "md", "markdown", "mkd", "mkdn" -> EditorLanguage.MARKDOWN
             "c" -> EditorLanguage.C
             "h" -> EditorLanguage.C_HEADER
             "cpp", "cc", "cxx", "hpp", "hh", "hxx", "ino", "ixx", "cppm", "ipp", "tpp" -> EditorLanguage.CPP
@@ -296,12 +298,55 @@ object EditorFiles {
             "dart" -> EditorLanguage.DART
             "php", "phtml", "phps" -> EditorLanguage.PHP
             "rb", "rake", "gemspec", "ru" -> EditorLanguage.RUBY
-            "sh", "bash", "zsh", "fish", "ksh", "ash", "dash", "ps1", "bat", "cmd" -> EditorLanguage.SHELL
+            "sh", "bash", "zsh", "fish", "ksh", "ash", "dash" -> EditorLanguage.SHELL
             "sql" -> EditorLanguage.SQL
             "yml", "yaml" -> EditorLanguage.YAML
             // INI 风格配置文件（.env/.ini/.properties 等）复用 TOML 词法
             "toml", "env", "ini", "properties", "conf", "config", "cnf", "cfg" -> EditorLanguage.TOML
             "gradle" -> EditorLanguage.GRADLE
+            // pack 新接入语言：常见扩展名自动识别（歧义过大的 .m/.ml/.s/.st 等仍仅菜单可选）
+            "scss" -> EditorLanguage.SCSS
+            "less" -> EditorLanguage.LESS
+            "mdx" -> EditorLanguage.MDX
+            "ps1", "psm1", "psd1" -> EditorLanguage.POWERSHELL
+            "bat", "cmd" -> EditorLanguage.BAT
+            "abap" -> EditorLanguage.ABAP
+            "cls", "trigger" -> EditorLanguage.APEX
+            "azcli" -> EditorLanguage.AZCLI
+            "bicep" -> EditorLanguage.BICEP
+            "clj", "cljs", "cljc", "edn" -> EditorLanguage.CLOJURE
+            "coffee", "litcoffee" -> EditorLanguage.COFFEESCRIPT
+            "csp" -> EditorLanguage.CSP
+            "cypher", "cql" -> EditorLanguage.CYPHER
+            "ecl" -> EditorLanguage.ECL
+            "ex", "exs" -> EditorLanguage.ELIXIR
+            "fs", "fsi", "fsx" -> EditorLanguage.FSHARP
+            "graphql", "gql" -> EditorLanguage.GRAPHQL
+            "hbs", "handlebars" -> EditorLanguage.HANDLEBARS
+            "hcl", "tf", "tfvars" -> EditorLanguage.HCL
+            "jl" -> EditorLanguage.JULIA
+            "liquid" -> EditorLanguage.LIQUID
+            "lua" -> EditorLanguage.LUA
+            "pas", "pp", "dpr" -> EditorLanguage.PASCAL
+            "ligo" -> EditorLanguage.PASCALIGO
+            "pl", "pm" -> EditorLanguage.PERL
+            "dats", "sats", "hats" -> EditorLanguage.POSTIATS
+            "pq", "pqm" -> EditorLanguage.POWERQUERY
+            "proto" -> EditorLanguage.PROTOBUF
+            "pug", "jade" -> EditorLanguage.PUG
+            "qs" -> EditorLanguage.QSHARP
+            "r" -> EditorLanguage.R
+            "cshtml", "razor" -> EditorLanguage.RAZOR
+            "rst" -> EditorLanguage.RESTRUCTUREDTEXT
+            "sb" -> EditorLanguage.SB
+            "scala", "sc" -> EditorLanguage.SCALA
+            "scm", "ss" -> EditorLanguage.SCHEME
+            "rq", "sparql" -> EditorLanguage.SPARQL
+            "sv", "svh" -> EditorLanguage.SYSTEMVERILOG
+            "tcl" -> EditorLanguage.TCL
+            "twig" -> EditorLanguage.TWIG
+            "vb" -> EditorLanguage.VB
+            "wgsl" -> EditorLanguage.WGSL
             else -> EditorLanguage.TEXT
         }
     }

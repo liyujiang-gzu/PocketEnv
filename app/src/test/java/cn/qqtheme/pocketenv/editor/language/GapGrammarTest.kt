@@ -76,8 +76,8 @@ class GapGrammarTest {
     }
 
     @Test
-    fun `C# 复用 Java 语法`() {
-        assertEquals("java", EditorLanguages.grammarFor(EditorLanguage.CSHARP)?.languageId)
+    fun `C# 使用专用 C# 语法`() {
+        assertEquals("csharp", EditorLanguages.grammarFor(EditorLanguage.CSHARP)?.languageId)
     }
 
     @Test

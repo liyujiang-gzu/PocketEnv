@@ -26,6 +26,7 @@ import io.github.dingyi222666.monarch.languages.CameligoLanguage
 import io.github.dingyi222666.monarch.languages.ClojureLanguage
 import io.github.dingyi222666.monarch.languages.CoffeescriptLanguage
 import io.github.dingyi222666.monarch.languages.CppLanguage
+import io.github.dingyi222666.monarch.languages.CsharpLanguage
 import io.github.dingyi222666.monarch.languages.CspLanguage
 import io.github.dingyi222666.monarch.languages.CssLanguage
 import io.github.dingyi222666.monarch.languages.CypherLanguage
@@ -159,8 +160,7 @@ object EditorLanguages {
         when (lang) {
             EditorLanguage.KOTLIN -> "kotlin"
             EditorLanguage.JAVA -> "java"
-            // C# 回退复用 Java 词法（与 C 复用 C++ 同模式）
-            EditorLanguage.CSHARP -> "java"
+            EditorLanguage.CSHARP -> "csharp"
             EditorLanguage.PYTHON -> "python"
             EditorLanguage.JAVASCRIPT, EditorLanguage.REACT_JSX -> "javascript"
             EditorLanguage.TYPESCRIPT, EditorLanguage.REACT_TSX -> "typescript"
@@ -257,6 +257,7 @@ object EditorLanguages {
         listOf(
             grammar("kotlin", KotlinLanguage, "Kotlin"),
             grammar("java", JavaLanguage, "Java"),
+            grammar("csharp", CsharpLanguage, "C#"),
             grammar("python", PythonLanguage, "Python"),
             grammar("javascript", JavascriptLanguage, "JavaScript"),
             grammar("typescript", TypescriptLanguage, "TypeScript"),

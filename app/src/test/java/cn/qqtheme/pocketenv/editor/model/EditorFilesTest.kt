@@ -64,10 +64,10 @@ class EditorFilesTest {
         assertEquals(EditorLanguage.CSS, EditorFiles.languageOf("theme.styl"))
         assertEquals(EditorLanguage.JSON, EditorFiles.languageOf("tsconfig.jsonc"))
         assertEquals(EditorLanguage.XML, EditorFiles.languageOf("style.xslt"))
-        assertEquals(EditorLanguage.MARKDOWN, EditorFiles.languageOf("post.mdx"))
+        assertEquals(EditorLanguage.MDX, EditorFiles.languageOf("post.mdx"))
         assertEquals(EditorLanguage.CPP, EditorFiles.languageOf("sketch.ino"))
         assertEquals(EditorLanguage.PHP, EditorFiles.languageOf("view.phtml"))
-        assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf("deploy.ps1"))
+        assertEquals(EditorLanguage.POWERSHELL, EditorFiles.languageOf("deploy.ps1"))
         // 点文件没有扩展名，按文件名识别；未知点文件与无扩展名文件仍为纯文本
         assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf(".zshrc"))
         assertEquals(EditorLanguage.SHELL, EditorFiles.languageOf(".profile"))
@@ -98,6 +98,29 @@ class EditorFilesTest {
         assertEquals(EditorLanguage.CPP, EditorFiles.languageOf("impl.ipp"))
         assertEquals(EditorLanguage.PHP, EditorFiles.languageOf("index.phps"))
         assertEquals(EditorLanguage.RUBY, EditorFiles.languageOf("tasks.rake"))
+    }
+
+    @Test
+    fun 新增语言扩展名自动识别() {
+        assertEquals(EditorLanguage.SCSS, EditorFiles.languageOf("a.scss"))
+        assertEquals(EditorLanguage.LESS, EditorFiles.languageOf("a.less"))
+        assertEquals(EditorLanguage.MDX, EditorFiles.languageOf("a.mdx"))
+        assertEquals(EditorLanguage.POWERSHELL, EditorFiles.languageOf("a.ps1"))
+        assertEquals(EditorLanguage.BAT, EditorFiles.languageOf("a.bat"))
+        assertEquals(EditorLanguage.BAT, EditorFiles.languageOf("a.cmd"))
+        assertEquals(EditorLanguage.DOCKERFILE, EditorFiles.languageOf("Dockerfile"))
+        assertEquals(EditorLanguage.DOCKERFILE, EditorFiles.languageOf("Dockerfile.dev"))
+        assertEquals(EditorLanguage.LUA, EditorFiles.languageOf("init.lua"))
+        assertEquals(EditorLanguage.SCALA, EditorFiles.languageOf("Main.scala"))
+        assertEquals(EditorLanguage.JULIA, EditorFiles.languageOf("run.jl"))
+        assertEquals(EditorLanguage.ELIXIR, EditorFiles.languageOf("app.ex"))
+        assertEquals(EditorLanguage.CLOJURE, EditorFiles.languageOf("core.clj"))
+        assertEquals(EditorLanguage.PROTOBUF, EditorFiles.languageOf("svc.proto"))
+        assertEquals(EditorLanguage.GRAPHQL, EditorFiles.languageOf("schema.graphql"))
+        assertEquals(EditorLanguage.HCL, EditorFiles.languageOf("main.tf"))
+        assertEquals(EditorLanguage.PERL, EditorFiles.languageOf("run.pl"))
+        assertEquals(EditorLanguage.FSHARP, EditorFiles.languageOf("mod.fs"))
+        assertEquals(EditorLanguage.VB, EditorFiles.languageOf("Form.vb"))
     }
 
     @Test

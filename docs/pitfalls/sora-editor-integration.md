@@ -17,7 +17,7 @@
   用纯 Java [joni](https://github.com/jruby/joni)（`applyOnigRegexLibToGlobal()`）实现，**无原生 `.so`**，arm64 无 ABI 风险。
 - **语言**：语法方案菜单开放 monarch-language-pack 的全部语言（pack 自带 + 缺口补齐），
   本地枚举 `EditorLanguage` 逐门映射到注册 id 并注册到 `packGrammars`；缺口语法 JSON/TOML/Gradle
-  用 `assets/editor/monarch/*.json` 补齐；C/C 头复用 C++ 词法、C#→Java、
+  用 `assets/editor/monarch/*.json` 补齐；C/C 头复用 C++ 词法、
   JSX/TSX→JavaScript/TypeScript 为别名。
 - **配色**：13 套 Monarch 主题——8 套内置 VS Code 主题（Dracula/Monokai/VS Code Dark/Solarized Dark/
   Night Owl/VS Code Light/GitHub Light/Solarized Light）+ 5 套复刻自 sora 官方 `EditorColorScheme`
@@ -133,7 +133,7 @@
   注册任何语法前必须 `applyOnigRegexLibToGlobal()`（纯 Java joni，无 `.so`，arm64 无 ABI 风险）。
 - **languageId/scopeName 必须自洽**：`GrammarDefinition` 的 `languageId` 与 `scopeName` 要等于
   `languageIdOf` 返回的字符串，否则 `registry.findGrammar(id)` 取不到该语法。
-- **别名复用词法**：C/C 头 → `cpp`、C# → `java`、JSX/TSX → `javascript`/`typescript`
+- **别名复用词法**：C/C 头 → `cpp`、JSX/TSX → `javascript`/`typescript`
   都是让 `languageIdOf` 返回同一个 id、`grammarFor` 取同一个 grammar，共用一套词法；别名语言无需单独注册语法。
 - **版本耦合**：`sora-editor`（editor + language-monarch 同版本）、`monarch-language-pack`、
   `monarch-json-loader`、底层 `monarch` 之间版本要匹配；升级按「五、升级检查表」走。
