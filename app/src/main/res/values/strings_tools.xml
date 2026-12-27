@@ -20,7 +20,7 @@
     <string name="group_mysql">MySQL</string>
     <!-- 常用工具 -->
     <string name="tool_net_title">网络命令</string>
-    <string name="tool_net_summary">curl、wget、nslookup、netcat、ifconfig、ping 和 HTTPS 根证书，智能体常调用 curl 获取网页数据</string>
+    <string name="tool_net_summary">curl、wget、nslookup、ifconfig、ping 和 HTTPS 根证书，智能体常调用 curl 获取网页数据</string>
     <string name="tool_cli_title">文件命令</string>
     <string name="tool_sys_title">系统命令</string>
     <string name="tool_sys_summary">lsof、htop、dust、strace、tmux 等，排查端口占用、进程与磁盘空间</string>

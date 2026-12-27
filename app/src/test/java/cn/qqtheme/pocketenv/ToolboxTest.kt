@@ -34,7 +34,7 @@ class ToolboxTest {
     @Test
     fun `apt 安装命令包含全部包名`() {
         assertEquals(
-            "ubox-install apt curl wget ca-certificates dnsutils netcat-openbsd net-tools",
+            "ubox-install apt curl wget ca-certificates dnsutils net-tools",
             tool("net").installCommand(),
         )
     }
@@ -46,7 +46,7 @@ class ToolboxTest {
         assertTrue(
             "应按包逐个探测，已安装的跳过",
             command.contains(
-                "for p in curl wget ca-certificates dnsutils netcat-openbsd net-tools" +
+                "for p in curl wget ca-certificates dnsutils net-tools" +
                     " less tree zip unzip xz-utils jq yq fzf ripgrep file git;",
             ),
         )
@@ -523,7 +523,7 @@ class ToolboxTest {
         assertEquals("ubox-rust", tool("rust").installCommand())
         // 无下载源的工具忽略该参数，保持原命令
         assertEquals(
-            "ubox-install apt curl wget ca-certificates dnsutils netcat-openbsd net-tools",
+            "ubox-install apt curl wget ca-certificates dnsutils net-tools",
             tool("net").installCommand(url),
         )
     }
