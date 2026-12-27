@@ -92,18 +92,23 @@ private fun GitRows(
         onClick = if (installed) callbacks::onGitSectionToggle else null,
     )
     if (gitExpanded && installed) {
-        GitConfigRow(
-            R.string.settings_git_config_author,
-            TestTags.settingsRow("git_author"),
-        ) { callbacks.onGitConfigAction(GitConfigKeys.AUTHOR) }
-        GitConfigRow(
-            R.string.settings_git_config_branch,
-            TestTags.settingsRow("git_branch"),
-        ) { callbacks.onGitConfigAction(GitConfigKeys.BRANCH) }
-        GitConfigRow(
-            R.string.settings_git_config_credentials,
-            TestTags.settingsRow("git_credentials"),
-        ) { callbacks.onGitConfigAction(GitConfigKeys.CREDENTIALS) }
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GitConfigRow(
+                R.string.settings_git_config_author,
+                TestTags.settingsRow("git_author"),
+            ) { callbacks.onGitConfigAction(GitConfigKeys.AUTHOR) }
+            GitConfigRow(
+                R.string.settings_git_config_branch,
+                TestTags.settingsRow("git_branch"),
+            ) { callbacks.onGitConfigAction(GitConfigKeys.BRANCH) }
+            GitConfigRow(
+                R.string.settings_git_config_credentials,
+                TestTags.settingsRow("git_credentials"),
+            ) { callbacks.onGitConfigAction(GitConfigKeys.CREDENTIALS) }
+        }
     }
 }
 
@@ -205,8 +210,11 @@ internal fun EnvTab(
                     onToggle = if (searching) null else ({ callbacks.onSectionToggle(NETWORK_SECTION_KEY) }),
                 )
                 if (expanded) {
-                    // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进
-                    Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+                    // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         NetworkServiceRows(
                             state = state,
                             callbacks = callbacks,
@@ -242,8 +250,11 @@ internal fun EnvTab(
             onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.titleKey()) }),
         )
         if (!expanded) return@forEach
-        // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+        // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             hits.forEach { row ->
                 when (row) {
                     // Git 用可展开的配置卡替代普通工具卡：安装/卸载 + 提交署名/默认分支/HTTPS 凭据
@@ -307,13 +318,19 @@ private fun VersionGroupCard(
         onClick = if (searching) null else ({ callbacks.onVersionGroupToggle(group.titleKey()) }),
     )
     if (expanded) {
-        tools.forEach { tool ->
-            ToolCard(
-                tool = tool,
-                installed = state.installed[tool.id()] == true,
-                state = state,
-                callbacks = callbacks,
-            )
+        // 折叠卡展开的子卡：左缩进并按 8dp 分隔
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tools.forEach { tool ->
+                ToolCard(
+                    tool = tool,
+                    installed = state.installed[tool.id()] == true,
+                    state = state,
+                    callbacks = callbacks,
+                )
+            }
         }
     }
 }

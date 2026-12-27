@@ -185,7 +185,10 @@ internal fun CollapsibleServiceRow(
         }
     }
     if (expanded) {
-        Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             children()
         }
     }
