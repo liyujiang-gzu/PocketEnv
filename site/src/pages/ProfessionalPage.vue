@@ -24,7 +24,7 @@ onMounted(() => {
       <div class="hero-copy">
         <p class="eyebrow" data-zh="专业版" data-en="Pro edition">专业版</p>
         <h1 data-html="1" data-zh="给<em>代码审查</em>加一层保障" data-en="A safety net for <em>code review</em>">给<em>代码审查</em>加一层保障</h1>
-        <p class="hero-lede" data-zh="开源版的全部能力，加上 Git 审查台与 GitHub 代理。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需给开源仓库一点回馈：Star + Issue。" data-en="Every open-source feature, plus the Git review workbench and GitHub proxy. Pro is free to use but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the open-source repo: a star and an issue.">开源版的全部能力，加上 Git 审查台与 GitHub 代理。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需给开源仓库一点回馈：Star + Issue。</p>
+        <p class="hero-lede" data-zh="开源版的全部能力，加上 Git 审查台、GitHub 代理与模型供应商统一配置。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需为本项目做点回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，发截图凭证到作者邮箱即可获取专业版授权码。" data-en="Every open-source feature, plus the Git review workbench, GitHub proxy and unified model provider configuration. Pro is free to use but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the project: star it on Gitee or GitHub, post about it on social media (text/image/video), or tip any amount via WeChat, then email a screenshot as proof to the author for your Pro unlock code.">开源版的全部能力，加上 Git 审查台、GitHub 代理与模型供应商统一配置。专业版免费使用，但不开源；没有广告，也没有内购。获取它只需为本项目做点回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，发截图凭证到作者邮箱即可获取专业版授权码。</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
             <span data-zh="Gitee 下载专业版" data-en="Get Pro on Gitee">Gitee 下载专业版</span>
@@ -33,7 +33,7 @@ onMounted(() => {
             <span data-zh="GitHub 下载" data-en="GitHub release">GitHub 下载</span>
           </a>
           <a class="btn btn-ghost" href="/" data-zh="了解开源版" data-en="Explore open source">了解开源版</a>
-          <p class="dl-note" data-zh="在 Releases 页面选择文件名带 -pro.apk 的安装包；与开源版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入解锁码即可开启 Pro 能力。" data-en="On the Releases page, pick the APK whose name ends with -pro.apk. It shares the open-source build's signature, so it installs over it and keeps your environment and data. Then enter your unlock code in settings to enable Pro features.">在 Releases 页面选择文件名带 -pro.apk 的安装包；与开源版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入解锁码即可开启 Pro 能力。</p>
+          <p class="dl-note" data-zh="在 Releases 页面选择文件名带 -pro.apk 的安装包；与开源版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入授权码即可开启 Pro 能力。" data-en="On the Releases page, pick the APK whose name ends with -pro.apk. It shares the open-source build's signature, so it installs over it and keeps your environment and data. Then enter your unlock code in settings to enable Pro features.">在 Releases 页面选择文件名带 -pro.apk 的安装包；与开源版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入授权码即可开启 Pro 能力。</p>
         </div>
       </div>
     </div>
@@ -44,8 +44,8 @@ onMounted(() => {
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="eyebrow" data-zh="开源版全部能力" data-en="Everything in open source">开源版全部能力</p>
-        <h2 data-zh="再加两项专业能力" data-en="Plus two Pro capabilities">再加两项专业能力</h2>
-        <p data-zh="专业版不是另一款应用：它就是 PocketEnv，只是多了两项让代码审查更稳、让国内下载更顺的能力。" data-en="Pro is not another app — it is PocketEnv with two extra capabilities that make code review safer and downloads in China smoother.">专业版不是另一款应用：它就是 PocketEnv，只是多了两项让代码审查更稳、让国内下载更顺的能力。</p>
+        <h2 data-zh="再加三项专业能力" data-en="Plus three Pro capabilities">再加三项专业能力</h2>
+        <p data-zh="专业版不是另一款应用：它就是 PocketEnv，只是多了三项让代码审查更稳、国内下载更顺、模型配置更省心的能力。" data-en="Pro is not another app — it is PocketEnv with three extra capabilities that make code review safer, downloads in China smoother and model setup easier.">专业版不是另一款应用：它就是 PocketEnv，只是多了三项让代码审查更稳、国内下载更顺、模型配置更省心的能力。</p>
       </div>
       <div class="pro-grid">
         <article class="pro-card reveal">
@@ -70,6 +70,16 @@ onMounted(() => {
             <li data-zh="设置页一键切回直连，随时可撤销" data-en="Switch back to direct in settings anytime">设置页一键切回直连，随时可撤销</li>
           </ul>
         </article>
+        <article class="pro-card reveal">
+          <span class="pro-pill">PRO</span>
+          <h3 data-zh="模型供应商统一配置" data-en="Unified model provider setup">模型供应商统一配置</h3>
+          <p data-zh="一处配置，处处复用：在设置页统一填写各模型供应商的 API 地址与密钥，所有已装编程智能体自动适配并复用。" data-en="Configure once, reuse everywhere: set API endpoints and keys for each model provider in one place, and all installed coding agents adapt and reuse them automatically.">一处配置，处处复用：在设置页统一填写各模型供应商的 API 地址与密钥，所有已装编程智能体自动适配并复用。</p>
+          <ul class="pro-list">
+            <li data-zh="统一管理各模型供应商的 API 地址与密钥" data-en="Manage API endpoints and keys for every provider in one place">统一管理各模型供应商的 API 地址与密钥</li>
+            <li data-zh="自动适配各种编程智能体，无需逐个修改配置" data-en="Automatically adapts to coding agents, no per-agent config edits">自动适配各种编程智能体，无需逐个修改配置</li>
+            <li data-zh="一处更新，所有已装智能体同步生效" data-en="Update once and every installed agent picks it up">一处更新，所有已装智能体同步生效</li>
+          </ul>
+        </article>
       </div>
     </div>
   </section>
@@ -79,7 +89,7 @@ onMounted(() => {
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="eyebrow" data-zh="版本对比" data-en="Compare editions">版本对比</p>
-        <h2 data-zh="只差两项能力，价格都是免费" data-en="Two capabilities apart, both free">只差两项能力，价格都是免费</h2>
+        <h2 data-zh="只差三项能力，价格都是免费" data-en="Three capabilities apart, both free">只差三项能力，价格都是免费</h2>
       </div>
       <table class="compare reveal">
         <thead>
@@ -106,6 +116,11 @@ onMounted(() => {
             <td class="yes">✓</td>
           </tr>
           <tr>
+            <td data-zh="模型供应商统一配置" data-en="Unified model provider setup">模型供应商统一配置</td>
+            <td class="no">—</td>
+            <td class="yes">✓</td>
+          </tr>
+          <tr>
             <td data-zh="价格" data-en="Price">价格</td>
             <td data-zh="免费" data-en="Free">免费</td>
             <td data-zh="免费（社区解锁）" data-en="Free (community unlock)">免费（社区解锁）</td>
@@ -126,11 +141,11 @@ onMounted(() => {
       <div class="sec-head reveal">
         <p class="eyebrow" data-zh="我们的承诺" data-en="Our promise">我们的承诺</p>
         <h2 data-zh="免费、无广告、无内购" data-en="Free, no ads, no in-app purchases">免费、无广告、无内购</h2>
-        <p data-zh="专业版不收钱，也不靠广告和弹窗变现；只给高端功能加了一点使用门槛：给开源仓库一点回馈，换取设备绑定解锁码。" data-en="Pro costs nothing and makes nothing from ads or upsells. The only gate is a little give-back to the open-source repo in exchange for a device-bound unlock code.">专业版不收钱，也不靠广告和弹窗变现；只给高端功能加了一点使用门槛：给开源仓库一点回馈，换取设备绑定解锁码。</p>
+        <p data-zh="专业版不收钱，也不靠广告和弹窗变现；只给高端功能加了一点使用门槛：为本项目做回馈并发送截图凭证到作者邮箱，换取设备绑定授权码。" data-en="Pro costs nothing and makes nothing from ads or upsells. The only gate is a little give-back to the project plus a screenshot proof emailed to the author in exchange for a device-bound unlock code.">专业版不收钱，也不靠广告和弹窗变现；只给高端功能加了一点使用门槛：为本项目做回馈并发送截图凭证到作者邮箱，换取设备绑定授权码。</p>
       </div>
       <div class="priv-grid">
         <div class="priv-card reveal"><h4 data-zh="无广告" data-en="No ads">无广告</h4><p data-zh="没有开屏广告、没有信息流、没有推广弹窗。" data-en="No splash ads, no feed, no promo pop-ups.">没有开屏广告、没有信息流、没有推广弹窗。</p></div>
-        <div class="priv-card reveal"><h4 data-zh="免费使用" data-en="Free to use">免费使用</h4><p data-zh="不卖订阅、不卖功能包、不做内购；用 Gitee Star + Issue 换取解锁码。" data-en="No subscriptions, no feature packs, no in-app purchases — just a Gitee star and an issue for an unlock code.">不卖订阅、不卖功能包、不做内购；用 Gitee Star + Issue 换取解锁码。</p></div>
+        <div class="priv-card reveal"><h4 data-zh="免费使用" data-en="Free to use">免费使用</h4><p data-zh="不卖订阅、不卖功能包、不做内购；为本项目做回馈并发送截图凭证到作者邮箱，即可获取专业版授权码。" data-en="No subscriptions, no feature packs, no in-app purchases — just give back to the project and email a screenshot as proof for a Pro unlock code.">不卖订阅、不卖功能包、不做内购；为本项目做回馈并发送截图凭证到作者邮箱，即可获取专业版授权码。</p></div>
         <div class="priv-card reveal"><h4 data-zh="数据留在本机" data-en="Data stays on device">数据留在本机</h4><p data-zh="与开源版同一套本地优先策略，代码只属于你。" data-en="Same local-first policy as open source: your code is yours alone.">与开源版同一套本地优先策略，代码只属于你。</p></div>
         <div class="priv-card reveal"><h4 data-zh="随时回到开源版" data-en="Back to open source anytime">随时回到开源版</h4><p data-zh="专业版与开源版同签名，可覆盖安装，也可随时装回开源版。" data-en="Pro shares the open-source signature, so you can install either over the other at any time.">专业版与开源版同签名，可覆盖安装，也可随时装回开源版。</p></div>
       </div>
@@ -143,7 +158,7 @@ onMounted(() => {
       <div class="sec-head reveal">
         <p class="eyebrow" data-zh="为什么不开源" data-en="Why closed source">为什么不开源</p>
         <h2 data-zh="为爱发电，也需要一点燃料" data-en="Built out of love, fueled by the community">为爱发电，也需要一点燃料</h2>
-        <p data-zh="PocketEnv 是个人项目：开源版已经完整开放，专业版只是把作者投入最大的两项能力留给了愿意回馈社区的伙伴。" data-en="PocketEnv is a personal project: the open-source edition is fully open, while Pro keeps the two most expensive capabilities for people willing to give back to the community.">PocketEnv 是个人项目：开源版已经完整开放，专业版只是把作者投入最大的两项能力留给了愿意回馈社区的伙伴。</p>
+        <p data-zh="PocketEnv 是个人项目：开源版已经完整开放，专业版只是把作者投入最大的三项能力留给了愿意回馈社区的伙伴。" data-en="PocketEnv is a personal project: the open-source edition is fully open, while Pro keeps the three most expensive capabilities for people willing to give back to the community.">PocketEnv 是个人项目：开源版已经完整开放，专业版只是把作者投入最大的三项能力留给了愿意回馈社区的伙伴。</p>
       </div>
       <ol class="pro-steps">
         <li class="reveal">
@@ -152,11 +167,11 @@ onMounted(() => {
         </li>
         <li class="reveal">
           <h4 data-zh="AI 有真实成本" data-en="AI has a real cost">AI 有真实成本</h4>
-          <p data-zh="Git 审查台与 GitHub 代理的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。" data-en="Building the Git review workbench and GitHub proxy relies heavily on directing AI to write code, which consumes paid model credits — a cost the author covers.">Git 审查台与 GitHub 代理的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。</p>
+          <p data-zh="Git 审查台、GitHub 代理与模型供应商统一配置的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。" data-en="Building the Git review workbench, GitHub proxy and unified model provider setup relies heavily on directing AI to write code, which consumes paid model credits — a cost the author covers.">Git 审查台、GitHub 代理与模型供应商统一配置的研发大量依赖指挥 AI 编程，消耗了大模型额度；这部分成本由作者自己承担。</p>
         </li>
         <li class="reveal">
           <h4 data-zh="回馈换门槛" data-en="Give back, get access">回馈换门槛</h4>
-          <p data-zh="高端功能只设一道很轻的门槛：在 Gitee 仓库点 Star 并提交 Issue，作者回复设备绑定解锁码。回馈越多，继续投入的动力越足。" data-en="The only gate is light: star the Gitee repo and open an issue, and the author replies with a device-bound unlock code. More give-back means more motivation to keep building.">高端功能只设一道很轻的门槛：在 Gitee 仓库点 Star 并提交 Issue，作者回复设备绑定解锁码。回馈越多，继续投入的动力越足。</p>
+          <p data-zh="高端功能只设一道很轻的门槛：通过以下方式为本项目做回馈，发截图凭证到作者邮箱获取专业版授权码：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额。回馈越多，继续投入的动力越足。" data-en="The only gate is light: give back to the project and email a screenshot as proof to the author for a Pro unlock code — star it on Gitee or GitHub, post about it on social media (text/image/video), or tip any amount via WeChat. More give-back means more motivation to keep building.">高端功能只设一道很轻的门槛：通过以下方式为本项目做回馈，发截图凭证到作者邮箱获取专业版授权码：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额。回馈越多，继续投入的动力越足。</p>
         </li>
       </ol>
     </div>
@@ -166,7 +181,7 @@ onMounted(() => {
   <section class="license">
     <div class="wrap">
       <h2 class="reveal" data-zh="下载专业版" data-en="Get Pro">下载专业版</h2>
-      <p class="reveal" data-zh="下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 在 Gitee 仓库点 Star 并提交 Issue，附上设备码；③ 作者回复设备绑定解锁码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。" data-en="Install the -pro.apk over your current build, then: 1) open settings to see your device code; 2) star the Gitee repo and open an issue with the code; 3) enter the device-bound unlock code the author replies with. Install -oss.apk to switch back.">下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 在 Gitee 仓库点 Star 并提交 Issue，附上设备码；③ 作者回复设备绑定解锁码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。</p>
+      <p class="reveal" data-zh="下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 任选一种方式为本项目做回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，将截图凭证连同设备码发送到作者邮箱 1032694760@qq.com；③ 作者回复专业版授权码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。" data-en="Install the -pro.apk over your current build, then: 1) open settings to see your device code; 2) give back to the project in any of these ways — star it on Gitee or GitHub, post about it on social media (text/image/video), or tip any amount via WeChat — and email a screenshot along with your device code to 1032694760@qq.com; 3) enter the Pro unlock code the author replies with. Install -oss.apk to switch back.">下载 -pro.apk 覆盖安装后：① 打开设置页查看设备码；② 任选一种方式为本项目做回馈：Gitee 或 GitHub Star、在社交媒体发文/图/视频宣传、微信赞赏任意金额，将截图凭证连同设备码发送到作者邮箱 1032694760@qq.com；③ 作者回复专业版授权码，输入后即可开启 Pro 能力。想回到开源版时，再安装 -oss.apk 即可。</p>
       <div class="license-repos reveal">
         <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener" data-zh="码云发行版" data-en="Gitee Releases">码云发行版</a>
         <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener" data-zh="GitHub Releases" data-en="GitHub Releases">GitHub Releases</a>

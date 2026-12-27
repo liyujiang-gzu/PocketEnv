@@ -24,6 +24,14 @@ function extractNavActions(html: string): string {
   return html.slice(start, end)
 }
 
+void test('各 HTML 入口禁用浏览器缓存', () => {
+  for (const html of [indexHtml, proHtml, desktopHtml, privacyHtml, agreementHtml, compareHtml]) {
+    assert.match(html, /<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">/)
+    assert.match(html, /<meta http-equiv="Pragma" content="no-cache">/)
+    assert.match(html, /<meta http-equiv="Expires" content="0">/)
+  }
+})
+
 void test('首页顶部导航操作区由语言与主题偏好切换构成', () => {
   const nav = extractNavActions(indexHtml)
 
@@ -68,7 +76,7 @@ void test('专业版页独立提供介绍、对比与下载引导', () => {
   assert.match(proHtml, /无广告/)
   assert.match(proHtml, /免费/)
   assert.match(proHtml, /为什么不开源/)
-  assert.match(proHtml, /解锁码/)
+  assert.match(proHtml, /授权码/)
   assert.match(proHtml, /releases/)
 })
 
