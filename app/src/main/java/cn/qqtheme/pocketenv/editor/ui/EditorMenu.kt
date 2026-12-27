@@ -65,7 +65,7 @@ private val ListMenuMaxHeight = 360.dp
 private val MinMenuItemHeight = 48.dp
 
 /**
- * 编辑器菜单（工具栏最后一位）：开关类选项（含软换行）+ 字号/缩进调节 + 配色方案/语法方案二级列表。
+ * 编辑器菜单（工具栏最后一位）：开关类选项（含软换行）+ 字号调节 + 配色方案/语法方案二级列表。
  *
  * <p>只读切换固定在工具栏第一位，菜单不再重复；开关/调节直接改 [preferences] 并经
  * [onPreferencesChange] 交给页面落盘（与配色/软换行同一落盘规则）。

@@ -49,7 +49,7 @@ import io.github.rosemoe.sora.widget.CodeEditor
 /**
  * 标题栏下方的编辑工具栏：只读切换、保存、撤销/重做与末尾菜单。
  *
- * <p>只读切换固定在第一位；字号/缩进调节收在 [EditorMenu] 里，菜单固定在最后一位并贴右边缘，
+ * <p>只读切换固定在第一位；字号调节收在 [EditorMenu] 里，菜单固定在最后一位并贴右边缘，
  * 其余动作靠左、中间用权重留白。撤销/重做直接驱动 sora [CodeEditor]，可用性由 [revision]
  * 触发重组后查询（sora 撤销栈非 Compose 状态，需在内容变化时自增修订号）。
  * sora 的 undo/redo 也会触发 ContentListener（内部 Content 增删派发）；[onContentEdited]

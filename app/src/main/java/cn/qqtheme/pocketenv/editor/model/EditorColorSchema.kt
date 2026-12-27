@@ -13,15 +13,20 @@
 package cn.qqtheme.pocketenv.editor.model
 
 /**
- * 编辑器配色方案：8 套内置 Monarch 主题 + 5 套复刻自 sora 官方 EditorColorScheme 的配色（共 13 套），隔离第三方类型。
+ * 编辑器配色方案：5 套复刻自 sora 官方 EditorColorScheme 的配色 + 8 套内置 Monarch 主题（共 13 套），隔离第三方类型。
  *
  * [themeName] 是持久化键，也是 [SoraThemes][cn.qqtheme.pocketenv.editor.theme.SoraThemes]
- * 匹配 assets 主题文件的关键；顺序即菜单顺序（深色在前、浅色在后）。
- * 旧 Nemo 主题名未收敛进 8 套，[fromThemeName] 按界面深浅回退默认。
+ * 匹配 assets 主题文件的关键；顺序即菜单顺序（官方复刻 5 套在前，其后内置主题）。
+ * 旧 Nemo 主题名未收录，[fromThemeName] 按界面深浅回退默认。
  */
 enum class EditorColorSchema(
     val themeName: String,
 ) {
+    DARCULA("Darcula"),
+    ECLIPSE("Eclipse"),
+    GITHUB("GitHub"),
+    NOTEPADXX("Notepad++"),
+    VS2019("VS 2019"),
     DRACULA("Dracula"),
     MONOKAI("Monokai"),
     VS_CODE_DARK("VS Code Dark"),
@@ -30,11 +35,6 @@ enum class EditorColorSchema(
     VS_CODE_LIGHT("VS Code Light"),
     GITHUB_LIGHT("GitHub Light"),
     SOLARIZED_LIGHT("Solarized Light"),
-    DARCULA("Darcula"),
-    ECLIPSE("Eclipse"),
-    GITHUB("GitHub"),
-    NOTEPADXX("Notepad++"),
-    VS2019("VS 2019"),
     ;
 
     companion object {
@@ -50,8 +50,8 @@ enum class EditorColorSchema(
         /**
          * 按持久化的主题名还原。
          *
-         * <p>新 8 套主题名精确命中；历史旧 Nemo 主题名（Nemo Dark、Candy 等）未收敛进
-         * 8 套，一律按界面实际深浅 [dark] 回退默认，避免把深色主题强行塞进浅色界面（反之亦然）。
+         * <p>13 套主题名精确命中；历史旧 Nemo 主题名（Nemo Dark、Candy 等）未收录，
+         * 一律按界面实际深浅 [dark] 回退默认，避免把深色主题强行塞进浅色界面（反之亦然）。
          */
         fun fromThemeName(
             name: String,

@@ -16,7 +16,7 @@
     <string name="editor_error_not_utf8">仅支持 UTF-8 文本文件</string>
     <string name="editor_error_io">文件读写失败，请检查权限或磁盘</string>
     <string name="editor_error_unknown">未知错误</string>
-    <!-- 代码编辑器顶栏菜单：撤销/重做与显示、缩进选项 -->
+    <!-- 代码编辑器顶栏菜单：撤销/重做与显示选项 -->
     <string name="editor_menu">菜单</string>
     <string name="editor_menu_line_numbers">显示行号</string>
     <string name="editor_menu_autocomplete">自动补全</string>
