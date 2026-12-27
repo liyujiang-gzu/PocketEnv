@@ -118,6 +118,14 @@ class Toolbox private constructor() {
          */
         private val AI_AGENT_TOOLS =
             arrayOf(
+                npmData(
+                    "pi",
+                    "tool_pi_title",
+                    "tool_pi_summary",
+                    "pi",
+                    arrayOf("\$HOME/.pi"),
+                    "@earendil-works/pi-coding-agent",
+                ),
                 curlData(
                     "opencode",
                     "tool_opencode_title",
@@ -270,7 +278,7 @@ class Toolbox private constructor() {
         /** 可作为 MCP 宿主的智能体 id，顺序即设置页勾选列表的顺序。 */
         @JvmField
         val MCP_AGENT_IDS: List<String> =
-            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")
+            listOf("pi", "opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")
 
         /** 工具是否属于 MCP 连接器分区。 */
         @JvmStatic

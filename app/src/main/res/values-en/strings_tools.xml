@@ -92,6 +92,8 @@
     <string name="tool_rabbitmq_title">RabbitMQ</string>
     <string name="tool_rabbitmq_summary">Erlang-based message queue supporting AMQP and other protocols</string>
     <!-- AI agents -->
+    <string name="tool_pi_title">Pi Coding Agent</string>
+    <string name="tool_pi_summary">Earendil Works · npm @earendil-works/pi-coding-agent</string>
     <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · official install script (bundles background service dependencies)</string>
     <string name="tool_claude_title">Claude Code</string>

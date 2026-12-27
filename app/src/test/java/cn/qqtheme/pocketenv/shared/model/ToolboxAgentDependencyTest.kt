@@ -22,6 +22,7 @@ class ToolboxAgentDependencyTest {
 
     @Test
     fun `npm 类智能体依赖 node`() {
+        assertTrue(agent("pi").needsNode())
         assertTrue(agent("claude").needsNode())
         assertTrue(agent("codex").needsNode())
         assertTrue(agent("gemini").needsNode())
