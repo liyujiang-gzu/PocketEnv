@@ -129,7 +129,7 @@ internal fun GitDirectoryRow(
             )
         }
         if (statusKnown) {
-            // 目录同样支持重命名/删除；status=null 时不出现暂存/放弃项
+            // 目录同样支持重命名/删除；status=null 时不出现暂存/舍弃项
             GitFileMenu(
                 expanded = menuOpen,
                 onDismiss = { menuOpen = false },
@@ -265,7 +265,7 @@ private fun GitFileMenu(
         border = contextMenuBorder(),
     ) {
         val current = status
-        // 未跟踪（无暂存变动）：只提供暂存或放弃；已跟踪变动：暂存/取消暂存/放弃
+        // 未跟踪（无暂存变动）：只提供暂存或舍弃；已跟踪变动：暂存/取消暂存/舍弃
         if (current != null && current.untracked && !current.staged && !current.unstaged) {
             GitMenuItem("stage", path, R.string.terminal_git_stage, busy) {
                 onAction()
@@ -276,7 +276,7 @@ private fun GitFileMenu(
                 actions.discard(path, GitChangeKind.UNTRACKED, null)
             }
         } else if (current != null && (current.staged || current.unstaged)) {
-            // 修改过的文件可先看差异再决定暂存或放弃；有工作区改动时看未暂存差异，否则看已暂存差异
+            // 修改过的文件可先看差异再决定暂存或舍弃；有工作区改动时看未暂存差异，否则看已暂存差异
             if (current.marker == 'M') {
                 GitMenuItem("diff", path, R.string.terminal_git_view_diff, busy) {
                     onAction()

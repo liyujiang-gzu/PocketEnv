@@ -71,14 +71,14 @@ sealed interface DialogState {
             val confirmLabel: String,
         ) : DialogState
 
-    /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与回退分组。 */
+    /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与舍弃分组。 */
     data class ChangeEntry(
         val id: String,
         val status: Char,
         val kind: GitChangeKind,
     )
 
-    /** Git 变更情况：可勾选带状态文件树 + 提交/回退模式 + 提交消息；id 即文件路径。 */
+    /** Git 变更情况：可勾选带状态文件树 + 提交/舍弃模式 + 提交消息；id 即文件路径。 */
     data class ChangeSet
         @JvmOverloads
         constructor(
@@ -212,5 +212,5 @@ sealed interface DialogState {
     )
 }
 
-/** [ChangeSet] 的动作模式：提交（带提交消息）或回退（丢弃未提交更改）。 */
+/** [ChangeSet] 的动作模式：提交（带提交消息）或舍弃（丢弃未提交更改）。 */
 enum class ChangeSetMode { COMMIT, DISCARD }
