@@ -58,6 +58,17 @@ class PlaywrightBrowserTest {
     }
 
     @Test
+    fun `状态脚本各行独立不粘连`() {
+        val script = ToolboxStatus.statusScript()
+        PLAYWRIGHT_BROWSERS.forEach { browser ->
+            assertTrue(
+                "$browser 检测应独占一行",
+                script.lines().any { it.startsWith("if ls -d \"\$HOME/.cache/ms-playwright/$browser-\"") },
+            )
+        }
+    }
+
+    @Test
     fun `浏览器菜单按安装状态标记下载入口`() {
         val context = RuntimeEnvironment.getApplication()
         val state =
