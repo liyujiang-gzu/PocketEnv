@@ -12,11 +12,13 @@
  */
 package cn.qqtheme.pocketenv.terminal.ui
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.res.Configuration
 import android.graphics.Typeface
+import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import android.view.KeyEvent
@@ -90,12 +92,15 @@ class TerminalController(
     /** 终端视图：进程级单例，跨导航复用（会话在服务内，不随目的地销毁）。 */
     val terminalView: TerminalView by lazy {
         TerminalView(activity, null).apply {
-            isFocusable = true
-            isFocusableInTouchMode = true
             setTerminalViewClient(viewClient)
             setTextSize(textSize)
             setTypeface(Typeface.MONOSPACE)
         }
+    }
+
+    /** 终端输入宿主：持有焦点并承接系统输入法连接（中英文组词）。 */
+    val terminalInputBox: TerminalInputBox by lazy {
+        TerminalInputBox(activity, terminalView) { readModifier(ModifierKey.SHIFT) }
     }
 
     /** 待处理路由意图（命令/指定会话/新建/安装后构建）；连接服务后按优先级消费一次。 */
@@ -270,7 +275,7 @@ class TerminalController(
 
     private fun attach(session: TerminalSession) {
         terminalView.attachSession(session)
-        terminalView.requestFocus()
+        terminalInputBox.requestFocus()
         updateTitle()
         refreshSessions()
         refreshIsGitProject()
@@ -355,6 +360,42 @@ class TerminalController(
 
     override fun onShowKeyboard() {
         showKeyboard()
+    }
+
+    /**
+     * 中英文输入法切换：先尝试切换当前输入法的下一个语言子类型（如 Gboard 中/英），
+     * 没有可切换子类型时切到下一个输入法，仍失败则弹出系统输入法选择器。
+     */
+    override fun onSwitchIme() {
+        val imm = activity.getSystemService(InputMethodManager::class.java)
+        if (switchImeSubtype(imm)) return
+        val token = terminalInputBox.windowToken
+        if (token != null && imm.switchToNextInputMethod(token, false)) return
+        imm.showInputMethodPicker()
+    }
+
+    /**
+     * 循环切换当前输入法已启用的语言子类型；不可切换时返回 false 交由兜底逻辑。
+     * setCurrentInputMethodSubtype 在标准 Android 上需要 WRITE_SECURE_SETTINGS，
+     * 普通应用通常会抛 SecurityException，已捕获并回退到切换输入法/选择器。
+     */
+    @SuppressLint("MissingPermission")
+    private fun switchImeSubtype(imm: InputMethodManager): Boolean {
+        val imeId =
+            Settings.Secure.getString(activity.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
+                ?: return false
+        val info = imm.enabledInputMethodList.firstOrNull { it.id == imeId } ?: return false
+        val subtypes = imm.getEnabledInputMethodSubtypeList(info, true)
+        if (subtypes.size <= 1) return false
+        val current = imm.currentInputMethodSubtype
+        val currentIndex = subtypes.indexOfFirst { it == current }
+        val next = subtypes[(if (currentIndex < 0) 0 else currentIndex + 1) % subtypes.size]
+        return try {
+            imm.setCurrentInputMethodSubtype(next)
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "切换输入法子类型失败", error)
+            false
+        }
     }
 
     override fun onToggleWakeLock() {
@@ -568,8 +609,8 @@ class TerminalController(
     }
 
     internal fun showKeyboard() {
-        terminalView.requestFocus()
-        activity.getSystemService(InputMethodManager::class.java).showSoftInput(terminalView, 0)
+        terminalInputBox.requestFocus()
+        activity.getSystemService(InputMethodManager::class.java).showSoftInput(terminalInputBox, 0)
     }
 
     // ---------------------------------------------------------------- 额外按键

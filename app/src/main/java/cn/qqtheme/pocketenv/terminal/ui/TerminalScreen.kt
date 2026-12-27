@@ -96,7 +96,13 @@ fun TerminalScreen(
     state: TerminalUiState,
     callbacks: TerminalCallbacks,
     terminalView: TerminalView,
+    inputBox: TerminalInputBox? = null,
 ) {
+    // 输入宿主承接系统输入法连接（普通文本多行 + 组词隔离）；未传入时复用已有宿主或按终端视图缓存一个。
+    val terminalHost =
+        inputBox ?: remember(terminalView) {
+            (terminalView.parent as? TerminalInputBox) ?: TerminalInputBox(terminalView.context, terminalView)
+        }
     SideDrawerLayout(
         open = state.drawerOpen,
         onOpen = callbacks::onOpenDrawer,
@@ -188,7 +194,7 @@ fun TerminalScreen(
                             callbacks.onTerminalThemeChanged(darkTheme)
                         }
                         AndroidView(
-                            factory = { terminalView },
+                            factory = { terminalHost },
                             modifier =
                                 Modifier
                                     .weight(1f)
@@ -198,7 +204,7 @@ fun TerminalScreen(
                                     .drawerSwipe(state.drawerOpen) { callbacks.onOpenDrawer() }
                                     .padding(horizontal = 4.dp)
                                     .testTag(TestTags.TERMINAL_VIEW),
-                            update = { it.setBackgroundColor(terminalBackground.toArgb()) },
+                            update = { it.terminalView.setBackgroundColor(terminalBackground.toArgb()) },
                         )
                         ExtraKeys(state, callbacks)
                     }
@@ -238,6 +244,14 @@ private fun OverflowMenu(
                 callbacks.onShowKeyboard()
             },
             leadingIcon = { Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.terminal_menu_keyboard)) },
+        )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.terminal_menu_switch_ime)) },
+            onClick = {
+                expanded = false
+                callbacks.onSwitchIme()
+            },
+            leadingIcon = { Icon(Icons.Default.Keyboard, contentDescription = stringResource(R.string.terminal_menu_switch_ime)) },
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.terminal_menu_keep_awake)) },

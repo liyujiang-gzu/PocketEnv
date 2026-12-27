@@ -159,6 +159,7 @@ fun MainNavHost(
                             state = terminalState,
                             callbacks = terminalController,
                             terminalView = terminalController.terminalView,
+                            inputBox = terminalController.terminalInputBox,
                         )
                     }
                     entry<EditorRoute> { route ->
