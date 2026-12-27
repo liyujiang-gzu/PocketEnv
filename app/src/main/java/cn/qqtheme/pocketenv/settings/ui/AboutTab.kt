@@ -211,7 +211,11 @@ internal fun AboutIdentityCard(
 
 /** 版本入口 chip：点按跳转到对应版本介绍页（开源版→官网首页，专业版→professional.html，桌面版→desktop.html）。 */
 @Composable
-private fun EditionChip(text: String, onClick: () -> Unit, tag: String) {
+private fun EditionChip(
+    text: String,
+    onClick: () -> Unit,
+    tag: String,
+) {
     TextButton(
         onClick = onClick,
         modifier =
