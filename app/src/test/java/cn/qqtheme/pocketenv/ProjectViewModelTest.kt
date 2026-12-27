@@ -37,12 +37,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * ProjectViewModel 的同步状态契约（工作区、Git 引导弹窗）。
@@ -462,6 +465,29 @@ class ProjectViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue(confirmed)
         assertNull(viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `runTask 带等待提示时执行期间显示 loading 结束后收起`() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var done = false
+        viewModel.runTask(
+            "loading-test",
+            {
+                entered.countDown()
+                release.await(5, TimeUnit.SECONDS)
+                "ok"
+            },
+            onDone = { done = true },
+            onError = { error -> fail(error.message) },
+            loadingMessage = "加载中",
+        )
+        assertTrue("任务应已开始执行", entered.await(5, TimeUnit.SECONDS))
+        await { SnackbarManager.loadingState.value?.message == "加载中" }
+        release.countDown()
+        await { done }
+        await { SnackbarManager.loadingState.value == null }
     }
 
     // ---------------- 版本更新（启动检查 + 详情弹窗） ----------------

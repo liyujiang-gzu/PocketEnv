@@ -30,6 +30,9 @@ object GitOpsDiff {
     /** 差异弹窗上限（字符）。 */
     const val DIFF_DISPLAY_LIMIT = 100_000
 
+    /** 历史列表拉取的提交条数上限。 */
+    const val LOG_DISPLAY_LIMIT = 100
+
     /**
      * 查看单个文件的差异：已暂存对索引（`--cached`），未暂存对工作区，未跟踪对空文件。
      *
@@ -63,7 +66,7 @@ object GitOpsDiff {
     fun logScript(dir: String): String =
         "cd " +
             Shell.quote(dir) +
-            " && git log -n 30 --graph" +
+            " && git log -n $LOG_DISPLAY_LIMIT --graph" +
             " --pretty=format:'%x1e%h%x1f%at%x1f%an%x1f%s%x1f%d' 2>/dev/null || true"
 
     /** 解析 [logScript] 输出；提交行还原字段（含分支装饰），图线独占行作为占位保留，坏行跳过。 */
