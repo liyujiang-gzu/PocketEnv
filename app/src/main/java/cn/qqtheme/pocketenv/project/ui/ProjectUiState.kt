@@ -92,6 +92,9 @@ class ProjectUiState {
     var scanError by mutableStateOf<String?>(null)
     var agentState by mutableStateOf(AgentLoadState.LOADING)
     var installedAgents by mutableStateOf<List<Toolbox.Tool>>(emptyList())
+
+    /** 已启动运行中的智能体标题（由运行中终端会话名匹配得到）；空表示无运行中智能体。 */
+    var runningAgents by mutableStateOf<List<String>>(emptyList())
     var agentError by mutableStateOf<String?>(null)
 
     /** SSH 服务运行状态，由 Activity 从 TerminalService 获取。 */
@@ -127,6 +130,17 @@ class ProjectUiState {
     /** 会话快照；由 TerminalService 的会话列表生成，项目台没有挂载终端视图，故无「当前」会话。 */
     var sessions by mutableStateOf<List<SessionItem>>(emptyList())
 }
+
+/**
+ * 从运行中的终端会话名匹配已启动的智能体标题。
+ *
+ * <p>智能体启动会话名形如「项目名 · 智能体标题」（见 ProjectController.launchAgent），
+ * 故按后缀 ` · <标题>` 匹配；标题互不为后缀，避免前缀误判。
+ */
+internal fun matchRunningAgents(
+    runningSessionNames: List<String>,
+    agentTitles: List<String>,
+): List<String> = agentTitles.distinct().filter { title -> runningSessionNames.any { it.endsWith(" · $title") } }
 
 /** 项目台顶栏与列表的交互入口，由 Activity 实现。 */
 interface ProjectHubCallbacks {
