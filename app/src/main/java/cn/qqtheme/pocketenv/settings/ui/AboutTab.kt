@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.settings.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -204,26 +205,40 @@ internal fun AboutIdentityCard(
             TextButton(
                 onClick = onCheckUpdate,
                 modifier = Modifier.testTag(TestTags.settingsRow("version")),
-            ) { Text(stringResource(R.string.settings_check_update)) }
+            ) {
+                Text(stringResource(R.string.settings_check_update))
+                // 关于页静默检查到新版本时，按钮右侧点红点
+                if (state.updateAvailable) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .padding(start = 4.dp)
+                                .size(6.dp)
+                                .background(MaterialTheme.colorScheme.error, RoundedCornerShape(50))
+                                .testTag(TestTags.settingsRow("update_dot")),
+                    )
+                }
+            }
         }
     }
 }
 
-/** 版本入口 chip：点按跳转到对应版本介绍页（开源版→官网首页，专业版→professional.html，桌面版→desktop.html）。 */
+/** 版本入口 chip：胶囊样式（高度随内容），点按跳转到对应版本介绍页（开源版→官网首页，专业版→professional.html，桌面版→desktop.html）。 */
 @Composable
 private fun EditionChip(
     text: String,
     onClick: () -> Unit,
     tag: String,
 ) {
-    TextButton(
-        onClick = onClick,
+    Box(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(50))
                 .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
                 .testTag(TestTags.settingsRow(tag)),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,

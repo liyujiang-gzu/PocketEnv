@@ -105,6 +105,9 @@ class SettingsUiState {
     /** 关于页展示文案，由 Activity 按资源与 BuildConfig 组装。 */
     var appVersion by mutableStateOf("")
     var copyright by mutableStateOf("")
+
+    /** 关于页静默检查发现新版本：检查更新按钮右侧显示红点。 */
+    var updateAvailable by mutableStateOf(false)
 }
 
 /** Git 配置动作 key：ViewModel 与 Compose 共用，避免字面量漂移。 */

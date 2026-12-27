@@ -48,6 +48,25 @@ fun SettingsViewModel.checkUpdate(
 }
 
 /**
+ * 关于页静默检查更新：后台拉取默认源元数据，有新版本只置红点标记，不弹窗、失败不提示。
+ * 已标记有新版本时直接复用，避免每次进页重复请求。
+ */
+fun SettingsViewModel.silentCheckUpdate() {
+    if (ui.updateAvailable) return
+    viewModelScope.launch {
+        val available =
+            try {
+                val json = withContext(Dispatchers.IO) { repository.fetchUpdateMetaText(UpdateSupport.META_URL_GITEE) }
+                UpdateSupport.parse(json).isNewer(BuildConfig.VERSION_CODE)
+            } catch (error: Exception) {
+                // 静默检查失败不打扰用户，下次进入关于页再试
+                return@launch
+            }
+        ui.updateAvailable = available
+    }
+}
+
+/**
  * 平台二选一弹窗（反馈/源码/更新源）：非更新源走 [onOpenUrl]，更新源走 [checkUpdate] 链。
  * [onOpenUrl] 是 Activity 特意的 startActivity 注入（VM 无 Context 启动能力）。
  */

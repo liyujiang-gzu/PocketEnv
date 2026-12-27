@@ -59,6 +59,9 @@ import java.util.Locale
 private const val GIT_HOST_GITEE = "gitee.com"
 private const val GIT_HOST_GITHUB = "github.com"
 
+/** 关于页在设置页分区中的下标（0=系统 1=环境 2=智能 3=关于）。 */
+private const val ABOUT_TAB_INDEX = 3
+
 /**
  * 设置页业务逻辑宿主（单 Activity 下承接原 SettingsActivity）。
  *
@@ -124,6 +127,9 @@ class SettingsController(
     private var sshSection: SshSection? = null
     private var licenseSection: LicenseSection? = null
 
+    /** 跳终端安装后返回时保留分区展开状态（用户刚展开分区点安装）。 */
+    private var keepExpansionOnDetach = false
+
     private val connection =
         host.terminalServiceConnection(
             onConnected = { ssh, sessionApi ->
@@ -164,7 +170,8 @@ class SettingsController(
     fun onDetach() {
         host.unbindTerminalService(connection)
         viewModel.collapseGitSection()
-        viewModel.clearFindability()
+        viewModel.clearFindability(keepExpansion = keepExpansionOnDetach)
+        keepExpansionOnDetach = false
     }
 
     // ---------------------------------------------------------------- 回调
@@ -186,6 +193,8 @@ class SettingsController(
     override fun onSelectTab(index: Int) {
         ui.tab = maxOf(0, minOf(3, index))
         viewModel.setToolQuery("")
+        // 进入关于页时静默检查更新，有新版本给「检查更新」按钮加红点
+        if (ui.tab == ABOUT_TAB_INDEX) viewModel.silentCheckUpdate()
     }
 
     /**
@@ -378,6 +387,8 @@ class SettingsController(
         name: String,
         command: String,
     ) {
+        // 安装类跳终端：返回设置页时保持分区展开，不回到全收起首屏
+        keepExpansionOnDetach = true
         viewModel.clearDialog()
         navigator.navigateToTerminal(TerminalRoute(name = name, command = command))
     }

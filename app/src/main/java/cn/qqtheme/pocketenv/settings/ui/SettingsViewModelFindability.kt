@@ -37,11 +37,17 @@ internal fun SettingsViewModel.expandSection(key: String) {
     ui.expandedSections = current - samePageSections(current, key) + key
 }
 
-/** 离开设置页时清空页内搜索与折叠状态，下次进入回到全收起首屏。 */
-internal fun SettingsViewModel.clearFindability() {
+/**
+ * 离开设置页时清空页内搜索；[keepExpansion] 为 true 时保留分区展开状态。
+ *
+ * <p>跳终端安装后返回需要保持展开（用户刚展开分区点安装），其余离开仍回到全收起首屏。
+ */
+internal fun SettingsViewModel.clearFindability(keepExpansion: Boolean = false) {
     ui.toolQuery = ""
-    ui.expandedSections = emptySet()
-    ui.expandedVersionGroups = emptySet()
+    if (!keepExpansion) {
+        ui.expandedSections = emptySet()
+        ui.expandedVersionGroups = emptySet()
+    }
 }
 
 /** 同页其他已展开分区：环境页与智能页各自最多保留一个展开分区。 */
