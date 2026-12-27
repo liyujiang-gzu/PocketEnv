@@ -21,19 +21,21 @@ package cn.qqtheme.pocketenv.editor.model
  */
 enum class EditorColorSchema(
     val themeName: String,
+    /** 是否为深色配色（按主题背景明暗划分），用于按界面深浅禁用不匹配项。 */
+    val dark: Boolean,
 ) {
-    JETBRAINS_DARCULA("JetBrains Darcula"),
-    ECLIPSE("Eclipse"),
-    NOTEPADXX("Notepad++"),
-    VS2019("VS 2019"),
-    DRACULA("Dracula"),
-    MONOKAI("Monokai"),
-    VS_CODE_DARK("VS Code Dark"),
-    SOLARIZED_DARK("Solarized Dark"),
-    NIGHT_OWL("Night Owl"),
-    VS_CODE_LIGHT("VS Code Light"),
-    GITHUB_LIGHT("GitHub Light"),
-    SOLARIZED_LIGHT("Solarized Light"),
+    JETBRAINS_DARCULA("JetBrains Darcula", true),
+    ECLIPSE("Eclipse", false),
+    NOTEPADXX("Notepad++", false),
+    VS2019("VS 2019", true),
+    DRACULA("Dracula", true),
+    MONOKAI("Monokai", true),
+    VS_CODE_DARK("VS Code Dark", true),
+    SOLARIZED_DARK("Solarized Dark", true),
+    NIGHT_OWL("Night Owl", true),
+    VS_CODE_LIGHT("VS Code Light", false),
+    GITHUB_LIGHT("GitHub Light", false),
+    SOLARIZED_LIGHT("Solarized Light", false),
     ;
 
     companion object {
@@ -43,7 +45,7 @@ enum class EditorColorSchema(
         /** 浅色界面的默认配色：与浅色代码高亮配套。 */
         val DEFAULT_LIGHT = VS_CODE_LIGHT
 
-        /** 按界面实际深浅取默认配色；用户已显式选择过时不会走到这里。 */
+        /** 按界面实际深浅取默认配色；未选择或所选配色与深浅不匹配时使用。 */
         fun defaultFor(dark: Boolean): EditorColorSchema = if (dark) DEFAULT else DEFAULT_LIGHT
 
         /** 已移除/改名的旧主题名 → 现用配色，保证升级后用户选择不跳变。 */
@@ -58,12 +60,15 @@ enum class EditorColorSchema(
          * 按持久化的主题名还原。
          *
          * <p>12 套主题名精确命中，改名/移除的旧名经 [LEGACY_THEME_NAMES] 迁移；
-         * 历史旧 Nemo 主题名（Nemo Dark、Candy 等）未收录，一律按界面实际深浅 [dark] 回退默认，
-         * 避免把深色主题强行塞进浅色界面（反之亦然）。
+         * 与界面实际深浅 [dark] 不匹配（深色界面选了浅色主题，或反之）同样回退默认，
+         * 历史旧 Nemo 主题名（Nemo Dark、Candy 等）未收录也回退默认。
          */
         fun fromThemeName(
             name: String,
             dark: Boolean,
-        ): EditorColorSchema = entries.firstOrNull { it.themeName == name } ?: LEGACY_THEME_NAMES[name] ?: defaultFor(dark)
+        ): EditorColorSchema =
+            entries.firstOrNull { it.themeName == name && it.dark == dark }
+                ?: LEGACY_THEME_NAMES[name]?.takeIf { it.dark == dark }
+                ?: defaultFor(dark)
     }
 }

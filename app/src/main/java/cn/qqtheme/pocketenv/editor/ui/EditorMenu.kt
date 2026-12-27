@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
@@ -54,6 +55,7 @@ import cn.qqtheme.pocketenv.editor.model.EditorLanguage
 import cn.qqtheme.pocketenv.editor.model.EditorPreferences
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 
 /** 菜单页：主菜单与两个二级列表共用同一个锚定弹层，避免嵌套 Popup 互相取消。 */
 private enum class EditorMenuPage { MAIN, COLOR_SCHEMAS, LANGUAGES }
@@ -81,6 +83,8 @@ internal fun EditorMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf(EditorMenuPage.MAIN) }
+    // 配色列表按当前主题模式禁用不匹配项（深色模式禁用浅色配色，反之亦然）
+    val darkTheme = LocalPocketDarkTheme.current
     val close = {
         expanded = false
         page = EditorMenuPage.MAIN
@@ -123,6 +127,7 @@ internal fun EditorMenu(
                 ColorSchemasPage(
                     preferences = preferences,
                     onPreferencesChange = onPreferencesChange,
+                    dark = darkTheme,
                     close = close,
                     onBack = { page = EditorMenuPage.MAIN },
                 )
@@ -206,15 +211,19 @@ private fun MainPage(
 private fun ColorSchemasPage(
     preferences: EditorPreferences,
     onPreferencesChange: (EditorPreferences) -> Unit,
+    dark: Boolean,
     close: () -> Unit,
     onBack: () -> Unit,
 ) {
     BackItem(onBack)
     HorizontalDivider()
     EditorColorSchema.entries.forEach { schema ->
+        // 与当前界面深浅不匹配的配色置灰不可点，右侧显示禁用图标
+        val fits = schema.dark == dark
         ChoiceItem(
             label = schema.themeName,
             selected = schema == preferences.colorSchema,
+            enabled = fits,
             onClick = {
                 onPreferencesChange(preferences.copy(colorSchema = schema))
                 close()
@@ -300,11 +309,22 @@ private fun ToggleItem(
 private fun ChoiceItem(
     label: String,
     selected: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
         text = { Text(label) },
-        trailingIcon = { if (selected) Icon(Icons.Default.Check, contentDescription = null) },
+        trailingIcon = {
+            when {
+                !enabled ->
+                    Icon(
+                        Icons.Default.Block,
+                        contentDescription = stringResource(R.string.editor_menu_color_schema_disabled),
+                    )
+                selected -> Icon(Icons.Default.Check, contentDescription = null)
+            }
+        },
+        enabled = enabled,
         onClick = onClick,
         modifier = Modifier.semantics { this.selected = selected },
     )

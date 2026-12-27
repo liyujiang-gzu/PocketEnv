@@ -30,6 +30,7 @@
     <string name="editor_tool_edit">编辑</string>
     <string name="editor_menu_font_size">字号 %1$d</string>
     <string name="editor_menu_color_schema">配色方案</string>
+    <string name="editor_menu_color_schema_disabled">当前主题模式下不可用</string>
     <string name="editor_menu_language">语法方案</string>
     <string name="editor_menu_back">返回</string>
     <string name="editor_scroll_top">回到顶部</string>

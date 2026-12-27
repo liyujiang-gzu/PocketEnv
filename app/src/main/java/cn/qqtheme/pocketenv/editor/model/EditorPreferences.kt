@@ -24,7 +24,7 @@ data class EditorPreferences(
     val tabSize: Int = DEFAULT_TAB_SIZE,
     val showLineNumbers: Boolean = true,
     val enableAutocomplete: Boolean = true,
-    /** 配色方案；持久化只存 [EditorColorSchema.themeName]，未知值回退 [EditorColorSchema.DEFAULT]。 */
+    /** 配色方案；持久化只存 [EditorColorSchema.themeName]，未知值或与界面深浅不匹配时回退该深浅的默认配色。 */
     val colorSchema: EditorColorSchema = EditorColorSchema.DEFAULT,
     /** 软换行（单词级换行而非水平滚动）；默认开启，菜单可关。 */
     val wordWrap: Boolean = true,

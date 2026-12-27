@@ -82,4 +82,19 @@ class EditorPreferencesTest {
         assertEquals(EditorColorSchema.JETBRAINS_DARCULA, EditorColorSchema.fromThemeName("Darcula", dark = true))
         assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("GitHub", dark = false))
     }
+
+    @Test
+    fun 配色与界面深浅不匹配时回退对应默认() {
+        assertEquals(EditorColorSchema.VS_CODE_LIGHT, EditorColorSchema.fromThemeName("VS Code Dark", dark = false))
+        assertEquals(EditorColorSchema.VS_CODE_DARK, EditorColorSchema.fromThemeName("VS Code Light", dark = true))
+        assertEquals(EditorColorSchema.DRACULA, EditorColorSchema.fromThemeName("Dracula", dark = true))
+        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("GitHub Light", dark = false))
+    }
+
+    @Test
+    fun 旧主题名跨深浅时也回退对应默认() {
+        // 旧名 GitHub 是浅色主题，深色界面应回退 VS Code Dark，而不是套用浅色
+        assertEquals(EditorColorSchema.VS_CODE_DARK, EditorColorSchema.fromThemeName("GitHub", dark = true))
+        assertEquals(EditorColorSchema.GITHUB_LIGHT, EditorColorSchema.fromThemeName("GitHub", dark = false))
+    }
 }

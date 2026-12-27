@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.editor.editor.SoraCodeEditor
 import cn.qqtheme.pocketenv.editor.language.EditorLanguages
+import cn.qqtheme.pocketenv.editor.model.EditorColorSchema
 import cn.qqtheme.pocketenv.editor.model.EditorDocument
 import cn.qqtheme.pocketenv.editor.model.EditorFileError
 import cn.qqtheme.pocketenv.editor.model.EditorFileException
@@ -85,7 +86,7 @@ fun EditorScreen(
     var preferences by remember(route.guestPath) { mutableStateOf(EditorPreferences()) }
     var failure by remember(route.guestPath) { mutableStateOf<EditorFailure?>(null) }
     var loading by remember(route.guestPath) { mutableStateOf(true) }
-    // 未选过配色时按界面实际深浅取默认值；已选过的配色不受影响
+    // 未选过配色时按界面实际深浅取默认值；切换主题模式时由下方效应回退到匹配的默认配色
     val darkTheme = LocalPocketDarkTheme.current
 
     LaunchedEffect(route.guestPath) {
@@ -180,6 +181,15 @@ private fun EditorContent(
         val safe = prefs.normalized()
         currentPreferences = safe
         persistPreferences(context, repository, safe)
+    }
+
+    // 主题模式切换后，不匹配当前深浅的配色回退到该模式默认并落盘；
+    // 基于最新 currentPreferences，避免用打开文件时的旧快照覆盖本次会话改过的字号等偏好
+    val darkTheme = LocalPocketDarkTheme.current
+    LaunchedEffect(darkTheme) {
+        if (currentPreferences.colorSchema.dark != darkTheme) {
+            applyPreferences(currentPreferences.copy(colorSchema = EditorColorSchema.defaultFor(darkTheme)))
+        }
     }
 
     val requestBack = {
