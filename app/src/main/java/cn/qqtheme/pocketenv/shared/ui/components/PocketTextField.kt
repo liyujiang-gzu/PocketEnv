@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -67,7 +68,14 @@ fun PocketTextField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val colors = OutlinedTextFieldDefaults.colors()
-    val heightModifier = if (singleLine) Modifier.height(PocketTextFieldHeight) else Modifier.heightIn(min = PocketTextFieldHeight)
+    // 浮动标签居中于顶边框，需在组件外预留半个标签高度，否则在滚动容器顶部会被裁切
+    val labelGap = if (label.isNotEmpty()) Modifier.padding(top = 8.dp) else Modifier
+    val heightModifier =
+        if (singleLine) {
+            labelGap.height(PocketTextFieldHeight)
+        } else {
+            labelGap.heightIn(min = PocketTextFieldHeight)
+        }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
