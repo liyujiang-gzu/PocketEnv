@@ -15,13 +15,14 @@
   （`editor/ui/EditorScreen.kt` → `editor/editor/SoraCodeEditor.kt` 适配层）。
 - **正则引擎**：Monarch 语法正则含 oniguruma/JS 构造（如 `[^[...]]`），Java `Pattern` 编译不过；
   用纯 Java [joni](https://github.com/jruby/joni)（`applyOnigRegexLibToGlobal()`）实现，**无原生 `.so`**，arm64 无 ABI 风险。
-- **语言**：27 个本地语言映射到 22 个 Monarch grammar——pack 自带 19 门
-  （Kotlin/Java/Python/JavaScript/TypeScript/HTML/CSS/XML/Markdown/C++/Rust/Go/Swift/Dart/PHP/Ruby/Shell/SQL/YAML），
-  JSON/TOML/Gradle 3 门用 `assets/editor/monarch/*.json` 补齐；C/C 头复用 C++ 词法、
-  MicroPython→Python、JSX/TSX→JavaScript/TypeScript 为别名。
-- **配色**：收敛为 8 套 Monarch 主题（深 5：Dracula/Monokai/VS Code Dark/Solarized Dark/Night Owl；
-  浅 3：VS Code Light/GitHub Light/Solarized Light）。旧 Nemo 主题名未收敛进 8 套，
-  `fromThemeName` 按界面深浅回退默认。
+- **语言**：语法方案菜单开放 monarch-language-pack 的全部语言（pack 自带 + 缺口补齐），
+  本地枚举 `EditorLanguage` 逐门映射到注册 id 并注册到 `packGrammars`；缺口语法 JSON/TOML/Gradle
+  用 `assets/editor/monarch/*.json` 补齐；C/C 头复用 C++ 词法、C#→Java、MicroPython→Python、
+  JSX/TSX→JavaScript/TypeScript 为别名。
+- **配色**：13 套 Monarch 主题——8 套内置 VS Code 主题（Dracula/Monokai/VS Code Dark/Solarized Dark/
+  Night Owl/VS Code Light/GitHub Light/Solarized Light）+ 5 套复刻自 sora 官方 `EditorColorScheme`
+  （Darcula/Eclipse/GitHub/Notepad++/VS 2019）；默认深色 VS Code Dark、浅色 VS Code Light。
+  旧 Nemo 主题名未收录，`fromThemeName` 按界面深浅回退默认。
 - **注册模型**：`MonarchGrammarRegistry` 为应用级单例；pack 语法同步注册，
   JSON 缺口语法异步加载由适配层统一，复用既有 loading 态。
 
