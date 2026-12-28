@@ -12,8 +12,8 @@
     <string name="settings_section_model_providers">模型供应商</string>
     <string name="model_providers_teaser">一处配置，处处复用</string>
     <string name="model_providers_intro">自动适配各种智能体：在一处完成供应商配置，所有已装智能体直接复用。</string>
-    <string name="model_providers_pro_row">Pro 专属功能</string>
-    <string name="model_providers_pro_note">升级专业版后可用</string>
+    <string name="model_providers_pro_row">OpenAI 兼容端点</string>
+    <string name="model_providers_pro_note">兼容 OpenAI API 格式的模型服务</string>
     <string name="settings_skill_hint">安装到通用目录 ~/.agents/skills，支持该目录的智能体可直接读取</string>
     <string name="settings_section_collapsed">已收起</string>
     <string name="settings_section_expanded">已展开</string>
@@ -85,18 +85,22 @@
     <string name="settings_distro_cross_upgrade_message">将跨 LTS 大版本升级系统，耗时较长且可能失败，建议先备份环境。升级期间请勿中断。确定继续？</string>
     <string name="settings_distro_cross_upgrade_confirm">继续</string>
     <string name="settings_row_apt">软件源</string>
-    <string name="settings_row_github_proxy">Github 代理</string>
-    <string name="settings_github_proxy_desc">国内加速：curl、git clone 等 Github 下载统一走代理，提高下载成功率</string>
+    <string name="settings_row_github_proxy">GitHub 加速</string>
+    <string name="settings_github_proxy_desc">国内加速：curl、git clone 等 GitHub 下载统一走加速节点，可能改善连通性</string>
+    <string name="settings_github_proxy_nodes">加速节点</string>
+    <string name="settings_github_proxy_nodes_desc">选择公共节点或自定义代理前缀</string>
+    <string name="settings_github_proxy_disclaimer">免责声明</string>
+    <string name="settings_github_proxy_disclaimer_text">GitHub 加速仅转发公开、合法的开源资源，不绕过任何访问控制、不适用于私有仓库，也不对第三方节点的可用性、速度与存续作承诺。节点由第三方运营，可能随时变更或中断，可在设置页一键切回直连。请勿用于分发受出口管制或许可限制的内容。</string>
     <string name="settings_pro_badge">PRO</string>
     <string name="settings_download_pro">看专业版</string>
-    <string name="settings_desktop_title">便携环境（PortableEnv）</string>
+    <string name="settings_desktop_title">PADE</string>
     <string name="settings_edition_open_source">开源版</string>
     <string name="settings_edition_badge_oss">OSS</string>
     <string name="settings_edition_pro">专业版</string>
     <string name="settings_edition_desktop">桌面版</string>
     <string name="pro_guide_title">专业版专属功能</string>
-    <string name="pro_guide_message">「%1$s」为专业版专属功能。\n\nPocketEnv 专业版同样免费，只是不开放源代码，并完整包含开源版的全部功能。这些高级功能由作者「为爱发电」持续打磨，但开发、测试与维护同样需要成本。为此设置一定门槛，只为筛选愿意支持的忠实用户，让项目能长久运转。\n\n获取专业版即可解锁。</string>
-    <string name="pro_review_title">Git 审查台</string>
+    <string name="pro_guide_message">「%1$s」为专业版专属功能。\n\nPocketEnv 专业版同样免费，只是不开放源代码，并完整包含开源版的全部功能。这些高级功能由作者持续打磨，但开发、测试与维护同样需要成本。为此设置一定门槛，只为筛选愿意支持的忠实用户，让项目能长久运转。\n\n获取专业版即可解锁。</string>
+    <string name="pro_review_title">人工审查台</string>
     <string name="pro_review_desc">风险分级、逐块审查与问 AI，提交前质量门禁</string>
     <string name="settings_row_fonts">中日韩字体</string>
     <string name="settings_fonts_none">未安装，中文可能显示为方块</string>
@@ -214,7 +218,7 @@
     <!-- 设置页：关于 -->
     <string name="settings_section_channels">官方渠道</string>
     <string name="settings_section_legal">法律信息</string>
-    <string name="settings_about_source_repos">Gitee / Github 开源仓库，点按选择平台</string>
+    <string name="settings_about_source_repos">Gitee / GitHub 开源仓库，点按选择平台</string>
     <string name="settings_row_official">应用主页</string>
     <string name="settings_official_desc">访问官网了解功能特性、下载与使用指南</string>
     <string name="settings_row_source">项目源码</string>

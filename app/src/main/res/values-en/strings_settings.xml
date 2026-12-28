@@ -12,8 +12,8 @@
     <string name="settings_section_model_providers">Model providers</string>
     <string name="model_providers_teaser">Configure once, reuse everywhere</string>
     <string name="model_providers_intro">Adapts to every agent automatically: configure providers in one place and every installed agent reuses them.</string>
-    <string name="model_providers_pro_row">Pro-only feature</string>
-    <string name="model_providers_pro_note">Available in the Pro edition</string>
+    <string name="model_providers_pro_row">OpenAI-compatible endpoints</string>
+    <string name="model_providers_pro_note">Model services compatible with the OpenAI API format</string>
     <string name="settings_skill_hint">Installs to the shared ~/.agents/skills directory, readable by supported AI agents</string>
     <string name="settings_section_collapsed">Collapsed</string>
     <string name="settings_section_expanded">Expanded</string>
@@ -85,18 +85,22 @@
     <string name="settings_distro_cross_upgrade_message">This upgrades the system across major LTS versions. It takes a long time and may fail; back up your environment first. Do not interrupt during the upgrade. Continue?</string>
     <string name="settings_distro_cross_upgrade_confirm">Continue</string>
     <string name="settings_row_apt">APT mirror</string>
-    <string name="settings_row_github_proxy">Github proxy</string>
-    <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other Github downloads through one proxy for higher success rates</string>
+    <string name="settings_row_github_proxy">GitHub acceleration</string>
+    <string name="settings_github_proxy_desc">Faster in China: route curl, git clone and other GitHub downloads through acceleration nodes, which may improve connectivity</string>
+    <string name="settings_github_proxy_nodes">Acceleration nodes</string>
+    <string name="settings_github_proxy_nodes_desc">Choose a public node or a custom proxy prefix</string>
+    <string name="settings_github_proxy_disclaimer">Disclaimer</string>
+    <string name="settings_github_proxy_disclaimer_text">GitHub acceleration only forwards public, lawful open-source resources. It does not bypass any access control, does not support private repositories, and makes no promise about the availability, speed or lifespan of third-party nodes. Nodes are operated by third parties and may change or stop at any time; switch back to direct in settings with one tap. Do not use it to distribute content restricted by export controls or licenses.</string>
     <string name="settings_pro_badge">PRO</string>
     <string name="settings_download_pro">See Pro</string>
-    <string name="settings_desktop_title">PortableEnv</string>
+    <string name="settings_desktop_title">PADE</string>
     <string name="settings_edition_open_source">Open source</string>
     <string name="settings_edition_badge_oss">OSS</string>
     <string name="settings_edition_pro">Pro</string>
     <string name="settings_edition_desktop">Desktop</string>
     <string name="pro_guide_title">Pro-only feature</string>
-    <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the open-source edition. These advanced features are polished out of pure passion, yet developing, testing and maintaining them still costs real money. So they sit behind a modest threshold that keeps only loyal users willing to support the project, letting it keep going.\n\nGet Pro to unlock it.</string>
-    <string name="pro_review_title">Git review workbench</string>
+    <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the open-source edition. These advanced features are continuously polished by the author, yet developing, testing and maintaining them still costs real money. So they sit behind a modest threshold that keeps only loyal users willing to support the project, letting it keep going.\n\nGet Pro to unlock it.</string>
+    <string name="pro_review_title">Manual review workbench</string>
     <string name="pro_review_desc">Risk grading, hunk-by-hunk review and ask-AI, plus a pre-commit quality gate</string>
     <string name="settings_row_fonts">CJK fonts</string>
     <string name="settings_fonts_none">Not installed; Chinese may render as boxes</string>
@@ -214,7 +218,7 @@
     <!-- Settings: about -->
     <string name="settings_section_channels">Official channels</string>
     <string name="settings_section_legal">Legal information</string>
-    <string name="settings_about_source_repos">Gitee / Github repositories — tap to choose a host</string>
+    <string name="settings_about_source_repos">Gitee / GitHub repositories — tap to choose a host</string>
     <string name="settings_row_official">Homepage</string>
     <string name="settings_official_desc">Visit the official site for features, downloads and guides</string>
     <string name="settings_row_source">Source code</string>
