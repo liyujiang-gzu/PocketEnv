@@ -95,16 +95,15 @@ class PocketThemeTest {
     }
 
     @Test
-    fun `品牌图标随界面深浅反色`() {
+    fun `品牌图标固定深青底色`() {
         val dark = pocketLogoColors(dark = true)
         val light = pocketLogoColors(dark = false)
 
-        assertTrue("深色界面应为浅底", dark.tile.luminance() > 0.9f)
-        assertTrue("深色界面应为深图形", dark.glyph.luminance() < 0.05f)
-        assertTrue("浅色界面应为深底", light.tile.luminance() < 0.05f)
-        assertTrue("浅色界面应为浅图形", light.glyph.luminance() > 0.9f)
-        assertEquals("浅色界面字标沿用品牌青蓝", pocketCyan, light.wordmark)
-        assertEquals("深色界面字标加深以保可读性", Color(0xFF00666E), dark.wordmark)
+        assertEquals("深色界面图标底色固定为品牌深青", PocketLogoBackground, dark.tile)
+        assertEquals("浅色界面图标底色固定为品牌深青", PocketLogoBackground, light.tile)
+        assertEquals("图形统一为白色", Color(0xFFFFFFFF), dark.glyph)
+        assertEquals("字标统一为白色", Color(0xFFFFFFFF), dark.wordmark)
+        assertEquals(dark, light)
     }
 
     @Test
