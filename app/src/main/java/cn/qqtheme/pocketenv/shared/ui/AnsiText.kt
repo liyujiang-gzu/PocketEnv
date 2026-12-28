@@ -49,7 +49,7 @@ internal val ANSI_BRIGHT_COLORS =
     )
 
 /**
- * 常规 8 色（浅色主题）：取 Github Light 方案，并逐色按浅底 `surfaceContainerLow`
+ * 常规 8 色（浅色主题）：取 GitHub Light 方案，并逐色按浅底 `surfaceContainerLow`
  * 校准到正文对比度 ≥4.5:1（原方案的高亮蓝/紫/青/白在浅底只有 2.7–3.2:1）。
  */
 internal val ANSI_COLORS_LIGHT =

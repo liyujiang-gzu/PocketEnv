@@ -5,6 +5,10 @@ export type Lang = 'zh' | 'en'
 
 const LANG_KEY = 'pocketenv-lang'
 
+// 联系方式运行时拼接，静态 HTML 不出现明文邮箱
+const CONTACT_EMAIL = ['1032694760', 'qq.com'].join('@')
+const fillContact = (text: string): string => text.replaceAll('{email}', CONTACT_EMAIL)
+
 // SSR 安全：不在模块顶层读 localStorage（Node 无该对象）。初始 zh 与 SSG
 // 预渲染的静态正文一致（避免 hydration 不匹配）；客户端挂载后由
 // restoreLang() 从 localStorage 恢复用户偏好。
@@ -32,9 +36,9 @@ export function applyLang(next: Lang): void {
     // data-html 仅用于静态作者内容里含 HTML（如 <em>）的元素；
     // 该路径走 innerHTML，严禁放置任何用户可控文本，否则会成为 XSS 注入点。
     if (el.getAttribute('data-html') === '1') {
-      el.innerHTML = text
+      el.innerHTML = fillContact(text)
     } else {
-      el.textContent = text
+      el.textContent = fillContact(text)
     }
   }
 

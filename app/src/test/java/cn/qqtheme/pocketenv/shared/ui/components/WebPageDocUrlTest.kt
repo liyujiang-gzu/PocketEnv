@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import android.webkit.WebSettings
+import cn.qqtheme.pocketenv.shared.state.OfficialSite
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -57,6 +58,16 @@ class WebPageDocUrlTest {
             "https://pocketenv.qqtheme.cn/privacy.html?app=1&theme=dark&lang=en",
             siteUrl("https://pocketenv.qqtheme.cn/privacy.html?app=1", dark = true, lang = "en"),
         )
+    }
+
+    @Test
+    fun 关于页三个版本入口都带app主题与语言参数() {
+        for (raw in listOf(OfficialSite.HOME_URL, OfficialSite.PRO_URL, OfficialSite.DESKTOP_URL)) {
+            val url = siteUrl(raw, dark = true, lang = "zh")
+            assertTrue(url, url.contains("app=1"))
+            assertTrue(url, url.contains("theme=dark"))
+            assertTrue(url, url.contains("lang=zh"))
+        }
     }
 
     @Test

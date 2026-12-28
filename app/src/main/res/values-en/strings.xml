@@ -49,7 +49,7 @@
 
     <!-- Update source / feedback platform / source host labels -->
     <string name="platform_gitee">Gitee (recommended)</string>
-    <string name="platform_github">Github</string>
+    <string name="platform_github">GitHub</string>
 
     <string name="action_back">Back</string>
     <string name="dialog_ok">OK</string>

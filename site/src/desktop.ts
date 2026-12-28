@@ -1,5 +1,5 @@
 import { createSSRApp } from 'vue'
-import './styles/doc.css'
+import './styles/site.css'
 import DesktopPage from './pages/DesktopPage.vue'
 import { initTheme } from './composables/useTheme'
 

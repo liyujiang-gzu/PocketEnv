@@ -1,6 +1,6 @@
 # PocketEnv
 
-> **A complete agentic development environment in your pocket.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — ten agents, three databases and the common language runtimes, installed on demand. No root, no Termux, no VM, no PC.
+> **The full-chain agentic development environment on your phone.** A ~3 MB APK that unpacks into a real Ubuntu 24.04 — eleven agents, three databases and the common language runtimes, installed on demand. No root, no Termux, no VM, no PC.
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
 [![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
@@ -85,7 +85,7 @@ PocketEnv's trade-off: **complete environment, light install, no vendor lock-in.
 
 ### First launch
 
-1. Install the APK (Gitee releases and Github Releases) and open the app.
+1. Install the APK (Gitee releases and GitHub Releases) and open the app.
 2. Wait for the rootfs download and extraction to finish (about 1–10 minutes, depending on the device).
 3. Follow the wizard to switch the APT mirror and install common commands, network tools and Git, then optionally install Node.js, Python and one coding agent.
 4. Open the project screen and start a coding agent on a project.

@@ -7,7 +7,7 @@
 ## 系列定位
 
 - 目标读者：想在手机上写代码、跑项目、用编程智能体的人，以及关心开源治理和工具链取舍的开发者。
-- 发布平台：微信公众号、CSDN、掘金、简书、酷安、V2EX、少数派、开源中国、知乎、B站、即刻、Linux.do、SegmentFault、博客园、腾讯云开发者社区、阿里云开发者社区、小红书，同时同步到 Gitee 和 Github 仓库；海外可选 Hacker News、Reddit、Product Hunt、dev.to。
+- 发布平台：微信公众号、CSDN、掘金、简书、酷安、V2EX、少数派、开源中国、知乎、B站、即刻、Linux.do、SegmentFault、博客园、腾讯云开发者社区、阿里云开发者社区、小红书，同时同步到 Gitee 和 GitHub 仓库；海外可选 Hacker News、Reddit、Product Hunt、dev.to。
 - 写作口径：第一人称，从具体场景切入，讲清做法、代价和边界，不写空话，不虚构案例和数据。
 - 更新节奏：跟着版本进展和真实踩坑走，有内容再写，不凑数。
 

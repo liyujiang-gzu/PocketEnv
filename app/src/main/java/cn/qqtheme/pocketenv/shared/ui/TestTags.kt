@@ -139,6 +139,9 @@ object TestTags {
 
     fun toolConfig(id: String) = "tool_config_$id"
 
+    /** 专业版工具占位：PRO 徽标点击入口。 */
+    fun toolPro(id: String) = "tool_pro_$id"
+
     fun skill(id: String) = "skill_$id"
 
     fun skillUpdate(id: String) = "skill_update_$id"

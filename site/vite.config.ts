@@ -24,8 +24,21 @@ import vue from '@vitejs/plugin-vue'
  *     HTML 用绝对路径 `/logo.svg`、`/screens/...`、`/posters/...` 引用；构建保留
  *     原路径、不哈希，`og:image` 等绝对 URL 有效。
  */
+/** 移除 Vite 注入的 crossorigin 属性，避免部分 Android WebView 加载 CSS/JS 时受 CORS 模式影响。 */
+function stripCrossorigin() {
+  return {
+    name: 'strip-crossorigin',
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string) {
+        return html.replace(/ crossorigin/g, '')
+      },
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), stripCrossorigin()],
   publicDir: 'public',
   build: {
     rollupOptions: {

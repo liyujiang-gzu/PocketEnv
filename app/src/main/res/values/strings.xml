@@ -49,7 +49,7 @@
 
     <!-- 更新源 / 反馈平台 / 源码平台候选标签 -->
     <string name="platform_gitee">Gitee（推荐）</string>
-    <string name="platform_github">Github</string>
+    <string name="platform_github">GitHub</string>
 
     <string name="action_back">返回</string>
     <string name="dialog_ok">确定</string>

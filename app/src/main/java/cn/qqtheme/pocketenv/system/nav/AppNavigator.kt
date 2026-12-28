@@ -84,7 +84,7 @@ class AppNavigator : Navigator {
         backStack?.add(ProRoute)
     }
 
-    /** 打开官网便携环境（PortableEnv）规划页：应用内内置浏览器展示。 */
+    /** 打开官网PADE规划页：应用内内置浏览器展示。 */
     override fun openDesktop() {
         backStack?.add(DesktopRoute)
     }

@@ -15,6 +15,6 @@ package cn.qqtheme.pocketenv.system.nav
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
-/** 官网便携环境（PortableEnv）规划页：应用内内置浏览器打开。 */
+/** 官网PADE规划页：应用内内置浏览器打开。 */
 @Serializable
 data object DesktopRoute : NavKey

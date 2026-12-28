@@ -6,7 +6,7 @@
 # - JDK 17、Android SDK 37.1 / build-tools 37.0.0（ARM64 机器先跑 scripts/setup-aapt2.sh）
 # - 缓存 ~/.gradle 与 ~/.gradle/wrapper，否则门禁冷启动约 10 分钟
 
-# Github Actions 流水线：内容与 .gitea/workflows/build.yml 保持一致，修改时请同步。
+# GitHub Actions 流水线：内容与 .gitea/workflows/build.yml 保持一致，修改时请同步。
 name: build
 
 on:

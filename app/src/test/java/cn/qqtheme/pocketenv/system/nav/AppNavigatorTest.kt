@@ -79,7 +79,7 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun `openDesktop 推入内置便携环境网页路由`() {
+    fun `openDesktop 推入内置智能体环境网页路由`() {
         val navigator = AppNavigator()
         val stack = NavBackStack<NavKey>(ProjectRoute)
         navigator.backStack = stack

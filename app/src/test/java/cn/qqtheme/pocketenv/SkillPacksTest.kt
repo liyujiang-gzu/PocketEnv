@@ -29,12 +29,12 @@ class SkillPacksTest {
 
     @Test
     fun `中文环境使用中文超能力包`() {
-        assertEquals(listOf("superpowers_zh", "brooks", "impeccable", "jscpd"), ids("zh"))
+        assertEquals(listOf("superpowers_zh", "brooks", "impeccable", "jscpd", "grilling"), ids("zh"))
     }
 
     @Test
     fun `英文环境使用原版超能力包`() {
-        assertEquals(listOf("superpowers", "brooks", "impeccable", "jscpd"), ids("en"))
+        assertEquals(listOf("superpowers", "brooks", "impeccable", "jscpd", "grilling"), ids("en"))
     }
 
     @Test
@@ -64,6 +64,11 @@ class SkillPacksTest {
                 .installCommand("jscpd")
                 .endsWith("npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd --global --agent codex --yes"),
         )
+        assertTrue(
+            SkillPacks
+                .installCommand("grilling")
+                .endsWith("npx --yes --loglevel=info skills add https://github.com/mattpocock/skills --skill grilling"),
+        )
     }
 
     @Test
@@ -85,6 +90,11 @@ class SkillPacksTest {
         assertTrue(
             SkillPacks
                 .updateCommand("jscpd")
+                .endsWith("npx --yes --loglevel info skills update --global --yes"),
+        )
+        assertTrue(
+            SkillPacks
+                .updateCommand("grilling")
                 .endsWith("npx --yes --loglevel info skills update --global --yes"),
         )
         // 安装器无 update 子命令：官方口径是重跑安装即更新
@@ -127,6 +137,7 @@ class SkillPacksTest {
         assertTrue(SkillPacks.uninstallCommand("brooks").contains("\"\$HOME/.agents/skills/brooks-review\""))
         assertTrue(SkillPacks.uninstallCommand("impeccable").contains("\"\$HOME/.agents/skills/impeccable\""))
         assertTrue(SkillPacks.uninstallCommand("jscpd").contains("\"\$HOME/.agents/skills/jscpd\""))
+        assertTrue(SkillPacks.uninstallCommand("grilling").contains("\"\$HOME/.agents/skills/grilling\""))
     }
 
     @Test
@@ -152,6 +163,7 @@ class SkillPacksTest {
         assertTrue(pack("zh", "brooks").dirs().contains("_shared"))
         assertEquals(listOf("impeccable"), pack("zh", "impeccable").dirs())
         assertEquals(listOf("jscpd"), pack("zh", "jscpd").dirs())
+        assertEquals(listOf("grilling"), pack("zh", "grilling").dirs())
     }
 
     @Test
@@ -163,5 +175,6 @@ class SkillPacksTest {
         assertTrue(script.contains("skill_brooks=1"))
         assertTrue(script.contains("skill_impeccable=1"))
         assertTrue(script.contains("skill_jscpd=1"))
+        assertTrue(script.contains("skill_grilling=1"))
     }
 }

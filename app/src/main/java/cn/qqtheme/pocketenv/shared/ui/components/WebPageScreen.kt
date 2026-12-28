@@ -145,6 +145,8 @@ fun WebPageScreen(
                     view: WebView,
                     request: WebResourceRequest,
                 ): Boolean {
+                    // 子资源（CSS/JS/图片等）不参与导航拦截，否则会破坏页面样式
+                    if (!request.isForMainFrame) return false
                     val url = request.url.toString()
                     return when {
                         isHttpUrl(url) ->

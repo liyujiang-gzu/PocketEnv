@@ -103,7 +103,7 @@ fun SettingsViewModel.showPlatformPicker(
     }
 }
 
-/** 「Gitee（推荐）/ Github」二选一弹窗共用的候选标签。 */
+/** 「Gitee（推荐）/ GitHub」二选一弹窗共用的候选标签。 */
 private fun SettingsViewModel.platformLabels(): Array<String> = arrayOf(context.getString(R.string.platform_gitee), context.getString(R.string.platform_github))
 
 /** 更新元数据回主线程处理：无新版本提示已是最新，有则弹窗。 */
@@ -130,7 +130,7 @@ private fun SettingsViewModel.showUpdateDialog(
     source: UpdateSource,
     onOpenUrl: (String) -> Unit,
 ) {
-    val url = if (source == UpdateSource.GITHUB) meta.releaseUrlGithub() else meta.releaseUrlGitee()
+    val url = if (source == UpdateSource.GITHUB) meta.releaseUrlGitHub() else meta.releaseUrlGitee()
     showDialog(
         UpdateSupport.updateDialog(context, meta, BuildConfig.VERSION_NAME),
     ) { event ->

@@ -67,7 +67,7 @@ object UpdateSupport {
             jsonObj.optString("versionName", ""),
             jsonObj.optString("releaseNotes", ""),
             jsonObj.optString("releaseUrlGitee", RELEASES_URL),
-            jsonObj.optString("releaseUrlGithub", RELEASES_URL),
+            jsonObj.optString("releaseUrlGitHub", RELEASES_URL),
         )
     }
 

@@ -7,7 +7,6 @@ import { restoreTheme } from '../composables/useTheme'
 import { initAppHome } from '../composables/useDoc'
 import { initReveal } from '../composables/useReveal'
 import { initCarousel } from '../composables/useCarousel'
-import { initTerminal } from '../composables/useTerminal'
 
 // 正文由 SSG 预渲染为静态 HTML（SEO/首屏/单测兼容），Vue 仅接管交互；
 // 语言状态在 onMounted 从 localStorage 恢复（SSR 渲染为默认中文，避免 hydration 不匹配）。
@@ -17,7 +16,6 @@ onMounted(() => {
   initAppHome()
   initReveal()
   initCarousel()
-  initTerminal()
 })
 </script>
 
@@ -31,36 +29,16 @@ onMounted(() => {
       <div class="hero-grid">
         <div class="hero-copy">
           <p class="eyebrow" data-zh="在手机上真干活" data-en="It actually works on your phone">在手机上真干活</p>
-          <h1 data-html="1" data-zh="手机上<em>完整的智能体开发环境</em>" data-en="A complete <em>agentic development environment</em> in your pocket">手机上<em>完整的智能体开发环境</em></h1>
-          <p class="hero-lede" data-zh="在安卓手机上直接跑完整 Ubuntu 24.04——多语言运行时、数据库、类 VS Code 的 Git 源码控制与 AI 编程智能体，一套给足。免 root，免 Termux，免虚拟机、免远程电脑，开箱即用，装好就能干活。" data-en="Run a full Ubuntu 24.04 on your Android phone — language runtimes, databases, VS Code-style Git source control and AI coding agents, all included. No root, no Termux, no VM, no remote computer, out of the box, ready to work.">在安卓手机上直接跑完整 Ubuntu 24.04——多语言运行时、数据库、类 VS Code 的 Git 源码控制与 AI 编程智能体，一套给足。免 root，免 Termux，免虚拟机、免远程电脑，开箱即用，装好就能干活。</p>
-          <p class="hero-sub" data-zh="蹲坑、通勤、旅行、没有电脑时，也绝不中断开发。" data-en="Squat toilet, commute, travel, or no computer around — your dev flow never stops.">蹲坑、通勤、旅行、没有电脑时，也绝不中断开发。</p>
+          <h1 data-html="1" data-zh="手机上的<em>全链路智能体开发环境</em>" data-en="The full-chain <em>agentic development environment</em> on your phone">手机上的<em>全链路智能体开发环境</em></h1>
+          <p class="hero-lede" data-zh="手机本地原生跑完整的开发环境，包括但不限于多语言运行时、数据库、Git 源码控制与 AI 编程智能体，一套给足。免 root、免 Termux、免虚拟机、免远程电脑，开箱即用。在这里，你不再是传统的代码编写者，而是统筹全局的 AI 指挥官。" data-en="Run a complete development environment natively on your phone — including but not limited to language runtimes, databases, Git source control and AI coding agents, all included. No root, no Termux, no VM, no remote computer — out of the box. Here you are no longer a traditional code writer, but an AI commander orchestrating the whole picture.">手机本地原生跑完整的开发环境，包括但不限于多语言运行时、数据库、Git 源码控制与 AI 编程智能体，一套给足。免 root、免 Termux、免虚拟机、免远程电脑，开箱即用。在这里，你不再是传统的代码编写者，而是统筹全局的 AI 指挥官。</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
               <span data-zh="Gitee 下载" data-en="Gitee release">Gitee 下载</span>
             </a>
             <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener">
-              <span data-zh="Github 下载" data-en="Github release">Github 下载</span>
-            </a>
-            <a class="btn btn-ghost" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
-              <span data-zh="查看全部版本" data-en="All releases">查看全部版本</span>
+              <span data-zh="GitHub 下载" data-en="GitHub release">GitHub 下载</span>
             </a>
             <p class="dl-note" data-zh="需要 arm64 Android 10（API 29）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。" data-en="Requires arm64 Android 10 (API 29) or newer. Verified on real device: Redmi K70 Pro (HyperOS 3, Android 16)">需要 arm64 Android 10（API 29）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。</p>
-          </div>
-        </div>
-        <div class="hero-stage">
-          <div class="term">
-            <div class="term-bar">
-              <span class="term-dot r"></span>
-              <span class="term-dot y"></span>
-              <span class="term-dot g"></span>
-              <span class="term-title"><span class="span-accent" data-zh="AI 编程智能体" data-en="AI coding agent">AI 编程智能体</span> · 正在手机里干活</span>
-            </div>
-            <div class="term-body" id="term-body" aria-live="polite"></div>
-            <div class="term-controls">
-              <button id="term-toggle" data-zh="重播 / 暂停" data-en="Replay / Pause">重播 / 暂停</button>
-              <span class="term-status" id="term-status"></span>
-            </div>
-            <p class="term-note" data-zh="示意演示：还原手机上的真实操作（截图与仓库 CI 可验证）。" data-en="Illustrative re-enactment of a real on-device session (see screenshots and CI).">示意演示：还原手机上的真实操作（截图与仓库 CI 可验证）。</p>
           </div>
         </div>
       </div>
@@ -111,7 +89,7 @@ onMounted(() => {
       </div>
       <div class="carousel">
         <div class="carousel-track" id="carousel-track">
-          <figure class="shot"><img src="/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 一键下载安装" data-en="One-tap rootfs download">rootfs 一键下载安装</figcaption></figure>
+          <figure class="shot"><img src="/screens/1.jpg" alt="Ubuntu rootfs 下载页"><figcaption data-zh="rootfs 延后下载，可选快速源" data-en="Deferred rootfs download from fast mirrors">rootfs 延后下载，可选快速源</figcaption></figure>
           <figure class="shot"><img src="/screens/2.jpg" alt="项目管理页"><figcaption data-zh="项目管理与 Git 操作" data-en="Project management &amp; Git">项目管理与 Git 操作</figcaption></figure>
           <figure class="shot"><img src="/screens/3.jpg" alt="智能体编程页"><figcaption data-zh="智能体在手机上读代码、跑测试" data-en="Agent reading code &amp; running tests on the phone">智能体在手机上读代码、跑测试</figcaption></figure>
           <figure class="shot"><img src="/screens/4.jpg" alt="系统设置页"><figcaption data-zh="数据与权限由你掌控" data-en="You're in control of your data and permissions.">数据与权限由你掌控</figcaption></figure>
@@ -148,7 +126,7 @@ onMounted(() => {
           <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="外观主题" data-en="Appearance themes">外观主题</h4><p data-zh="暗夜、明亮、跟随系统三态主题，切换即时生效；状态栏、终端与编辑器默认配色随之调整。" data-en="Dark, light or follow-system themes apply instantly; status bar, terminal and editor default colors follow along.">暗夜、明亮、跟随系统三态主题，切换即时生效；状态栏、终端与编辑器默认配色随之调整。</p></div></div>
           <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="Git 源码控制" data-en="Git source control">Git 源码控制</h4><p data-zh="类 VS Code 侧边栏：文件树标记改动状态，修改过的文件可查看差异，长按按状态暂存、取消暂存或放弃更改，内联提交只提交已暂存内容，智能体改了什么一眼看清。" data-en="A VS Code-style sidebar: a status-marked file tree, diffs for modified files, long-press to stage, unstage or discard by status, and an inline commit box for staged changes — see exactly what the agent changed.">类 VS Code 侧边栏：文件树标记改动状态，修改过的文件可查看差异，长按按状态暂存、取消暂存或放弃更改，内联提交只提交已暂存内容，智能体改了什么一眼看清。</p></div></div>
           <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="数据库" data-en="Databases">数据库</h4><p data-zh="MySQL、PostgreSQL、Redis，随手起服务。" data-en="MySQL, PostgreSQL, Redis at your fingertips.">MySQL、PostgreSQL、Redis，随手起服务。</p></div></div>
-          <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="SSH 与文件互通" data-en="SSH &amp; file access">SSH 与文件互通</h4><p data-zh="局域网 SSH 远程访问、Ubuntu 与安卓文件系统互相读写。" data-en="LAN SSH remote access, files shared between Ubuntu and Android.">局域网 SSH 远程访问、Ubuntu 与安卓文件系统互相读写。</p></div></div>
+          <div class="cap-item reveal"><span class="ck">✓</span><div><h4 data-zh="SSH、FTP 与文件互通" data-en="SSH, FTP &amp; file access">SSH、FTP 与文件互通</h4><p data-zh="局域网 SSH 远程访问、FTP 文件传输，Ubuntu 与安卓文件系统互相读写。" data-en="LAN SSH remote access, FTP file transfer, files shared between Ubuntu and Android.">局域网 SSH 远程访问、FTP 文件传输，Ubuntu 与安卓文件系统互相读写。</p></div></div>
         </div>
       </div>
     </div>
@@ -182,7 +160,7 @@ onMounted(() => {
           <li><span class="mark">✓</span><span data-zh="arm64（目前仅 arm64-v8a）" data-en="arm64 (currently arm64-v8a only)">arm64（目前仅 arm64-v8a）</span></li>
           <li><span class="mark">✓</span><span data-zh="Android 10（API 29）及以上" data-en="Android 10 (API 29) or newer">Android 10（API 29）及以上</span></li>
           <li><span class="mark">✓</span><span data-zh="免 root、免 Termux、免虚拟机" data-en="No root, no Termux, no VM">免 root、免 Termux、免虚拟机</span></li>
-          <li><span class="mark">✓</span><span data-zh="首次启动需联网下载 Ubuntu rootfs" data-en="First launch downloads the Ubuntu rootfs">首次启动需联网下载 Ubuntu rootfs</span></li>
+          <li><span class="mark">✓</span><span data-zh="rootfs 延后下载，可选快速源" data-en="Rootfs downloaded later from selectable fast mirrors">rootfs 延后下载，可选快速源</span></li>
         </ul>
         <div class="verified">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg>
@@ -199,7 +177,7 @@ onMounted(() => {
       <p class="reveal" data-zh="代码以木兰宽松许可证（MulanPSL-2.0）开源，完整构建、许可与版权声明都在仓库里。" data-en="Open-sourced under the MulanPSL-2.0 license; builds, licenses and credits all live in the repo.">代码以木兰宽松许可证（MulanPSL-2.0）开源，完整构建、许可与版权声明都在仓库里。</p>
       <div class="license-repos reveal">
         <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv" target="_blank" rel="noopener" data-zh="Gitee 源码" data-en="Source on Gitee">Gitee 源码</a>
-        <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="Github 源码" data-en="Source on Github">Github 源码</a>
+        <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv" target="_blank" rel="noopener" data-zh="GitHub 源码" data-en="Source on GitHub">GitHub 源码</a>
       </div>
     </div>
   </section>

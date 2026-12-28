@@ -51,6 +51,6 @@ class UpdateMetaTest {
         assertEquals("1.0.0", m.versionName())
         assertEquals("说明", m.releaseNotes())
         assertEquals("https://gitee.com/example/releases", m.releaseUrlGitee())
-        assertEquals("https://github.com/example/releases", m.releaseUrlGithub())
+        assertEquals("https://github.com/example/releases", m.releaseUrlGitHub())
     }
 }

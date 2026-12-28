@@ -508,7 +508,7 @@ class ProjectViewModelTest {
 
     @Test
     fun `checkUpdateOnStartup 远端更高时置 newVersion`() {
-        fakeUpdateRepo("""{"versionCode":${BuildConfig.VERSION_CODE + 1},"versionName":"9.9.9","releaseNotes":"说明","releaseUrlGitee":"https://gitee.com/x/releases","releaseUrlGithub":"https://github.com/x/releases"}""")
+        fakeUpdateRepo("""{"versionCode":${BuildConfig.VERSION_CODE + 1},"versionName":"9.9.9","releaseNotes":"说明","releaseUrlGitee":"https://gitee.com/x/releases","releaseUrlGitHub":"https://github.com/x/releases"}""")
         viewModel.checkUpdateOnStartup()
         await { viewModel.ui.newVersion != null }
         assertEquals("9.9.9", viewModel.ui.newVersion!!.versionName())

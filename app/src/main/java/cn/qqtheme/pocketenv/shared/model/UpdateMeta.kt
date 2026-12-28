@@ -24,7 +24,7 @@ class UpdateMeta(
     private val versionName: String,
     private val releaseNotes: String,
     private val releaseUrlGitee: String,
-    private val releaseUrlGithub: String,
+    private val releaseUrlGitHub: String,
 ) {
     /** 远端 versionCode 高于本地时判定有新版本。 */
     fun isNewer(localVersionCode: Int): Boolean = versionCode > localVersionCode
@@ -37,5 +37,5 @@ class UpdateMeta(
 
     fun releaseUrlGitee(): String = releaseUrlGitee
 
-    fun releaseUrlGithub(): String = releaseUrlGithub
+    fun releaseUrlGitHub(): String = releaseUrlGitHub
 }

@@ -31,13 +31,13 @@ class UpdateSupportTest {
     @Test
     fun `解析完整字段`() {
         val json =
-            """{"versionCode":26020002,"versionName":"2026.2.2","releaseNotes":"说明","releaseUrlGitee":"https://gitee.com/x/releases","releaseUrlGithub":"https://github.com/x/releases"}"""
+            """{"versionCode":26020002,"versionName":"2026.2.2","releaseNotes":"说明","releaseUrlGitee":"https://gitee.com/x/releases","releaseUrlGitHub":"https://github.com/x/releases"}"""
         val meta = UpdateSupport.parse(json)
         assertEquals(26020002, meta.versionCode())
         assertEquals("2026.2.2", meta.versionName())
         assertEquals("说明", meta.releaseNotes())
         assertEquals("https://gitee.com/x/releases", meta.releaseUrlGitee())
-        assertEquals("https://github.com/x/releases", meta.releaseUrlGithub())
+        assertEquals("https://github.com/x/releases", meta.releaseUrlGitHub())
     }
 
     @Test
@@ -48,7 +48,7 @@ class UpdateSupportTest {
         assertEquals("", meta.releaseNotes())
         // 发布链接缺失时兜底到项目 releases 页
         assertEquals("https://github.com/liyujiang-gzu/PocketEnv/releases/", meta.releaseUrlGitee())
-        assertEquals("https://github.com/liyujiang-gzu/PocketEnv/releases/", meta.releaseUrlGithub())
+        assertEquals("https://github.com/liyujiang-gzu/PocketEnv/releases/", meta.releaseUrlGitHub())
     }
 
     @Test(expected = JSONException::class)
@@ -60,7 +60,7 @@ class UpdateSupportTest {
     fun `updateDialog 构造带说明与版本对照的确认弹窗`() {
         val meta =
             UpdateSupport.parse(
-                """{"versionCode":99,"versionName":"9.9","releaseNotes":"更新说明","releaseUrlGitee":"https://gitee.com/x","releaseUrlGithub":"https://github.com/x"}""",
+                """{"versionCode":99,"versionName":"9.9","releaseNotes":"更新说明","releaseUrlGitee":"https://gitee.com/x","releaseUrlGitHub":"https://github.com/x"}""",
             )
         val dialog = UpdateSupport.updateDialog(context, meta, "1.0")
         assertEquals(context.getString(R.string.settings_new_version_title, "9.9"), dialog.title)

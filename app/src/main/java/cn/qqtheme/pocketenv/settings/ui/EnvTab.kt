@@ -39,6 +39,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
+import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 
@@ -239,6 +240,7 @@ internal fun EnvTab(
         hitSections++
         // 搜索态强制展开：命中项直接可操作，不必再点一次
         val expanded = searching || section.titleKey() in state.expandedSections
+        val proSection = section.titleKey() == Toolbox.SECTION_DEPLOY_KEY
         SectionDisclosure(
             title = sectionTitle,
             // 搜索态分组强制展开，按实际渲染的卡片数计；未搜索时分组算一张卡
@@ -248,6 +250,7 @@ internal fun EnvTab(
             tag = TestTags.settingsSection(section.titleKey()),
             // 搜索态强制展开，点击不改写折叠集合
             onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.titleKey()) }),
+            action = if (proSection) ({ ProBadge() }) else null,
         )
         if (!expanded) return@forEach
         // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
@@ -262,7 +265,7 @@ internal fun EnvTab(
                         if (row.tool.id() == Toolbox.GIT_ID) {
                             GitRows(state, callbacks)
                         } else {
-                            ToolCard(row.tool, state.installed[row.tool.id()] == true, state, callbacks)
+                            ToolCard(row.tool, state.installed[row.tool.id()] == true, state, callbacks, proOnly = proSection)
                         }
                     is EnvRow.Group -> VersionGroupCard(row.group, row.tools, state, callbacks)
                 }

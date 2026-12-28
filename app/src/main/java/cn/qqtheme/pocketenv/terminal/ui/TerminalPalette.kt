@@ -30,7 +30,7 @@ internal object TerminalPalette {
     val DARK_BACKGROUND = 0xFF000000.toInt()
     val LIGHT_BACKGROUND = 0xFFFFFFFF.toInt()
 
-    /** Github Light：白底深灰正文，ANSI 16 色按浅底对比度选取。 */
+    /** GitHub Light：白底深灰正文，ANSI 16 色按浅底对比度选取。 */
     val LIGHT_FOREGROUND = 0xFF1F2328.toInt()
     val LIGHT_CURSOR = 0xFF0969DA.toInt()
     val LIGHT_ANSI =

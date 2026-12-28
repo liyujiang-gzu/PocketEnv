@@ -631,14 +631,18 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 系统页Github代理为Pro占位点击弹专业版引导() {
+    fun 系统页GitHub加速可折叠展开加速节点与免责声明() {
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState(), callbacks)
 
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy_nodes")).assertDoesNotExist()
         compose.onNodeWithTag("settings_badge_pro", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performClick()
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy_nodes")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy_disclaimer")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy_nodes")).performClick()
         compose.onNodeWithText(context.getString(R.string.pro_guide_title)).assertExists()
         compose
             .onNodeWithTag("pro_guide_download")
@@ -646,6 +650,9 @@ class SettingsScreenTest {
             .performClick()
         assertTrue("看专业版应回调", callbacks.downloadPro)
         compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.settingsRow("github_proxy_disclaimer")).performClick()
+        compose.onNodeWithTag("github_proxy_disclaimer_dialog").assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_github_proxy_disclaimer_text)).assertExists()
     }
 
     @Test
@@ -1379,7 +1386,7 @@ class SettingsScreenTest {
         assertTrue("界面语言应排在主题之后", theme.top < language.top)
         assertTrue("保持唤醒应排在界面语言之后", language.top < keepAwakeRow.top)
 
-        // 根文件系统内：软件源之后紧接 Github 代理，随后是中日韩字体行
+        // 根文件系统内：软件源之后紧接 GitHub 代理，随后是中日韩字体行
         compose.onNodeWithText(context.getString(R.string.settings_section_sources)).performScrollTo()
         val keepAwake = compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).getBoundsInRoot()
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
@@ -1388,8 +1395,8 @@ class SettingsScreenTest {
         val apt = compose.onNodeWithTag(TestTags.settingsRow("apt")).getBoundsInRoot()
         val githubProxy = compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).getBoundsInRoot()
         val fonts = compose.onNodeWithTag(TestTags.settingsRow("fonts")).getBoundsInRoot()
-        assertTrue("Github 代理应排在软件源之后", apt.top < githubProxy.top)
-        assertTrue("Github 代理应排在字体行之前", githubProxy.top < fonts.top)
+        assertTrue("GitHub 代理应排在软件源之后", apt.top < githubProxy.top)
+        assertTrue("GitHub 代理应排在字体行之前", githubProxy.top < fonts.top)
 
         // 网络服务分区已迁至环境页，系统页不再出现 SSH/FTP 分区标题
         compose.onNodeWithText(context.getString(R.string.ssh_section_title)).assertDoesNotExist()

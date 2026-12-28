@@ -389,7 +389,7 @@ private fun PlaceholderServiceRows(
             TextButton(
                 onClick = { SnackbarManager.info(comingSoon) },
                 modifier = Modifier.testTag(toggleTag),
-            ) { Text(stringResource(R.string.ssh_install), color = MaterialTheme.colorScheme.primary) }
+            ) { Text(stringResource(R.string.ssh_install), color = LocalPocketWarning.current) }
         },
         expanded = expanded,
         onToggleExpand = { expanded = !expanded },

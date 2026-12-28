@@ -56,6 +56,7 @@ internal fun SectionDisclosure(
     names: String,
     tag: String,
     onToggle: (() -> Unit)?,
+    action: (@Composable () -> Unit)? = null,
 ) {
     val stateText =
         if (expanded) {
@@ -88,6 +89,7 @@ internal fun SectionDisclosure(
                     modifier = Modifier.padding(start = 6.dp),
                 )
                 Spacer(Modifier.weight(1f))
+                if (action != null) action()
                 if (onToggle != null) {
                     Icon(
                         imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,

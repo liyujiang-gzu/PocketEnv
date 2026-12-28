@@ -92,7 +92,7 @@ cd site && npx playwright install chromium && npm run test:e2e
 
 ### 统一入口（just）
 
-仓库根提供 `justfile` 门面（`app.just` / `site.just` 为模块），把上述命令收敛成统一入口；环境页「构建与包管理」提供 Just 安装项（官方 arm64 预编译包，直连 Github Releases）。
+仓库根提供 `justfile` 门面（`app.just` / `site.just` 为模块），把上述命令收敛成统一入口；环境页「构建与包管理」提供 Just 安装项（官方 arm64 预编译包，直连 GitHub Releases）。
 
 | 命令 | 作用 |
 |---|---|
@@ -309,7 +309,7 @@ apksigner verify --verbose "$APK"
 
 ### 终端渲染
 
-- 默认前景 / 背景与 ANSI 16 色集中在 `TerminalPalette`（浅色为 Github Light 方案），随解析深浅切换。
+- 默认前景 / 背景与 ANSI 16 色集中在 `TerminalPalette`（浅色为 GitHub Light 方案），随解析深浅切换。
 - `terminal-view` 渲染器跳过默认背景格：终端画布底色必须等于模拟器默认背景色（深 `#000000`、浅 `#FFFFFF`），否则露底。
 - CLI 日志（`CliLogView`）的 ANSI 16 色独立于终端，在 `shared/ui/AnsiText.kt`（`ANSI_COLORS`/`ANSI_BRIGHT_COLORS` 与 `*_LIGHT` 两套），按 `LocalPocketDarkTheme` 选择；两套都必须满足正文对比度底线（见 `DESIGN.md` 3.5），日志底色用 `surfaceContainerLow`。
 

@@ -134,13 +134,13 @@ internal fun AgenticTab(
             title = stringResource(R.string.model_providers_pro_row),
             subtitle = stringResource(R.string.model_providers_pro_note),
             trailing = { ProBadge() },
-            modifier = Modifier.testTag(TestTags.settingsRow("model_providers_pro")),
+            modifier = Modifier.testTag(TestTags.settingsRow("model_providers_openai")),
             onClick = { showModelGuide = true },
         )
     }
     if (showModelGuide) {
         ProGuideDialog(
-            feature = stringResource(R.string.settings_section_model_providers),
+            feature = stringResource(R.string.model_providers_pro_row),
             onDismiss = { showModelGuide = false },
             onDownload = {
                 showModelGuide = false
@@ -278,6 +278,11 @@ private val SKILL_TEXTS =
             SkillText(
                 R.string.settings_skill_impeccable_title,
                 R.string.settings_skill_impeccable_summary,
+            ),
+        "grilling" to
+            SkillText(
+                R.string.settings_skill_grilling_title,
+                R.string.settings_skill_grilling_summary,
             ),
     )
 

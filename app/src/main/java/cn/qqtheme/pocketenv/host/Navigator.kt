@@ -34,7 +34,7 @@ interface Navigator : TerminalLauncherApi {
     /** 打开官网专业版介绍页：应用内内置浏览器展示，不跳外部浏览器。 */
     fun openProfessional()
 
-    /** 打开官网便携环境（PortableEnv）规划页：应用内内置浏览器展示，不跳外部浏览器。 */
+    /** 打开官网PADE规划页：应用内内置浏览器展示，不跳外部浏览器。 */
     fun openDesktop()
 
     /** 打开代码编辑器：`guestPath` 为 rootfs 内绝对路径，`title` 为展示用相对路径。 */

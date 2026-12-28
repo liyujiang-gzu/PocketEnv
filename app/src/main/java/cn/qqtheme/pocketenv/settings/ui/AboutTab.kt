@@ -48,7 +48,6 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ContentCard
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
-import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 import cn.qqtheme.pocketenv.shared.ui.theme.pocketLogoColors
 import cn.qqtheme.pocketenv.shared.ui.title
 
@@ -144,8 +143,8 @@ internal fun AboutIdentityCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // 图标由「方块底 + 前景矢量」两层组成，与启动器图标同一套图形；
-            // 底色与图形随界面深浅反色：深色界面浅底深图形，浅色界面深底浅图形
-            val logo = pocketLogoColors(LocalPocketDarkTheme.current)
+            // 底色统一使用品牌主色，前景使用白色
+            val logo = pocketLogoColors(dark = false)
             Box(
                 modifier =
                     Modifier
@@ -252,7 +251,7 @@ private fun EditionChip(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 6.dp)
                 .testTag(TestTags.settingsRow(tag)),
@@ -261,7 +260,7 @@ private fun EditionChip(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.onPrimary,
         )
     }
 }

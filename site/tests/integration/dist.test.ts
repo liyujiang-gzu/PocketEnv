@@ -52,8 +52,8 @@ void test('首页顶部导航操作区由语言与主题偏好切换构成', () 
 
 void test('首页默认渲染中文产品介绍与下载入口', () => {
   assert.match(indexHtml, /Gitee 下载/)
-  assert.match(indexHtml, /Github 下载/)
-  assert.match(indexHtml, /手机上<em>完整的智能体开发环境<\/em>/)
+  assert.match(indexHtml, /GitHub 下载/)
+  assert.match(indexHtml, /手机上的<em>全链路智能体开发环境<\/em>/)
 })
 
 void test('站点产物包含品牌 logo、官网截图与海报资源', () => {
@@ -70,19 +70,19 @@ void test('站点产物包含品牌 logo、官网截图与海报资源', () => {
 
 void test('专业版页独立提供介绍、对比与下载引导', () => {
   assert.match(proHtml, /专业版/)
-  assert.match(proHtml, /Git 审查台/)
-  assert.match(proHtml, /Github 代理/)
+  assert.match(proHtml, /人工审查台/)
+  assert.match(proHtml, /GitHub 加速/)
   assert.match(proHtml, /-pro\.apk/)
   assert.match(proHtml, /无广告/)
-  assert.match(proHtml, /免费/)
+  assert.match(proHtml, /不设付费墙/)
   assert.match(proHtml, /为什么不开源/)
-  assert.match(proHtml, /授权码/)
+  assert.match(proHtml, /激活码/)
   assert.match(proHtml, /releases/)
 })
 
-void test('便携环境（PortableEnv）页独立展示规划中提示与返回官网入口', () => {
-  assert.match(desktopHtml, /便携环境（PortableEnv）/)
+void test('桌面版页展示规划中提示、产品副标题与返回官网入口', () => {
   assert.match(desktopHtml, /规划中，敬请期待/)
+  assert.match(desktopHtml, /PADE（Portable Agentic Development Environment，派堤）——派智能体干活，稳如堤坝。/)
   assert.match(desktopHtml, /href="index\.html"/)
   assert.match(desktopHtml, /class="brand-name"/)
 })
@@ -119,14 +119,17 @@ void test('产物样式包含暗/明主题且 logo 不再按主题切换', () =>
   assert.doesNotMatch(indexHtml, /logo\/logo\.svg|logo-inverse\.svg/)
 })
 
-void test('对比页产物包含核心产品、PocketEnv 高亮与导航入口', () => {
-  for (const name of ['DSHA', 'MobileHarness', 'Termux', 'FlyEnv', 'Acode', 'Github Codespaces', 'Dev Containers']) {
-    assert.match(compareHtml, new RegExp(name), `缺 ${name}`)
-  }
-  assert.match(compareHtml, /compare\/(this|pocketenv)/i)
-  assert.match(compareHtml, /class="compare"/)
-  assert.match(compareHtml, /横向滑动/)
-  assert.doesNotMatch(compareHtml, /1Panel|宝塔/)
+void test('对比页展示核心差异化与相对竞品优势', () => {
+  assert.match(compareHtml, /核心差异化/)
+  assert.match(compareHtml, /相对竞品优势/)
+  assert.match(compareHtml, /不做手机自动化/)
+  assert.match(compareHtml, /rootfs 延后下载/)
+  assert.match(compareHtml, /国内网络优化/)
+  assert.match(compareHtml, /Web（Vue 3 \/ TypeScript）与 Android（Kotlin）开发均为一等公民/)
+  assert.doesNotMatch(compareHtml, /远程云端开发|开发容器|20 款同类产品|官方未披露的单元格/)
+  assert.doesNotMatch(compareHtml, /class="compare"/)
+  assert.doesNotMatch(compareHtml, /横向滑动/)
+  assert.doesNotMatch(compareHtml, /1Panel|宝塔|Dev Containers|Devbox|DevPod|GitHub Codespaces|code-server|Termius|FlyEnv/)
 })
 
 void test('导航与页脚提供对比入口', () => {

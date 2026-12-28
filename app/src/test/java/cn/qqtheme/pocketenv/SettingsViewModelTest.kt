@@ -564,9 +564,9 @@ class SettingsViewModelTest {
         )
         val dialog = viewModel.ui.dialog as DialogState.Choose
         assertEquals("应有两个平台候选", 2, dialog.options.size)
-        // 选择 Github（下标 1）
+        // 选择 GitHub（下标 1）
         viewModel.onDialogEvent(DialogEvent.Picked(1))
-        assertEquals("选择 Github 应触发 onOpenUrl", "https://github.com/x", opened)
+        assertEquals("选择 GitHub 应触发 onOpenUrl", "https://github.com/x", opened)
     }
 
     @Test

@@ -1,6 +1,6 @@
 # PocketEnv 口袋环境
 
-> **A complete agentic development environment in your pocket.** 手机上完整的智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，十个智能体、三种数据库、主流语言运行时按需装齐。免 root、免 Termux、免虚拟机、免远程电脑。
+> **The full-chain agentic development environment on your phone.** 手机上的全链路智能体开发环境：约 3 MB 的 APK，装完是一台真正的 Ubuntu 24.04，十一个智能体、三种数据库、主流语言运行时按需装齐。免 root、免 Termux、免虚拟机、免远程电脑。
 
 [![Release](https://img.shields.io/github/v/release/liyujiang-gzu/PocketEnv?label=Release&color=F28C52&style=flat-square)](https://github.com/liyujiang-gzu/PocketEnv/releases/latest)
 [![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
@@ -22,7 +22,7 @@
 PocketEnv 的取舍是：**系统要完整，安装要轻量，智能体不绑死，开发环境是一等公民**。
 
 - **约 3 MB 安装包**，Ubuntu rootfs 首次启动按需下载，同类项目普遍在几十到上百 MB。
-- **十个智能体**：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode（国内有免费额度的也在里面），外加 Open Code Review 代码审查。
+- **十一个智能体**：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Kilo Code、CodeBuddy Code、QwenCode（国内有免费额度的也在里面），外加 Open Code Review 代码审查。
 - **数据库装在本机**：MySQL、PostgreSQL、Redis 直接跑，后端项目不用另找机器。
 - **终端是 Termux 官方 terminal-view**，vim、htop、智能体 TUI 这类全屏程序能正常显示。
 - **能自己编译自己**：2026.0.0 起，公开发布版本都是在 PocketEnv 里完成「编辑 → 测试 → 构建 → 打包 → 真机验证」的。
@@ -86,7 +86,7 @@ PocketEnv 的取舍是：**系统要完整，安装要轻量，智能体不绑�
 
 ### 首次启动
 
-1. 安装 APK（见 Gitee 发行版及 Github Release）并打开应用
+1. 安装 APK（见 Gitee 发行版及 GitHub Release）并打开应用
 2. 等待 rootfs 下载并自动解压完成（约 1-10 分钟，视设备性能而定）
 3. 按向导切换 APT 软件源并安装常用命令、网络命令与 Git，随后可选安装 Node.js、Python 与一个编程智能体
 4. 进入项目管理界面，使用编程智能体打开项目

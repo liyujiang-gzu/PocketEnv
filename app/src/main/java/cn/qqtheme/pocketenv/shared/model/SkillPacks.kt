@@ -87,14 +87,15 @@ class SkillPacks private constructor() {
         private val BROOKS = Pack("brooks", "brooks-review", BROOKS_DIRS)
         private val IMPECCABLE = Pack("impeccable", "impeccable", listOf("impeccable"))
         private val JSCPD = Pack("jscpd", "jscpd", listOf("jscpd"))
+        private val GRILLING = Pack("grilling", "grilling", listOf("grilling"))
 
-        private val ALL = listOf(SUPERPOWERS, SUPERPOWERS_ZH, BROOKS, IMPECCABLE, JSCPD)
+        private val ALL = listOf(SUPERPOWERS, SUPERPOWERS_ZH, BROOKS, IMPECCABLE, JSCPD, GRILLING)
 
-        /** 英文环境用原版 superpowers，中文环境用 superpowers-zh；其余三个语言无关。 */
+        /** 英文环境用原版 superpowers，中文环境用 superpowers-zh；其余语言无关。 */
         @JvmStatic
         fun forLocale(language: String?): List<Pack> {
             val zh = language != null && language.startsWith("zh")
-            return listOf(if (zh) SUPERPOWERS_ZH else SUPERPOWERS, BROOKS, IMPECCABLE, JSCPD)
+            return listOf(if (zh) SUPERPOWERS_ZH else SUPERPOWERS, BROOKS, IMPECCABLE, JSCPD, GRILLING)
         }
 
         /**
@@ -120,13 +121,14 @@ class SkillPacks private constructor() {
                 "brooks" -> "npx --yes --loglevel info brooks-lint install agents"
                 "impeccable" -> "npx --yes --loglevel info impeccable install --yes --providers=codex --scope=global"
                 "jscpd" -> "npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd --global --agent codex --yes"
+                "grilling" -> "npx --yes --loglevel=info skills add https://github.com/mattpocock/skills --skill grilling"
                 else -> throw IllegalArgumentException("未知技能包: " + id)
             }
 
         /**
          * 更新命令：按各安装器的真实能力生成，统一用完整长参数，执行前确保 Node.js 已安装。
          *
-         * <p>superpowers / jscpd 走 skills CLI 的 {@code update --global --yes}；
+         * <p>superpowers / jscpd / grilling 走 skills CLI 的 {@code update --global --yes}；
          * superpowers-zh / brooks 的安装器无 update 子命令，官方口径是重跑安装即更新；
          * impeccable 走官方当前推荐的 {@code update}；{@code skills update} 是仍受支持的旧命名空间。
          */
@@ -134,7 +136,7 @@ class SkillPacks private constructor() {
         fun updateCommand(id: String): String =
             NODE_GUARD + " && " +
                 when (id) {
-                    "superpowers", "jscpd" -> "npx --yes --loglevel info skills update --global --yes"
+                    "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
                     "superpowers_zh", "brooks" -> npxCommand(id)
                     "impeccable" -> "npx --yes --loglevel info impeccable update"
                     else -> throw IllegalArgumentException("未知技能包: " + id)

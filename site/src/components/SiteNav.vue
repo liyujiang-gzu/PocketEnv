@@ -1,19 +1,26 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
 import LangSwitch from './LangSwitch.vue'
+import { isAppEmbedded } from '../composables/useDoc'
 import ThemeSwitch from './ThemeSwitch.vue'
 
 // 官网共用顶部导航：首页/专业版/对比页高亮由 active 决定，品牌链接可指回锚点或根路径。
 withDefaults(
   defineProps<{
-    active: 'home' | 'professional' | 'compare'
+    active?: 'home' | 'professional' | 'desktop' | 'compare'
     brandHref?: string
   }>(),
   { brandHref: '/' },
 )
+const root = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  if (isAppEmbedded() && root.value) root.value.style.display = 'none'
+})
 </script>
 
 <template>
-  <header class="nav">
+  <header ref="root" class="nav">
     <div class="nav-inner">
       <a class="brand" :href="brandHref">
         <img src="/logo.svg" alt="PocketEnv">
