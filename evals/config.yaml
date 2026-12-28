@@ -68,7 +68,9 @@ quality:
       description: "第三方许可清单与打包依赖一致（依赖增删后须重新 generate）"
       tags: ["license"]
     - id: "unit-tests"
-      command: "./gradlew :app:testDebugUnitTest"
+      # --rerun：Gradle 增量缓存命中时不会重写 JUnit XML，而领域用例按 XML 的
+      # mtime 判断结果是否过期（check_test_report.py），故门禁必须强制真实执行。
+      command: "./gradlew :app:testDebugUnitTest --rerun"
       severity: blocker
       timeout_ms: 1800000
       description: "全量单元测试（JUnit + Robolectric）"
