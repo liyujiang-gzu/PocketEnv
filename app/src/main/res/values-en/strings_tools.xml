@@ -24,7 +24,7 @@
     <string name="tool_cli_title">File commands</string>
     <string name="tool_cli_summary">tree, zip/unzip, ripgrep, jq and more; AI agents often use zip/unzip to pack and unpack</string>
     <string name="tool_sys_title">System commands</string>
-    <string name="tool_sys_summary">lsof, htop, dust, strace, tmux and more for ports, processes and disk usage</string>
+    <string name="tool_sys_summary">lsof, ss, htop, strace, tmux and more for ports, processes and disk usage</string>
     <string name="tool_edit_title">Editor commands</string>
     <string name="tool_edit_summary">vim, neovim, micro and more; AI agents edit files right in the terminal</string>
     <!-- Dev tools -->
@@ -32,7 +32,7 @@
     <string name="tool_git_summary">Source code version control; AI agents basically need it to change code</string>
     <string name="tool_gitee_title">Gitee</string>
     <string name="tool_gitee_summary">Configure HTTPS credentials for gitee.com so pushes need no password</string>
-    <string name="tool_github_title">Github</string>
+    <string name="tool_github_title">GitHub</string>
     <string name="tool_github_summary">Configure HTTPS credentials for github.com so pushes need no password</string>
     <string name="tool_node_title">Node.js 22</string>
     <string name="tool_node_summary">Official linux-arm64 build with npm; most AI agents depend on it and are distributed via npm packages</string>
@@ -129,7 +129,7 @@
     <string name="tool_antigravity_title">Antigravity CLI</string>
     <string name="tool_antigravity_summary">Google · official install script, personal edition (successor to Gemini)</string>
     <string name="tool_copilot_title">Copilot CLI</string>
-    <string name="tool_copilot_summary">Github · npm @github/copilot</string>
+    <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
     <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
     <string name="tool_codebuddy_title">CodeBuddy</string>

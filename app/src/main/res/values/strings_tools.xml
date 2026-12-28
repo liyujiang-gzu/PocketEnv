@@ -23,7 +23,7 @@
     <string name="tool_net_summary">curl、wget、nslookup、ifconfig、ping 和 HTTPS 根证书，智能体常调用 curl 获取网页数据</string>
     <string name="tool_cli_title">文件命令</string>
     <string name="tool_sys_title">系统命令</string>
-    <string name="tool_sys_summary">lsof、htop、dust、strace、tmux 等，排查端口占用、进程与磁盘空间</string>
+    <string name="tool_sys_summary">lsof、ss、htop、strace、tmux 等，排查端口占用、进程与磁盘空间</string>
     <string name="tool_cli_summary">tree、zip/unzip、ripgrep、jq 等，智能体常调用 zip/unzip 打包/解压缩</string>
     <string name="tool_edit_title">编辑命令</string>
     <string name="tool_edit_summary">vim、neovim、micro 等，智能体在终端里直接修改文件</string>
@@ -32,7 +32,7 @@
     <string name="tool_git_summary">源代码版本控制，智能体改代码基本都需要</string>
     <string name="tool_gitee_title">Gitee</string>
     <string name="tool_gitee_summary">配置 gitee.com 的 HTTPS 凭据，推送时免输账号密码</string>
-    <string name="tool_github_title">Github</string>
+    <string name="tool_github_title">GitHub</string>
     <string name="tool_github_summary">配置 github.com 的 HTTPS 凭据，推送时免输账号密码</string>
     <string name="tool_node_title">Node.js 22</string>
     <string name="tool_node_summary">官方 linux-arm64 版本，含 npm；大多数智能体依赖它，通过 npm 包分发</string>
@@ -129,7 +129,7 @@
     <string name="tool_antigravity_title">Antigravity CLI</string>
     <string name="tool_antigravity_summary">Google · 官方脚本安装，个人版（接替 Gemini）</string>
     <string name="tool_copilot_title">Copilot CLI</string>
-    <string name="tool_copilot_summary">Github · npm @github/copilot</string>
+    <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
     <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
     <string name="tool_codebuddy_title">CodeBuddy</string>
