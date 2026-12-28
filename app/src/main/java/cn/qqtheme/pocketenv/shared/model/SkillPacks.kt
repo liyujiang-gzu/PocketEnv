@@ -121,7 +121,7 @@ class SkillPacks private constructor() {
                 "brooks" -> "npx --yes --loglevel info brooks-lint install agents"
                 "impeccable" -> "npx --yes --loglevel info impeccable install --yes --providers=codex --scope=global"
                 "jscpd" -> "npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd --global --agent codex --yes"
-                "grilling" -> "npx --yes --loglevel=info skills add https://github.com/mattpocock/skills --skill grilling"
+                "grilling" -> "npx --yes --loglevel info skills add https://github.com/mattpocock/skills --skill grilling --global --agent codex --yes"
                 else -> throw IllegalArgumentException("未知技能包: " + id)
             }
 

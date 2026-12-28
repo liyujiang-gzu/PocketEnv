@@ -67,7 +67,7 @@ class SkillPacksTest {
         assertTrue(
             SkillPacks
                 .installCommand("grilling")
-                .endsWith("npx --yes --loglevel=info skills add https://github.com/mattpocock/skills --skill grilling"),
+                .endsWith("npx --yes --loglevel info skills add https://github.com/mattpocock/skills --skill grilling --global --agent codex --yes"),
         )
     }
 
