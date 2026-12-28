@@ -70,6 +70,8 @@ sealed interface DialogState {
             val options: List<Choice>,
             val initialSelected: Set<Int>,
             val confirmLabel: String,
+            /** 选项行间距（dp），默认 4；需要更疏朗的列表可单独加大。 */
+            val itemSpacing: Int = 4,
         ) : DialogState
 
     /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与舍弃分组。 */

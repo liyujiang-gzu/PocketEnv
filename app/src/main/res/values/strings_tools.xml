@@ -23,7 +23,7 @@
     <string name="tool_net_summary">curl、wget、nslookup、ifconfig、ping 和 HTTPS 根证书，智能体常调用 curl 获取网页数据</string>
     <string name="tool_cli_title">文件命令</string>
     <string name="tool_sys_title">系统命令</string>
-    <string name="tool_sys_summary">lsof、ss、htop、strace、tmux 等，排查端口占用、进程与磁盘空间</string>
+    <string name="tool_sys_summary">lsof、htop、strace、tmux、screen 等，排查端口占用、进程与磁盘空间</string>
     <string name="tool_cli_summary">tree、zip/unzip、ripgrep、jq 等，智能体常调用 zip/unzip 打包/解压缩</string>
     <string name="tool_edit_title">编辑命令</string>
     <string name="tool_edit_summary">vim、neovim、micro 等，智能体在终端里直接修改文件</string>
@@ -116,7 +116,7 @@
     <string name="tool_forgejo_title">Forgejo</string>
     <string name="tool_forgejo_summary">社区驱动的自托管 Git 服务（Gitea 分支）</string>
     <string name="tool_playwright_mcp_title">浏览器自动化</string>
-    <string name="tool_playwright_mcp_summary">playwright-mcp · 自带 Playwright 与无头浏览器安装，注册后为智能体驱动浏览器</string>
+    <string name="tool_playwright_mcp_summary">playwright-mcp · 自带 Playwright 驱动无头浏览器，可用于 E2E 测试</string>
     <!-- 智能体 -->
     <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · 官方脚本安装（含后台服务依赖）</string>

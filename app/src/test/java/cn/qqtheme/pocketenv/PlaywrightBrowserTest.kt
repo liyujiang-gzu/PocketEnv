@@ -15,10 +15,10 @@ package cn.qqtheme.pocketenv
 import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
 import cn.qqtheme.pocketenv.settings.ui.playwrightBrowserChoices
 import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
-import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.ToolboxStatus
 import cn.qqtheme.pocketenv.shared.model.installCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserDownloadCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,6 +50,14 @@ class PlaywrightBrowserTest {
     }
 
     @Test
+    fun `浏览器下载命令先确保Playwright主包已安装`() {
+        val command = playwrightBrowserDownloadCommand("firefox", "https://cdn.npmmirror.com/binaries/playwright")
+        assertTrue("缺少主包兜底安装", command.startsWith("command -v playwright >/dev/null 2>&1 || ubox-install npm-install playwright\n"))
+        assertTrue("应带下载源与所选浏览器", command.contains("PLAYWRIGHT_DOWNLOAD_HOST="))
+        assertTrue(command.endsWith("playwright install --with-deps firefox"))
+    }
+
+    @Test
     fun `状态脚本覆盖全部浏览器安装标记`() {
         val script = ToolboxStatus.statusScript()
         PLAYWRIGHT_BROWSERS.forEach { browser ->
@@ -76,18 +84,15 @@ class PlaywrightBrowserTest {
                 playwrightBrowsers = mapOf("chromium" to true)
             }
         val choices = playwrightBrowserChoices(state, context)
-        assertEquals(
-            "每个浏览器 × 每个下载源各一项",
-            PLAYWRIGHT_BROWSERS.size * ToolSource.PLAYWRIGHT_MIRRORS.size,
-            choices.size,
-        )
+        assertEquals("只列三个浏览器，不带下载源", PLAYWRIGHT_BROWSERS.size, choices.size)
+        assertTrue("选项 key 即浏览器 id", choices.map { it.key } == PLAYWRIGHT_BROWSERS)
         assertTrue(
             "已下载的浏览器可直接勾选",
-            choices.filter { it.key.startsWith("chromium_") }.none { it.downloadable },
+            choices.filter { it.key == "chromium" }.none { it.downloadable },
         )
         assertTrue(
             "未下载的浏览器显示下载图标",
-            choices.filter { it.key.startsWith("firefox_") }.all { it.downloadable },
+            choices.filter { it.key != "chromium" }.all { it.downloadable },
         )
     }
 }

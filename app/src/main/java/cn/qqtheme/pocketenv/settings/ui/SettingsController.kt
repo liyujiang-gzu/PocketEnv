@@ -39,7 +39,7 @@ import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
-import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserDownloadCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -401,7 +401,7 @@ class SettingsController(
     ) {
         runInTerminal(
             activity.getString(R.string.settings_playwright_download_action, activity.getString(playwrightBrowserName(browser))),
-            playwrightBrowserInstallCommand(browser, mirrorUrl),
+            playwrightBrowserDownloadCommand(browser, mirrorUrl),
         )
     }
 

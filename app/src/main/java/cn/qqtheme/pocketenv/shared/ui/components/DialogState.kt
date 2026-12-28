@@ -456,7 +456,7 @@ private fun MultiSelectDialog(
         onDismissRequest = { onEvent(DialogEvent.Dismiss) },
         title = { Text(state.title) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(state.itemSpacing.dp)) {
                 state.message?.let {
                     Text(
                         it,

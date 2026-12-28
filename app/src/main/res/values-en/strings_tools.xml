@@ -24,7 +24,7 @@
     <string name="tool_cli_title">File commands</string>
     <string name="tool_cli_summary">tree, zip/unzip, ripgrep, jq and more; AI agents often use zip/unzip to pack and unpack</string>
     <string name="tool_sys_title">System commands</string>
-    <string name="tool_sys_summary">lsof, ss, htop, strace, tmux and more for ports, processes and disk usage</string>
+    <string name="tool_sys_summary">lsof, htop, strace, tmux, screen and more for ports, processes and disk usage</string>
     <string name="tool_edit_title">Editor commands</string>
     <string name="tool_edit_summary">vim, neovim, micro and more; AI agents edit files right in the terminal</string>
     <!-- Dev tools -->
@@ -116,7 +116,7 @@
     <string name="tool_forgejo_title">Forgejo</string>
     <string name="tool_forgejo_summary">Community-driven self-hosted Git service (Gitea fork)</string>
     <string name="tool_playwright_mcp_title">Browser Automation</string>
-    <string name="tool_playwright_mcp_summary">playwright-mcp · installs Playwright and a headless browser itself, then drives browsers for agents</string>
+    <string name="tool_playwright_mcp_summary">playwright-mcp · bundles Playwright to drive headless browsers, ready for E2E testing</string>
     <!-- AI agents -->
     <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · official install script (bundles background service dependencies)</string>

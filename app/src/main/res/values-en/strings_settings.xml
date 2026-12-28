@@ -48,7 +48,7 @@
     <string name="settings_mcp_ai_search_region_intl">International</string>
     <string name="settings_mcp_ai_search_region_next">Next</string>
     <string name="settings_mcp_playwright_browser_title">Configure %1$s</string>
-    <string name="settings_mcp_playwright_browser_message">Downloaded browsers can be checked directly; tap the download icon on others to install with a chosen mirror.</string>
+    <string name="settings_mcp_playwright_browser_message">Installed browsers can be checked to continue straight to registration; tap an uninstalled browser to pick a download mirror (the download runs in the terminal).</string>
     <string name="settings_mcp_playwright_browser_next">Next</string>
     <string name="settings_playwright_source_title">Download %1$s</string>
     <string name="settings_playwright_source_message">Choose a download mirror. The download runs in the terminal; this page refreshes when you come back.</string>

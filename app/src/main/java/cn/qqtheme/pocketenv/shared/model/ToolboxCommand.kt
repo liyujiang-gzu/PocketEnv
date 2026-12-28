@@ -133,7 +133,18 @@ internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
 private val PLAYWRIGHT_BROWSER_WHITELIST = PLAYWRIGHT_BROWSERS.toSet()
 
 /**
- * Playwright 浏览器下载命令（配置入口用）：安装只装 CLI，浏览器按「浏览器 × 源」在此下载。
+ * 无头浏览器下载命令：先确保 Playwright 主包已安装（否则 `playwright install` 找不到命令），
+ * 再按所选浏览器与下载源安装。
+ */
+fun playwrightBrowserDownloadCommand(
+    browser: String,
+    mirrorHost: String?,
+): String =
+    "command -v playwright >/dev/null 2>&1 || ubox-install npm-install playwright\n" +
+        playwrightBrowserInstallCommand(browser, mirrorHost)
+
+/**
+ * Playwright 浏览器安装命令（配置入口用）：安装只装 CLI，浏览器按「浏览器 × 源」在此下载。
  * [mirrorHost] 为镜像地址（npmmirror），空/blank 走官方 CDN；--with-deps 用 apt 补系统库，guest 里是 root。
  * 统一跑无头自动化：Chromium 只装无头 shell（--only-shell，完整版在 arm64 上有兼容风险，见
  * docs/pitfalls/playwright-arm64-chromium.md）；Firefox/WebKit 无独立 shell 组件，运行时默认无头。

@@ -48,7 +48,7 @@
     <string name="settings_mcp_ai_search_region_intl">国际</string>
     <string name="settings_mcp_ai_search_region_next">下一步</string>
     <string name="settings_mcp_playwright_browser_title">配置 %1$s</string>
-    <string name="settings_mcp_playwright_browser_message">已下载的浏览器可直接勾选；未下载的点击右侧下载图标选择源安装。</string>
+    <string name="settings_mcp_playwright_browser_message">已安装的浏览器勾选后下一步直接注册；未安装的点击选择下载源，下载在终端进行。</string>
     <string name="settings_mcp_playwright_browser_next">下一步</string>
     <string name="settings_playwright_source_title">下载 %1$s</string>
     <string name="settings_playwright_source_message">选择下载源；下载在终端进行，完成后返回本页会自动刷新安装状态。</string>
