@@ -15,13 +15,17 @@ package cn.qqtheme.pocketenv.settings.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -155,14 +159,8 @@ internal fun SystemTab(
             )
         },
     )
-    // Github 代理归入根文件系统分区，紧跟软件源之后
-    ProPlaceholderRow(
-        titleRes = R.string.settings_row_github_proxy,
-        subtitleRes = R.string.settings_github_proxy_desc,
-        tag = "github_proxy",
-        featureRes = R.string.settings_row_github_proxy,
-        onDownloadPro = callbacks::onDownloadPro,
-    )
+    // GitHub 加速归入根文件系统分区，紧跟软件源之后；可折叠展示加速节点与免责声明
+    GithubProxySection(callbacks)
     FontsRow(state, callbacks)
 
     SectionHeader(stringResource(R.string.settings_section_permissions))
@@ -211,35 +209,6 @@ internal fun SystemTab(
     )
 }
 
-/** Pro 专属占位：行尾 PRO 徽标，点击弹专业版引导，不展开任何菜单。 */
-@Composable
-private fun ProPlaceholderRow(
-    titleRes: Int,
-    subtitleRes: Int,
-    tag: String,
-    featureRes: Int,
-    onDownloadPro: () -> Unit,
-) {
-    var showGuide by remember { mutableStateOf(false) }
-    ItemCard(
-        title = stringResource(titleRes),
-        subtitle = stringResource(subtitleRes),
-        trailing = { ProBadge() },
-        modifier = Modifier.testTag(TestTags.settingsRow(tag)),
-        onClick = { showGuide = true },
-    )
-    if (showGuide) {
-        ProGuideDialog(
-            feature = stringResource(featureRes),
-            onDismiss = { showGuide = false },
-            onDownload = {
-                showGuide = false
-                onDownloadPro()
-            },
-        )
-    }
-}
-
 @Composable
 private fun FontsRow(
     state: SettingsUiState,
@@ -267,6 +236,58 @@ private fun FontsRow(
             )
         },
     )
+}
+
+/** GitHub 加速：可折叠，展开显示加速节点与免责声明。 */
+@Composable
+private fun GithubProxySection(callbacks: SettingsCallbacks) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var showNodesGuide by remember { mutableStateOf(false) }
+    var showDisclaimer by remember { mutableStateOf(false) }
+    CollapsibleServiceRow(
+        title = stringResource(R.string.settings_row_github_proxy),
+        subtitle = stringResource(R.string.settings_github_proxy_desc),
+        rowTag = TestTags.settingsRow("github_proxy"),
+        action = { ProBadge() },
+        expanded = expanded,
+        onToggleExpand = { expanded = !expanded },
+    ) {
+        ItemCard(
+            title = stringResource(R.string.settings_github_proxy_nodes),
+            subtitle = stringResource(R.string.settings_github_proxy_nodes_desc),
+            trailing = { ProBadge() },
+            modifier = Modifier.testTag(TestTags.settingsRow("github_proxy_nodes")),
+            onClick = { showNodesGuide = true },
+        )
+        ItemCard(
+            title = stringResource(R.string.settings_github_proxy_disclaimer),
+            modifier = Modifier.testTag(TestTags.settingsRow("github_proxy_disclaimer")),
+            onClick = { showDisclaimer = true },
+        )
+    }
+    if (showNodesGuide) {
+        ProGuideDialog(
+            feature = stringResource(R.string.settings_row_github_proxy),
+            onDismiss = { showNodesGuide = false },
+            onDownload = {
+                showNodesGuide = false
+                callbacks.onDownloadPro()
+            },
+        )
+    }
+    if (showDisclaimer) {
+        AlertDialog(
+            onDismissRequest = { showDisclaimer = false },
+            title = { Text(stringResource(R.string.settings_github_proxy_disclaimer)) },
+            text = { Text(stringResource(R.string.settings_github_proxy_disclaimer_text)) },
+            confirmButton = {
+                TextButton(onClick = { showDisclaimer = false }) {
+                    Text(stringResource(R.string.dialog_cancel))
+                }
+            },
+            modifier = Modifier.testTag("github_proxy_disclaimer_dialog"),
+        )
+    }
 }
 
 /** 主题模式的行上当前值文案。 */
