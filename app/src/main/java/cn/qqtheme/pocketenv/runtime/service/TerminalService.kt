@@ -28,8 +28,7 @@ import android.os.PowerManager
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
-import cn.qqtheme.pocketenv.runtime.container.Proot
-import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import com.termux.terminal.TerminalSession
@@ -130,10 +129,9 @@ class TerminalService :
         name: String?,
         guestCommand: String?,
     ): TerminalSession {
-        val rootfs = Rootfs(this)
-        rootfs.refreshGuestFiles(this)
-        val proot = Proot(this, rootfs)
-        proot.prepare()
+        // 会话与一次性命令共用同一 guest 环境准备入口，避免刷新/补库/未安装守卫漂移
+        val proot = UbuntuProcess.newProot(this)
+        val rootfs = proot.rootfs
         val argv: Array<String> =
             if (guestCommand == null) {
                 proot.argv()

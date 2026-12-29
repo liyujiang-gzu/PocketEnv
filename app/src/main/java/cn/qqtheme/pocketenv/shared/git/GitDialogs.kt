@@ -20,13 +20,18 @@ import cn.qqtheme.pocketenv.shared.model.GitCommit
 import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
 import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogState
-import cn.qqtheme.pocketenv.shared.ui.components.gitRemoteDialog
 
 /** 项目台与终端页共用的 Git 弹窗构造：纯数据，事件处理由各 ViewModel 适配。 */
 object GitDialogs {
-    /** 未配置远端时的地址输入弹窗。 */
+    /** 未配置远端时的地址输入弹窗；确认后由调用方执行 `git remote add` 再推送。 */
     @JvmStatic
-    fun remote(context: Context): DialogState.Form = gitRemoteDialog(context)
+    fun remote(context: Context): DialogState.Form =
+        DialogState.Form(
+            context.getString(R.string.project_git_remote_title),
+            context.getString(R.string.project_git_remote_message),
+            listOf(DialogState.Field(context.getString(R.string.project_git_remote_label))),
+            context.getString(R.string.project_git_remote_confirm),
+        )
 
     /**
      * 变更情况弹窗：可勾选带状态文件树 + 提交/舍弃模式。
