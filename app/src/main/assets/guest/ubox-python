@@ -1,0 +1,148 @@
+#!/bin/bash
+# 安装/卸载 CPython 预编译包到 /opt/python/v<版本>，并让 /usr/local/bin 下的
+# python3/pip3 软链指向默认版本（未设置则指向已装最高版本）。
+# 用法:
+#   ubox-python [下载源地址]                         安装默认 v3.12.16
+#   ubox-python <3.12.16|3.13.18|3.14.11|3.15.3> [下载源|remove]
+#   ubox-python default <版本>                       设置默认版本（未安装时仅记录，安装后生效）
+# 下载源可以是目录基地址或完整 tar.gz 地址；缺省优先中科大镜像。
+set -euo pipefail
+. /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
+
+PYTHON_ROOT=/opt/python
+DEFAULT_VER=3.12.16
+DEFAULT_FILE="$PYTHON_ROOT/default-version"
+PYTHON_RELEASE=20261215
+
+is_supported_version() {
+  case "${1:-}" in
+    3.12.16 | 3.13.18 | 3.14.11 | 3.15.3) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+refresh_python_bin() {
+  local best="" v dir preferred=""
+  if [ -f "$DEFAULT_FILE" ]; then
+    preferred=$(cat "$DEFAULT_FILE" 2>/dev/null || true)
+    if is_supported_version "$preferred" && [ -x "$PYTHON_ROOT/v$preferred/bin/python3" ]; then
+      best="$PYTHON_ROOT/v$preferred"
+    fi
+  fi
+  if [ -z "$best" ]; then
+    for v in 3.15.3 3.14.11 3.13.18 3.12.16; do
+      dir="$PYTHON_ROOT/v$v"
+      if [ -x "$dir/bin/python3" ]; then
+        best="$dir"
+        break
+      fi
+    done
+  fi
+  if [ -z "$best" ]; then
+    rm -f /usr/local/bin/python3 /usr/local/bin/pip3
+    if [ -L /usr/local/bin/python ] && [ "$(readlink /usr/local/bin/python)" = "python3" ]; then
+      rm -f /usr/local/bin/python
+    fi
+    return 0
+  fi
+  ln -sf "$best/bin/python3" /usr/local/bin/python3
+  ln -sf "$best/bin/pip3" /usr/local/bin/pip3
+  if ! command -v python >/dev/null 2>&1; then
+    ln -sf python3 /usr/local/bin/python
+  fi
+  echo "==> 默认 Python 命令指向 $best"
+}
+
+set_default_python() {
+  local version="${1:-}"
+  if ! is_supported_version "$version"; then
+    echo "==> 不支持的 Python 版本：$version" >&2
+    exit 2
+  fi
+  mkdir -p "$PYTHON_ROOT"
+  printf '%s\n' "$version" > "$DEFAULT_FILE"
+  refresh_python_bin
+  echo "Python 默认版本已设为 $version"
+}
+
+remove_python() {
+  rm -rf "$PYTHON_ROOT/v$PY_VER"
+  if [ -f "$DEFAULT_FILE" ] && [ "$(cat "$DEFAULT_FILE" 2>/dev/null || true)" = "$PY_VER" ]; then
+    rm -f "$DEFAULT_FILE"
+  fi
+  refresh_python_bin
+  echo "已卸载 Python $PY_VER"
+}
+
+case "${1:-}" in
+  default)
+    set_default_python "${2:-}"
+    exit 0
+    ;;
+  3.12.16 | 3.13.18 | 3.14.11 | 3.15.3)
+    PY_VER="$1"
+    SOURCE="${2:-}"
+    ;;
+  "")
+    PY_VER="$DEFAULT_VER"
+    SOURCE=""
+    ;;
+  *)
+    PY_VER="$DEFAULT_VER"
+    SOURCE="$1"
+    ;;
+esac
+
+case "$PY_VER" in
+  3.12.16) PY_SHA=71bdb4f0109369e12e46517eaf12b0b665164afa7742845e7bca9344ae66e7ae ;;
+  3.13.18) PY_SHA=afa942232391bfac4d2be350fc27cb5d9cff324ec3f1e6c512d7d3d9d59d8737 ;;
+  3.14.11) PY_SHA=5426f31ae33f3ace9fed4fea4a381ba8d2592792778933de9e44ca20e2a1805c ;;
+  3.15.3) PY_SHA=0d8b85bd41118a9fcb280fd246473671ed0ff97549cdc01908709ccb2f00ba6b ;;
+  *) echo "==> 不支持的 Python 版本：$PY_VER" >&2; exit 2 ;;
+esac
+
+if [ "$SOURCE" = "remove" ]; then
+  remove_python
+  exit 0
+fi
+
+PY_DIR="$PYTHON_ROOT/v$PY_VER"
+PY_FILE="cpython-${PY_VER}+${PYTHON_RELEASE}-aarch64-unknown-linux-gnu-install_only.tar.gz"
+PY_URL_FILE="cpython-${PY_VER}%2B${PYTHON_RELEASE}-aarch64-unknown-linux-gnu-install_only.tar.gz"
+
+need=()
+for p in curl ca-certificates; do dpkg -s "$p" >/dev/null 2>&1 || need+=("$p"); done
+if [ ${#need[@]} -gt 0 ]; then
+  dpkg --configure -a
+  apt-get update
+  apt-get install -y --no-install-recommends "${need[@]}"
+fi
+
+urls=()
+append_source urls "$(artifact_url "$SOURCE" "$PY_URL_FILE")"
+append_source urls "https://mirrors.ustc.edu.cn/github-release/astral-sh/python-build-standalone/$PYTHON_RELEASE/$PY_URL_FILE"
+append_source urls "https://github.com/astral-sh/python-build-standalone/releases/download/$PYTHON_RELEASE/$PY_URL_FILE"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+download_verified "$tmp/$PY_FILE" "$PY_SHA" "${urls[@]}"
+mkdir -p "$tmp/unpacked"
+tar -xzf "$tmp/$PY_FILE" -C "$tmp/unpacked" --strip-components=1 --no-same-owner
+mkdir -p "$PYTHON_ROOT"
+rm -rf "$PY_DIR"
+mv "$tmp/unpacked" "$PY_DIR"
+rm -rf "$tmp"
+trap - EXIT
+
+version=$("$PY_DIR/bin/python3" --version)
+echo "$version"
+case "$version" in
+  "Python $PY_VER") ;;
+  *)
+    echo "==> Python 版本不符：期望 Python $PY_VER，实际 $version"
+    rm -rf "$PY_DIR"
+    refresh_python_bin
+    exit 1
+    ;;
+esac
+refresh_python_bin

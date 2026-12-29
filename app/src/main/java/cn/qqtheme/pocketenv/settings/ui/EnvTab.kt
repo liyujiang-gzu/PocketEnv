@@ -296,10 +296,18 @@ private fun VersionGroupCard(
     val installedNames = tools.filter { state.installed[it.id()] == true }.map { it.title(context) }
     val separator = stringResource(R.string.settings_group_separator)
     val versionCount = pluralStringResource(R.plurals.settings_group_versions, tools.size, tools.size)
+    val currentVersion =
+        when (group.titleKey()) {
+            "group_node" -> state.nodeCurrentVersion.takeIf { it.isNotBlank() }?.let { "v$it" }
+            "group_python" -> state.pythonCurrentVersion.takeIf { it.isNotBlank() }
+            else -> null
+        }
     val summary =
         versionCount +
             " · " +
-            if (installedNames.isEmpty()) {
+            if (currentVersion != null) {
+                stringResource(R.string.settings_group_current_version, currentVersion)
+            } else if (installedNames.isEmpty()) {
                 stringResource(R.string.settings_git_not_installed)
             } else {
                 stringResource(R.string.settings_group_installed, installedNames.joinToString(separator))
@@ -313,12 +321,22 @@ private fun VersionGroupCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (group.titleKey() == "group_node") {
-                    ToolAction(
-                        R.string.settings_tool_config,
-                        TestTags.versionGroupConfig(group.titleKey()),
-                    ) {
-                        callbacks.onConfigureTool("node")
+                when (group.titleKey()) {
+                    "group_node" -> {
+                        ToolAction(
+                            R.string.settings_tool_config,
+                            TestTags.versionGroupConfig(group.titleKey()),
+                        ) {
+                            callbacks.onConfigureTool("node")
+                        }
+                    }
+                    "group_python" -> {
+                        ToolAction(
+                            R.string.settings_tool_config,
+                            TestTags.versionGroupConfig(group.titleKey()),
+                        ) {
+                            callbacks.onConfigureTool("python")
+                        }
                     }
                 }
                 Icon(

@@ -528,7 +528,7 @@ class InstallScreenTest {
                 envTasks =
                     listOf(
                         EnvTaskState("node", RuntimeEnvironment.getApplication().getString(R.string.tool_node_title), EnvTaskStatus.DONE),
-                        EnvTaskState("python", "Python 3", EnvTaskStatus.RUNNING),
+                        EnvTaskState("python", RuntimeEnvironment.getApplication().getString(R.string.tool_python_title), EnvTaskStatus.RUNNING),
                         EnvTaskState("agent", "OpenCode", EnvTaskStatus.PENDING),
                     )
             }

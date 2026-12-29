@@ -65,6 +65,8 @@ private fun SettingsViewModel.applyStatus(output: String) {
     var distro = ""
     var nodeDefault = ""
     var nodeActive = ""
+    var pythonDefault = ""
+    var pythonActive = ""
     var keys = 0
     for (line in output.split("\n")) {
         // npm 源行是空格分隔（URL 含 =），单独处理
@@ -78,6 +80,14 @@ private fun SettingsViewModel.applyStatus(output: String) {
         }
         if (line.startsWith("nodeactive ")) {
             nodeActive = line.substring("nodeactive ".length).trim().removePrefix("v")
+            continue
+        }
+        if (line.startsWith("pythondefault ")) {
+            pythonDefault = line.substring("pythondefault ".length).trim()
+            continue
+        }
+        if (line.startsWith("pythonactive ")) {
+            pythonActive = line.substring("pythonactive ".length).trim()
             continue
         }
         // PyPI 源行同样空格分隔
@@ -119,7 +129,11 @@ private fun SettingsViewModel.applyStatus(output: String) {
     ui.skillInstalled = skills
     ui.fonts = fonts
     ui.playwrightBrowsers = browsers
-    ui.nodeDefaultVersion = nodeDefault.ifBlank { nodeActive }.ifBlank { "22.24.0" }
+    ui.nodeCurrentVersion = nodeActive
+    ui.nodeDefaultVersion = nodeActive.ifBlank { nodeDefault }.ifBlank { "22.24.0" }
+    val pythonActiveVersion = pythonActive.removePrefix("Python ").trim()
+    ui.pythonCurrentVersion = pythonActive
+    ui.pythonDefaultVersion = pythonActiveVersion.ifBlank { pythonDefault }.ifBlank { "3.12.16" }
     applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
 }
 

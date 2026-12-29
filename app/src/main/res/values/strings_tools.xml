@@ -40,8 +40,14 @@
     <string name="tool_node24_summary">官方 linux-arm64 tarball（v24.24.0），含 npm；与其它版本可共存</string>
     <string name="tool_node26_title">Node.js v26.15.1</string>
     <string name="tool_node26_summary">官方 linux-arm64 tarball（v26.15.1），含 npm；与其它版本可共存</string>
-    <string name="tool_python_title">Python 3</string>
-    <string name="tool_python_summary">python3、pip、venv、pipx；智能体常用它写各种临时脚本，大多数 Agent Skills 也依赖它</string>
+    <string name="tool_python_title">Python 3.12</string>
+    <string name="tool_python_summary">官方预编译 CPython 3.12.16（含 pip/venv）；可与其他版本共存</string>
+    <string name="tool_python313_title">Python 3.13</string>
+    <string name="tool_python313_summary">官方预编译 CPython 3.13.18（含 pip/venv）；可与其他版本共存</string>
+    <string name="tool_python314_title">Python 3.14</string>
+    <string name="tool_python314_summary">官方预编译 CPython 3.14.11（含 pip/venv）；可与其他版本共存</string>
+    <string name="tool_python315_title">Python 3.15</string>
+    <string name="tool_python315_summary">官方预编译 CPython 3.15.3（含 pip/venv）；可与其他版本共存</string>
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral 出品的高速 Python 包管理器（替代 pip/venv），需先装 Python 3</string>
     <string name="tool_build_title">C/C++</string>

@@ -179,11 +179,6 @@ class SettingsViewModel(
         viewModelScope.launch { restorePersistedTheme() }
         // 镜像缺失/陈旧时从 DataStore 对齐语言并回填镜像，避免两个来源长期漂移。
         viewModelScope.launch { restorePersistedLanguage() }
-        // 恢复 Node.js 默认下载源（未设置时沿用内置推荐源 npmmirror）。
-        viewModelScope.launch {
-            val saved = prefs.nodeDownloadSource()
-            if (saved.isNotBlank()) ui.nodeDownloadSource = saved
-        }
     }
 
     /**

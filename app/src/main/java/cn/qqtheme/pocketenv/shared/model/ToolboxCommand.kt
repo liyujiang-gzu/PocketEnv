@@ -39,6 +39,20 @@ private fun Toolbox.Tool.nodeVersion(): String =
         else -> NODE_VERSION_22
     }
 
+/** Python 工具 id → 预编译 CPython 版本号（与 guest 脚本 `ubox-python` 保持一致）。 */
+private const val PYTHON_VERSION_312 = "3.12.16"
+private const val PYTHON_VERSION_313 = "3.13.18"
+private const val PYTHON_VERSION_314 = "3.14.11"
+private const val PYTHON_VERSION_315 = "3.15.3"
+
+private fun Toolbox.Tool.pythonVersion(): String =
+    when (id()) {
+        "python313" -> PYTHON_VERSION_313
+        "python314" -> PYTHON_VERSION_314
+        "python315" -> PYTHON_VERSION_315
+        else -> PYTHON_VERSION_312
+    }
+
 /**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
  * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
@@ -86,6 +100,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk" + source
         Toolbox.Kind.NODE -> "ubox-install node " + nodeVersion() + source
+        Toolbox.Kind.PYTHON -> "ubox-install python " + pythonVersion() + source
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
@@ -297,6 +312,7 @@ fun Toolbox.Tool.removeCommand(): String =
                     throw IllegalStateException("未处理的 curl 卸载工具: " + id())
             }
         Toolbox.Kind.NODE -> "ubox-install node " + nodeVersion() + " remove"
+        Toolbox.Kind.PYTHON -> "ubox-install python " + pythonVersion() + " remove"
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
@@ -394,6 +410,17 @@ fun Toolbox.Tool.statusCheck(): String {
         val version = nodeVersion()
         return "if [ -x /opt/node/v$version/bin/node ]" +
             " || { command -v node >/dev/null 2>&1 && [ \"\$(node -v 2>/dev/null)\" = \"v$version\" ]; }; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.PYTHON) {
+        // 每个版本装在独立目录，可并存；同时兼容手动安装到 PATH 的同版本 python3。
+        val version = pythonVersion()
+        return "if [ -x /opt/python/v$version/bin/python3 ]" +
+            " || { command -v python3 >/dev/null 2>&1 && [ \"\$(python3 --version 2>/dev/null)\" = \"Python $version\" ]; }; " +
             "then echo " +
             id() +
             "=1; else echo " +

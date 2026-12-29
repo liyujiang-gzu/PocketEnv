@@ -221,8 +221,8 @@ class ToolboxTest {
                 it in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE
             },
         )
-        // Node.js 配置入口已提升到父卡，子版本卡不再显示配置按钮
-        for (id in listOf("node", "node24", "node26")) {
+        // Node.js / Python 配置入口已提升到父卡，子版本卡不再显示配置按钮
+        for (id in listOf("node", "node24", "node26", "python", "python313", "python314", "python315")) {
             assertFalse("$id 不应作为子卡配置入口", id in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
         }
     }
@@ -524,19 +524,28 @@ class ToolboxTest {
 
     @Test
     fun `直装工具提供下载源 apt 不需要选源`() {
-        for (id in listOf("node", "node24", "node26", "golang", "gradle9", "rust", "androidsdk", "androidsdk37", "androidndk")) {
+        for (id in listOf("node", "node24", "node26", "python", "python313", "python314", "python315", "golang", "gradle9", "rust", "androidsdk", "androidsdk37", "androidndk")) {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
         assertTrue("uv 直连 GitHub，不弹下载源", tool("uv").sources().isEmpty())
         assertTrue("just 直连 GitHub，不弹下载源", tool("just").sources().isEmpty())
         assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
         assertTrue("npm 工具不应弹下载源", tool("opencode").sources().isEmpty())
+        val nodeSources = tool("node").sources()
         assertEquals(
-            listOf("npmmirror", "tencent", "official"),
-            tool("node").sources().map { it.id },
+            listOf("npmmirror", "tuna", "ustc", "aliyun", "tencent", "official"),
+            nodeSources.map { it.id },
         )
+        assertEquals("清华源地址", "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release", nodeSources.first { it.id == "tuna" }.url)
+        assertEquals("中科大源地址", "https://mirrors.ustc.edu.cn/node", nodeSources.first { it.id == "ustc" }.url)
+        assertEquals("阿里云源地址", "https://mirrors.aliyun.com/nodejs-release", nodeSources.first { it.id == "aliyun" }.url)
         for (id in listOf("node24", "node26")) {
-            assertEquals("$id 应复用 Node.js 下载源菜单", tool("node").sources().map { it.id }, tool(id).sources().map { it.id })
+            assertEquals("$id 应复用 Node.js 下载源菜单", nodeSources.map { it.id }, tool(id).sources().map { it.id })
+        }
+        val pythonSources = tool("python").sources()
+        assertEquals(listOf("ustc", "official"), pythonSources.map { it.id })
+        for (id in listOf("python313", "python314", "python315")) {
+            assertEquals("$id 应复用 Python 下载源菜单", pythonSources.map { it.id }, tool(id).sources().map { it.id })
         }
     }
 
@@ -546,6 +555,10 @@ class ToolboxTest {
         assertEquals("ubox-install node 22.24.0 '$url'", tool("node").installCommand(url))
         assertEquals("ubox-install node 24.24.0 '$url'", tool("node24").installCommand(url))
         assertEquals("ubox-install node 26.15.1 '$url'", tool("node26").installCommand(url))
+        assertEquals("ubox-install python 3.12.16 '$url'", tool("python").installCommand(url))
+        assertEquals("ubox-install python 3.13.18 '$url'", tool("python313").installCommand(url))
+        assertEquals("ubox-install python 3.14.11 '$url'", tool("python314").installCommand(url))
+        assertEquals("ubox-install python 3.15.3 '$url'", tool("python315").installCommand(url))
         assertEquals("ubox-install go '$url'", tool("golang").installCommand(url))
         assertEquals("ubox-install android-sdk 36 '$url'", tool("androidsdk").installCommand(url))
         assertEquals("ubox-install android-sdk 37 '$url'", tool("androidsdk37").installCommand(url))
@@ -622,7 +635,7 @@ class ToolboxTest {
         assertEquals(listOf("androidsdk", "androidsdk37"), groups["group_android_sdk"]!!.toolIds().toList())
         assertEquals(listOf("androidndk"), groups["group_android_ndk"]!!.toolIds().toList())
         assertEquals(listOf("node", "node24", "node26"), groups["group_node"]!!.toolIds().toList())
-        assertEquals(listOf("python"), groups["group_python"]!!.toolIds().toList())
+        assertEquals(listOf("python", "python313", "python314", "python315"), groups["group_python"]!!.toolIds().toList())
         assertEquals(listOf("php"), groups["group_php"]!!.toolIds().toList())
         assertEquals(listOf("golang"), groups["group_go"]!!.toolIds().toList())
         assertEquals(listOf("mysql57", "mysql"), groups["group_mysql"]!!.toolIds().toList())
@@ -646,6 +659,9 @@ class ToolboxTest {
         assertEquals("group_node", Toolbox.groupOf("node24")?.titleKey())
         assertEquals("group_node", Toolbox.groupOf("node26")?.titleKey())
         assertEquals("group_python", Toolbox.groupOf("python")?.titleKey())
+        assertEquals("group_python", Toolbox.groupOf("python313")?.titleKey())
+        assertEquals("group_python", Toolbox.groupOf("python314")?.titleKey())
+        assertEquals("group_python", Toolbox.groupOf("python315")?.titleKey())
         assertEquals("group_php", Toolbox.groupOf("php")?.titleKey())
         assertEquals("group_go", Toolbox.groupOf("golang")?.titleKey())
         assertEquals("group_mysql", Toolbox.groupOf("mysql")?.titleKey())
@@ -694,6 +710,46 @@ class ToolboxTest {
         assertTrue("包源脚本应更新 pnpm", npmScript.contains("pnpm config set registry"))
         assertTrue("包源脚本应更新 yarn", npmScript.contains("yarn config set"))
         assertTrue("状态检测应输出 Node.js 默认版本", Toolbox.statusScript().contains("echo nodedefault"))
+    }
+
+    /** Python 3.12/3.13/3.14/3.15 四个版本独立共存：各自目录、装卸命令带版本、安装补 python 软链。 */
+    @Test
+    fun `Python 四个版本独立安装并补 python 软链`() {
+        assertEquals("tool_python_title", tool("python").titleKey())
+        assertEquals("tool_python313_title", tool("python313").titleKey())
+        assertEquals("tool_python314_title", tool("python314").titleKey())
+        assertEquals("tool_python315_title", tool("python315").titleKey())
+        assertEquals("ubox-install python 3.12.16", tool("python").installCommand())
+        assertEquals("ubox-install python 3.13.18", tool("python313").installCommand())
+        assertEquals("ubox-install python 3.14.11", tool("python314").installCommand())
+        assertEquals("ubox-install python 3.15.3", tool("python315").installCommand())
+        assertEquals("ubox-install python 3.12.16 remove", tool("python").removeCommand())
+        for ((id, version) in listOf(
+            "python" to "3.12.16",
+            "python313" to "3.13.18",
+            "python314" to "3.14.11",
+            "python315" to "3.15.3",
+        )) {
+            val status = tool(id).statusCheck()
+            assertTrue("$id 状态应检查独立目录", status.contains("/opt/python/v$version/bin/python3"))
+            assertTrue("$id 应弹出下载源菜单", tool(id).sources().isNotEmpty())
+        }
+        val script =
+            listOf("app/src/main/assets/guest/ubox-python", "src/main/assets/guest/ubox-python")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        for (version in listOf("3.12.16", "3.13.18", "3.14.11", "3.15.3")) {
+            assertTrue("Python 安装脚本应支持 $version", script.contains(version))
+        }
+        assertTrue("安装脚本应校验 SHA-256", script.contains("download_verified"))
+        assertTrue("安装脚本应支持默认版本切换", script.contains("default-version") && script.contains("set_default_python"))
+        assertTrue(
+            "安装时应为不可用的 python 命令补 python3 软链",
+            script.contains("command -v python") && script.contains("ln -sf python3 /usr/local/bin/python"),
+        )
+        assertTrue("状态检测应输出 Python 当前版本", Toolbox.statusScript().contains("echo pythonactive"))
+        assertTrue("状态检测应输出 Python 默认版本", Toolbox.statusScript().contains("echo pythondefault"))
     }
 
     /** Android NDK 31：官方 r31 beta1 起提供 linux-arm64 宿主包，独立装卸。 */

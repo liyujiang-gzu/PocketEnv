@@ -122,6 +122,9 @@ fi
 urls=()
 append_source urls "$(artifact_url "$SOURCE" "$NODE_FILE" "v$NODE_VER")"
 append_source urls "https://npmmirror.com/mirrors/node/v$NODE_VER/$NODE_FILE"
+append_source urls "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v$NODE_VER/$NODE_FILE"
+append_source urls "https://mirrors.ustc.edu.cn/node/v$NODE_VER/$NODE_FILE"
+append_source urls "https://mirrors.aliyun.com/nodejs-release/v$NODE_VER/$NODE_FILE"
 append_source urls "https://mirrors.cloud.tencent.com/nodejs-release/v$NODE_VER/$NODE_FILE"
 append_source urls "https://nodejs.org/dist/v$NODE_VER/$NODE_FILE"
 

@@ -158,6 +158,12 @@ private fun Context.toolboxString(key: String): String =
             "tool_postgres_title" -> R.string.tool_postgres_title
             "tool_python_summary" -> R.string.tool_python_summary
             "tool_python_title" -> R.string.tool_python_title
+            "tool_python313_summary" -> R.string.tool_python313_summary
+            "tool_python313_title" -> R.string.tool_python313_title
+            "tool_python314_summary" -> R.string.tool_python314_summary
+            "tool_python314_title" -> R.string.tool_python314_title
+            "tool_python315_summary" -> R.string.tool_python315_summary
+            "tool_python315_title" -> R.string.tool_python315_title
             "tool_qwen_summary" -> R.string.tool_qwen_summary
             "tool_qwen_title" -> R.string.tool_qwen_title
             "tool_redis_summary" -> R.string.tool_redis_summary
