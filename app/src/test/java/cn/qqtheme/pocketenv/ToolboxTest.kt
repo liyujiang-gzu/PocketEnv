@@ -126,7 +126,8 @@ class ToolboxTest {
         assertEquals("qodercn 应排在 qodercli 之前", "qodercli", agents[agents.indexOf("qodercn") + 1])
         assertEquals("qodercli 应排在 trae 之前", "trae", agents[agents.indexOf("qodercli") + 1])
         assertEquals("trae 应排在 QwenCode 之前", "qwen", agents[agents.indexOf("trae") + 1])
-        assertEquals("QwenCode 应排在 CodeWhale 之前", "codewhale", agents[agents.indexOf("qwen") + 1])
+        assertEquals("QwenCode 应排在 MiMoCode 之前", "mimo", agents[agents.indexOf("qwen") + 1])
+        assertEquals("MiMoCode 应排在 CodeWhale 之前", "codewhale", agents[agents.indexOf("mimo") + 1])
         assertEquals(
             "codewhale",
             Toolbox.AI_AGENT_SECTION
@@ -379,7 +380,7 @@ class ToolboxTest {
         // 分区归属：智能体基底为 dsh、pi；编程智能体不含其他智能体；其他智能体恰含二者
         assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_OS_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(13, codingIds.size)
+        assertEquals(14, codingIds.size)
         assertFalse("dsh 不作为编程智能体", "dsh" in codingIds)
         assertFalse("pi 不作为编程智能体", "pi" in codingIds)
         assertFalse("open-code-review" in codingIds)
@@ -414,13 +415,15 @@ class ToolboxTest {
         // antigravity 的 CLI 是 agy，但输出键必须是智能体 id
         assertTrue(script.contains("agy mcp list 2>/dev/null | grep -qw ai-search"))
         assertTrue(script.contains("echo antigravity=1"))
-        // 配置文件型（opencode/kilo）：查带引号的 JSON 键
+        // 配置文件型（opencode/kilo/mimo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
         // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，含智能体基底中的 Pi）
-        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "codewhale")) {
+        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
         assertTrue("Pi 应支持 MCP 注册", "pi" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("MiMoCode 应支持 MCP 注册", "mimo" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("MiMoCode 检测查配置目录", script.contains("mimocode.json") && script.contains("\$HOME/.mimocode/bin/mimo"))
         assertTrue("CodeWhale 应支持 MCP 注册", "codewhale" in Toolbox.MCP_AGENT_IDS)
         assertTrue("CodeWhale 检测走 codewhale mcp list", script.contains("codewhale_bin") && script.contains("mcp list"))
         assertTrue("Pi 检测走 pi mcp list", script.contains("pi_bin") && script.contains("mcp list"))
@@ -432,14 +435,14 @@ class ToolboxTest {
     @Test
     fun `projectAgents 只包含编程智能体分组`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(13, ids.size)
+        assertEquals(14, ids.size)
         assertEquals("opencode", ids.first())
         assertEquals(Toolbox.AI_AGENT_SECTION.tools().map { it.id() }, ids)
         assertFalse("dsh 作为智能体基底不参与项目启动", "dsh" in ids)
         assertFalse("pi 作为智能体基底不参与项目启动", "pi" in ids)
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
-        assertEquals("设置页仍展示全部智能体", 17, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 18, Toolbox.aiAgents().size)
     }
 
     @Test
@@ -502,6 +505,63 @@ class ToolboxTest {
             trae.removeCommand().contains("for n in traex coco traecli trae-cli trae-agent ta; do rm -f \"\$HOME/.local/bin/\$n\"; done"),
         )
         assertTrue("应删版本化释放目录", trae.removeCommand().contains("rm -rf \"\$HOME/.local/share/traecli\""))
+    }
+
+    @Test
+    fun `MiMoCode 安装更新卸载与 MCP 契约`() {
+        val mimo = tool("mimo")
+        assertEquals(Toolbox.Kind.CURL, mimo.kind())
+        assertFalse("curl 类不依赖 node", mimo.needsNode())
+        assertEquals("curl -fsSL https://mimo.xiaomi.com/install | bash", mimo.installCommand())
+        assertEquals("mimo update", mimo.updateCommand())
+        assertEquals(
+            "状态检测回退 ~/.mimocode/bin",
+            "if command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]; " +
+                "then echo mimo=1; else echo mimo=0; fi",
+            mimo.statusCheck(),
+        )
+        assertEquals("\"\$HOME/.mimocode/bin/mimo\"", mimo.launchCommand())
+        assertEquals(
+            "MiMoCode 用户数据含 config/data/cache/state 四个目录",
+            listOf(
+                "\$HOME/.config/mimocode",
+                "\$HOME/.local/share/mimocode",
+                "\$HOME/.cache/mimocode",
+                "\$HOME/.local/state/mimocode",
+            ),
+            mimo.userData()?.toList(),
+        )
+        assertTrue("应清安装目录", mimo.removeCommand().contains("rm -rf \"\$HOME/.mimocode\""))
+        assertTrue("应清 PATH 标记块", mimo.removeCommand().contains("# mimocode"))
+        val add = Toolbox.mcpConfigureScript("ai-search", "playwright mcp --headless", setOf("mimo"))
+        assertTrue(
+            "MiMoCode MCP 写入 mimocode 配置的 mcp 对象",
+            add.contains("ubox-jsonc.cjs add") &&
+                add.contains("mimocode.json") &&
+                add.contains("\"command\":[\"playwright\",\"mcp\",\"--headless\"]"),
+        )
+        val remove = Toolbox.mcpRemoveScript("ai-search")
+        assertTrue("MiMoCode MCP 应可移除", remove.contains("mimocode.json") && remove.contains("ubox-jsonc.cjs remove"))
+        assertEquals(
+            "opencode 用户数据含缓存与状态目录",
+            listOf(
+                "\$HOME/.config/opencode",
+                "\$HOME/.local/share/opencode",
+                "\$HOME/.cache/opencode",
+                "\$HOME/.local/state/opencode",
+            ),
+            tool("opencode").userData()?.toList(),
+        )
+        assertEquals(
+            "kilo 用户数据含缓存与状态目录",
+            listOf(
+                "\$HOME/.config/kilo",
+                "\$HOME/.local/share/kilo",
+                "\$HOME/.cache/kilo",
+                "\$HOME/.local/state/kilo",
+            ),
+            tool("kilo").userData()?.toList(),
+        )
     }
 
     @Test

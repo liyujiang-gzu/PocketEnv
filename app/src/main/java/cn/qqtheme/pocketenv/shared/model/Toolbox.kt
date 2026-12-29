@@ -150,7 +150,12 @@ class Toolbox private constructor() {
                     "tool_opencode_summary",
                     "https://opencode.ai/v2/install",
                     "opencode",
-                    arrayOf("\$HOME/.config/opencode"),
+                    arrayOf(
+                        "\$HOME/.config/opencode",
+                        "\$HOME/.local/share/opencode",
+                        "\$HOME/.cache/opencode",
+                        "\$HOME/.local/state/opencode",
+                    ),
                 ),
                 npmData(
                     "claude",
@@ -200,7 +205,12 @@ class Toolbox private constructor() {
                     "tool_kilo_title",
                     "tool_kilo_summary",
                     "kilo",
-                    arrayOf("\$HOME/.config/kilo"),
+                    arrayOf(
+                        "\$HOME/.config/kilo",
+                        "\$HOME/.local/share/kilo",
+                        "\$HOME/.cache/kilo",
+                        "\$HOME/.local/state/kilo",
+                    ),
                     "@kilocode/cli",
                 ),
                 npmData(
@@ -244,6 +254,20 @@ class Toolbox private constructor() {
                     "https://qwen-code.oss-accelerate.aliyuncs.com/install.sh",
                     "qwen",
                     arrayOf("\$HOME/.qwen"),
+                ),
+                curlData(
+                    "mimo",
+                    "tool_mimo_title",
+                    "tool_mimo_summary",
+                    "https://mimo.xiaomi.com/install",
+                    "mimo",
+                    // 与 opencode/kilo 同属 opencode 系：配置/数据/缓存/状态四个 XDG 目录
+                    arrayOf(
+                        "\$HOME/.config/mimocode",
+                        "\$HOME/.local/share/mimocode",
+                        "\$HOME/.cache/mimocode",
+                        "\$HOME/.local/state/mimocode",
+                    ),
                 ),
                 curlData(
                     "codewhale",
@@ -340,7 +364,7 @@ class Toolbox private constructor() {
         /** 可作为 MCP 宿主的智能体 id（含编程智能体与智能体基底中的 Pi），顺序即设置页勾选列表的顺序。 */
         @JvmField
         val MCP_AGENT_IDS: List<String> =
-            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "codewhale")
+            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")
 
         /** MCP 宿主智能体清单（与 [MCP_AGENT_IDS] 同源，供连接器勾选列表使用）。 */
         @JvmStatic

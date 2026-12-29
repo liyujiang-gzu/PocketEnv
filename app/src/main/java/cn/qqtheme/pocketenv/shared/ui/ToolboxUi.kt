@@ -177,6 +177,8 @@ private fun Context.toolboxString(
             "tool_trae_title" -> R.string.tool_trae_title
             "tool_qwen_summary" -> R.string.tool_qwen_summary
             "tool_qwen_title" -> R.string.tool_qwen_title
+            "tool_mimo_summary" -> R.string.tool_mimo_summary
+            "tool_mimo_title" -> R.string.tool_mimo_title
             "tool_codewhale_summary" -> R.string.tool_codewhale_summary
             "tool_codewhale_title" -> R.string.tool_codewhale_title
             "tool_dsh_summary" -> R.string.tool_dsh_summary

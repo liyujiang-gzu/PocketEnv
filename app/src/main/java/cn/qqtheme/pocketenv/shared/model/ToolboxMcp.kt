@@ -197,6 +197,24 @@ internal object ToolboxMcp {
                     command +
                     " || fail=1\n" +
                     "fi"
+            "mimo" ->
+                // MiMoCode 的 `mimo mcp add` 仅交互式，直接写全局 JSONC 配置（mcp.<name>）。
+                "if command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]; then\n" +
+                    "  found=1\n" +
+                    "  if command -v node >/dev/null 2>&1; then\n" +
+                    "    f=\"\$HOME/.config/mimocode/mimocode.json\"\n" +
+                    "    if [ -f \"\$HOME/.config/mimocode/mimocode.jsonc\" ]; then f=\"\$HOME/.config/mimocode/mimocode.jsonc\";\n" +
+                    "    elif [ -f \"\$HOME/.config/mimocode/config.json\" ]; then f=\"\$HOME/.config/mimocode/config.json\"; fi\n" +
+                    "    node /usr/local/lib/ubox/ubox-jsonc.cjs add \"\$f\" " +
+                    name +
+                    " " +
+                    Shell.quote(mimoMcpEntryJson(command)) +
+                    " || fail=1\n" +
+                    "  else\n" +
+                    "    echo 未找到 node，无法写入 MiMoCode MCP 配置 >&2\n" +
+                    "    fail=1\n" +
+                    "  fi\n" +
+                    "fi"
             "codewhale" ->
                 "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then\n" +
                     "  found=1\n" +
@@ -297,6 +315,12 @@ internal object ToolboxMcp {
                     "\"\$qwen_bin\" mcp remove --scope user " +
                     name +
                     " >/dev/null 2>&1 || true; fi"
+            "mimo" ->
+                mcpConfigRemoveScript(
+                    name,
+                    "\"\$HOME/.config/mimocode/mimocode.json\" \"\$HOME/.config/mimocode/mimocode.jsonc\" " +
+                        "\"\$HOME/.config/mimocode/config.json\"",
+                )
             "codewhale" ->
                 "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then " +
                     "codewhale_bin=\"\$HOME/.local/bin/codewhale\"; command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale; " +
@@ -326,6 +350,28 @@ internal object ToolboxMcp {
             args
     }
 
+    /** MiMoCode 的 MCP 配置项：command 拆成 token 数组写入 `mcp.<name>`。 */
+    private fun mimoMcpEntryJson(command: String): String {
+        val parts = command.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return "{\"type\":\"local\",\"command\":[" + parts.joinToString(",") { jsonString(it) } + "]}"
+    }
+
+    private fun jsonString(value: String): String =
+        buildString {
+            append('"')
+            for (ch in value) {
+                when (ch) {
+                    '\\' -> append("\\\\")
+                    '"' -> append("\\\"")
+                    '\n' -> append("\\n")
+                    '\r' -> append("\\r")
+                    '\t' -> append("\\t")
+                    else -> append(ch)
+                }
+            }
+            append('"')
+        }
+
     /** CLI 智能体的幂等注册：先 remove 再 add，避免旧配置残留。 */
     private fun mcpCliAdd(
         condition: String,
@@ -343,7 +389,7 @@ internal object ToolboxMcp {
         removeCmd: String,
     ): String = "if " + condition + "; then " + removeCmd + " >/dev/null 2>&1 || true; fi"
 
-    /** opencode/kilo 无 mcp remove：从 JSONC 配置文件里精确删除注册项。 */
+    /** opencode/kilo/mimo 无 mcp remove：从 JSONC 配置文件里精确删除注册项。 */
     private fun mcpConfigRemoveScript(
         name: String,
         files: String,
@@ -353,7 +399,7 @@ internal object ToolboxMcp {
             "[ -f \"\$f\" ] || continue; " +
             "node /usr/local/lib/ubox/ubox-jsonc.cjs remove \"\$f\" " + name + " || true; " +
             "done; " +
-            "else echo 未找到 node，跳过 opencode/kilo 的 MCP 配置清理; fi"
+            "else echo 未找到 node，跳过 MCP 配置清理; fi"
 
     /** Gen Image 启动器路径：启动器带环境变量，各智能体统一注册这个文件。 */
     const val GEN_IMAGE_LAUNCHER = "/usr/local/bin/gen-image-mcp-run"
@@ -471,6 +517,14 @@ internal object ToolboxMcp {
                     name,
                     "qwen",
                     "command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]",
+                )
+            "mimo" ->
+                mcpConfigDetectScript(
+                    id,
+                    name,
+                    "\"\$HOME/.config/mimocode/mimocode.json\" \"\$HOME/.config/mimocode/mimocode.jsonc\" " +
+                        "\"\$HOME/.config/mimocode/config.json\"",
+                    "command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]",
                 )
             "codewhale" ->
                 "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then " +

@@ -156,6 +156,8 @@
     <string name="tool_trae_summary">字节跳动 · 官方脚本安装（traecli 命令，数据在 ~/.trae）</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · 官方脚本安装（融合了 Qoder 运行底座）</string>
+    <string name="tool_mimo_title">MiMoCode</string>
+    <string name="tool_mimo_summary">Xiaomi · 官方脚本安装（mimo 命令，opencode 系）</string>
     <string name="tool_codewhale_title">CodeWhale</string>
     <string name="tool_codewhale_summary">CodeWhale · 官方脚本安装（codewhale 命令，数据在 ~/.codewhale）</string>
     <string name="tool_dsh_title">DeepSeek Harness</string>

@@ -216,6 +216,27 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
                 launch = { _ -> "\"\$HOME/.local/bin/qwen\"" },
             ),
+        "mimo" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // MiMoCode 官方安装脚本：按官方口径静默下载后交给 bash 执行。
+                    "curl -fsSL " + tool.packages()[0] + " | bash"
+                },
+                update = { _ -> "mimo update" },
+                remove = { _ ->
+                    // 官方安装脚本落 ~/.mimocode/bin/mimo，PATH 写为「# mimocode」+ 紧跟 export PATH 两行；
+                    // 无独立卸载命令，手动清本体与 PATH 标记块；用户数据（config/data/cache/state）交卸载弹窗决定。
+                    "rm -rf \"\$HOME/.mimocode\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"" +
+                        " \"\$HOME/.config/bash/.bashrc\" \"\$HOME/.config/bash/.bash_profile\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/^# mimocode\$/{N;/\\nexport PATH=.*\\/\\.mimocode\\/bin:\\\$PATH\$/d}' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 MiMoCode"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.mimocode/bin") },
+                launch = { _ -> "\"\$HOME/.mimocode/bin/mimo\"" },
+            ),
         "antigravity" to
             ToolCommandSpec(
                 remove = { _ ->
