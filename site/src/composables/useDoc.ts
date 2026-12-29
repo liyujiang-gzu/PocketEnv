@@ -1,9 +1,10 @@
 /**
  * 应用内 WebView 加载时的顶部导航隐藏：
- * URL 带 `?app=1`（应用内嵌标记）时隐藏指定顶部栏，避免与 App 自带导航重复。
+ * URL 带 `?app=1`（应用内嵌标记）或 `?embed=1`（内置浏览器打开）时隐藏指定顶部栏，
+ * 避免与 App 自带导航重复。
  */
 export function isAppEmbedded(): boolean {
-  return /[?&]app=1/.test(location.search)
+  return /[?&](?:app|embed)=1/.test(location.search)
 }
 
 function hideNavWhenApp(selector: string): void {

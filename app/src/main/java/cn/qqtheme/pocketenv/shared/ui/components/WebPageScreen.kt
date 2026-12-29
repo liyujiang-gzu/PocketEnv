@@ -64,9 +64,10 @@ import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketDarkTheme
 /**
  * WebView 页面：
  *  - 内置资产（`file:///android_asset/`）作为文档阅读页，不显示浏览器导航；
- *  - 官网隐私/协议等带 `app=1` 查询参数的 http(s) 文档页，按纯净阅读处理，也不显示浏览器导航；
- *  - 其余 http(s) 页面作为内置浏览器，标题栏为「← → 标题… ⋮」：返回键兼作浏览器后退，
- *    前进键紧挨其右；右上角菜单提供「刷新 / 用浏览器打开 / 复制 URL」（每项带前置图标）；标题优先取网页标题。
+ *  - 官网隐私/协议等带 `app=1` 且不带 `embed=1` 的 http(s) 文档页，按纯净阅读处理，不显示浏览器导航；
+ *  - 带 `embed=1` 的页面与其余 http(s) 页面作为内置浏览器，标题栏为「← → 标题… ⋮」：
+ *    返回键兼作浏览器后退，前进键紧挨其右；右上角菜单提供「刷新 / 用浏览器打开 / 复制 URL」
+ *    （每项带前置图标）；标题优先取网页标题。
  *
  * <p>官网（[OfficialSite.HOST]）地址会按界面深浅补上 `theme=light|dark` 查询参数，
  * 由站点 `assets/js/theme.js` 切换配色；站内导航同样保持该参数。
@@ -90,8 +91,8 @@ fun WebPageScreen(
     val lang = currentLang(context)
     // 注入 theme + lang（app=1 由调用方 URL 自带，初始加载保持原样）
     val themedInitialUrl = remember(initialUrl) { siteUrl(initialUrl, darkTheme, lang) }
-    // 文档阅读页（官网隐私/协议带 app=1 查询参数）按纯净阅读处理，不显示浏览器导航；
-    // 其余 http(s) 页面作为内置浏览器。
+    // 文档阅读页（官网隐私/协议带 app=1 且不带 embed=1）按纯净阅读处理，不显示浏览器导航；
+    // 带 embed=1 或其余 http(s) 页面作为内置浏览器（带导航与菜单）。
     val isWeb = isHttpUrl(themedInitialUrl)
     val browserMode = isWeb && !isAppDocUrl(themedInitialUrl)
     // 官网静态页（首页/隐私政策/协议）禁用缓存：正文更新后应用内必须立刻看到新版
@@ -152,8 +153,24 @@ fun WebPageScreen(
                         isHttpUrl(url) ->
                             when {
                                 browserMode -> {
-                                    // 站内导航保留当前深浅与语言：WebView 不会沿用 URL 参数
-                                    val themed = siteUrl(url, darkState.value, langState.value)
+                                    // 站内导航保留当前深浅与语言：WebView 不会沿用 URL 参数；
+                                    // embed=1 页面内同域跳转继续走内置浏览器并隐藏站点顶栏，
+                                    // 隐私政策/用户服务协议例外：去掉 embed=1，回到纯净阅读
+                                    val embedMode = isEmbedBrowserUrl(view.url ?: "") || isEmbedBrowserUrl(url)
+                                    val legalDoc = isLegalDocUrl(url)
+                                    val themed =
+                                        siteUrl(
+                                            url = url,
+                                            dark = darkState.value,
+                                            lang = langState.value,
+                                            embedded = embedMode,
+                                            embed =
+                                                when {
+                                                    legalDoc -> false
+                                                    embedMode -> true
+                                                    else -> null
+                                                },
+                                        )
                                     if (themed != url) {
                                         view.loadUrl(themed, NO_CACHE_HEADERS)
                                         true
@@ -164,7 +181,16 @@ fun WebPageScreen(
                                 // 应用内嵌页（app=1）内同域导航：本页加载并带上 app/theme/lang，
                                 // 保证隐私政策/协议等子页参数齐全、顶部栏同样隐藏
                                 isOfficialSite(url) -> {
-                                    view.loadUrl(siteUrl(url, darkState.value, langState.value, embedded = true), NO_CACHE_HEADERS)
+                                    view.loadUrl(
+                                        siteUrl(
+                                            url = url,
+                                            dark = darkState.value,
+                                            lang = langState.value,
+                                            embedded = true,
+                                            embed = false,
+                                        ),
+                                        NO_CACHE_HEADERS,
+                                    )
                                     true
                                 }
                                 // 外部链接：优先交调用方（切内置浏览器），否则系统浏览器
@@ -323,7 +349,9 @@ internal fun themeScript(dark: Boolean): String = "document.documentElement.setA
 /**
  * 给官网地址补上当前深浅的 `theme` 与界面语言 `lang` 参数（已有则替换），其余地址原样返回。
  *
- * <p>[embedded] 为真时额外补 `app=1`（应用内嵌页内同域导航，保持「应用主页」的纯净阅读与隐藏顶部栏）。
+ * <p>[embedded] 为真时额外补 `app=1`（应用内嵌页内同域导航，隐藏站点顶部栏）；
+ * [embed] 为 `true` 时补 `embed=1`（内置浏览器模式，带导航与菜单），为 `false` 时移除已有
+ * `embed=1`，为 `null` 时保留原有参数。
  * 查询串按 `&` 重组，避免 `appendQueryParameter` 在重复调用时堆出多个同名参数。
  */
 internal fun siteUrl(
@@ -331,16 +359,23 @@ internal fun siteUrl(
     dark: Boolean,
     lang: String,
     embedded: Boolean = false,
+    embed: Boolean? = null,
 ): String {
     val uri = runCatching { url.toUri() }.getOrNull() ?: return url
     if (!isOfficialSite(url)) return url
     val query =
         (uri.query ?: "")
             .split('&')
-            .filter { it.isNotEmpty() && !it.startsWith("theme=") && !it.startsWith("lang=") && !(embedded && it.startsWith("app=")) }
-            .plus("theme=" + if (dark) "dark" else "light")
+            .filter {
+                it.isNotEmpty() &&
+                    !it.startsWith("theme=") &&
+                    !it.startsWith("lang=") &&
+                    !(embedded && it.startsWith("app=")) &&
+                    !(embed != null && it.startsWith("embed="))
+            }.plus("theme=" + if (dark) "dark" else "light")
             .plus("lang=" + lang)
             .let { if (embedded) it.plus("app=1") else it }
+            .let { if (embed == true) it.plus("embed=1") else it }
             .joinToString("&")
     val builder = uri.buildUpon().encodedQuery(query)
     // 官网首页地址没有路径，补上根路径，避免生成 `https://host?theme=...` 这类写法
@@ -446,12 +481,26 @@ private fun createWebView(
 private fun isHttpUrl(url: String): Boolean = url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
 
 /**
- * 是否为官网文档阅读页：URL 查询参数带 `app=1`。
+ * 是否为官网纯净阅读文档页：URL 查询参数带 `app=1` 且不带 `embed=1`。
  *
  * 与站点 `privacy.html` / `agreement.html` 内「隐藏顶部导航」脚本的约定保持一致
- * （站点按 `?app=1` 查询参数判定，而非整串子串），避免把外部地址误判为文档页。
+ * （站点按查询参数判定，而非整串子串），避免把外部地址误判为文档页。
  */
-internal fun isAppDocUrl(url: String): Boolean = runCatching { url.toUri().getQueryParameter("app") == "1" }.getOrDefault(false)
+internal fun isAppDocUrl(url: String): Boolean =
+    runCatching {
+        val uri = url.toUri()
+        uri.getQueryParameter("app") == "1" && uri.getQueryParameter("embed") != "1"
+    }.getOrDefault(false)
+
+/** 是否为「内置浏览器」打开的页面：URL 查询参数带 `embed=1`（带导航与菜单）。 */
+internal fun isEmbedBrowserUrl(url: String): Boolean = runCatching { url.toUri().getQueryParameter("embed") == "1" }.getOrDefault(false)
+
+/** 是否为官网隐私政策/用户服务协议等法律文档页（这些页面不使用 `embed=1`）。 */
+internal fun isLegalDocUrl(url: String): Boolean =
+    isOfficialSite(url) &&
+        runCatching {
+            url.toUri().path?.substringAfterLast('/') in setOf("privacy.html", "agreement.html")
+        }.getOrDefault(false)
 
 /** mailto:/tel: 等非网页链接交给系统；没有匹配应用时保持当前页。 */
 private fun openWithSystem(

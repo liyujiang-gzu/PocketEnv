@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** 文档阅读页判定：仅查询参数 app=1 命中，与站点隐藏导航脚本口径一致。 */
+/** 文档阅读页与内置浏览器页判定：按查询参数 app/embed 区分，与站点隐藏导航脚本口径一致。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class WebPageDocUrlTest {
@@ -40,6 +40,40 @@ class WebPageDocUrlTest {
         // 子串出现在路径而非查询参数时不应误判
         assertFalse(isAppDocUrl("https://example.com/app=1"))
         assertFalse(isAppDocUrl("https://example.com/?foo=app=1"))
+    }
+
+    @Test
+    fun 带embed标记的页面按内置浏览器打开() {
+        assertTrue(isEmbedBrowserUrl("https://pocketenv.qqtheme.cn/index.html?app=1&embed=1"))
+        assertTrue(isEmbedBrowserUrl("https://pocketenv.qqtheme.cn/professional.html?embed=1"))
+        assertFalse(isEmbedBrowserUrl("https://pocketenv.qqtheme.cn/privacy.html?app=1"))
+        // 子串出现在路径或其它参数值时不应误判
+        assertFalse(isEmbedBrowserUrl("https://example.com/embed=1"))
+        assertFalse(isEmbedBrowserUrl("https://example.com/?foo=embed=1"))
+        // 同时带 app=1 与 embed=1 时以 embed=1 为准，走内置浏览器
+        assertFalse(isAppDocUrl("https://pocketenv.qqtheme.cn/index.html?app=1&embed=1"))
+        assertTrue(isAppDocUrl("https://pocketenv.qqtheme.cn/privacy.html?app=1"))
+    }
+
+    @Test
+    fun 隐私与协议页不带embed参数其余站点入口都带() {
+        for (raw in listOf(OfficialSite.PRIVACY_URL, OfficialSite.AGREEMENT_URL)) {
+            assertFalse(raw, raw.contains("embed=1"))
+            assertTrue(raw, raw.contains("app=1"))
+        }
+        for (raw in listOf(OfficialSite.HOME_URL, OfficialSite.PRO_URL, OfficialSite.DESKTOP_URL)) {
+            assertTrue(raw, raw.contains("app=1"))
+            assertTrue(raw, raw.contains("embed=1"))
+        }
+    }
+
+    @Test
+    fun 隐私与协议页路径识别() {
+        assertTrue(isLegalDocUrl("https://pocketenv.qqtheme.cn/privacy.html?app=1"))
+        assertTrue(isLegalDocUrl("https://pocketenv.qqtheme.cn/agreement.html?app=1&embed=1"))
+        assertFalse(isLegalDocUrl("https://pocketenv.qqtheme.cn/index.html?app=1&embed=1"))
+        assertFalse(isLegalDocUrl("https://example.com/privacy.html"))
+        assertFalse(isLegalDocUrl(""))
     }
 
     @Test
@@ -61,13 +95,42 @@ class WebPageDocUrlTest {
     }
 
     @Test
-    fun 关于页三个版本入口都带app主题与语言参数() {
+    fun 关于页三个版本入口都带app与embed主题语言参数() {
         for (raw in listOf(OfficialSite.HOME_URL, OfficialSite.PRO_URL, OfficialSite.DESKTOP_URL)) {
             val url = siteUrl(raw, dark = true, lang = "zh")
             assertTrue(url, url.contains("app=1"))
+            assertTrue(url, url.contains("embed=1"))
             assertTrue(url, url.contains("theme=dark"))
             assertTrue(url, url.contains("lang=zh"))
         }
+    }
+
+    @Test
+    fun 内置浏览器站内导航保留app与embed参数() {
+        assertEquals(
+            "https://pocketenv.qqtheme.cn/professional.html?theme=light&lang=zh&app=1&embed=1",
+            siteUrl(
+                "https://pocketenv.qqtheme.cn/professional.html",
+                dark = false,
+                lang = "zh",
+                embedded = true,
+                embed = true,
+            ),
+        )
+    }
+
+    @Test
+    fun 隐私与协议页移除embed参数回到纯净阅读() {
+        assertEquals(
+            "https://pocketenv.qqtheme.cn/privacy.html?theme=light&lang=zh&app=1",
+            siteUrl(
+                "https://pocketenv.qqtheme.cn/privacy.html?app=1&embed=1",
+                dark = false,
+                lang = "zh",
+                embedded = true,
+                embed = false,
+            ),
+        )
     }
 
     @Test

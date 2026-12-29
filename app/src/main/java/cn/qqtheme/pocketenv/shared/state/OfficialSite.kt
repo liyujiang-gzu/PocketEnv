@@ -15,9 +15,11 @@ package cn.qqtheme.pocketenv.shared.state
 /**
  * 官网地址常量：App 内 WebView 的深浅参数注入、禁缓存判定与隐私/协议入口共用同一来源。
  *
- * <p>站点源码在仓库 `site/`，部署到 [BASE_URL]；`?app=1` 为纯净阅读标记，
- * 站点据此隐藏顶部导航（见 `site/assets/js/theme.js` 与页面内联脚本）。
- * 域名或路径变更时只需改这里，避免三处常量漂移。
+ * <p>站点源码在仓库 `site/`，部署到 [BASE_URL]；`?app=1` 为应用内嵌标记，
+ * 站点据此隐藏顶部导航（见 `site/src/composables/useDoc.ts`）。
+ * 除隐私政策与用户服务协议外，其余页面追加 `embed=1`，由应用内置浏览器组件
+ * （带导航与菜单）打开；隐私/协议保持 `app=1` 的纯净阅读模式。
+ * 域名或路径变更时只需改这里，避免多处常量漂移。
  */
 object OfficialSite {
     /** 官网域名：WebView 据此决定是否注入主题参数、是否禁用缓存。 */
@@ -26,14 +28,14 @@ object OfficialSite {
     /** 官网首页。 */
     const val BASE_URL = "https://$HOST"
 
-    /** 官网首页（应用内嵌「应用主页」）：带 `app=1` 让站点隐藏顶部栏，且按纯净阅读处理。 */
-    const val HOME_URL = "$BASE_URL/index.html?app=1"
+    /** 官网首页（应用内嵌「应用主页」）：`app=1` 隐藏站点顶部栏，`embed=1` 用内置浏览器（带导航与菜单）打开。 */
+    const val HOME_URL = "$BASE_URL/index.html?app=1&embed=1"
 
     /** 专业版介绍与下载引导页：与开源版下载地址分开，App 内引导统一跳这里。 */
-    const val PRO_URL = "$BASE_URL/professional.html?app=1"
+    const val PRO_URL = "$BASE_URL/professional.html?app=1&embed=1"
 
     /** PADE规划页：关于页「看桌面版」经内置网页打开。 */
-    const val DESKTOP_URL = "$BASE_URL/desktop.html?app=1"
+    const val DESKTOP_URL = "$BASE_URL/desktop.html?app=1&embed=1"
 
     /** 隐私政策（App 内纯净阅读）。 */
     const val PRIVACY_URL = "$BASE_URL/privacy.html?app=1"
