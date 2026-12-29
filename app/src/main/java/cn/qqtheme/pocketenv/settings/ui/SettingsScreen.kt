@@ -49,7 +49,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PocketTextField
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.title
 
-/** 设置页：系统 / 环境 / 智能 / 关于四个 Tab，SSH/FTP 网络服务分区位于环境页。 */
+/** 设置页：基础 / 套件 / 智能 / 关于四个 Tab，SSH/FTP 网络服务分区位于套件页。 */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
