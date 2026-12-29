@@ -279,7 +279,7 @@ class Toolbox private constructor() {
                 ),
             )
 
-        /** 其他智能体分组：代码审查、长篇小说创作等非编程启动器 CLI。 */
+        /** 业务智能体分组：代码审查、长篇小说创作等非编程启动器 CLI。 */
         private val OTHER_AGENT_TOOLS =
             arrayOf(
                 curlData(
@@ -308,21 +308,21 @@ class Toolbox private constructor() {
         @JvmField
         val AI_AGENT_SECTION = Section("settings_section_ai_agents", *CODING_AGENT_TOOLS)
 
-        /** 其他智能体分区：与编程智能体分区互斥。 */
+        /** 业务智能体分区：与编程智能体分区互斥。 */
         @JvmField
         val OTHER_AGENT_SECTION = Section("settings_section_other_agents", *OTHER_AGENT_TOOLS)
 
-        /** 智能页智能体分区的渲染顺序：智能体基底、编程智能体、其他智能体。 */
+        /** 智能页智能体分区的渲染顺序：智能体基底、编程智能体、业务智能体。 */
         @JvmField
         val AGENT_SECTIONS = arrayOf(AGENT_OS_SECTION, AI_AGENT_SECTION, OTHER_AGENT_SECTION)
 
-        /** 全部智能体（运行时 + 编程智能体 + 其他智能体）：状态检测与安装计数用全集。 */
+        /** 全部智能体（运行时 + 编程智能体 + 业务智能体）：状态检测与安装计数用全集。 */
         @JvmStatic
         fun aiAgents(): List<Tool> = (AGENT_OS_TOOLS + CODING_AGENT_TOOLS + OTHER_AGENT_TOOLS).toList()
 
         /**
          * 可作为项目启动器的编程智能体：只取编程智能体分组，
-         * 排除智能体基底与其他智能体，供项目菜单与安装向导使用。
+         * 排除智能体基底与业务智能体，供项目菜单与安装向导使用。
          */
         @JvmStatic
         fun projectAgents(): List<Tool> = CODING_AGENT_TOOLS.toList()

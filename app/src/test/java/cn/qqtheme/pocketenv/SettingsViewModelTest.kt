@@ -661,7 +661,7 @@ class SettingsViewModelTest {
             viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertEquals(
-                "仅 MCP 宿主（含智能体基底中的 Pi）出现在勾选列表，dsh 与其他智能体不出现",
+                "仅 MCP 宿主（含智能体基底中的 Pi）出现在勾选列表，dsh 与业务智能体不出现",
                 listOf("opencode", "claude", "pi", "mimo", "codewhale"),
                 dialog.options.map { it.id },
             )

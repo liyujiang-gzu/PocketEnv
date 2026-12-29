@@ -8,7 +8,7 @@
     <string name="settings_tab_about">关于</string>
     <string name="settings_section_agent_os">智能体基底</string>
     <string name="settings_section_ai_agents">编程智能体</string>
-    <string name="settings_section_other_agents">其他智能体</string>
+    <string name="settings_section_other_agents">业务智能体</string>
     <string name="settings_section_workflows">工作流</string>
     <string name="settings_section_agent_skills">技能包</string>
     <string name="settings_section_model_providers">模型供应商</string>

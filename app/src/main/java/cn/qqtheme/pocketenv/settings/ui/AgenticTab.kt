@@ -47,7 +47,7 @@ internal const val WORKFLOWS_SECTION_KEY = "settings_section_workflows"
 /** 技能包分区 key：与工具分区 titleKey 同一命名空间，折叠集合按它记忆。 */
 internal const val SKILLS_SECTION_KEY = "settings_section_agent_skills"
 
-/** 智能页分区 key（渲染顺序）：智能体运行时/编程智能体/其他智能体、工作流分区、技能包分区、MCP Server 分区；渲染与手风琴互斥共用同一来源。 */
+/** 智能页分区 key（渲染顺序）：智能体运行时/编程智能体/业务智能体、工作流分区、技能包分区、MCP Server 分区；渲染与手风琴互斥共用同一来源。 */
 internal val SMART_SECTION_KEYS: List<String> =
     buildList {
         Toolbox.AGENT_SECTIONS.forEach { add(it.titleKey()) }

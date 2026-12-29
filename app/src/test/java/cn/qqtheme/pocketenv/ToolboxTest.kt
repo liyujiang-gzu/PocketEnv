@@ -116,7 +116,7 @@ class ToolboxTest {
     fun `官方脚本智能体安装命令与排位`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // 分组顺序：智能体基底（dsh、pi）、编程智能体、其他智能体；Open Code Review 与 ainovel-cli 归入其他智能体
+        // 分组顺序：智能体基底（dsh、pi）、编程智能体、业务智能体；Open Code Review 与 ainovel-cli 归入业务智能体
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals(
             "智能体基底分组顺序：dsh、pi",
@@ -403,7 +403,7 @@ class ToolboxTest {
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
         assertEquals(
-            "智能页分区顺序：智能体基底、编程智能体、其他智能体",
+            "智能页分区顺序：智能体基底、编程智能体、业务智能体",
             listOf("settings_section_agent_os", "settings_section_ai_agents", "settings_section_other_agents"),
             Toolbox.AGENT_SECTIONS.map { it.titleKey() },
         )
@@ -411,7 +411,7 @@ class ToolboxTest {
         for (section in Toolbox.SECTIONS) {
             assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
-        // 分区归属：智能体基底为 dsh、pi；编程智能体不含其他智能体；其他智能体恰含二者
+        // 分区归属：智能体基底为 dsh、pi；编程智能体不含业务智能体；业务智能体恰含二者
         assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_OS_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
         assertEquals(14, codingIds.size)
@@ -423,7 +423,7 @@ class ToolboxTest {
             listOf("open-code-review", "ainovel-cli"),
             Toolbox.OTHER_AGENT_SECTION.tools().map { it.id() },
         )
-        // find 跨全部分区（含智能体基底与其他智能体分区）
+        // find 跨全部分区（含智能体基底与业务智能体分区）
         assertNotNull(Toolbox.find("dsh"))
         assertNotNull(Toolbox.find("claude"))
         assertNotNull(Toolbox.find("git"))
