@@ -12,7 +12,24 @@
  */
 package cn.qqtheme.pocketenv.shared.model
 
+import kotlinx.serialization.Serializable
 import java.util.Locale
+
+/** 项目页一次性终端动作完成后，宿主需要执行的后续行为。 */
+@Serializable
+enum class LaunchAction {
+    /** 普通终端动作，结束后无需额外处理。 */
+    NONE,
+
+    /** 构建完成后安装本次产出的 APK。 */
+    INSTALL_APK,
+
+    /** 开发服务器就绪后提示用内置浏览器打开访问地址。 */
+    DEV_SERVER,
+
+    /** 发布构建生成 dist 后提示打包并导出到 SD 卡。 */
+    EXPORT_DIST,
+}
 
 /**
  * 项目启动页的纯逻辑：工作区路径解析、子目录项目枚举、项目类型识别。
@@ -93,10 +110,10 @@ class Projects private constructor() {
     }
 
     /**
-     * 项目页一次性终端动作：会话名后缀、要执行的 guest 脚本、结束后是否安装 APK。
+     * 项目页一次性终端动作：会话名后缀、要执行的 guest 脚本、结束后的宿主行为。
      *
-     * <p>把「哪个项目跑哪个脚本、跑完要不要装包」收在一处，便于单测覆盖；
-     * Vite 构建产物是 dist 而不是 APK，[installApk] 为 false。
+     * <p>把「哪个项目跑哪个脚本、跑完做什么」收在一处，便于单测覆盖；
+     * [action] 沿终端路由与会话路由原样传递，避免新增动作时扩散多个布尔标记。
      */
     class Launch(
         /** 会话名后缀（「项目名 · 运行/构建/发布」）。 */
@@ -105,13 +122,7 @@ class Projects private constructor() {
         @JvmField
         val script: String,
         @JvmField
-        val installApk: Boolean,
-        /** 是否为开发服务器（Vite）：输出就绪地址后提示用内置浏览器打开。 */
-        @JvmField
-        val devServer: Boolean = false,
-        /** 是否为 Vite 发布构建：dist 生成后弹窗确认打包并导出到 SD 卡。 */
-        @JvmField
-        val exportDist: Boolean = false,
+        val action: LaunchAction = LaunchAction.NONE,
     )
 
     /**
@@ -965,10 +976,9 @@ class Projects private constructor() {
             dir: String,
         ): Launch =
             when {
-                isViteType(project) -> Launch("运行", viteDevScript(dir), false, devServer = true)
-                isMavenType(project) ->
-                    Launch("运行", mavenRunScript(dir, isSpringBootType(project)), false)
-                else -> Launch("构建", debugBuildScript(dir), true)
+                isViteType(project) -> Launch("运行", viteDevScript(dir), LaunchAction.DEV_SERVER)
+                isMavenType(project) -> Launch("运行", mavenRunScript(dir, isSpringBootType(project)))
+                else -> Launch("构建", debugBuildScript(dir), LaunchAction.INSTALL_APK)
             }
 
         /** 项目页「生成发布包」：Vite 构建 dist；Maven 打包 jar；Android 构建 release APK，结束后安装。 */
@@ -978,9 +988,9 @@ class Projects private constructor() {
             dir: String,
         ): Launch =
             when {
-                isViteType(project) -> Launch("发布", viteBuildScript(dir), false, exportDist = true)
-                isMavenType(project) -> Launch("发布", mavenReleaseScript(dir), false)
-                else -> Launch("发布", releaseBuildScript(dir), true)
+                isViteType(project) -> Launch("发布", viteBuildScript(dir), LaunchAction.EXPORT_DIST)
+                isMavenType(project) -> Launch("发布", mavenReleaseScript(dir))
+                else -> Launch("发布", releaseBuildScript(dir), LaunchAction.INSTALL_APK)
             }
     }
 }

@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.host
 
 import androidx.navigation3.runtime.NavKey
+import cn.qqtheme.pocketenv.shared.model.LaunchAction
 import kotlinx.serialization.Serializable
 
 /**
@@ -29,10 +30,6 @@ data class TerminalRoute(
     val dir: String? = null,
     val session: Int? = null,
     val newSession: Boolean = false,
-    /** 项目页「运行」「生成发布包」：一次性命令成功后由宿主安装新构建的 APK。 */
-    val installAfterBuild: Boolean = false,
-    /** 项目页 Vite「运行」：开发服务器输出就绪地址后提示用内置浏览器打开。 */
-    val devServer: Boolean = false,
-    /** 项目页 Vite「生成发布包」：dist 生成后弹窗确认打包并导出到 SD 卡。 */
-    val exportDist: Boolean = false,
+    /** 项目页一次性动作结束后的宿主后续行为。 */
+    val action: LaunchAction = LaunchAction.NONE,
 ) : NavKey

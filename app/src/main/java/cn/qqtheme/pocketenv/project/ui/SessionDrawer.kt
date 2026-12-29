@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.project.ui
 
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppHost
+import cn.qqtheme.pocketenv.shared.model.LaunchAction
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
@@ -29,7 +30,7 @@ class SessionDrawer(
         dir: String?,
         session: Int?,
         newSession: Boolean,
-        installAfterBuild: Boolean,
+        action: LaunchAction,
     ) -> Unit,
 ) {
     private val ui get() = viewModel.ui
@@ -56,13 +57,13 @@ class SessionDrawer(
         val sessions = host.terminalSessionApi?.sessions() ?: return
         if (index !in sessions.indices) return
         ui.drawerOpen = false
-        enterTerminal(null, null, null, index, false, false)
+        enterTerminal(null, null, null, index, false, LaunchAction.NONE)
     }
 
     fun onNewSession() {
         ui.drawerOpen = false
         // 路由携带 newSession：进入终端后无论现有会话多少都新建并附加
-        enterTerminal(null, null, Projects.resolveWorkspace(workspace), null, true, false)
+        enterTerminal(null, null, Projects.resolveWorkspace(workspace), null, true, LaunchAction.NONE)
     }
 
     fun onStopSession(index: Int) {

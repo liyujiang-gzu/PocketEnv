@@ -34,6 +34,7 @@ import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitOpsStatus
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
+import cn.qqtheme.pocketenv.shared.model.LaunchAction
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
@@ -200,24 +201,14 @@ class TerminalController(
         command: String,
         name: String?,
         dir: String?,
-        installAfterBuild: Boolean,
-        devServer: Boolean,
-        exportDist: Boolean,
+        action: LaunchAction,
     ) {
         try {
             val session = service!!.createSession(sessionClient, name, command)
             sessionDirs.remember(session, dir)
-            if (installAfterBuild) installAfterBuildSession = session
-            if (devServer) {
-                devServerSession = session
-                devServerPrompted = false
-            }
-            if (exportDist) {
-                exportDistSession = session
-                exportDistDir = dir
-            }
+            bindLaunchAction(session, dir, action)
             attach(session)
-            if (devServer) maybePromptDevServer(session)
+            if (action == LaunchAction.DEV_SERVER) maybePromptDevServer(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
             SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
@@ -226,6 +217,26 @@ class TerminalController(
             Log.e(TAG, "agent session failed", error)
             SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
             newSession()
+        }
+    }
+
+    /** 记录本次会话对应的项目动作，供会话结束时执行安装/导出或开发服务器提示。 */
+    private fun bindLaunchAction(
+        session: TerminalSession,
+        dir: String?,
+        action: LaunchAction,
+    ) {
+        when (action) {
+            LaunchAction.NONE -> Unit
+            LaunchAction.INSTALL_APK -> installAfterBuildSession = session
+            LaunchAction.DEV_SERVER -> {
+                devServerSession = session
+                devServerPrompted = false
+            }
+            LaunchAction.EXPORT_DIST -> {
+                exportDistSession = session
+                exportDistDir = dir
+            }
         }
     }
 
@@ -249,27 +260,12 @@ class TerminalController(
                         val existing = sessions[decision.index]
                         // 同名会话复用：项目目录以本次路由为准，避免工作区变更后仍指向旧路径
                         sessionDirs.remember(existing, decision.dir)
-                        if (decision.installAfterBuild) installAfterBuildSession = existing
-                        if (decision.devServer) {
-                            devServerSession = existing
-                            devServerPrompted = false
-                        }
-                        if (decision.exportDist) {
-                            exportDistSession = existing
-                            exportDistDir = decision.dir
-                        }
+                        bindLaunchAction(existing, decision.dir, decision.action)
                         attach(existing)
-                        if (decision.devServer) maybePromptDevServer(existing)
+                        if (decision.action == LaunchAction.DEV_SERVER) maybePromptDevServer(existing)
                     }
                     is SessionRouteDecision.RunCommand -> {
-                        runCommandSession(
-                            decision.command,
-                            decision.name,
-                            decision.dir,
-                            decision.installAfterBuild,
-                            decision.devServer,
-                            decision.exportDist,
-                        )
+                        runCommandSession(decision.command, decision.name, decision.dir, decision.action)
                     }
                 }
                 refreshSessions()

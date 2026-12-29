@@ -31,6 +31,7 @@ import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
+import cn.qqtheme.pocketenv.shared.model.LaunchAction
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -77,8 +78,8 @@ class ProjectController(
     private val installHandlers = InstallHandlers(host, installFlow)
     private val gitCallbacks = GitCallbackAdapter(host, navigator, viewModel)
     private val sessionDrawer =
-        SessionDrawer(host, viewModel) { name, command, dir, session, newSession, installAfterBuild ->
-            enterTerminal(name, command, dir, session, newSession, installAfterBuild)
+        SessionDrawer(host, viewModel) { name, command, dir, session, newSession, action ->
+            enterTerminal(name, command, dir, session, newSession, action)
         }
 
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
@@ -366,9 +367,7 @@ class ProjectController(
                     project.name() + " · " + launch.label,
                     launch.script,
                     dir,
-                    installAfterBuild = launch.installApk,
-                    devServer = launch.devServer,
-                    exportDist = launch.exportDist,
+                    action = launch.action,
                 )
             }
         val afterEnvCheck =
@@ -585,9 +584,7 @@ class ProjectController(
         dir: String? = null,
         session: Int? = null,
         newSession: Boolean = false,
-        installAfterBuild: Boolean = false,
-        devServer: Boolean = false,
-        exportDist: Boolean = false,
+        action: LaunchAction = LaunchAction.NONE,
     ) {
         navigator.navigateToTerminal(
             TerminalRoute(
@@ -596,9 +593,7 @@ class ProjectController(
                 dir = dir,
                 session = session,
                 newSession = newSession,
-                installAfterBuild = installAfterBuild,
-                devServer = devServer,
-                exportDist = exportDist,
+                action = action,
             ),
         )
     }
