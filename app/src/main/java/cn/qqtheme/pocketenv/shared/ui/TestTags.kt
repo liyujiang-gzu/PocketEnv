@@ -17,6 +17,7 @@ object TestTags {
     const val HUB_MENU = "hub_menu"
     const val HUB_SESSIONS = "hub_sessions"
     const val HUB_WORKSPACE = "hub_workspace"
+    const val HUB_DSH = "hub_dsh"
     const val HUB_CLONE = "hub_clone"
     const val HUB_NEW = "hub_new"
     const val HUB_EMPTY = "hub_empty"

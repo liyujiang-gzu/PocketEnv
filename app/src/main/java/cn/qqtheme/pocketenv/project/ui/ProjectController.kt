@@ -77,6 +77,18 @@ class ProjectController(
 
     private val installHandlers = InstallHandlers(host, installFlow)
     private val gitCallbacks = GitCallbackAdapter(host, navigator, viewModel)
+    private val dshListener =
+        object : DshLauncher.Listener {
+            override fun onDshUrl(url: String) {
+                navigator.openWebPage(url, activity.getString(R.string.tool_dsh_title))
+            }
+
+            override fun onDshExit() = Unit
+
+            override fun onDshError(message: String) {
+                SnackbarManager.error(activity.getString(R.string.project_dsh_start_failed, message))
+            }
+        }
     private val sessionDrawer =
         SessionDrawer(host, viewModel) { name, command, dir, session, newSession, action ->
             enterTerminal(name, command, dir, session, newSession, action)
@@ -298,6 +310,10 @@ class ProjectController(
         editWorkspace()
     }
 
+    override fun onLaunchDsh() {
+        DshLauncher.launchOrOpen(activity.applicationContext, Projects.resolveWorkspace(workspace), dshListener)
+    }
+
     override fun onCloneProject() {
         viewModel.showCloneDialog(::cloneProject)
     }
@@ -426,15 +442,22 @@ class ProjectController(
     }
 
     override fun onRestartEnvironment() {
-        viewModel.showRestartConfirm { AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget) }
+        viewModel.showRestartConfirm {
+            DshLauncher.stop(activity.applicationContext)
+            AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget)
+        }
     }
 
     override fun onExit() {
-        viewModel.showExitConfirm { AppExit.exit(activity, host.terminalSessionApi) }
+        viewModel.showExitConfirm {
+            DshLauncher.stop(activity.applicationContext)
+            AppExit.exit(activity, host.terminalSessionApi)
+        }
     }
 
     /** 重置环境：停掉服务与会话，删除 rootfs 后重建页面，走「未安装」首次流程。 */
     fun resetEnvironment() {
+        DshLauncher.stop(activity.applicationContext)
         val service = host.terminalSessionApi
         if (service != null) {
             service.setOnExit(null)

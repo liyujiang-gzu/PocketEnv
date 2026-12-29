@@ -4,6 +4,8 @@
     <string name="project_title">项目工作台</string>
     <string name="project_workspace_label">工作目录</string>
     <string name="project_workspace_hint">点击修改，项目工程将存放在此目录下</string>
+    <string name="project_dsh_launch">启动 DSH</string>
+    <string name="project_dsh_start_failed">启动 DSH 失败：%1$s</string>
     <string name="project_section_projects">项目管理</string>
     <string name="project_new">新建</string>
     <string name="project_clone">克隆</string>
