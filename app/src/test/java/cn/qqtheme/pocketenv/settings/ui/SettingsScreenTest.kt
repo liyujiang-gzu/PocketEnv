@@ -1368,7 +1368,7 @@ class SettingsScreenTest {
         )
 
         compose.onNodeWithTag(TestTags.tool("opencode")).performScrollTo()
-        val title = compose.onNodeWithText("OpenCode").getBoundsInRoot()
+        val title = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_opencode_title)).getBoundsInRoot()
         val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("opencode")).getBoundsInRoot()
 
         assertTrue("操作应在标题右侧", reinstall.left > title.right)
