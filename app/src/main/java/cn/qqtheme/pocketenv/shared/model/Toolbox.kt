@@ -548,7 +548,7 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_COMMON_KEY,
                     apt("sys", "tool_sys_title", "tool_sys_summary", "lsof", "htop", "procps", "strace", "tmux", "screen"),
-                    apt("cli", "tool_cli_title", "tool_cli_summary", "less", "tree", "zip", "unzip", "xz-utils", "jq", "yq", "fzf", "ripgrep", "file"),
+                    apt("cli", "tool_cli_title", "tool_cli_summary", "less", "tree", "zip", "unzip", "xz-utils", "jq", "yq", "fzf", "ripgrep", "fd-find", "file"),
                     apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
                     apt("edit", "tool_edit_title", "tool_edit_summary", "vim", "neovim", "micro"),
                 ),
