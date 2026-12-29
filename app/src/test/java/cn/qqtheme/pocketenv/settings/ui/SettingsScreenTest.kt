@@ -1338,6 +1338,31 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 智能页软著材料整理卡点击引导专业版() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                expandedSections = setOf("settings_section_agent_skills")
+                skillPacks = SkillPacks.forLocale("zh")
+            },
+            callbacks,
+        )
+
+        // 技能包分区尾部的 Pro 功能卡：右侧 Pro 徽标，无安装按钮（不可安装，非 SkillPacks）
+        compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performScrollTo().assertExists()
+        // 智能页恰有两枚 Pro 徽标：常驻的「模型供应商」分组 + 软著材料整理卡（徽标 tag 仅 unmerged tree 可见）
+        compose.onAllNodesWithTag("settings_badge_pro", useUnmergedTree = true).assertCountEquals(2)
+        compose.onNodeWithTag(TestTags.skill("copyright_kit")).assertDoesNotExist()
+        // 整卡可点：弹专业版引导，「看专业版」走下载回调后弹窗关闭
+        compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performClick()
+        compose.onNodeWithTag("pro_guide_dialog").assertIsDisplayed()
+        compose.onNodeWithTag("pro_guide_download").performClick()
+        assertTrue("软著材料整理应引导专业版", callbacks.downloadPro)
+        compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
+    }
+
+    @Test
     fun 智能页已安装连接器可点配置() {
         val callbacks = RecordingCallbacks()
         render(

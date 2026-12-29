@@ -77,6 +77,11 @@ private sealed interface AgenticRow {
         val slot: WorkflowSlot,
         override val card: FilterCard,
     ) : AgenticRow
+
+    data class ProFeature(
+        val slot: ProSkillSlot,
+        override val card: FilterCard,
+    ) : AgenticRow
 }
 
 /** 智能页分区：标题、折叠 key 与卡片行。 */
@@ -101,6 +106,15 @@ private fun agenticWorkflowRow(
     context: Context,
 ): AgenticRow.Workflow =
     AgenticRow.Workflow(
+        slot,
+        FilterCard(slot.id, context.getString(slot.titleRes), context.getString(slot.summaryRes), listOf(slot.id)),
+    )
+
+private fun agenticProSkillRow(
+    slot: ProSkillSlot,
+    context: Context,
+): AgenticRow.ProFeature =
+    AgenticRow.ProFeature(
         slot,
         FilterCard(slot.id, context.getString(slot.titleRes), context.getString(slot.summaryRes), listOf(slot.id)),
     )
@@ -132,7 +146,8 @@ internal fun AgenticTab(
                             AgenticSection(
                                 key,
                                 skillsTitle,
-                                plainSkillPacks.map { agenticSkillRow(it, context) },
+                                plainSkillPacks.map { agenticSkillRow(it, context) } +
+                                    PRO_SKILL_SLOTS.map { agenticProSkillRow(it, context) },
                             )
                         Toolbox.MCP_SECTION.titleKey() ->
                             AgenticSection(key, Toolbox.MCP_SECTION.title(context), Toolbox.MCP_SECTION.tools().map { agenticToolRow(it, context) })
@@ -240,6 +255,13 @@ internal fun AgenticTab(
                             subtitleBelow = true,
                             modifier = Modifier.testTag(TestTags.skillCard(row.slot.id)),
                         )
+                    is AgenticRow.ProFeature ->
+                        ProSkillCard(
+                            id = row.slot.id,
+                            title = row.card.title,
+                            summary = row.card.summary,
+                            onDownloadPro = callbacks::onDownloadPro,
+                        )
                 }
             }
         }
@@ -303,6 +325,50 @@ private val WORKFLOW_SLOTS =
         WorkflowSlot("tech_feasibility", R.string.settings_workflow_tech_feasibility_title, R.string.settings_workflow_tech_feasibility_summary),
         WorkflowSlot("column_planning", R.string.settings_workflow_column_planning_title, R.string.settings_workflow_column_planning_summary),
     )
+
+/**
+ * 技能包分区 Pro 功能占位卡：专业版能力入口（同 ToolCard 的 proOnly 模式），
+ * 右侧 Pro 徽标、整卡可点弹专业版引导，不进 SkillPacks（无安装命令）。
+ */
+private data class ProSkillSlot(
+    val id: String,
+    val titleRes: Int,
+    val summaryRes: Int,
+)
+
+private val PRO_SKILL_SLOTS =
+    listOf(
+        ProSkillSlot("copyright_kit", R.string.settings_skill_copyright_title, R.string.settings_skill_copyright_summary),
+    )
+
+/** Pro 功能占位卡：已安装类操作一律不展示，点击整卡弹专业版引导。 */
+@Composable
+private fun ProSkillCard(
+    id: String,
+    title: String,
+    summary: String,
+    onDownloadPro: () -> Unit,
+) {
+    var showGuide by remember { mutableStateOf(false) }
+    ItemCard(
+        title = title,
+        subtitle = summary,
+        trailing = { ProBadge() },
+        subtitleBelow = true,
+        modifier = Modifier.testTag(TestTags.skillCard(id)),
+        onClick = { showGuide = true },
+    )
+    if (showGuide) {
+        ProGuideDialog(
+            feature = title,
+            onDismiss = { showGuide = false },
+            onDownload = {
+                showGuide = false
+                onDownloadPro()
+            },
+        )
+    }
+}
 
 /** 技能包标题与简介的资源 id 映射，未列出的按 jscpd 兜底。 */
 private data class SkillText(

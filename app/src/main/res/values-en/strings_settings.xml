@@ -39,6 +39,8 @@
     <string name="settings_workflow_tech_feasibility_summary">Built-in workflow · planned</string>
     <string name="settings_workflow_column_planning_title">Column Article Planning</string>
     <string name="settings_workflow_column_planning_summary">Built-in workflow · planned</string>
+    <string name="settings_skill_copyright_title">Software Copyright Kit</string>
+    <string name="settings_skill_copyright_summary">ccopyright-gen · Reads project source and config to generate .docx (application form guide, user manual, program identification materials, AIGC report)</string>
     <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills. Agents will stop loading them.</string>
     <string name="settings_section_mcp">MCP Server</string>
     <string name="settings_mcp_configuring">Configuring the connector for the selected coding agents…</string>

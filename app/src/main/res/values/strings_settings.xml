@@ -39,6 +39,8 @@
     <string name="settings_workflow_tech_feasibility_summary">内置工作流 · 规划中</string>
     <string name="settings_workflow_column_planning_title">专栏文章策划</string>
     <string name="settings_workflow_column_planning_summary">内置工作流 · 规划中</string>
+    <string name="settings_skill_copyright_title">软著材料整理</string>
+    <string name="settings_skill_copyright_summary">ccopyright-gen · 读取工程源码与配置生成 .docx（申请表填写参考、使用手册、程序鉴别材料、AIGC 报告）</string>
     <string name="settings_skill_uninstall_message">将删除该技能包装到 ~/.agents/skills 的技能目录，使用中的智能体将不再加载它们。</string>
     <string name="settings_section_mcp">连接器</string>
     <string name="settings_mcp_configuring">正在为所选编程智能体配置连接器…</string>
