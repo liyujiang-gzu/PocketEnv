@@ -175,6 +175,14 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.copilot"),
                     "@github/copilot",
                 ),
+                curlData(
+                    "pi",
+                    "tool_pi_title",
+                    "tool_pi_summary",
+                    "https://pi.dev/install.sh",
+                    "pi",
+                    null,
+                ),
                 npmData(
                     "kilo",
                     "tool_kilo_title",
