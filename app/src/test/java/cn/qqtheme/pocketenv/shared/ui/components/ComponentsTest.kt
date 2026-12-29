@@ -756,6 +756,29 @@ class ComponentsTest {
     }
 
     @Test
+    fun git图斜线连接相邻泳道并与分支同色() {
+        // 分叉：合并提交(泳道0) → |\ → 分支提交(泳道2)
+        assertEquals(
+            listOf(GitGraphSegment(0, 0, 0), GitGraphSegment(0, 2, 2)) to null,
+            gitGraphRow("|\\  "),
+        )
+        val (branchSegments, branchDot) = gitGraphRow("| * ")
+        assertEquals(2, branchDot)
+        assertEquals(2, branchSegments.last().toLane)
+        assertEquals(2, branchSegments.last().colorLane)
+
+        // 合流：分支提交(泳道2) → |/ → 主线提交(泳道0)
+        assertEquals(
+            listOf(GitGraphSegment(0, 0, 0), GitGraphSegment(2, 0, 2)) to null,
+            gitGraphRow("|/  "),
+        )
+        assertEquals(
+            listOf(GitGraphSegment(0, 0, 0), GitGraphSegment(2, 0, 2), GitGraphSegment(2, 2, 2)) to null,
+            gitGraphRow("|/|  "),
+        )
+    }
+
+    @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun 窄屏下页面内容占满宽度() {
         compose.setContent {
