@@ -296,7 +296,7 @@ class TerminalControllerTest {
         await { fixture.navigator.openedWebPage != null }
         assertEquals("http://localhost:5173/", fixture.navigator.openedWebPage)
         assertEquals(
-            fixture.host.activity.getString(R.string.terminal_dev_server_browser_title),
+            fixture.host.activity.getString(R.string.terminal_link_browser_title),
             fixture.navigator.openedWebPageTitle,
         )
         fixture.controller.onDetach()

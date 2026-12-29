@@ -187,8 +187,8 @@ class TerminalController(
 
                         is TerminalHostEvent.StopSession -> stopSessionByIndex(event.index)
                         is TerminalHostEvent.InstallApk -> launchApkInstaller(event.path)
-                        is TerminalHostEvent.OpenDevServer ->
-                            navigator.openWebPage(event.url, activity.getString(R.string.terminal_dev_server_browser_title))
+                        is TerminalHostEvent.OpenLink ->
+                            navigator.openWebPage(event.url, activity.getString(R.string.terminal_link_browser_title))
 
                         is TerminalHostEvent.ExportDist -> startDistExport(event.dir, event.zip)
                     }
@@ -767,7 +767,7 @@ class TerminalController(
         val output = session.emulator?.screen?.getTranscriptText() ?: return
         val url = Projects.devServerUrlFromOutput(output) ?: return
         devServerPrompted = true
-        viewModel.confirmOpenDevServer(url)
+        viewModel.confirmOpenLink(url)
     }
 
     /** 当前会话标题变化；非当前会话忽略。 */

@@ -106,10 +106,10 @@
     <string name="terminal_apk_install_title">Install APK?</string>
     <string name="terminal_apk_install_message">Path: %1$s\nSize: %2$s\n\nInstall now?</string>
     <string name="terminal_apk_install_confirm">Install</string>
-    <string name="terminal_dev_server_title">Dev server started</string>
-    <string name="terminal_dev_server_message">Address: %1$s\n\nOpen it in the built-in browser?</string>
-    <string name="terminal_dev_server_confirm">Open</string>
-    <string name="terminal_dev_server_browser_title">Dev Preview</string>
+    <string name="terminal_link_title">Link detected</string>
+    <string name="terminal_link_message">Link: %1$s\n\nOpen it in the built-in browser?</string>
+    <string name="terminal_link_confirm">Open</string>
+    <string name="terminal_link_browser_title">Web</string>
     <string name="terminal_dist_export_title">Release package ready</string>
     <string name="terminal_dist_export_message">dist is ready. Package and export it to the SD card?</string>
     <string name="terminal_dist_export_confirm">Package</string>

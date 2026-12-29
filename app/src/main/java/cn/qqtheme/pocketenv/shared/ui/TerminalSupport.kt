@@ -78,16 +78,16 @@ object TerminalSupport {
             dismissLabel = context.getString(R.string.dialog_cancel),
         )
 
-    /** 开发服务器就绪后的访问确认弹窗：展示访问地址，确认后用内置浏览器打开。 */
+    /** 终端检测到链接后的访问确认弹窗：展示链接，确认后用内置浏览器打开。 */
     @JvmStatic
-    fun devServerConfirmDialog(
+    fun linkConfirmDialog(
         context: Context,
         url: String,
     ): DialogState.Confirm =
         DialogState.Confirm(
-            context.getString(R.string.terminal_dev_server_title),
-            context.getString(R.string.terminal_dev_server_message, url),
-            context.getString(R.string.terminal_dev_server_confirm),
+            context.getString(R.string.terminal_link_title),
+            context.getString(R.string.terminal_link_message, url),
+            context.getString(R.string.terminal_link_confirm),
             dismissLabel = context.getString(R.string.dialog_cancel),
         )
 
