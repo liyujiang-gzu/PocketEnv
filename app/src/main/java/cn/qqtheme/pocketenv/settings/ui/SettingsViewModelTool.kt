@@ -293,6 +293,8 @@ internal fun SettingsViewModel.showFfmpegRootsForm(
             DialogState.FormStatus(
                 context.getString(R.string.settings_mcp_ffmpeg_status_label),
                 isInstalled("ffmpeg"),
+                context.getString(R.string.settings_mcp_ffmpeg_installed),
+                context.getString(R.string.settings_mcp_ffmpeg_download),
             ),
         ),
     ) { event ->

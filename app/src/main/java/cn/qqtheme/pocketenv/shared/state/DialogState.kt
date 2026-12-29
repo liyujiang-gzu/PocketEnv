@@ -132,10 +132,12 @@ sealed interface DialogState {
             val status: FormStatus? = null,
         ) : DialogState
 
-    /** 表单顶部状态行：label 展示名称，installed 决定显示勾还是下载图标。 */
+    /** 表单顶部状态行：label 展示名称，installed 决定显示勾还是下载图标，描述文案由调用方提供。 */
     data class FormStatus(
         val label: String,
         val installed: Boolean,
+        val installedDescription: String,
+        val downloadDescription: String,
     )
 
     data class Output

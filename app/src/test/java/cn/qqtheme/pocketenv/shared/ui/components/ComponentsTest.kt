@@ -304,6 +304,7 @@ class ComponentsTest {
 
     @Test
     fun 表单顶部状态行已安装显示勾未安装显示下载() {
+        val app = RuntimeEnvironment.getApplication()
         var pressed = 0
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
@@ -312,7 +313,13 @@ class ComponentsTest {
                         title = "视频编辑",
                         fields = listOf(DialogState.Field("视频存储路径", "/root/Movies")),
                         confirmLabel = "下一步",
-                        status = DialogState.FormStatus("FFmpeg", installed = false),
+                        status =
+                            DialogState.FormStatus(
+                                "FFmpeg",
+                                installed = false,
+                                installedDescription = app.getString(R.string.settings_mcp_ffmpeg_installed),
+                                downloadDescription = app.getString(R.string.settings_mcp_ffmpeg_download),
+                            ),
                     ),
                     onEvent = { if (it is DialogEvent.FormStatusPressed) pressed++ },
                 )
@@ -320,13 +327,14 @@ class ComponentsTest {
         }
         compose.onNodeWithTag(TestTags.dialogFormStatus()).assertIsDisplayed()
         compose
-            .onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.settings_mcp_ffmpeg_download))
+            .onNodeWithContentDescription(app.getString(R.string.settings_mcp_ffmpeg_download))
             .performClick()
         assertEquals(1, pressed)
     }
 
     @Test
     fun 表单顶部状态行已安装显示勾() {
+        val app = RuntimeEnvironment.getApplication()
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 PocketDialog(
@@ -334,14 +342,20 @@ class ComponentsTest {
                         title = "视频编辑",
                         fields = listOf(DialogState.Field("视频存储路径", "/root/Movies")),
                         confirmLabel = "下一步",
-                        status = DialogState.FormStatus("FFmpeg", installed = true),
+                        status =
+                            DialogState.FormStatus(
+                                "FFmpeg",
+                                installed = true,
+                                installedDescription = app.getString(R.string.settings_mcp_ffmpeg_installed),
+                                downloadDescription = app.getString(R.string.settings_mcp_ffmpeg_download),
+                            ),
                     ),
                     onEvent = {},
                 )
             }
         }
         compose
-            .onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.settings_mcp_ffmpeg_installed))
+            .onNodeWithContentDescription(app.getString(R.string.settings_mcp_ffmpeg_installed))
             .assertIsDisplayed()
     }
 

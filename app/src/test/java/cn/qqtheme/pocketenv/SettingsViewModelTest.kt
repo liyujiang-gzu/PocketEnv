@@ -787,12 +787,16 @@ class SettingsViewModelTest {
         }
 
     @Test
-    fun `showFfmpegRootsForm 已安装显示勾且未安装点击下载回调`() =
+    fun `showFfmpegRootsForm 已安装显示勾`() =
         runBlocking {
             viewModel.applyStatus(mapOf("ffmpeg" to true), "", "", "", "", 0)
             viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { }
             assertTrue("已安装 ffmpeg 时状态行为已安装", (viewModel.ui.dialog as DialogState.Form).status!!.installed)
+        }
 
+    @Test
+    fun `showFfmpegRootsForm 未安装点击下载触发回调`() =
+        runBlocking {
             viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
             var installs = 0
             viewModel.showFfmpegRootsForm(

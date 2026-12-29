@@ -579,7 +579,7 @@ private fun FormStatusRow(
         if (status.installed) {
             Icon(
                 Icons.Default.Check,
-                contentDescription = stringResource(R.string.settings_mcp_ffmpeg_installed),
+                contentDescription = status.installedDescription,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
@@ -587,7 +587,7 @@ private fun FormStatusRow(
             IconButton(onClick = { onEvent(DialogEvent.FormStatusPressed) }) {
                 Icon(
                     Icons.Default.Download,
-                    contentDescription = stringResource(R.string.settings_mcp_ffmpeg_download),
+                    contentDescription = status.downloadDescription,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
