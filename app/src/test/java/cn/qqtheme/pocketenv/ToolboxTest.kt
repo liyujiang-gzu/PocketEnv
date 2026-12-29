@@ -543,7 +543,12 @@ class ToolboxTest {
             assertEquals("$id 应复用 Node.js 下载源菜单", nodeSources.map { it.id }, tool(id).sources().map { it.id })
         }
         val pythonSources = tool("python").sources()
-        assertEquals(listOf("ustc", "official"), pythonSources.map { it.id })
+        assertEquals(listOf("ustc", "nju", "official"), pythonSources.map { it.id })
+        assertEquals(
+            "南京大学镜像地址",
+            "https://mirrors.nju.edu.cn/github-release/astral-sh/python-build-standalone/20261215",
+            pythonSources.first { it.id == "nju" }.url,
+        )
         for (id in listOf("python313", "python314", "python315")) {
             assertEquals("$id 应复用 Python 下载源菜单", pythonSources.map { it.id }, tool(id).sources().map { it.id })
         }

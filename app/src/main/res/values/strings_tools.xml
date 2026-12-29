@@ -128,7 +128,7 @@
     <string name="tool_playwright_mcp_title">浏览器自动化</string>
     <string name="tool_playwright_mcp_summary">playwright-mcp · 自带 Playwright 驱动无头浏览器，可用于 E2E 测试</string>
     <!-- 智能体 -->
-    <string name="tool_opencode_title">OpenCode（推荐）</string>
+    <string name="tool_opencode_title">OpenCode</string>
     <string name="tool_opencode_summary">Anomaly · 官方脚本安装（含后台服务依赖）</string>
     <string name="tool_claude_title">Claude Code</string>
     <string name="tool_claude_summary">Anthropic · npm @anthropic-ai/claude-code</string>

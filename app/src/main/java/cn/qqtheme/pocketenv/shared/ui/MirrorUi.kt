@@ -30,6 +30,7 @@ private fun Context.stringRes(key: String): String =
             "mirror_go_goproxy" -> R.string.mirror_go_goproxy
             "mirror_npm_alibaba" -> R.string.mirror_npm_alibaba
             "mirror_npm_huawei" -> R.string.mirror_npm_huawei
+            "mirror_nju" -> R.string.mirror_nju
             "mirror_official" -> R.string.mirror_official
             "mirror_tencent" -> R.string.mirror_tencent
             "mirror_tuna" -> R.string.mirror_tuna

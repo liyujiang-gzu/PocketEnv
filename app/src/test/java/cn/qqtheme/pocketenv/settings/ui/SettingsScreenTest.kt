@@ -970,6 +970,7 @@ class SettingsScreenTest {
         listOf("python", "python313", "python314", "python315").forEach { id ->
             compose.onNodeWithTag(TestTags.toolInstall(id)).performScrollTo().performClick()
             compose.onNodeWithTag("settings_menu_ustc").assertExists()
+            compose.onNodeWithTag("settings_menu_nju").assertExists()
             compose.onNodeWithTag("settings_menu_ustc").performClick()
             assertEquals("$id 应通过下载源菜单安装", id, callbacks.installWithSource?.first?.id())
             assertEquals("ustc", callbacks.installWithSource?.second)
