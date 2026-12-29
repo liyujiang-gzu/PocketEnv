@@ -813,35 +813,33 @@ class SettingsScreenTest {
         // Git 卡插入后 node 卡片下移，测量前先滚动到可视区
         compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
         val card = compose.onNodeWithTag(TestTags.tool("node")).getBoundsInRoot()
-        val title = compose.onNodeWithText("Node.js 22").getBoundsInRoot()
+        val title = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_node_title)).getBoundsInRoot()
         val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("node")).getBoundsInRoot()
         val uninstall = compose.onNodeWithTag(TestTags.toolUninstall("node")).getBoundsInRoot()
-        val config = compose.onNodeWithTag(TestTags.toolConfig("node")).getBoundsInRoot()
 
-        // 横排：三个操作同一行，从左到右依次排列
+        // 横排：重装与卸载同一行，从左到右依次排列
         assertEquals(reinstall.top.value, uninstall.top.value, 1f)
-        assertEquals(uninstall.top.value, config.top.value, 1f)
         assertTrue(reinstall.left < uninstall.left)
-        assertTrue(uninstall.left < config.left)
         // 与标题同行：操作垂直区间与标题重叠，且位于标题右侧
         assertTrue("操作应与标题同排", reinstall.top < title.bottom && reinstall.bottom > title.top)
         assertTrue("操作应在标题右侧", reinstall.left > title.right)
         // 靠右对齐：操作区右留白与标题左留白一致（不绑定具体内边距数值）
-        assertEquals(card.right.value - config.right.value, title.left.value - card.left.value, 1f)
+        assertEquals(card.right.value - uninstall.right.value, title.left.value - card.left.value, 1f)
         // 描述独立占整行位于按钮下方：描述顶缘不应与操作区重叠（不与按钮挤同一行）
         val summaryText = RuntimeEnvironment.getApplication().getString(R.string.tool_node_summary)
         val summary = compose.onNodeWithText(summaryText).getBoundsInRoot()
         assertTrue("描述应在按钮下方独立成行", summary.top >= reinstall.bottom)
 
+        // 子卡不再有配置按钮；配置入口提升到 Node.js 父卡
+        compose.onNodeWithTag(TestTags.toolConfig("node")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.toolReinstall("node")).performClick()
         compose.onNodeWithTag("settings_menu_official").performClick()
         compose.onNodeWithTag(TestTags.toolUninstall("node")).performClick()
-        compose.onNodeWithTag(TestTags.toolConfig("node")).performClick()
-        compose.onNodeWithTag("settings_menu_official").performClick()
+        compose.onNodeWithTag(TestTags.versionGroupConfig("group_node")).performScrollTo().performClick()
         assertEquals("node", callbacks.installWithSource?.first?.id())
         assertEquals("official", callbacks.installWithSource?.second)
         assertEquals("node", callbacks.uninstallTool?.id())
-        assertEquals("npm" to "official", callbacks.pickedMirror)
+        assertEquals("node", callbacks.configuredTool)
     }
 
     @Test
@@ -855,7 +853,7 @@ class SettingsScreenTest {
             },
         )
         compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
-        val title = compose.onNodeWithText("Node.js 22").getBoundsInRoot()
+        val title = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_node_title)).getBoundsInRoot()
         val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("node")).getBoundsInRoot()
         val actionCenterY = (reinstall.top.value + reinstall.bottom.value) / 2
         val titleCenterY = (title.top.value + title.bottom.value) / 2
@@ -943,7 +941,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 展开语言运行时单版本分组显示工具卡() {
+    fun 展开语言运行时分组显示工具卡() {
         render(
             SettingsUiState().apply {
                 tab = 1
@@ -952,8 +950,28 @@ class SettingsScreenTest {
             },
         )
 
-        listOf("node", "python", "php", "golang").forEach { id ->
+        listOf("node", "node24", "node26", "python", "php", "golang").forEach { id ->
             compose.onNodeWithTag(TestTags.tool(id)).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun Node版本卡安装前弹出下载源菜单() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_language")
+                expandedVersionGroups = setOf("group_node")
+            },
+            callbacks,
+        )
+
+        listOf("node", "node24", "node26").forEach { id ->
+            compose.onNodeWithTag(TestTags.toolInstall(id)).performScrollTo().performClick()
+            compose.onNodeWithTag("settings_menu_official").performClick()
+            assertEquals("$id 应通过下载源菜单安装", id, callbacks.installWithSource?.first?.id())
+            assertEquals("official", callbacks.installWithSource?.second)
         }
     }
 

@@ -131,6 +131,8 @@ object TestTags {
 
     fun versionGroup(key: String) = "version_group_$key"
 
+    fun versionGroupConfig(key: String) = "version_group_config_$key"
+
     fun toolInstall(id: String) = "tool_install_$id"
 
     fun toolReinstall(id: String) = "tool_reinstall_$id"

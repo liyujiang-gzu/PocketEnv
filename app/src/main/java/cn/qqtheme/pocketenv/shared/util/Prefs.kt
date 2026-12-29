@@ -52,6 +52,7 @@ private const val KEY_GEN_IMAGE_MODELS = "gen_image_models"
 private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
 private const val KEY_MCP_AI_SEARCH_REGION = "mcp_ai_search_region"
 private const val KEY_PLAYWRIGHT_BROWSER = "playwright_browser_choice"
+private const val KEY_NODE_DOWNLOAD_SOURCE = "node_download_source"
 private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
 
 private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
@@ -66,6 +67,7 @@ private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(
 private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
 private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_LEGACY_MIGRATED)
 private val K_PLAYWRIGHT_BROWSER: Preferences.Key<String> = stringPreferencesKey(KEY_PLAYWRIGHT_BROWSER)
+private val K_NODE_DOWNLOAD_SOURCE: Preferences.Key<String> = stringPreferencesKey(KEY_NODE_DOWNLOAD_SOURCE)
 
 // 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例（preferencesDataStore 最简写法），
 // 底层为 protobuf 文件，而非 SharedPreferences XML；并导入旧 SharedPreferences 数据。
@@ -133,6 +135,9 @@ class Prefs(
     /** Playwright 上次下载的浏览器组合（配置菜单勾选用）。 */
     val playwrightBrowserChoice: Preferences.Key<String> = K_PLAYWRIGHT_BROWSER
 
+    /** Node.js 默认下载源 id 或自定义 URL（安装前源菜单默认勾选）。 */
+    val nodeDownloadSource: Preferences.Key<String> = K_NODE_DOWNLOAD_SOURCE
+
     /** 读取应用主题模式；缺失或非法值一律回退跟随系统，不抛异常。 */
     suspend fun themeMode(): ThemeMode =
         when (string(K_THEME_MODE)) {
@@ -172,6 +177,14 @@ class Prefs(
     /** 持久化 Playwright 上次下载的浏览器组合。 */
     suspend fun putPlaywrightBrowserChoice(key: String) {
         putString(K_PLAYWRIGHT_BROWSER, key)
+    }
+
+    /** 读取 Node.js 默认下载源；未设置返回空串。 */
+    suspend fun nodeDownloadSource(): String = string(K_NODE_DOWNLOAD_SOURCE).orEmpty()
+
+    /** 持久化 Node.js 默认下载源。 */
+    suspend fun putNodeDownloadSource(value: String) {
+        putString(K_NODE_DOWNLOAD_SOURCE, value)
     }
 
     /** 持久化应用主题模式，并同步镜像到 SharedPreferences（闪屏在 attachBaseContext 时同步读，见 ThemeOverride）。 */

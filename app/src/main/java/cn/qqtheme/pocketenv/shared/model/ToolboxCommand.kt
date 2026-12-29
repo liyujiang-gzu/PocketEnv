@@ -26,6 +26,19 @@ private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion
 /** Android NDK 版本目录：与 guest 脚本 `ubox-android-ndk` 的 NDK_VER 保持一致（有单测交叉校验）。 */
 private const val ANDROID_NDK_VERSION = "31.0.16996043-beta1"
 
+/** Node.js 官方 linux-arm64 tarball 版本号：与 guest 脚本 `ubox-node` 保持一致。 */
+private const val NODE_VERSION_22 = "22.24.0"
+private const val NODE_VERSION_24 = "24.24.0"
+private const val NODE_VERSION_26 = "26.15.1"
+
+/** Node.js 工具 id → 官方 linux-arm64 tarball 版本号。 */
+private fun Toolbox.Tool.nodeVersion(): String =
+    when (id()) {
+        "node24" -> NODE_VERSION_24
+        "node26" -> NODE_VERSION_26
+        else -> NODE_VERSION_22
+    }
+
 /**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
  * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
@@ -72,7 +85,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk" + source
-        Toolbox.Kind.NODE -> "ubox-install node" + source
+        Toolbox.Kind.NODE -> "ubox-install node " + nodeVersion() + source
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
@@ -283,10 +296,7 @@ fun Toolbox.Tool.removeCommand(): String =
                     // 兜底抛错以免新工具误用别的工具的卸载逻辑
                     throw IllegalStateException("未处理的 curl 卸载工具: " + id())
             }
-        Toolbox.Kind.NODE ->
-            "rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx" +
-                " /usr/local/bin/corepack /usr/local/lib/node_modules/npm /usr/local/include/node" +
-                " && echo 已卸载 Node.js"
+        Toolbox.Kind.NODE -> "ubox-install node " + nodeVersion() + " remove"
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
@@ -373,6 +383,17 @@ fun Toolbox.Tool.statusCheck(): String {
         // Gradle 解压到 /usr/local/gradle 并软链 gradle 到 /usr/local/bin。软链在
         // PATH 里，command -v gradle 通常能命中；再回退检查实际目录兜底。
         return "if command -v gradle >/dev/null 2>&1 || [ -x " + Toolbox.GRADLE_HOME + "/bin/gradle ]; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
+    if (kind() == Toolbox.Kind.NODE) {
+        // 每个版本装在独立目录，可并存；同时兼容旧版直接解压到 /usr/local 的安装。
+        val version = nodeVersion()
+        return "if [ -x /opt/node/v$version/bin/node ]" +
+            " || { command -v node >/dev/null 2>&1 && [ \"\$(node -v 2>/dev/null)\" = \"v$version\" ]; }; " +
             "then echo " +
             id() +
             "=1; else echo " +

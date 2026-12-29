@@ -63,11 +63,21 @@ private fun SettingsViewModel.applyStatus(output: String) {
     var goProxy = ""
     var kernel = ""
     var distro = ""
+    var nodeDefault = ""
+    var nodeActive = ""
     var keys = 0
     for (line in output.split("\n")) {
         // npm 源行是空格分隔（URL 含 =），单独处理
         if (line.startsWith("npmreg ")) {
             npmRegistry = line.substring("npmreg ".length).trim()
+            continue
+        }
+        if (line.startsWith("nodedefault ")) {
+            nodeDefault = line.substring("nodedefault ".length).trim()
+            continue
+        }
+        if (line.startsWith("nodeactive ")) {
+            nodeActive = line.substring("nodeactive ".length).trim().removePrefix("v")
             continue
         }
         // PyPI 源行同样空格分隔
@@ -109,6 +119,7 @@ private fun SettingsViewModel.applyStatus(output: String) {
     ui.skillInstalled = skills
     ui.fonts = fonts
     ui.playwrightBrowsers = browsers
+    ui.nodeDefaultVersion = nodeDefault.ifBlank { nodeActive }.ifBlank { "22.24.0" }
     applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
 }
 

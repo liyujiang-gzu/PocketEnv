@@ -34,8 +34,12 @@
     <string name="tool_gitee_summary">Configure HTTPS credentials for gitee.com so pushes need no password</string>
     <string name="tool_github_title">GitHub</string>
     <string name="tool_github_summary">Configure HTTPS credentials for github.com so pushes need no password</string>
-    <string name="tool_node_title">Node.js 22</string>
-    <string name="tool_node_summary">Official linux-arm64 build with npm; most AI agents depend on it and are distributed via npm packages</string>
+    <string name="tool_node_title">Node.js v22.24.0</string>
+    <string name="tool_node_summary">Official linux-arm64 tarball (v22.24.0) with npm; coexists with other versions</string>
+    <string name="tool_node24_title">Node.js v24.24.0</string>
+    <string name="tool_node24_summary">Official linux-arm64 tarball (v24.24.0) with npm; coexists with other versions</string>
+    <string name="tool_node26_title">Node.js v26.15.1</string>
+    <string name="tool_node26_summary">Official linux-arm64 tarball (v26.15.1) with npm; coexists with other versions</string>
     <string name="tool_python_title">Python 3</string>
     <string name="tool_python_summary">python3, pip, venv, pipx; AI agents use it for all kinds of scratch scripts, and most Agent Skills rely on it</string>
     <string name="tool_uv_title">uv</string>

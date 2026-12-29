@@ -34,8 +34,12 @@
     <string name="tool_gitee_summary">配置 gitee.com 的 HTTPS 凭据，推送时免输账号密码</string>
     <string name="tool_github_title">GitHub</string>
     <string name="tool_github_summary">配置 github.com 的 HTTPS 凭据，推送时免输账号密码</string>
-    <string name="tool_node_title">Node.js 22</string>
-    <string name="tool_node_summary">官方 linux-arm64 版本，含 npm；大多数智能体依赖它，通过 npm 包分发</string>
+    <string name="tool_node_title">Node.js v22.24.0</string>
+    <string name="tool_node_summary">官方 linux-arm64 tarball（v22.24.0），含 npm；与其它版本可共存</string>
+    <string name="tool_node24_title">Node.js v24.24.0</string>
+    <string name="tool_node24_summary">官方 linux-arm64 tarball（v24.24.0），含 npm；与其它版本可共存</string>
+    <string name="tool_node26_title">Node.js v26.15.1</string>
+    <string name="tool_node26_summary">官方 linux-arm64 tarball（v26.15.1），含 npm；与其它版本可共存</string>
     <string name="tool_python_title">Python 3</string>
     <string name="tool_python_summary">python3、pip、venv、pipx；智能体常用它写各种临时脚本，大多数 Agent Skills 也依赖它</string>
     <string name="tool_uv_title">uv</string>

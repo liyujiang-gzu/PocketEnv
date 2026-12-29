@@ -307,14 +307,27 @@ private fun VersionGroupCard(
     ItemCard(
         title = group.title(context),
         subtitle = summary,
-        // 右侧展开图标表达可点，与尾部动作区同一位置
+        // 右侧展开图标表达可点，与尾部动作区同一位置；Node.js 配置入口提升到父卡
         trailing = {
-            Icon(
-                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (group.titleKey() == "group_node") {
+                    ToolAction(
+                        R.string.settings_tool_config,
+                        TestTags.versionGroupConfig(group.titleKey()),
+                    ) {
+                        callbacks.onConfigureTool("node")
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         },
         modifier = Modifier.testTag(TestTags.versionGroup(group.titleKey())),
         // 搜索态已强制展开，点击不再改写展开集合

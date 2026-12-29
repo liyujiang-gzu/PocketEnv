@@ -52,12 +52,14 @@ import cn.qqtheme.pocketenv.settings.ui.showGitCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showGitCredentialsList
 import cn.qqtheme.pocketenv.settings.ui.showHostCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
+import cn.qqtheme.pocketenv.settings.ui.showNodeConfig
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
 import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
 import cn.qqtheme.pocketenv.settings.ui.toggleSection
 import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
 import cn.qqtheme.pocketenv.shared.model.GitCredential
+import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.installCommand
@@ -773,6 +775,56 @@ class SettingsViewModelTest {
             choices.first { it.key == "custom" }.label.contains(app.getString(R.string.settings_source_custom)),
         )
     }
+
+    @Test
+    fun `showNodeConfig 弹出三项配置表单`() {
+        viewModel.showNodeConfig()
+        val form = viewModel.ui.dialog as DialogState.Form
+        assertEquals(3, form.fields.size)
+        assertEquals(app.getString(R.string.settings_node_config_download_source), form.fields[0].label)
+        assertEquals(app.getString(R.string.settings_node_config_default_version), form.fields[1].label)
+        assertEquals(app.getString(R.string.settings_node_config_package_registry), form.fields[2].label)
+        assertEquals(3, form.fields[0].options.size)
+        assertEquals(3, form.fields[1].options.size)
+        assertEquals(4, form.fields[2].options.size)
+    }
+
+    @Test
+    fun `Node配置确认后保存下载源并应用默认版本与包源`() =
+        runBlocking {
+            var defaultVersion = ""
+            var switched: MirrorOption? = null
+            viewModel.repository =
+                object : SettingsRepository(app) {
+                    override fun statusScriptOutput(): String = "nodedefault 24.24.0\n"
+
+                    override fun setNodeDefaultVersion(version: String): String {
+                        defaultVersion = version
+                        return "ok"
+                    }
+
+                    override fun switchMirror(option: MirrorOption): String {
+                        switched = option
+                        return "ok"
+                    }
+                }
+            viewModel.showNodeConfig()
+            val form = viewModel.ui.dialog as DialogState.Form
+            viewModel.onDialogEvent(
+                DialogEvent.FormConfirmed(
+                    listOf(
+                        form.fields[0].options[2],
+                        form.fields[1].options[1],
+                        form.fields[2].options[1],
+                    ),
+                ),
+            )
+            await { defaultVersion == "24.24.0" && switched != null }
+            assertEquals("24.24.0", defaultVersion)
+            assertEquals("aliyun", switched?.id)
+            assertEquals("official", viewModel.ui.nodeDownloadSource)
+            assertEquals("24.24.0", viewModel.ui.nodeDefaultVersion)
+        }
 
     @Test
     fun `configureGenImage 未安装 node 时引导终端下载`() {

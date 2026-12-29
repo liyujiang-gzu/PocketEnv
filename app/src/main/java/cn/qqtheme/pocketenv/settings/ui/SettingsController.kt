@@ -353,6 +353,7 @@ class SettingsController(
             "gitee" -> viewModel.showHostCredentialForm(GIT_HOST_GITEE)
             "github" -> viewModel.showHostCredentialForm(GIT_HOST_GITHUB)
             "mysql", "postgres" -> viewModel.showDbUserDialog(toolId)
+            "node" -> viewModel.showNodeConfig()
             else -> {}
         }
     }
