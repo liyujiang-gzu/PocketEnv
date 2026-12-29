@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.terminal.ui
 
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.shared.model.LaunchAction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -56,22 +57,27 @@ class TerminalSessionRouterTest {
                 onRoute(TerminalRoute(session = 9, command = "make", name = "build"), fresh = true)
             }
         assertEquals(
-            SessionRouteDecision.Reuse(1, dir = null, installAfterBuild = false),
+            SessionRouteDecision.Reuse(1, dir = null, action = LaunchAction.NONE),
             router.onConnected(sessions, previousIndex = 0),
         )
     }
 
     @Test
-    fun `一次性命令同名运行中会话复用并记录目录与安装标记`() {
+    fun `一次性命令同名运行中会话复用并记录目录与安装动作`() {
         val router =
             TerminalSessionRouter().apply {
                 onRoute(
-                    TerminalRoute(command = "make dist", name = "build", dir = "/work/app", installAfterBuild = true),
+                    TerminalRoute(
+                        command = "make dist",
+                        name = "build",
+                        dir = "/work/app",
+                        action = LaunchAction.INSTALL_APK,
+                    ),
                     fresh = true,
                 )
             }
         assertEquals(
-            SessionRouteDecision.Reuse(1, dir = "/work/app", installAfterBuild = true),
+            SessionRouteDecision.Reuse(1, dir = "/work/app", action = LaunchAction.INSTALL_APK),
             router.onConnected(sessions, previousIndex = 0),
         )
     }
@@ -81,7 +87,12 @@ class TerminalSessionRouterTest {
         val router =
             TerminalSessionRouter().apply {
                 onRoute(
-                    TerminalRoute(command = "make", name = "stopped", dir = "/work/app", installAfterBuild = true),
+                    TerminalRoute(
+                        command = "make",
+                        name = "stopped",
+                        dir = "/work/app",
+                        action = LaunchAction.INSTALL_APK,
+                    ),
                     fresh = true,
                 )
             }
@@ -90,7 +101,7 @@ class TerminalSessionRouterTest {
                 command = "make",
                 name = "stopped",
                 dir = "/work/app",
-                installAfterBuild = true,
+                action = LaunchAction.INSTALL_APK,
             ),
             router.onConnected(sessions, previousIndex = 0),
         )
@@ -107,41 +118,34 @@ class TerminalSessionRouterTest {
                 command = "echo hi",
                 name = "agent",
                 dir = "/work/app",
-                installAfterBuild = false,
+                action = LaunchAction.NONE,
             ),
             router.onConnected(sessions, previousIndex = 0),
         )
     }
 
     @Test
-    fun `一次性命令同名运行中会话复用并传递开发服务器与发布导出标记`() {
+    fun `一次性命令同名运行中会话复用并传递开发服务器动作`() {
         val router =
             TerminalSessionRouter().apply {
                 onRoute(
                     TerminalRoute(
-                        command = "npm run build",
+                        command = "npm run dev",
                         name = "build",
                         dir = "/root/work/web",
-                        devServer = true,
-                        exportDist = true,
+                        action = LaunchAction.DEV_SERVER,
                     ),
                     fresh = true,
                 )
             }
         assertEquals(
-            SessionRouteDecision.Reuse(
-                1,
-                dir = "/root/work/web",
-                installAfterBuild = false,
-                devServer = true,
-                exportDist = true,
-            ),
+            SessionRouteDecision.Reuse(1, dir = "/root/work/web", action = LaunchAction.DEV_SERVER),
             router.onConnected(sessions, previousIndex = 0),
         )
     }
 
     @Test
-    fun `一次性命令新建会话传递发布导出标记`() {
+    fun `一次性命令新建会话传递发布导出动作`() {
         val router =
             TerminalSessionRouter().apply {
                 onRoute(
@@ -149,7 +153,7 @@ class TerminalSessionRouterTest {
                         command = "npm run build",
                         name = "stopped",
                         dir = "/root/work/web",
-                        exportDist = true,
+                        action = LaunchAction.EXPORT_DIST,
                     ),
                     fresh = true,
                 )
@@ -159,8 +163,7 @@ class TerminalSessionRouterTest {
                 command = "npm run build",
                 name = "stopped",
                 dir = "/root/work/web",
-                installAfterBuild = false,
-                exportDist = true,
+                action = LaunchAction.EXPORT_DIST,
             ),
             router.onConnected(sessions, previousIndex = 0),
         )
@@ -182,7 +185,7 @@ class TerminalSessionRouterTest {
                 onRoute(TerminalRoute(newSession = true, command = "other"), fresh = false)
             }
         assertEquals(
-            SessionRouteDecision.Reuse(1, dir = "/work/app", installAfterBuild = false),
+            SessionRouteDecision.Reuse(1, dir = "/work/app", action = LaunchAction.NONE),
             router.onConnected(sessions, previousIndex = 0),
         )
     }

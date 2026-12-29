@@ -400,22 +400,19 @@ class ProjectsTest {
         val runAndroid = Projects.runLaunch(android, "/root/work/app")
         assertEquals("构建", runAndroid.label)
         assertTrue(runAndroid.script.contains("./gradlew assembleDebug"))
-        assertTrue("debug 构建成功后要安装", runAndroid.installApk)
+        assertEquals("debug 构建成功后要安装", LaunchAction.INSTALL_APK, runAndroid.action)
         val runVite = Projects.runLaunch(vite, "/root/work/web")
         assertEquals("运行", runVite.label)
         assertTrue(runVite.script.contains("npm run dev"))
-        assertFalse("Vite 开发服务器不是 APK", runVite.installApk)
-        assertTrue("Vite 运行应识别开发服务器地址", runVite.devServer)
+        assertEquals("Vite 运行应识别开发服务器地址", LaunchAction.DEV_SERVER, runVite.action)
         val releaseAndroid = Projects.releaseLaunch(android, "/root/work/app")
         assertEquals("发布", releaseAndroid.label)
         assertTrue(releaseAndroid.script.contains("./gradlew clean assembleRelease"))
-        assertTrue("release 构建成功后要安装", releaseAndroid.installApk)
+        assertEquals("release 构建成功后要安装", LaunchAction.INSTALL_APK, releaseAndroid.action)
         val releaseVite = Projects.releaseLaunch(vite, "/root/work/web")
         assertEquals("发布", releaseVite.label)
         assertTrue(releaseVite.script.contains("npm run build"))
-        assertFalse("dist 不是 APK", releaseVite.installApk)
-        assertTrue("Vite 发布应提示打包导出 dist", releaseVite.exportDist)
-        assertFalse("APK 构建不走 dist 导出", releaseAndroid.exportDist)
+        assertEquals("Vite 发布应提示打包导出 dist", LaunchAction.EXPORT_DIST, releaseVite.action)
     }
 
     @Test
@@ -520,7 +517,7 @@ class ProjectsTest {
         val runBoot = Projects.runLaunch(boot, "/root/work/svc")
         assertEquals("运行", runBoot.label)
         assertTrue("Spring Boot 起开发服务器", runBoot.script.contains("./mvnw spring-boot:run"))
-        assertFalse("Maven 产物不是 APK", runBoot.installApk)
+        assertEquals("Maven 产物不是 APK", LaunchAction.NONE, runBoot.action)
         assertFalse("Maven 项目不得走 gradlew", runBoot.script.contains("gradlew"))
         val plain = Projects.Project("lib", "Maven")
         val runPlain = Projects.runLaunch(plain, "/root/work/lib")
@@ -530,7 +527,7 @@ class ProjectsTest {
         assertTrue(release.script.contains("./mvnw clean package -DskipTests"))
         assertTrue("发布产物拷到公共备份目录", release.script.contains("/sdcard/Download/backups/"))
         assertTrue("排除 sources/javadoc 与 original 备份", release.script.contains("! -name '*.original'"))
-        assertFalse(release.installApk)
+        assertEquals(LaunchAction.NONE, release.action)
     }
 
     @Test

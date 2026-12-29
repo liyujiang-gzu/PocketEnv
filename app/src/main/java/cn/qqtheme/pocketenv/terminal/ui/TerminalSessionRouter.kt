@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.terminal.ui
 
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.shared.model.LaunchAction
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
 
 /** 会话只读快照：路由决策只需要名称与运行状态，不依赖 Termux 会话对象。 */
@@ -31,13 +32,11 @@ sealed interface SessionRouteDecision {
         val index: Int,
     ) : SessionRouteDecision
 
-    /** 复用同名运行中会话，并记录本次目录/安装/开发服务器/发布导出标记。 */
+    /** 复用同名运行中会话，并记录本次目录与动作。 */
     data class Reuse(
         val index: Int,
         val dir: String?,
-        val installAfterBuild: Boolean,
-        val devServer: Boolean = false,
-        val exportDist: Boolean = false,
+        val action: LaunchAction = LaunchAction.NONE,
     ) : SessionRouteDecision
 
     /** 新建并运行一次性命令会话。 */
@@ -45,9 +44,7 @@ sealed interface SessionRouteDecision {
         val command: String,
         val name: String?,
         val dir: String?,
-        val installAfterBuild: Boolean,
-        val devServer: Boolean = false,
-        val exportDist: Boolean = false,
+        val action: LaunchAction = LaunchAction.NONE,
     ) : SessionRouteDecision
 }
 
@@ -63,9 +60,7 @@ class TerminalSessionRouter {
     private var dir: String? = null
     private var sessionIndex: Int? = null
     private var newSession: Boolean = false
-    private var installAfterBuild: Boolean = false
-    private var devServer: Boolean = false
-    private var exportDist: Boolean = false
+    private var action: LaunchAction = LaunchAction.NONE
 
     /** 记录一次路由意图；仅首次进入（[fresh]）消费路由字段，返回复用时保留待处理状态。 */
     fun onRoute(
@@ -78,9 +73,7 @@ class TerminalSessionRouter {
         dir = route.dir
         sessionIndex = route.session
         newSession = route.newSession
-        installAfterBuild = route.installAfterBuild
-        devServer = route.devServer
-        exportDist = route.exportDist
+        action = route.action
     }
 
     /** 服务连接后按当前会话列表与离开前下标给出唯一决策；被选中的意图随即清空。 */
@@ -94,9 +87,7 @@ class TerminalSessionRouter {
             name = null
             dir = null
             sessionIndex = null
-            installAfterBuild = false
-            devServer = false
-            exportDist = false
+            action = LaunchAction.NONE
             return SessionRouteDecision.CreateDefault
         }
         val targetIndex = sessionIndex
@@ -108,36 +99,19 @@ class TerminalSessionRouter {
         if (pending != null) {
             val sessionName = name
             val sessionDir = dir
-            val installAfter = installAfterBuild
-            val devServerCommand = devServer
-            val exportDistCommand = exportDist
+            val pendingAction = action
             command = null
             name = null
             dir = null
-            installAfterBuild = false
-            devServer = false
-            exportDist = false
+            action = LaunchAction.NONE
             val existing =
                 sessionName?.let { target ->
                     sessions.indexOfFirst { it.name == target && it.running }
                 } ?: -1
             if (existing >= 0) {
-                return SessionRouteDecision.Reuse(
-                    existing,
-                    sessionDir,
-                    installAfter,
-                    devServerCommand,
-                    exportDistCommand,
-                )
+                return SessionRouteDecision.Reuse(existing, sessionDir, pendingAction)
             }
-            return SessionRouteDecision.RunCommand(
-                pending,
-                sessionName,
-                sessionDir,
-                installAfter,
-                devServerCommand,
-                exportDistCommand,
-            )
+            return SessionRouteDecision.RunCommand(pending, sessionName, sessionDir, pendingAction)
         }
         val index = TerminalSupport.restoreSessionIndex(sessions.size, previousIndex)
         return if (index < 0) SessionRouteDecision.CreateDefault else SessionRouteDecision.Attach(index)

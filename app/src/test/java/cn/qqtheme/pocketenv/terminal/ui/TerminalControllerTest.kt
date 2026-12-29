@@ -33,6 +33,7 @@ import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.LaunchAction
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -218,7 +219,7 @@ class TerminalControllerTest {
         val fixture = fixture(FakeTerminalApi { created })
 
         fixture.controller.onAttach(
-            TerminalRoute(command = "make apk", name = "run", dir = "/work/app", installAfterBuild = true),
+            TerminalRoute(command = "make apk", name = "run", dir = "/work/app", action = LaunchAction.INSTALL_APK),
         )
         fixture.connect()
         val client = fixture.api.lastClient ?: error("未捕获会话客户端")
@@ -253,7 +254,7 @@ class TerminalControllerTest {
         val fixture = fixture(FakeTerminalApi { created })
 
         fixture.controller.onAttach(
-            TerminalRoute(command = "make apk", name = "run", dir = "/work/app", installAfterBuild = true),
+            TerminalRoute(command = "make apk", name = "run", dir = "/work/app", action = LaunchAction.INSTALL_APK),
         )
         fixture.connect()
         fixture.api.lastClient!!.onSessionFinished(created)
@@ -279,7 +280,7 @@ class TerminalControllerTest {
                 command = "npm run dev",
                 name = "web · 运行",
                 dir = "/root/work/web",
-                devServer = true,
+                action = LaunchAction.DEV_SERVER,
             ),
         )
         fixture.connect()
@@ -312,7 +313,7 @@ class TerminalControllerTest {
         val fixture = fixture(FakeTerminalApi { created })
 
         fixture.controller.onAttach(
-            TerminalRoute(command = "npm run dev", name = "web · 运行", dir = "/root/work/web", devServer = true),
+            TerminalRoute(command = "npm run dev", name = "web · 运行", dir = "/root/work/web", action = LaunchAction.DEV_SERVER),
         )
         fixture.connect()
         val client = fixture.api.lastClient ?: error("未捕获会话客户端")
@@ -357,7 +358,7 @@ class TerminalControllerTest {
                 command = "npm run build",
                 name = "web · 发布",
                 dir = "/root/work/web",
-                exportDist = true,
+                action = LaunchAction.EXPORT_DIST,
             ),
         )
         fixture.connect()
@@ -416,7 +417,7 @@ class TerminalControllerTest {
                 command = "npm run build",
                 name = "web · 发布",
                 dir = "/root/work/web",
-                exportDist = true,
+                action = LaunchAction.EXPORT_DIST,
             ),
         )
         fixture.connect()
