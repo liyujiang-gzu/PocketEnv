@@ -649,7 +649,7 @@ class SettingsViewModelTest {
     fun `连接器勾选列表只列已安装编程智能体`() =
         runBlocking {
             viewModel.applyStatus(
-                mapOf("opencode" to true, "claude" to true, "open-code-review" to true),
+                mapOf("opencode" to true, "claude" to true, "dsh" to true, "open-code-review" to true),
                 "",
                 "",
                 "",
@@ -660,7 +660,7 @@ class SettingsViewModelTest {
             viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertEquals(
-                "Open Code Review 等非编程智能体不应出现在勾选列表",
+                "智能体运行时、Open Code Review 等非编程智能体不应出现在勾选列表",
                 listOf("opencode", "claude"),
                 dialog.options.map { it.id },
             )

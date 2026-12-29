@@ -114,13 +114,13 @@ class ToolboxTest {
     fun `官方脚本智能体安装命令与排位`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // QwenCode 之后是 DeepSeek Harness，随后 Open Code Review 与 ainovel-cli（创作类，并入其他智能体分区）收尾
+        // 分组顺序：智能体运行时、编程智能体、其他智能体；Open Code Review 与 ainovel-cli 归入其他智能体
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("Pi CLI 应排在 Copilot CLI 之后", "copilot", agents[agents.indexOf("pi") - 1])
-        assertEquals("qwen", agents[agents.size - 4])
-        assertEquals("dsh", agents[agents.size - 3])
-        assertEquals("open-code-review", agents[agents.size - 2])
-        assertEquals("ainovel-cli", agents.last())
+        assertEquals("qwen", Toolbox.AI_AGENT_SECTION.tools().last().id())
+        assertEquals("dsh", Toolbox.AGENT_RUNTIME_SECTION.tools().single().id())
+        assertEquals("open-code-review", Toolbox.OTHER_AGENT_SECTION.tools()[0].id())
+        assertEquals("ainovel-cli", Toolbox.OTHER_AGENT_SECTION.tools()[1].id())
         // 官方安装命令逐字一致（sh 而非 bash），并显示下载进度
         assertEquals(
             "curl -fL --progress-bar https://open-codereview.ai/install.sh | sh",
@@ -345,29 +345,38 @@ class ToolboxTest {
 
     @Test
     fun `智能体分区独立且 find 跨全部分区`() {
+        assertEquals("settings_section_agent_runtime", Toolbox.AGENT_RUNTIME_SECTION.titleKey())
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
+        assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
+        assertEquals(
+            "智能页分区顺序：智能体运行时、编程智能体、其他智能体",
+            listOf("settings_section_agent_runtime", "settings_section_ai_agents", "settings_section_other_agents"),
+            Toolbox.AGENT_SECTIONS.map { it.titleKey() },
+        )
         assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())
         for (section in Toolbox.SECTIONS) {
             assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
-        // 分区归属：编程智能体不含 Open Code Review 与 ainovel-cli，其他智能体恰含二者
+        // 分区归属：运行时仅 DeepSeek Harness；编程智能体不含其他智能体；其他智能体恰含二者
+        assertEquals(listOf("dsh"), Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(11, codingIds.size)
+        assertEquals(10, codingIds.size)
+        assertFalse("dsh 不作为编程智能体", "dsh" in codingIds)
         assertFalse("open-code-review" in codingIds)
         assertFalse("ainovel-cli" in codingIds)
         assertEquals(
             listOf("open-code-review", "ainovel-cli"),
             Toolbox.OTHER_AGENT_SECTION.tools().map { it.id() },
         )
-        assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
-        // find 跨全部分区（含其他智能体分区）
+        // find 跨全部分区（含智能体运行时与其他智能体分区）
+        assertNotNull(Toolbox.find("dsh"))
         assertNotNull(Toolbox.find("claude"))
         assertNotNull(Toolbox.find("git"))
         assertNotNull(Toolbox.find("open-code-review"))
     }
 
     @Test
-    fun `aiAgents 为两个智能体分区合集`() {
+    fun `aiAgents 为三个智能体分区合集`() {
         val merged = Toolbox.AGENT_SECTIONS.flatMap { section -> section.tools().map { it.id() } }
         assertEquals(merged, Toolbox.aiAgents().map { it.id() })
     }
@@ -387,21 +396,26 @@ class ToolboxTest {
         for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
+        val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
+        assertTrue("连接器注册只使用编程智能体分组", codingIds.containsAll(Toolbox.MCP_AGENT_IDS))
+        assertFalse("智能体运行时不应参与连接器注册", "dsh" in Toolbox.MCP_AGENT_IDS)
         assertNull("未知连接器无检测脚本", Toolbox.mcpDetectScript("mysql"))
     }
 
     @Test
-    fun `projectAgents 排除代码审查与创作类 CLI`() {
+    fun `projectAgents 只包含编程智能体分组`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(11, ids.size)
+        assertEquals(10, ids.size)
         assertEquals("opencode", ids.first())
+        assertEquals(Toolbox.AI_AGENT_SECTION.tools().map { it.id() }, ids)
+        assertFalse("dsh 作为智能体运行时不参与项目启动", "dsh" in ids)
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
         assertEquals("设置页仍展示全部智能体", 13, Toolbox.aiAgents().size)
     }
 
     @Test
-    fun `DeepSeek Harness 使用指定 npm 安装命令且排在 QwenCode 后`() {
+    fun `DeepSeek Harness 使用指定 npm 安装命令并归入智能体运行时`() {
         val dsh = tool("dsh")
         assertEquals("tool_dsh_title", dsh.titleKey())
         assertEquals("tool_dsh_summary", dsh.summaryKey())
@@ -414,8 +428,8 @@ class ToolboxTest {
         assertTrue("状态检测走 dsh 命令", dsh.statusCheck().contains("command -v dsh"))
         assertEquals("DeepSeek Harness 用户数据目录", listOf("\$HOME/.dsh"), dsh.userData()?.toList())
         assertEquals("ubox-install npm-remove @deepseek-ai/dsh ; rm -f /usr/local/bin/dsh", dsh.removeCommand())
-        val agents = Toolbox.aiAgents().map { it.id() }
-        assertEquals("qwen", agents[agents.indexOf("dsh") - 1])
+        assertTrue("dsh 应位于智能体运行时分组", dsh in Toolbox.AGENT_RUNTIME_SECTION.tools())
+        assertFalse("dsh 不应位于编程智能体分组", dsh in Toolbox.AI_AGENT_SECTION.tools())
     }
 
     @Test
@@ -863,7 +877,9 @@ class ToolboxTest {
             "statusScript 含 `\" ]` 相邻（缺失空格），会导致 [: missing ']']",
             script.contains("\"" + "]"),
         )
-        val sections = Toolbox.SECTIONS.toList() + listOf(Toolbox.NETWORK_SECTION, Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
+        val sections =
+            Toolbox.SECTIONS.toList() +
+                listOf(Toolbox.NETWORK_SECTION, Toolbox.AGENT_RUNTIME_SECTION, Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
         for (section in sections) {
             for (t in section.tools()) {
                 assertFalse(

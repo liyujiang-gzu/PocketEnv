@@ -45,6 +45,7 @@ private fun Context.toolboxString(
             "group_openjdk" -> R.string.group_openjdk
             "group_php" -> R.string.group_php
             "group_python" -> R.string.group_python
+            "settings_section_agent_runtime" -> R.string.settings_section_agent_runtime
             "settings_section_ai_agents" -> R.string.settings_section_ai_agents
             "settings_section_other_agents" -> R.string.settings_section_other_agents
             "settings_section_mcp" -> R.string.settings_section_mcp

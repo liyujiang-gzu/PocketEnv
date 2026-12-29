@@ -1258,7 +1258,13 @@ class SettingsScreenTest {
         render(
             SettingsUiState().apply {
                 tab = 2
-                expandedSections = setOf("settings_section_ai_agents", "settings_section_agent_skills", "settings_section_mcp")
+                expandedSections =
+                    setOf(
+                        "settings_section_agent_runtime",
+                        "settings_section_ai_agents",
+                        "settings_section_agent_skills",
+                        "settings_section_mcp",
+                    )
                 installed = mapOf("opencode" to true)
                 skillPacks = SkillPacks.forLocale("zh")
                 skillInstalled = mapOf("brooks" to true)
@@ -1266,12 +1272,15 @@ class SettingsScreenTest {
             callbacks,
         )
 
+        // 智能体运行时卡片位于编程智能体之前
+        compose.onNodeWithTag(TestTags.tool("dsh")).assertExists()
         // 智能体工具按 ToolCard 渲染：卡片不可点，重装走按钮
         compose.onNodeWithTag(TestTags.tool("opencode")).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.tool("opencode")).assertHasNoClickAction()
         compose.onNodeWithTag(TestTags.toolReinstall("opencode")).performClick()
         assertEquals("opencode", callbacks.reinstallTool?.id())
-        // 四个分区标题存在（页面可滚动，可能不在可视区内；标题经 toolboxString 映射，漏配会渲染成 key 字面量）
+        // 五个分区标题存在（页面可滚动，可能不在可视区内；标题经 toolboxString 映射，漏配会渲染成 key 字面量）
+        compose.onNodeWithText(context.getString(R.string.settings_section_agent_runtime)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_ai_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_other_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()
