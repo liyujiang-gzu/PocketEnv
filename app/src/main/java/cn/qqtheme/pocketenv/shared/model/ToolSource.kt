@@ -45,6 +45,11 @@ class ToolSource(
                     "https://mirrors.ustc.edu.cn/github-release/astral-sh/python-build-standalone/20261215",
                 ),
                 ToolSource(
+                    "nju",
+                    "mirror_nju",
+                    "https://mirrors.nju.edu.cn/github-release/astral-sh/python-build-standalone/20261215",
+                ),
+                ToolSource(
                     "official",
                     "source_official",
                     "https://github.com/astral-sh/python-build-standalone/releases/download/20261215",

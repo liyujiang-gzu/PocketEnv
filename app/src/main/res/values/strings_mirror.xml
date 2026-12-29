@@ -4,6 +4,7 @@
     <string name="mirror_official">官方</string>
     <string name="mirror_tuna">清华（推荐）</string>
     <string name="mirror_ustc">中科大</string>
+    <string name="mirror_nju">南京大学</string>
     <string name="mirror_aliyun">阿里云</string>
     <string name="mirror_tencent">腾讯云</string>
     <string name="mirror_npm_alibaba">npmmirror（推荐）</string>

@@ -121,6 +121,7 @@ fi
 urls=()
 append_source urls "$(artifact_url "$SOURCE" "$PY_URL_FILE")"
 append_source urls "https://mirrors.ustc.edu.cn/github-release/astral-sh/python-build-standalone/$PYTHON_RELEASE/$PY_URL_FILE"
+append_source urls "https://mirrors.nju.edu.cn/github-release/astral-sh/python-build-standalone/$PYTHON_RELEASE/$PY_URL_FILE"
 append_source urls "https://github.com/astral-sh/python-build-standalone/releases/download/$PYTHON_RELEASE/$PY_URL_FILE"
 
 tmp=$(mktemp -d)
