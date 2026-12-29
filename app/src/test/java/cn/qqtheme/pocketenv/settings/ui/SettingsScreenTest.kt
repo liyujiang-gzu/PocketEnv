@@ -149,9 +149,11 @@ class SettingsScreenTest {
         var toggledVersionGroup: String? = null
         var toggledSection: String? = null
         var toolQuery: String? = null
+        var onSectionToggleHandler: ((String) -> Unit)? = null
 
         override fun onSectionToggle(key: String) {
             toggledSection = key
+            onSectionToggleHandler?.invoke(key)
         }
 
         override fun onToolQueryChange(query: String) {
@@ -1856,6 +1858,46 @@ class SettingsScreenTest {
 
         compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).performClick()
         assertTrue("点击应触发回调", callbacks.keepAwakeToggled)
+    }
+
+    @Test
+    fun 智能页分区手风琴切换不崩溃且内容正确() {
+        val state =
+            SettingsUiState().apply {
+                tab = 2
+                skillPacks = SkillPacks.forLocale("zh")
+            }
+        val callbacks =
+            RecordingCallbacks().apply {
+                onSectionToggleHandler = { key ->
+                    val current = state.expandedSections
+                    state.expandedSections =
+                        if (key in current) {
+                            current - key
+                        } else {
+                            current - SMART_SECTION_KEYS.toSet() - setOf(MODEL_PROVIDERS_KEY) + key
+                        }
+                }
+            }
+        render(state, callbacks)
+
+        fun toggleSection(
+            key: String,
+            visibleTag: String,
+        ) {
+            compose.onNodeWithTag(TestTags.settingsSection(key)).performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag(visibleTag).performScrollTo().assertIsDisplayed()
+        }
+
+        toggleSection(MODEL_PROVIDERS_KEY, TestTags.settingsRow("model_providers_openai"))
+        toggleSection("settings_section_agent_os", TestTags.tool("dsh"))
+        toggleSection("settings_section_ai_agents", TestTags.tool("opencode"))
+        toggleSection("settings_section_other_agents", TestTags.tool("open-code-review"))
+        toggleSection(SKILLS_SECTION_KEY, TestTags.skillCard("superpowers_zh"))
+        toggleSection("settings_section_mcp", TestTags.tool("playwright-mcp"))
+        toggleSection("settings_section_ai_agents", TestTags.tool("opencode"))
+        toggleSection(SKILLS_SECTION_KEY, TestTags.skillCard("superpowers_zh"))
     }
 
     @Test

@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -149,57 +150,60 @@ internal fun AgenticTab(
         )
     }
     sections.forEach { section ->
-        val hits =
-            if (state.toolQuery.isBlank()) {
-                section.rows
-            } else {
-                section.rows.filter { SettingsFilter.matches(state.toolQuery, it.card, section.title) }
-            }
-        if (hits.isEmpty()) return@forEach
-        hitSections++
-        // 搜索态强制展开：命中项直接可操作，不必再点一次
-        val searching = state.toolQuery.isNotBlank()
-        val expanded = searching || section.key in state.expandedSections
-        SectionDisclosure(
-            title = section.title,
-            count = hits.size,
-            expanded = expanded,
-            names = hits.joinToString(separator) { it.card.title },
-            tag = TestTags.settingsSection(section.key),
-            // 搜索态强制展开，点击不改写折叠集合
-            onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.key) }),
-        )
-        if (!expanded) return@forEach
-        // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
-        Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (section.key == SKILLS_SECTION_KEY && !searching) {
-                Text(
-                    text = stringResource(R.string.settings_skill_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-            hits.forEach { row ->
-                when (row) {
-                    is AgenticRow.Tool ->
-                        ToolCard(
-                            tool = row.tool,
-                            installed = state.installed[row.tool.id()] == true,
-                            state = state,
-                            callbacks = callbacks,
-                        )
-                    is AgenticRow.Skill ->
-                        SkillCard(
-                            title = row.card.title,
-                            summary = row.card.summary,
-                            packId = row.pack.id(),
-                            installed = state.skillInstalled[row.pack.id()] == true,
-                            callbacks = callbacks,
-                        )
+        // 手风琴切换会增删不同分区的子卡；显式按分区 key 绑定组合，避免 Compose 重排节点时越界
+        key(section.key) {
+            val hits =
+                if (state.toolQuery.isBlank()) {
+                    section.rows
+                } else {
+                    section.rows.filter { SettingsFilter.matches(state.toolQuery, it.card, section.title) }
+                }
+            if (hits.isEmpty()) return@forEach
+            hitSections++
+            // 搜索态强制展开：命中项直接可操作，不必再点一次
+            val searching = state.toolQuery.isNotBlank()
+            val expanded = searching || section.key in state.expandedSections
+            SectionDisclosure(
+                title = section.title,
+                count = hits.size,
+                expanded = expanded,
+                names = hits.joinToString(separator) { it.card.title },
+                tag = TestTags.settingsSection(section.key),
+                // 搜索态强制展开，点击不改写折叠集合
+                onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.key) }),
+            )
+            if (!expanded) return@forEach
+            // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
+            Column(
+                Modifier.fillMaxWidth().padding(start = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (section.key == SKILLS_SECTION_KEY && !searching) {
+                    Text(
+                        text = stringResource(R.string.settings_skill_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+                hits.forEach { row ->
+                    when (row) {
+                        is AgenticRow.Tool ->
+                            ToolCard(
+                                tool = row.tool,
+                                installed = state.installed[row.tool.id()] == true,
+                                state = state,
+                                callbacks = callbacks,
+                            )
+                        is AgenticRow.Skill ->
+                            SkillCard(
+                                title = row.card.title,
+                                summary = row.card.summary,
+                                packId = row.pack.id(),
+                                installed = state.skillInstalled[row.pack.id()] == true,
+                                callbacks = callbacks,
+                            )
+                    }
                 }
             }
         }
