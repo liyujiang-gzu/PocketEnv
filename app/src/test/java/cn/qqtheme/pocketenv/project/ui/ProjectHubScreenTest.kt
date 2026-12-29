@@ -60,6 +60,7 @@ class ProjectHubScreenTest {
 
     private class RecordingCallbacks : ProjectHubCallbacks {
         var edited = false
+        var dshLaunched = false
         var cloned = false
         var created = false
         var newTemplate: String? = null
@@ -79,6 +80,10 @@ class ProjectHubScreenTest {
 
         override fun onEditWorkspace() {
             edited = true
+        }
+
+        override fun onLaunchDsh() {
+            dshLaunched = true
         }
 
         override fun onCloneProject() {
@@ -270,6 +275,16 @@ class ProjectHubScreenTest {
         assertTrue(callbacks.edited)
         assertTrue(callbacks.cloned)
         assertTrue(callbacks.created)
+    }
+
+    @Test
+    fun 工作目录右侧启动DSH按钮可点击() {
+        val callbacks = RecordingCallbacks()
+        render(ProjectUiState().apply { workspace = "~/work/" }, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_DSH).assertIsDisplayed().performClick()
+
+        assertTrue(callbacks.dshLaunched)
     }
 
     @Test

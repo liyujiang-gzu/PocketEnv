@@ -135,6 +135,9 @@ class ProjectUiState {
 interface ProjectHubCallbacks {
     fun onEditWorkspace()
 
+    /** 工作目录右侧「启动 DSH」：运行 DSH Web 模式并在内置浏览器打开其地址。 */
+    fun onLaunchDsh() {}
+
     fun onCloneProject()
 
     /** 打开锚定「新建」按钮的模板上下文菜单。 */

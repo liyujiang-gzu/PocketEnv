@@ -153,6 +153,12 @@ fun ProjectHubScreen(
                     ItemCard(
                         title = state.workspace,
                         subtitle = stringResource(R.string.project_workspace_hint),
+                        trailing = {
+                            TextButton(
+                                onClick = callbacks::onLaunchDsh,
+                                modifier = Modifier.testTag(TestTags.HUB_DSH),
+                            ) { Text(stringResource(R.string.project_dsh_launch)) }
+                        },
                         modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
                         onClick = callbacks::onEditWorkspace,
                     )
@@ -487,6 +493,8 @@ private fun NewVersionChip(
 /** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
 private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onEditWorkspace() {}
+
+    override fun onLaunchDsh() {}
 
     override fun onCloneProject() {}
 
