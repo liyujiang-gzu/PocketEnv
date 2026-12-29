@@ -51,6 +51,11 @@
     <string name="settings_mcp_playwright_browser_title">Configure %1$s</string>
     <string name="settings_mcp_playwright_browser_message">Installed browsers can be checked to continue straight to registration; tap an uninstalled browser to pick a download mirror (the download runs in the terminal).</string>
     <string name="settings_mcp_playwright_browser_next">Next</string>
+    <string name="settings_mcp_ffmpeg_roots_title">Configure %1$s</string>
+    <string name="settings_mcp_ffmpeg_roots_message">Set the folder FFmpeg may read and write videos in (default /root/Movies). Tap Next to choose coding agents for registration.</string>
+    <string name="settings_mcp_ffmpeg_roots_label">Video storage path</string>
+    <string name="settings_mcp_ffmpeg_roots_empty">Enter a video storage path</string>
+    <string name="settings_mcp_ffmpeg_roots_next">Next</string>
     <string name="settings_playwright_source_title">Download %1$s</string>
     <string name="settings_playwright_source_message">Choose a download mirror. The download runs in the terminal; this page refreshes when you come back.</string>
     <string name="settings_playwright_source_confirm">Download</string>
