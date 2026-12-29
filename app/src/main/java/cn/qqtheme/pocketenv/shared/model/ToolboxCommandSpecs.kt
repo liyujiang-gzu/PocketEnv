@@ -176,6 +176,29 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
                 launch = { _ -> "\"\$HOME/.local/bin/traecli\"" },
             ),
+        "codewhale" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // CodeWhale 官方安装脚本：按官方口径静默下载后交给 bash 执行。
+                    "curl -fsSL " + tool.packages()[0] + " | bash"
+                },
+                update = { _ -> "codewhale update" },
+                remove = { _ ->
+                    // 官方安装脚本默认落 ~/.local/bin/codewhale 与兼容入口 codew；优先调用自带卸载，
+                    // 失败时兜底清二进制与 PATH 标记块；用户数据 ~/.codewhale 交卸载弹窗决定。
+                    "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then " +
+                        "codewhale_bin=\"\$HOME/.local/bin/codewhale\"; command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale; " +
+                        "\"\$codewhale_bin\" uninstall --yes >/dev/null 2>&1 || true; fi" +
+                        " ; rm -f \"\$HOME/.local/bin/codewhale\" \"\$HOME/.local/bin/codew\" \"\$HOME/.local/bin/.codewhale-install.sha256\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/^# >>> codewhale PATH >>>\$/,/^# <<< codewhale PATH <<<\$/d' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 CodeWhale"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
+                launch = { _ -> "\"\$HOME/.local/bin/codewhale\"" },
+            ),
         "qwen" to
             ToolCommandSpec(
                 remove = { _ ->

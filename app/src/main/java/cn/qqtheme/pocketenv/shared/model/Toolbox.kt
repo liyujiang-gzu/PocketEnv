@@ -245,6 +245,14 @@ class Toolbox private constructor() {
                     "qwen",
                     arrayOf("\$HOME/.qwen"),
                 ),
+                curlData(
+                    "codewhale",
+                    "tool_codewhale_title",
+                    "tool_codewhale_summary",
+                    "https://codewhale.net/install.sh",
+                    "codewhale",
+                    arrayOf("\$HOME/.codewhale"),
+                ),
             )
 
         /** 其他智能体分组：代码审查、长篇小说创作等非编程启动器 CLI。 */
@@ -332,7 +340,7 @@ class Toolbox private constructor() {
         /** 可作为 MCP 宿主的智能体 id（含编程智能体与智能体基底中的 Pi），顺序即设置页勾选列表的顺序。 */
         @JvmField
         val MCP_AGENT_IDS: List<String> =
-            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen")
+            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "codewhale")
 
         /** MCP 宿主智能体清单（与 [MCP_AGENT_IDS] 同源，供连接器勾选列表使用）。 */
         @JvmStatic
