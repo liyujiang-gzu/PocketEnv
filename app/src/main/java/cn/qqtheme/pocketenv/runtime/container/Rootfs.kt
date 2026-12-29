@@ -351,6 +351,8 @@ class Rootfs(
         writeAsset(context, "guest/ubox-pypi-mirror", File(local, "ubox-pypi-mirror"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-goproxy", File(local, "ubox-goproxy"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-fetch", File(local, "ubox-fetch"), OWNER_RWX_GROUP_OTHER_RX)
+        writeAsset(context, "guest/ubox-curl", File(local, "ubox-curl"), OWNER_RWX_GROUP_OTHER_RX)
+        linkCurlWrapper(local)
         writeAsset(context, "guest/ubox-node", File(local, "ubox-node"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-python", File(local, "ubox-python"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-rust", File(local, "ubox-rust"), OWNER_RWX_GROUP_OTHER_RX)
@@ -461,6 +463,10 @@ class Rootfs(
 
         /** 解压缓冲区大小。 */
         private const val BUFFER_SIZE = 1 shl 16
+
+        /** 全局 curl 包装器：资产文件名、软链名与包装器脚本名。 */
+        private const val CURL_WRAPPER = "curl"
+        private const val CURL_WRAPPER_TARGET = "ubox-curl"
 
         /** 解压进度节流阈值。 */
         private const val PROGRESS_REPORT_BYTES = 256 * 1024L
@@ -688,6 +694,25 @@ class Rootfs(
             if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) {
                 throw IOException("无法创建目录 $directory")
             }
+        }
+
+        /** 把 /usr/local/bin/curl 软链到本包装器；只接管本包装器的软链，不覆盖用户自建文件。 */
+        @Throws(IOException::class)
+        private fun linkCurlWrapper(binDir: File) {
+            val link = File(binDir, CURL_WRAPPER)
+            val target = File(binDir, CURL_WRAPPER_TARGET)
+            if (isSymlink(link)) {
+                val current =
+                    try {
+                        Files.readSymbolicLink(link.toPath()).toString()
+                    } catch (error: IOException) {
+                        return
+                    }
+                if (current == CURL_WRAPPER_TARGET || current == target.absolutePath) return
+                return
+            }
+            if (link.exists()) return
+            symlink(CURL_WRAPPER_TARGET, link)
         }
 
         @Throws(IOException::class)

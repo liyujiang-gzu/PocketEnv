@@ -1,0 +1,143 @@
+#!/bin/bash
+# 全局 curl 包装器：安装为 /usr/local/bin/curl（软链到 ubox-curl），
+# 让终端与安装脚本里的 curl 下载自动获得断点续传与瞬时网络错误重试。
+#   - 过滤 --max-time / -m：慢网下载大文件时固定超时必然中断；
+#   - 仅输出到文件（-o / -O）时加 -C - 续传并重试，流式管道（curl | bash）不内部重试，
+#     避免半截脚本与重试内容拼在一起被 bash 执行；
+#   - 33/416（服务端不支持续传或偏移非法）退化为整包重下；
+#   - HTTP 错误（22）不重试，保持多源回退脚本的快速失败。
+set -u
+
+REAL_CURL="${UBOX_CURL:-/usr/bin/curl}"
+MAX_TRIES=8
+RETRY_DELAY="${UBOX_CURL_RETRY_DELAY:-2}"
+CONNECT_TIMEOUT=15
+# 瞬时网络错误：解析/连接失败、传输中断、超时、SSL 握手、空响应
+RETRY_CODES=" 6 7 18 28 35 52 56 92 "
+
+args=()
+to_file=0
+skip_next=0
+out_is_stdout=0
+expect_output=0
+user_resume=0
+user_connect_timeout=0
+
+for a in "$@"; do
+  if (( skip_next )); then
+    skip_next=0
+    continue
+  fi
+  if (( expect_output )); then
+    expect_output=0
+    if [[ "$a" == "-" ]]; then
+      out_is_stdout=1
+    else
+      to_file=1
+    fi
+    args+=("$a")
+    continue
+  fi
+  case "$a" in
+    --max-time | -m)
+      skip_next=1
+      ;;
+    --max-time=* | -m[0-9]*)
+      ;;
+    --output=*)
+      if [[ "${a#--output=}" == "-" ]]; then
+        out_is_stdout=1
+      else
+        to_file=1
+      fi
+      args+=("$a")
+      ;;
+    --output | -o)
+      expect_output=1
+      args+=("$a")
+      ;;
+    -o?*)
+      to_file=1
+      args+=("$a")
+      ;;
+    -[A-Za-z]*o)
+      # 组合短选项以 o 结尾（如 -fsSLo file）：输出值在下一个参数
+      expect_output=1
+      args+=("$a")
+      ;;
+    --remote-name | -O | -[A-Za-z]*O)
+      to_file=1
+      args+=("$a")
+      ;;
+    --continue-at | -C | --continue-at=* | -C*)
+      user_resume=1
+      args+=("$a")
+      ;;
+    --connect-timeout | --connect-timeout=*)
+      user_connect_timeout=1
+      args+=("$a")
+      ;;
+    *)
+      args+=("$a")
+      ;;
+  esac
+done
+
+# 流式输出不接管重试：已写出的半截数据无法回滚
+if (( ! to_file || out_is_stdout )); then
+  exec "$REAL_CURL" "${args[@]}"
+fi
+
+if (( ! user_resume )); then
+  args+=(-C -)
+fi
+if (( ! user_connect_timeout )); then
+  args+=(--connect-timeout "$CONNECT_TIMEOUT")
+fi
+args+=(--retry-delay "$RETRY_DELAY")
+
+# 用户中断（Ctrl-C）时立即退出，不继续重试
+trap 'exit 130' INT TERM
+
+try=1
+while :; do
+  "$REAL_CURL" "${args[@]}"
+  rc=$?
+  (( rc == 0 )) && exit 0
+
+  # 服务端不支持续传或偏移非法：去掉本包装器追加的 -C -，下次整包重下
+  if (( rc == 33 || rc == 416 )); then
+    if (( ! user_resume )); then
+      new_args=()
+      drop_next=0
+      for a in "${args[@]}"; do
+        if (( drop_next )); then
+          drop_next=0
+          continue
+        fi
+        if [[ "$a" == "-C" ]]; then
+          drop_next=1
+          continue
+        fi
+        new_args+=("$a")
+      done
+      args=("${new_args[@]}")
+    fi
+    if (( try >= MAX_TRIES )); then
+      exit "$rc"
+    fi
+    try=$((try + 1))
+    continue
+  fi
+
+  case "$RETRY_CODES" in
+    *" $rc "*) ;;
+    *) exit "$rc" ;;
+  esac
+  if (( try >= MAX_TRIES )); then
+    exit "$rc"
+  fi
+  echo "curl 下载中断（退出码 $rc），${RETRY_DELAY}s 后第 $((try + 1))/${MAX_TRIES} 次续传…" >&2
+  sleep "$RETRY_DELAY"
+  try=$((try + 1))
+done
