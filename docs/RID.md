@@ -220,6 +220,7 @@ app/build/reports/lint-results-debug.txt
 - **英文文案的数字占位符不要紧跟名词**（`%1$d sessions` 触发 lint `PluralsCandidate` error 并中断 `assembleDebug`）：把数字放在句尾，如 `Sessions: %1$d`、`Selected to commit: %1$d`；确需区分单复数时改用 `<plurals>` + `pluralStringResource`。
 - **新增工具/连接器文案资源必须同步 `ToolboxUi.kt` 的 titleKey→`R.string` 显式映射表**：模型层只存 key，映射表是 lint 判定 used 的依据，漏加则 `UnusedResources`（error）拦截 `assembleDebug`。
 - **Compose 点击回调内不得 `context.getString`**（lint `LocalContextGetResourceValueCall` error）：须组合期 `stringResource` 预取局部 val 再在回调里使用。
+- **Git 术语基准 = VS Code 官方简中语言包**（`vscode.git.i18n.json`）：Source Control=源代码管理、Commit message=提交消息、Remote=远程、Changes=更改、Stage=暂存、Unstage=取消暂存、Initialize Repository=初始化仓库、Added=已添加、Modified=已修改、Deleted=已删除、Renamed=已重命名、Untracked=未跟踪、Ignored=已忽略、Unmerged=存在冲突、diff=差异。唯一例外：**Discard 中文定「舍弃」**（产品定名，覆盖 VS Code 的「放弃」），英文仍用 `Discard`；撤销已提交更改（`git revert`）另译「还原/撤销」，勿与「舍弃」混用。
 
 ### 代码格式（Spotless + ktlint）
 
