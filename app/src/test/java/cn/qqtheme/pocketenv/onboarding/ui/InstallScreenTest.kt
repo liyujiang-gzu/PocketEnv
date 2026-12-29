@@ -34,6 +34,7 @@ import cn.qqtheme.pocketenv.shared.state.InstallUiState
 import cn.qqtheme.pocketenv.shared.state.LocalArchiveInfo
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.title
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -527,8 +528,20 @@ class InstallScreenTest {
                 status = "正在安装 Python 3…"
                 envTasks =
                     listOf(
-                        EnvTaskState("node", RuntimeEnvironment.getApplication().getString(R.string.tool_node_title), EnvTaskStatus.DONE),
-                        EnvTaskState("python", RuntimeEnvironment.getApplication().getString(R.string.tool_python_title), EnvTaskStatus.RUNNING),
+                        EnvTaskState(
+                            "node",
+                            cn.qqtheme.pocketenv.shared.model.Toolbox
+                                .require("node")
+                                .title(RuntimeEnvironment.getApplication()),
+                            EnvTaskStatus.DONE,
+                        ),
+                        EnvTaskState(
+                            "python",
+                            cn.qqtheme.pocketenv.shared.model.Toolbox
+                                .require("python")
+                                .title(RuntimeEnvironment.getApplication()),
+                            EnvTaskStatus.RUNNING,
+                        ),
                         EnvTaskState("agent", "OpenCode", EnvTaskStatus.PENDING),
                     )
             }

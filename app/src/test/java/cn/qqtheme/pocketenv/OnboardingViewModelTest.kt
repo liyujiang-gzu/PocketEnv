@@ -23,6 +23,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus.DONE
 import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus.FAILED
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
+import cn.qqtheme.pocketenv.shared.ui.title
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -107,7 +108,7 @@ class OnboardingViewModelTest {
         assertEquals(listOf(DONE, DONE, DONE), viewModel.installUi.envTasks.map { it.status })
         // 组件目录单一来源：任务 id 与标题均由目录派生
         assertEquals(listOf("node", "python", "agent"), viewModel.installUi.envTasks.map { it.id })
-        assertEquals(listOf(app.getString(R.string.tool_node_title), app.getString(R.string.tool_python_title), "Claude Code"), viewModel.installUi.envTasks.map { it.title })
+        assertEquals(listOf(Toolbox.require("node").title(app), Toolbox.require("python").title(app), "Claude Code"), viewModel.installUi.envTasks.map { it.title })
     }
 
     @Test

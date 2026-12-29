@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.settings.ui
 
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand

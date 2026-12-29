@@ -22,6 +22,7 @@ import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.ToolboxVersions
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 
@@ -61,13 +62,13 @@ class SettingsUiState {
     var go by mutableStateOf("")
 
     /** Node.js 当前默认版本号（v22.24.0 等），来自 guest 配置或当前生效版本。 */
-    var nodeDefaultVersion by mutableStateOf("22.24.0")
+    var nodeDefaultVersion by mutableStateOf(ToolboxVersions.NODE_DEFAULT_VERSION)
 
     /** Node.js 当前生效版本号（node -v 去掉前缀 v），未安装为空。 */
     var nodeCurrentVersion by mutableStateOf("")
 
     /** Python 当前默认版本号（3.12.16 等），来自 guest 配置或当前生效版本。 */
-    var pythonDefaultVersion by mutableStateOf("3.12.16")
+    var pythonDefaultVersion by mutableStateOf(ToolboxVersions.PYTHON_DEFAULT_VERSION)
 
     /** Python 当前生效版本（python3 --version 输出），未安装为空。 */
     var pythonCurrentVersion by mutableStateOf("")

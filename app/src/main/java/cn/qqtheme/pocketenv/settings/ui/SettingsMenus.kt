@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
+import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.label
@@ -136,9 +137,6 @@ internal fun mirrorChoices(
         )
     }
 }
-
-/** Playwright 配置菜单的浏览器（均按无头自动化使用；顺序即菜单展示顺序）。 */
-internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
 
 /** 中日韩字体文案表：字体名与简介共用一张表，键即 `CjkFonts.Font` 的 titleKey/summaryKey。 */
 private val FONT_STRINGS =

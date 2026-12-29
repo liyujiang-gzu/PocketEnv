@@ -29,7 +29,7 @@ fun ProjectViewModel.ensureBuildEnv(
     onReady: Runnable,
 ) {
     val dir = projectDir(project)
-    val maven = Projects.isMavenType(project.type())
+    val maven = Projects.isMavenType(project)
     runTask(
         "build-env-$dir",
         { repository.buildEnvStatus(dir) },

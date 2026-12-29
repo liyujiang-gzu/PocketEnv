@@ -38,7 +38,9 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
+import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -813,7 +815,13 @@ class SettingsScreenTest {
         // Git 卡插入后 node 卡片下移，测量前先滚动到可视区
         compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
         val card = compose.onNodeWithTag(TestTags.tool("node")).getBoundsInRoot()
-        val title = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_node_title)).getBoundsInRoot()
+        val title =
+            compose
+                .onNodeWithText(
+                    cn.qqtheme.pocketenv.shared.model.Toolbox
+                        .require("node")
+                        .title(RuntimeEnvironment.getApplication()),
+                ).getBoundsInRoot()
         val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("node")).getBoundsInRoot()
         val uninstall = compose.onNodeWithTag(TestTags.toolUninstall("node")).getBoundsInRoot()
 
@@ -826,7 +834,10 @@ class SettingsScreenTest {
         // 靠右对齐：操作区右留白与标题左留白一致（不绑定具体内边距数值）
         assertEquals(card.right.value - uninstall.right.value, title.left.value - card.left.value, 1f)
         // 描述独立占整行位于按钮下方：描述顶缘不应与操作区重叠（不与按钮挤同一行）
-        val summaryText = RuntimeEnvironment.getApplication().getString(R.string.tool_node_summary)
+        val summaryText =
+            cn.qqtheme.pocketenv.shared.model.Toolbox
+                .require("node")
+                .summary(RuntimeEnvironment.getApplication())
         val summary = compose.onNodeWithText(summaryText).getBoundsInRoot()
         assertTrue("描述应在按钮下方独立成行", summary.top >= reinstall.bottom)
 
@@ -853,7 +864,13 @@ class SettingsScreenTest {
             },
         )
         compose.onNodeWithTag(TestTags.tool("node")).performScrollTo()
-        val title = compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.tool_node_title)).getBoundsInRoot()
+        val title =
+            compose
+                .onNodeWithText(
+                    cn.qqtheme.pocketenv.shared.model.Toolbox
+                        .require("node")
+                        .title(RuntimeEnvironment.getApplication()),
+                ).getBoundsInRoot()
         val reinstall = compose.onNodeWithTag(TestTags.toolReinstall("node")).getBoundsInRoot()
         val actionCenterY = (reinstall.top.value + reinstall.bottom.value) / 2
         val titleCenterY = (title.top.value + title.bottom.value) / 2

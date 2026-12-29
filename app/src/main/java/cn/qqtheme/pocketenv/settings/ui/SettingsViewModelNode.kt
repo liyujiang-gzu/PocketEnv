@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.ToolboxVersions
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
@@ -27,28 +28,16 @@ import kotlinx.coroutines.withContext
 
 // Node.js 分组配置：默认版本与 npm/pnpm/yarn 源统一在父卡「配置」弹窗中设置。
 
-internal data class NodeVersionChoice(
-    val id: String,
-    val version: String,
-)
-
-internal val NODE_VERSION_CHOICES =
-    listOf(
-        NodeVersionChoice("node", "22.24.0"),
-        NodeVersionChoice("node24", "24.24.0"),
-        NodeVersionChoice("node26", "26.15.1"),
-    )
-
 /** 打开 Node.js 父卡配置弹窗：默认版本与包源两项下拉配置一次确认生效。 */
 internal fun SettingsViewModel.showNodeConfig(
     draft: List<String>? = null,
     error: String? = null,
 ) {
-    val versionOptions = NODE_VERSION_CHOICES.map { Toolbox.require(it.id).title(context) }
+    val versionOptions = ToolboxVersions.NODE.map { Toolbox.require(it.id).title(context) }
     val npmOptions = NPM_REGISTRIES.map { it.label(context) }
 
     val versionInitial =
-        NODE_VERSION_CHOICES
+        ToolboxVersions.NODE
             .firstOrNull { it.version == ui.nodeCurrentVersion.ifBlank { ui.nodeDefaultVersion } }
             ?.let { Toolbox.require(it.id).title(context) }
             ?: versionOptions.first()
@@ -82,10 +71,10 @@ internal fun SettingsViewModel.showNodeConfig(
         val selected = event.values
         val versionText = selected.getOrNull(0).orEmpty().trim()
         val version =
-            NODE_VERSION_CHOICES
+            ToolboxVersions.NODE
                 .firstOrNull { Toolbox.require(it.id).title(context) == versionText }
                 ?.version
-                ?: versionText.takeIf { value -> NODE_VERSION_CHOICES.any { it.version == value } }
+                ?: versionText.takeIf { value -> ToolboxVersions.NODE.any { it.version == value } }
         val npmText = selected.getOrNull(1).orEmpty().trim()
         val npm = NPM_REGISTRIES.firstOrNull { it.label(context) == npmText }
         if (version == null || npm == null) {

@@ -359,7 +359,6 @@ class ProjectController(
         release: Boolean,
     ) {
         val dir = projectDir(project)
-        val type = project.type()
         val launch = if (release) Projects.releaseLaunch(project, dir) else Projects.runLaunch(project, dir)
         val start =
             Runnable {
@@ -367,13 +366,13 @@ class ProjectController(
             }
         val afterEnvCheck =
             Runnable {
-                if (Projects.needsSigningCheck(type, release)) {
+                if (Projects.needsSigningCheck(project, release)) {
                     viewModel.checkReleaseSigning(project) { start.run() }
                 } else {
                     start.run()
                 }
             }
-        if (Projects.needsBuildEnvCheck(type)) {
+        if (Projects.needsBuildEnvCheck(project)) {
             viewModel.ensureBuildEnv(project, afterEnvCheck)
         } else {
             afterEnvCheck.run()

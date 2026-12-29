@@ -474,8 +474,8 @@ class ProjectsTest {
 
     @Test
     fun `Maven 项目运行与发布走 mvnw 且不装 APK`() {
-        assertTrue(Projects.isMavenType("Spring Boot · Maven"))
-        assertFalse(Projects.isMavenType("Android · Gradle"))
+        assertTrue(Projects.isMavenType(Projects.Project("svc", "Spring Boot · Maven")))
+        assertFalse(Projects.isMavenType(Projects.Project("app", "Android · Gradle")))
         val boot = Projects.Project("svc", "Spring Boot · Maven · Git 仓库")
         val runBoot = Projects.runLaunch(boot, "/root/work/svc")
         assertEquals("运行", runBoot.label)
@@ -599,15 +599,26 @@ class ProjectsTest {
 
     @Test
     fun `只有 Maven 与 Gradle 项目需要预检构建环境`() {
-        assertTrue(Projects.needsBuildEnvCheck("Spring Boot · Maven"))
-        assertTrue(Projects.needsBuildEnvCheck("Android · Gradle"))
-        assertTrue(Projects.needsBuildEnvCheck("Gradle"))
-        assertFalse(Projects.needsBuildEnvCheck("Vite · Node.js"))
-        assertFalse(Projects.needsBuildEnvCheck("通用目录"))
+        assertTrue(Projects.needsBuildEnvCheck(Projects.Project("svc", "Spring Boot · Maven")))
+        assertTrue(Projects.needsBuildEnvCheck(Projects.Project("app", "Android · Gradle")))
+        assertTrue(Projects.needsBuildEnvCheck(Projects.Project("lib", "Gradle")))
+        assertFalse(Projects.needsBuildEnvCheck(Projects.Project("web", "Vite · Node.js")))
+        assertFalse(Projects.needsBuildEnvCheck(Projects.Project("docs", "通用目录")))
         // 签名检查只对 Android 发布生效
-        assertTrue(Projects.needsSigningCheck("Android · Gradle", true))
-        assertFalse(Projects.needsSigningCheck("Android · Gradle", false))
-        assertFalse(Projects.needsSigningCheck("Spring Boot · Maven", true))
-        assertFalse(Projects.needsSigningCheck("Vite", true))
+        assertTrue(Projects.needsSigningCheck(Projects.Project("app", "Android · Gradle"), true))
+        assertFalse(Projects.needsSigningCheck(Projects.Project("app", "Android · Gradle"), false))
+        assertFalse(Projects.needsSigningCheck(Projects.Project("svc", "Spring Boot · Maven"), true))
+        assertFalse(Projects.needsSigningCheck(Projects.Project("web", "Vite"), true))
+    }
+
+    @Test
+    fun `项目分类由标签决定而非展示文案子串`() {
+        val vite = Projects.detectProjectType(setOf("vite.config.ts"))
+        assertTrue("识别结果应带 VITE 标签", vite.has(Projects.ProjectType.Tag.VITE))
+        assertTrue("识别结果应保留展示文案", vite.label.contains("Vite"))
+        // 仅展示文案含关键字、但领域标签为空时不得误判为 Vite 项目
+        val custom = Projects.Project("site", Projects.ProjectType("VitePress"))
+        assertFalse("展示文案不得参与领域判断", Projects.isViteType(custom))
+        assertEquals("构建", Projects.runLaunch(custom, "/root/work/site").label)
     }
 }

@@ -542,10 +542,10 @@ class ProjectViewModel(
                 items.add(DialogState.MenuItem(ProjectMenuKeys.RETRY_AGENTS, app.getString(R.string.project_retry)))
             }
             AgentLoadState.DONE -> {
-                val isGit = Projects.isGitType(project.type())
-                val isAndroid = Projects.isAndroidType(project.type())
-                val isVite = Projects.isViteType(project.type())
-                val isMaven = Projects.isMavenType(project.type())
+                val isGit = Projects.isGitType(project)
+                val isAndroid = Projects.isAndroidType(project)
+                val isVite = Projects.isViteType(project)
+                val isMaven = Projects.isMavenType(project)
                 // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
                 if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite && !isMaven) {
                     message = app.getString(R.string.project_no_agent)
