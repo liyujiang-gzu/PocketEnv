@@ -90,7 +90,7 @@ class TerminalViewModel(
     private var gitLogDir: String? = null
 
     /** 当前 Git 页签加载任务与代次：重复点击时取消旧任务并丢弃过期结果/回调。 */
-    private var gitOpenJob: Job? = null
+    internal var gitOpenJob: Job? = null
     private var gitOpenGeneration = 0L
 
     // --------------------------------------------------------------- 状态写入

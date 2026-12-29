@@ -34,6 +34,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
 import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
+import cn.qqtheme.pocketenv.shared.ui.UpdateDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -242,14 +243,14 @@ class ProjectViewModel(
     }
 
     /**
-     * 打开更新详情弹窗（与设置页「关于」共用 [UpdateSupport.updateDialog]）；
+     * 打开更新详情弹窗（与设置页「关于」共用 [UpdateDialog.create]）；
      * 打开即视为本次启动已读（[ProjectUiState.newVersion] 置空，徽标随之隐藏）。
      * 「立即更新」经 [onOpenUrl] 跳 Gitee 发布页。
      */
     fun showUpdateDialog(onOpenUrl: (String) -> Unit) {
         val meta = ui.newVersion ?: return
         ui.newVersion = null
-        showDialog(UpdateSupport.updateDialog(app, meta, BuildConfig.VERSION_NAME)) { event ->
+        showDialog(UpdateDialog.create(app, meta, BuildConfig.VERSION_NAME)) { event ->
             if (event is DialogEvent.ConfirmPressed) {
                 clearDialog()
                 onOpenUrl(meta.releaseUrlGitee())

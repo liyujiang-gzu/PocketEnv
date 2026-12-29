@@ -12,10 +12,7 @@
  */
 package cn.qqtheme.pocketenv.shared.util
 
-import android.content.Context
-import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.UpdateMeta
-import cn.qqtheme.pocketenv.shared.state.DialogState
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -23,10 +20,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 版本更新共用业务：拉取/解析 update.json、构造更新详情弹窗、发布源地址。
+ * 版本更新共用业务：拉取/解析 update.json 与发布源地址。
  *
- * <p>设置页「关于」与项目台启动检查共用本类，保证版本元数据契约、更新源地址与
- * 更新详情弹窗文案只有一处定义，避免两处实现漂移。
+ * <p>设置页「关于」与项目台启动检查共用本类，保证版本元数据契约与更新源地址
+ * 只有一处定义；更新详情弹窗属于展示层，见 `shared.ui.UpdateDialog`。
  */
 object UpdateSupport {
     /** 版本元数据地址，按更新源选择。 */
@@ -68,27 +65,6 @@ object UpdateSupport {
             jsonObj.optString("releaseNotes", ""),
             jsonObj.optString("releaseUrlGitee", RELEASES_URL),
             jsonObj.optString("releaseUrlGitHub", RELEASES_URL),
-        )
-    }
-
-    /**
-     * 更新详情弹窗（纯数据）：标题「发现新版本」+ 更新说明 + 当前/最新版本。
-     *
-     * <p>「立即更新」的跳转目标由调用方在确认事件里按更新源选定。
-     */
-    fun updateDialog(
-        context: Context,
-        meta: UpdateMeta,
-        currentVersionName: String,
-    ): DialogState.Confirm {
-        val notes = if (meta.releaseNotes().isEmpty()) context.getString(R.string.settings_no_release_notes) else meta.releaseNotes()
-        return DialogState.Confirm(
-            context.getString(R.string.settings_new_version_title, meta.versionName()),
-            notes + "\n\n" + context.getString(R.string.settings_current_version, currentVersionName) +
-                "\n" + context.getString(R.string.settings_latest_version, meta.versionName()),
-            context.getString(R.string.settings_update_now),
-            false,
-            context.getString(R.string.settings_update_later),
         )
     }
 }

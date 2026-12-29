@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.runtime.container
 import android.content.Context
 import android.net.Uri
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import java.io.File
 import java.io.IOException
 
@@ -35,7 +36,7 @@ class RootfsArchive(
         val lastModified: Long,
     )
 
-    fun localFile(): File = File(storage.guestRoot, "Download/backups/$FILE_NAME")
+    fun localFile(): File = File(BackupPaths.localDir(storage.guestRoot), FILE_NAME)
 
     fun sha256File(): File = File(localFile().path + ".sha256")
 

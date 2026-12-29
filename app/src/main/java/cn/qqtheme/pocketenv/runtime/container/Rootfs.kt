@@ -18,6 +18,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import cn.qqtheme.pocketenv.shared.util.Io
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
@@ -119,46 +120,36 @@ class Rootfs(
         val total = tarball.length()
         val hardlinks = ArrayList<Array<String>>()
         val directoryModes = ArrayList<Pair<File, Int>>()
-        CountingInputStream(BufferedInputStream(FileInputStream(tarball), 1 shl 16)).use { counted ->
+        extractArchive(context, tarball, staging, total, hardlinks, directoryModes, progress)
+        progress.update(context.getString(R.string.settings_install_configuring), total, total)
+        applyHardlinks(staging, hardlinks)
+        applyDirectoryModes(directoryModes)
+        configure(staging)
+        writeBaseManifest(context, staging)
+        write(File(staging, MARKER), "Ubuntu 24.04")
+        commitStaging(staging)
+    }
+
+    /** 解压 tar 到 staging，收集硬链接与目录 mode 供后续阶段处理。 */
+    @Throws(IOException::class)
+    private fun extractArchive(
+        context: Context,
+        tarball: File,
+        staging: File,
+        total: Long,
+        hardlinks: MutableList<Array<String>>,
+        directoryModes: MutableList<Pair<File, Int>>,
+        progress: Progress,
+    ) {
+        CountingInputStream(BufferedInputStream(FileInputStream(tarball), BUFFER_SIZE)).use { counted ->
             TarArchiveInputStream(GzipCompressorInputStream(counted)).use { tar ->
-                val buffer = ByteArray(1 shl 16)
+                val buffer = ByteArray(BUFFER_SIZE)
                 var lastReport = 0L
-                var entry: TarArchiveEntry? = tar.nextTarEntry
+                var entry = tar.nextTarEntry
                 while (entry != null) {
-                    val name = normalize(entry.name)
-                    if (name != null) {
-                        val target = File(staging, name)
-                        if (entry.isDirectory) {
-                            mkdirs(target)
-                            directoryModes.add(Pair(target, entry.mode))
-                        } else if (entry.isSymbolicLink) {
-                            val linkTarget = symlinkTarget(name, entry.linkName)
-                            if (linkTarget == null) {
-                                // 目标解析后逃出 rootfs（如过多 ..）时跳过，避免链接指向宿主任意位置
-                                entry = tar.nextTarEntry
-                                continue
-                            }
-                            mkdirs(target.parentFile)
-                            target.delete()
-                            symlink(linkTarget, target)
-                        } else if (entry.isLink) {
-                            val linked = normalize(entry.linkName)
-                            if (linked != null) hardlinks.add(arrayOf(linked, name))
-                        } else if (entry.isFile) {
-                            mkdirs(target.parentFile)
-                            target.delete()
-                            FileOutputStream(target).use { out ->
-                                var n = tar.read(buffer)
-                                while (n != -1) {
-                                    out.write(buffer, 0, n)
-                                    n = tar.read(buffer)
-                                }
-                            }
-                            chmod(target, (entry.mode and ALL_RWX) or OWNER_RW)
-                        }
-                    }
+                    extractEntry(tar, entry, staging, buffer, hardlinks, directoryModes)
                     // 设备节点、FIFO 在 proot 里由宿主 /dev 提供，直接跳过
-                    if (counted.count - lastReport > 256 * 1024) {
+                    if (counted.count - lastReport > PROGRESS_REPORT_BYTES) {
                         lastReport = counted.count
                         progress.update(
                             context.getString(R.string.settings_install_extracting),
@@ -170,26 +161,81 @@ class Rootfs(
                 }
             }
         }
-        progress.update(context.getString(R.string.settings_install_configuring), total, total)
+    }
+
+    /** 解压单个 tar 条目：目录、软链、硬链与普通文件；越界路径直接跳过。 */
+    @Throws(IOException::class)
+    private fun extractEntry(
+        tar: TarArchiveInputStream,
+        entry: TarArchiveEntry,
+        staging: File,
+        buffer: ByteArray,
+        hardlinks: MutableList<Array<String>>,
+        directoryModes: MutableList<Pair<File, Int>>,
+    ) {
+        val name = normalize(entry.name) ?: return
+        val target = File(staging, name)
+        when {
+            entry.isDirectory -> {
+                mkdirs(target)
+                directoryModes.add(Pair(target, entry.mode))
+            }
+            entry.isSymbolicLink -> {
+                // 目标解析后逃出 rootfs（如过多 ..）时跳过，避免链接指向宿主任意位置
+                val linkTarget = symlinkTarget(name, entry.linkName) ?: return
+                mkdirs(target.parentFile)
+                target.delete()
+                symlink(linkTarget, target)
+            }
+            entry.isLink -> {
+                normalize(entry.linkName)?.let { hardlinks.add(arrayOf(it, name)) }
+            }
+            entry.isFile -> {
+                mkdirs(target.parentFile)
+                target.delete()
+                FileOutputStream(target).use { out ->
+                    var n = tar.read(buffer)
+                    while (n != -1) {
+                        out.write(buffer, 0, n)
+                        n = tar.read(buffer)
+                    }
+                }
+                chmod(target, fileMode(entry.mode))
+            }
+        }
+    }
+
+    /** 回填硬链接；文件系统不支持时退回复制，保留可执行位。 */
+    @Throws(IOException::class)
+    private fun applyHardlinks(
+        staging: File,
+        hardlinks: List<Array<String>>,
+    ) {
         for (link in hardlinks) {
             val source = File(staging, link[0])
             val target = File(staging, link[1])
             mkdirs(target.parentFile)
             target.delete()
             try {
-                Os.link(source.absolutePath, target.absolutePath)
-            } catch (denied: ErrnoException) {
+                Files.createLink(target.toPath(), source.toPath())
+            } catch (denied: IOException) {
+                copyFile(source, target)
+            } catch (unsupported: UnsupportedOperationException) {
                 copyFile(source, target)
             }
         }
+    }
+
+    /** 目录 mode 延后到全部条目解压后再套用，避免后续写文件被只读权限挡住。 */
+    private fun applyDirectoryModes(directoryModes: List<Pair<File, Int>>) {
         for (directory in directoryModes) {
-            chmod(directory.first, (directory.second and ALL_RWX) or OWNER_RWX)
+            chmod(directory.first, dirMode(directory.second))
         }
+    }
 
-        configure(staging)
-        writeBaseManifest(context, staging)
-        write(File(staging, MARKER), "Ubuntu 24.04")
-
+    /** 原子启用新环境：先落重置中再删除旧目录，最后标记已安装并 rename。 */
+    @Throws(IOException::class)
+    private fun commitStaging(staging: File) {
         // 替换前先落重置中：删除旧环境半途失败也不会被当成已安装
         write(installState, STATE_RESETTING)
         deleteRecursively(rootfs)
@@ -311,7 +357,7 @@ class Rootfs(
         writeAsset(context, "guest/ubox-android-sdk", File(local, "ubox-android-sdk"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-android-ndk", File(local, "ubox-android-ndk"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-sshd", File(local, "ubox-sshd"), OWNER_RWX_GROUP_OTHER_RX)
-        writeAsset(context, "guest/ubox-backup", File(local, "ubox-backup"), OWNER_RWX_GROUP_OTHER_RX)
+        writeTemplateAsset(context, "guest/ubox-backup", File(local, "ubox-backup"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-restore", File(local, "ubox-restore"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-release-upgrade", File(local, "ubox-release-upgrade"), OWNER_RWX_GROUP_OTHER_RX)
         if (File("/system/bin/ping").exists()) {
@@ -411,6 +457,32 @@ class Rootfs(
 
         /** 首装初始化（APT 源、常用工具）尚未完成的标记文件名。 */
         private const val SETUP_MARKER = ".ubox-setup-pending"
+
+        /** 解压缓冲区大小。 */
+        private const val BUFFER_SIZE = 1 shl 16
+
+        /** 解压进度节流阈值。 */
+        private const val PROGRESS_REPORT_BYTES = 256 * 1024L
+
+        /** tar 普通文件权限：保留可执行位，并保证属主可读写以便后续配置。 */
+        internal fun fileMode(mode: Int): Int = (mode and ALL_RWX) or OWNER_RW
+
+        /** tar 目录权限：保留可执行位，并保证属主可读写以容纳后续条目。 */
+        internal fun dirMode(mode: Int): Int = (mode and ALL_RWX) or OWNER_RWX
+
+        /** POSIX 权限位到 NIO 权限集合的映射（Android API 26+ 与 JVM 通用）。 */
+        private val POSIX_PERMISSIONS =
+            listOf(
+                0b100000000 to java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                0b010000000 to java.nio.file.attribute.PosixFilePermission.OWNER_WRITE,
+                0b001000000 to java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE,
+                0b000100000 to java.nio.file.attribute.PosixFilePermission.GROUP_READ,
+                0b000010000 to java.nio.file.attribute.PosixFilePermission.GROUP_WRITE,
+                0b000001000 to java.nio.file.attribute.PosixFilePermission.GROUP_EXECUTE,
+                0b000000100 to java.nio.file.attribute.PosixFilePermission.OTHERS_READ,
+                0b000000010 to java.nio.file.attribute.PosixFilePermission.OTHERS_WRITE,
+                0b000000001 to java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE,
+            )
 
         /** 去掉 ./ 前缀，拒绝绝对路径和 ..，防止解压到 rootfs 外面。 */
         @JvmStatic
@@ -604,8 +676,8 @@ class Rootfs(
 
         private fun isSymlink(file: File): Boolean =
             try {
-                OsConstants.S_ISLNK(Os.lstat(file.absolutePath).st_mode)
-            } catch (missing: ErrnoException) {
+                Files.isSymbolicLink(file.toPath())
+            } catch (error: Exception) {
                 false
             }
 
@@ -623,13 +695,33 @@ class Rootfs(
             link: File,
         ) {
             try {
-                Os.symlink(target, link.absolutePath)
-            } catch (error: ErrnoException) {
+                Files.createSymbolicLink(link.toPath(), Paths.get(target))
+            } catch (unsupported: UnsupportedOperationException) {
+                try {
+                    Os.symlink(target, link.absolutePath)
+                } catch (error: ErrnoException) {
+                    throw IOException("创建符号链接失败 $link -> $target", error)
+                }
+            } catch (error: IOException) {
                 throw IOException("创建符号链接失败 $link -> $target", error)
             }
         }
 
         private fun chmod(
+            file: File,
+            mode: Int,
+        ) {
+            try {
+                val permissions = POSIX_PERMISSIONS.filter { mode and it.first != 0 }.map { it.second }.toSet()
+                Files.setPosixFilePermissions(file.toPath(), permissions)
+            } catch (unsupported: UnsupportedOperationException) {
+                legacyChmod(file, mode)
+            } catch (error: IOException) {
+                legacyChmod(file, mode)
+            }
+        }
+
+        private fun legacyChmod(
             file: File,
             mode: Int,
         ) {
@@ -695,6 +787,22 @@ class Rootfs(
             context.assets.open(asset).use { `in` ->
                 FileOutputStream(target).use { out -> Io.transferTo(`in`, out) }
             }
+            chmod(target, mode)
+        }
+
+        /** 写入脚本类资产：按 [BackupPaths] 契约渲染占位符后再落盘。 */
+        @Throws(IOException::class)
+        private fun writeTemplateAsset(
+            context: Context,
+            asset: String,
+            target: File,
+            mode: Int,
+        ) {
+            val rendered =
+                context.assets.open(asset).use { `in` ->
+                    BackupPaths.renderGuestScript(String(Io.readAllBytes(`in`), StandardCharsets.UTF_8))
+                }
+            write(target, rendered)
             chmod(target, mode)
         }
     }

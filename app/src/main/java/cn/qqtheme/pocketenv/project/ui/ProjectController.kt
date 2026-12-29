@@ -12,10 +12,8 @@
  */
 package cn.qqtheme.pocketenv.project.ui
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,14 +41,8 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.LocalArchiveInfo
-import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
-import cn.qqtheme.pocketenv.shared.ui.TerminalSupport
-import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
-import cn.qqtheme.pocketenv.shared.util.AndroidCompat
-import cn.qqtheme.pocketenv.shared.util.ToGuestPath
-import com.termux.terminal.TerminalSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,6 +73,13 @@ class ProjectController(
     private val activity get() = host.activity
     val ui get() = viewModel.ui
     val installUi get() = installFlow.installUi
+
+    private val installHandlers = InstallHandlers(host, installFlow)
+    private val gitCallbacks = GitCallbackAdapter(host, navigator, viewModel)
+    private val sessionDrawer =
+        SessionDrawer(host, viewModel) { name, command, dir, session, newSession, installAfterBuild ->
+            enterTerminal(name, command, dir, session, newSession, installAfterBuild)
+        }
 
     /** 用户可见的工作区路径（未解析，如 ~/work/）。 */
     val workspace: String? get() = viewModel.workspace
@@ -151,8 +150,8 @@ class ProjectController(
         installFlow.onExitApp = { finish() }
         installFlow.onCancelExit = { AppExit.exit(activity, host.terminalSessionApi) }
         viewModel.onInstalled = { installFlow.refreshPermissions() }
-        viewModel.onOpenGitInstall = { openSettingsForGit() }
-        viewModel.onOpenBuildInstall = { openSettingsForBuild() }
+        viewModel.onOpenGitInstall = { gitCallbacks.openSettingsForGit() }
+        viewModel.onOpenBuildInstall = { gitCallbacks.openSettingsForBuild() }
         // 每次启动检查一次新版本（守卫保证仅首次调用生效）：根入口覆盖项目台与终端恢复两条首帧路径
         viewModel.checkUpdateOnStartup()
         val r = rootfs()
@@ -171,9 +170,9 @@ class ProjectController(
         if (firstResume) {
             firstResume = false
         } else if (hubReady) {
-            refreshGit(false)
+            gitCallbacks.refreshGit(false)
             refreshSshState()
-            refreshSessions()
+            sessionDrawer.refreshSessions()
             // 从后台回来时静默重扫项目列表，并顺带刷新仍可见的 Git 抽屉
             onVisible()
         }
@@ -197,9 +196,9 @@ class ProjectController(
         ensureBackCallback()
         refreshAgents()
         refreshProjects()
-        refreshGit(true)
+        gitCallbacks.refreshGit(true)
         refreshSshState()
-        refreshSessions()
+        sessionDrawer.refreshSessions()
     }
 
     /**
@@ -468,7 +467,7 @@ class ProjectController(
     /** 在 guest 工作区下 git clone 仓库为项目，完成后刷新列表。 */
     private fun cloneProject(url: String) {
         val dir = Projects.resolveWorkspace(workspace)
-        ensureGit(Runnable { viewModel.cloneProject(dir, url) })
+        gitCallbacks.ensureGit(Runnable { viewModel.cloneProject(dir, url) })
     }
 
     /** 输入 Vue 3 项目名，校验通过后创建骨架并 git init。 */
@@ -478,7 +477,7 @@ class ProjectController(
 
     /** 解压 assets 里的 Vue 3 模板到 guest 暂存区，再搬进工作区并 git init。 */
     fun createVue3Project(name: String) {
-        ensureGit(Runnable { viewModel.createVue3Project(name, rootfs()) })
+        gitCallbacks.ensureGit(Runnable { viewModel.createVue3Project(name, rootfs()) })
     }
 
     /** 输入 Android 项目名，校验通过后创建骨架并 git init。 */
@@ -488,7 +487,7 @@ class ProjectController(
 
     /** 解压 assets 里的 Android 模板到 guest 暂存区，再搬进工作区并 git init。 */
     fun createAndroidProject(name: String) {
-        ensureGit(Runnable { viewModel.createAndroidProject(name, rootfs()) })
+        gitCallbacks.ensureGit(Runnable { viewModel.createAndroidProject(name, rootfs()) })
     }
 
     /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */
@@ -507,9 +506,9 @@ class ProjectController(
             key == ProjectMenuKeys.RUN -> onProjectRun(project)
             key == ProjectMenuKeys.GENERATE_RELEASE -> onGenerateRelease(project)
             key == ProjectMenuKeys.RETRY_AGENTS -> refreshAgents()
-            key == ProjectMenuKeys.GIT_MANAGE -> ensureGit(Runnable { viewModel.openGitManagement(dir) })
+            key == ProjectMenuKeys.GIT_MANAGE -> gitCallbacks.ensureGit(Runnable { viewModel.openGitManagement(dir) })
             key == ProjectMenuKeys.GIT_INIT ->
-                ensureGit(Runnable { viewModel.showGitInitConfirm(project.name()) { viewModel.gitInit(dir) } })
+                gitCallbacks.ensureGit(Runnable { viewModel.showGitInitConfirm(project.name()) { viewModel.gitInit(dir) } })
             key == ProjectMenuKeys.SETTINGS -> onOpenSettings()
             key == ProjectMenuKeys.EXPORT ->
                 viewModel.openExportMenu(project) { zip ->
@@ -525,43 +524,33 @@ class ProjectController(
     }
 
     /** git 已装则拉取远端更新；未装则引导安装。 */
-    fun gitPull(dir: String) {
-        ensureGit(Runnable { viewModel.gitPull(dir) })
-    }
+    fun gitPull(dir: String) = gitCallbacks.gitPull(dir)
 
     /** git 已装则推送本地提交；未装则引导安装。 */
-    fun gitPush(dir: String) {
-        ensureGit(Runnable { viewModel.gitPush(dir) })
-    }
+    fun gitPush(dir: String) = gitCallbacks.gitPush(dir)
 
     /** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
     fun startGitLog(
         name: String,
         dir: String,
-    ) {
-        ensureGit(Runnable { viewModel.startGitLog(name, dir) })
-    }
+    ) = gitCallbacks.startGitLog(name, dir)
 
     /** 删除确认链的最终动作：真正执行删除。 */
     fun doDelete(
         name: String,
         dir: String,
-    ) {
-        deleteProject(name, dir)
-    }
+    ) = gitCallbacks.doDelete(name, dir)
 
     /** 真正删除项目目录并刷新列表。 */
     fun deleteProject(
         name: String,
         dir: String,
-    ) {
-        viewModel.deleteProject(dir)
-    }
+    ) = gitCallbacks.deleteProject(name, dir)
 
     // ================================================================ Git 可用性
 
     /** 检测 git 安装状态：已装关引导弹窗，确认未装且允许提示时弹窗；检测失败不弹。 */
-    fun refreshGit(promptIfMissing: Boolean) = viewModel.refreshGit(promptIfMissing, ConsentSection.needsConsent())
+    fun refreshGit(promptIfMissing: Boolean) = gitCallbacks.refreshGit(promptIfMissing)
 
     /** 经会话接口同步 SSH 运行状态到 UI。 */
     private fun refreshSshState() {
@@ -570,25 +559,13 @@ class ProjectController(
     }
 
     /** git 已装则执行 onReady；未装或检测失败均弹窗引导去设置页安装。 */
-    fun ensureGit(onReady: Runnable) = viewModel.ensureGit(ConsentSection.needsConsent(), onReady)
+    fun ensureGit(onReady: Runnable) = gitCallbacks.ensureGit(onReady)
 
     /** 检测 git 是否已安装，结果回调到 UI 线程。 */
-    fun checkGitInstalled(callback: Consumer<GitState>) = viewModel.checkGitInstalled { state -> callback.accept(state) }
+    fun checkGitInstalled(callback: Consumer<GitState>) = gitCallbacks.checkGitInstalled(callback)
 
     /** 弹出「git 未安装」引导弹窗；首次同意未决时不覆盖同意弹窗。 */
-    fun showGitMissingDialog() = viewModel.showGitMissingDialog(ConsentSection.needsConsent())
-
-    /** 「去安装」：先关弹窗，再带环境 Tab 打开设置页。 */
-    private fun openSettingsForGit() {
-        viewModel.dismissGitMissingDialog()
-        navigator.openSettings(1)
-    }
-
-    /** 「去安装」：关闭构建环境弹窗后带环境 Tab 打开设置页（Maven/Gradle/JDK 都在常用工具）。 */
-    private fun openSettingsForBuild() {
-        viewModel.dismissBuildEnvDialog()
-        navigator.openSettings(1)
-    }
+    fun showGitMissingDialog() = gitCallbacks.showGitMissingDialog()
 
     /** 编辑工作区路径：弹窗输入，确认后持久化并刷新列表。 */
     private fun editWorkspace() {
@@ -622,249 +599,89 @@ class ProjectController(
         sourceIndex: Int,
         customUrl: String,
         customSha256: String,
-    ) {
-        installFlow.onStartInstall(sourceIndex, customUrl, customSha256)
-    }
+    ) = installHandlers.onStartInstall(sourceIndex, customUrl, customSha256)
 
-    override fun onCancelInstall() {
-        installFlow.onCancelInstall()
-    }
+    override fun onCancelInstall() = installHandlers.onCancelInstall()
 
-    override fun showCancelConfirm() {
-        installFlow.onCancelInstall()
-    }
+    override fun showCancelConfirm() = installHandlers.showCancelConfirm()
 
-    override fun onRetryInstall() {
-        installFlow.onRetryInstall()
-    }
+    override fun onRetryInstall() = installHandlers.onRetryInstall()
 
-    override fun onAptSourceSelected(mirrorId: String) {
-        installFlow.onAptSourceSelected(mirrorId)
-    }
+    override fun onAptSourceSelected(mirrorId: String) = installHandlers.onAptSourceSelected(mirrorId)
 
-    override fun onInstallTools() {
-        installFlow.onInstallTools()
-    }
+    override fun onInstallTools() = installHandlers.onInstallTools()
 
-    override fun onSkipTools() {
-        installFlow.onSkipTools()
-    }
+    override fun onSkipTools() = installHandlers.onSkipTools()
 
-    override fun onChangeAptSource() {
-        installFlow.onChangeAptSource()
-    }
+    override fun onChangeAptSource() = installHandlers.onChangeAptSource()
 
-    override fun onRequestNotification() {
-        if (AndroidCompat.requestNotificationPermission(activity, 0xFF02)) return
-        installFlow.refreshPermissions()
-    }
+    override fun onRequestNotification() = installHandlers.onRequestNotification()
 
-    @SuppressLint("BatteryLife")
-    override fun onRequestBattery() {
-        try {
-            host.startActivity(
-                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                    .setData("package:${activity.packageName}".toUri()),
-            )
-        } catch (error: Exception) {
-            SnackbarManager.error(activity.getString(R.string.project_permissions_open_failed))
-        }
-    }
+    override fun onRequestBattery() = installHandlers.onRequestBattery()
 
-    override fun onGrantUbuntu() {
-        installFlow.onGrantUbuntu()
-    }
+    override fun onGrantUbuntu() = installHandlers.onGrantUbuntu()
 
-    override fun onContinuePermissions() {
-        installFlow.onContinuePermissions()
-    }
+    override fun onContinuePermissions() = installHandlers.onContinuePermissions()
 
-    override fun onPickAgent(agentId: String?) {
-        installFlow.onPickAgent(agentId)
-    }
+    override fun onPickAgent(agentId: String?) = installHandlers.onPickAgent(agentId)
 
-    override fun onToggleNode() {
-        installFlow.onToggleNode()
-    }
+    override fun onToggleNode() = installHandlers.onToggleNode()
 
-    override fun onTogglePython() {
-        installFlow.onTogglePython()
-    }
+    override fun onTogglePython() = installHandlers.onTogglePython()
 
-    override fun onInstallEnvBundle() {
-        installFlow.onInstallEnvBundle()
-    }
+    override fun onInstallEnvBundle() = installHandlers.onInstallEnvBundle()
 
-    override fun onSkipEnvBundle() {
-        installFlow.onSkipEnvBundle()
-    }
+    override fun onSkipEnvBundle() = installHandlers.onSkipEnvBundle()
 
-    override fun onDrawerChanged(open: Boolean) {
-        ui.drawerOpen = open
-        if (open) {
-            // 物理打开时静默重载当前跟踪目录（原地刷新，保留文件树与提交信息）：
-            // 项目菜单打开时是项目目录，未指定时回退工作区；职责与终端页按当前会话目录加载一致
-            viewModel.openGitManagement(ui.gitDir ?: Projects.resolveWorkspace(workspace), silent = true)
-        }
-    }
+    override fun onDrawerChanged(open: Boolean) = sessionDrawer.onDrawerChanged(open)
 
-    override fun onOpenDrawer() {
-        refreshSessions()
-        ui.drawerOpen = true
-        // 抽屉打开动画期间尚未触发 onDrawerChanged 加载，先置加载态避免误显示「无受版本管理的文件」
-        ui.gitDrawer = ui.gitDrawer.copy(loading = true)
-    }
+    override fun onOpenDrawer() = sessionDrawer.onOpenDrawer()
 
-    override fun onSwitchSession(index: Int) {
-        val sessions = host.terminalSessionApi?.sessions() ?: return
-        if (index !in sessions.indices) return
-        ui.drawerOpen = false
-        enterTerminal(null, null, null, index)
-    }
+    override fun onSwitchSession(index: Int) = sessionDrawer.onSwitchSession(index)
 
-    override fun onNewSession() {
-        ui.drawerOpen = false
-        // 路由携带 newSession：进入终端后无论现有会话多少都新建并附加
-        enterTerminal(null, null, Projects.resolveWorkspace(workspace), newSession = true)
-    }
+    override fun onNewSession() = sessionDrawer.onNewSession()
 
-    override fun onStopSession(index: Int) {
-        val sessions = host.terminalSessionApi?.sessions() ?: return
-        if (index !in sessions.indices) return
-        deleteSession(sessions[index])
-    }
-
-    /** 结束会话；运行中的会话先经 ViewModel 确认弹窗，避免误终止正在执行的安装或编译。 */
-    private fun deleteSession(session: TerminalSession) {
-        val api = host.terminalSessionApi ?: return
-        if (!session.isRunning()) {
-            removeSession(api, session)
-            return
-        }
-        val index = api.sessions().indexOf(session)
-        if (index < 0) return
-        val label = TerminalSupport.sessionLabel(activity, index + 1, session.mSessionName, session.title)
-        viewModel.confirmStopSession(index, label) { stopSessionByIndex(index) }
-    }
-
-    /** 确认弹窗后按服务会话列表下标结束会话。 */
-    private fun stopSessionByIndex(index: Int) {
-        val api = host.terminalSessionApi ?: return
-        val sessions = api.sessions()
-        if (index in sessions.indices) removeSession(api, sessions[index])
-    }
-
-    private fun removeSession(
-        api: TerminalSessionApi,
-        session: TerminalSession,
-    ) {
-        api.removeSession(session)
-        refreshSessions()
-        // 结束最后一个会话：关闭抽屉并留在项目台，不自动进入终端
-        if (ui.sessions.isEmpty()) ui.drawerOpen = false
-    }
+    override fun onStopSession(index: Int) = sessionDrawer.onStopSession(index)
 
     /** 刷新会话列表抽屉快照：经 [cn.qqtheme.pocketenv.api.TerminalSessionApi] 读取同进程会话（项目台不绑定服务）。 */
-    fun refreshSessions() {
-        val sessions =
-            host.terminalSessionApi
-                ?.sessions()
-                ?.toList()
-                .orEmpty()
-        ui.sessions =
-            sessions.mapIndexed { index, session ->
-                SessionItem(
-                    label = TerminalSupport.sessionLabel(activity, index + 1, session.mSessionName, session.title),
-                    running = session.isRunning(),
-                    // 项目台没有挂载 TerminalView，无法判定「当前」会话
-                    current = false,
-                )
-            }
-        // 状态条 chip 与会话快照同源刷新：导航返回、抽屉结束会话等所有刷新点都会同步计数
-        ui.runningSessions = ui.sessions.count { it.running }
-    }
+    fun refreshSessions() = sessionDrawer.refreshSessions()
 
-    override fun onGitAction(key: String) {
-        // 设置入口不依赖仓库根目录，先于 root 解析处理
-        if (key == GitDrawerAction.SETTINGS) {
-            navigator.openSettings(tab = 1, openGitConfig = true)
-            return
-        }
-        val root = ui.gitDrawer.repoRoot ?: return
-        // 任务名/日志用仓库目录名，便于区分同页多个项目
-        val name = root.trimEnd('/').substringAfterLast('/')
-        when (key) {
-            GitDrawerAction.REFRESH -> viewModel.refreshGitDrawer()
-            GitDrawerAction.COMMIT -> viewModel.showGitChanges(root)
-            GitDrawerAction.PULL -> gitPull(root)
-            GitDrawerAction.PUSH -> gitPush(root)
-            GitDrawerAction.LOG -> startGitLog(name, root)
-            else -> SnackbarManager.error(activity.getString(R.string.terminal_git_unknown_action, key))
-        }
-    }
+    override fun onGitAction(key: String) = gitCallbacks.onGitAction(key)
 
     override fun onGitDiff(
         path: String,
         kind: GitChangeKind,
-    ) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.showGitDiff(root, path, kind)
-    }
+    ) = gitCallbacks.onGitDiff(path, kind)
 
-    override fun onGitStage(path: String) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.stageGit(root, path)
-    }
+    override fun onGitStage(path: String) = gitCallbacks.onGitStage(path)
 
     override fun onGitUnstage(
         path: String,
         originPath: String?,
-    ) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.unstageGit(root, path, originPath)
-    }
+    ) = gitCallbacks.onGitUnstage(path, originPath)
 
     override fun onGitDiscard(
         path: String,
         kind: GitChangeKind,
         originPath: String?,
-    ) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.discardGit(root, path, kind, originPath)
-    }
+    ) = gitCallbacks.onGitDiscard(path, kind, originPath)
 
-    override fun onOpenGitFile(path: String) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        navigator.openEditor(ToGuestPath.join(root, path), path)
-    }
+    override fun onOpenGitFile(path: String) = gitCallbacks.onOpenGitFile(path)
 
-    override fun onGitRename(path: String) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.showGitRename(root, path)
-    }
+    override fun onGitRename(path: String) = gitCallbacks.onGitRename(path)
 
-    override fun onGitDelete(path: String) {
-        val root = ui.gitDrawer.repoRoot ?: return
-        viewModel.confirmGitDelete(root, path)
-    }
+    override fun onGitDelete(path: String) = gitCallbacks.onGitDelete(path)
 
-    override fun onGitQueryChange(query: String) {
-        // 输入变化即清空上次命中：旧关键字的结果不再展示，等待停顿后重新搜索
-        ui.gitDrawer = ui.gitDrawer.copy(search = ui.gitDrawer.search.withQuery(query))
-    }
+    override fun onGitQueryChange(query: String) = gitCallbacks.onGitQueryChange(query)
 
-    override fun onGitSearch(query: String) {
-        viewModel.searchGitContent(query)
-    }
+    override fun onGitSearch(query: String) = gitCallbacks.onGitSearch(query)
 
     /** 点击空态工作区目录：切换到该目录的 Git 分组（仓库展示文件树，非仓库提示可初始化）。 */
-    override fun onGitWorkspaceDir(dir: GitWorkspaceDir) {
-        viewModel.openGitManagement(dir.path)
-    }
+    override fun onGitWorkspaceDir(dir: GitWorkspaceDir) = gitCallbacks.onGitWorkspaceDir(dir)
 
     override fun onDialogEvent(event: DialogEvent) {
         viewModel.onDialogEvent(event)
-        installFlow.onDialogEvent(event)
+        installHandlers.onDialogEvent(event)
     }
 
     /** 下载并解压 Ubuntu rootfs（由 OnboardingViewModel 触发）。 */

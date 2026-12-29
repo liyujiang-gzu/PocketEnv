@@ -86,8 +86,7 @@ class Projects private constructor() {
         const val EXPORT_MARKER = "UBOX_EXPORT="
 
         /** 构建与导出产物统一落到宿主的公共备份目录；guest 内经 proot 映射为同一路径。 */
-        @Suppress("SdCardPath") // 这是 guest 内路径，宿主侧不做文件访问，不能换成 Context API
-        const val EXPORT_DIR = "/sdcard/Download/backups"
+        const val EXPORT_DIR = BackupPaths.GUEST_DIR
 
         /** 发布包/导出归档文件名的时间戳格式（`date` 命令参数），两处脚本共用，改一处即全生效。 */
         const val STAMP_FORMAT = "+%Y%m%d-%H%M%S"
@@ -667,17 +666,36 @@ class Projects private constructor() {
         /** 生成构建 debug APK 并拷贝到 [EXPORT_DIR] 的 guest 脚本（返回 APK 文件名）。 */
         @JvmStatic
         fun debugBuildScript(dir: String): String =
+            gradleApkBuildScript(
+                dir = dir,
+                task = "./gradlew assembleDebug --info",
+                apkFind = "find . -path '*/build/outputs/apk/debug/*.apk' | head -1",
+                apkMissing = "构建失败：gradle 成功但未找到 debug APK",
+            )
+
+        /**
+         * debug/release 共用的 Gradle APK 构建脚本骨架：目录守卫、SDK/信任库预检、
+         * 包装器兜底、执行任务、APK 查找、拷贝到备份目录与机器标记输出。
+         */
+        private fun gradleApkBuildScript(
+            dir: String,
+            task: String,
+            apkFind: String,
+            apkMissing: String,
+            preflight: String = "",
+        ): String =
             "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
+                preflight +
                 "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
                 // 老环境里的 profile 脚本可能没带自检，构建前补一次；修不好就直接失败，
                 // 否则 gradle 只会抛出看不懂的 trustAnchors SSL 异常
                 "ubox-install java-trust || { echo '构建失败：JVM 信任库不可用，gradle 无法通过 HTTPS 下载依赖'; exit 1; }\n" +
                 ensureGradleWrapper() +
-                "./gradlew assembleDebug --info\n" +
+                task + "\n" +
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
-                "APK=\"\$(find . -path '*/build/outputs/apk/debug/*.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 debug APK'; exit 1; }\n" +
+                "APK=\"\$($apkFind)\"\n" +
+                "[ -n \"\$APK\" ] || { echo '" + apkMissing + "'; exit 1; }\n" +
                 "NAME=\"\$(basename \"\$APK\")\"\n" +
                 "cp \"\$APK\" $EXPORT_DIR/ || { echo '构建失败：拷贝 APK 到备份目录失败'; exit 1; }\n" +
                 "echo \"已拷贝到 $EXPORT_DIR/\$NAME\"\n" +
@@ -739,23 +757,15 @@ class Projects private constructor() {
          */
         @JvmStatic
         fun releaseBuildScript(dir: String): String =
-            "cd " + Shell.quote(dir) + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
-                "grep -q \"signingConfig\" app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts 2>/dev/null || " +
-                "{ echo '构建失败：未配置 release 签名，请在 app/build.gradle(.kts) 中添加 signingConfig 后重试'; exit 1; }\n" +
-                "source /etc/profile.d/ubox-android-sdk.sh 2>/dev/null\n" +
-                "ubox-install java-trust || { echo '构建失败：JVM 信任库不可用，gradle 无法通过 HTTPS 下载依赖'; exit 1; }\n" +
-                ensureGradleWrapper() +
-                "./gradlew clean assembleRelease --info\n" +
-                "rc=\$?\n" +
-                "[ \$rc -eq 0 ] || { echo \"构建失败：gradlew 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
-                "APK=\"\$(find . -path '*/build/outputs/apk/release/*.apk' ! -name '*-unsigned.apk' | head -1)\"\n" +
-                "[ -n \"\$APK\" ] || { echo '构建失败：gradle 成功但未找到 release APK'; exit 1; }\n" +
-                "NAME=\"\$(basename \"\$APK\")\"\n" +
-                "cp \"\$APK\" $EXPORT_DIR/ || { echo '构建失败：拷贝 APK 到备份目录失败'; exit 1; }\n" +
-                "echo \"已拷贝到 $EXPORT_DIR/\$NAME\"\n" +
-                "echo \"$APK_MARKER$EXPORT_DIR/\$NAME\"\n" +
-                "echo \"$EXPORT_MARKER$EXPORT_DIR/\$NAME\"\n" +
-                "echo \"\$NAME\""
+            gradleApkBuildScript(
+                dir = dir,
+                task = "./gradlew clean assembleRelease --info",
+                apkFind = "find . -path '*/build/outputs/apk/release/*.apk' ! -name '*-unsigned.apk' | head -1",
+                apkMissing = "构建失败：gradle 成功但未找到 release APK",
+                preflight =
+                    "grep -q \"signingConfig\" app/build.gradle app/build.gradle.kts build.gradle build.gradle.kts 2>/dev/null || " +
+                        "{ echo '构建失败：未配置 release 签名，请在 app/build.gradle(.kts) 中添加 signingConfig 后重试'; exit 1; }\n",
+            )
 
         /**
          * 生成启动 Vite 开发服务器的 guest 脚本：每次先 `npm install` 确保依赖已安装，

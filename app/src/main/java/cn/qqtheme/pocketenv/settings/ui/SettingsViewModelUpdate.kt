@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.UpdateMeta
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.ui.UpdateDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import kotlinx.coroutines.Dispatchers
@@ -132,7 +133,7 @@ private fun SettingsViewModel.showUpdateDialog(
 ) {
     val url = if (source == UpdateSource.GITHUB) meta.releaseUrlGitHub() else meta.releaseUrlGitee()
     showDialog(
-        UpdateSupport.updateDialog(context, meta, BuildConfig.VERSION_NAME),
+        UpdateDialog.create(context, meta, BuildConfig.VERSION_NAME),
     ) { event ->
         if (event is DialogEvent.ConfirmPressed) {
             clearDialog()

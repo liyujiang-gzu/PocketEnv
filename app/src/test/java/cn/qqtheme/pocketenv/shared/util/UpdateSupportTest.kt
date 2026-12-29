@@ -12,22 +12,17 @@
  */
 package cn.qqtheme.pocketenv.shared.util
 
-import cn.qqtheme.pocketenv.R
 import org.json.JSONException
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 版本更新共用业务：update.json 解析兜底与更新详情弹窗构造。 */
+/** 版本更新共用业务：update.json 解析兜底。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class UpdateSupportTest {
-    private val context = RuntimeEnvironment.getApplication()
-
     @Test
     fun `解析完整字段`() {
         val json =
@@ -54,29 +49,5 @@ class UpdateSupportTest {
     @Test(expected = JSONException::class)
     fun `非 JSON 文本解析抛异常`() {
         UpdateSupport.parse("not json")
-    }
-
-    @Test
-    fun `updateDialog 构造带说明与版本对照的确认弹窗`() {
-        val meta =
-            UpdateSupport.parse(
-                """{"versionCode":99,"versionName":"9.9","releaseNotes":"更新说明","releaseUrlGitee":"https://gitee.com/x","releaseUrlGitHub":"https://github.com/x"}""",
-            )
-        val dialog = UpdateSupport.updateDialog(context, meta, "1.0")
-        assertEquals(context.getString(R.string.settings_new_version_title, "9.9"), dialog.title)
-        assertTrue("应包含更新说明", dialog.message.contains("更新说明"))
-        assertTrue("应包含当前版本", dialog.message.contains(context.getString(R.string.settings_current_version, "1.0")))
-        assertEquals(context.getString(R.string.settings_update_now), dialog.confirmLabel)
-        assertEquals(context.getString(R.string.settings_update_later), dialog.dismissLabel)
-    }
-
-    @Test
-    fun `updateDialog 无说明时兜底文案`() {
-        val meta = UpdateSupport.parse("""{"versionCode":99,"versionName":"9.9","releaseNotes":""}""")
-        val dialog = UpdateSupport.updateDialog(context, meta, "1.0")
-        assertTrue(
-            "空说明应兜底",
-            dialog.message.contains(context.getString(R.string.settings_no_release_notes)),
-        )
     }
 }

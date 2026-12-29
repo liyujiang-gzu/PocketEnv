@@ -721,15 +721,13 @@ class SettingsViewModelTest {
             viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
             viewModel.showAiSearchRegionPicker(Toolbox.find("ai-search-mcp")!!) { }
             viewModel.onDialogEvent(DialogEvent.MultiSelectConfirmed(listOf("intl")))
-            // putString 在 viewModelScope 异步落盘：轮询等待（同 idleUntil 的主 Looper idle 机制）
-            var saved: String? = null
-            var waits = 0
-            while (saved == null && waits < 100) {
+            // putString 在 viewModelScope 异步落盘：轮询主 Looper 直到出现持久化值
+            val regionKey = viewModel.prefs.mcpAiSearchRegion()
+            await {
                 Shadows.shadowOf(Looper.getMainLooper()).idle()
-                saved = viewModel.prefs.string(viewModel.prefs.mcpAiSearchRegion())
-                if (saved == null) Thread.sleep(10)
-                waits++
+                runBlocking { viewModel.prefs.string(regionKey) } != null
             }
+            val saved = viewModel.prefs.string(regionKey)
             assertEquals(
                 "确认后应持久化区域",
                 "intl",
@@ -751,7 +749,7 @@ class SettingsViewModelTest {
     fun `configureGenImage 已安装 node 时直接打开模型配置`() {
         viewModel.applyStatus(mapOf("node" to true), "", "", "", "", 0)
         viewModel.configureGenImage { _, _ -> }
-        idleUntil { viewModel.ui.dialog is DialogState.Form }
+        await { viewModel.ui.dialog is DialogState.Form }
         assertTrue("Node.js 已安装应直接进入模型配置", viewModel.ui.dialog is DialogState.Form)
     }
 
@@ -962,14 +960,5 @@ class SettingsViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         assertTrue("确认后应请求电池优化设置", requested)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
-    }
-
-    /** 驱动主线程队列直到条件满足（ViewModel 的异步表单读取需要 IO 回跳）。 */
-    private fun idleUntil(condition: () -> Boolean) {
-        repeat(100) {
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(10)
-        }
     }
 }

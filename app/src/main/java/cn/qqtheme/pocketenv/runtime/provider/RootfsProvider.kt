@@ -144,7 +144,7 @@ class RootfsProvider : DocumentsProvider() {
         displayName: String,
     ): String {
         val parent = fileFor(parentDocumentId)
-        if (parent == null || !parent.isDirectory || !writable(parent) || idCannotWrite(parentDocumentId)) {
+        if (safAccessNotGranted() || parent == null || !parent.isDirectory || !writable(parent) || idCannotWrite(parentDocumentId)) {
             throw FileNotFoundException("只有 /root 可写")
         }
         val name = sanitizeName(displayName)
@@ -165,7 +165,7 @@ class RootfsProvider : DocumentsProvider() {
     @Throws(FileNotFoundException::class)
     override fun deleteDocument(documentId: String) {
         val file = fileFor(documentId)
-        if (file == null || idCannotWrite(documentId) || isRootDir(documentId)) {
+        if (safAccessNotGranted() || file == null || idCannotWrite(documentId) || isRootDir(documentId)) {
             throw FileNotFoundException("只有 /root 下的内容可删除")
         }
         deleteTree(file)
@@ -177,7 +177,7 @@ class RootfsProvider : DocumentsProvider() {
         displayName: String,
     ): String {
         val file = fileFor(documentId)
-        if (file == null || idCannotWrite(documentId) || isRootDir(documentId)) {
+        if (safAccessNotGranted() || file == null || idCannotWrite(documentId) || isRootDir(documentId)) {
             throw FileNotFoundException("只有 /root 下的内容可重命名")
         }
         val name = sanitizeName(displayName)
@@ -195,6 +195,7 @@ class RootfsProvider : DocumentsProvider() {
         parentDocumentId: String,
         documentId: String,
     ): Boolean {
+        if (safAccessNotGranted()) return false
         val parent = fileFor(parentDocumentId)
         val child = fileFor(documentId)
         if (parent == null || child == null) return false
@@ -207,24 +208,26 @@ class RootfsProvider : DocumentsProvider() {
 
     /** documentId 是相对 rootfs 的路径；ROOT_ID 表示根目录。 */
     private fun fileFor(documentId: String?): File? {
+        val root = rootfs?.rootfs ?: return null
         if (documentId == null) return null
-        if (ROOT_ID == documentId) return rootfs?.rootfs
-        if (documentId.isEmpty() || documentId.startsWith("/")) return null
-        for (part in (documentId as java.lang.String).split("/", -1)) {
+        if (ROOT_ID == documentId) return root
+        if (documentId.isEmpty() || documentId.startsWith("/") || documentId.endsWith("/")) return null
+        for (part in documentId.split('/')) {
             if (part.isEmpty() || part == "." || part == "..") return null
         }
-        val file = File(rootfs!!.rootfs, documentId)
+        val file = File(root, documentId)
         return if (insideRootfs(file)) file else null
     }
 
-    private fun insideRootfs(file: File): Boolean =
-        try {
-            val root = rootfs!!.rootfs.canonicalPath
+    private fun insideRootfs(file: File): Boolean {
+        return try {
+            val root = rootfs?.rootfs?.canonicalPath ?: return false
             val path = file.canonicalPath
             path == root || path.startsWith(root + File.separator)
         } catch (error: IOException) {
             false
         }
+    }
 
     /**
      * 「授权访问 Ubuntu」开关是否开启。各查询入口先调：关闭即隐藏 root、第三方读不到内容。
@@ -255,14 +258,16 @@ class RootfsProvider : DocumentsProvider() {
     }
 
     /** 只有 /root 下的节点可写。用规范化路径判断，避免 /root 里的符号链接指到别处。 */
-    private fun writable(file: File): Boolean =
-        try {
-            val root = File(rootfs!!.rootfs, "root").canonicalPath
+    private fun writable(file: File): Boolean {
+        val rootfsDir = rootfs?.rootfs ?: return false
+        return try {
+            val root = File(rootfsDir, "root").canonicalPath
             val path = file.canonicalPath
             path == root || path.startsWith(root + File.separator)
         } catch (error: IOException) {
             false
         }
+    }
 
     private fun flags(
         documentId: String,
