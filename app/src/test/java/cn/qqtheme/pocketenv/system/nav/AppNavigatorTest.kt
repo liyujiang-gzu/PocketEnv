@@ -92,6 +92,19 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun `openWebPage 推入携带标题与地址的内置浏览器路由`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.openWebPage("http://localhost:5173/", "开发预览")
+
+        assertEquals(listOf<NavKey>(ProjectRoute, WebRoute("开发预览", "http://localhost:5173/")), stack.toList())
+        navigator.back()
+        assertEquals(ProjectRoute, stack.last())
+    }
+
+    @Test
     fun `openProfessional 推入内置专业版网页路由`() {
         val navigator = AppNavigator()
         val stack = NavBackStack<NavKey>(ProjectRoute)

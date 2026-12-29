@@ -363,7 +363,14 @@ class ProjectController(
         val launch = if (release) Projects.releaseLaunch(project, dir) else Projects.runLaunch(project, dir)
         val start =
             Runnable {
-                enterTerminal(project.name() + " · " + launch.label, launch.script, dir, installAfterBuild = launch.installApk)
+                enterTerminal(
+                    project.name() + " · " + launch.label,
+                    launch.script,
+                    dir,
+                    installAfterBuild = launch.installApk,
+                    devServer = launch.devServer,
+                    exportDist = launch.exportDist,
+                )
             }
         val afterEnvCheck =
             Runnable {
@@ -580,6 +587,8 @@ class ProjectController(
         session: Int? = null,
         newSession: Boolean = false,
         installAfterBuild: Boolean = false,
+        devServer: Boolean = false,
+        exportDist: Boolean = false,
     ) {
         navigator.navigateToTerminal(
             TerminalRoute(
@@ -589,6 +598,8 @@ class ProjectController(
                 session = session,
                 newSession = newSession,
                 installAfterBuild = installAfterBuild,
+                devServer = devServer,
+                exportDist = exportDist,
             ),
         )
     }

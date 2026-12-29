@@ -23,6 +23,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
+import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.await
@@ -33,6 +34,8 @@ import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
+import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -201,17 +204,16 @@ class TerminalControllerTest {
     }
 
     @Test
-    fun `安装后构建会话结束时拉起安装器`() {
+    fun `安装后构建会话结束时弹窗确认，确认后才拉起安装器`() {
         val created = newSession(name = "run", title = "run")
         val emulator = Mockito.mock(TerminalEmulator::class.java)
         val screen = Mockito.mock(TerminalBuffer::class.java)
         Mockito.`when`(created.emulator).thenReturn(emulator)
         Mockito.`when`(emulator.screen).thenReturn(screen)
-        val apk =
-            StorageBridge(activity()).guestToHost("/sdcard/Download/backups/built.apk")!!.apply {
-                parentFile?.mkdirs()
-                writeText("apk")
-            }
+        StorageBridge(activity()).guestToHost("/sdcard/Download/backups/built.apk")!!.apply {
+            parentFile?.mkdirs()
+            writeText("apk")
+        }
         Mockito.`when`(screen.transcriptText).thenReturn("building...\n${"UBOX_APK=/sdcard/Download/backups/built.apk"}\n")
         val fixture = fixture(FakeTerminalApi { created })
 
@@ -222,9 +224,206 @@ class TerminalControllerTest {
         val client = fixture.api.lastClient ?: error("未捕获会话客户端")
         client.onSessionFinished(created)
 
+        assertTrue("安装前应先弹确认框", fixture.controller.ui.dialog is DialogState.Confirm)
+        assertTrue("未确认前不应拉起安装器", fixture.host.startedIntents.isEmpty())
+        val dialog = fixture.controller.ui.dialog as DialogState.Confirm
+        assertTrue("弹窗应展示 APK 路径", dialog.message.contains("/sdcard/Download/backups/built.apk"))
+        assertTrue("弹窗应展示 APK 大小", dialog.message.contains("3 B"))
+
+        fixture.controller.onDialogEvent(DialogEvent.ConfirmPressed)
+        await { fixture.host.startedIntents.size == 1 }
         val started = fixture.host.startedIntents.single()
         assertEquals(Intent.ACTION_VIEW, started.action)
         assertTrue(started.data.toString().endsWith("built.apk"))
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `安装后构建确认弹窗取消时不拉起安装器`() {
+        val created = newSession(name = "run", title = "run")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        StorageBridge(activity()).guestToHost("/sdcard/Download/backups/cancel.apk")!!.apply {
+            parentFile?.mkdirs()
+            writeText("apk")
+        }
+        Mockito.`when`(screen.transcriptText).thenReturn("${Projects.APK_MARKER}/sdcard/Download/backups/cancel.apk\n")
+        val fixture = fixture(FakeTerminalApi { created })
+
+        fixture.controller.onAttach(
+            TerminalRoute(command = "make apk", name = "run", dir = "/work/app", installAfterBuild = true),
+        )
+        fixture.connect()
+        fixture.api.lastClient!!.onSessionFinished(created)
+        fixture.controller.onDialogEvent(DialogEvent.Dismiss)
+
+        assertNull("取消后应关闭弹窗", fixture.controller.ui.dialog)
+        assertTrue("取消后不应拉起安装器", fixture.host.startedIntents.isEmpty())
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `开发服务器会话输出访问地址时弹窗提示，确认后用内置浏览器打开`() {
+        val created = newSession(name = "web · 运行", title = "npm run dev")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        Mockito.`when`(screen.transcriptText).thenReturn("")
+        val fixture = fixture(FakeTerminalApi { created })
+
+        fixture.controller.onAttach(
+            TerminalRoute(
+                command = "npm run dev",
+                name = "web · 运行",
+                dir = "/root/work/web",
+                devServer = true,
+            ),
+        )
+        fixture.connect()
+        val client = fixture.api.lastClient ?: error("未捕获会话客户端")
+        Mockito.`when`(screen.transcriptText).thenReturn("  ➜  Local:   http://localhost:5173/\n")
+        client.onTextChanged(created)
+
+        val dialog = fixture.controller.ui.dialog as DialogState.Confirm
+        assertTrue("弹窗应展示访问地址", dialog.message.contains("http://localhost:5173/"))
+        assertEquals("取消前不应打开内置浏览器", null, fixture.navigator.openedWebPage)
+
+        fixture.controller.onDialogEvent(DialogEvent.ConfirmPressed)
+        await { fixture.navigator.openedWebPage != null }
+        assertEquals("http://localhost:5173/", fixture.navigator.openedWebPage)
+        assertEquals(
+            fixture.host.activity.getString(R.string.terminal_dev_server_browser_title),
+            fixture.navigator.openedWebPageTitle,
+        )
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `开发服务器访问确认取消后，同一会话再次输出不重复弹窗`() {
+        val created = newSession(name = "web · 运行", title = "npm run dev")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        Mockito.`when`(screen.transcriptText).thenReturn("  ➜  Local:   http://localhost:5173/\n")
+        val fixture = fixture(FakeTerminalApi { created })
+
+        fixture.controller.onAttach(
+            TerminalRoute(command = "npm run dev", name = "web · 运行", dir = "/root/work/web", devServer = true),
+        )
+        fixture.connect()
+        val client = fixture.api.lastClient ?: error("未捕获会话客户端")
+        client.onTextChanged(created)
+        fixture.controller.onDialogEvent(DialogEvent.Dismiss)
+
+        Mockito.`when`(screen.transcriptText).thenReturn("  ➜  Local:   http://localhost:5173/\nhmr update /src/App.vue\n")
+        client.onTextChanged(created)
+
+        assertNull("同一次启动只提示一次", fixture.controller.ui.dialog)
+        assertNull(fixture.navigator.openedWebPage)
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `Vite发布构建生成dist后弹窗确认，选择格式后复用导出脚本打包到SD卡`() {
+        SnackbarManager.clearQueue()
+        val created = newSession(name = "web · 发布", title = "npm run build")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        val exportSession = newSession(name = "web · 打包", title = "export")
+        val exportEmulator = Mockito.mock(TerminalEmulator::class.java)
+        val exportScreen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(exportSession.emulator).thenReturn(exportEmulator)
+        Mockito.`when`(exportEmulator.screen).thenReturn(exportScreen)
+        val queue = ArrayDeque(listOf(created, exportSession))
+        val fixture = fixture(FakeTerminalApi { queue.removeFirst() })
+        val downloads = RecordingDownloads()
+        val storage = StorageBridge(activity(), downloads)
+        storage.prepareGuestDirs()
+        val archive =
+            storage.guestToHost("/sdcard/Download/web.tar.gz")!!.apply {
+                parentFile?.mkdirs()
+                writeText("archive")
+            }
+        fixture.controller.storage = storage
+
+        fixture.controller.onAttach(
+            TerminalRoute(
+                command = "npm run build",
+                name = "web · 发布",
+                dir = "/root/work/web",
+                exportDist = true,
+            ),
+        )
+        fixture.connect()
+        Mockito.`when`(screen.transcriptText).thenReturn("built\n${Projects.DIST_MARKER}/root/work/web/dist\n")
+        fixture.api.lastClient!!.onSessionFinished(created)
+
+        val confirm = fixture.controller.ui.dialog as DialogState.Confirm
+        assertEquals(
+            fixture.host.activity.getString(R.string.terminal_dist_export_confirm),
+            confirm.confirmLabel,
+        )
+        fixture.controller.onDialogEvent(DialogEvent.ConfirmPressed)
+        val choose = fixture.controller.ui.dialog as DialogState.Choose
+        assertEquals(
+            listOf(
+                fixture.host.activity.getString(R.string.project_export_tar),
+                fixture.host.activity.getString(R.string.project_export_zip),
+            ),
+            choose.options,
+        )
+        fixture.controller.onDialogEvent(DialogEvent.Picked(0))
+
+        await { fixture.api.commandCreates.size == 2 }
+        val (name, command) = fixture.api.commandCreates.last()
+        assertEquals(fixture.host.activity.getString(R.string.terminal_dist_export_session, "web"), name)
+        assertEquals(Projects.viteDistExportScript("/root/work/web", false), command)
+
+        Mockito
+            .`when`(exportScreen.transcriptText)
+            .thenReturn("${Projects.EXPORT_MARKER}/sdcard/Download/web.tar.gz\n")
+        fixture.api.lastClient!!.onSessionFinished(exportSession)
+
+        await { downloads.exported.size == 1 }
+        assertEquals("web.tar.gz" to StorageBridge.DOWNLOAD_RELATIVE_PATH, downloads.exported.single())
+        assertTrue("导出到 SD 卡后删除应用内副本", !archive.exists())
+        await { SnackbarManager.lastMessage?.type == SnackbarType.SUCCESS }
+        assertTrue(
+            "提示应展示 SD 卡下载目录",
+            SnackbarManager.lastMessage?.message?.contains(Projects.DOWNLOAD_DIR) == true,
+        )
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `Vite发布构建未输出dist标记时不弹导出确认`() {
+        val created = newSession(name = "web · 发布", title = "npm run build")
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        Mockito.`when`(screen.transcriptText).thenReturn("构建失败：npm run build 退出码 1\n")
+        val fixture = fixture(FakeTerminalApi { created })
+
+        fixture.controller.onAttach(
+            TerminalRoute(
+                command = "npm run build",
+                name = "web · 发布",
+                dir = "/root/work/web",
+                exportDist = true,
+            ),
+        )
+        fixture.connect()
+        fixture.api.lastClient!!.onSessionFinished(created)
+
+        assertNull("构建失败不应弹导出确认", fixture.controller.ui.dialog)
+        assertTrue(fixture.api.commandCreates.size == 1)
         fixture.controller.onDetach()
     }
 
@@ -580,6 +779,8 @@ class TerminalControllerTest {
         var settingsTab: Int? = null
         var settingsGitConfig = false
         var proOpened = false
+        var openedWebPage: String? = null
+        var openedWebPageTitle: String? = null
 
         override fun openSettings(
             tab: Int?,
@@ -596,6 +797,14 @@ class TerminalControllerTest {
         }
 
         override fun openDesktop() = Unit
+
+        override fun openWebPage(
+            url: String,
+            title: String,
+        ) {
+            openedWebPage = url
+            openedWebPageTitle = title
+        }
 
         override fun openEditor(
             guestPath: String,

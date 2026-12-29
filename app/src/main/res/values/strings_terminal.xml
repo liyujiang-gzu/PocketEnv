@@ -102,6 +102,19 @@
     <string name="terminal_delete_failed">删除失败：%1$s</string>
     <string name="terminal_session_exited">%1$s（已退出）</string>
 
+    <!-- 构建/运行结果提示：APK 安装确认与开发服务器访问 -->
+    <string name="terminal_apk_install_title">安装 APK？</string>
+    <string name="terminal_apk_install_message">路径：%1$s\n大小：%2$s\n\n是否立即安装？</string>
+    <string name="terminal_apk_install_confirm">安装</string>
+    <string name="terminal_dev_server_title">开发服务器已启动</string>
+    <string name="terminal_dev_server_message">访问地址：%1$s\n\n是否使用内置浏览器打开？</string>
+    <string name="terminal_dev_server_confirm">访问</string>
+    <string name="terminal_dev_server_browser_title">开发预览</string>
+    <string name="terminal_dist_export_title">发布包已生成</string>
+    <string name="terminal_dist_export_message">dist 已生成，是否打包并导出到 SD 卡？</string>
+    <string name="terminal_dist_export_confirm">打包</string>
+    <string name="terminal_dist_export_session">%1$s · 打包</string>
+
     <!-- 高危快捷键（中断）二次确认 Snackbar -->
     <string name="terminal_confirm_sigint">确认中断 Ctrl+C？</string>
     <string name="terminal_confirm_action">确认</string>

@@ -317,6 +317,33 @@ class TerminalViewModel(
         _ui.value = _ui.value.copy(dialog = AppRestart.confirmDialog(app))
     }
 
+    /** APK 安装确认弹窗（纯数据）：展示路径与大小，确认后由宿主拉起安装器。 */
+    fun confirmInstallApk(
+        path: String,
+        size: String,
+    ) {
+        intent = DialogIntent.InstallApk(path)
+        _ui.value = _ui.value.copy(dialog = TerminalSupport.apkInstallConfirmDialog(app, path, size))
+    }
+
+    /** 开发服务器访问确认弹窗（纯数据）：确认后由宿主用内置浏览器打开地址。 */
+    fun confirmOpenDevServer(url: String) {
+        intent = DialogIntent.OpenDevServer(url)
+        _ui.value = _ui.value.copy(dialog = TerminalSupport.devServerConfirmDialog(app, url))
+    }
+
+    /** Vite 发布构建生成 dist 后的确认弹窗：确认后进入导出格式选择。 */
+    fun confirmExportDist(dir: String) {
+        intent = DialogIntent.ExportDist(dir)
+        _ui.value = _ui.value.copy(dialog = TerminalSupport.distExportConfirmDialog(app))
+    }
+
+    /** Vite dist 导出格式选择弹窗：确认后按选中的 tar.gz / zip 由宿主执行打包导出。 */
+    fun chooseDistExportFormat(dir: String) {
+        intent = DialogIntent.PickDistFormat(dir)
+        _ui.value = _ui.value.copy(dialog = TerminalSupport.distExportFormatDialog(app))
+    }
+
     /** 变更情况 diff 快照：diff 请求时记下，diff 关闭后重建弹窗（勾选/模式/草稿不丢）。 */
     private data class ChangeSetSnapshot(
         val dir: String,
@@ -360,6 +387,18 @@ class TerminalViewModel(
                         clearDialog()
                         _hostEvents.tryEmit(TerminalHostEvent.RestartRequested)
                     }
+
+                    is DialogIntent.InstallApk -> {
+                        clearDialog()
+                        _hostEvents.tryEmit(TerminalHostEvent.InstallApk(pending.path))
+                    }
+
+                    is DialogIntent.OpenDevServer -> {
+                        clearDialog()
+                        _hostEvents.tryEmit(TerminalHostEvent.OpenDevServer(pending.url))
+                    }
+
+                    is DialogIntent.ExportDist -> chooseDistExportFormat(pending.dir)
 
                     is DialogIntent.DiscardChange -> {
                         clearDialog()
@@ -448,7 +487,17 @@ class TerminalViewModel(
                     else -> clearDialog()
                 }
 
-            // 终端页不使用 Choose/MultiSelect/Consent 变体；防御性关闭
+            is DialogEvent.Picked ->
+                when (val pending = intent) {
+                    is DialogIntent.PickDistFormat -> {
+                        clearDialog()
+                        _hostEvents.tryEmit(TerminalHostEvent.ExportDist(pending.dir, zip = event.index == 1))
+                    }
+
+                    else -> clearDialog()
+                }
+
+            // 终端页不使用 MultiSelect/Consent 变体；防御性关闭
             else -> clearDialog()
         }
     }
@@ -861,6 +910,26 @@ private sealed interface DialogIntent {
 
     /** 重启环境确认。 */
     data object Restart : DialogIntent
+
+    /** APK 安装确认：确认后按 guest 路径拉起安装器。 */
+    data class InstallApk(
+        val path: String,
+    ) : DialogIntent
+
+    /** 开发服务器访问确认：确认后在内置浏览器打开该地址。 */
+    data class OpenDevServer(
+        val url: String,
+    ) : DialogIntent
+
+    /** Vite 发布构建确认：确认后选择导出格式。 */
+    data class ExportDist(
+        val dir: String,
+    ) : DialogIntent
+
+    /** Vite dist 导出格式选择：确认后由宿主执行打包导出。 */
+    data class PickDistFormat(
+        val dir: String,
+    ) : DialogIntent
 }
 
 /** 宿主侧副作用事件：ViewModel 无法直接操作的进程/服务/会话动作，由宿主 Controller 收集执行。 */
@@ -874,5 +943,21 @@ sealed interface TerminalHostEvent {
     /** 用户确认结束会话：宿主移除 [index] 下标对应的会话。 */
     data class StopSession(
         val index: Int,
+    ) : TerminalHostEvent
+
+    /** 用户确认安装 APK：宿主按 guest 路径拉起安装器。 */
+    data class InstallApk(
+        val path: String,
+    ) : TerminalHostEvent
+
+    /** 用户确认访问开发服务器：宿主用内置浏览器打开该地址。 */
+    data class OpenDevServer(
+        val url: String,
+    ) : TerminalHostEvent
+
+    /** 用户确认打包导出 Vite dist：宿主运行导出脚本并发布到公共 Download。 */
+    data class ExportDist(
+        val dir: String,
+        val zip: Boolean,
     ) : TerminalHostEvent
 }

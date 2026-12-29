@@ -924,6 +924,11 @@ class SettingsControllerTest {
             desktopOpened = true
         }
 
+        override fun openWebPage(
+            url: String,
+            title: String,
+        ) = Unit
+
         override fun navigateToProjectReset() = Unit
 
         override fun back() = Unit

@@ -28,6 +28,12 @@ object BackupPaths {
     /** 备份子目录名。 */
     const val BACKUP_DIR = "backups"
 
+    /** MediaStore 公共下载根目录相对路径（尾随斜杠，供 DownloadsStore 使用）。 */
+    const val DOWNLOAD_RELATIVE_PATH = "$DOWNLOAD_DIR/"
+
+    /** guest 内公共下载根目录绝对路径。 */
+    const val DOWNLOAD_GUEST_DIR = "/sdcard/$DOWNLOAD_DIR"
+
     /** MediaStore / 宿主相对目录（无前导与尾随斜杠）。 */
     const val RELATIVE_DIR = "$DOWNLOAD_DIR/$BACKUP_DIR"
 

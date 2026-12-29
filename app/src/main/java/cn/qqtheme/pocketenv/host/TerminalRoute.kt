@@ -31,4 +31,8 @@ data class TerminalRoute(
     val newSession: Boolean = false,
     /** 项目页「运行」「生成发布包」：一次性命令成功后由宿主安装新构建的 APK。 */
     val installAfterBuild: Boolean = false,
+    /** 项目页 Vite「运行」：开发服务器输出就绪地址后提示用内置浏览器打开。 */
+    val devServer: Boolean = false,
+    /** 项目页 Vite「生成发布包」：dist 生成后弹窗确认打包并导出到 SD 卡。 */
+    val exportDist: Boolean = false,
 ) : NavKey

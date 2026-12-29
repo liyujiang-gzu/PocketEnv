@@ -114,6 +114,59 @@ class TerminalSessionRouterTest {
     }
 
     @Test
+    fun `一次性命令同名运行中会话复用并传递开发服务器与发布导出标记`() {
+        val router =
+            TerminalSessionRouter().apply {
+                onRoute(
+                    TerminalRoute(
+                        command = "npm run build",
+                        name = "build",
+                        dir = "/root/work/web",
+                        devServer = true,
+                        exportDist = true,
+                    ),
+                    fresh = true,
+                )
+            }
+        assertEquals(
+            SessionRouteDecision.Reuse(
+                1,
+                dir = "/root/work/web",
+                installAfterBuild = false,
+                devServer = true,
+                exportDist = true,
+            ),
+            router.onConnected(sessions, previousIndex = 0),
+        )
+    }
+
+    @Test
+    fun `一次性命令新建会话传递发布导出标记`() {
+        val router =
+            TerminalSessionRouter().apply {
+                onRoute(
+                    TerminalRoute(
+                        command = "npm run build",
+                        name = "stopped",
+                        dir = "/root/work/web",
+                        exportDist = true,
+                    ),
+                    fresh = true,
+                )
+            }
+        assertEquals(
+            SessionRouteDecision.RunCommand(
+                command = "npm run build",
+                name = "stopped",
+                dir = "/root/work/web",
+                installAfterBuild = false,
+                exportDist = true,
+            ),
+            router.onConnected(sessions, previousIndex = 0),
+        )
+    }
+
+    @Test
     fun `无待处理意图时按离开前下标恢复或回退最后一个`() {
         val router = TerminalSessionRouter()
         assertEquals(SessionRouteDecision.Attach(1), router.onConnected(sessions, previousIndex = 1))

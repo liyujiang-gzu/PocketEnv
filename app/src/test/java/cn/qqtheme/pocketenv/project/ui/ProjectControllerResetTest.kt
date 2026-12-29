@@ -197,6 +197,11 @@ class ProjectControllerResetTest {
 
         override fun openDesktop() = Unit
 
+        override fun openWebPage(
+            url: String,
+            title: String,
+        ) = Unit
+
         override fun openEditor(
             guestPath: String,
             title: String,

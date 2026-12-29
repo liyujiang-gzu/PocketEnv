@@ -37,6 +37,12 @@ interface Navigator : TerminalLauncherApi {
     /** 打开官网PADE规划页：应用内内置浏览器展示，不跳外部浏览器。 */
     fun openDesktop()
 
+    /** 用应用内内置浏览器打开任意 http(s) 地址（如 Vite 开发服务器预览）。 */
+    fun openWebPage(
+        url: String,
+        title: String,
+    )
+
     /** 打开代码编辑器：`guestPath` 为 rootfs 内绝对路径，`title` 为展示用相对路径。 */
     fun openEditor(
         guestPath: String,
