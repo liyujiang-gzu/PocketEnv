@@ -111,6 +111,15 @@ cd site && npx playwright install chromium && npm run test:e2e
 
 无需本地 rootfs 资产。rootfs 由 `RootfsDownloader` 在应用首次启动时从内置源（齐鲁工业大学、南京大学、南阳理工学院、清华大学、华为云、阿里云、官方，官方源最后兜底）或用户自定义地址下载。内置源按固定 SHA-256 校验后再解压；自定义地址的 SHA-256 为可选字段，填写时校验，留空才跳过完整性校验并在首次安装页提示风险。APK 本身不含 rootfs。
 
+### guest 全局 curl 包装器
+
+`assets/guest/ubox-curl` 随每次会话启动安装到 `/usr/local/bin/ubox-curl`，并软链 `/usr/local/bin/curl -> ubox-curl`（只接管本包装器自己的软链，不覆盖用户自建文件）。终端、`ubox-fetch` / `ubox-install` 等安装脚本，以及 `curl ... | bash` 远程安装脚本里的 curl 调用都会自动命中：
+
+- 过滤 `--max-time` / `-m`，避免慢网下载大文件被固定超时打断；
+- 输出到文件（`-o` / `-O`）时追加 `-C -` 断点续传，瞬时网络错误（6/7/18/28/35/52/56/92）循环重试最多 8 次、间隔 2s；`33/416` 退化为整包重下；HTTP 错误（22）快速失败；
+- 流式输出（无 `-o` 或 `-o -`，如 `curl | bash`）不内部重试，避免半截脚本被拼接执行；
+- 真 curl 路径可用 `UBOX_CURL` 覆盖，重试间隔可用 `UBOX_CURL_RETRY_DELAY` 覆盖（测试钩子）。
+
 ### 版本目录与 Kotlin DSL
 
 根构建、`app` 模块与 `settings` 均为 Kotlin DSL（`.gradle.kts`），依赖版本与坐标集中在 `gradle/libs.versions.toml`（通过 `libs.*` 访问器引用）。新增/升级依赖改该目录文件，不要在 `app/build.gradle.kts` 里写死版本号或裸坐标。
