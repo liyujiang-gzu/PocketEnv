@@ -151,6 +151,7 @@ class ToolboxTest {
         assertEquals("pi update", pi.updateCommand())
         assertTrue("状态检测走 pi 命令", pi.statusCheck().contains("command -v pi"))
         assertTrue("状态检测覆盖管理式安装目录", pi.statusCheck().contains("\$HOME/.pi/agent/bin"))
+        assertEquals("Pi 用户数据目录", listOf("\$HOME/.pi"), pi.userData()?.toList())
     }
 
     @Test
@@ -411,6 +412,7 @@ class ToolboxTest {
             dsh.installCommand(),
         )
         assertTrue("状态检测走 dsh 命令", dsh.statusCheck().contains("command -v dsh"))
+        assertEquals("DeepSeek Harness 用户数据目录", listOf("\$HOME/.dsh"), dsh.userData()?.toList())
         assertEquals("ubox-install npm-remove @deepseek-ai/dsh ; rm -f /usr/local/bin/dsh", dsh.removeCommand())
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("qwen", agents[agents.indexOf("dsh") - 1])

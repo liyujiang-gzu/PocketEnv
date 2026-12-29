@@ -182,7 +182,7 @@ class Toolbox private constructor() {
                     "tool_pi_summary",
                     "https://pi.dev/install.sh",
                     "pi",
-                    null,
+                    arrayOf("\$HOME/.pi"),
                 ),
                 npmData(
                     "kilo",
@@ -213,7 +213,7 @@ class Toolbox private constructor() {
                     "tool_dsh_title",
                     "tool_dsh_summary",
                     "dsh",
-                    null,
+                    arrayOf("\$HOME/.dsh"),
                     "@deepseek-ai/dsh",
                 ),
                 curlData(
