@@ -1272,7 +1272,7 @@ class SettingsScreenTest {
             callbacks,
         )
 
-        // 智能体运行时卡片位于编程智能体之前
+        // 智能体基底卡片位于编程智能体之前
         compose.onNodeWithTag(TestTags.tool("dsh")).assertExists()
         // 智能体工具按 ToolCard 渲染：卡片不可点，重装走按钮
         compose.onNodeWithTag(TestTags.tool("opencode")).assertIsDisplayed()

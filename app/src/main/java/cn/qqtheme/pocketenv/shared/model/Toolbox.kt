@@ -131,6 +131,14 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.dsh"),
                     "@deepseek-ai/dsh",
                 ),
+                curlData(
+                    "pi",
+                    "tool_pi_title",
+                    "tool_pi_summary",
+                    "https://pi.dev/install.sh",
+                    "pi",
+                    arrayOf("\$HOME/.pi"),
+                ),
             )
 
         /** 编程智能体分组：可启动项目，也可作为 MCP 连接器注册宿主。 */
@@ -186,14 +194,6 @@ class Toolbox private constructor() {
                     "copilot",
                     arrayOf("\$HOME/.copilot"),
                     "@github/copilot",
-                ),
-                curlData(
-                    "pi",
-                    "tool_pi_title",
-                    "tool_pi_summary",
-                    "https://pi.dev/install.sh",
-                    "pi",
-                    arrayOf("\$HOME/.pi"),
                 ),
                 npmData(
                     "kilo",

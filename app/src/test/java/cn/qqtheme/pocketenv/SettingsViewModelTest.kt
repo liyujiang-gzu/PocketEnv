@@ -660,7 +660,7 @@ class SettingsViewModelTest {
             viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertEquals(
-                "智能体运行时、Open Code Review 等非编程智能体不应出现在勾选列表",
+                "智能体基底、Open Code Review 等非编程智能体不应出现在勾选列表",
                 listOf("opencode", "claude"),
                 dialog.options.map { it.id },
             )

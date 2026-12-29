@@ -115,9 +115,13 @@ class ToolboxTest {
     fun `官方脚本智能体安装命令与排位`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // 分组顺序：智能体运行时、编程智能体、其他智能体；Open Code Review 与 ainovel-cli 归入其他智能体
+        // 分组顺序：智能体基底（dsh、pi）、编程智能体、其他智能体；Open Code Review 与 ainovel-cli 归入其他智能体
         val agents = Toolbox.aiAgents().map { it.id() }
-        assertEquals("Pi CLI 应排在 Copilot CLI 之后", "copilot", agents[agents.indexOf("pi") - 1])
+        assertEquals(
+            "智能体基底分组顺序：dsh、pi",
+            listOf("dsh", "pi"),
+            Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() },
+        )
         // Qoder CLI 双版本与 Trae CLI 排在 QwenCode 之前
         assertEquals("qodercn 应排在 qodercli 之前", "qodercli", agents[agents.indexOf("qodercn") + 1])
         assertEquals("qodercli 应排在 trae 之前", "trae", agents[agents.indexOf("qodercli") + 1])
@@ -127,13 +131,6 @@ class ToolboxTest {
             Toolbox.AI_AGENT_SECTION
                 .tools()
                 .last()
-                .id(),
-        )
-        assertEquals(
-            "dsh",
-            Toolbox.AGENT_RUNTIME_SECTION
-                .tools()
-                .single()
                 .id(),
         )
         assertEquals("open-code-review", Toolbox.OTHER_AGENT_SECTION.tools()[0].id())
@@ -161,14 +158,18 @@ class ToolboxTest {
     }
 
     @Test
-    fun `Pi CLI 安装与更新命令`() {
+    fun `Pi 安装与更新命令并归入智能体基底`() {
         val pi = tool("pi")
+        assertEquals("tool_pi_title", pi.titleKey())
+        assertEquals("tool_pi_summary", pi.summaryKey())
         assertEquals(Toolbox.Kind.CURL, pi.kind())
         assertEquals("curl -fsSL https://pi.dev/install.sh | sh", pi.installCommand())
         assertEquals("pi update", pi.updateCommand())
         assertTrue("状态检测走 pi 命令", pi.statusCheck().contains("command -v pi"))
         assertTrue("状态检测覆盖管理式安装目录", pi.statusCheck().contains("\$HOME/.pi/agent/bin"))
         assertEquals("Pi 用户数据目录", listOf("\$HOME/.pi"), pi.userData()?.toList())
+        assertTrue("pi 应位于智能体基底分组", pi in Toolbox.AGENT_RUNTIME_SECTION.tools())
+        assertFalse("pi 不应位于编程智能体分组", pi in Toolbox.AI_AGENT_SECTION.tools())
     }
 
     @Test
@@ -366,7 +367,7 @@ class ToolboxTest {
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
         assertEquals(
-            "智能页分区顺序：智能体运行时、编程智能体、其他智能体",
+            "智能页分区顺序：智能体基底、编程智能体、其他智能体",
             listOf("settings_section_agent_runtime", "settings_section_ai_agents", "settings_section_other_agents"),
             Toolbox.AGENT_SECTIONS.map { it.titleKey() },
         )
@@ -374,18 +375,19 @@ class ToolboxTest {
         for (section in Toolbox.SECTIONS) {
             assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
-        // 分区归属：运行时仅 DeepSeek Harness；编程智能体不含其他智能体；其他智能体恰含二者
-        assertEquals(listOf("dsh"), Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() })
+        // 分区归属：智能体基底为 dsh、pi；编程智能体不含其他智能体；其他智能体恰含二者
+        assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(13, codingIds.size)
+        assertEquals(12, codingIds.size)
         assertFalse("dsh 不作为编程智能体", "dsh" in codingIds)
+        assertFalse("pi 不作为编程智能体", "pi" in codingIds)
         assertFalse("open-code-review" in codingIds)
         assertFalse("ainovel-cli" in codingIds)
         assertEquals(
             listOf("open-code-review", "ainovel-cli"),
             Toolbox.OTHER_AGENT_SECTION.tools().map { it.id() },
         )
-        // find 跨全部分区（含智能体运行时与其他智能体分区）
+        // find 跨全部分区（含智能体基底与其他智能体分区）
         assertNotNull(Toolbox.find("dsh"))
         assertNotNull(Toolbox.find("claude"))
         assertNotNull(Toolbox.find("git"))
@@ -413,23 +415,25 @@ class ToolboxTest {
         assertTrue(script.contains("echo antigravity=1"))
         // 配置文件型（opencode/kilo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
-        // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖）
+        // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，不含已移入智能体基底的 Pi）
         for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qodercn", "qodercli", "qwen")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
         assertTrue("连接器注册只使用编程智能体分组", codingIds.containsAll(Toolbox.MCP_AGENT_IDS))
-        assertFalse("智能体运行时不应参与连接器注册", "dsh" in Toolbox.MCP_AGENT_IDS)
+        assertFalse("智能体基底不应参与连接器注册", "pi" in Toolbox.MCP_AGENT_IDS)
+        assertFalse("智能体基底不应参与连接器注册", "dsh" in Toolbox.MCP_AGENT_IDS)
         assertNull("未知连接器无检测脚本", Toolbox.mcpDetectScript("mysql"))
     }
 
     @Test
     fun `projectAgents 只包含编程智能体分组`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(13, ids.size)
+        assertEquals(12, ids.size)
         assertEquals("opencode", ids.first())
         assertEquals(Toolbox.AI_AGENT_SECTION.tools().map { it.id() }, ids)
-        assertFalse("dsh 作为智能体运行时不参与项目启动", "dsh" in ids)
+        assertFalse("dsh 作为智能体基底不参与项目启动", "dsh" in ids)
+        assertFalse("pi 作为智能体基底不参与项目启动", "pi" in ids)
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
         assertEquals("设置页仍展示全部智能体", 16, Toolbox.aiAgents().size)
@@ -498,20 +502,24 @@ class ToolboxTest {
     }
 
     @Test
-    fun `DeepSeek Harness 使用指定 npm 安装命令并归入智能体运行时`() {
+    fun `DeepSeek Harness 使用指定 npm 安装命令并归入智能体基底`() {
         val dsh = tool("dsh")
         assertEquals("tool_dsh_title", dsh.titleKey())
         assertEquals("tool_dsh_summary", dsh.summaryKey())
         assertEquals(Toolbox.Kind.NPM, dsh.kind())
         assertTrue("npm 类智能体依赖 node", dsh.needsNode())
-        assertEquals(
-            "npm --yes --loglevel info install --global --omit=optional @deepseek-ai/dsh@latest",
-            dsh.installCommand(),
+        assertTrue(
+            "安装应确保满足 engines 的 Node 版本（dsh 需 Node 24+）",
+            dsh.installCommand().contains("ubox-install node 24.24.0"),
+        )
+        assertTrue(
+            "安装应走官方 npm 命令并跳过可选依赖",
+            dsh.installCommand().contains("npm --yes --loglevel info install --global --omit=optional @deepseek-ai/dsh@latest"),
         )
         assertTrue("状态检测走 dsh 命令", dsh.statusCheck().contains("command -v dsh"))
         assertEquals("DeepSeek Harness 用户数据目录", listOf("\$HOME/.dsh"), dsh.userData()?.toList())
         assertEquals("ubox-install npm-remove @deepseek-ai/dsh ; rm -f /usr/local/bin/dsh", dsh.removeCommand())
-        assertTrue("dsh 应位于智能体运行时分组", dsh in Toolbox.AGENT_RUNTIME_SECTION.tools())
+        assertTrue("dsh 应位于智能体基底分组", dsh in Toolbox.AGENT_RUNTIME_SECTION.tools())
         assertFalse("dsh 不应位于编程智能体分组", dsh in Toolbox.AI_AGENT_SECTION.tools())
     }
 

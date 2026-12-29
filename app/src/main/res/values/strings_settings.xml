@@ -6,7 +6,7 @@
     <string name="settings_tab_system">基础</string>
     <string name="settings_tab_smart">智能</string>
     <string name="settings_tab_about">关于</string>
-    <string name="settings_section_agent_runtime">万能智能体</string>
+    <string name="settings_section_agent_runtime">智能体基底</string>
     <string name="settings_section_ai_agents">编程智能体</string>
     <string name="settings_section_other_agents">其他智能体</string>
     <string name="settings_section_agent_skills">技能包</string>
