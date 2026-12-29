@@ -1351,8 +1351,8 @@ class SettingsScreenTest {
 
         // 技能包分区尾部的 Pro 功能卡：右侧 Pro 徽标，无安装按钮（不可安装，非 SkillPacks）
         compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performScrollTo().assertExists()
-        // 智能页恰有两枚 Pro 徽标：常驻的「模型供应商」分组 + 软著材料整理卡（徽标 tag 仅 unmerged tree 可见）
-        compose.onAllNodesWithTag("settings_badge_pro", useUnmergedTree = true).assertCountEquals(2)
+        // 卡内徽标有唯一 tag：不受「模型供应商」等其余 Pro 徽标牵连（tag 仅 unmerged tree 可见）
+        compose.onNodeWithTag("skill_badge_copyright_kit", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(TestTags.skill("copyright_kit")).assertDoesNotExist()
         // 整卡可点：弹专业版引导，「看专业版」走下载回调后弹窗关闭
         compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performClick()

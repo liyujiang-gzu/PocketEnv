@@ -34,8 +34,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
-import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
-import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
+import cn.qqtheme.pocketenv.shared.ui.components.ProEntryCard
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
@@ -65,7 +64,16 @@ internal fun ToolCard(
 ) {
     val context = LocalContext.current
     val comingSoonMessage = stringResource(R.string.tool_coming_soon)
-    var showGuide by remember { mutableStateOf(false) }
+    // 专业版工具占位：整卡可点弹专业版引导，不展示安装/配置动作
+    if (proOnly) {
+        ProEntryCard(
+            feature = tool.title(context),
+            subtitle = tool.summary(context),
+            modifier = Modifier.testTag(TestTags.tool(tool.id())),
+            onDownload = { callbacks.onDownloadPro() },
+        )
+        return
+    }
     val actions: @Composable () -> Unit = {
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -89,22 +97,10 @@ internal fun ToolCard(
         title = tool.title(context),
         subtitle = tool.summary(context),
         // 操作与标题同行顶部对齐，而非跨标题+描述整体垂直居中
-        trailing = if (proOnly) ({ ProBadge() }) else actions,
+        trailing = actions,
         subtitleBelow = true,
         modifier = Modifier.testTag(TestTags.tool(tool.id())),
-        // 专业版工具占位：整卡可点弹专业版引导，不展示安装/配置动作
-        onClick = if (proOnly) ({ showGuide = true }) else null,
     )
-    if (proOnly && showGuide) {
-        ProGuideDialog(
-            feature = tool.title(context),
-            onDismiss = { showGuide = false },
-            onDownload = {
-                showGuide = false
-                callbacks.onDownloadPro()
-            },
-        )
-    }
 }
 
 /** 配置入口：镜像类工具弹出源菜单，Gen Image 弹出模型/智能体菜单，其余走原配置流程。 */

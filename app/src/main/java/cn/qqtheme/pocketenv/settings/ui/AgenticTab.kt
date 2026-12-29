@@ -21,10 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -37,7 +33,7 @@ import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.EmptyState
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
-import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
+import cn.qqtheme.pocketenv.shared.ui.components.ProEntryCard
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 
@@ -162,7 +158,6 @@ internal fun AgenticTab(
     var hitSections = 0
     // 模型供应商：Pro 专属分组，置于编程智能体之前；展开显示能力介绍与升级入口，
     // 折叠状态并入智能页手风琴（同页互斥）
-    var showModelGuide by remember { mutableStateOf(false) }
     CollapsibleServiceRow(
         title = stringResource(R.string.settings_section_model_providers),
         subtitle = stringResource(R.string.model_providers_teaser),
@@ -177,22 +172,11 @@ internal fun AgenticTab(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
-        ItemCard(
-            title = stringResource(R.string.model_providers_pro_row),
-            subtitle = stringResource(R.string.model_providers_pro_note),
-            trailing = { ProBadge() },
-            modifier = Modifier.testTag(TestTags.settingsRow("model_providers_openai")),
-            onClick = { showModelGuide = true },
-        )
-    }
-    if (showModelGuide) {
-        ProGuideDialog(
+        ProEntryCard(
             feature = stringResource(R.string.model_providers_pro_row),
-            onDismiss = { showModelGuide = false },
-            onDownload = {
-                showModelGuide = false
-                callbacks.onDownloadPro()
-            },
+            subtitle = stringResource(R.string.model_providers_pro_note),
+            modifier = Modifier.testTag(TestTags.settingsRow("model_providers_openai")),
+            onDownload = { callbacks.onDownloadPro() },
         )
     }
     sections.forEach { section ->
@@ -256,11 +240,12 @@ internal fun AgenticTab(
                             modifier = Modifier.testTag(TestTags.skillCard(row.slot.id)),
                         )
                     is AgenticRow.ProFeature ->
-                        ProSkillCard(
-                            id = row.slot.id,
-                            title = row.card.title,
-                            summary = row.card.summary,
-                            onDownloadPro = callbacks::onDownloadPro,
+                        ProEntryCard(
+                            feature = row.card.title,
+                            subtitle = row.card.summary,
+                            badgeTag = "skill_badge_" + row.slot.id,
+                            modifier = Modifier.testTag(TestTags.skillCard(row.slot.id)),
+                            onDownload = { callbacks.onDownloadPro() },
                         )
                 }
             }
@@ -340,35 +325,6 @@ private val PRO_SKILL_SLOTS =
     listOf(
         ProSkillSlot("copyright_kit", R.string.settings_skill_copyright_title, R.string.settings_skill_copyright_summary),
     )
-
-/** Pro 功能占位卡：已安装类操作一律不展示，点击整卡弹专业版引导。 */
-@Composable
-private fun ProSkillCard(
-    id: String,
-    title: String,
-    summary: String,
-    onDownloadPro: () -> Unit,
-) {
-    var showGuide by remember { mutableStateOf(false) }
-    ItemCard(
-        title = title,
-        subtitle = summary,
-        trailing = { ProBadge() },
-        subtitleBelow = true,
-        modifier = Modifier.testTag(TestTags.skillCard(id)),
-        onClick = { showGuide = true },
-    )
-    if (showGuide) {
-        ProGuideDialog(
-            feature = title,
-            onDismiss = { showGuide = false },
-            onDownload = {
-                showGuide = false
-                onDownloadPro()
-            },
-        )
-    }
-}
 
 /** 技能包标题与简介的资源 id 映射，未列出的按 jscpd 兜底。 */
 private data class SkillText(
