@@ -126,8 +126,9 @@ class ToolboxTest {
         assertEquals("qodercn 应排在 qodercli 之前", "qodercli", agents[agents.indexOf("qodercn") + 1])
         assertEquals("qodercli 应排在 trae 之前", "trae", agents[agents.indexOf("qodercli") + 1])
         assertEquals("trae 应排在 QwenCode 之前", "qwen", agents[agents.indexOf("trae") + 1])
+        assertEquals("QwenCode 应排在 CodeWhale 之前", "codewhale", agents[agents.indexOf("qwen") + 1])
         assertEquals(
-            "qwen",
+            "codewhale",
             Toolbox.AI_AGENT_SECTION
                 .tools()
                 .last()
@@ -378,7 +379,7 @@ class ToolboxTest {
         // 分区归属：智能体基底为 dsh、pi；编程智能体不含其他智能体；其他智能体恰含二者
         assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_OS_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(12, codingIds.size)
+        assertEquals(13, codingIds.size)
         assertFalse("dsh 不作为编程智能体", "dsh" in codingIds)
         assertFalse("pi 不作为编程智能体", "pi" in codingIds)
         assertFalse("open-code-review" in codingIds)
@@ -416,10 +417,12 @@ class ToolboxTest {
         // 配置文件型（opencode/kilo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
         // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，含智能体基底中的 Pi）
-        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen")) {
+        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "codewhale")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
         assertTrue("Pi 应支持 MCP 注册", "pi" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("CodeWhale 应支持 MCP 注册", "codewhale" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("CodeWhale 检测走 codewhale mcp list", script.contains("codewhale_bin") && script.contains("mcp list"))
         assertTrue("Pi 检测走 pi mcp list", script.contains("pi_bin") && script.contains("mcp list"))
         assertFalse("dsh 不支持 MCP 注册", "dsh" in Toolbox.MCP_AGENT_IDS)
         assertEquals("MCP 勾选列表与注册脚本同源", Toolbox.MCP_AGENT_IDS, Toolbox.mcpAgents().map { it.id() })
@@ -429,14 +432,14 @@ class ToolboxTest {
     @Test
     fun `projectAgents 只包含编程智能体分组`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(12, ids.size)
+        assertEquals(13, ids.size)
         assertEquals("opencode", ids.first())
         assertEquals(Toolbox.AI_AGENT_SECTION.tools().map { it.id() }, ids)
         assertFalse("dsh 作为智能体基底不参与项目启动", "dsh" in ids)
         assertFalse("pi 作为智能体基底不参与项目启动", "pi" in ids)
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
-        assertEquals("设置页仍展示全部智能体", 16, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 17, Toolbox.aiAgents().size)
     }
 
     @Test
@@ -499,6 +502,30 @@ class ToolboxTest {
             trae.removeCommand().contains("for n in traex coco traecli trae-cli trae-agent ta; do rm -f \"\$HOME/.local/bin/\$n\"; done"),
         )
         assertTrue("应删版本化释放目录", trae.removeCommand().contains("rm -rf \"\$HOME/.local/share/traecli\""))
+    }
+
+    @Test
+    fun `CodeWhale 安装更新卸载与 MCP 契约`() {
+        val codewhale = tool("codewhale")
+        assertEquals(Toolbox.Kind.CURL, codewhale.kind())
+        assertFalse("curl 类不依赖 node", codewhale.needsNode())
+        assertEquals("curl -fsSL https://codewhale.net/install.sh | bash", codewhale.installCommand())
+        assertEquals("codewhale update", codewhale.updateCommand())
+        assertEquals(
+            "状态检测回退 ~/.local/bin",
+            "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; " +
+                "then echo codewhale=1; else echo codewhale=0; fi",
+            codewhale.statusCheck(),
+        )
+        assertEquals("\"\$HOME/.local/bin/codewhale\"", codewhale.launchCommand())
+        assertEquals(listOf("\$HOME/.codewhale"), codewhale.userData()?.toList())
+        assertTrue("应优先调用自带卸载", codewhale.removeCommand().contains("uninstall --yes"))
+        assertTrue("应清理二进制与兼容入口", codewhale.removeCommand().contains("rm -f \"\$HOME/.local/bin/codewhale\" \"\$HOME/.local/bin/codew\""))
+        assertTrue("应清理 PATH 标记块", codewhale.removeCommand().contains("# >>> codewhale PATH >>>"))
+        val add = Toolbox.mcpConfigureScript("ai-search", "playwright mcp --headless", setOf("codewhale"))
+        assertTrue("CodeWhale MCP 应使用 --command/--arg", add.contains("codewhale_bin") && add.contains("--command='playwright'") && add.contains("--arg='mcp'") && add.contains("--arg='--headless'"))
+        val remove = Toolbox.mcpRemoveScript("ai-search")
+        assertTrue("CodeWhale MCP 应可移除", remove.contains("codewhale_bin") && remove.contains("mcp remove ai-search"))
     }
 
     @Test

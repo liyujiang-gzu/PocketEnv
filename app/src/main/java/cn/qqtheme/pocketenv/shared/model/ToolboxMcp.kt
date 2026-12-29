@@ -197,6 +197,18 @@ internal object ToolboxMcp {
                     command +
                     " || fail=1\n" +
                     "fi"
+            "codewhale" ->
+                "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then\n" +
+                    "  found=1\n" +
+                    "  codewhale_bin=\"\$HOME/.local/bin/codewhale\"\n" +
+                    "  command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale\n" +
+                    "  \"\$codewhale_bin\" mcp remove " +
+                    name +
+                    " >/dev/null 2>&1 || true\n" +
+                    "  " +
+                    codewhaleMcpAddCommand(name, command) +
+                    " || fail=1\n" +
+                    "fi"
             "pi" ->
                 // Pi 管理式安装在 ~/.pi/agent（入口在 ~/.pi/agent/bin），非交互 shell 要回退绝对路径。
                 "if command -v pi >/dev/null 2>&1 || [ -x \"\$HOME/.pi/agent/bin/pi\" ]; then\n" +
@@ -285,6 +297,12 @@ internal object ToolboxMcp {
                     "\"\$qwen_bin\" mcp remove --scope user " +
                     name +
                     " >/dev/null 2>&1 || true; fi"
+            "codewhale" ->
+                "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then " +
+                    "codewhale_bin=\"\$HOME/.local/bin/codewhale\"; command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale; " +
+                    "\"\$codewhale_bin\" mcp remove " +
+                    name +
+                    " >/dev/null 2>&1 || true; fi"
             "pi" ->
                 "if command -v pi >/dev/null 2>&1 || [ -x \"\$HOME/.pi/agent/bin/pi\" ]; then " +
                     "pi_bin=\"\$HOME/.pi/agent/bin/pi\"; command -v pi >/dev/null 2>&1 && pi_bin=pi; " +
@@ -293,6 +311,20 @@ internal object ToolboxMcp {
                     " >/dev/null 2>&1 || true; fi"
             else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
         }
+
+    /** CodeWhale 的 MCP 注册命令：把 `command` 拆成可执行文件与 `--arg=` 参数。 */
+    private fun codewhaleMcpAddCommand(
+        name: String,
+        command: String,
+    ): String {
+        val parts = command.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val args = parts.drop(1).joinToString("") { " --arg=" + Shell.quote(it) }
+        return "\"\$codewhale_bin\" mcp add " +
+            name +
+            " --command=" +
+            Shell.quote(parts.firstOrNull().orEmpty()) +
+            args
+    }
 
     /** CLI 智能体的幂等注册：先 remove 再 add，避免旧配置残留。 */
     private fun mcpCliAdd(
@@ -440,6 +472,16 @@ internal object ToolboxMcp {
                     "qwen",
                     "command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]",
                 )
+            "codewhale" ->
+                "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then " +
+                    "codewhale_bin=\"\$HOME/.local/bin/codewhale\"; command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale; " +
+                    "if \"\$codewhale_bin\" mcp list 2>/dev/null | grep -qw " +
+                    name +
+                    "; then echo " +
+                    id +
+                    "=1; else echo " +
+                    id +
+                    "=0; fi; fi"
             "pi" ->
                 "if command -v pi >/dev/null 2>&1 || [ -x \"\$HOME/.pi/agent/bin/pi\" ]; then " +
                     "pi_bin=\"\$HOME/.pi/agent/bin/pi\"; command -v pi >/dev/null 2>&1 && pi_bin=pi; " +

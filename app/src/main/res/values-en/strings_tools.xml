@@ -156,6 +156,8 @@
     <string name="tool_trae_summary">ByteDance · official install script (traecli command, data in ~/.trae)</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · official install script (includes the Qoder runtime base)</string>
+    <string name="tool_codewhale_title">CodeWhale</string>
+    <string name="tool_codewhale_summary">CodeWhale · official install script (codewhale command, data in ~/.codewhale)</string>
     <string name="tool_dsh_title">DeepSeek Harness</string>
     <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh (dsh command)</string>
     <!-- MCP connectors -->
