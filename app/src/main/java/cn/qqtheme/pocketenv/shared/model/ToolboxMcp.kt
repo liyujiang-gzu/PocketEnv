@@ -161,6 +161,28 @@ internal object ToolboxMcp {
                     "codebuddy mcp remove --scope user " + name,
                     "codebuddy mcp add --scope user " + name + " -- " + command,
                 )
+            // qoder 双版本：入口软链在 ~/.local/bin（非交互 shell 回退绝对路径），
+            // MCP 走官方 `mcp add/remove --scope user`（user 级配置 ~/.qoder[-cn]/settings.json）。
+            "qodercn" ->
+                mcpCliAdd(
+                    "command -v qoderclicn >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qoderclicn\" ]",
+                    "qoder_mcp_bin=\"\$HOME/.local/bin/qoderclicn\"; command -v qoderclicn >/dev/null 2>&1 && qoder_mcp_bin=qoderclicn; \"\$qoder_mcp_bin\" mcp remove --scope user " +
+                        name,
+                    "qoder_mcp_bin=\"\$HOME/.local/bin/qoderclicn\"; command -v qoderclicn >/dev/null 2>&1 && qoder_mcp_bin=qoderclicn; \"\$qoder_mcp_bin\" mcp add --scope user " +
+                        name +
+                        " -- " +
+                        command,
+                )
+            "qodercli" ->
+                mcpCliAdd(
+                    "command -v qodercli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qodercli\" ]",
+                    "qoder_mcp_bin=\"\$HOME/.local/bin/qodercli\"; command -v qodercli >/dev/null 2>&1 && qoder_mcp_bin=qodercli; \"\$qoder_mcp_bin\" mcp remove --scope user " +
+                        name,
+                    "qoder_mcp_bin=\"\$HOME/.local/bin/qodercli\"; command -v qodercli >/dev/null 2>&1 && qoder_mcp_bin=qodercli; \"\$qoder_mcp_bin\" mcp add --scope user " +
+                        name +
+                        " -- " +
+                        command,
+                )
             "qwen" ->
                 "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then\n" +
                     "  found=1\n" +
@@ -228,6 +250,19 @@ internal object ToolboxMcp {
                 mcpCliRemove(
                     "command -v codebuddy >/dev/null 2>&1",
                     "codebuddy mcp remove --scope user " + name,
+                )
+            // qoder 双版本：同 add，回退 ~/.local/bin 入口软链。
+            "qodercn" ->
+                mcpCliRemove(
+                    "command -v qoderclicn >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qoderclicn\" ]",
+                    "qoder_mcp_bin=\"\$HOME/.local/bin/qoderclicn\"; command -v qoderclicn >/dev/null 2>&1 && qoder_mcp_bin=qoderclicn; \"\$qoder_mcp_bin\" mcp remove --scope user " +
+                        name,
+                )
+            "qodercli" ->
+                mcpCliRemove(
+                    "command -v qodercli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qodercli\" ]",
+                    "qoder_mcp_bin=\"\$HOME/.local/bin/qodercli\"; command -v qodercli >/dev/null 2>&1 && qoder_mcp_bin=qodercli; \"\$qoder_mcp_bin\" mcp remove --scope user " +
+                        name,
                 )
             "qwen" ->
                 "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then " +
@@ -362,6 +397,20 @@ internal object ToolboxMcp {
                     name,
                     "agy",
                     "command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]",
+                )
+            "qodercn" ->
+                mcpCliDetectScript(
+                    id,
+                    name,
+                    "qoderclicn",
+                    "command -v qoderclicn >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qoderclicn\" ]",
+                )
+            "qodercli" ->
+                mcpCliDetectScript(
+                    id,
+                    name,
+                    "qodercli",
+                    "command -v qodercli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qodercli\" ]",
                 )
             "qwen" ->
                 mcpCliDetectScript(

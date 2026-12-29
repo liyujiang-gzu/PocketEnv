@@ -119,6 +119,61 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 status = { tool -> tool.curlStatusCommand("\$HOME/.opencode/bin") },
                 launch = { _ -> "\"\$HOME/.opencode/bin/opencode\"" },
             ),
+        "qodercn" to
+            ToolCommandSpec(
+                update = { _ -> "qoderclicn update" },
+                remove = { _ ->
+                    // 官方脚本落点：版本化二进制在 ~/.qoder-cn/bin/qoderclicn/，入口软链在
+                    // ~/.local/bin/qoderclicn，qodercn 调度脚本在 ~/.qoder-cn/entry/。shell 配置里
+                    // 有两段：QODER_DISPATCHER_PATH 整块，与「# Added by … install」+ 紧跟的
+                    // export PATH 行。候选文件都清、精确匹配避免误删；用户数据 ~/.qoder-cn
+                    // 交卸载弹窗按 userData 决定是否清理。
+                    "rm -rf \"\$HOME/.qoder-cn/bin/qoderclicn\" \"\$HOME/.qoder-cn/entry\"" +
+                        " && rm -f \"\$HOME/.local/bin/qoderclicn\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/# QODER_DISPATCHER_PATH v1/,/# END QODER_DISPATCHER_PATH v1/d' \"\$f\";" +
+                        " sed -i '/^# Added by qoder.* install$/{N;/\\nexport PATH=\"\\\$PATH:\\\$HOME\\/.local\\/bin\"$/d}' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 Qoder CLI（中文版）"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
+                launch = { _ -> "\"\$HOME/.local/bin/qoderclicn\"" },
+            ),
+        "qodercli" to
+            ToolCommandSpec(
+                update = { _ -> "qodercli update" },
+                remove = { _ ->
+                    // 同 qodercn：本体在 ~/.qoder/bin/qodercli/ 与 ~/.qoder/entry/，入口软链在
+                    // ~/.local/bin/qodercli；shell 配置清 QODER_DISPATCHER_PATH 块与 Added by 行。
+                    // 用户数据 ~/.qoder 交卸载弹窗按 userData 决定是否清理。
+                    "rm -rf \"\$HOME/.qoder/bin/qodercli\" \"\$HOME/.qoder/entry\"" +
+                        " && rm -f \"\$HOME/.local/bin/qodercli\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/# QODER_DISPATCHER_PATH v1/,/# END QODER_DISPATCHER_PATH v1/d' \"\$f\";" +
+                        " sed -i '/^# Added by qoder.* install$/{N;/\\nexport PATH=\"\\\$PATH:\\\$HOME\\/.local\\/bin\"$/d}' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 Qoder CLI"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
+                launch = { _ -> "\"\$HOME/.local/bin/qodercli\"" },
+            ),
+        "trae" to
+            ToolCommandSpec(
+                update = { _ -> "traecli update" },
+                remove = { _ ->
+                    // 官方脚本落点：版本化释放在 ~/.local/share/traecli（releases + current 软链），
+                    // 可见命令是 ~/.local/bin 下的 traex 与兼容名（coco/traecli/trae-cli/trae-agent/ta，
+                    // 全部软链到 current/traex）。非交互安装不写 shell 配置，无需清 PATH 行；
+                    // 用户数据 ~/.trae 交卸载弹窗按 userData 决定是否清理。
+                    "for n in traex coco traecli trae-cli trae-agent ta; do rm -f \"\$HOME/.local/bin/\$n\"; done" +
+                        " && rm -rf \"\$HOME/.local/share/traecli\"" +
+                        " && echo 已卸载 Trae CLI"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
+                launch = { _ -> "\"\$HOME/.local/bin/traecli\"" },
+            ),
         "qwen" to
             ToolCommandSpec(
                 remove = { _ ->

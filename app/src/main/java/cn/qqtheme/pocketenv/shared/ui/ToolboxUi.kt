@@ -169,6 +169,12 @@ private fun Context.toolboxString(
             "tool_python314_title" -> R.string.tool_python314_title
             "tool_python315_summary" -> R.string.tool_python315_summary
             "tool_python315_title" -> R.string.tool_python315_title
+            "tool_qodercn_summary" -> R.string.tool_qodercn_summary
+            "tool_qodercn_title" -> R.string.tool_qodercn_title
+            "tool_qodercli_summary" -> R.string.tool_qodercli_summary
+            "tool_qodercli_title" -> R.string.tool_qodercli_title
+            "tool_trae_summary" -> R.string.tool_trae_summary
+            "tool_trae_title" -> R.string.tool_trae_title
             "tool_qwen_summary" -> R.string.tool_qwen_summary
             "tool_qwen_title" -> R.string.tool_qwen_title
             "tool_dsh_summary" -> R.string.tool_dsh_summary

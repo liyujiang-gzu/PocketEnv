@@ -30,7 +30,7 @@ android
 - 支持 Android 10（API 29）及以上，仅面向 arm64-v8a 设备。
 - rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。rootfs 归档保存在应用可写目录，并导出到公共 `Download/backups/rootfs.tar.gz`。
 - 不申请「所有文件访问」：guest 的 `/sdcard` 映射到应用专属目录；宿主备份目录固定为 `/sdcard/Download/backups/`，经 MediaStore 导出，用于备份与导入/导出。
-- 按需安装的 JavaScript/TypeScript（Node.js 22.24.0 / 24.24.0 / 26.15.1）、Python 3.12/3.13/3.14/3.15（含 uv）、Java/Kotlin（OpenJDK 17/21、Maven、Gradle 9）、Go、PHP（含 Composer）、Rust、C/C++ 运行时，以及 Android SDK 36/37、Android NDK 31、Playwright、Gitea 等开发工具；MySQL/PostgreSQL/Redis 数据库；十三个智能体：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Pi CLI、Kilo Code、CodeBuddy Code、QwenCode、DeepSeek Harness、Open Code Review 与 ainovel-cli。
+- 按需安装的 JavaScript/TypeScript（Node.js 22.24.0 / 24.24.0 / 26.15.1）、Python 3.12/3.13/3.14/3.15（含 uv）、Java/Kotlin（OpenJDK 17/21、Maven、Gradle 9）、Go、PHP（含 Composer）、Rust、C/C++ 运行时，以及 Android SDK 36/37、Android NDK 31、Playwright、Gitea 等开发工具；MySQL/PostgreSQL/Redis 数据库；十六个智能体：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Pi CLI、Kilo Code、CodeBuddy Code、Qoder CLI（中文版）、Qoder CLI、Trae CLI、QwenCode、DeepSeek Harness、Open Code Review 与 ainovel-cli。
 - 终端支持多会话、额外按键（ESC/TAB/SHIFT/CTRL/ALT、⏎/⌫/⌦、/、-、方向键、HOME、END、SIGINT）。
 - 设置页「基础」提供外观主题三态（深色 / 浅色 / 跟随系统），选择经 DataStore 持久化并即时换肤；状态栏与导航栏图标随深浅翻转，终端画布底色与终端配色（默认前景/背景、ANSI 16 色）以及编辑器默认配色方案随之调整。
 - 内置代码编辑器支持语法高亮、自动补全、只读保护、字号与缩进调节、配色方案与语法方案切换，底部提供两行快捷符号栏。
