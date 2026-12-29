@@ -70,8 +70,10 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
         "dsh" to
             ToolCommandSpec(
                 install = { _, _ ->
-                    // DeepSeek Harness 官方 npm 安装命令：可选依赖在移动端不需要，显式跳过。
-                    "npm --yes --loglevel info install --global --omit=optional @deepseek-ai/dsh@latest"
+                    // DeepSeek Harness 要求 Node ^24.22.3 || >=26.13.1，环境页默认的 Node 22 不满足。
+                    // 先确保已装足版本的 Node，再走官方 npm 安装命令（--omit=optional 跳过移动端不需要的可选依赖）。
+                    "ubox-install node " + ToolboxVersions.nodeVersion("node24") + "\n" +
+                        "npm --yes --loglevel info install --global --omit=optional @deepseek-ai/dsh@latest"
                 },
             ),
         "codebuddy" to
@@ -201,7 +203,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
         "pi" to
             ToolCommandSpec(
                 install = { tool, _ ->
-                    // Pi CLI 官方安装脚本：按官方口径静默下载后交给 sh 执行。
+                    // Pi 官方安装脚本：按官方口径静默下载后交给 sh 执行。
                     "curl -fsSL " + tool.packages()[0] + " | sh"
                 },
                 update = { _ -> "pi update" },
