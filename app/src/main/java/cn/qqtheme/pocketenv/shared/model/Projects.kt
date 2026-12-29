@@ -203,6 +203,24 @@ class Projects private constructor() {
                 ?.replaceFirst("://0.0.0.0", "://127.0.0.1")
         }
 
+        /** 终端屏幕里的通用 http(s) 链接；排除空白、引号括号与 CJK/全角区，中文文本自然截断。 */
+        private val URL_PATTERN = Regex("""https?://[^\s"'<>\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]+""")
+
+        /** 链接尾部需要截断的 ASCII 标点（中英文句尾、右括号等）。 */
+        private val URL_TRAILING_CHARS = charArrayOf('.', ',', ';', ':', '!', '?', ')', ']', '}', '\'', '"')
+
+        /** 取终端最后一屏文本里最后一个链接（命令输出末尾通常是关键地址）；无链接返回 null。 */
+        @JvmStatic
+        fun lastUrlFromScreen(output: String?): String? {
+            val plain = output?.let { ANSI_ESCAPE.replace(it, "") } ?: return null
+            return URL_PATTERN
+                .findAll(plain)
+                .lastOrNull()
+                ?.value
+                ?.trimEnd(*URL_TRAILING_CHARS)
+                ?.replaceFirst("://0.0.0.0", "://127.0.0.1")
+        }
+
         /** 从 Vite 发布构建输出里取 dist 路径；未成功构建返回 null。 */
         @JvmStatic
         fun distFromOutput(output: String?): String? =
