@@ -49,6 +49,7 @@ import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -73,6 +74,9 @@ class TerminalController(
 ) : TerminalCallbacks {
     companion object {
         private const val TAG = "PocketEnv"
+
+        /** 链接检测的静默时长：输出停稳这么久才认为输出结束（用户定 5 秒）。 */
+        private const val LINK_IDLE_MILLIS = 5_000L
     }
 
     init {
@@ -107,8 +111,14 @@ class TerminalController(
     private var installAfterBuildSession: TerminalSession? = null
 
     /** Vite 开发服务器会话：输出就绪地址后弹窗提示，只提示一次。 */
-    private var devServerSession: TerminalSession? = null
-    private var devServerPrompted: Boolean = false
+    /** 链接检测的静默时长：测试可注入 0 跳过等待。 */
+    internal var linkIdleMillis: Long = LINK_IDLE_MILLIS
+
+    /** 每会话的静默检测任务：新输出会重置计时（debounce）。 */
+    private val linkScanJobs = mutableMapOf<TerminalSession, Job>()
+
+    /** 每会话已弹过链接的记录：同一链接不重复弹窗，换新链接才再弹。 */
+    private val promptedLinkUrls = mutableMapOf<TerminalSession, String>()
 
     /** Vite 发布构建会话：dist 生成后弹窗确认打包导出。 */
     private var exportDistSession: TerminalSession? = null
@@ -159,6 +169,9 @@ class TerminalController(
     fun onDetach() {
         collectorJob?.cancel()
         collectorJob = null
+        linkScanJobs.values.forEach { it.cancel() }
+        linkScanJobs.clear()
+        promptedLinkUrls.clear()
         val svc = service
         if (svc != null) {
             svc.setOnExit(null)
@@ -208,7 +221,6 @@ class TerminalController(
             sessionDirs.remember(session, dir)
             bindLaunchAction(session, dir, action)
             attach(session)
-            if (action == LaunchAction.DEV_SERVER) maybePromptDevServer(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
             SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
@@ -229,10 +241,7 @@ class TerminalController(
         when (action) {
             LaunchAction.NONE -> Unit
             LaunchAction.INSTALL_APK -> installAfterBuildSession = session
-            LaunchAction.DEV_SERVER -> {
-                devServerSession = session
-                devServerPrompted = false
-            }
+            LaunchAction.DEV_SERVER -> Unit
             LaunchAction.EXPORT_DIST -> {
                 exportDistSession = session
                 exportDistDir = dir
@@ -254,7 +263,7 @@ class TerminalController(
                     is SessionRouteDecision.Attach -> {
                         val session = sessions[decision.index]
                         attach(session)
-                        maybePromptDevServer(session)
+                        scheduleLinkScan(session)
                     }
                     is SessionRouteDecision.Reuse -> {
                         val existing = sessions[decision.index]
@@ -262,7 +271,7 @@ class TerminalController(
                         sessionDirs.remember(existing, decision.dir)
                         bindLaunchAction(existing, decision.dir, decision.action)
                         attach(existing)
-                        if (decision.action == LaunchAction.DEV_SERVER) maybePromptDevServer(existing)
+                        scheduleLinkScan(existing)
                     }
                     is SessionRouteDecision.RunCommand -> {
                         runCommandSession(decision.command, decision.name, decision.dir, decision.action)
@@ -606,10 +615,8 @@ class TerminalController(
     /** 会话移除后清掉关联状态，避免后续会话复用旧标记。 */
     private fun forgetSession(session: TerminalSession) {
         sessionDirs.forget(session)
-        if (session == devServerSession) {
-            devServerSession = null
-            devServerPrompted = false
-        }
+        linkScanJobs.remove(session)?.cancel()
+        promptedLinkUrls.remove(session)
         if (session == exportDistSession) {
             exportDistSession = null
             exportDistDir = null
@@ -624,8 +631,9 @@ class TerminalController(
             for (s in svc.sessions().toList()) svc.removeSession(s)
         }
         sessionDirs.clear()
-        devServerSession = null
-        devServerPrompted = false
+        linkScanJobs.values.forEach { it.cancel() }
+        linkScanJobs.clear()
+        promptedLinkUrls.clear()
         exportDistSession = null
         exportDistDir = null
         viewModel.mutate { it.copy(installVisible = true, installStatus = activity.getString(R.string.terminal_deleting_old)) }
@@ -755,19 +763,34 @@ class TerminalController(
         return true
     }
 
-    /** 当前会话的屏幕内容更新；非当前会话忽略。开发服务器输出就绪地址时弹窗提示访问。 */
+    /** 当前会话的屏幕内容更新；非当前会话忽略。输出静默后扫描屏幕链接并弹窗提示访问。 */
     internal fun onSessionTextChanged(session: TerminalSession) {
-        maybePromptDevServer(session)
+        scheduleLinkScan(session)
         if (session == terminalView.currentSession) terminalView.onScreenUpdated()
     }
 
-    /** Vite 开发服务器会话首次输出访问地址时弹窗；同一次启动只提示一次。 */
-    private fun maybePromptDevServer(session: TerminalSession) {
-        if (session != devServerSession || devServerPrompted) return
-        val output = session.emulator?.screen?.getTranscriptText() ?: return
-        val url = Projects.devServerUrlFromOutput(output) ?: return
-        devServerPrompted = true
+    /** 会话屏幕文本：只读当前屏可见区域，行列号来自 emulator（避免缓冲区越界异常）。 */
+    private fun screenText(session: TerminalSession): String? {
+        val emulator = session.emulator ?: return null
+        return emulator.screen.getSelectedText(0, 0, emulator.mColumns - 1, emulator.mRows - 1)
+    }
+
+    /** 扫描会话最后一屏的最后一个链接：同一会话同一链接只弹一次，新链接才再弹。 */
+    internal fun scanSessionLink(session: TerminalSession) {
+        val url = Projects.lastUrlFromScreen(screenText(session)) ?: return
+        if (promptedLinkUrls[session] == url) return
+        promptedLinkUrls[session] = url
         viewModel.confirmOpenLink(url)
+    }
+
+    /** 输出静默 [linkIdleMillis] 后扫描链接；期间有新输出则重置计时（debounce）。 */
+    private fun scheduleLinkScan(session: TerminalSession) {
+        linkScanJobs.remove(session)?.cancel()
+        linkScanJobs[session] =
+            host.lifecycleScope.launch {
+                delay(linkIdleMillis)
+                scanSessionLink(session)
+            }
     }
 
     /** 当前会话标题变化；非当前会话忽略。 */
@@ -783,10 +806,6 @@ class TerminalController(
             installAfterBuildSession = null
             installBuiltApk(output)
         }
-        if (session == devServerSession) {
-            devServerSession = null
-            devServerPrompted = false
-        }
         if (session == exportDistSession) {
             val dir = exportDistDir
             exportDistSession = null
@@ -795,6 +814,9 @@ class TerminalController(
                 viewModel.confirmExportDist(dir)
             }
         }
+        linkScanJobs.remove(session)?.cancel()
+        promptedLinkUrls.remove(session)
+        scanSessionLink(session)
         exportArtifacts(output)
         refreshSessions()
     }

@@ -266,35 +266,32 @@ class TerminalControllerTest {
     }
 
     @Test
-    fun `开发服务器会话输出访问地址时弹窗提示，确认后用内置浏览器打开`() {
-        val created = newSession(name = "web · 运行", title = "npm run dev")
+    fun `会话输出链接时静默后弹窗提示，确认后用内置浏览器打开`() {
+        val created = newSession(name = "dsh", title = "dsh web")
         val emulator = Mockito.mock(TerminalEmulator::class.java)
         val screen = Mockito.mock(TerminalBuffer::class.java)
+        emulator.mColumns = 40
+        emulator.mRows = 24
         Mockito.`when`(created.emulator).thenReturn(emulator)
         Mockito.`when`(emulator.screen).thenReturn(screen)
-        Mockito.`when`(screen.transcriptText).thenReturn("")
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("")
         val fixture = fixture(FakeTerminalApi { created })
+        fixture.controller.linkIdleMillis = 0
 
-        fixture.controller.onAttach(
-            TerminalRoute(
-                command = "npm run dev",
-                name = "web · 运行",
-                dir = "/root/work/web",
-                action = LaunchAction.DEV_SERVER,
-            ),
-        )
+        fixture.controller.onAttach(TerminalRoute(command = "dsh web", name = "dsh", dir = "/root/work/dsh"))
         fixture.connect()
         val client = fixture.api.lastClient ?: error("未捕获会话客户端")
-        Mockito.`when`(screen.transcriptText).thenReturn("  ➜  Local:   http://localhost:5173/\n")
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("Web UI: http://127.0.0.1:3080")
         client.onTextChanged(created)
 
+        await { fixture.controller.ui.dialog != null }
         val dialog = fixture.controller.ui.dialog as DialogState.Confirm
-        assertTrue("弹窗应展示访问地址", dialog.message.contains("http://localhost:5173/"))
+        assertTrue("弹窗应展示链接", dialog.message.contains("http://127.0.0.1:3080"))
         assertEquals("取消前不应打开内置浏览器", null, fixture.navigator.openedWebPage)
 
         fixture.controller.onDialogEvent(DialogEvent.ConfirmPressed)
         await { fixture.navigator.openedWebPage != null }
-        assertEquals("http://localhost:5173/", fixture.navigator.openedWebPage)
+        assertTrue("内置浏览器打开提取到的链接", fixture.navigator.openedWebPage!!.contains("127.0.0.1:3080"))
         assertEquals(
             fixture.host.activity.getString(R.string.terminal_link_browser_title),
             fixture.navigator.openedWebPageTitle,
@@ -303,28 +300,62 @@ class TerminalControllerTest {
     }
 
     @Test
-    fun `开发服务器访问确认取消后，同一会话再次输出不重复弹窗`() {
-        val created = newSession(name = "web · 运行", title = "npm run dev")
+    fun `同一URL只弹一次，新URL再弹`() {
+        val created = newSession(name = "dsh", title = "dsh web")
         val emulator = Mockito.mock(TerminalEmulator::class.java)
         val screen = Mockito.mock(TerminalBuffer::class.java)
+        emulator.mColumns = 40
+        emulator.mRows = 24
         Mockito.`when`(created.emulator).thenReturn(emulator)
         Mockito.`when`(emulator.screen).thenReturn(screen)
-        Mockito.`when`(screen.transcriptText).thenReturn("  ➜  Local:   http://localhost:5173/\n")
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("http://127.0.0.1:3080")
         val fixture = fixture(FakeTerminalApi { created })
+        fixture.controller.linkIdleMillis = 0
 
-        fixture.controller.onAttach(
-            TerminalRoute(command = "npm run dev", name = "web · 运行", dir = "/root/work/web", action = LaunchAction.DEV_SERVER),
-        )
+        fixture.controller.onAttach(TerminalRoute(command = "dsh web", name = "dsh", dir = "/root/work/dsh"))
         fixture.connect()
         val client = fixture.api.lastClient ?: error("未捕获会话客户端")
         client.onTextChanged(created)
+        await { fixture.controller.ui.dialog != null }
         fixture.controller.onDialogEvent(DialogEvent.Dismiss)
 
-        Mockito.`when`(screen.transcriptText).thenReturn("  ➜  Local:   http://localhost:5173/\nhmr update /src/App.vue\n")
+        // 同一 URL 反复输出：不重复弹窗
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("http://127.0.0.1:3080\nhmr update")
         client.onTextChanged(created)
+        fixture.controller.scanSessionLink(created)
+        assertNull("同一 URL 不重复弹窗", fixture.controller.ui.dialog)
 
-        assertNull("同一次启动只提示一次", fixture.controller.ui.dialog)
-        assertNull(fixture.navigator.openedWebPage)
+        // 新 URL 再弹
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("docs at http://example.com/guide")
+        client.onTextChanged(created)
+        await { fixture.controller.ui.dialog != null }
+        assertTrue((fixture.controller.ui.dialog as DialogState.Confirm).message.contains("http://example.com/guide"))
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `会话间检测记录隔离且emulator缺失不崩溃`() {
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        emulator.mColumns = 40
+        emulator.mRows = 24
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("http://127.0.0.1:3080")
+        val first = newSession()
+        Mockito.`when`(first.emulator).thenReturn(emulator)
+        val second = newSession() // emulator 为 null
+        val fixture = fixture(FakeTerminalApi { first })
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+
+        fixture.controller.scanSessionLink(first)
+        assertTrue((fixture.controller.ui.dialog as DialogState.Confirm).message.contains("http://127.0.0.1:3080"))
+        fixture.controller.onDialogEvent(DialogEvent.Dismiss)
+
+        fixture.controller.scanSessionLink(second) // 不崩溃、不弹窗
+        assertNull("无 emulator 时不弹窗", fixture.controller.ui.dialog)
+        fixture.controller.scanSessionLink(first) // first 已弹过同 URL
+        assertNull("已弹 URL 不重复", fixture.controller.ui.dialog)
         fixture.controller.onDetach()
     }
 
