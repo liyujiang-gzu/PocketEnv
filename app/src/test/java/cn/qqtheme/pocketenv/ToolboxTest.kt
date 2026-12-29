@@ -47,7 +47,7 @@ class ToolboxTest {
             "应按包逐个探测，已安装的跳过",
             command.contains(
                 "for p in curl wget ca-certificates dnsutils net-tools" +
-                    " less tree zip unzip xz-utils jq yq fzf ripgrep file git;",
+                    " less tree zip unzip xz-utils jq yq fzf ripgrep fd-find file git;",
             ),
         )
         assertTrue("ca-certificates 应去重", Regex("ca-certificates").findAll(command).count() == 1)
