@@ -1901,6 +1901,36 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun 套件页分区手风琴切换不丢失分区节点() {
+        val state = SettingsUiState().apply { tab = 1 }
+        val keys = Toolbox.SECTIONS.map { it.titleKey() } + NETWORK_SECTION_KEY
+        val callbacks =
+            RecordingCallbacks().apply {
+                onSectionToggleHandler = { key ->
+                    val current = state.expandedSections
+                    state.expandedSections = if (key in current) current - key else current - keys.toSet() + key
+                }
+            }
+        render(state, callbacks)
+
+        val transitions =
+            listOf(
+                "section_common" to "section_vcs",
+                "section_common" to "section_language",
+                "section_common" to "section_build",
+                "section_build" to "section_network",
+                "section_network" to "section_deploy",
+            )
+        transitions.forEach { (from, to) ->
+            compose.onNodeWithTag(TestTags.settingsSection(from)).performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.onNodeWithTag(TestTags.settingsSection(to)).performScrollTo().performClick()
+            compose.waitForIdle()
+            keys.forEach { compose.onAllNodesWithTag(TestTags.settingsSection(it)).assertCountEquals(1) }
+        }
+    }
+
+    @Test
     fun 保持唤醒关闭时开关不勾选() {
         val context = RuntimeEnvironment.getApplication()
         render(

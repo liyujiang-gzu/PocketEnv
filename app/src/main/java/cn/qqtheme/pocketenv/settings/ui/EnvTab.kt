@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -189,85 +190,87 @@ internal fun EnvTab(
     var hitSections = 0
     val searching = state.toolQuery.isNotBlank()
     Toolbox.SECTIONS.forEach { section ->
-        // 网络服务分区固定在「语言运行时」之前，与普通分区共用折叠、搜索与手风琴
-        if (section.titleKey() == Toolbox.SECTION_LANGUAGE_KEY) {
-            val networkTitle = stringResource(R.string.ssh_section_title)
-            val networkCards = networkServiceCards(context)
-            val networkHits =
-                if (!searching) {
-                    networkCards
-                } else {
-                    networkCards.filter { SettingsFilter.matches(state.toolQuery, it, networkTitle) }
-                }
-            if (networkHits.isNotEmpty()) {
-                hitSections++
-                val expanded = searching || NETWORK_SECTION_KEY in state.expandedSections
-                SectionDisclosure(
-                    title = networkTitle,
-                    count = networkHits.size,
-                    expanded = expanded,
-                    names = networkHits.joinToString(separator) { it.title },
-                    tag = TestTags.settingsSection(NETWORK_SECTION_KEY),
-                    onToggle = if (searching) null else ({ callbacks.onSectionToggle(NETWORK_SECTION_KEY) }),
-                )
-                if (expanded) {
-                    // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
-                    Column(
-                        Modifier.fillMaxWidth().padding(start = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        NetworkServiceRows(
-                            state = state,
-                            callbacks = callbacks,
-                            showSsh = networkHits.any { it.key == NETWORK_SSH_KEY },
-                            showFtp = networkHits.any { it.key == NETWORK_FTP_KEY },
-                            showHttp = networkHits.any { it.key == NETWORK_HTTP_KEY },
-                            showFrp = networkHits.any { it.key == NETWORK_FRP_KEY },
-                        )
+        key(section.titleKey()) {
+            // 网络服务分区固定在「语言运行时」之前，与普通分区共用折叠、搜索与手风琴
+            if (section.titleKey() == Toolbox.SECTION_LANGUAGE_KEY) {
+                val networkTitle = stringResource(R.string.ssh_section_title)
+                val networkCards = networkServiceCards(context)
+                val networkHits =
+                    if (!searching) {
+                        networkCards
+                    } else {
+                        networkCards.filter { SettingsFilter.matches(state.toolQuery, it, networkTitle) }
+                    }
+                if (networkHits.isNotEmpty()) {
+                    hitSections++
+                    val expanded = searching || NETWORK_SECTION_KEY in state.expandedSections
+                    SectionDisclosure(
+                        title = networkTitle,
+                        count = networkHits.size,
+                        expanded = expanded,
+                        names = networkHits.joinToString(separator) { it.title },
+                        tag = TestTags.settingsSection(NETWORK_SECTION_KEY),
+                        onToggle = if (searching) null else ({ callbacks.onSectionToggle(NETWORK_SECTION_KEY) }),
+                    )
+                    if (expanded) {
+                        // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
+                        Column(
+                            Modifier.fillMaxWidth().padding(start = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            NetworkServiceRows(
+                                state = state,
+                                callbacks = callbacks,
+                                showSsh = networkHits.any { it.key == NETWORK_SSH_KEY },
+                                showFtp = networkHits.any { it.key == NETWORK_FTP_KEY },
+                                showHttp = networkHits.any { it.key == NETWORK_HTTP_KEY },
+                                showFrp = networkHits.any { it.key == NETWORK_FRP_KEY },
+                            )
+                        }
                     }
                 }
             }
-        }
-        val sectionTitle = section.title(context)
-        val rows = envRows(section, context)
-        val hits =
-            if (!searching) {
-                rows
-            } else {
-                rows.filter { SettingsFilter.matches(state.toolQuery, it.card, sectionTitle) }
-            }
-        if (hits.isEmpty()) return@forEach
-        hitSections++
-        // 搜索态强制展开：命中项直接可操作，不必再点一次
-        val expanded = searching || section.titleKey() in state.expandedSections
-        val proSection = section.titleKey() == Toolbox.SECTION_DEPLOY_KEY
-        SectionDisclosure(
-            title = sectionTitle,
-            // 搜索态分组强制展开，按实际渲染的卡片数计；未搜索时分组算一张卡
-            count = if (searching) hits.sumOf { if (it is EnvRow.Group) it.tools.size else 1 } else hits.size,
-            expanded = expanded,
-            names = hits.joinToString(separator) { it.card.title },
-            tag = TestTags.settingsSection(section.titleKey()),
-            // 搜索态强制展开，点击不改写折叠集合
-            onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.titleKey()) }),
-            action = if (proSection) ({ ProBadge() }) else null,
-        )
-        if (!expanded) return@forEach
-        // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
-        Column(
-            Modifier.fillMaxWidth().padding(start = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            hits.forEach { row ->
-                when (row) {
-                    // Git 用可展开的配置卡替代普通工具卡：安装/卸载 + 提交署名/默认分支/HTTPS 凭据
-                    is EnvRow.Tool ->
-                        if (row.tool.id() == Toolbox.GIT_ID) {
-                            GitRows(state, callbacks)
-                        } else {
-                            ToolCard(row.tool, state.installed[row.tool.id()] == true, state, callbacks, proOnly = proSection)
-                        }
-                    is EnvRow.Group -> VersionGroupCard(row.group, row.tools, state, callbacks)
+            val sectionTitle = section.title(context)
+            val rows = envRows(section, context)
+            val hits =
+                if (!searching) {
+                    rows
+                } else {
+                    rows.filter { SettingsFilter.matches(state.toolQuery, it.card, sectionTitle) }
+                }
+            if (hits.isEmpty()) return@forEach
+            hitSections++
+            // 搜索态强制展开：命中项直接可操作，不必再点一次
+            val expanded = searching || section.titleKey() in state.expandedSections
+            val proSection = section.titleKey() == Toolbox.SECTION_DEPLOY_KEY
+            SectionDisclosure(
+                title = sectionTitle,
+                // 搜索态分组强制展开，按实际渲染的卡片数计；未搜索时分组算一张卡
+                count = if (searching) hits.sumOf { if (it is EnvRow.Group) it.tools.size else 1 } else hits.size,
+                expanded = expanded,
+                names = hits.joinToString(separator) { it.card.title },
+                tag = TestTags.settingsSection(section.titleKey()),
+                // 搜索态强制展开，点击不改写折叠集合
+                onToggle = if (searching) null else ({ callbacks.onSectionToggle(section.titleKey()) }),
+                action = if (proSection) ({ ProBadge() }) else null,
+            )
+            if (!expanded) return@forEach
+            // 子卡与「模型供应商」等可折叠卡保持一致：展开后左缩进并按 8dp 分隔
+            Column(
+                Modifier.fillMaxWidth().padding(start = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                hits.forEach { row ->
+                    when (row) {
+                        // Git 用可展开的配置卡替代普通工具卡：安装/卸载 + 提交署名/默认分支/HTTPS 凭据
+                        is EnvRow.Tool ->
+                            if (row.tool.id() == Toolbox.GIT_ID) {
+                                GitRows(state, callbacks)
+                            } else {
+                                ToolCard(row.tool, state.installed[row.tool.id()] == true, state, callbacks, proOnly = proSection)
+                            }
+                        is EnvRow.Group -> VersionGroupCard(row.group, row.tools, state, callbacks)
+                    }
                 }
             }
         }
