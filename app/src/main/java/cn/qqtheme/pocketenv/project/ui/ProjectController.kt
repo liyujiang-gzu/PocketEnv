@@ -443,21 +443,21 @@ class ProjectController(
 
     override fun onRestartEnvironment() {
         viewModel.showRestartConfirm {
-            DshLauncher.stop(activity.applicationContext)
+            DshLauncher.stop()
             AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget)
         }
     }
 
     override fun onExit() {
         viewModel.showExitConfirm {
-            DshLauncher.stop(activity.applicationContext)
+            DshLauncher.stop()
             AppExit.exit(activity, host.terminalSessionApi)
         }
     }
 
     /** 重置环境：停掉服务与会话，删除 rootfs 后重建页面，走「未安装」首次流程。 */
     fun resetEnvironment() {
-        DshLauncher.stop(activity.applicationContext)
+        DshLauncher.stop()
         val service = host.terminalSessionApi
         if (service != null) {
             service.setOnExit(null)

@@ -18,7 +18,6 @@ import android.os.Looper
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Shell
-import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,7 +27,8 @@ import java.nio.charset.StandardCharsets
 
 /**
  * DSH Web 模式的进程管理：在 guest 工作目录执行 `dsh --profile web --no-open`，
- * 监听输出中的访问地址并回调宿主用内置浏览器打开；地址持久化到偏好，进程退出后清理。
+ * 监听输出中的访问地址并回调宿主用内置浏览器打开；地址仅保留在当前进程生命周期内，
+ * 进程退出后清理。
  */
 internal object DshLauncher {
     interface Listener {
@@ -40,6 +40,7 @@ internal object DshLauncher {
     }
 
     private const val DSH_COMMAND = "dsh --profile web --no-open"
+    private const val MAX_BUFFER_CHARS = 16 * 1024
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
@@ -57,6 +58,12 @@ internal object DshLauncher {
 
     private var generation: Int = 0
 
+    /** 测试注入：启动 guest 进程；生产默认进入 proot 执行 DSH。 */
+    internal var processStarter: (Context, String) -> Process = ::startProcess
+
+    /** 测试注入：主线程回调；生产默认投递到主线程 Handler。 */
+    internal var mainPost: ((() -> Unit) -> Unit) = { action -> mainHandler.post(action) }
+
     /** 已运行且拿到地址时直接重新打开；否则启动新的 DSH 进程。 */
     fun launchOrOpen(
         context: Context,
@@ -66,7 +73,7 @@ internal object DshLauncher {
         val current = process
         if (current != null && current.isAlive) {
             val saved = url
-            if (!saved.isNullOrBlank()) mainHandler.post { listener.onDshUrl(saved) }
+            if (!saved.isNullOrBlank()) mainPost { listener.onDshUrl(saved) }
             return
         }
         synchronized(this) {
@@ -75,19 +82,9 @@ internal object DshLauncher {
             val gen = ++generation
             this.listener = listener
             url = null
-            val app = context.applicationContext
             scope.launch {
-                val prefs = Prefs(app)
-                prefs.putDshUrl("")
                 try {
-                    val proot = UbuntuProcess.newProot(app)
-                    val command = "cd " + Shell.quote(workspace) + " && exec " + DSH_COMMAND
-                    val builder =
-                        ProcessBuilder(*proot.argv("/bin/bash", "-lc", command))
-                            .redirectErrorStream(true)
-                            .redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
-                    UbuntuProcess.applyEnvironment(builder, proot)
-                    val proc = builder.start()
+                    val proc = processStarter(context, workspace)
                     val stale =
                         synchronized(this@DshLauncher) {
                             if (gen != generation) {
@@ -102,21 +99,21 @@ internal object DshLauncher {
                         proc.destroy()
                         return@launch
                     }
-                    watch(proc, app)
+                    watch(proc)
                 } catch (error: Exception) {
                     starting = false
                     process = null
                     val message = error.message ?: error.toString()
                     val target = this@DshLauncher.listener
                     this@DshLauncher.listener = null
-                    mainHandler.post { target?.onDshError(message) }
+                    mainPost { target?.onDshError(message) }
                 }
             }
         }
     }
 
     /** 停止当前 DSH 进程并清理记住的地址。 */
-    fun stop(context: Context) {
+    fun stop() {
         val proc = synchronized(this) {
             generation++
             val current = process
@@ -127,28 +124,48 @@ internal object DshLauncher {
             current
         }
         proc?.destroy()
-        scope.launch { Prefs(context.applicationContext).putDshUrl("") }
     }
 
-    private fun watch(
-        proc: Process,
+    internal fun resetForTest() {
+        stop()
+        processStarter = ::startProcess
+        mainPost = { action -> mainHandler.post(action) }
+    }
+
+    private fun startProcess(
         context: Context,
-    ) {
-        val prefs = Prefs(context)
+        workspace: String,
+    ): Process {
+        val proot = UbuntuProcess.newProot(context.applicationContext)
+        val command = "cd " + Shell.quote(workspace) + " && exec " + DSH_COMMAND
+        val builder =
+            ProcessBuilder(*proot.argv("/bin/bash", "-lc", command))
+                .redirectErrorStream(true)
+                .redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
+        UbuntuProcess.applyEnvironment(builder, proot)
+        return builder.start()
+    }
+
+    private fun watch(proc: Process) {
         val buffer = StringBuilder()
         try {
             proc.inputStream.bufferedReader(StandardCharsets.UTF_8).use { reader ->
                 var line = reader.readLine()
                 while (line != null) {
                     if (process !== proc) break
-                    synchronized(buffer) { buffer.append(line).append('\n') }
                     if (url == null) {
+                        synchronized(buffer) {
+                            buffer.append(line).append('\n')
+                            if (buffer.length > MAX_BUFFER_CHARS) {
+                                buffer.delete(0, buffer.length - MAX_BUFFER_CHARS)
+                            }
+                        }
                         val found = Projects.devServerUrlFromOutput(buffer.toString())
                         if (found != null) {
                             url = found
-                            scope.launch { prefs.putDshUrl(found) }
+                            synchronized(buffer) { buffer.setLength(0) }
                             val target = listener
-                            mainHandler.post { target?.onDshUrl(found) }
+                            mainPost { target?.onDshUrl(found) }
                         }
                     }
                     line = reader.readLine()
@@ -158,7 +175,7 @@ internal object DshLauncher {
             if (url == null && exitCode != 0) {
                 val message = synchronized(buffer) { buffer.toString().trim().lineSequence().lastOrNull().orEmpty() }
                 val target = listener
-                mainHandler.post { target?.onDshError(message.ifBlank { "退出码 $exitCode" }) }
+                mainPost { target?.onDshError(message.ifBlank { "退出码 $exitCode" }) }
             }
         } catch (_: Exception) {
             // 进程被终止或输出流关闭时按退出处理，统一走 finally 清理。
@@ -174,10 +191,7 @@ internal object DshLauncher {
                     null
                 }
             }
-            if (current != null) {
-                scope.launch { prefs.putDshUrl("") }
-                mainHandler.post { current.onDshExit() }
-            }
+            if (current != null) mainPost { current.onDshExit() }
         }
     }
 }
