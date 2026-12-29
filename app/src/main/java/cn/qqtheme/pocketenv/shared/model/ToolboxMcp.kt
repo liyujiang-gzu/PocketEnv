@@ -197,6 +197,21 @@ internal object ToolboxMcp {
                     command +
                     " || fail=1\n" +
                     "fi"
+            "pi" ->
+                // Pi 管理式安装在 ~/.pi/agent（入口在 ~/.pi/agent/bin），非交互 shell 要回退绝对路径。
+                "if command -v pi >/dev/null 2>&1 || [ -x \"\$HOME/.pi/agent/bin/pi\" ]; then\n" +
+                    "  found=1\n" +
+                    "  pi_bin=\"\$HOME/.pi/agent/bin/pi\"\n" +
+                    "  command -v pi >/dev/null 2>&1 && pi_bin=pi\n" +
+                    "  \"\$pi_bin\" mcp remove " +
+                    name +
+                    " >/dev/null 2>&1 || true\n" +
+                    "  \"\$pi_bin\" mcp add " +
+                    name +
+                    " -- " +
+                    command +
+                    " || fail=1\n" +
+                    "fi"
             else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
         }
 
@@ -268,6 +283,12 @@ internal object ToolboxMcp {
                 "if command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]; then " +
                     "qwen_bin=\"\$HOME/.local/bin/qwen\"; command -v qwen >/dev/null 2>&1 && qwen_bin=qwen; " +
                     "\"\$qwen_bin\" mcp remove --scope user " +
+                    name +
+                    " >/dev/null 2>&1 || true; fi"
+            "pi" ->
+                "if command -v pi >/dev/null 2>&1 || [ -x \"\$HOME/.pi/agent/bin/pi\" ]; then " +
+                    "pi_bin=\"\$HOME/.pi/agent/bin/pi\"; command -v pi >/dev/null 2>&1 && pi_bin=pi; " +
+                    "\"\$pi_bin\" mcp remove " +
                     name +
                     " >/dev/null 2>&1 || true; fi"
             else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
@@ -419,6 +440,16 @@ internal object ToolboxMcp {
                     "qwen",
                     "command -v qwen >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qwen\" ]",
                 )
+            "pi" ->
+                "if command -v pi >/dev/null 2>&1 || [ -x \"\$HOME/.pi/agent/bin/pi\" ]; then " +
+                    "pi_bin=\"\$HOME/.pi/agent/bin/pi\"; command -v pi >/dev/null 2>&1 && pi_bin=pi; " +
+                    "if \"\$pi_bin\" mcp list 2>/dev/null | grep -qw " +
+                    name +
+                    "; then echo " +
+                    id +
+                    "=1; else echo " +
+                    id +
+                    "=0; fi; fi"
             else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
         }
 

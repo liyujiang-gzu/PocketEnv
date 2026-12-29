@@ -120,7 +120,7 @@ class ToolboxTest {
         assertEquals(
             "智能体基底分组顺序：dsh、pi",
             listOf("dsh", "pi"),
-            Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() },
+            Toolbox.AGENT_OS_SECTION.tools().map { it.id() },
         )
         // Qoder CLI 双版本与 Trae CLI 排在 QwenCode 之前
         assertEquals("qodercn 应排在 qodercli 之前", "qodercli", agents[agents.indexOf("qodercn") + 1])
@@ -168,7 +168,7 @@ class ToolboxTest {
         assertTrue("状态检测走 pi 命令", pi.statusCheck().contains("command -v pi"))
         assertTrue("状态检测覆盖管理式安装目录", pi.statusCheck().contains("\$HOME/.pi/agent/bin"))
         assertEquals("Pi 用户数据目录", listOf("\$HOME/.pi"), pi.userData()?.toList())
-        assertTrue("pi 应位于智能体基底分组", pi in Toolbox.AGENT_RUNTIME_SECTION.tools())
+        assertTrue("pi 应位于智能体基底分组", pi in Toolbox.AGENT_OS_SECTION.tools())
         assertFalse("pi 不应位于编程智能体分组", pi in Toolbox.AI_AGENT_SECTION.tools())
     }
 
@@ -363,12 +363,12 @@ class ToolboxTest {
 
     @Test
     fun `智能体分区独立且 find 跨全部分区`() {
-        assertEquals("settings_section_agent_runtime", Toolbox.AGENT_RUNTIME_SECTION.titleKey())
+        assertEquals("settings_section_agent_os", Toolbox.AGENT_OS_SECTION.titleKey())
         assertEquals("settings_section_ai_agents", Toolbox.AI_AGENT_SECTION.titleKey())
         assertEquals("settings_section_other_agents", Toolbox.OTHER_AGENT_SECTION.titleKey())
         assertEquals(
             "智能页分区顺序：智能体基底、编程智能体、其他智能体",
-            listOf("settings_section_agent_runtime", "settings_section_ai_agents", "settings_section_other_agents"),
+            listOf("settings_section_agent_os", "settings_section_ai_agents", "settings_section_other_agents"),
             Toolbox.AGENT_SECTIONS.map { it.titleKey() },
         )
         assertTrue(Toolbox.AI_AGENT_SECTION.tools().isNotEmpty())
@@ -376,7 +376,7 @@ class ToolboxTest {
             assertFalse("AI 分区不应混入环境标签", section.titleKey() == "settings_section_ai_agents")
         }
         // 分区归属：智能体基底为 dsh、pi；编程智能体不含其他智能体；其他智能体恰含二者
-        assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() })
+        assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_OS_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
         assertEquals(12, codingIds.size)
         assertFalse("dsh 不作为编程智能体", "dsh" in codingIds)
@@ -415,14 +415,14 @@ class ToolboxTest {
         assertTrue(script.contains("echo antigravity=1"))
         // 配置文件型（opencode/kilo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
-        // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，不含已移入智能体基底的 Pi）
-        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qodercn", "qodercli", "qwen")) {
+        // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，含智能体基底中的 Pi）
+        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
-        val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertTrue("连接器注册只使用编程智能体分组", codingIds.containsAll(Toolbox.MCP_AGENT_IDS))
-        assertFalse("智能体基底不应参与连接器注册", "pi" in Toolbox.MCP_AGENT_IDS)
-        assertFalse("智能体基底不应参与连接器注册", "dsh" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("Pi 应支持 MCP 注册", "pi" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("Pi 检测走 pi mcp list", script.contains("pi_bin") && script.contains("mcp list"))
+        assertFalse("dsh 不支持 MCP 注册", "dsh" in Toolbox.MCP_AGENT_IDS)
+        assertEquals("MCP 勾选列表与注册脚本同源", Toolbox.MCP_AGENT_IDS, Toolbox.mcpAgents().map { it.id() })
         assertNull("未知连接器无检测脚本", Toolbox.mcpDetectScript("mysql"))
     }
 
@@ -519,7 +519,7 @@ class ToolboxTest {
         assertTrue("状态检测走 dsh 命令", dsh.statusCheck().contains("command -v dsh"))
         assertEquals("DeepSeek Harness 用户数据目录", listOf("\$HOME/.dsh"), dsh.userData()?.toList())
         assertEquals("ubox-install npm-remove @deepseek-ai/dsh ; rm -f /usr/local/bin/dsh", dsh.removeCommand())
-        assertTrue("dsh 应位于智能体基底分组", dsh in Toolbox.AGENT_RUNTIME_SECTION.tools())
+        assertTrue("dsh 应位于智能体基底分组", dsh in Toolbox.AGENT_OS_SECTION.tools())
         assertFalse("dsh 不应位于编程智能体分组", dsh in Toolbox.AI_AGENT_SECTION.tools())
     }
 
@@ -970,7 +970,7 @@ class ToolboxTest {
         )
         val sections =
             Toolbox.SECTIONS.toList() +
-                listOf(Toolbox.NETWORK_SECTION, Toolbox.AGENT_RUNTIME_SECTION, Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
+                listOf(Toolbox.NETWORK_SECTION, Toolbox.AGENT_OS_SECTION, Toolbox.AI_AGENT_SECTION, Toolbox.MCP_SECTION)
         for (section in sections) {
             for (t in section.tools()) {
                 assertFalse(
