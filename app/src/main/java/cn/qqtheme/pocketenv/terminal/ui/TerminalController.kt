@@ -49,8 +49,8 @@ import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -110,7 +110,6 @@ class TerminalController(
     /** 正在执行项目一次性命令的会话；仅该会话结束后重绑事件。 */
     private var installAfterBuildSession: TerminalSession? = null
 
-    /** Vite 开发服务器会话：输出就绪地址后弹窗提示，只提示一次。 */
     /** 链接检测的静默时长：测试可注入 0 跳过等待。 */
     internal var linkIdleMillis: Long = LINK_IDLE_MILLIS
 
