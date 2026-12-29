@@ -360,6 +360,57 @@ class TerminalControllerTest {
     }
 
     @Test
+    fun `会话结束时不重复弹已提示过的链接`() {
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        emulator.mColumns = 40
+        emulator.mRows = 24
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("http://127.0.0.1:3080")
+        val created = newSession()
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        val fixture = fixture(FakeTerminalApi { created })
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+
+        fixture.controller.scanSessionLink(created)
+        assertTrue((fixture.controller.ui.dialog as DialogState.Confirm).message.contains("http://127.0.0.1:3080"))
+        fixture.controller.onDialogEvent(DialogEvent.Dismiss)
+
+        fixture.controller.onSessionFinished(created)
+        assertNull("会话结束不重复弹已提示链接", fixture.controller.ui.dialog)
+        fixture.controller.onDetach()
+    }
+
+    @Test
+    fun `离开终端页再回来同一链接不重复弹窗`() {
+        val emulator = Mockito.mock(TerminalEmulator::class.java)
+        val screen = Mockito.mock(TerminalBuffer::class.java)
+        emulator.mColumns = 40
+        emulator.mRows = 24
+        Mockito.`when`(emulator.screen).thenReturn(screen)
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("http://127.0.0.1:3080")
+        val created = newSession()
+        Mockito.`when`(created.emulator).thenReturn(emulator)
+        val fixture = fixture(FakeTerminalApi { created })
+        fixture.controller.linkIdleMillis = 0
+
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+        val client = fixture.api.lastClient ?: error("未捕获会话客户端")
+        client.onTextChanged(created)
+        await { fixture.controller.ui.dialog != null }
+        fixture.controller.onDialogEvent(DialogEvent.Dismiss)
+
+        fixture.controller.onDetach()
+        fixture.controller.onAttach(TerminalRoute())
+        fixture.connect()
+        fixture.controller.scanSessionLink(created)
+        assertNull("往返后同一链接不重弹", fixture.controller.ui.dialog)
+        fixture.controller.onDetach()
+    }
+
+    @Test
     fun `Vite发布构建生成dist后弹窗确认，选择格式后复用导出脚本打包到SD卡`() {
         SnackbarManager.clearQueue()
         val created = newSession(name = "web · 发布", title = "npm run build")

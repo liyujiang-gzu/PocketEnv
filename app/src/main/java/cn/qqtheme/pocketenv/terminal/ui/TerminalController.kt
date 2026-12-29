@@ -168,9 +168,10 @@ class TerminalController(
     fun onDetach() {
         collectorJob?.cancel()
         collectorJob = null
+        // 只取消计时任务；已弹记录跨页保留，避免往返终端页后同一链接反复弹窗
+        // （记录随会话移除在 forgetSession 兜底清理，不泄漏）
         linkScanJobs.values.forEach { it.cancel() }
         linkScanJobs.clear()
-        promptedLinkUrls.clear()
         val svc = service
         if (svc != null) {
             svc.setOnExit(null)
@@ -814,8 +815,9 @@ class TerminalController(
             }
         }
         linkScanJobs.remove(session)?.cancel()
-        promptedLinkUrls.remove(session)
+        // 补扫在清记录之前：同 URL 已提示过则按去重早退，避免退出瞬间重复弹窗
         scanSessionLink(session)
+        promptedLinkUrls.remove(session)
         exportArtifacts(output)
         refreshSessions()
     }
