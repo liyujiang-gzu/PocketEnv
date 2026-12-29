@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.shared.model.TOOL_COMMAND_SPECS
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
+import cn.qqtheme.pocketenv.shared.model.launchCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.model.statusCheck
 import cn.qqtheme.pocketenv.shared.model.updateCommand
@@ -121,6 +122,10 @@ class ToolboxTest {
             listOf("dsh", "pi"),
             Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() },
         )
+        // Qoder CLI 双版本与 Trae CLI 排在 QwenCode 之前
+        assertEquals("qodercn 应排在 qodercli 之前", "qodercli", agents[agents.indexOf("qodercn") + 1])
+        assertEquals("qodercli 应排在 trae 之前", "trae", agents[agents.indexOf("qodercli") + 1])
+        assertEquals("trae 应排在 QwenCode 之前", "qwen", agents[agents.indexOf("trae") + 1])
         assertEquals(
             "qwen",
             Toolbox.AI_AGENT_SECTION
@@ -373,7 +378,7 @@ class ToolboxTest {
         // 分区归属：智能体基底为 dsh、pi；编程智能体不含其他智能体；其他智能体恰含二者
         assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_RUNTIME_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(9, codingIds.size)
+        assertEquals(12, codingIds.size)
         assertFalse("dsh 不作为编程智能体", "dsh" in codingIds)
         assertFalse("pi 不作为编程智能体", "pi" in codingIds)
         assertFalse("open-code-review" in codingIds)
@@ -401,13 +406,17 @@ class ToolboxTest {
         // CLI 型：mcp list 查注册名，输出 <id>=1/0
         assertTrue("claude 分支查 mcp list", script.contains("claude mcp list 2>/dev/null | grep -qw ai-search"))
         assertTrue("输出注册状态键值", script.contains("echo claude=1") && script.contains("echo claude=0"))
+        // qoder 双版本：检测与注册都走各自命令名（qoderclicn / qodercli），均支持 MCP
+        assertTrue("qodercli 分支查 mcp list", script.contains("qodercli mcp list 2>/dev/null | grep -qw ai-search"))
+        assertTrue("qodercn 分支走 qoderclicn 命令", script.contains("qoderclicn mcp list 2>/dev/null | grep -qw ai-search"))
+        assertTrue("输出 qoder 注册状态键值", script.contains("echo qodercli=1") && script.contains("echo qodercn=0"))
         // antigravity 的 CLI 是 agy，但输出键必须是智能体 id
         assertTrue(script.contains("agy mcp list 2>/dev/null | grep -qw ai-search"))
         assertTrue(script.contains("echo antigravity=1"))
         // 配置文件型（opencode/kilo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
-        // 九个编程智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，不含已移入智能体基底的 Pi）
-        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")) {
+        // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，不含已移入智能体基底的 Pi）
+        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qodercn", "qodercli", "qwen")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
@@ -420,14 +429,76 @@ class ToolboxTest {
     @Test
     fun `projectAgents 只包含编程智能体分组`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(9, ids.size)
+        assertEquals(12, ids.size)
         assertEquals("opencode", ids.first())
         assertEquals(Toolbox.AI_AGENT_SECTION.tools().map { it.id() }, ids)
         assertFalse("dsh 作为智能体基底不参与项目启动", "dsh" in ids)
         assertFalse("pi 作为智能体基底不参与项目启动", "pi" in ids)
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
-        assertEquals("设置页仍展示全部智能体", 13, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 16, Toolbox.aiAgents().size)
+    }
+
+    @Test
+    fun `Qoder CLI 双版本命令契约与用户数据`() {
+        val cn = tool("qodercn")
+        assertEquals(Toolbox.Kind.CURL, cn.kind())
+        assertFalse("curl 类不依赖 node", cn.needsNode())
+        assertEquals(
+            "curl -fL --progress-bar https://static.qoder.com.cn/qoder-cli-cn/install.sh | bash",
+            cn.installCommand(),
+        )
+        assertEquals("qoderclicn update", cn.updateCommand())
+        assertEquals(
+            "状态检测回退 ~/.local/bin",
+            "if command -v qoderclicn >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/qoderclicn\" ]; " +
+                "then echo qodercn=1; else echo qodercn=0; fi",
+            cn.statusCheck(),
+        )
+        assertEquals("\"\$HOME/.local/bin/qoderclicn\"", cn.launchCommand())
+        assertEquals("中文版用户数据含共用的 qodersec 目录", listOf("\$HOME/.qoder-cn", "\$HOME/.qodersec"), cn.userData()?.toList())
+        // 卸载清本体与入口软链，并精确清 shell 配置的调度块与 Added by 两行
+        assertTrue("应删版本化二进制目录", cn.removeCommand().contains("rm -rf \"\$HOME/.qoder-cn/bin/qoderclicn\""))
+        assertTrue("应删 entry 调度脚本目录", cn.removeCommand().contains("\"\$HOME/.qoder-cn/entry\""))
+        assertTrue("应删入口软链", cn.removeCommand().contains("rm -f \"\$HOME/.local/bin/qoderclicn\""))
+        assertTrue("应清调度 PATH 块", cn.removeCommand().contains("'/# QODER_DISPATCHER_PATH v1/,/# END QODER_DISPATCHER_PATH v1/d'"))
+        assertTrue("应清 Added by 两行", cn.removeCommand().contains("'/^# Added by qoder.* install$/{N;"))
+
+        val en = tool("qodercli")
+        assertEquals(
+            "curl -fL --progress-bar https://qoder.com/install | bash",
+            en.installCommand(),
+        )
+        assertEquals("qodercli update", en.updateCommand())
+        assertEquals("\"\$HOME/.local/bin/qodercli\"", en.launchCommand())
+        assertEquals(listOf("\$HOME/.qoder", "\$HOME/.qodersec"), en.userData()?.toList())
+        assertTrue(en.removeCommand().contains("rm -rf \"\$HOME/.qoder/bin/qodercli\" \"\$HOME/.qoder/entry\""))
+    }
+
+    @Test
+    fun `Trae CLI 命令契约与用户数据`() {
+        val trae = tool("trae")
+        assertEquals(Toolbox.Kind.CURL, trae.kind())
+        assertFalse("curl 类不依赖 node", trae.needsNode())
+        assertEquals(
+            "curl -fL --progress-bar https://trae.cn/trae-cli/install.sh | bash",
+            trae.installCommand(),
+        )
+        assertEquals("traecli update", trae.updateCommand())
+        assertEquals(
+            "状态检测回退 ~/.local/bin",
+            "if command -v traecli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/traecli\" ]; " +
+                "then echo trae=1; else echo trae=0; fi",
+            trae.statusCheck(),
+        )
+        assertEquals("\"\$HOME/.local/bin/traecli\"", trae.launchCommand())
+        assertEquals(listOf("\$HOME/.trae"), trae.userData()?.toList())
+        // 卸载清 ~/.local/bin 的 traex 与兼容名软链，并删版本化释放目录
+        assertTrue(
+            "应删全部可见命令软链",
+            trae.removeCommand().contains("for n in traex coco traecli trae-cli trae-agent ta; do rm -f \"\$HOME/.local/bin/\$n\"; done"),
+        )
+        assertTrue("应删版本化释放目录", trae.removeCommand().contains("rm -rf \"\$HOME/.local/share/traecli\""))
     }
 
     @Test

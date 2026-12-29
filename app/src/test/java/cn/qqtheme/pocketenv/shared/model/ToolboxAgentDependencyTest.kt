@@ -34,6 +34,8 @@ class ToolboxAgentDependencyTest {
     @Test
     fun `curl 类智能体不依赖 node`() {
         assertFalse(agent("opencode").needsNode())
+        assertFalse(agent("qodercn").needsNode())
+        assertFalse(agent("qodercli").needsNode())
         assertFalse(agent("qwen").needsNode())
         assertFalse(agent("antigravity").needsNode())
         assertFalse(agent("pi").needsNode())

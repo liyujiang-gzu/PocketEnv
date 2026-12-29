@@ -148,6 +148,12 @@
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
     <string name="tool_open_code_review_title">Open Code Review</string>
     <string name="tool_open_code_review_summary">Alibaba · official install script (ocr command to review code)</string>
+    <string name="tool_qodercn_title">Qoder CLI (CN)</string>
+    <string name="tool_qodercn_summary">Qoder · official install script (qoderclicn command, data in ~/.qoder-cn)</string>
+    <string name="tool_qodercli_title">Qoder CLI</string>
+    <string name="tool_qodercli_summary">Qoder · official install script (qodercli command, data in ~/.qoder, ~/.qodersec)</string>
+    <string name="tool_trae_title">Trae CLI</string>
+    <string name="tool_trae_summary">ByteDance · official install script (traecli command, data in ~/.trae)</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · official install script (includes the Qoder runtime base)</string>
     <string name="tool_dsh_title">DeepSeek Harness</string>

@@ -212,6 +212,32 @@ class Toolbox private constructor() {
                     "@tencent-ai/codebuddy-code",
                 ),
                 curlData(
+                    "qodercn",
+                    "tool_qodercn_title",
+                    "tool_qodercn_summary",
+                    "https://static.qoder.com.cn/qoder-cli-cn/install.sh",
+                    "qoderclicn",
+                    // ~/.qodersec 为 qodersec 插件固定目录，中英文版共用
+                    arrayOf("\$HOME/.qoder-cn", "\$HOME/.qodersec"),
+                ),
+                curlData(
+                    "qodercli",
+                    "tool_qodercli_title",
+                    "tool_qodercli_summary",
+                    "https://qoder.com/install",
+                    "qodercli",
+                    // ~/.qodersec 是 qodersec 安全扫描插件的固定目录（env 不可改），双版本共用
+                    arrayOf("\$HOME/.qoder", "\$HOME/.qodersec"),
+                ),
+                curlData(
+                    "trae",
+                    "tool_trae_title",
+                    "tool_trae_summary",
+                    "https://trae.cn/trae-cli/install.sh",
+                    "traecli",
+                    arrayOf("\$HOME/.trae"),
+                ),
+                curlData(
                     "qwen",
                     "tool_qwen_title",
                     "tool_qwen_summary",
@@ -306,7 +332,7 @@ class Toolbox private constructor() {
         /** 可作为 MCP 宿主的智能体 id（仅编程智能体分组内支持 MCP 的 CLI），顺序即设置页勾选列表的顺序。 */
         @JvmField
         val MCP_AGENT_IDS: List<String> =
-            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qwen")
+            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "kilo", "codebuddy", "qodercn", "qodercli", "qwen")
 
         /** 工具是否属于 MCP 连接器分区。 */
         @JvmStatic

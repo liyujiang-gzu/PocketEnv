@@ -148,6 +148,12 @@
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
     <string name="tool_open_code_review_title">Open Code Review</string>
     <string name="tool_open_code_review_summary">Alibaba · 官方脚本安装（ocr 命令审查代码）</string>
+    <string name="tool_qodercn_title">Qoder CLI（中文版）</string>
+    <string name="tool_qodercn_summary">Qoder · 官方脚本安装（qoderclicn 命令，数据在 ~/.qoder-cn）</string>
+    <string name="tool_qodercli_title">Qoder CLI</string>
+    <string name="tool_qodercli_summary">Qoder · 官方脚本安装（qodercli 命令，数据在 ~/.qoder、~/.qodersec）</string>
+    <string name="tool_trae_title">Trae CLI</string>
+    <string name="tool_trae_summary">字节跳动 · 官方脚本安装（traecli 命令，数据在 ~/.trae）</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · 官方脚本安装（融合了 Qoder 运行底座）</string>
     <string name="tool_dsh_title">DeepSeek Harness</string>
