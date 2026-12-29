@@ -175,6 +175,14 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.copilot"),
                     "@github/copilot",
                 ),
+                curlData(
+                    "pi",
+                    "tool_pi_title",
+                    "tool_pi_summary",
+                    "https://pi.dev/install.sh",
+                    "pi",
+                    null,
+                ),
                 npmData(
                     "kilo",
                     "tool_kilo_title",
@@ -548,7 +556,7 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_COMMON_KEY,
                     apt("sys", "tool_sys_title", "tool_sys_summary", "lsof", "htop", "procps", "strace", "tmux", "screen"),
-                    apt("cli", "tool_cli_title", "tool_cli_summary", "less", "tree", "zip", "unzip", "xz-utils", "jq", "yq", "fzf", "ripgrep", "file"),
+                    apt("cli", "tool_cli_title", "tool_cli_summary", "less", "tree", "zip", "unzip", "xz-utils", "jq", "yq", "fzf", "ripgrep", "fd-find", "file"),
                     apt("net", "tool_net_title", "tool_net_summary", "curl", "wget", "ca-certificates", "dnsutils", "net-tools"),
                     apt("edit", "tool_edit_title", "tool_edit_summary", "vim", "neovim", "micro"),
                 ),
@@ -571,6 +579,8 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_LANGUAGE_KEY,
                     Tool("node", "tool_node_title", "tool_node_summary", Kind.NODE, emptyArray(), "node", null),
+                    Tool("node24", "tool_node24_title", "tool_node24_summary", Kind.NODE, emptyArray(), "node", null),
+                    Tool("node26", "tool_node26_title", "tool_node26_summary", Kind.NODE, emptyArray(), "node", null),
                     apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv", "pipx"),
                     apt("build", "tool_build_title", "tool_build_summary", "gcc", "g++", "libc6-dev"),
                     apt("jdk17", "tool_jdk17_title", "tool_jdk17_summary", "openjdk-17-jdk"),
@@ -685,7 +695,7 @@ class Toolbox private constructor() {
                 VersionGroup("group_openjdk", arrayOf("jdk17", "jdk21")),
                 VersionGroup("group_android_sdk", arrayOf("androidsdk", "androidsdk37")),
                 VersionGroup("group_android_ndk", arrayOf("androidndk")),
-                VersionGroup("group_node", arrayOf("node")),
+                VersionGroup("group_node", arrayOf("node", "node24", "node26")),
                 VersionGroup("group_python", arrayOf("python")),
                 VersionGroup("group_php", arrayOf("php")),
                 VersionGroup("group_go", arrayOf("golang")),

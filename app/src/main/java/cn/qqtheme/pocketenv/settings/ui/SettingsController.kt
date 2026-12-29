@@ -41,6 +41,7 @@ import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserDownloadCommand
+import cn.qqtheme.pocketenv.shared.model.updateCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -263,7 +264,12 @@ class SettingsController(
     }
 
     override fun onReinstallTool(tool: Toolbox.Tool) {
-        install(tool, "")
+        if (tool.id() == "gen-image") {
+            install(tool, "")
+            return
+        }
+        val title = activity.getString(R.string.settings_reinstall) + " " + tool.title(activity)
+        runInTerminal(title, tool.updateCommand())
     }
 
     override fun onInstallWithSource(
@@ -348,6 +354,7 @@ class SettingsController(
             "gitee" -> viewModel.showHostCredentialForm(GIT_HOST_GITEE)
             "github" -> viewModel.showHostCredentialForm(GIT_HOST_GITHUB)
             "mysql", "postgres" -> viewModel.showDbUserDialog(toolId)
+            "node" -> viewModel.showNodeConfig()
             else -> {}
         }
     }

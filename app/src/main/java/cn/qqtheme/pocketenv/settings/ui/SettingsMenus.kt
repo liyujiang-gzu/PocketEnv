@@ -58,7 +58,6 @@ internal object MirrorKinds {
 
     fun of(toolId: String): String? =
         when (toolId) {
-            "node" -> NPM
             "python" -> PYPI
             "golang" -> GO
             else -> null
@@ -223,12 +222,16 @@ internal fun playwrightBrowserChoices(
 internal fun sourceChoices(
     tool: Toolbox.Tool,
     context: Context,
+    selectedSourceId: String = "",
 ): List<MenuChoice> =
-    tool.sources().map { MenuChoice(it.id, it.label(context), it.url) } +
+    tool.sources().map {
+        MenuChoice(it.id, it.label(context), it.url, selected = it.id == selectedSourceId)
+    } +
         MenuChoice(
             CUSTOM_SOURCE_KEY,
             context.getString(R.string.settings_source_custom),
             context.getString(R.string.settings_source_custom_detail),
+            selected = selectedSourceId.startsWith("http"),
         )
 
 /** 设置页统一列表菜单：锚定触发元素，条目可带说明与当前项勾选。 */

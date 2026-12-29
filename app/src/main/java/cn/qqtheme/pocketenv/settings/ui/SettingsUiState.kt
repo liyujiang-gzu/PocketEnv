@@ -60,6 +60,12 @@ class SettingsUiState {
     var pypi by mutableStateOf("")
     var go by mutableStateOf("")
 
+    /** Node.js 默认下载源（id 或自定义 URL）；安装前源菜单据此勾选默认项。 */
+    var nodeDownloadSource by mutableStateOf("npmmirror")
+
+    /** Node.js 当前默认版本号（v22.24.0 等），来自 guest 配置或当前生效版本。 */
+    var nodeDefaultVersion by mutableStateOf("22.24.0")
+
     /** 工具安装状态：tool.id() -> 是否已安装。 */
     var installed by mutableStateOf<Map<String, Boolean>>(emptyMap())
 

@@ -527,7 +527,7 @@ class InstallScreenTest {
                 status = "正在安装 Python 3…"
                 envTasks =
                     listOf(
-                        EnvTaskState("node", "Node.js 22", EnvTaskStatus.DONE),
+                        EnvTaskState("node", RuntimeEnvironment.getApplication().getString(R.string.tool_node_title), EnvTaskStatus.DONE),
                         EnvTaskState("python", "Python 3", EnvTaskStatus.RUNNING),
                         EnvTaskState("agent", "OpenCode", EnvTaskStatus.PENDING),
                     )

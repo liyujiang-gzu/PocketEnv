@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.model.statusCheck
+import cn.qqtheme.pocketenv.shared.model.updateCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -47,7 +48,7 @@ class ToolboxTest {
             "应按包逐个探测，已安装的跳过",
             command.contains(
                 "for p in curl wget ca-certificates dnsutils net-tools" +
-                    " less tree zip unzip xz-utils jq yq fzf ripgrep file git;",
+                    " less tree zip unzip xz-utils jq yq fzf ripgrep fd-find file git;",
             ),
         )
         assertTrue("ca-certificates 应去重", Regex("ca-certificates").findAll(command).count() == 1)
@@ -114,6 +115,7 @@ class ToolboxTest {
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
         // QwenCode 之后是 Open Code Review，ainovel-cli（创作类，并入其他智能体分区）收尾
         val agents = Toolbox.aiAgents().map { it.id() }
+        assertEquals("Pi CLI 应排在 Copilot CLI 之后", "copilot", agents[agents.indexOf("pi") - 1])
         assertEquals("qwen", agents[agents.size - 3])
         assertEquals("open-code-review", agents[agents.size - 2])
         assertEquals("ainovel-cli", agents.last())
@@ -137,6 +139,23 @@ class ToolboxTest {
         )
         assertEquals(listOf("\$HOME/.ainovel"), ainovel.userData()?.toList())
         assertTrue("状态检测走 ainovel-cli 命令", ainovel.statusCheck().contains("command -v ainovel-cli"))
+    }
+
+    @Test
+    fun `Pi CLI 安装与更新命令`() {
+        val pi = tool("pi")
+        assertEquals(Toolbox.Kind.CURL, pi.kind())
+        assertEquals("curl -fsSL https://pi.dev/install.sh | sh", pi.installCommand())
+        assertEquals("pi update", pi.updateCommand())
+        assertTrue("状态检测走 pi 命令", pi.statusCheck().contains("command -v pi"))
+        assertTrue("状态检测覆盖管理式安装目录", pi.statusCheck().contains("\$HOME/.pi/agent/bin"))
+    }
+
+    @Test
+    fun `智能体更新命令优先使用自带子命令其余回退重装`() {
+        assertEquals("opencode update", tool("opencode").updateCommand())
+        assertEquals("pi update", tool("pi").updateCommand())
+        assertEquals(tool("claude").installCommand(), tool("claude").updateCommand())
     }
 
     @Test
@@ -202,6 +221,10 @@ class ToolboxTest {
                 it in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE
             },
         )
+        // Node.js 配置入口已提升到父卡，子版本卡不再显示配置按钮
+        for (id in listOf("node", "node24", "node26")) {
+            assertFalse("$id 不应作为子卡配置入口", id in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+        }
     }
 
     @Test
@@ -326,7 +349,7 @@ class ToolboxTest {
         }
         // 分区归属：编程智能体不含 Open Code Review 与 ainovel-cli，其他智能体恰含二者
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(9, codingIds.size)
+        assertEquals(10, codingIds.size)
         assertFalse("open-code-review" in codingIds)
         assertFalse("ainovel-cli" in codingIds)
         assertEquals(
@@ -367,11 +390,11 @@ class ToolboxTest {
     @Test
     fun `projectAgents 排除代码审查与创作类 CLI`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(9, ids.size)
+        assertEquals(10, ids.size)
         assertEquals("opencode", ids.first())
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
-        assertEquals("设置页仍展示全部智能体", 11, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 12, Toolbox.aiAgents().size)
     }
 
     @Test
@@ -501,7 +524,7 @@ class ToolboxTest {
 
     @Test
     fun `直装工具提供下载源 apt 不需要选源`() {
-        for (id in listOf("node", "golang", "gradle9", "rust", "androidsdk", "androidsdk37", "androidndk")) {
+        for (id in listOf("node", "node24", "node26", "golang", "gradle9", "rust", "androidsdk", "androidsdk37", "androidndk")) {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
         assertTrue("uv 直连 GitHub，不弹下载源", tool("uv").sources().isEmpty())
@@ -512,12 +535,17 @@ class ToolboxTest {
             listOf("npmmirror", "tencent", "official"),
             tool("node").sources().map { it.id },
         )
+        for (id in listOf("node24", "node26")) {
+            assertEquals("$id 应复用 Node.js 下载源菜单", tool("node").sources().map { it.id }, tool(id).sources().map { it.id })
+        }
     }
 
     @Test
     fun `选中下载源时安装命令把地址交给 guest`() {
         val url = "https://example.com/node-v22.24.0-linux-arm64.tar.xz"
-        assertEquals("ubox-install node '$url'", tool("node").installCommand(url))
+        assertEquals("ubox-install node 22.24.0 '$url'", tool("node").installCommand(url))
+        assertEquals("ubox-install node 24.24.0 '$url'", tool("node24").installCommand(url))
+        assertEquals("ubox-install node 26.15.1 '$url'", tool("node26").installCommand(url))
         assertEquals("ubox-install go '$url'", tool("golang").installCommand(url))
         assertEquals("ubox-install android-sdk 36 '$url'", tool("androidsdk").installCommand(url))
         assertEquals("ubox-install android-sdk 37 '$url'", tool("androidsdk37").installCommand(url))
@@ -593,7 +621,7 @@ class ToolboxTest {
         assertEquals(listOf("jdk17", "jdk21"), groups["group_openjdk"]!!.toolIds().toList())
         assertEquals(listOf("androidsdk", "androidsdk37"), groups["group_android_sdk"]!!.toolIds().toList())
         assertEquals(listOf("androidndk"), groups["group_android_ndk"]!!.toolIds().toList())
-        assertEquals(listOf("node"), groups["group_node"]!!.toolIds().toList())
+        assertEquals(listOf("node", "node24", "node26"), groups["group_node"]!!.toolIds().toList())
         assertEquals(listOf("python"), groups["group_python"]!!.toolIds().toList())
         assertEquals(listOf("php"), groups["group_php"]!!.toolIds().toList())
         assertEquals(listOf("golang"), groups["group_go"]!!.toolIds().toList())
@@ -615,11 +643,57 @@ class ToolboxTest {
         assertEquals("group_android_sdk", Toolbox.groupOf("androidsdk37")?.titleKey())
         assertEquals("group_android_ndk", Toolbox.groupOf("androidndk")?.titleKey())
         assertEquals("group_node", Toolbox.groupOf("node")?.titleKey())
+        assertEquals("group_node", Toolbox.groupOf("node24")?.titleKey())
+        assertEquals("group_node", Toolbox.groupOf("node26")?.titleKey())
         assertEquals("group_python", Toolbox.groupOf("python")?.titleKey())
         assertEquals("group_php", Toolbox.groupOf("php")?.titleKey())
         assertEquals("group_go", Toolbox.groupOf("golang")?.titleKey())
         assertEquals("group_mysql", Toolbox.groupOf("mysql")?.titleKey())
         assertNull("未分组工具不应被误归入版本组", Toolbox.groupOf("build"))
+    }
+
+    /** Node.js 22/24/26 三个版本独立共存：各自目录、装卸命令带版本、状态检测互不干扰。 */
+    @Test
+    fun `Node 三个版本独立安装且状态按版本区分`() {
+        assertEquals("tool_node_title", tool("node").titleKey())
+        assertEquals("tool_node24_title", tool("node24").titleKey())
+        assertEquals("tool_node26_title", tool("node26").titleKey())
+        assertEquals("ubox-install node 22.24.0", tool("node").installCommand())
+        assertEquals("ubox-install node 24.24.0", tool("node24").installCommand())
+        assertEquals("ubox-install node 26.15.1", tool("node26").installCommand())
+        assertEquals("ubox-install node 22.24.0 remove", tool("node").removeCommand())
+        assertEquals("ubox-install node 24.24.0 remove", tool("node24").removeCommand())
+        assertEquals("ubox-install node 26.15.1 remove", tool("node26").removeCommand())
+        for ((id, version) in listOf("node" to "22.24.0", "node24" to "24.24.0", "node26" to "26.15.1")) {
+            val status = tool(id).statusCheck()
+            assertTrue("$id 状态应检查独立目录", status.contains("/opt/node/v$version/bin/node"))
+            assertTrue("$id 状态应兼容旧版 /usr/local 安装", status.contains("node -v") && status.contains("\"v$version\""))
+            assertTrue("$id 应弹出下载源菜单", tool(id).sources().isNotEmpty())
+        }
+        val ids = Toolbox.SECTIONS.flatMap { section -> section.tools().map { it.id() } }
+        assertTrue("22 应排在 24 之前", ids.indexOf("node") < ids.indexOf("node24"))
+        assertTrue("24 应排在 26 之前", ids.indexOf("node24") < ids.indexOf("node26"))
+        // guest 脚本与 Kotlin 侧版本号、SHA-256 保持同步
+        val script =
+            listOf("app/src/main/assets/guest/ubox-node", "src/main/assets/guest/ubox-node")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        for (version in listOf("22.24.0", "24.24.0", "26.15.1")) {
+            assertTrue("安装脚本应支持 $version", script.contains(version))
+        }
+        assertTrue("安装脚本应走官方 linux-arm64 tarball", script.contains("node-v${'$'}{NODE_VER}-linux-arm64.tar.xz"))
+        assertTrue("安装脚本应校验 SHA-256", script.contains("download_verified"))
+        assertTrue("安装脚本应支持默认版本切换", script.contains("default-version") && script.contains("set_default_node"))
+        val npmScript =
+            listOf("app/src/main/assets/guest/ubox-npm-registry", "src/main/assets/guest/ubox-npm-registry")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        assertTrue("包源脚本应更新 npm", npmScript.contains("npm config set registry"))
+        assertTrue("包源脚本应更新 pnpm", npmScript.contains("pnpm config set registry"))
+        assertTrue("包源脚本应更新 yarn", npmScript.contains("yarn config set"))
+        assertTrue("状态检测应输出 Node.js 默认版本", Toolbox.statusScript().contains("echo nodedefault"))
     }
 
     /** Android NDK 31：官方 r31 beta1 起提供 linux-arm64 宿主包，独立装卸。 */

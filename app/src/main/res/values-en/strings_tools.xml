@@ -34,8 +34,12 @@
     <string name="tool_gitee_summary">Configure HTTPS credentials for gitee.com so pushes need no password</string>
     <string name="tool_github_title">GitHub</string>
     <string name="tool_github_summary">Configure HTTPS credentials for github.com so pushes need no password</string>
-    <string name="tool_node_title">Node.js 22</string>
-    <string name="tool_node_summary">Official linux-arm64 build with npm; most AI agents depend on it and are distributed via npm packages</string>
+    <string name="tool_node_title">Node.js v22.24.0</string>
+    <string name="tool_node_summary">Official linux-arm64 tarball (v22.24.0) with npm; coexists with other versions</string>
+    <string name="tool_node24_title">Node.js v24.24.0</string>
+    <string name="tool_node24_summary">Official linux-arm64 tarball (v24.24.0) with npm; coexists with other versions</string>
+    <string name="tool_node26_title">Node.js v26.15.1</string>
+    <string name="tool_node26_summary">Official linux-arm64 tarball (v26.15.1) with npm; coexists with other versions</string>
     <string name="tool_python_title">Python 3</string>
     <string name="tool_python_summary">python3, pip, venv, pipx; AI agents use it for all kinds of scratch scripts, and most Agent Skills rely on it</string>
     <string name="tool_uv_title">uv</string>
@@ -118,7 +122,7 @@
     <string name="tool_playwright_mcp_title">Browser Automation</string>
     <string name="tool_playwright_mcp_summary">playwright-mcp · bundles Playwright to drive headless browsers, ready for E2E testing</string>
     <!-- AI agents -->
-    <string name="tool_opencode_title">OpenCode</string>
+    <string name="tool_opencode_title">OpenCode (Recommended)</string>
     <string name="tool_opencode_summary">Anomaly · official install script (bundles background service dependencies)</string>
     <string name="tool_claude_title">Claude Code</string>
     <string name="tool_claude_summary">Anthropic · npm @anthropic-ai/claude-code</string>
@@ -130,6 +134,8 @@
     <string name="tool_antigravity_summary">Google · official install script, personal edition (successor to Gemini)</string>
     <string name="tool_copilot_title">Copilot CLI</string>
     <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
+    <string name="tool_pi_title">Pi CLI</string>
+    <string name="tool_pi_summary">pi.dev · official install script (pi command)</string>
     <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
     <string name="tool_codebuddy_title">CodeBuddy</string>

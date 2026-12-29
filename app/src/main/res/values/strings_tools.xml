@@ -34,8 +34,12 @@
     <string name="tool_gitee_summary">配置 gitee.com 的 HTTPS 凭据，推送时免输账号密码</string>
     <string name="tool_github_title">GitHub</string>
     <string name="tool_github_summary">配置 github.com 的 HTTPS 凭据，推送时免输账号密码</string>
-    <string name="tool_node_title">Node.js 22</string>
-    <string name="tool_node_summary">官方 linux-arm64 版本，含 npm；大多数智能体依赖它，通过 npm 包分发</string>
+    <string name="tool_node_title">Node.js v22.24.0</string>
+    <string name="tool_node_summary">官方 linux-arm64 tarball（v22.24.0），含 npm；与其它版本可共存</string>
+    <string name="tool_node24_title">Node.js v24.24.0</string>
+    <string name="tool_node24_summary">官方 linux-arm64 tarball（v24.24.0），含 npm；与其它版本可共存</string>
+    <string name="tool_node26_title">Node.js v26.15.1</string>
+    <string name="tool_node26_summary">官方 linux-arm64 tarball（v26.15.1），含 npm；与其它版本可共存</string>
     <string name="tool_python_title">Python 3</string>
     <string name="tool_python_summary">python3、pip、venv、pipx；智能体常用它写各种临时脚本，大多数 Agent Skills 也依赖它</string>
     <string name="tool_uv_title">uv</string>
@@ -118,7 +122,7 @@
     <string name="tool_playwright_mcp_title">浏览器自动化</string>
     <string name="tool_playwright_mcp_summary">playwright-mcp · 自带 Playwright 驱动无头浏览器，可用于 E2E 测试</string>
     <!-- 智能体 -->
-    <string name="tool_opencode_title">OpenCode</string>
+    <string name="tool_opencode_title">OpenCode（推荐）</string>
     <string name="tool_opencode_summary">Anomaly · 官方脚本安装（含后台服务依赖）</string>
     <string name="tool_claude_title">Claude Code</string>
     <string name="tool_claude_summary">Anthropic · npm @anthropic-ai/claude-code</string>
@@ -130,6 +134,8 @@
     <string name="tool_antigravity_summary">Google · 官方脚本安装，个人版（接替 Gemini）</string>
     <string name="tool_copilot_title">Copilot CLI</string>
     <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
+    <string name="tool_pi_title">Pi CLI</string>
+    <string name="tool_pi_summary">pi.dev · 官方脚本安装（pi 命令）</string>
     <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
     <string name="tool_codebuddy_title">CodeBuddy</string>

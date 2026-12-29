@@ -26,6 +26,19 @@ private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion
 /** Android NDK 版本目录：与 guest 脚本 `ubox-android-ndk` 的 NDK_VER 保持一致（有单测交叉校验）。 */
 private const val ANDROID_NDK_VERSION = "31.0.16996043-beta1"
 
+/** Node.js 官方 linux-arm64 tarball 版本号：与 guest 脚本 `ubox-node` 保持一致。 */
+private const val NODE_VERSION_22 = "22.24.0"
+private const val NODE_VERSION_24 = "24.24.0"
+private const val NODE_VERSION_26 = "26.15.1"
+
+/** Node.js 工具 id → 官方 linux-arm64 tarball 版本号。 */
+private fun Toolbox.Tool.nodeVersion(): String =
+    when (id()) {
+        "node24" -> NODE_VERSION_24
+        "node26" -> NODE_VERSION_26
+        else -> NODE_VERSION_22
+    }
+
 /**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
  * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
@@ -72,7 +85,7 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         Toolbox.Kind.GRADLE -> "ubox-install gradle" + source
         Toolbox.Kind.ANDROID_SDK -> "ubox-install android-sdk " + androidSdkVersion() + source
         Toolbox.Kind.ANDROID_NDK -> "ubox-install android-ndk" + source
-        Toolbox.Kind.NODE -> "ubox-install node" + source
+        Toolbox.Kind.NODE -> "ubox-install node " + nodeVersion() + source
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
@@ -94,6 +107,9 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
                 // 官方 arm64 预编译包：guest 侧按所选源 → GitHub 直连的顺序回退，
                 // 并校验固定 SHA-256；所选源在终端命令里透传。
                 "ubox-install just" + source
+            } else if (id() == "pi") {
+                // Pi CLI 官方安装脚本：按官方口径静默下载后交给 sh 执行。
+                "curl -fsSL " + packages()[0] + " | sh"
             } else if (id() == "gitea") {
                 // 官方无安装脚本：下载 arm64 单二进制（版本升级需同步 Toolbox 里的 url），
                 // 落 /usr/local/bin 并以 --version 自检可执行；运行数据目录待真机验证后补 userData。
@@ -117,6 +133,14 @@ fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
         else -> throw IllegalStateException("未处理的安装类型: " + kind())
     }
 }
+
+/** 更新命令：优先使用工具自带的更新子命令，未提供时回退为重新执行安装命令。 */
+fun Toolbox.Tool.updateCommand(): String =
+    when (id()) {
+        "opencode" -> "opencode update"
+        "pi" -> "pi update"
+        else -> installCommand()
+    }
 
 /**
  * 安装前先探测：已安装则打印跳过提示并成功退出，未安装才执行 [installCommand]。
@@ -242,6 +266,12 @@ fun Toolbox.Tool.removeCommand(): String =
                 "just" ->
                     // 官方预编译包只落 /usr/local/bin/just 单个二进制，无运行时数据。
                     "rm -f /usr/local/bin/just && echo 已卸载 Just"
+                "pi" ->
+                    // 官方脚本默认管理式安装：安装根在 ~/.pi/agent/install，入口软链在
+                    // ~/.pi/agent/bin/pi；同时清理旧版 npm 全局入口。
+                    "rm -rf \"\$HOME/.pi/agent/install\" \"\$HOME/.pi/agent/bin/pi\"" +
+                        " ; rm -f /usr/local/bin/pi \"\$HOME/.local/bin/pi\"" +
+                        " && echo 已卸载 Pi"
                 "opencode" ->
                     // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
                     // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
@@ -266,10 +296,7 @@ fun Toolbox.Tool.removeCommand(): String =
                     // 兜底抛错以免新工具误用别的工具的卸载逻辑
                     throw IllegalStateException("未处理的 curl 卸载工具: " + id())
             }
-        Toolbox.Kind.NODE ->
-            "rm -rf /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx" +
-                " /usr/local/bin/corepack /usr/local/lib/node_modules/npm /usr/local/include/node" +
-                " && echo 已卸载 Node.js"
+        Toolbox.Kind.NODE -> "ubox-install node " + nodeVersion() + " remove"
         Toolbox.Kind.SCRIPT ->
             when (id()) {
                 "playwright-mcp" ->
@@ -362,6 +389,17 @@ fun Toolbox.Tool.statusCheck(): String {
             id() +
             "=0; fi"
     }
+    if (kind() == Toolbox.Kind.NODE) {
+        // 每个版本装在独立目录，可并存；同时兼容旧版直接解压到 /usr/local 的安装。
+        val version = nodeVersion()
+        return "if [ -x /opt/node/v$version/bin/node ]" +
+            " || { command -v node >/dev/null 2>&1 && [ \"\$(node -v 2>/dev/null)\" = \"v$version\" ]; }; " +
+            "then echo " +
+            id() +
+            "=1; else echo " +
+            id() +
+            "=0; fi"
+    }
     if (kind() == Toolbox.Kind.ANDROID_SDK) {
         // SDK 装在 /opt/android-sdk，aapt2 等原生工具在 build-tools 目录里。
         // 直接查固定路径：非交互 shell 不一定加载 /etc/profile.d 的 PATH。
@@ -410,6 +448,8 @@ fun Toolbox.Tool.statusCheck(): String {
                 "\$HOME/.cargo/bin"
             } else if (id() == "just") {
                 "/usr/local/bin"
+            } else if (id() == "pi") {
+                "\$HOME/.pi/agent/bin"
             } else {
                 "\$HOME/.opencode/bin"
             }

@@ -73,10 +73,18 @@ open class SettingsRepository(
     }
 
     /** 切换软件源（apt/npm/pypi/goproxy），返回脚本输出。 */
-    fun switchMirror(option: MirrorOption): String =
+    open fun switchMirror(option: MirrorOption): String =
         scriptApi.runScript(
             context,
             "ubox-" + option.script + " " + option.id,
+            UbuntuProcess.timeoutMs(15),
+        )
+
+    /** 设置 Node.js 默认版本（切换 /usr/local/bin 软链；未安装时仅记录配置）。 */
+    open fun setNodeDefaultVersion(version: String): String =
+        scriptApi.runScript(
+            context,
+            "ubox-node default " + Shell.quote(version),
             UbuntuProcess.timeoutMs(15),
         )
 

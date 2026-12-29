@@ -35,5 +35,6 @@ class ToolboxAgentDependencyTest {
         assertFalse(agent("opencode").needsNode())
         assertFalse(agent("qwen").needsNode())
         assertFalse(agent("antigravity").needsNode())
+        assertFalse(agent("pi").needsNode())
     }
 }

@@ -118,6 +118,14 @@
     <string name="font_arphic_uming">AR PL UMing</string>
     <string name="font_arphic_uming_summary">Traditional Ming style, good for print layout</string>
     <string name="settings_tool_config">Configure</string>
+    <string name="settings_node_config_title">Node.js settings</string>
+    <string name="settings_node_config_message">The download source is used for later Node.js installs; the default version selects which node is on PATH; the registry is written to npm, pnpm and yarn.</string>
+    <string name="settings_node_config_download_source">Node.js download source</string>
+    <string name="settings_node_config_default_version">Node.js default version</string>
+    <string name="settings_node_config_package_registry">npm/pnpm/yarn registry</string>
+    <string name="settings_node_config_invalid">Choose a valid option from the list</string>
+    <string name="settings_node_config_saved">Node.js settings saved</string>
+    <string name="settings_node_config_failed">Save failed: %1$s</string>
     <string name="settings_reading">Reading…</string>
     <string name="settings_switching">Switching…</string>
     <string name="settings_source_pick">Choose a download source for %1$s</string>
