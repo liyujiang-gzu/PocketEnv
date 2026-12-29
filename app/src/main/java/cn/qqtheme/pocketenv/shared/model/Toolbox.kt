@@ -579,6 +579,8 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_LANGUAGE_KEY,
                     Tool("node", "tool_node_title", "tool_node_summary", Kind.NODE, emptyArray(), "node", null),
+                    Tool("node24", "tool_node24_title", "tool_node24_summary", Kind.NODE, emptyArray(), "node", null),
+                    Tool("node26", "tool_node26_title", "tool_node26_summary", Kind.NODE, emptyArray(), "node", null),
                     apt("python", "tool_python_title", "tool_python_summary", "python3", "python3-pip", "python3-venv", "pipx"),
                     apt("build", "tool_build_title", "tool_build_summary", "gcc", "g++", "libc6-dev"),
                     apt("jdk17", "tool_jdk17_title", "tool_jdk17_summary", "openjdk-17-jdk"),
@@ -693,7 +695,7 @@ class Toolbox private constructor() {
                 VersionGroup("group_openjdk", arrayOf("jdk17", "jdk21")),
                 VersionGroup("group_android_sdk", arrayOf("androidsdk", "androidsdk37")),
                 VersionGroup("group_android_ndk", arrayOf("androidndk")),
-                VersionGroup("group_node", arrayOf("node")),
+                VersionGroup("group_node", arrayOf("node", "node24", "node26")),
                 VersionGroup("group_python", arrayOf("python")),
                 VersionGroup("group_php", arrayOf("php")),
                 VersionGroup("group_go", arrayOf("golang")),

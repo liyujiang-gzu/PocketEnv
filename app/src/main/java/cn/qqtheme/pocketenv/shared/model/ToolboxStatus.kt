@@ -27,7 +27,13 @@ internal object ToolboxStatus {
         script.append("echo kernel \$(uname -srm)\n")
         script.append("echo distro \$(. /etc/os-release 2>/dev/null && echo \"\$NAME \$VERSION\")\n")
         // npm 源用空格分隔（URL 里含 = ，不能走下面按 = 切分的那套解析）
-        script.append("echo npmreg \$(npm config get registry 2>/dev/null)\n")
+        script.append(
+            "echo npmreg \$(npm config get registry 2>/dev/null" +
+                " || sed -n 's/^registry=//p' \$HOME/.npmrc 2>/dev/null | tail -1)\n",
+        )
+        // Node.js 默认版本：优先读显式配置，否则取当前生效的 node 版本
+        script.append("echo nodedefault \$(cat /opt/node/default-version 2>/dev/null)\n")
+        script.append("echo nodeactive \$(node -v 2>/dev/null)\n")
         // PyPI 源读 pip.conf 的 index-url（uv.toml 与之同步，展示以 pip 为准），同样空格分隔
         script.append(
             "echo pypi \$(grep -m1 '^index-url' \$HOME/.config/pip/pip.conf 2>/dev/null" +

@@ -174,6 +174,13 @@ class SettingsControllerTest {
     }
 
     @Test
+    fun `Node父卡配置弹出三项表单`() {
+        controller.onConfigureTool("node")
+        val form = viewModel.ui.dialog as DialogState.Form
+        assertEquals(3, form.fields.size)
+    }
+
+    @Test
     fun `升级 LTS 发行版先弹风险确认再跳终端执行`() {
         controller.onDistroAction(DistroActions.CROSS_VERSION_UPGRADE)
 

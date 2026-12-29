@@ -1,5 +1,5 @@
 #!/bin/sh
-# 切换 npm 源（registry）。设置页「npm 源」用。
+# 切换 npm / pnpm / yarn 源（registry）。设置页 Node.js 配置用。
 set -e
 case "${1:-}" in
   official) R=https://registry.npmjs.org ;;
@@ -8,5 +8,20 @@ case "${1:-}" in
   huawei)   R=https://repo.huaweicloud.com/repository/npm ;;
   *) echo "用法: ubox-npm-registry official|aliyun|tencent|huawei"; exit 1 ;;
 esac
-npm config set registry "$R"
-echo "npm 源已切换到 $R"
+if command -v npm >/dev/null 2>&1; then
+  npm config set registry "$R"
+else
+  mkdir -p "$HOME"
+  if [ -f "$HOME/.npmrc" ]; then
+    sed -i '/^registry=/d' "$HOME/.npmrc"
+  fi
+  echo "registry=$R" >> "$HOME/.npmrc"
+fi
+if command -v pnpm >/dev/null 2>&1; then
+  pnpm config set registry "$R" >/dev/null 2>&1 || true
+fi
+if command -v yarn >/dev/null 2>&1; then
+  yarn config set registry "$R" >/dev/null 2>&1 || true
+  yarn config set npmRegistryServer "$R" >/dev/null 2>&1 || true
+fi
+echo "npm/pnpm/yarn 源已切换到 $R"

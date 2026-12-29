@@ -118,6 +118,14 @@
     <string name="font_arphic_uming">明体</string>
     <string name="font_arphic_uming_summary">传统宋体风格，适合排版</string>
     <string name="settings_tool_config">配置</string>
+    <string name="settings_node_config_title">Node.js 配置</string>
+    <string name="settings_node_config_message">下载源用于后续安装 Node.js；默认版本决定 node 命令指向；源设置同时写入 npm、pnpm 与 yarn。</string>
+    <string name="settings_node_config_download_source">Node.js 下载源</string>
+    <string name="settings_node_config_default_version">Node.js 默认版本</string>
+    <string name="settings_node_config_package_registry">npm/pnpm/yarn 源</string>
+    <string name="settings_node_config_invalid">请从列表中选择有效选项</string>
+    <string name="settings_node_config_saved">Node.js 配置已保存</string>
+    <string name="settings_node_config_failed">保存失败：%1$s</string>
     <string name="settings_reading">读取中…</string>
     <string name="settings_switching">切换中…</string>
     <string name="settings_source_pick">选择 %1$s 下载源</string>

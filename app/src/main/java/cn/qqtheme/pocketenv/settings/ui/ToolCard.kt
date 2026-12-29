@@ -41,8 +41,8 @@ import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.title
 
-/** Git / Node / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
-internal val CONFIGURABLE = setOf("git", "node", "python", "golang", "mysql", "postgres", "gen-image", "open-code-review", "gitea", "dnsmasq", "mkcert")
+/** Git / Python / Go / MySQL / PostgreSQL / Gen Image 已安装时可配置（弹窗式）。 */
+internal val CONFIGURABLE = setOf("git", "python", "golang", "mysql", "postgres", "gen-image", "open-code-review", "gitea", "dnsmasq", "mkcert")
 
 /** 配置能力未实现的工具：已安装显示「配置」按钮，点击仅提示开发中。 */
 internal val CONFIG_PLACEHOLDER = setOf("open-code-review", "gitea", "dnsmasq", "mkcert")
@@ -73,15 +73,15 @@ internal fun ToolCard(
         ) {
             if (tool.id() == "gen-image" && !installed) {
                 // 启动器由「配置」写入，缺失时智能体一启动就 spawn ENOENT，先给「安装」按已保存配置重写
-                InstallAction(tool, false, callbacks, comingSoonMessage)
+                InstallAction(tool, false, callbacks, comingSoonMessage, selectedSourceId(tool, state))
             } else if (isConfigOnly(tool)) {
                 ConfigAction(tool, state, callbacks)
             } else if (installed) {
-                InstallAction(tool, installed = true, callbacks)
+                InstallAction(tool, installed = true, callbacks, selectedSourceId = selectedSourceId(tool, state))
                 UninstallAction(tool, callbacks)
                 if (isConfigurable(tool)) ConfigAction(tool, state, callbacks)
             } else {
-                InstallAction(tool, installed = false, callbacks, comingSoonMessage)
+                InstallAction(tool, installed = false, callbacks, comingSoonMessage, selectedSourceId(tool, state))
             }
         }
     }
@@ -106,6 +106,12 @@ internal fun ToolCard(
         )
     }
 }
+
+/** 仅 Node.js 工具把父卡配置的默认下载源传给安装源菜单。 */
+private fun selectedSourceId(
+    tool: Toolbox.Tool,
+    state: SettingsUiState,
+): String = if (tool.kind() == Toolbox.Kind.NODE) state.nodeDownloadSource else ""
 
 /** 配置入口：镜像类工具弹出源菜单，Gen Image 弹出模型/智能体菜单，其余走原配置流程。 */
 @Composable
@@ -155,6 +161,7 @@ internal fun InstallAction(
     installed: Boolean,
     callbacks: SettingsCallbacks,
     comingSoonMessage: String = "",
+    selectedSourceId: String = "",
 ) {
     val context = LocalContext.current
     val labelRes = if (installed) R.string.settings_reinstall else R.string.settings_install
@@ -181,7 +188,7 @@ internal fun InstallAction(
     SettingsMenu(
         expanded = expanded,
         onDismiss = { expanded = false },
-        choices = sourceChoices(tool, context),
+        choices = sourceChoices(tool, context, selectedSourceId),
         onPick = { id ->
             expanded = false
             if (id == CUSTOM_SOURCE_KEY) {

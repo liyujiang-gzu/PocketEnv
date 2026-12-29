@@ -221,6 +221,10 @@ class ToolboxTest {
                 it in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE
             },
         )
+        // Node.js 配置入口已提升到父卡，子版本卡不再显示配置按钮
+        for (id in listOf("node", "node24", "node26")) {
+            assertFalse("$id 不应作为子卡配置入口", id in cn.qqtheme.pocketenv.settings.ui.CONFIGURABLE)
+        }
     }
 
     @Test
@@ -520,7 +524,7 @@ class ToolboxTest {
 
     @Test
     fun `直装工具提供下载源 apt 不需要选源`() {
-        for (id in listOf("node", "golang", "gradle9", "rust", "androidsdk", "androidsdk37", "androidndk")) {
+        for (id in listOf("node", "node24", "node26", "golang", "gradle9", "rust", "androidsdk", "androidsdk37", "androidndk")) {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
         assertTrue("uv 直连 GitHub，不弹下载源", tool("uv").sources().isEmpty())
@@ -531,12 +535,17 @@ class ToolboxTest {
             listOf("npmmirror", "tencent", "official"),
             tool("node").sources().map { it.id },
         )
+        for (id in listOf("node24", "node26")) {
+            assertEquals("$id 应复用 Node.js 下载源菜单", tool("node").sources().map { it.id }, tool(id).sources().map { it.id })
+        }
     }
 
     @Test
     fun `选中下载源时安装命令把地址交给 guest`() {
         val url = "https://example.com/node-v22.24.0-linux-arm64.tar.xz"
-        assertEquals("ubox-install node '$url'", tool("node").installCommand(url))
+        assertEquals("ubox-install node 22.24.0 '$url'", tool("node").installCommand(url))
+        assertEquals("ubox-install node 24.24.0 '$url'", tool("node24").installCommand(url))
+        assertEquals("ubox-install node 26.15.1 '$url'", tool("node26").installCommand(url))
         assertEquals("ubox-install go '$url'", tool("golang").installCommand(url))
         assertEquals("ubox-install android-sdk 36 '$url'", tool("androidsdk").installCommand(url))
         assertEquals("ubox-install android-sdk 37 '$url'", tool("androidsdk37").installCommand(url))
@@ -612,7 +621,7 @@ class ToolboxTest {
         assertEquals(listOf("jdk17", "jdk21"), groups["group_openjdk"]!!.toolIds().toList())
         assertEquals(listOf("androidsdk", "androidsdk37"), groups["group_android_sdk"]!!.toolIds().toList())
         assertEquals(listOf("androidndk"), groups["group_android_ndk"]!!.toolIds().toList())
-        assertEquals(listOf("node"), groups["group_node"]!!.toolIds().toList())
+        assertEquals(listOf("node", "node24", "node26"), groups["group_node"]!!.toolIds().toList())
         assertEquals(listOf("python"), groups["group_python"]!!.toolIds().toList())
         assertEquals(listOf("php"), groups["group_php"]!!.toolIds().toList())
         assertEquals(listOf("golang"), groups["group_go"]!!.toolIds().toList())
@@ -634,11 +643,57 @@ class ToolboxTest {
         assertEquals("group_android_sdk", Toolbox.groupOf("androidsdk37")?.titleKey())
         assertEquals("group_android_ndk", Toolbox.groupOf("androidndk")?.titleKey())
         assertEquals("group_node", Toolbox.groupOf("node")?.titleKey())
+        assertEquals("group_node", Toolbox.groupOf("node24")?.titleKey())
+        assertEquals("group_node", Toolbox.groupOf("node26")?.titleKey())
         assertEquals("group_python", Toolbox.groupOf("python")?.titleKey())
         assertEquals("group_php", Toolbox.groupOf("php")?.titleKey())
         assertEquals("group_go", Toolbox.groupOf("golang")?.titleKey())
         assertEquals("group_mysql", Toolbox.groupOf("mysql")?.titleKey())
         assertNull("未分组工具不应被误归入版本组", Toolbox.groupOf("build"))
+    }
+
+    /** Node.js 22/24/26 三个版本独立共存：各自目录、装卸命令带版本、状态检测互不干扰。 */
+    @Test
+    fun `Node 三个版本独立安装且状态按版本区分`() {
+        assertEquals("tool_node_title", tool("node").titleKey())
+        assertEquals("tool_node24_title", tool("node24").titleKey())
+        assertEquals("tool_node26_title", tool("node26").titleKey())
+        assertEquals("ubox-install node 22.24.0", tool("node").installCommand())
+        assertEquals("ubox-install node 24.24.0", tool("node24").installCommand())
+        assertEquals("ubox-install node 26.15.1", tool("node26").installCommand())
+        assertEquals("ubox-install node 22.24.0 remove", tool("node").removeCommand())
+        assertEquals("ubox-install node 24.24.0 remove", tool("node24").removeCommand())
+        assertEquals("ubox-install node 26.15.1 remove", tool("node26").removeCommand())
+        for ((id, version) in listOf("node" to "22.24.0", "node24" to "24.24.0", "node26" to "26.15.1")) {
+            val status = tool(id).statusCheck()
+            assertTrue("$id 状态应检查独立目录", status.contains("/opt/node/v$version/bin/node"))
+            assertTrue("$id 状态应兼容旧版 /usr/local 安装", status.contains("node -v") && status.contains("\"v$version\""))
+            assertTrue("$id 应弹出下载源菜单", tool(id).sources().isNotEmpty())
+        }
+        val ids = Toolbox.SECTIONS.flatMap { section -> section.tools().map { it.id() } }
+        assertTrue("22 应排在 24 之前", ids.indexOf("node") < ids.indexOf("node24"))
+        assertTrue("24 应排在 26 之前", ids.indexOf("node24") < ids.indexOf("node26"))
+        // guest 脚本与 Kotlin 侧版本号、SHA-256 保持同步
+        val script =
+            listOf("app/src/main/assets/guest/ubox-node", "src/main/assets/guest/ubox-node")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        for (version in listOf("22.24.0", "24.24.0", "26.15.1")) {
+            assertTrue("安装脚本应支持 $version", script.contains(version))
+        }
+        assertTrue("安装脚本应走官方 linux-arm64 tarball", script.contains("node-v${'$'}{NODE_VER}-linux-arm64.tar.xz"))
+        assertTrue("安装脚本应校验 SHA-256", script.contains("download_verified"))
+        assertTrue("安装脚本应支持默认版本切换", script.contains("default-version") && script.contains("set_default_node"))
+        val npmScript =
+            listOf("app/src/main/assets/guest/ubox-npm-registry", "src/main/assets/guest/ubox-npm-registry")
+                .map(::File)
+                .first { it.isFile }
+                .readText()
+        assertTrue("包源脚本应更新 npm", npmScript.contains("npm config set registry"))
+        assertTrue("包源脚本应更新 pnpm", npmScript.contains("pnpm config set registry"))
+        assertTrue("包源脚本应更新 yarn", npmScript.contains("yarn config set"))
+        assertTrue("状态检测应输出 Node.js 默认版本", Toolbox.statusScript().contains("echo nodedefault"))
     }
 
     /** Android NDK 31：官方 r31 beta1 起提供 linux-arm64 宿主包，独立装卸。 */
