@@ -1312,6 +1312,8 @@ class SettingsScreenTest {
         // 工作流分区收录 superpowers 家族与占位工作流
         compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertExists()
         compose.onNodeWithTag(TestTags.skillCard("tech_feasibility")).assertExists()
+        // 占位工作流仅展示：不得出现安装按钮（误接线会以未知技能包 id 走安装链路）
+        compose.onNodeWithTag(TestTags.skill("tech_feasibility")).assertDoesNotExist()
         // 技能包：已安装显示重装/更新 + 卸载，未安装显示安装
         compose.onNodeWithTag(TestTags.skill("brooks")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.skillUpdate("brooks")).performScrollTo().performClick()

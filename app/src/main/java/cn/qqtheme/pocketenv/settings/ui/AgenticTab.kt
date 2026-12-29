@@ -114,6 +114,8 @@ internal fun AgenticTab(
     val separator = stringResource(R.string.settings_group_separator)
     val workflowsTitle = stringResource(R.string.settings_section_workflows)
     val skillsTitle = stringResource(R.string.settings_section_agent_skills)
+    // 分区归属由 SkillPacks.Pack.workflow 声明（分类原则见其 KDoc），UI 只按归属拆分渲染
+    val (workflowPacks, plainSkillPacks) = state.skillPacks.partition { it.workflow() }
     val sections =
         buildList {
             SMART_SECTION_KEYS.forEach { key ->
@@ -123,14 +125,14 @@ internal fun AgenticTab(
                             AgenticSection(
                                 key,
                                 workflowsTitle,
-                                state.skillPacks.filter { it.id() in WORKFLOW_PACK_IDS }.map { agenticSkillRow(it, context) } +
+                                workflowPacks.map { agenticSkillRow(it, context) } +
                                     WORKFLOW_SLOTS.map { agenticWorkflowRow(it, context) },
                             )
                         SKILLS_SECTION_KEY ->
                             AgenticSection(
                                 key,
                                 skillsTitle,
-                                state.skillPacks.filter { it.id() !in WORKFLOW_PACK_IDS }.map { agenticSkillRow(it, context) },
+                                plainSkillPacks.map { agenticSkillRow(it, context) },
                             )
                         Toolbox.MCP_SECTION.titleKey() ->
                             AgenticSection(key, Toolbox.MCP_SECTION.title(context), Toolbox.MCP_SECTION.tools().map { agenticToolRow(it, context) })
@@ -288,13 +290,6 @@ private fun SkillCard(
         modifier = Modifier.testTag(TestTags.skillCard(packId)),
     )
 }
-
-/**
- * 工作流分区收录的技能包 id。分类原则：有阶段衔接的进工作流，一次跑完的进技能包，
- * 碰外部系统的进连接器；superpowers 全族是「头脑风暴→计划→实现→验证→审查→提交」的
- * 分阶段工作流，其余技能单次执行完即止，留在技能包分区。
- */
-private val WORKFLOW_PACK_IDS = setOf("superpowers", "superpowers_zh")
 
 /** 工作流分区内置占位项：规划中的分阶段工作流，仅展示不提供安装操作。 */
 private data class WorkflowSlot(
