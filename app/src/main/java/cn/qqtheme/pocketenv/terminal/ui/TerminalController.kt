@@ -232,7 +232,7 @@ class TerminalController(
         }
     }
 
-    /** 记录本次会话对应的项目动作，供会话结束时执行安装/导出或开发服务器提示。 */
+    /** 记录本次会话对应的项目动作，供会话结束时执行安装或导出。 */
     private fun bindLaunchAction(
         session: TerminalSession,
         dir: String?,
