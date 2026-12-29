@@ -20,6 +20,9 @@
 <style>
 :root { --bg: #0a0b0c; --text: #eef1f4; --accent: #4dd0e1; }
 html[data-theme="light"] { --bg: #f4fafb; --text: #161d1e; --accent: #00666e; }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]) { --bg: #f4fafb; --text: #161d1e; --accent: #00666e; }
+}
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans CJK SC", sans-serif; }
 .desktop-plan { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }

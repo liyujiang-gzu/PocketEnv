@@ -32,6 +32,22 @@
   --code-bg: #eef4f5;
 }
 
+/* 未设置 data-theme 时跟随系统深浅 */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4fafb;
+    --surface: #ffffff;
+    --surface-2: #f0f6f7;
+    --line: #c9d8da;
+    --text: #161d1e;
+    --muted: #46555a;
+    --faint: #6c7b80;
+    --accent: #00666e;
+    --code-bg: #eef4f5;
+  }
+}
+
 * { box-sizing: border-box; }
 
 html, body { margin: 0; padding: 0; }

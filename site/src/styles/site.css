@@ -42,6 +42,25 @@
     --good: #2e7d32;
 }
 
+/* 未设置 data-theme 时跟随系统深浅：禁用 JS 或脚本加载前也能自动适配 */
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+        color-scheme: light;
+        --bg: #f4fafb;
+        --bg-soft: #eaf2f4;
+        --surface: #ffffff;
+        --surface-2: #f0f6f7;
+        --line: #c9d8da;
+        --text: #161d1e;
+        --muted: #46555a;
+        --faint: #6c7b80;
+        --accent: #00666e;
+        --accent-dim: #0b7f8a;
+        --on-accent: #ffffff;
+        --good: #2e7d32;
+    }
+}
+
 /* 终端演示块在两套主题下都保持深色画布，块内重设深色变量即可 */
 [data-theme="light"] .term {
     --surface: #16181b;
