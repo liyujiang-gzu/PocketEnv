@@ -117,15 +117,16 @@ internal object DshLauncher {
 
     /** 停止当前 DSH 进程并清理记住的地址。 */
     fun stop(context: Context) {
-        val proc = synchronized(this) {
-            generation++
-            val current = process
-            process = null
-            url = null
-            listener = null
-            starting = false
-            current
-        }
+        val proc =
+            synchronized(this) {
+                generation++
+                val current = process
+                process = null
+                url = null
+                listener = null
+                starting = false
+                current
+            }
         proc?.destroy()
         scope.launch { Prefs(context.applicationContext).putDshUrl("") }
     }
@@ -156,24 +157,33 @@ internal object DshLauncher {
             }
             val exitCode = proc.waitFor()
             if (url == null && exitCode != 0) {
-                val message = synchronized(buffer) { buffer.toString().trim().lineSequence().lastOrNull().orEmpty() }
+                val message =
+                    synchronized(buffer) {
+                        buffer
+                            .toString()
+                            .trim()
+                            .lineSequence()
+                            .lastOrNull()
+                            .orEmpty()
+                    }
                 val target = listener
                 mainHandler.post { target?.onDshError(message.ifBlank { "退出码 $exitCode" }) }
             }
         } catch (_: Exception) {
             // 进程被终止或输出流关闭时按退出处理，统一走 finally 清理。
         } finally {
-            val current = synchronized(this) {
-                if (process === proc) {
-                    process = null
-                    url = null
-                    val target = listener
-                    listener = null
-                    target
-                } else {
-                    null
+            val current =
+                synchronized(this) {
+                    if (process === proc) {
+                        process = null
+                        url = null
+                        val target = listener
+                        listener = null
+                        target
+                    } else {
+                        null
+                    }
                 }
-            }
             if (current != null) {
                 scope.launch { prefs.putDshUrl("") }
                 mainHandler.post { current.onDshExit() }
