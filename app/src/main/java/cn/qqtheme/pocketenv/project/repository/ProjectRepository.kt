@@ -46,10 +46,10 @@ open class ProjectRepository(
     /** 扫描工作区下的项目目录。 */
     open fun scanProjects(workspace: String?): String = runScript(Projects.listingScript(Projects.resolveWorkspace(workspace)), 20)
 
-    /** 汇总已安装 AI Agent 的检测输出。 */
+    /** 汇总已安装编程智能体的检测输出（项目页只使用编程智能体分组）。 */
     open fun agentsStatus(): String {
         val script = StringBuilder()
-        for (tool in Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n')
+        for (tool in Toolbox.projectAgents()) script.append(tool.statusCheck()).append('\n')
         return runScript(script.toString(), 30)
     }
 
