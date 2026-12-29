@@ -176,7 +176,7 @@ class ToolboxTest {
 
     @Test
     fun `智能体更新命令优先使用自带子命令其余回退重装`() {
-        assertEquals("opencode update", tool("opencode").updateCommand())
+        assertEquals("opencode upgrade", tool("opencode").updateCommand())
         assertEquals("pi update", tool("pi").updateCommand())
         assertEquals(tool("claude").installCommand(), tool("claude").updateCommand())
     }
@@ -513,7 +513,7 @@ class ToolboxTest {
         assertEquals(Toolbox.Kind.CURL, mimo.kind())
         assertFalse("curl 类不依赖 node", mimo.needsNode())
         assertEquals("curl -fsSL https://mimo.xiaomi.com/install | bash", mimo.installCommand())
-        assertEquals("mimo update", mimo.updateCommand())
+        assertEquals("mimo upgrade", mimo.updateCommand())
         assertEquals(
             "状态检测回退 ~/.mimocode/bin",
             "if command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]; " +
@@ -542,6 +542,10 @@ class ToolboxTest {
         )
         val remove = Toolbox.mcpRemoveScript("ai-search")
         assertTrue("MiMoCode MCP 应可移除", remove.contains("mimocode.json") && remove.contains("ubox-jsonc.cjs remove"))
+    }
+
+    @Test
+    fun `opencode kilo 与 Copilot 用户数据目录`() {
         assertEquals(
             "opencode 用户数据含缓存与状态目录",
             listOf(
@@ -561,6 +565,11 @@ class ToolboxTest {
                 "\$HOME/.local/state/kilo",
             ),
             tool("kilo").userData()?.toList(),
+        )
+        assertEquals(
+            "Copilot 用户数据含缓存目录",
+            listOf("\$HOME/.copilot", "\$HOME/.cache/copilot"),
+            tool("copilot").userData()?.toList(),
         )
     }
 

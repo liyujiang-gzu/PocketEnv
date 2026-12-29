@@ -16,6 +16,27 @@ package cn.qqtheme.pocketenv.shared.model
  * MCP 连接器的注册 / 移除脚本生成：把各智能体 CLI 的差异收在一处，供 [Toolbox] 调用。
  */
 internal object ToolboxMcp {
+    /** MiMoCode 全局配置候选（按优先级：jsonc 覆盖 json，json 覆盖 config.json）。 */
+    private val MIMO_CONFIG_PATHS =
+        listOf(
+            "\$HOME/.config/mimocode/mimocode.jsonc",
+            "\$HOME/.config/mimocode/mimocode.json",
+            "\$HOME/.config/mimocode/config.json",
+        )
+
+    /** MiMoCode 已安装判断：PATH 与安装脚本默认落点二选一。 */
+    private const val MIMO_INSTALLED_COND =
+        "command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]"
+
+    /** CodeWhale 已安装判断：PATH 与安装脚本默认落点二选一。 */
+    private const val CODEWHALE_INSTALLED_COND =
+        "command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]"
+
+    /** CodeWhale 可执行文件回退解析：优先 PATH，非交互 shell 回退绝对路径。 */
+    private const val CODEWHALE_BIN_RESOLVE =
+        "codewhale_bin=\"\$HOME/.local/bin/codewhale\"; " +
+            "command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale"
+
     /** 连接器 id → guest 内 MCP 注册名（与各智能体配置/检测脚本共用同一单点）。 */
     private fun mcpRegisterName(connectorId: String): String? =
         when (connectorId) {
@@ -61,7 +82,7 @@ internal object ToolboxMcp {
     /**
      * 按勾选结果配置连接器：勾选的智能体注册，未勾选的移除既有注册。
      *
-     * <p>先移除后注册，避免同一次执行里清理掉刚注册的同名项（opencode/kilo
+     * <p>先移除后注册，避免同一次执行里清理掉刚注册的同名项（opencode/kilo/mimo
      * 走配置文件删除）。空选择表示只清理、不注册。
      */
     fun mcpConfigureScript(
@@ -199,12 +220,10 @@ internal object ToolboxMcp {
                     "fi"
             "mimo" ->
                 // MiMoCode 的 `mimo mcp add` 仅交互式，直接写全局 JSONC 配置（mcp.<name>）。
-                "if command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]; then\n" +
+                "if " + MIMO_INSTALLED_COND + "; then\n" +
                     "  found=1\n" +
                     "  if command -v node >/dev/null 2>&1; then\n" +
-                    "    f=\"\$HOME/.config/mimocode/mimocode.json\"\n" +
-                    "    if [ -f \"\$HOME/.config/mimocode/mimocode.jsonc\" ]; then f=\"\$HOME/.config/mimocode/mimocode.jsonc\";\n" +
-                    "    elif [ -f \"\$HOME/.config/mimocode/config.json\" ]; then f=\"\$HOME/.config/mimocode/config.json\"; fi\n" +
+                    "    " + mimoConfigTargetScript() + "\n" +
                     "    node /usr/local/lib/ubox/ubox-jsonc.cjs add \"\$f\" " +
                     name +
                     " " +
@@ -216,10 +235,9 @@ internal object ToolboxMcp {
                     "  fi\n" +
                     "fi"
             "codewhale" ->
-                "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then\n" +
+                "if " + CODEWHALE_INSTALLED_COND + "; then\n" +
                     "  found=1\n" +
-                    "  codewhale_bin=\"\$HOME/.local/bin/codewhale\"\n" +
-                    "  command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale\n" +
+                    "  " + CODEWHALE_BIN_RESOLVE + "\n" +
                     "  \"\$codewhale_bin\" mcp remove " +
                     name +
                     " >/dev/null 2>&1 || true\n" +
@@ -316,14 +334,10 @@ internal object ToolboxMcp {
                     name +
                     " >/dev/null 2>&1 || true; fi"
             "mimo" ->
-                mcpConfigRemoveScript(
-                    name,
-                    "\"\$HOME/.config/mimocode/mimocode.json\" \"\$HOME/.config/mimocode/mimocode.jsonc\" " +
-                        "\"\$HOME/.config/mimocode/config.json\"",
-                )
+                mcpConfigRemoveScript(name, quotedPaths(MIMO_CONFIG_PATHS))
             "codewhale" ->
-                "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then " +
-                    "codewhale_bin=\"\$HOME/.local/bin/codewhale\"; command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale; " +
+                "if " + CODEWHALE_INSTALLED_COND + "; then " +
+                    CODEWHALE_BIN_RESOLVE + "; " +
                     "\"\$codewhale_bin\" mcp remove " +
                     name +
                     " >/dev/null 2>&1 || true; fi"
@@ -349,6 +363,15 @@ internal object ToolboxMcp {
             Shell.quote(parts.firstOrNull().orEmpty()) +
             args
     }
+
+    /** 把路径列表转成带双引号的 shell 文件列表。 */
+    private fun quotedPaths(paths: List<String>): String = paths.joinToString(" ") { "\"" + it + "\"" }
+
+    /** 选择 MiMoCode 全局配置目标：优先已有 jsonc/json/config.json，默认 mimocode.json。 */
+    private fun mimoConfigTargetScript(): String =
+        "f=\"\$HOME/.config/mimocode/mimocode.json\"; for c in " +
+            quotedPaths(MIMO_CONFIG_PATHS) +
+            "; do if [ -f \"\$c\" ]; then f=\"\$c\"; break; fi; done"
 
     /** MiMoCode 的 MCP 配置项：command 拆成 token 数组写入 `mcp.<name>`。 */
     private fun mimoMcpEntryJson(command: String): String {
@@ -522,13 +545,12 @@ internal object ToolboxMcp {
                 mcpConfigDetectScript(
                     id,
                     name,
-                    "\"\$HOME/.config/mimocode/mimocode.json\" \"\$HOME/.config/mimocode/mimocode.jsonc\" " +
-                        "\"\$HOME/.config/mimocode/config.json\"",
-                    "command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]",
+                    quotedPaths(MIMO_CONFIG_PATHS),
+                    MIMO_INSTALLED_COND,
                 )
             "codewhale" ->
-                "if command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]; then " +
-                    "codewhale_bin=\"\$HOME/.local/bin/codewhale\"; command -v codewhale >/dev/null 2>&1 && codewhale_bin=codewhale; " +
+                "if " + CODEWHALE_INSTALLED_COND + "; then " +
+                    CODEWHALE_BIN_RESOLVE + "; " +
                     "if \"\$codewhale_bin\" mcp list 2>/dev/null | grep -qw " +
                     name +
                     "; then echo " +
