@@ -117,8 +117,20 @@ class ToolboxTest {
         // 分组顺序：智能体运行时、编程智能体、其他智能体；Open Code Review 与 ainovel-cli 归入其他智能体
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("Pi CLI 应排在 Copilot CLI 之后", "copilot", agents[agents.indexOf("pi") - 1])
-        assertEquals("qwen", Toolbox.AI_AGENT_SECTION.tools().last().id())
-        assertEquals("dsh", Toolbox.AGENT_RUNTIME_SECTION.tools().single().id())
+        assertEquals(
+            "qwen",
+            Toolbox.AI_AGENT_SECTION
+                .tools()
+                .last()
+                .id(),
+        )
+        assertEquals(
+            "dsh",
+            Toolbox.AGENT_RUNTIME_SECTION
+                .tools()
+                .single()
+                .id(),
+        )
         assertEquals("open-code-review", Toolbox.OTHER_AGENT_SECTION.tools()[0].id())
         assertEquals("ainovel-cli", Toolbox.OTHER_AGENT_SECTION.tools()[1].id())
         // 官方安装命令逐字一致（sh 而非 bash），并显示下载进度

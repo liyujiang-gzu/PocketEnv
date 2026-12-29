@@ -28,6 +28,18 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class GitDialogsTest {
     @Test
+    fun `远端地址输入弹窗构造标题提示字段与确认按钮`() {
+        val app = RuntimeEnvironment.getApplication()
+        val state = GitDialogs.remote(app)
+
+        assertEquals(app.getString(cn.qqtheme.pocketenv.R.string.project_git_remote_title), state.title)
+        assertEquals(app.getString(cn.qqtheme.pocketenv.R.string.project_git_remote_message), state.message)
+        assertEquals(1, state.fields.size)
+        assertEquals(app.getString(cn.qqtheme.pocketenv.R.string.project_git_remote_label), state.fields.single().label)
+        assertEquals(app.getString(cn.qqtheme.pocketenv.R.string.project_git_remote_confirm), state.confirmLabel)
+    }
+
+    @Test
     fun `变动文件差异弹窗启用行级着色`() {
         val state = GitDialogs.fileDiff("src/A.kt", "@@ -1 +1 @@\n-old\n+new\n")
 
