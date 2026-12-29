@@ -1,11 +1,11 @@
 #!/bin/bash
 # Ubuntu 增量备份：打包 Ubuntu Base 之上新增的文件、改动的 Base 文件（空目录不纳入备份）。
 # 用法: ubox-backup
-# 输出: /sdcard/Download/backups/ubuntu-delta-YYYYmmdd-HHMMSS.tar.gz
+# 输出: @UBOX_BACKUP_DIR@/ubuntu-delta-YYYYmmdd-HHMMSS.tar.gz
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
-BACKUP_DIR=/sdcard/Download/backups
+BACKUP_DIR=@UBOX_BACKUP_DIR@
 BASE_DIR=/usr/local/lib/ubox
 BASE_FILES="$BASE_DIR/base-files.txt"
 BASE_MANIFEST="$BASE_DIR/base-manifest.txt"

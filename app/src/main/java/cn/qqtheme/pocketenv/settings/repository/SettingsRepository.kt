@@ -26,6 +26,7 @@ import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.GenImageModels
 import cn.qqtheme.pocketenv.shared.model.GitCredential
@@ -276,7 +277,7 @@ open class SettingsRepository(
         name: String,
         checksumUri: Uri? = null,
     ): File {
-        val dir = File(StorageBridge(context).guestRoot, "Download/backups")
+        val dir = BackupPaths.localDir(StorageBridge(context).guestRoot)
         if (!dir.isDirectory && !dir.mkdirs()) {
             throw IOException(context.getString(R.string.settings_restore_mktmp_failed, dir))
         }
@@ -382,7 +383,7 @@ open class SettingsRepository(
     /** 是否存在可识别的增量备份：应用目录或 MediaStore 自有文件任一命中。 */
     open suspend fun hasIncrementalBackup(): Boolean {
         val storage = StorageBridge(context)
-        val localDir = File(storage.guestRoot, "Download/backups")
+        val localDir = BackupPaths.localDir(storage.guestRoot)
         if (localDir.listFiles()?.any { isIncrementalBackup(it.name) } == true) return true
         return storage.listExported(StorageBridge.BACKUP_RELATIVE_PATH, INCREMENTAL_PREFIX, ".tar.gz").isNotEmpty()
     }

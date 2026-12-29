@@ -17,6 +17,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
+import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -196,16 +197,16 @@ class StorageBridge(
         private const val GUEST_ROOT_NAME = "sdcard"
 
         /** 公共下载目录名。 */
-        const val DOWNLOAD_DIR_NAME = "Download"
+        const val DOWNLOAD_DIR_NAME = BackupPaths.DOWNLOAD_DIR
 
         /** 备份子目录名。 */
-        const val BACKUP_DIR_NAME = "backups"
+        const val BACKUP_DIR_NAME = BackupPaths.BACKUP_DIR
 
         /** 公共备份目录的 MediaStore 相对路径。 */
-        const val BACKUP_RELATIVE_PATH = "$DOWNLOAD_DIR_NAME/$BACKUP_DIR_NAME/"
+        const val BACKUP_RELATIVE_PATH = BackupPaths.RELATIVE_PATH
 
         /** 固定宿主备份目录（guest 可见路径）：构建、备份与导入/导出共用。 */
-        const val BACKUP_DIR_PATH = "$SDCARD/$BACKUP_RELATIVE_PATH"
+        const val BACKUP_DIR_PATH = BackupPaths.GUEST_DIR + "/"
 
         /** guest 路径对应的 MediaStore 相对路径；统一只发布到公共备份目录，其余返回 null。 */
         fun relativePathOf(guestPath: String): String? = if (guestPath.startsWith(BACKUP_DIR_PATH)) BACKUP_RELATIVE_PATH else null

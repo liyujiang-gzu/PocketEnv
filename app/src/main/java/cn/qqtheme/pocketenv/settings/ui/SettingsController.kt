@@ -33,6 +33,7 @@ import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
+import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
@@ -519,7 +520,7 @@ class SettingsController(
             DocumentsContract.EXTRA_INITIAL_URI,
             DocumentsContract.buildDocumentUri(
                 "com.android.externalstorage.documents",
-                "primary:Download/backups",
+                "primary:${BackupPaths.RELATIVE_DIR}",
             ),
         )
         host.backupLauncher.launch(intent)

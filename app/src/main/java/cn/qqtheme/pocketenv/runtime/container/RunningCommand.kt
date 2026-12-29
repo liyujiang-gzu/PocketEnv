@@ -28,6 +28,10 @@ import java.util.concurrent.atomic.AtomicReference
 object RunningCommand {
     private val process = AtomicReference<Process?>()
 
+    /** 信号投递接缝：生产走 `Os.kill`，测试可注入假实现避免依赖真实 pid/权限。 */
+    @Volatile
+    internal var signaler: (pid: Int, signal: Int) -> Unit = { pid, signal -> Os.kill(pid, signal) }
+
     /** 记录刚启动的命令进程，供 [sigint] 定位。 */
     fun attach(started: Process) {
         process.set(started)
@@ -49,7 +53,7 @@ object RunningCommand {
         val sent =
             if (pid > 0) {
                 try {
-                    Os.kill(pid, OsConstants.SIGINT)
+                    signaler(pid, OsConstants.SIGINT)
                     true
                 } catch (gone: Exception) {
                     // 进程已退出或无权信号：退回 destroy

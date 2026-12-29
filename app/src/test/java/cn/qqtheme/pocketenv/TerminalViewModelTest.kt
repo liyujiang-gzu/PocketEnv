@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv
 
-import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
@@ -34,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
@@ -573,17 +571,17 @@ class TerminalViewModelTest {
         viewModel.repository = repo
         var oldOpened = false
         viewModel.openGitManagement("/old") { oldOpened = true }
+        val oldJob = viewModel.gitOpenJob
         await { oldStarted.count == 0L }
         var newOpened = false
         viewModel.openGitManagement("/new") { newOpened = true }
         await { newOpened }
+        assertFalse("旧任务应仍在等待慢请求", oldJob?.isCompleted == true)
 
         releaseOld.countDown()
         assertTrue("旧请求应已返回", oldReturned.await(5, TimeUnit.SECONDS))
-        repeat(5) {
-            Thread.sleep(20)
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
+        // 等待旧协程彻底结束（含取消/回到主线程），再断言未被覆盖
+        await { oldJob?.isCompleted == true }
 
         assertFalse("较早慢请求完成不应覆盖新仓库", oldOpened)
         assertEquals("/new-root", viewModel.ui.value.repoRoot)
@@ -619,17 +617,17 @@ class TerminalViewModelTest {
         viewModel.repository = repo
         var oldFailed = false
         viewModel.openGitManagement("/old", onError = { oldFailed = true }) {}
+        val oldJob = viewModel.gitOpenJob
         await { oldStarted.count == 0L }
         var newOpened = false
         viewModel.openGitManagement("/new") { newOpened = true }
         await { newOpened }
+        assertFalse("旧任务应仍在等待慢请求", oldJob?.isCompleted == true)
 
         releaseOld.countDown()
         assertTrue("旧请求应已返回", oldReturned.await(5, TimeUnit.SECONDS))
-        repeat(5) {
-            Thread.sleep(20)
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
-        }
+        // 等待旧协程彻底结束（含取消/回到主线程），再断言未触发失败回退
+        await { oldJob?.isCompleted == true }
 
         assertFalse("过期请求失败不应触发页签回退", oldFailed)
         assertNull("过期请求失败不应投递提示", SnackbarManager.lastMessage)

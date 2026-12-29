@@ -348,11 +348,8 @@ class DrawerControllerTest {
             activity.projectVm.workspace != null &&
                 projectRepo
                     .calls()
-                    .any { it.startsWith("scanProjects") }
-        }
-        repeat(5) {
-            Thread.sleep(20)
-            Shadows.shadowOf(Looper.getMainLooper()).idle()
+                    .any { it.startsWith("scanProjects") } &&
+                !activity.projectVm.ui.loading
         }
         SnackbarManager.clearQueue()
         return activity
