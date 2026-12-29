@@ -175,6 +175,9 @@ object TestTags {
 
     fun dialogFieldAction(index: Int) = "dialog_field_action_$index"
 
+    /** 表单顶部状态行（如 FFmpeg 安装状态）。 */
+    fun dialogFormStatus() = "dialog_form_status"
+
     /** 凭据列表行的「编辑」「删除」按钮：按凭据 key 唯一标识，避免多行共用同一 tag。 */
     fun credentialEdit(key: String) = "credential_edit_$key"
 

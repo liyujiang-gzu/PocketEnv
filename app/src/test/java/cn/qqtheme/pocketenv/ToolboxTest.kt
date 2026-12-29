@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import cn.qqtheme.pocketenv.settings.ui.isConfigOnly
 import cn.qqtheme.pocketenv.shared.model.TOOL_COMMAND_SPECS
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.ToolboxMcp
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
 import cn.qqtheme.pocketenv.shared.model.launchCommand
@@ -253,7 +254,11 @@ class ToolboxTest {
     @Test
     fun `PlaywrightMCP连接器复用环境页Playwright且注册映射齐备`() {
         val mcp = Toolbox.MCP_SECTION.tools()
-        assertEquals("MCP 连接器依次为 Gen Image、AI 搜索、Playwright MCP、Sculta 3D", listOf("gen-image", "ai-search-mcp", "playwright-mcp", "sculta-3d"), mcp.map { it.id() })
+        assertEquals(
+            "MCP 连接器依次为 Gen Image、AI 搜索、Playwright MCP、视频编辑、Sculta 3D",
+            listOf("gen-image", "ai-search-mcp", "playwright-mcp", "ffmpeg-skill", "sculta-3d"),
+            mcp.map { it.id() },
+        )
         val connector = tool("playwright-mcp")
         // Playwright >=1.62 主包自带 `playwright mcp` 子命令：连接器复用主包，
         // 卡片提供安装/重装/卸载；无头浏览器在配置弹窗按源下载
@@ -277,6 +282,35 @@ class ToolboxTest {
         assertTrue("应生成注册脚本", script != null && script.contains("playwright mcp --headless"))
         val prepared = Toolbox.connectorConfigScript("playwright-mcp", setOf("opencode"), prepare = "echo hi")
         assertTrue("前置脚本应拼接在注册脚本之前", prepared!!.startsWith("echo hi"))
+    }
+
+    @Test
+    fun `视频编辑连接器安装注册与路径规整`() {
+        val connector = tool("ffmpeg-skill")
+        assertEquals(Toolbox.Kind.NPM, connector.kind())
+        assertTrue(Toolbox.isConnector("ffmpeg-skill"))
+        assertTrue("安装应确保 ffmpeg 可用", connector.installCommand().contains("ubox-install apt ffmpeg"))
+        assertTrue("安装应装 npm 包", connector.installCommand().contains("ubox-install npm ffmpeg-skill"))
+        assertEquals("ffmpeg-skill", connector.check())
+        val remove = connector.removeCommand()
+        assertTrue("卸载应清理 npm 包", remove.contains("ubox-install npm-remove ffmpeg-skill"))
+        assertTrue("卸载应撤销智能体注册", remove.contains("mcp remove ffmpeg-skill"))
+        assertTrue("状态检测应输出 ffmpeg 安装状态", Toolbox.statusScript().contains("echo ffmpeg=1"))
+        // 路径含空格时：CLI 宿主保留 shell 引号，配置型宿主拆成 argv 后去掉引号
+        val env = listOf("FFMPEG_SKILL_ROOTS='/root/My Movies'")
+        val claude = Toolbox.connectorConfigScript("ffmpeg-skill", setOf("claude"), env)
+        assertTrue(
+            "CLI 宿主应按 env 包装并注入路径",
+            claude!!.contains("-- env FFMPEG_SKILL_ROOTS='/root/My Movies' ffmpeg-skill mcp"),
+        )
+        val mimo = Toolbox.connectorConfigScript("ffmpeg-skill", setOf("mimo"), env)
+        assertTrue(
+            "配置型宿主应把带引号路径还原为单个 argv",
+            mimo!!.contains("\"command\":[\"env\",\"FFMPEG_SKILL_ROOTS=/root/My Movies\",\"ffmpeg-skill\",\"mcp\"]"),
+        )
+        assertEquals("/root/Movies", ToolboxMcp.normalizeFfmpegRoots(null))
+        assertEquals("/root/Videos", ToolboxMcp.normalizeFfmpegRoots("~/Videos/"))
+        assertEquals("/root/clips", ToolboxMcp.normalizeFfmpegRoots("clips"))
     }
 
     @Test
@@ -633,7 +667,7 @@ class ToolboxTest {
     @Test
     fun `MCP 分区独立且连接器可识别`() {
         assertEquals("settings_section_mcp", Toolbox.MCP_SECTION.titleKey())
-        assertEquals(4, Toolbox.MCP_SECTION.tools().size)
+        assertEquals(5, Toolbox.MCP_SECTION.tools().size)
         val mcpTools = Toolbox.MCP_SECTION.tools()
         assertEquals("Gen Image 应排在搜索引擎之前", "gen-image", mcpTools[0].id())
         assertEquals("搜索引擎应排在 Gen Image 之后", "ai-search-mcp", mcpTools[1].id())
@@ -642,9 +676,11 @@ class ToolboxTest {
         }
         assertTrue(Toolbox.isConnector("sculta-3d"))
         assertTrue(Toolbox.isConnector("playwright-mcp"))
+        assertTrue(Toolbox.isConnector("ffmpeg-skill"))
         assertTrue(Toolbox.isConnector("gen-image"))
         assertFalse(Toolbox.isConnector("git"))
         assertNotNull(Toolbox.find("sculta-3d"))
+        assertNotNull(Toolbox.find("ffmpeg-skill"))
         assertNotNull(Toolbox.find("gen-image"))
     }
 

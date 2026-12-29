@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -44,6 +45,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -518,6 +520,9 @@ private fun FormDialog(
                 state.message?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }
+                state.status?.let { status ->
+                    FormStatusRow(status, onEvent)
+                }
                 state.fields.forEachIndexed { index, field ->
                     FormField(
                         field = field,
@@ -554,6 +559,41 @@ private fun FormDialog(
         },
         dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
     )
+}
+
+/** 表单顶部状态行：已安装显示勾，未安装显示可点击的下载图标。 */
+@Composable
+private fun FormStatusRow(
+    status: DialogState.FormStatus,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogFormStatus()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            status.label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (status.installed) {
+            Icon(
+                Icons.Default.Check,
+                contentDescription = status.installedDescription,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        } else {
+            IconButton(onClick = { onEvent(DialogEvent.FormStatusPressed) }) {
+                Icon(
+                    Icons.Default.Download,
+                    contentDescription = status.downloadDescription,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
 }
 
 /** 单行文本字段；有 options 时渲染为可编辑的下拉框，既可直接输入也可从列表选择。 */

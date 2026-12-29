@@ -45,6 +45,7 @@ import cn.qqtheme.pocketenv.settings.ui.setToolQuery
 import cn.qqtheme.pocketenv.settings.ui.showAiSearchRegionPicker
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
+import cn.qqtheme.pocketenv.settings.ui.showFfmpegRootsForm
 import cn.qqtheme.pocketenv.settings.ui.showGenImageConfigForm
 import cn.qqtheme.pocketenv.settings.ui.showGitAuthorForm
 import cn.qqtheme.pocketenv.settings.ui.showGitBranchInput
@@ -769,6 +770,55 @@ class SettingsViewModelTest {
             viewModel.showAiSearchRegionPicker(Toolbox.find("ai-search-mcp")!!) { picked = it }
             viewModel.onDialogEvent(DialogEvent.MultiSelectConfirmed(listOf("cn", "intl")))
             assertEquals("二选一异常勾选应兜底中国大陆", "cn", picked)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 默认路径并规整输入`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            var picked: String? = null
+            viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { picked = it }
+            val form = viewModel.ui.dialog as DialogState.Form
+            assertEquals(app.getString(R.string.settings_mcp_ffmpeg_roots_label), form.fields.single().label)
+            assertEquals("/root/Movies", form.fields.single().initial)
+            assertFalse("默认未安装 ffmpeg", form.status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("~/Videos/")))
+            assertEquals("/root/Videos", picked)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 已安装显示勾`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("ffmpeg" to true), "", "", "", "", 0)
+            viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { }
+            assertTrue("已安装 ffmpeg 时状态行为已安装", (viewModel.ui.dialog as DialogState.Form).status!!.installed)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 未安装点击下载触发回调`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var installs = 0
+            viewModel.showFfmpegRootsForm(
+                Toolbox.find("ffmpeg-skill")!!,
+                "/root/Movies",
+                onFfmpegInstall = { installs++ },
+            ) { }
+            assertFalse("未安装 ffmpeg 时状态行为未安装", (viewModel.ui.dialog as DialogState.Form).status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
+            assertEquals("点击下载图标应触发安装回调", 1, installs)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 空路径原地报错`() =
+        runBlocking {
+            var picked: String? = null
+            viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { picked = it }
+            viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("   ")))
+            assertNull("空路径不应确认", picked)
+            val form = viewModel.ui.dialog as DialogState.Form
+            assertNotNull("空路径应回显错误", form.error)
+            assertEquals("", form.fields.single().initial)
         }
 
     @Test

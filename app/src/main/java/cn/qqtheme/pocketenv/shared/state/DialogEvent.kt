@@ -91,6 +91,9 @@ sealed interface DialogEvent {
         val values: List<String>,
     ) : DialogEvent
 
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.Form] 顶部状态行点击未安装项的下载图标。 */
+    data object FormStatusPressed : DialogEvent
+
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.CredentialsList] 点击「新增凭据」按钮。 */
     data object CredentialsAddClicked : DialogEvent
 

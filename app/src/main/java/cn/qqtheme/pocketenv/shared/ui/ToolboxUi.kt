@@ -75,6 +75,8 @@ private fun Context.toolboxString(
             "tool_copilot_title" -> R.string.tool_copilot_title
             "tool_pi_summary" -> R.string.tool_pi_summary
             "tool_pi_title" -> R.string.tool_pi_title
+            "tool_ffmpeg_skill_summary" -> R.string.tool_ffmpeg_skill_summary
+            "tool_ffmpeg_skill_title" -> R.string.tool_ffmpeg_skill_title
             "tool_flutter_summary" -> R.string.tool_flutter_summary
             "tool_flutter_title" -> R.string.tool_flutter_title
             "tool_gemini_summary" -> R.string.tool_gemini_summary

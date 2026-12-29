@@ -54,6 +54,8 @@ internal object ToolboxStatus {
         }
         // SSH 状态块末尾无换行，先补齐再拼后续检测，避免两条命令粘连成语法错误
         script.append(Toolbox.SSH_STATUS_CHECKS).append('\n')
+        // FFmpeg 安装状态：视频编辑连接器配置弹窗据此显示勾或下载图标
+        script.append("command -v ffmpeg >/dev/null 2>&1 && echo ffmpeg=1 || echo ffmpeg=0\n")
         // Playwright 无头浏览器安装状态：~/.cache/ms-playwright 下 <browser>-* 目录存在即已安装
         for (browser in PLAYWRIGHT_BROWSERS) {
             script.append(

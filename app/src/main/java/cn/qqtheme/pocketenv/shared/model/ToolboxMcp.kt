@@ -44,8 +44,24 @@ internal object ToolboxMcp {
             "playwright-mcp" -> "playwright"
             "sculta-3d" -> "sculta"
             "gen-image" -> "gen-image"
+            "ffmpeg-skill" -> "ffmpeg-skill"
             else -> null
         }
+
+    /** 视频编辑默认存储目录（guest 内绝对路径）。 */
+    const val FFMPEG_SKILL_DEFAULT_ROOTS: String = "/root/Movies"
+
+    /**
+     * 规整视频存储路径：`~` → `/root`，相对路径兜底到 `/root` 下，去掉尾部斜杠；
+     * 空输入回落默认目录。
+     */
+    fun normalizeFfmpegRoots(input: String?): String {
+        var path = if (input.isNullOrBlank()) FFMPEG_SKILL_DEFAULT_ROOTS else input.trim()
+        if (path.startsWith("~")) path = "/root" + path.substring(1)
+        if (!path.startsWith("/")) path = "/root/" + path
+        while (path.length > 1 && path.endsWith("/")) path = path.substring(0, path.length - 1)
+        return path
+    }
 
     /**
      * 生成连接器的注册脚本。需要额外准备启动器的连接器（gen-image）返回 null。
@@ -76,6 +92,11 @@ internal object ToolboxMcp {
             return prepare + "\n" + registration
         }
         if (connectorId == "sculta-3d") return mcpConfigureScript(mcpRegisterName(connectorId)!!, "sculta-3d-mcp", selected)
+        if (connectorId == "ffmpeg-skill") {
+            // 全局已装 ffmpeg-skill，直接用 `ffmpeg-skill mcp`；env 非空时注入 FFMPEG_SKILL_ROOTS。
+            val command = if (env.isEmpty()) "ffmpeg-skill mcp" else "env " + env.joinToString(" ") + " ffmpeg-skill mcp"
+            return mcpConfigureScript(mcpRegisterName(connectorId)!!, command, selected)
+        }
         return null
     }
 
@@ -355,7 +376,7 @@ internal object ToolboxMcp {
         name: String,
         command: String,
     ): String {
-        val parts = command.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val parts = Shell.words(command)
         val args = parts.drop(1).joinToString("") { " --arg=" + Shell.quote(it) }
         return "\"\$codewhale_bin\" mcp add " +
             name +
@@ -375,7 +396,7 @@ internal object ToolboxMcp {
 
     /** MiMoCode 的 MCP 配置项：command 拆成 token 数组写入 `mcp.<name>`。 */
     private fun mimoMcpEntryJson(command: String): String {
-        val parts = command.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val parts = Shell.words(command)
         return "{\"type\":\"local\",\"command\":[" + parts.joinToString(",") { jsonString(it) } + "]}"
     }
 

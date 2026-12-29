@@ -102,6 +102,18 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                         " ; ubox-install npm-remove forma-3d ; rm -f /usr/local/bin/forma-3d-mcp"
                 },
             ),
+        "ffmpeg-skill" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // ffmpeg-skill 依赖 FFmpeg 6.1+；系统未装时先补 ffmpeg，再装 npm 包。
+                    "if ! command -v ffmpeg >/dev/null 2>&1; then " + Toolbox.FFMPEG_INSTALL_COMMAND + " || exit 1; fi\n" +
+                        tool.npmInstallCommand()
+                },
+                remove = { tool ->
+                    // 卸载 npm 包并撤销各智能体里的 MCP 注册；ffmpeg 为共享系统工具，不卸载。
+                    tool.npmRemoveBaseCommand() + " ; " + Toolbox.mcpRemoveScript("ffmpeg-skill")
+                },
+            ),
         "opencode" to
             ToolCommandSpec(
                 update = { _ -> "opencode upgrade" },

@@ -333,7 +333,7 @@ class Toolbox private constructor() {
          * <p>安装只装本体，不自动注册；注册在用户点击「配置」并勾选智能体后执行。
          * 新增连接器需在此追加一项，并在 Toolbox / SettingsController 中提供对应的注册流程。
          *
-         * <p>连接器本体有 npm 包（ai-search-mcp、sculta-3d）、应用内置脚本（gen-image）与复用
+         * <p>连接器本体有 npm 包（ai-search-mcp、sculta-3d、ffmpeg-skill）、应用内置脚本（gen-image）与复用
          * 环境页工具（playwright-mcp 复用 Playwright >=1.62 主包自带的 `playwright mcp`）三类：
          * gen-image 随 rootfs 安装时写入 `/usr/local/lib/ubox/`，安装步骤只校验 Node 与脚本存在。
          */
@@ -351,6 +351,14 @@ class Toolbox private constructor() {
                     "ai-search-mcp",
                 ),
                 script("playwright-mcp", "tool_playwright_mcp_title", "tool_playwright_mcp_summary"),
+                npmData(
+                    "ffmpeg-skill",
+                    "tool_ffmpeg_skill_title",
+                    "tool_ffmpeg_skill_summary",
+                    "ffmpeg-skill",
+                    null,
+                    "ffmpeg-skill",
+                ),
                 npmData(
                     "sculta-3d",
                     "tool_sculta_3d_title",
@@ -430,6 +438,9 @@ class Toolbox private constructor() {
 
         /** Git 工具的 id：需要直接定位该工具的调用方统一引用它，避免在多个模块重复字面量。 */
         const val GIT_ID = "git"
+
+        /** FFmpeg 安装命令：连接器安装与配置弹窗的下载图标共用。 */
+        internal const val FFMPEG_INSTALL_COMMAND = "ubox-install apt ffmpeg"
 
         /** Gradle 解压目录：安装脚本落到这里并软链到 /usr/local/bin/gradle，检测方统一引用。 */
         const val GRADLE_HOME = "/usr/local/gradle"

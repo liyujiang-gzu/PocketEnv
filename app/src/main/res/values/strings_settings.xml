@@ -51,6 +51,14 @@
     <string name="settings_mcp_playwright_browser_title">配置 %1$s</string>
     <string name="settings_mcp_playwright_browser_message">已安装的浏览器勾选后下一步直接注册；未安装的点击选择下载源，下载在终端进行。</string>
     <string name="settings_mcp_playwright_browser_next">下一步</string>
+    <string name="settings_mcp_ffmpeg_roots_title">配置 %1$s</string>
+    <string name="settings_mcp_ffmpeg_roots_message">设置 FFmpeg 可读写视频的存储目录（默认 /root/Movies）。下一步勾选要注册的编程智能体。</string>
+    <string name="settings_mcp_ffmpeg_roots_label">视频存储路径</string>
+    <string name="settings_mcp_ffmpeg_roots_empty">请输入视频存储路径</string>
+    <string name="settings_mcp_ffmpeg_roots_next">下一步</string>
+    <string name="settings_mcp_ffmpeg_status_label">FFmpeg</string>
+    <string name="settings_mcp_ffmpeg_installed">FFmpeg 已安装</string>
+    <string name="settings_mcp_ffmpeg_download">下载 FFmpeg</string>
     <string name="settings_playwright_source_title">下载 %1$s</string>
     <string name="settings_playwright_source_message">选择下载源；下载在终端进行，完成后返回本页会自动刷新安装状态。</string>
     <string name="settings_playwright_source_confirm">下载</string>

@@ -15,8 +15,10 @@ package cn.qqtheme.pocketenv.settings.ui
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
+import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.ToolboxMcp
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -98,8 +100,30 @@ private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String
 fun SettingsViewModel.configureMcp(
     tool: Toolbox.Tool?,
     onPlaywrightDownload: (browser: String, mirrorUrl: String?) -> Unit = { _, _ -> },
+    onFfmpegInstall: () -> Unit = {},
 ) {
     if (tool == null) return
+    if (tool.id() == "ffmpeg-skill") {
+        // 视频编辑：第一步设置视频存储路径（注入 FFMPEG_SKILL_ROOTS），第二步勾选智能体注册
+        viewModelScope.launch {
+            val initial =
+                prefs
+                    .string(prefs.ffmpegSkillRoots())
+                    .orEmpty()
+                    .ifBlank { ToolboxMcp.FFMPEG_SKILL_DEFAULT_ROOTS }
+            showFfmpegRootsForm(tool, initial, onFfmpegInstall = onFfmpegInstall) { roots ->
+                viewModelScope.launch {
+                    prefs.putString(prefs.ffmpegSkillRoots(), roots)
+                    runMcpConfigure(
+                        tool,
+                        env = ffmpegSkillEnv(roots),
+                        prepare = "mkdir -p " + Shell.quote(roots),
+                    )
+                }
+            }
+        }
+        return
+    }
     if (tool.id() == "ai-search-mcp") {
         // AI 搜索：先选区域（决定是否注入 SEARCH_REGION），再勾选智能体注册
         viewModelScope.launch {
@@ -244,6 +268,64 @@ internal const val AI_SEARCH_REGION_INTL = "intl"
 
 /** 按 [region] 生成注册 env：仅中国大陆注入 SEARCH_REGION=cn-zh。 */
 private fun aiSearchEnv(region: String): List<String> = if (region == AI_SEARCH_REGION_CN) listOf("SEARCH_REGION=cn-zh") else emptyList()
+
+/** 视频编辑第一步：设置视频存储路径；空输入原地报错，确认后回调规整后的 guest 绝对路径。 */
+internal fun SettingsViewModel.showFfmpegRootsForm(
+    tool: Toolbox.Tool,
+    initial: String,
+    error: String? = null,
+    onFfmpegInstall: () -> Unit = {},
+    onConfirm: (String) -> Unit,
+) {
+    showDialog(
+        DialogState.Form(
+            context.getString(R.string.settings_mcp_ffmpeg_roots_title, tool.title(context)),
+            context.getString(R.string.settings_mcp_ffmpeg_roots_message),
+            listOf(
+                DialogState.Field(
+                    context.getString(R.string.settings_mcp_ffmpeg_roots_label),
+                    initial,
+                ),
+            ),
+            context.getString(R.string.settings_mcp_ffmpeg_roots_next),
+            error,
+            emptyList(),
+            DialogState.FormStatus(
+                context.getString(R.string.settings_mcp_ffmpeg_status_label),
+                isInstalled("ffmpeg"),
+                context.getString(R.string.settings_mcp_ffmpeg_installed),
+                context.getString(R.string.settings_mcp_ffmpeg_download),
+            ),
+        ),
+    ) { event ->
+        when (event) {
+            is DialogEvent.FormConfirmed -> {
+                val raw =
+                    event.values
+                        .firstOrNull()
+                        .orEmpty()
+                        .trim()
+                if (raw.isEmpty()) {
+                    showFfmpegRootsForm(
+                        tool,
+                        raw,
+                        context.getString(R.string.settings_mcp_ffmpeg_roots_empty),
+                        onFfmpegInstall,
+                        onConfirm,
+                    )
+                } else {
+                    clearDialog()
+                    onConfirm(ToolboxMcp.normalizeFfmpegRoots(raw))
+                }
+            }
+            DialogEvent.FormStatusPressed -> onFfmpegInstall()
+            else -> Unit
+        }
+    }
+}
+
+/** 视频编辑注册 env：FFMPEG_SKILL_ROOTS 用 shell 单引号转义，避免路径空格被拆词。 */
+private fun ffmpegSkillEnv(roots: String): List<String> = listOf("FFMPEG_SKILL_ROOTS=" + Shell.quote(roots))
 
 /** 弹出 AI 搜索的区域选择（二选一，MultiSelect 无互斥能力，异常勾选兜底中国大陆）。 */
 internal suspend fun SettingsViewModel.showAiSearchRegionPicker(
