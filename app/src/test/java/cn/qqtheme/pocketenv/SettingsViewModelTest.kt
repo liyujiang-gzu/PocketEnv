@@ -54,6 +54,7 @@ import cn.qqtheme.pocketenv.settings.ui.showHostCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
 import cn.qqtheme.pocketenv.settings.ui.showNodeConfig
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
+import cn.qqtheme.pocketenv.settings.ui.showPythonConfig
 import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
 import cn.qqtheme.pocketenv.settings.ui.toggleSection
@@ -316,6 +317,29 @@ class SettingsViewModelTest {
             mapOf("noto_cjk" to true, "lxgw_wenkai" to true),
             vm.ui.fonts,
         )
+    }
+
+    @Test
+    fun `状态检测解析 Node 与 Python 当前版本与默认版本`() {
+        TestRootfs.fakeInstalled(app)
+        val vm =
+            SettingsViewModel(app).also { model ->
+                model.repository =
+                    object : SettingsRepository(app) {
+                        override fun statusScriptOutput(): String =
+                            "nodedefault 24.24.0\nnodeactive v22.24.0\n" +
+                                "pythondefault 3.14.11\npythonactive Python 3.13.18\n"
+                    }
+            }
+
+        val job = vm.refreshStatus()
+        await(timeoutMs = 3_000) { job.isCompleted }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("22.24.0", vm.ui.nodeCurrentVersion)
+        assertEquals("22.24.0", vm.ui.nodeDefaultVersion)
+        assertEquals("Python 3.13.18", vm.ui.pythonCurrentVersion)
+        assertEquals("3.13.18", vm.ui.pythonDefaultVersion)
     }
 
     @Test
@@ -767,7 +791,10 @@ class SettingsViewModelTest {
     @Test
     fun `sourceChoices 列出内置源与自定义项`() {
         val choices = sourceChoices(Toolbox.find("node")!!, app)
-        assertEquals(listOf("npmmirror", "tencent", "official", "custom"), choices.map { it.key })
+        assertEquals(
+            listOf("npmmirror", "tuna", "ustc", "aliyun", "tencent", "official", "custom"),
+            choices.map { it.key },
+        )
         assertTrue(
             "自定义项应带说明",
             choices.first { it.key == "custom" }.label.contains(app.getString(R.string.settings_source_custom)),
@@ -775,20 +802,18 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `showNodeConfig 弹出三项配置表单`() {
+    fun `showNodeConfig 弹出两项配置表单`() {
         viewModel.showNodeConfig()
         val form = viewModel.ui.dialog as DialogState.Form
-        assertEquals(3, form.fields.size)
-        assertEquals(app.getString(R.string.settings_node_config_download_source), form.fields[0].label)
-        assertEquals(app.getString(R.string.settings_node_config_default_version), form.fields[1].label)
-        assertEquals(app.getString(R.string.settings_node_config_package_registry), form.fields[2].label)
+        assertEquals(2, form.fields.size)
+        assertEquals(app.getString(R.string.settings_node_config_default_version), form.fields[0].label)
+        assertEquals(app.getString(R.string.settings_node_config_package_registry), form.fields[1].label)
         assertEquals(3, form.fields[0].options.size)
-        assertEquals(3, form.fields[1].options.size)
-        assertEquals(4, form.fields[2].options.size)
+        assertEquals(4, form.fields[1].options.size)
     }
 
     @Test
-    fun `Node配置确认后保存下载源并应用默认版本与包源`() =
+    fun `Node配置确认后应用默认版本与包源`() =
         runBlocking {
             var defaultVersion = ""
             var switched: MirrorOption? = null
@@ -811,17 +836,61 @@ class SettingsViewModelTest {
             viewModel.onDialogEvent(
                 DialogEvent.FormConfirmed(
                     listOf(
-                        form.fields[0].options[2],
+                        form.fields[0].options[1],
                         form.fields[1].options[1],
-                        form.fields[2].options[1],
                     ),
                 ),
             )
             await { defaultVersion == "24.24.0" && switched != null }
             assertEquals("24.24.0", defaultVersion)
             assertEquals("aliyun", switched?.id)
-            assertEquals("official", viewModel.ui.nodeDownloadSource)
             assertEquals("24.24.0", viewModel.ui.nodeDefaultVersion)
+        }
+
+    @Test
+    fun `showPythonConfig 弹出两项配置表单`() {
+        viewModel.showPythonConfig()
+        val form = viewModel.ui.dialog as DialogState.Form
+        assertEquals(2, form.fields.size)
+        assertEquals(app.getString(R.string.settings_python_config_default_version), form.fields[0].label)
+        assertEquals(app.getString(R.string.settings_python_config_package_source), form.fields[1].label)
+        assertEquals(4, form.fields[0].options.size)
+        assertEquals(4, form.fields[1].options.size)
+    }
+
+    @Test
+    fun `Python配置确认后应用默认版本与pipuv源`() =
+        runBlocking {
+            var defaultVersion = ""
+            var switched: MirrorOption? = null
+            viewModel.repository =
+                object : SettingsRepository(app) {
+                    override fun statusScriptOutput(): String = "pythonactive Python 3.13.18\n"
+
+                    override fun setPythonDefaultVersion(version: String): String {
+                        defaultVersion = version
+                        return "ok"
+                    }
+
+                    override fun switchMirror(option: MirrorOption): String {
+                        switched = option
+                        return "ok"
+                    }
+                }
+            viewModel.showPythonConfig()
+            val form = viewModel.ui.dialog as DialogState.Form
+            viewModel.onDialogEvent(
+                DialogEvent.FormConfirmed(
+                    listOf(
+                        form.fields[0].options[1],
+                        form.fields[1].options[1],
+                    ),
+                ),
+            )
+            await { defaultVersion == "3.13.18" && switched != null }
+            assertEquals("3.13.18", defaultVersion)
+            assertEquals("tuna", switched?.id)
+            assertEquals("3.13.18", viewModel.ui.pythonDefaultVersion)
         }
 
     @Test

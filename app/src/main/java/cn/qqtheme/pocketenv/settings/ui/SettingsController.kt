@@ -355,6 +355,7 @@ class SettingsController(
             "github" -> viewModel.showHostCredentialForm(GIT_HOST_GITHUB)
             "mysql", "postgres" -> viewModel.showDbUserDialog(toolId)
             "node" -> viewModel.showNodeConfig()
+            "python" -> viewModel.showPythonConfig()
             else -> {}
         }
     }

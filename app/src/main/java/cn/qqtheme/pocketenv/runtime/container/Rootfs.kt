@@ -352,6 +352,7 @@ class Rootfs(
         writeAsset(context, "guest/ubox-goproxy", File(local, "ubox-goproxy"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-fetch", File(local, "ubox-fetch"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-node", File(local, "ubox-node"), OWNER_RWX_GROUP_OTHER_RX)
+        writeAsset(context, "guest/ubox-python", File(local, "ubox-python"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-rust", File(local, "ubox-rust"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-install", File(local, "ubox-install"), OWNER_RWX_GROUP_OTHER_RX)
         writeAsset(context, "guest/ubox-android-sdk", File(local, "ubox-android-sdk"), OWNER_RWX_GROUP_OTHER_RX)

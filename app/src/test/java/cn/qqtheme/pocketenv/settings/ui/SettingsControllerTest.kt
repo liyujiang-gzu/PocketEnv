@@ -174,10 +174,17 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `Node父卡配置弹出三项表单`() {
+    fun `Node父卡配置弹出两项表单`() {
         controller.onConfigureTool("node")
         val form = viewModel.ui.dialog as DialogState.Form
-        assertEquals(3, form.fields.size)
+        assertEquals(2, form.fields.size)
+    }
+
+    @Test
+    fun `Python父卡配置弹出两项表单`() {
+        controller.onConfigureTool("python")
+        val form = viewModel.ui.dialog as DialogState.Form
+        assertEquals(2, form.fields.size)
     }
 
     @Test

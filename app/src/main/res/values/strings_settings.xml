@@ -119,13 +119,19 @@
     <string name="font_arphic_uming_summary">传统宋体风格，适合排版</string>
     <string name="settings_tool_config">配置</string>
     <string name="settings_node_config_title">Node.js 配置</string>
-    <string name="settings_node_config_message">下载源用于后续安装 Node.js；默认版本决定 node 命令指向；源设置同时写入 npm、pnpm 与 yarn。</string>
-    <string name="settings_node_config_download_source">Node.js 下载源</string>
+    <string name="settings_node_config_message">默认版本决定 node 命令指向；源设置同时写入 npm、pnpm 与 yarn。</string>
     <string name="settings_node_config_default_version">Node.js 默认版本</string>
     <string name="settings_node_config_package_registry">npm/pnpm/yarn 源</string>
     <string name="settings_node_config_invalid">请从列表中选择有效选项</string>
     <string name="settings_node_config_saved">Node.js 配置已保存</string>
     <string name="settings_node_config_failed">保存失败：%1$s</string>
+    <string name="settings_python_config_title">Python 配置</string>
+    <string name="settings_python_config_message">默认版本决定 python/python3 命令指向；源设置同时写入 pip 与 uv。</string>
+    <string name="settings_python_config_default_version">Python 默认版本</string>
+    <string name="settings_python_config_package_source">pip/uv 源</string>
+    <string name="settings_python_config_invalid">请从列表中选择有效选项</string>
+    <string name="settings_python_config_saved">Python 配置已保存</string>
+    <string name="settings_python_config_failed">保存失败：%1$s</string>
     <string name="settings_reading">读取中…</string>
     <string name="settings_switching">切换中…</string>
     <string name="settings_source_pick">选择 %1$s 下载源</string>
@@ -276,6 +282,7 @@
         <item quantity="other">%1$d 个版本</item>
     </plurals>
     <string name="settings_group_installed">已安装 %1$s</string>
+    <string name="settings_group_current_version">当前版本 %1$s</string>
     <string name="settings_group_separator">、</string>
     <string name="settings_meta_separator">" · "</string>
     <plurals name="settings_section_count">

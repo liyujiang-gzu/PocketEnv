@@ -34,6 +34,9 @@ internal object ToolboxStatus {
         // Node.js 默认版本：优先读显式配置，否则取当前生效的 node 版本
         script.append("echo nodedefault \$(cat /opt/node/default-version 2>/dev/null)\n")
         script.append("echo nodeactive \$(node -v 2>/dev/null)\n")
+        // Python 默认版本与当前生效版本（python3 --version）
+        script.append("echo pythondefault \$(cat /opt/python/default-version 2>/dev/null)\n")
+        script.append("echo pythonactive \$(python3 --version 2>/dev/null)\n")
         // PyPI 源读 pip.conf 的 index-url（uv.toml 与之同步，展示以 pip 为准），同样空格分隔
         script.append(
             "echo pypi \$(grep -m1 '^index-url' \$HOME/.config/pip/pip.conf 2>/dev/null" +

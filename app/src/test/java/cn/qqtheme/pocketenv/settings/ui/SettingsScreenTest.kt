@@ -950,9 +950,52 @@ class SettingsScreenTest {
             },
         )
 
-        listOf("node", "node24", "node26", "python", "php", "golang").forEach { id ->
+        listOf("node", "node24", "node26", "python", "python313", "python314", "python315", "php", "golang").forEach { id ->
             compose.onNodeWithTag(TestTags.tool(id)).performScrollTo().assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun Python版本卡安装前弹出下载源菜单() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_language")
+                expandedVersionGroups = setOf("group_python")
+            },
+            callbacks,
+        )
+
+        listOf("python", "python313", "python314", "python315").forEach { id ->
+            compose.onNodeWithTag(TestTags.toolInstall(id)).performScrollTo().performClick()
+            compose.onNodeWithTag("settings_menu_ustc").assertExists()
+            compose.onNodeWithTag("settings_menu_ustc").performClick()
+            assertEquals("$id 应通过下载源菜单安装", id, callbacks.installWithSource?.first?.id())
+            assertEquals("ustc", callbacks.installWithSource?.second)
+        }
+        compose.onNodeWithTag(TestTags.toolConfig("python")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.versionGroupConfig("group_python")).performScrollTo().performClick()
+        assertEquals("python", callbacks.configuredTool)
+    }
+
+    @Test
+    fun Python分组副标题显示当前生效版本() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_language")
+                pythonCurrentVersion = "Python 3.13.18"
+            },
+        )
+
+        val app = RuntimeEnvironment.getApplication()
+        val summary =
+            app.getString(
+                R.string.settings_group_current_version,
+                "Python 3.13.18",
+            )
+        compose.onNodeWithText(summary, substring = true).assertExists()
     }
 
     @Test
@@ -969,10 +1012,32 @@ class SettingsScreenTest {
 
         listOf("node", "node24", "node26").forEach { id ->
             compose.onNodeWithTag(TestTags.toolInstall(id)).performScrollTo().performClick()
-            compose.onNodeWithTag("settings_menu_official").performClick()
+            compose.onNodeWithTag("settings_menu_tuna").assertExists()
+            compose.onNodeWithTag("settings_menu_ustc").assertExists()
+            compose.onNodeWithTag("settings_menu_aliyun").assertExists()
+            compose.onNodeWithTag("settings_menu_tuna").performClick()
             assertEquals("$id 应通过下载源菜单安装", id, callbacks.installWithSource?.first?.id())
-            assertEquals("official", callbacks.installWithSource?.second)
+            assertEquals("tuna", callbacks.installWithSource?.second)
         }
+    }
+
+    @Test
+    fun Node分组副标题显示当前生效版本() {
+        render(
+            SettingsUiState().apply {
+                tab = 1
+                expandedSections = setOf("section_language")
+                nodeCurrentVersion = "24.24.0"
+            },
+        )
+
+        val app = RuntimeEnvironment.getApplication()
+        val summary =
+            app.getString(
+                R.string.settings_group_current_version,
+                "v24.24.0",
+            )
+        compose.onNodeWithText(summary, substring = true).assertExists()
     }
 
     @Test

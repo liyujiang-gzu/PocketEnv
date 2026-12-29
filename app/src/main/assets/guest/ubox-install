@@ -2,7 +2,8 @@
 # 设置页的安装入口。用法:
 #   ubox-install apt <包...>      ubox-install apt-remove <包...>
 #   ubox-install npm <包...>      ubox-install npm-remove <包...>
-#   ubox-install node [下载源]
+#   ubox-install node [版本] [下载源]
+#   ubox-install python [版本] [下载源|remove]
 #   ubox-install uv [下载源]
 #   ubox-install go [下载源]
 #   ubox-install gradle [下载源]
@@ -235,6 +236,7 @@ case "$kind" in
   npm)        need_node && npm install --global --loglevel info "$@" ;;
   npm-remove) npm uninstall --global --loglevel info "$@" ;;
   node)       ubox-node "$@" ;;
+  python)     ubox-python "$@" ;;
   uv)         install_uv "${1:-}" ;;
   go)         install_go "${1:-}" ;;
   gradle)     install_gradle "${1:-}" ;;

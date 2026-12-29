@@ -30,8 +30,25 @@ class ToolSource(
         private val NODE =
             arrayOf(
                 ToolSource("npmmirror", "mirror_npm_alibaba", "https://npmmirror.com/mirrors/node"),
+                ToolSource("tuna", "mirror_tuna", "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release"),
+                ToolSource("ustc", "mirror_ustc", "https://mirrors.ustc.edu.cn/node"),
+                ToolSource("aliyun", "mirror_aliyun", "https://mirrors.aliyun.com/nodejs-release"),
                 ToolSource("tencent", "mirror_tencent", "https://mirrors.cloud.tencent.com/nodejs-release"),
                 ToolSource("official", "source_official", "https://nodejs.org/dist"),
+            )
+
+        private val PYTHON =
+            arrayOf(
+                ToolSource(
+                    "ustc",
+                    "mirror_ustc",
+                    "https://mirrors.ustc.edu.cn/github-release/astral-sh/python-build-standalone/20261215",
+                ),
+                ToolSource(
+                    "official",
+                    "source_official",
+                    "https://github.com/astral-sh/python-build-standalone/releases/download/20261215",
+                ),
             )
 
         private val GO =
@@ -80,6 +97,7 @@ class ToolSource(
         ): Array<ToolSource> =
             when {
                 kind == Toolbox.Kind.NODE -> NODE
+                kind == Toolbox.Kind.PYTHON -> PYTHON
                 kind == Toolbox.Kind.GO -> GO
                 kind == Toolbox.Kind.GRADLE -> GRADLE
                 kind == Toolbox.Kind.ANDROID_SDK -> ANDROID_SDK

@@ -88,6 +88,14 @@ open class SettingsRepository(
             UbuntuProcess.timeoutMs(15),
         )
 
+    /** 设置 Python 默认版本（切换 /usr/local/bin 软链；未安装时仅记录配置）。 */
+    open fun setPythonDefaultVersion(version: String): String =
+        scriptApi.runScript(
+            context,
+            "ubox-python default " + Shell.quote(version),
+            UbuntuProcess.timeoutMs(15),
+        )
+
     // ---------------- 工具安装/配置 ----------------
 
     /** 运行连接器配置脚本（MCP 注册等），返回脚本输出。 */
