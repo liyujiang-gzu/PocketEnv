@@ -53,6 +53,7 @@ import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -151,6 +152,22 @@ class SettingsControllerTest {
             listOf(
                 DistroActions.UPDATE_INDEX_COMMAND,
                 DistroActions.CLEAN_ORPHANS_COMMAND,
+            ),
+            navigator.routes.map { it.command },
+        )
+    }
+
+    @Test
+    fun `已安装工具重装走更新命令`() {
+        controller.onReinstallTool(Toolbox.require("opencode"))
+        controller.onReinstallTool(Toolbox.require("pi"))
+        controller.onReinstallTool(Toolbox.require("claude"))
+
+        assertEquals(
+            listOf(
+                "opencode update",
+                "pi update",
+                Toolbox.require("claude").installCommand(),
             ),
             navigator.routes.map { it.command },
         )

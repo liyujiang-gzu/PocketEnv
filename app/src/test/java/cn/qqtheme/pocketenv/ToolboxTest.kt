@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.model.statusCheck
+import cn.qqtheme.pocketenv.shared.model.updateCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -114,6 +115,7 @@ class ToolboxTest {
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
         // QwenCode 之后是 Open Code Review，ainovel-cli（创作类，并入其他智能体分区）收尾
         val agents = Toolbox.aiAgents().map { it.id() }
+        assertEquals("Pi CLI 应排在 Copilot CLI 之后", "copilot", agents[agents.indexOf("pi") - 1])
         assertEquals("qwen", agents[agents.size - 3])
         assertEquals("open-code-review", agents[agents.size - 2])
         assertEquals("ainovel-cli", agents.last())
@@ -137,6 +139,23 @@ class ToolboxTest {
         )
         assertEquals(listOf("\$HOME/.ainovel"), ainovel.userData()?.toList())
         assertTrue("状态检测走 ainovel-cli 命令", ainovel.statusCheck().contains("command -v ainovel-cli"))
+    }
+
+    @Test
+    fun `Pi CLI 安装与更新命令`() {
+        val pi = tool("pi")
+        assertEquals(Toolbox.Kind.CURL, pi.kind())
+        assertEquals("curl -fsSL https://pi.dev/install.sh | sh", pi.installCommand())
+        assertEquals("pi update", pi.updateCommand())
+        assertTrue("状态检测走 pi 命令", pi.statusCheck().contains("command -v pi"))
+        assertTrue("状态检测覆盖管理式安装目录", pi.statusCheck().contains("\$HOME/.pi/agent/bin"))
+    }
+
+    @Test
+    fun `智能体更新命令优先使用自带子命令其余回退重装`() {
+        assertEquals("opencode update", tool("opencode").updateCommand())
+        assertEquals("pi update", tool("pi").updateCommand())
+        assertEquals(tool("claude").installCommand(), tool("claude").updateCommand())
     }
 
     @Test
@@ -326,7 +345,7 @@ class ToolboxTest {
         }
         // 分区归属：编程智能体不含 Open Code Review 与 ainovel-cli，其他智能体恰含二者
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(9, codingIds.size)
+        assertEquals(10, codingIds.size)
         assertFalse("open-code-review" in codingIds)
         assertFalse("ainovel-cli" in codingIds)
         assertEquals(
@@ -367,11 +386,11 @@ class ToolboxTest {
     @Test
     fun `projectAgents 排除代码审查与创作类 CLI`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(9, ids.size)
+        assertEquals(10, ids.size)
         assertEquals("opencode", ids.first())
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
-        assertEquals("设置页仍展示全部智能体", 11, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 12, Toolbox.aiAgents().size)
     }
 
     @Test
