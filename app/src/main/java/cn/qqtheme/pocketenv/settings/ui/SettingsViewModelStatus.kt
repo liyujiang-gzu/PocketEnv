@@ -16,6 +16,7 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.shared.model.ToolboxVersions
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -130,10 +131,10 @@ private fun SettingsViewModel.applyStatus(output: String) {
     ui.fonts = fonts
     ui.playwrightBrowsers = browsers
     ui.nodeCurrentVersion = nodeActive
-    ui.nodeDefaultVersion = nodeActive.ifBlank { nodeDefault }.ifBlank { "22.24.0" }
+    ui.nodeDefaultVersion = nodeActive.ifBlank { nodeDefault }.ifBlank { ToolboxVersions.NODE_DEFAULT_VERSION }
     val pythonActiveVersion = pythonActive.removePrefix("Python ").trim()
     ui.pythonCurrentVersion = pythonActive
-    ui.pythonDefaultVersion = pythonActiveVersion.ifBlank { pythonDefault }.ifBlank { "3.12.16" }
+    ui.pythonDefaultVersion = pythonActiveVersion.ifBlank { pythonDefault }.ifBlank { ToolboxVersions.PYTHON_DEFAULT_VERSION }
     applyStatus(result, mirror, npmRegistry, pypiMirror, goProxy, keys)
 }
 

@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.ToolboxVersions
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
@@ -27,33 +28,23 @@ import kotlinx.coroutines.withContext
 
 // Python 分组配置：默认版本与 pip/uv 源统一在父卡「配置」弹窗中设置。
 
-internal data class PythonVersionChoice(
-    val id: String,
-    val version: String,
-)
-
-internal val PYTHON_VERSION_CHOICES =
-    listOf(
-        PythonVersionChoice("python", "3.12.16"),
-        PythonVersionChoice("python313", "3.13.18"),
-        PythonVersionChoice("python314", "3.14.11"),
-        PythonVersionChoice("python315", "3.15.3"),
-    )
-
 /** 打开 Python 父卡配置弹窗：默认版本与 pip/uv 源两项下拉配置一次确认生效。 */
 internal fun SettingsViewModel.showPythonConfig(
     draft: List<String>? = null,
     error: String? = null,
 ) {
-    val versionOptions = PYTHON_VERSION_CHOICES.map { Toolbox.require(it.id).title(context) }
+    val versionOptions = ToolboxVersions.PYTHON.map { Toolbox.require(it.id).title(context) }
     val pypiOptions = PYPI_MIRRORS.map { it.label(context) }
 
     val versionInitial =
-        PYTHON_VERSION_CHOICES
+        ToolboxVersions.PYTHON
             .firstOrNull {
-                it.version == ui.pythonCurrentVersion.removePrefix("Python ").trim().ifBlank { ui.pythonDefaultVersion }
-            }
-            ?.let { Toolbox.require(it.id).title(context) }
+                it.version ==
+                    ui.pythonCurrentVersion
+                        .removePrefix("Python ")
+                        .trim()
+                        .ifBlank { ui.pythonDefaultVersion }
+            }?.let { Toolbox.require(it.id).title(context) }
             ?: versionOptions.first()
     val pypiInitial =
         PYPI_MIRRORS.firstOrNull { it.isCurrent(ui.pypi) }?.label(context)
@@ -85,10 +76,10 @@ internal fun SettingsViewModel.showPythonConfig(
         val selected = event.values
         val versionText = selected.getOrNull(0).orEmpty().trim()
         val version =
-            PYTHON_VERSION_CHOICES
+            ToolboxVersions.PYTHON
                 .firstOrNull { Toolbox.require(it.id).title(context) == versionText }
                 ?.version
-                ?: versionText.takeIf { value -> PYTHON_VERSION_CHOICES.any { it.version == value } }
+                ?: versionText.takeIf { value -> ToolboxVersions.PYTHON.any { it.version == value } }
         val pypiText = selected.getOrNull(1).orEmpty().trim()
         val pypi = PYPI_MIRRORS.firstOrNull { it.label(context) == pypiText }
         if (version == null || pypi == null) {

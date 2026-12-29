@@ -339,11 +339,11 @@ class OnboardingViewModel(
      */
     private fun envComponents(): List<EnvComponent> =
         listOf(
-            EnvComponent(ENV_TASK_NODE, R.string.project_setup_env_installing_node, { app.getString(R.string.tool_node_title) }, { Toolbox.require("node").installIfMissingCommand() }),
+            EnvComponent(ENV_TASK_NODE, R.string.project_setup_env_installing_node, { Toolbox.require("node").title(app) }, { Toolbox.require("node").installIfMissingCommand() }),
             EnvComponent(
                 ENV_TASK_PYTHON,
                 R.string.project_setup_env_installing_python,
-                { app.getString(R.string.tool_python_title) },
+                { Toolbox.require("python").title(app) },
                 { Toolbox.require("python").installIfMissingCommand() },
             ),
             EnvComponent(

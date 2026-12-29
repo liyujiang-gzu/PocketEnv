@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.settings.ui.isConfigOnly
+import cn.qqtheme.pocketenv.shared.model.TOOL_COMMAND_SPECS
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
@@ -880,5 +881,19 @@ class ToolboxTest {
         assertEquals("sshpw=0", detect("!"))
         assertEquals("sshpw=0", detect("*"))
         assertEquals("sshpw=0", detect(""))
+    }
+
+    @Test
+    fun `每个 curl 与 script 工具都有专属命令契约`() {
+        val tools =
+            Toolbox.ALL_SECTIONS
+                .flatMap { it.tools().asIterable() }
+                .filter { it.kind() == Toolbox.Kind.CURL || it.kind() == Toolbox.Kind.SCRIPT }
+        for (tool in tools) {
+            assertTrue("${tool.id()} 缺少专属命令契约", tool.id() in TOOL_COMMAND_SPECS)
+        }
+        for (id in TOOL_COMMAND_SPECS.keys) {
+            assertNotNull("契约引用了不存在的工具 $id", Toolbox.find(id))
+        }
     }
 }

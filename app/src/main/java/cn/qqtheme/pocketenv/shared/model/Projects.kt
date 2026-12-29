@@ -22,14 +22,56 @@ import java.util.Locale
  * 标记文件（package.json、go.mod、.git 等）推断，用于在 UI 上标注。
  */
 class Projects private constructor() {
-    /** 一个项目：目录名 + 识别出的类型标签。 */
+    /**
+     * 项目领域分类：展示标签与机器可判定的标签集合分离，运行/构建/签名决策只看 [tags]。
+     */
+    data class ProjectType(
+        val label: String,
+        val tags: Set<Tag> = emptySet(),
+    ) {
+        enum class Tag {
+            ANDROID,
+            VITE,
+            MAVEN,
+            GRADLE,
+            SPRING_BOOT,
+            GIT,
+        }
+
+        fun has(tag: Tag): Boolean = tag in tags
+
+        companion object {
+            /** 测试/预览兼容：从旧展示标签恢复分类；生产解析请走 [detectProjectType]。 */
+            fun fromLabel(label: String): ProjectType {
+                val tags =
+                    buildSet {
+                        if (label.contains("Android")) add(Tag.ANDROID)
+                        if (label.contains("Vite")) add(Tag.VITE)
+                        if (label.contains("Maven")) add(Tag.MAVEN)
+                        if (label.contains("Gradle")) add(Tag.GRADLE)
+                        if (label.contains("Spring Boot")) add(Tag.SPRING_BOOT)
+                        if (label.contains(GIT_LABEL)) add(Tag.GIT)
+                    }
+                return ProjectType(label, tags)
+            }
+        }
+    }
+
+    /** 一个项目：目录名 + 识别出的领域分类与展示标签。 */
     data class Project(
         val name: String,
-        val type: String,
+        val typeInfo: ProjectType,
     ) {
+        constructor(
+            name: String,
+            type: String,
+        ) : this(name, ProjectType.fromLabel(type))
+
         fun name(): String = name
 
-        fun type(): String = type
+        fun type(): String = typeInfo.label
+
+        fun hasTag(tag: ProjectType.Tag): Boolean = typeInfo.has(tag)
     }
 
     /**
@@ -43,6 +85,7 @@ class Projects private constructor() {
         val paths: Array<out String>,
         val isDir: Boolean,
         val contains: String? = null,
+        val tags: Set<ProjectType.Tag> = emptySet(),
     ) {
         /** 内容规则写进标记段的标识：`路径#关键字`。 */
         val marker: String
@@ -166,19 +209,22 @@ class Projects private constructor() {
         private fun file(
             label: String,
             vararg paths: String,
-        ): Rule = Rule(label, paths, false)
+            tags: Set<ProjectType.Tag> = emptySet(),
+        ): Rule = Rule(label, paths, false, tags = tags)
 
         private fun dir(
             label: String,
             vararg paths: String,
-        ): Rule = Rule(label, paths, true)
+            tags: Set<ProjectType.Tag> = emptySet(),
+        ): Rule = Rule(label, paths, true, tags = tags)
 
         /** 内容规则：文件存在且内容含 [contains] 才命中（如 pom.xml 的 Spring Boot 坐标）。 */
         private fun content(
             label: String,
             path: String,
             contains: String,
-        ): Rule = Rule(label, arrayOf(path), false, contains)
+            tags: Set<ProjectType.Tag> = emptySet(),
+        ): Rule = Rule(label, arrayOf(path), false, contains, tags)
 
         /** Spring Boot 的依赖坐标前缀：pom.xml 内容含它即视为 Spring Boot 项目。 */
         private const val SPRING_BOOT_COORDINATE = "org.springframework.boot"
@@ -196,9 +242,15 @@ class Projects private constructor() {
                     "src/main/resources/application.yml",
                     "src/main/resources/application.properties",
                     "src/main/resources/application.yaml",
+                    tags = setOf(ProjectType.Tag.SPRING_BOOT),
                 ),
                 // Maven 项目没有配置文件时也能识别：pom.xml 引了 Spring Boot 依赖即命中
-                content("Spring Boot", "pom.xml", SPRING_BOOT_COORDINATE),
+                content(
+                    "Spring Boot",
+                    "pom.xml",
+                    SPRING_BOOT_COORDINATE,
+                    tags = setOf(ProjectType.Tag.SPRING_BOOT),
+                ),
                 file("Spring Cloud", "src/main/resources/bootstrap.yml", "src/main/resources/bootstrap.properties"),
                 file("Spring MVC", "src/main/webapp/WEB-INF/web.xml"),
                 file("Micronaut", "micronaut-cli.yml"),
@@ -215,7 +267,7 @@ class Projects private constructor() {
                 file("Angular", "angular.json"),
                 file("Svelte", "svelte.config.js"),
                 file("NestJS", "nest-cli.json"),
-                file("Vite", "vite.config.js", "vite.config.ts"),
+                file("Vite", "vite.config.js", "vite.config.ts", tags = setOf(ProjectType.Tag.VITE)),
                 file("Webpack", "webpack.config.js", "webpack.common.js"),
                 file("Rollup", "rollup.config.js", "rollup.config.mjs"),
                 file("Electron", "electron-builder.yml", "electron-builder.json", "electron-builder.json5"),
@@ -237,8 +289,13 @@ class Projects private constructor() {
                 dir("uniapp", "uni-modules"),
                 file("uniapp", "uni.scss"),
                 file("uniapp x", "main.uts", "src/App.uvue"),
-                dir("Android", "app/src/androidTest"),
-                file("Android", "app/src/main/AndroidManifest.xml", "app/proguard-rules.pro"),
+                dir("Android", "app/src/androidTest", tags = setOf(ProjectType.Tag.ANDROID)),
+                file(
+                    "Android",
+                    "app/src/main/AndroidManifest.xml",
+                    "app/proguard-rules.pro",
+                    tags = setOf(ProjectType.Tag.ANDROID),
+                ),
                 dir("KMP", "shared/src/commonMain"),
                 file("LangChain", "langchain.json"),
                 file("DSH Plugin", "cordis.patch.yml"),
@@ -250,8 +307,8 @@ class Projects private constructor() {
         /** 语言 / 构建工具（低优先级，作框架上下文补充），按序收集命中项。 */
         private val LANGUAGES: List<Rule> =
             listOf(
-                file("Maven", "pom.xml", "mvnw"),
-                file("Gradle", "build.gradle", "build.gradle.kts", "gradlew"),
+                file("Maven", "pom.xml", "mvnw", tags = setOf(ProjectType.Tag.MAVEN)),
+                file("Gradle", "build.gradle", "build.gradle.kts", "gradlew", tags = setOf(ProjectType.Tag.GRADLE)),
                 file("Scala", "build.sbt", "project/build.properties"),
                 file("Clojure", "project.clj", "deps.edn"),
                 file("Groovy", "Jenkinsfile"),
@@ -307,59 +364,77 @@ class Projects private constructor() {
                 file("Docker", "Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"),
                 file("Helm", "Chart.yaml"),
                 file("Web", "index.html", "index.htm", "public/index.html", "public/index.htm"),
-                dir(GIT_LABEL, ".git"),
+                dir(GIT_LABEL, ".git", tags = setOf(ProjectType.Tag.GIT)),
             )
 
-        /** 项目类型是否为 Android 项目。type 是组合标签且 Git 排末尾，故用包含判断。 */
+        /** 项目是否属于指定领域分类。 */
         @JvmStatic
-        fun isAndroidType(type: String?): Boolean = type != null && type.contains("Android")
+        fun hasTag(
+            project: Project,
+            tag: ProjectType.Tag,
+        ): Boolean = project.hasTag(tag)
 
-        /** 项目类型是否为 Vite 项目。type 是组合标签且 Git 排末尾，故用包含判断。 */
+        /** 项目类型是否为 Android 项目。 */
         @JvmStatic
-        fun isViteType(type: String?): Boolean = type != null && type.contains("Vite")
+        fun isAndroidType(project: Project): Boolean = project.hasTag(ProjectType.Tag.ANDROID)
+
+        /** 项目类型是否为 Vite 项目。 */
+        @JvmStatic
+        fun isViteType(project: Project): Boolean = project.hasTag(ProjectType.Tag.VITE)
 
         /** 项目类型是否为 Maven 项目（pom.xml 或 mvnw 标记）。 */
         @JvmStatic
-        fun isMavenType(type: String?): Boolean = type != null && type.contains("Maven")
+        fun isMavenType(project: Project): Boolean = project.hasTag(ProjectType.Tag.MAVEN)
 
         /** 项目类型是否为 Gradle 项目（build.gradle(.kts) 或 gradlew 标记，含 Android 模板）。 */
         @JvmStatic
-        fun isGradleType(type: String?): Boolean = type != null && type.contains("Gradle")
+        fun isGradleType(project: Project): Boolean = project.hasTag(ProjectType.Tag.GRADLE)
 
         /** 项目类型是否为 Spring Boot：Maven「运行」据此选择 spring-boot:run。 */
         @JvmStatic
-        fun isSpringBootType(type: String?): Boolean = type != null && type.contains("Spring Boot")
+        fun isSpringBootType(project: Project): Boolean = project.hasTag(ProjectType.Tag.SPRING_BOOT)
 
         /** 运行/发布前是否需要预检构建环境：Maven 与 Gradle（含 Android）项目依赖 JDK 与 wrapper/工具。 */
         @JvmStatic
-        fun needsBuildEnvCheck(type: String?): Boolean = isMavenType(type) || isAndroidType(type) || isGradleType(type)
+        fun needsBuildEnvCheck(project: Project): Boolean = isMavenType(project) || isAndroidType(project) || isGradleType(project)
 
         /** 发布前是否需要检查 Android release 签名：只有 Android（Gradle）项目产出 APK。 */
         @JvmStatic
         fun needsSigningCheck(
-            type: String?,
+            project: Project,
             release: Boolean,
-        ): Boolean = release && isAndroidType(type)
+        ): Boolean = release && isAndroidType(project)
 
-        /** 项目类型是否为 Git 仓库。type 是组合标签且 Git 排末尾，故用包含判断而非前缀匹配。 */
+        /** 项目类型是否为 Git 仓库。 */
         @JvmStatic
-        fun isGitType(type: String?): Boolean = type != null && type.contains(GIT_LABEL)
+        fun isGitType(project: Project): Boolean = project.hasTag(ProjectType.Tag.GIT)
 
         /** 无任何标记命中时的类型标签。 */
         private const val GENERIC = "通用目录"
 
-        /** 按目录内存在的标记集合推断项目类型：框架全部命中项在前，语言/工具作上下文附后，· 连接。 */
+        /** 按目录内存在的标记集合推断项目分类：框架全部命中项在前，语言/工具作上下文附后。 */
         @JvmStatic
-        fun detectType(markers: Collection<String>): String {
-            val result = LinkedHashSet<String>()
+        fun detectProjectType(markers: Collection<String>): ProjectType {
+            val labels = LinkedHashSet<String>()
+            val tags = LinkedHashSet<ProjectType.Tag>()
             for (rule in FRAMEWORKS) {
-                if (matches(rule, markers)) result.add(rule.label)
+                if (matches(rule, markers)) {
+                    labels.add(rule.label)
+                    tags.addAll(rule.tags)
+                }
             }
             for (rule in LANGUAGES) {
-                if (matches(rule, markers)) result.add(rule.label)
+                if (matches(rule, markers)) {
+                    labels.add(rule.label)
+                    tags.addAll(rule.tags)
+                }
             }
-            return if (result.isEmpty()) GENERIC else result.joinToString(" · ")
+            return if (labels.isEmpty()) ProjectType(GENERIC) else ProjectType(labels.joinToString(" · "), tags)
         }
+
+        /** 识别标签文本（展示用）；分类判断请用 [detectProjectType]。 */
+        @JvmStatic
+        fun detectType(markers: Collection<String>): String = detectProjectType(markers).label
 
         private fun matches(
             rule: Rule,
@@ -510,7 +585,7 @@ class Projects private constructor() {
                 }
                 val name = line.substring(bar + 1).trim()
                 if (name.isEmpty()) continue
-                projects.add(Project(name, detectType(markers)))
+                projects.add(Project(name, detectProjectType(markers)))
             }
             return projects
         }
@@ -808,9 +883,9 @@ class Projects private constructor() {
             dir: String,
         ): Launch =
             when {
-                isViteType(project.type()) -> Launch("运行", viteDevScript(dir), false)
-                isMavenType(project.type()) ->
-                    Launch("运行", mavenRunScript(dir, isSpringBootType(project.type())), false)
+                isViteType(project) -> Launch("运行", viteDevScript(dir), false)
+                isMavenType(project) ->
+                    Launch("运行", mavenRunScript(dir, isSpringBootType(project)), false)
                 else -> Launch("构建", debugBuildScript(dir), true)
             }
 
@@ -821,8 +896,8 @@ class Projects private constructor() {
             dir: String,
         ): Launch =
             when {
-                isViteType(project.type()) -> Launch("发布", viteBuildScript(dir), false)
-                isMavenType(project.type()) -> Launch("发布", mavenReleaseScript(dir), false)
+                isViteType(project) -> Launch("发布", viteBuildScript(dir), false)
+                isMavenType(project) -> Launch("发布", mavenReleaseScript(dir), false)
                 else -> Launch("发布", releaseBuildScript(dir), true)
             }
     }

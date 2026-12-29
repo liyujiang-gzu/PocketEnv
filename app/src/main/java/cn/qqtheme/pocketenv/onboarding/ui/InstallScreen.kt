@@ -564,7 +564,7 @@ private fun EnvBundleSetup(
     ContentCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             EnvRuntimeRow(
-                title = node?.title(context) ?: stringResource(R.string.tool_node_title),
+                title = node?.title(context) ?: Toolbox.require("node").title(context),
                 summary = node?.summary(context) ?: "",
                 checked = state.nodeEnabled,
                 enabled = !nodeLocked,
@@ -580,7 +580,7 @@ private fun EnvBundleSetup(
                 )
             }
             EnvRuntimeRow(
-                title = python?.title(context) ?: stringResource(R.string.tool_python_title),
+                title = python?.title(context) ?: Toolbox.require("python").title(context),
                 summary = python?.summary(context) ?: "",
                 checked = state.pythonEnabled,
                 enabled = true,

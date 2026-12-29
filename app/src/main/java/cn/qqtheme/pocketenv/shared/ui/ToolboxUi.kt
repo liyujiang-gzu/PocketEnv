@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.shared.ui
 import android.content.Context
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.ToolboxVersions
 
 /**
  * 软件安装目录的文案渲染：model 层只存 string key，这里映射到资源 id。
@@ -22,8 +23,11 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
  * <p>与 [MirrorUi] 同一套做法——model 保持纯数据、无 Android 依赖，需要 Context 的
  * 文案在 UI 层解析。未知 key 原样返回，便于尽早发现漏配的资源。
  */
-private fun Context.toolboxString(key: String): String =
-    getString(
+private fun Context.toolboxString(
+    key: String,
+    vararg args: Any,
+): String {
+    val res =
         when (key) {
             Toolbox.SECTION_COMMON_KEY -> R.string.section_common
             Toolbox.SECTION_VCS_KEY -> R.string.section_vcs
@@ -177,14 +181,26 @@ private fun Context.toolboxString(key: String): String =
             "tool_uv_summary" -> R.string.tool_uv_summary
             "tool_uv_title" -> R.string.tool_uv_title
             else -> return key
-        },
-    )
+        }
+    return if (args.isEmpty()) getString(res) else getString(res, *args)
+}
 
-/** 工具标题。 */
-fun Toolbox.Tool.title(context: Context): String = context.toolboxString(titleKey())
+/** 工具标题：多版本运行时用模型版本号填充资源占位符。 */
+fun Toolbox.Tool.title(context: Context): String =
+    when (kind()) {
+        Toolbox.Kind.NODE -> context.toolboxString(titleKey(), ToolboxVersions.nodeVersion(id()))
+        Toolbox.Kind.PYTHON ->
+            context.toolboxString(titleKey(), ToolboxVersions.majorMinor(ToolboxVersions.pythonVersion(id())))
+        else -> context.toolboxString(titleKey())
+    }
 
-/** 工具简介。 */
-fun Toolbox.Tool.summary(context: Context): String = context.toolboxString(summaryKey())
+/** 工具简介：多版本运行时用模型版本号填充资源占位符。 */
+fun Toolbox.Tool.summary(context: Context): String =
+    when (kind()) {
+        Toolbox.Kind.NODE -> context.toolboxString(summaryKey(), ToolboxVersions.nodeVersion(id()))
+        Toolbox.Kind.PYTHON -> context.toolboxString(summaryKey(), ToolboxVersions.pythonVersion(id()))
+        else -> context.toolboxString(summaryKey())
+    }
 
 /** 分区标题。 */
 fun Toolbox.Section.title(context: Context): String = context.toolboxString(titleKey())
