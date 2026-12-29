@@ -118,7 +118,7 @@
     <string name="tool_playwright_mcp_title">Browser Automation</string>
     <string name="tool_playwright_mcp_summary">playwright-mcp · bundles Playwright to drive headless browsers, ready for E2E testing</string>
     <!-- AI agents -->
-    <string name="tool_opencode_title">OpenCode</string>
+    <string name="tool_opencode_title">OpenCode (Recommended)</string>
     <string name="tool_opencode_summary">Anomaly · official install script (bundles background service dependencies)</string>
     <string name="tool_claude_title">Claude Code</string>
     <string name="tool_claude_summary">Anthropic · npm @anthropic-ai/claude-code</string>
