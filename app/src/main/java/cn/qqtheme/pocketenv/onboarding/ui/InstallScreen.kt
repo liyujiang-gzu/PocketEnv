@@ -70,7 +70,7 @@ import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.title
-import java.util.Locale
+import cn.qqtheme.pocketenv.shared.util.ByteSize
 
 /** SHA-256 的十六进制形式：64 位，大小写均可。 */
 private val SHA256_HEX = Regex("^[0-9a-fA-F]{64}$")
@@ -208,7 +208,7 @@ private fun SourcePicker(
     if (local != null) {
         SourceCard(
             label = stringResource(R.string.install_local_archive),
-            supporting = formatBytes(local.size),
+            supporting = ByteSize.format(local.size),
             selected = selected == RootfsDownloader.LOCAL,
             tag = TestTags.SOURCE_LOCAL,
             onClick = {
@@ -842,10 +842,10 @@ private fun RunningContent(state: InstallUiState) {
 /** 下载中显示已下载大小、当前速度与预计剩余时间。 */
 @Composable
 private fun DownloadInfo(state: InstallUiState) {
-    val doneText = formatBytes(state.downloadDone)
+    val doneText = ByteSize.format(state.downloadDone)
     val sizeText =
         if (state.downloadTotal > 0) {
-            stringResource(R.string.project_rootfs_size, doneText, formatBytes(state.downloadTotal))
+            stringResource(R.string.project_rootfs_size, doneText, ByteSize.format(state.downloadTotal))
         } else {
             stringResource(R.string.project_rootfs_size_done, doneText)
         }
@@ -853,8 +853,8 @@ private fun DownloadInfo(state: InstallUiState) {
         when {
             state.speedBytes <= 0 -> ""
             state.etaSeconds >= 0 ->
-                stringResource(R.string.project_rootfs_meta, formatBytes(state.speedBytes), formatEta(state.etaSeconds))
-            else -> stringResource(R.string.project_rootfs_speed, formatBytes(state.speedBytes))
+                stringResource(R.string.project_rootfs_meta, ByteSize.format(state.speedBytes), formatEta(state.etaSeconds))
+            else -> stringResource(R.string.project_rootfs_speed, ByteSize.format(state.speedBytes))
         }
     Text(
         text = if (metaText.isBlank()) sizeText else "$sizeText · $metaText",
@@ -862,21 +862,6 @@ private fun DownloadInfo(state: InstallUiState) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.testTag(TestTags.INSTALL_DOWNLOAD_INFO),
     )
-}
-
-/** 人类可读的字节大小：KB/MB/GB 保留一位小数，小尺寸直接显示 B。 */
-private fun formatBytes(bytes: Long): String {
-    if (bytes <= 0) return "0 B"
-    val value = bytes.toDouble()
-    val kb = 1024.0
-    val mb = kb * 1024
-    val gb = mb * 1024
-    return when {
-        value >= gb -> String.format(Locale.US, "%.1f GB", value / gb)
-        value >= mb -> String.format(Locale.US, "%.1f MB", value / mb)
-        value >= kb -> String.format(Locale.US, "%.0f KB", value / kb)
-        else -> "$bytes B"
-    }
 }
 
 /** 预计剩余时间的本地化文案：秒 / 分秒 / 时分 三档。 */

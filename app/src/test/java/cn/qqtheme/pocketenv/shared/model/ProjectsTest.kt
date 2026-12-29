@@ -364,6 +364,33 @@ class ProjectsTest {
         assertTrue(Projects.mavenReleaseScript("/root/work/svc").contains(Projects.EXPORT_MARKER))
         assertTrue(Projects.exportScript("/root/work/demo", false).contains(Projects.EXPORT_MARKER))
         assertTrue(Projects.exportScript("/root/work/demo", true).contains(Projects.EXPORT_MARKER))
+        assertTrue(Projects.viteDistExportScript("/root/work/web", false).contains(Projects.EXPORT_MARKER))
+        assertTrue(Projects.viteDistExportScript("/root/work/web", true).contains(Projects.EXPORT_MARKER))
+    }
+
+    @Test
+    fun `dist标记按行解析`() {
+        assertEquals(
+            "/root/work/web/dist",
+            Projects.distFromOutput("构建中\n${Projects.DIST_MARKER}/root/work/web/dist\n"),
+        )
+        assertNull(Projects.distFromOutput("构建失败：npm run build 退出码 1"))
+        assertNull(Projects.distFromOutput("${Projects.DIST_MARKER}\n"))
+        assertNull(Projects.distFromOutput(null))
+    }
+
+    @Test
+    fun `开发服务器访问地址从终端输出提取并归一化`() {
+        assertEquals(
+            "http://localhost:5173/",
+            Projects.devServerUrlFromOutput("  ➜  Local:   http://localhost:5173/\n"),
+        )
+        assertEquals(
+            "http://127.0.0.1:5173/",
+            Projects.devServerUrlFromOutput("\u001B[36mhttp://0.0.0.0:5173/\u001B[39m"),
+        )
+        assertNull(Projects.devServerUrlFromOutput("VITE v8.0 ready in 300 ms"))
+        assertNull(Projects.devServerUrlFromOutput(null))
     }
 
     @Test
@@ -378,6 +405,7 @@ class ProjectsTest {
         assertEquals("运行", runVite.label)
         assertTrue(runVite.script.contains("npm run dev"))
         assertFalse("Vite 开发服务器不是 APK", runVite.installApk)
+        assertTrue("Vite 运行应识别开发服务器地址", runVite.devServer)
         val releaseAndroid = Projects.releaseLaunch(android, "/root/work/app")
         assertEquals("发布", releaseAndroid.label)
         assertTrue(releaseAndroid.script.contains("./gradlew clean assembleRelease"))
@@ -386,6 +414,8 @@ class ProjectsTest {
         assertEquals("发布", releaseVite.label)
         assertTrue(releaseVite.script.contains("npm run build"))
         assertFalse("dist 不是 APK", releaseVite.installApk)
+        assertTrue("Vite 发布应提示打包导出 dist", releaseVite.exportDist)
+        assertFalse("APK 构建不走 dist 导出", releaseAndroid.exportDist)
     }
 
     @Test
@@ -417,7 +447,7 @@ class ProjectsTest {
     }
 
     @Test
-    fun `vite构建脚本构建成功后打包dist到备份目录`() {
+    fun `vite构建脚本只生成dist并输出标记，不直接打包导出`() {
         val script = Projects.viteBuildScript("/root/work/web")
         assertTrue(script.contains("cd '/root/work/web'"))
         assertTrue(script.contains("npm run build -- --logLevel info"))
@@ -425,18 +455,28 @@ class ProjectsTest {
         assertFalse(script.contains("npm run build -- --logLevel info &&"))
         assertTrue(script.contains("rc=\$?"))
         assertTrue(script.contains("npm run build 退出码"))
-        // 构建成功后才检查 dist 产物
+        // 构建成功后才检查 dist 产物，并输出机器标记供终端页弹窗确认
         assertTrue(script.contains("[ -d dist ]"))
         assertTrue(script.contains("未找到 dist 产物"))
-        // 打包到备份目录，文件名带项目名与时间戳，归档内保留 dist 目录名
-        assertTrue(script.contains("OUT=" + Projects.EXPORT_DIR))
-        assertTrue(script.contains("mkdir -p \"\$OUT\""))
-        assertTrue(script.contains("date +%Y%m%d-%H%M%S"))
-        assertTrue(script.contains("basename"))
-        assertTrue(script.contains("tar -czf"))
-        assertTrue(script.contains("-C '/root/work/web' dist"))
-        assertTrue(script.contains("已拷贝到"))
-        assertTrue(script.contains("\$ARCHIVE"))
+        assertTrue(script.contains(Projects.DIST_MARKER))
+        assertFalse("打包导出应在用户确认后执行", script.contains("tar -czf"))
+        assertFalse(script.contains(Projects.EXPORT_MARKER))
+    }
+
+    @Test
+    fun `vite dist导出脚本复用导出能力，将dist内容按项目名压缩到SD卡Download`() {
+        val tar = Projects.viteDistExportScript("/root/work/web", false)
+        assertTrue(tar.startsWith("cd '/root/work/web' || {"))
+        assertTrue(tar.contains("[ -d 'dist' ]"))
+        assertTrue("复用导出脚本的输出目录约定", tar.contains("OUT=" + Projects.DOWNLOAD_DIR))
+        assertTrue("不再带时间戳", !tar.contains("date +%Y%m%d-%H%M%S"))
+        assertTrue(tar.contains("ARCHIVE=\"\$OUT/\$BASE.tar.gz\""))
+        assertTrue(tar.contains("tar -czf \"\$ARCHIVE\" -C 'dist' ."))
+        assertTrue(tar.contains(Projects.EXPORT_MARKER))
+        val zip = Projects.viteDistExportScript("/root/work/web", true)
+        assertTrue(zip.contains("未安装 zip"))
+        assertTrue(zip.contains("ARCHIVE=\"\$OUT/\$BASE.zip\""))
+        assertTrue(zip.contains("( cd 'dist' && zip -qr \"\$ARCHIVE\" . )"))
     }
 
     // ---------------------------------------------------------- release 签名检测
@@ -547,6 +587,8 @@ class ProjectsTest {
                     listOf(
                         Projects.viteDevScript("/root/work/web"),
                         Projects.viteBuildScript("/root/work/web"),
+                        Projects.viteDistExportScript("/root/work/web", false),
+                        Projects.viteDistExportScript("/root/work/web", true),
                     ),
             )
         for ((dir, list) in scripts) {
@@ -565,7 +607,6 @@ class ProjectsTest {
                 Projects.mavenReleaseScript("/root/work/svc"),
                 Projects.debugBuildScript("/root/work/app"),
                 Projects.releaseBuildScript("/root/work/app"),
-                Projects.viteBuildScript("/root/work/web"),
                 Projects.exportScript("/root/work/demo", false),
                 Projects.exportScript("/root/work/demo", true),
             )

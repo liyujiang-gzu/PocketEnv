@@ -24,14 +24,21 @@ import java.io.File
 class BackupPathsTest {
     @Test
     fun `各层路径常量保持同一契约`() {
+        assertEquals("Download", BackupPaths.DOWNLOAD_DIR)
+        assertEquals("Download/", BackupPaths.DOWNLOAD_RELATIVE_PATH)
+        assertEquals("/sdcard/Download", BackupPaths.DOWNLOAD_GUEST_DIR)
         assertEquals("Download/backups", BackupPaths.RELATIVE_DIR)
         assertEquals("Download/backups/", BackupPaths.RELATIVE_PATH)
         assertEquals("/sdcard/Download/backups", BackupPaths.GUEST_DIR)
         assertEquals(BackupPaths.GUEST_DIR, Projects.EXPORT_DIR)
+        assertEquals(BackupPaths.DOWNLOAD_GUEST_DIR, Projects.DOWNLOAD_DIR)
         assertEquals(BackupPaths.RELATIVE_PATH, StorageBridge.BACKUP_RELATIVE_PATH)
+        assertEquals(BackupPaths.DOWNLOAD_RELATIVE_PATH, StorageBridge.DOWNLOAD_RELATIVE_PATH)
         assertEquals(BackupPaths.GUEST_DIR + "/", StorageBridge.BACKUP_DIR_PATH)
+        assertEquals(BackupPaths.DOWNLOAD_GUEST_DIR + "/", StorageBridge.DOWNLOAD_DIR_PATH)
         assertEquals(BackupPaths.RELATIVE_PATH, StorageBridge.relativePathOf("${BackupPaths.GUEST_DIR}/a.tar.gz"))
-        assertNull(StorageBridge.relativePathOf("/sdcard/Download/a.apk"))
+        assertEquals(BackupPaths.DOWNLOAD_RELATIVE_PATH, StorageBridge.relativePathOf("${BackupPaths.DOWNLOAD_GUEST_DIR}/a.apk"))
+        assertNull(StorageBridge.relativePathOf("${BackupPaths.DOWNLOAD_GUEST_DIR}/nested/a.apk"))
         assertEquals(File(File("/tmp/guest"), "Download/backups"), BackupPaths.localDir(File("/tmp/guest")))
     }
 
@@ -42,7 +49,6 @@ class BackupPathsTest {
                 Projects.debugBuildScript("/root/work/app"),
                 Projects.releaseBuildScript("/root/work/app"),
                 Projects.mavenReleaseScript("/root/work/svc"),
-                Projects.viteBuildScript("/root/work/web"),
                 Projects.exportScript("/root/work/demo", false),
                 Projects.exportScript("/root/work/demo", true),
             )
@@ -52,6 +58,15 @@ class BackupPathsTest {
                 "脚本不应出现其它 Download 目录",
                 script.replace(Projects.EXPORT_DIR, "").contains("/sdcard/Download"),
             )
+        }
+    }
+
+    @Test
+    fun `Vite dist导出脚本直接写公共下载根目录`() {
+        for (zip in listOf(false, true)) {
+            val script = Projects.viteDistExportScript("/root/work/web", zip)
+            assertTrue("应使用 Download 根目录：$script", script.contains("OUT=${Projects.DOWNLOAD_DIR}"))
+            assertFalse("不应再写备份子目录", script.contains(Projects.EXPORT_DIR))
         }
     }
 

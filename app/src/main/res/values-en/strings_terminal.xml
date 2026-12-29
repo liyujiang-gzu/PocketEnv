@@ -102,6 +102,19 @@
     <string name="terminal_delete_failed">Deletion failed: %1$s</string>
     <string name="terminal_session_exited">%1$s (exited)</string>
 
+    <!-- Build/run results: APK install confirmation and dev server access -->
+    <string name="terminal_apk_install_title">Install APK?</string>
+    <string name="terminal_apk_install_message">Path: %1$s\nSize: %2$s\n\nInstall now?</string>
+    <string name="terminal_apk_install_confirm">Install</string>
+    <string name="terminal_dev_server_title">Dev server started</string>
+    <string name="terminal_dev_server_message">Address: %1$s\n\nOpen it in the built-in browser?</string>
+    <string name="terminal_dev_server_confirm">Open</string>
+    <string name="terminal_dev_server_browser_title">Dev Preview</string>
+    <string name="terminal_dist_export_title">Release package ready</string>
+    <string name="terminal_dist_export_message">dist is ready. Package and export it to the SD card?</string>
+    <string name="terminal_dist_export_confirm">Package</string>
+    <string name="terminal_dist_export_session">%1$s · Package</string>
+
     <!-- High-risk quick key (interrupt): confirm Snackbar -->
     <string name="terminal_confirm_sigint">Interrupt Ctrl+C?</string>
     <string name="terminal_confirm_action">Confirm</string>

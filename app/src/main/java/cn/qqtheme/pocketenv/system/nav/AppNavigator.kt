@@ -89,6 +89,14 @@ class AppNavigator : Navigator {
         backStack?.add(DesktopRoute)
     }
 
+    /** 用应用内内置浏览器打开 http(s) 地址（开发服务器预览）。 */
+    override fun openWebPage(
+        url: String,
+        title: String,
+    ) {
+        backStack?.add(WebRoute(title, url))
+    }
+
     /** 打开代码编辑器：`guestPath` 为 rootfs 内绝对路径，`title` 为展示用相对路径。 */
     override fun openEditor(
         guestPath: String,

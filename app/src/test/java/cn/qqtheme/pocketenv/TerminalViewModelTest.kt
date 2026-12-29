@@ -872,6 +872,60 @@ class TerminalViewModelTest {
         }
 
     @Test
+    fun `confirmInstallApk 产生展示路径与大小的确认弹窗`() =
+        runBlocking {
+            viewModel.confirmInstallApk("/sdcard/Download/backups/app.apk", "1.2 MB")
+            val dialog = viewModel.ui.value.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.terminal_apk_install_title), dialog.title)
+            assertTrue("消息包含路径", dialog.message.contains("/sdcard/Download/backups/app.apk"))
+            assertTrue("消息包含大小", dialog.message.contains("1.2 MB"))
+            assertEquals(app.getString(R.string.terminal_apk_install_confirm), dialog.confirmLabel)
+            assertEquals(app.getString(R.string.dialog_cancel), dialog.dismissLabel)
+
+            viewModel.onDialogEvent(DialogEvent.Dismiss)
+            assertNull("取消后关闭弹窗", viewModel.ui.value.dialog)
+        }
+
+    @Test
+    fun `confirmOpenDevServer 产生展示访问地址的确认弹窗`() =
+        runBlocking {
+            viewModel.confirmOpenDevServer("http://localhost:5173/")
+            val dialog = viewModel.ui.value.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.terminal_dev_server_title), dialog.title)
+            assertTrue("消息包含访问地址", dialog.message.contains("http://localhost:5173/"))
+            assertEquals(app.getString(R.string.terminal_dev_server_confirm), dialog.confirmLabel)
+            assertEquals(app.getString(R.string.dialog_cancel), dialog.dismissLabel)
+        }
+
+    @Test
+    fun `confirmExportDist 确认后进入格式选择弹窗`() =
+        runBlocking {
+            viewModel.confirmExportDist("/root/work/web")
+            val confirm = viewModel.ui.value.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.terminal_dist_export_confirm), confirm.confirmLabel)
+            assertTrue("提示 dist 已生成", confirm.message.contains("dist"))
+
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            val choose = viewModel.ui.value.dialog as DialogState.Choose
+            assertEquals(
+                listOf(app.getString(R.string.project_export_tar), app.getString(R.string.project_export_zip)),
+                choose.options,
+            )
+            assertEquals(app.getString(R.string.terminal_dist_export_confirm), choose.confirmLabel)
+
+            viewModel.onDialogEvent(DialogEvent.Picked(1))
+            assertNull("选择格式后关闭弹窗", viewModel.ui.value.dialog)
+        }
+
+    @Test
+    fun `confirmExportDist 取消后关闭弹窗且不进入格式选择`() =
+        runBlocking {
+            viewModel.confirmExportDist("/root/work/web")
+            viewModel.onDialogEvent(DialogEvent.Dismiss)
+            assertNull(viewModel.ui.value.dialog)
+        }
+
+    @Test
     fun `mutate 状态变更`() =
         runBlocking {
             viewModel.mutate { it.copy(title = "custom title", drawerOpen = true) }

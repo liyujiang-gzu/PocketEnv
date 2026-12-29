@@ -59,6 +59,7 @@ private val SAVED_STATE_CONFIGURATION =
                     subclass(EditorRoute::class, EditorRoute.serializer())
                     subclass(ProRoute::class, ProRoute.serializer())
                     subclass(DesktopRoute::class, DesktopRoute.serializer())
+                    subclass(WebRoute::class, WebRoute.serializer())
                 }
             }
     }
@@ -185,6 +186,13 @@ fun MainNavHost(
                         WebPageScreen(
                             title = stringResource(R.string.settings_desktop_title),
                             initialUrl = OfficialSite.DESKTOP_URL,
+                            onBack = navigator::back,
+                        )
+                    }
+                    entry<WebRoute> { route ->
+                        WebPageScreen(
+                            title = route.title,
+                            initialUrl = route.url,
                             onBack = navigator::back,
                         )
                     }

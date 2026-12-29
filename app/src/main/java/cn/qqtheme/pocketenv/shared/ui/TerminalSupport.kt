@@ -64,6 +64,56 @@ object TerminalSupport {
             warning = true,
         )
 
+    /** 构建完成后安装 APK 的确认弹窗：展示产物路径与大小，确认后才拉起安装器。 */
+    @JvmStatic
+    fun apkInstallConfirmDialog(
+        context: Context,
+        path: String,
+        size: String,
+    ): DialogState.Confirm =
+        DialogState.Confirm(
+            context.getString(R.string.terminal_apk_install_title),
+            context.getString(R.string.terminal_apk_install_message, path, size),
+            context.getString(R.string.terminal_apk_install_confirm),
+            dismissLabel = context.getString(R.string.dialog_cancel),
+        )
+
+    /** 开发服务器就绪后的访问确认弹窗：展示访问地址，确认后用内置浏览器打开。 */
+    @JvmStatic
+    fun devServerConfirmDialog(
+        context: Context,
+        url: String,
+    ): DialogState.Confirm =
+        DialogState.Confirm(
+            context.getString(R.string.terminal_dev_server_title),
+            context.getString(R.string.terminal_dev_server_message, url),
+            context.getString(R.string.terminal_dev_server_confirm),
+            dismissLabel = context.getString(R.string.dialog_cancel),
+        )
+
+    /** Vite 发布构建生成 dist 后的确认弹窗：确认后才打包并导出 SD 卡。 */
+    @JvmStatic
+    fun distExportConfirmDialog(context: Context): DialogState.Confirm =
+        DialogState.Confirm(
+            context.getString(R.string.terminal_dist_export_title),
+            context.getString(R.string.terminal_dist_export_message),
+            context.getString(R.string.terminal_dist_export_confirm),
+            dismissLabel = context.getString(R.string.dialog_cancel),
+        )
+
+    /** Vite dist 导出格式选择：复用项目导出的 tar.gz / zip 文案与选择弹窗。 */
+    @JvmStatic
+    fun distExportFormatDialog(context: Context): DialogState.Choose =
+        DialogState.Choose(
+            context.getString(R.string.project_export_format),
+            listOf(
+                context.getString(R.string.project_export_tar),
+                context.getString(R.string.project_export_zip),
+            ),
+            0,
+            context.getString(R.string.terminal_dist_export_confirm),
+        )
+
     /**
      * 额外按键标签 → Android keyCode，仅含「直接发送按键」的项。
      *

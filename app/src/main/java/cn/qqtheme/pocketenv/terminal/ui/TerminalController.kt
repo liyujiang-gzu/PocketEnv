@@ -42,6 +42,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
+import cn.qqtheme.pocketenv.shared.util.ByteSize
 import cn.qqtheme.pocketenv.shared.util.ToGuestPath
 import cn.qqtheme.pocketenv.terminal.ui.TerminalCallbacks
 import com.termux.terminal.TerminalSession
@@ -103,6 +104,14 @@ class TerminalController(
 
     /** 正在执行项目一次性命令的会话；仅该会话结束后重绑事件。 */
     private var installAfterBuildSession: TerminalSession? = null
+
+    /** Vite 开发服务器会话：输出就绪地址后弹窗提示，只提示一次。 */
+    private var devServerSession: TerminalSession? = null
+    private var devServerPrompted: Boolean = false
+
+    /** Vite 发布构建会话：dist 生成后弹窗确认打包导出。 */
+    private var exportDistSession: TerminalSession? = null
+    private var exportDistDir: String? = null
 
     /** 下载目录导出桥；单测可替换。 */
     internal var storage: StorageBridge? = null
@@ -176,6 +185,11 @@ class TerminalController(
                             AppRestart.restart(activity, host.terminalSessionApi ?: service, host.restartTarget)
 
                         is TerminalHostEvent.StopSession -> stopSessionByIndex(event.index)
+                        is TerminalHostEvent.InstallApk -> launchApkInstaller(event.path)
+                        is TerminalHostEvent.OpenDevServer ->
+                            navigator.openWebPage(event.url, activity.getString(R.string.terminal_dev_server_browser_title))
+
+                        is TerminalHostEvent.ExportDist -> startDistExport(event.dir, event.zip)
                     }
                 }
             }
@@ -187,12 +201,23 @@ class TerminalController(
         name: String?,
         dir: String?,
         installAfterBuild: Boolean,
+        devServer: Boolean,
+        exportDist: Boolean,
     ) {
         try {
             val session = service!!.createSession(sessionClient, name, command)
             sessionDirs.remember(session, dir)
             if (installAfterBuild) installAfterBuildSession = session
+            if (devServer) {
+                devServerSession = session
+                devServerPrompted = false
+            }
+            if (exportDist) {
+                exportDistSession = session
+                exportDistDir = dir
+            }
             attach(session)
+            if (devServer) maybePromptDevServer(session)
         } catch (error: IOException) {
             Log.e(TAG, "agent session failed", error)
             SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
@@ -215,16 +240,36 @@ class TerminalController(
                 val snapshots = sessions.map { SessionSnapshot(it.mSessionName, it.isRunning()) }
                 when (val decision = sessionRouter.onConnected(snapshots, previousIndex)) {
                     SessionRouteDecision.CreateDefault -> newSession()
-                    is SessionRouteDecision.Attach -> attach(sessions[decision.index])
+                    is SessionRouteDecision.Attach -> {
+                        val session = sessions[decision.index]
+                        attach(session)
+                        maybePromptDevServer(session)
+                    }
                     is SessionRouteDecision.Reuse -> {
                         val existing = sessions[decision.index]
                         // 同名会话复用：项目目录以本次路由为准，避免工作区变更后仍指向旧路径
                         sessionDirs.remember(existing, decision.dir)
                         if (decision.installAfterBuild) installAfterBuildSession = existing
+                        if (decision.devServer) {
+                            devServerSession = existing
+                            devServerPrompted = false
+                        }
+                        if (decision.exportDist) {
+                            exportDistSession = existing
+                            exportDistDir = decision.dir
+                        }
                         attach(existing)
+                        if (decision.devServer) maybePromptDevServer(existing)
                     }
                     is SessionRouteDecision.RunCommand -> {
-                        runCommandSession(decision.command, decision.name, decision.dir, decision.installAfterBuild)
+                        runCommandSession(
+                            decision.command,
+                            decision.name,
+                            decision.dir,
+                            decision.installAfterBuild,
+                            decision.devServer,
+                            decision.exportDist,
+                        )
                     }
                 }
                 refreshSessions()
@@ -308,7 +353,7 @@ class TerminalController(
         // 幂等：会话已从服务移除（回车自动重复/连点触发二次调用）时不再回退，避免弹出栈底项目台
         if (session !in svc.sessions()) return true
         svc.removeSession(session)
-        sessionDirs.forget(session)
+        forgetSession(session)
         afterSessionRemoved(true)
         refreshSessions()
         return true
@@ -463,10 +508,20 @@ class TerminalController(
         viewModel.onDialogEvent(event)
     }
 
-    /** 构建会话结束：安装脚本标记的本次构建产物（`UBOX_APK=` 行），不按目录里最新的包猜。 */
+    /** 构建会话结束：弹窗确认安装脚本标记的本次构建产物（`UBOX_APK=` 行），不按目录里最新的包猜。 */
     private fun installBuiltApk(output: String) {
         val path = Projects.apkFromOutput(output) ?: return
-        val apk = StorageBridge(activity.applicationContext).guestToHost(path)
+        val apk = storage().guestToHost(path)
+        if (apk == null || !apk.isFile) {
+            SnackbarManager.error(activity.getString(R.string.terminal_apk_missing, path))
+            return
+        }
+        viewModel.confirmInstallApk(path, ByteSize.format(apk.length()))
+    }
+
+    /** 用户确认安装后按 guest 路径映射到宿主文件并拉起系统安装器。 */
+    private fun launchApkInstaller(path: String) {
+        val apk = storage().guestToHost(path)
         if (apk == null || !apk.isFile) {
             SnackbarManager.error(activity.getString(R.string.terminal_apk_missing, path))
             return
@@ -547,9 +602,22 @@ class TerminalController(
         val svc = service ?: return
         val current = session == terminalView.currentSession
         svc.removeSession(session)
-        sessionDirs.forget(session)
+        forgetSession(session)
         afterSessionRemoved(current)
         refreshSessions()
+    }
+
+    /** 会话移除后清掉关联状态，避免后续会话复用旧标记。 */
+    private fun forgetSession(session: TerminalSession) {
+        sessionDirs.forget(session)
+        if (session == devServerSession) {
+            devServerSession = null
+            devServerPrompted = false
+        }
+        if (session == exportDistSession) {
+            exportDistSession = null
+            exportDistDir = null
+        }
     }
 
     /** 重置环境：删除整个环境，重启任务回到启动页重新解压安装。 */
@@ -560,6 +628,10 @@ class TerminalController(
             for (s in svc.sessions().toList()) svc.removeSession(s)
         }
         sessionDirs.clear()
+        devServerSession = null
+        devServerPrompted = false
+        exportDistSession = null
+        exportDistDir = null
         viewModel.mutate { it.copy(installVisible = true, installStatus = activity.getString(R.string.terminal_deleting_old)) }
         host.lifecycleScope.launch {
             try {
@@ -687,9 +759,19 @@ class TerminalController(
         return true
     }
 
-    /** 当前会话的屏幕内容更新；非当前会话忽略。 */
+    /** 当前会话的屏幕内容更新；非当前会话忽略。开发服务器输出就绪地址时弹窗提示访问。 */
     internal fun onSessionTextChanged(session: TerminalSession) {
+        maybePromptDevServer(session)
         if (session == terminalView.currentSession) terminalView.onScreenUpdated()
+    }
+
+    /** Vite 开发服务器会话首次输出访问地址时弹窗；同一次启动只提示一次。 */
+    private fun maybePromptDevServer(session: TerminalSession) {
+        if (session != devServerSession || devServerPrompted) return
+        val output = session.emulator?.screen?.getTranscriptText() ?: return
+        val url = Projects.devServerUrlFromOutput(output) ?: return
+        devServerPrompted = true
+        viewModel.confirmOpenDevServer(url)
     }
 
     /** 当前会话标题变化；非当前会话忽略。 */
@@ -705,8 +787,38 @@ class TerminalController(
             installAfterBuildSession = null
             installBuiltApk(output)
         }
+        if (session == devServerSession) {
+            devServerSession = null
+            devServerPrompted = false
+        }
+        if (session == exportDistSession) {
+            val dir = exportDistDir
+            exportDistSession = null
+            exportDistDir = null
+            if (dir != null && Projects.distFromOutput(output) != null) {
+                viewModel.confirmExportDist(dir)
+            }
+        }
         exportArtifacts(output)
         refreshSessions()
+    }
+
+    /** 用户确认打包 Vite dist：复用导出脚本在终端运行，结束后由 [exportArtifacts] 发布到 SD 卡。 */
+    private fun startDistExport(
+        dir: String,
+        zip: Boolean,
+    ) {
+        val svc = service ?: return
+        val project = dir.substringAfterLast('/')
+        val name = activity.getString(R.string.terminal_dist_export_session, project)
+        try {
+            val session = svc.createSession(sessionClient, name, Projects.viteDistExportScript(dir, zip))
+            sessionDirs.remember(session, dir)
+            attach(session)
+        } catch (error: Exception) {
+            Log.e(TAG, "dist export failed", error)
+            SnackbarManager.error(activity.getString(R.string.terminal_start_failed, error.message))
+        }
     }
 
     /** 把脚本输出的 `UBOX_EXPORT=` 产物导出到公共 Download；备份/导出归档导出后删除本地副本。 */
@@ -725,7 +837,10 @@ class TerminalController(
                         SnackbarManager.warning(activity.getString(R.string.project_export_partial, outcome.failed))
                     outcome.exported > 0 ->
                         SnackbarManager.success(
-                            activity.getString(R.string.project_export_done, Projects.EXPORT_DIR),
+                            activity.getString(
+                                R.string.project_export_done,
+                                paths.first().substringBeforeLast('/'),
+                            ),
                         )
                     else -> SnackbarManager.error(activity.getString(R.string.project_export_failed))
                 }

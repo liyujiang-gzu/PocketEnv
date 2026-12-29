@@ -208,8 +208,23 @@ class StorageBridge(
         /** 固定宿主备份目录（guest 可见路径）：构建、备份与导入/导出共用。 */
         const val BACKUP_DIR_PATH = BackupPaths.GUEST_DIR + "/"
 
-        /** guest 路径对应的 MediaStore 相对路径；统一只发布到公共备份目录，其余返回 null。 */
-        fun relativePathOf(guestPath: String): String? = if (guestPath.startsWith(BACKUP_DIR_PATH)) BACKUP_RELATIVE_PATH else null
+        /** 公共下载根目录（guest 可见路径）：Vite dist 发布包直接导出到 SD 卡 Download。 */
+        const val DOWNLOAD_DIR_PATH = BackupPaths.DOWNLOAD_GUEST_DIR + "/"
+
+        /** 公共下载根目录的 MediaStore 相对路径。 */
+        const val DOWNLOAD_RELATIVE_PATH = BackupPaths.DOWNLOAD_RELATIVE_PATH
+
+        /** guest 路径对应的 MediaStore 相对路径：备份目录或下载根目录直系文件，其余返回 null。 */
+        fun relativePathOf(guestPath: String): String? =
+            when {
+                guestPath.startsWith(BACKUP_DIR_PATH) -> BACKUP_RELATIVE_PATH
+                guestPath.startsWith(DOWNLOAD_DIR_PATH) ->
+                    guestPath
+                        .removePrefix(DOWNLOAD_DIR_PATH)
+                        .takeIf { it.isNotEmpty() && !it.contains('/') }
+                        ?.let { DOWNLOAD_RELATIVE_PATH }
+                else -> null
+            }
 
         /** 目录所在卷的可用/总空间；dir 为 null 或无法读取（total<=0）时 available=false。可用字节取 StorageManager 的可分配字节。 */
         @JvmStatic

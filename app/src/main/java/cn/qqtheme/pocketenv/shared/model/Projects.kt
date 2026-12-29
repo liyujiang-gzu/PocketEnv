@@ -106,6 +106,12 @@ class Projects private constructor() {
         val script: String,
         @JvmField
         val installApk: Boolean,
+        /** 是否为开发服务器（Vite）：输出就绪地址后提示用内置浏览器打开。 */
+        @JvmField
+        val devServer: Boolean = false,
+        /** 是否为 Vite 发布构建：dist 生成后弹窗确认打包并导出到 SD 卡。 */
+        @JvmField
+        val exportDist: Boolean = false,
     )
 
     /**
@@ -128,8 +134,14 @@ class Projects private constructor() {
         /** 需要导出到公共 Download 的产物路径标记前缀。 */
         const val EXPORT_MARKER = "UBOX_EXPORT="
 
+        /** Vite 发布构建成功输出 dist 路径的机器标记前缀；终端页据此弹窗确认导出。 */
+        const val DIST_MARKER = "UBOX_DIST="
+
         /** 构建与导出产物统一落到宿主的公共备份目录；guest 内经 proot 映射为同一路径。 */
         const val EXPORT_DIR = BackupPaths.GUEST_DIR
+
+        /** 公共下载根目录（guest 路径）：Vite dist 发布包直接导出到 SD 卡 Download。 */
+        const val DOWNLOAD_DIR = BackupPaths.DOWNLOAD_GUEST_DIR
 
         /** 发布包/导出归档文件名的时间戳格式（`date` 命令参数），两处脚本共用，改一处即全生效。 */
         const val STAMP_FORMAT = "+%Y%m%d-%H%M%S"
@@ -158,6 +170,37 @@ class Projects private constructor() {
                 ?.distinct()
                 ?.toList()
                 .orEmpty()
+
+        /** Vite 开发服务器输出的本机访问地址（如 `http://localhost:5173/`）。 */
+        private val DEV_SERVER_URL =
+            Regex(
+                """https?://(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?(?:/[^\s"'<>]*)?""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        /** 终端控制序列（颜色/光标等）：终端输出转纯文本后提取地址，避免转义符混入 URL。 */
+        private val ANSI_ESCAPE = Regex("""\u001B\[[0-9;?]*[ -/]*[@-~]|\u001B\][^\u0007]*(?:\u0007|\u001B\\)""")
+
+        /** 从开发服务器输出里提取访问地址；未就绪返回 null。 */
+        @JvmStatic
+        fun devServerUrlFromOutput(output: String?): String? {
+            val text = output ?: return null
+            val plain = ANSI_ESCAPE.replace(text, "")
+            return DEV_SERVER_URL
+                .find(plain)
+                ?.value
+                ?.replaceFirst("://0.0.0.0", "://127.0.0.1")
+        }
+
+        /** 从 Vite 发布构建输出里取 dist 路径；未成功构建返回 null。 */
+        @JvmStatic
+        fun distFromOutput(output: String?): String? =
+            output
+                ?.lineSequence()
+                ?.lastOrNull { it.startsWith(DIST_MARKER) }
+                ?.substring(DIST_MARKER.length)
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
 
         /** 从终端输出里取构建脚本最后输出的 APK 路径；没有标记返回 null。 */
         @JvmStatic
@@ -702,34 +745,64 @@ class Projects private constructor() {
                 "echo \"\$NAME\""
 
         /**
-         * 项目导出脚本：把项目打包到 [EXPORT_DIR]，文件名带时间戳。
+         * 项目导出脚本：默认把整个项目打包到 [EXPORT_DIR]，文件名带时间戳，排除依赖与构建产物。
          *
-         * <p>排除依赖与构建产物（.git/node_modules/build/target/.gradle/.idea/dist），归档内保留
-         * 项目目录名；[zip] 为 true 用 zip（需 CLI 常用工具），否则用基础包自带的 tar.gz。
+         * <p>[sourceDir] 非空时只打包该项目下的子目录内容（归档根即该目录内容），并可用
+         * [outputDir] / [timestamped] 指定输出目录与是否保留时间戳；Vite dist 导出复用它。
+         * [zip] 为 true 用 zip（需 CLI 常用工具），否则用基础包自带的 tar.gz。
          */
         @JvmStatic
+        @JvmOverloads
         fun exportScript(
             dir: String,
             zip: Boolean,
+            sourceDir: String? = null,
+            outputDir: String = EXPORT_DIR,
+            timestamped: Boolean = true,
         ): String {
             val quoted = Shell.quote(dir)
             val header =
                 "cd " + quoted + " || { echo '" + DIR_MISSING + "'; exit 1; }\n" +
-                    "OUT=" + EXPORT_DIR + "\n" +
+                    (
+                        if (sourceDir != null) {
+                            "[ -d " + Shell.quote(sourceDir) + " ] || { echo '导出失败：未找到 " + sourceDir + " 产物'; exit 1; }\n"
+                        } else {
+                            ""
+                        }
+                    ) +
+                    "OUT=" + outputDir + "\n" +
                     "mkdir -p \"\$OUT\" || { echo '创建备份目录失败'; exit 1; }\n" +
-                    "STAMP=\"\$(date $STAMP_FORMAT)\"\n" +
-                    "PARENT=\"\$(dirname " + quoted + ")\"\n" +
-                    "BASE=\"\$(basename " + quoted + ")\"\n"
+                    "BASE=\"\$(basename " + quoted + ")\"\n" +
+                    (
+                        if (timestamped) {
+                            "STAMP=\"\$(date $STAMP_FORMAT)\"\n"
+                        } else {
+                            ""
+                        }
+                    )
+            val stamp = if (timestamped) "-\$STAMP" else ""
             val pack =
-                if (zip) {
+                if (sourceDir != null) {
+                    if (zip) {
+                        "command -v zip >/dev/null 2>&1 || " +
+                            "{ echo '未安装 zip：请先在「设置 → 环境 → 常用工具」安装 CLI 常用工具'; exit 1; }\n" +
+                            "ARCHIVE=\"\$OUT/\$BASE$stamp.zip\"\n" +
+                            "( cd " + Shell.quote(sourceDir) + " && zip -qr \"\$ARCHIVE\" . ) || { echo '导出失败'; exit 1; }\n"
+                    } else {
+                        "ARCHIVE=\"\$OUT/\$BASE$stamp.tar.gz\"\n" +
+                            "tar -czf \"\$ARCHIVE\" -C " + Shell.quote(sourceDir) + " . || { echo '导出失败'; exit 1; }\n"
+                    }
+                } else if (zip) {
                     "command -v zip >/dev/null 2>&1 || " +
                         "{ echo '未安装 zip：请先在「设置 → 环境 → 常用工具」安装 CLI 常用工具'; exit 1; }\n" +
-                        "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.zip\"\n" +
+                        "PARENT=\"\$(dirname " + quoted + ")\"\n" +
+                        "ARCHIVE=\"\$OUT/\$BASE$stamp.zip\"\n" +
                         "( cd \"\$PARENT\" && zip -qr \"\$ARCHIVE\" \"\$BASE\" " +
                         "-x '*/node_modules/*' '*/build/*' '*/target/*' '*/dist/*' " +
                         "'*/.gradle/*' '*/.idea/*' '*/.git/*' ) || { echo '导出失败'; exit 1; }\n"
                 } else {
-                    "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.tar.gz\"\n" +
+                    "PARENT=\"\$(dirname " + quoted + ")\"\n" +
+                        "ARCHIVE=\"\$OUT/\$BASE$stamp.tar.gz\"\n" +
                         "tar -czf \"\$ARCHIVE\" -C \"\$PARENT\" " +
                         "--exclude=.git --exclude=node_modules --exclude=build --exclude=target " +
                         "--exclude=.gradle --exclude=.idea --exclude=dist \"\$BASE\" || " +
@@ -737,6 +810,23 @@ class Projects private constructor() {
                 }
             return header + pack + "echo \"已导出到 \$ARCHIVE\"\necho \"$EXPORT_MARKER\$ARCHIVE\"\necho \"\$ARCHIVE\""
         }
+
+        /**
+         * Vite 发布产物导出脚本：复用 [exportScript] 把 dist 下所有文件压缩为
+         * `/sdcard/Download/<项目名>.tar.gz` 或 `.zip`（不保留 dist 外层目录）。
+         */
+        @JvmStatic
+        fun viteDistExportScript(
+            dir: String,
+            zip: Boolean,
+        ): String =
+            exportScript(
+                dir = dir,
+                zip = zip,
+                sourceDir = "dist",
+                outputDir = DOWNLOAD_DIR,
+                timestamped = false,
+            )
 
         /** 生成构建 debug APK 并拷贝到 [EXPORT_DIR] 的 guest 脚本（返回 APK 文件名）。 */
         @JvmStatic
@@ -854,10 +944,10 @@ class Projects private constructor() {
                 "npm run dev -- --logLevel info"
 
         /**
-         * 生成 Vue3/Vite 发布产物的 guest 脚本：执行 npm run build，成功后把 dist 打包成
-         * `<项目名>-<时间戳>.tar.gz` 拷到公共备份目录，像 APK 一样可从 Download/backups 取走分发。
+         * 生成 Vue3/Vite 发布产物的 guest 脚本：执行 npm run build 并确认 dist 存在，
+         * 成功时输出 [DIST_MARKER] 供终端页弹窗确认是否打包导出 SD 卡。
          *
-         * <p>构建失败先报真实退出码，再检查 dist 产物；归档内保留 dist 目录名。
+         * <p>构建失败先报真实退出码，再检查 dist 产物。
          */
         @JvmStatic
         fun viteBuildScript(dir: String): String =
@@ -866,15 +956,7 @@ class Projects private constructor() {
                 "rc=\$?\n" +
                 "[ \$rc -eq 0 ] || { echo \"构建失败：npm run build 退出码 \$rc，详见上方日志\"; exit \$rc; }\n" +
                 "[ -d dist ] || { echo '构建失败：npm run build 成功但未找到 dist 产物'; exit 1; }\n" +
-                "OUT=" + EXPORT_DIR + "\n" +
-                "mkdir -p \"\$OUT\" || { echo '创建备份目录失败'; exit 1; }\n" +
-                "STAMP=\"\$(date $STAMP_FORMAT)\"\n" +
-                "BASE=\"\$(basename " + Shell.quote(dir) + ")\"\n" +
-                "ARCHIVE=\"\$OUT/\$BASE-\$STAMP.tar.gz\"\n" +
-                "tar -czf \"\$ARCHIVE\" -C " + Shell.quote(dir) + " dist || { echo '构建失败：打包 dist 到备份目录失败'; exit 1; }\n" +
-                "echo \"已拷贝到 \$ARCHIVE\"\n" +
-                "echo \"$EXPORT_MARKER\$ARCHIVE\"\n" +
-                "echo \"\$ARCHIVE\""
+                "echo \"$DIST_MARKER\$(pwd)/dist\""
 
         /** 项目页「运行」：Vite 起开发服务器；Maven 跑 Boot/package；其余构建 debug APK，结束后安装。 */
         @JvmStatic
@@ -883,7 +965,7 @@ class Projects private constructor() {
             dir: String,
         ): Launch =
             when {
-                isViteType(project) -> Launch("运行", viteDevScript(dir), false)
+                isViteType(project) -> Launch("运行", viteDevScript(dir), false, devServer = true)
                 isMavenType(project) ->
                     Launch("运行", mavenRunScript(dir, isSpringBootType(project)), false)
                 else -> Launch("构建", debugBuildScript(dir), true)
@@ -896,7 +978,7 @@ class Projects private constructor() {
             dir: String,
         ): Launch =
             when {
-                isViteType(project) -> Launch("发布", viteBuildScript(dir), false)
+                isViteType(project) -> Launch("发布", viteBuildScript(dir), false, exportDist = true)
                 isMavenType(project) -> Launch("发布", mavenReleaseScript(dir), false)
                 else -> Launch("发布", releaseBuildScript(dir), true)
             }
