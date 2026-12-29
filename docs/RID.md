@@ -51,6 +51,11 @@
 - **NDK**：不需要。仓库不保留 native 源码，`libtermux.so` 为已提交的预编译产物
 - **rootfs 资产**：无需本地预置。rootfs 在运行时按需下载（见下方「常用命令」说明）
 - **真机/模拟器**：本开发容器为无图形沙箱，**无 adb、无模拟器、无物理设备**。仪器化测试（`androidTest`）与 arm64 真机功能验证须在外部物理设备上人工执行，证据记录到 `docs/pitfalls/` 对应验证清单（如 `sora-editor-integration.md`）；容器内不产出真机验证证据，涉及真机验证的结论必须标注「人工真机验证」。
+- **git worktree 内构建**：按仓库约定在 `.agents/worktrees/` 下开 worktree 实施时，worktree 里跑 Gradle **必须禁用配置缓存**（`./gradlew --no-configuration-cache ...`）：配置缓存会复用主仓库的 entry（内含主仓库绝对路径），实际编译/测试的是主仓库源码——worktree 的改动不生效且出现假绿。验证一律在 worktree 目录内执行，例如：
+  ```sh
+  cd .agents/worktrees/<name> && ./gradlew --no-configuration-cache :app:testDebugUnitTest --tests 'cn.qqtheme.pocketenv.terminal.ui.*'
+  ```
+- **`--tests` 过滤按完整包路径匹配**：`cn.qqtheme.pocketenv.Terminal*` 只命中根包下的类，匹配不到子包 `cn.qqtheme.pocketenv.terminal.ui.*` 下的类；要覆盖子包必须写全子包模式。
 
 ---
 
