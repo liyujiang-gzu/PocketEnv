@@ -278,7 +278,7 @@ internal suspend fun SettingsViewModel.showAiSearchRegionPicker(
 }
 
 /**
- * 弹出编程智能体多选框：只列已安装的编程智能体（不含 Open Code Review 等非编程项）。
+ * 弹出 MCP 宿主智能体多选框：只列已安装且支持 MCP 的智能体（编程智能体 + 智能体基底中的 Pi）。
  * 默认勾选按实际注册状态推断——用户保存过勾选则尊重上次选择，否则读取各智能体
  * 的 MCP 配置：连接器已有配置项的默认勾选，没有的默认不勾。无可勾选智能体时直接提示。
  */
@@ -287,7 +287,7 @@ internal suspend fun SettingsViewModel.showMcpAgentPicker(
     onConfirm: (List<String>) -> Unit,
 ) {
     val agents = ArrayList<Toolbox.Tool>()
-    for (agent in Toolbox.projectAgents()) if (isInstalled(agent.id())) agents.add(agent)
+    for (agent in Toolbox.mcpAgents()) if (isInstalled(agent.id())) agents.add(agent)
     if (agents.isEmpty()) {
         SnackbarManager.info(context.getString(R.string.settings_mcp_no_agents))
         return

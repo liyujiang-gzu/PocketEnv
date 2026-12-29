@@ -1260,7 +1260,7 @@ class SettingsScreenTest {
                 tab = 2
                 expandedSections =
                     setOf(
-                        "settings_section_agent_runtime",
+                        "settings_section_agent_os",
                         "settings_section_ai_agents",
                         "settings_section_agent_skills",
                         "settings_section_mcp",
@@ -1280,7 +1280,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.toolReinstall("opencode")).performClick()
         assertEquals("opencode", callbacks.reinstallTool?.id())
         // 五个分区标题存在（页面可滚动，可能不在可视区内；标题经 toolboxString 映射，漏配会渲染成 key 字面量）
-        compose.onNodeWithText(context.getString(R.string.settings_section_agent_runtime)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_section_agent_os)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_ai_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_other_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()

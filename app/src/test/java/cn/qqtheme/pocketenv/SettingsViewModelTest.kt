@@ -649,7 +649,7 @@ class SettingsViewModelTest {
     fun `连接器勾选列表只列已安装编程智能体`() =
         runBlocking {
             viewModel.applyStatus(
-                mapOf("opencode" to true, "claude" to true, "dsh" to true, "open-code-review" to true),
+                mapOf("opencode" to true, "claude" to true, "pi" to true, "dsh" to true, "open-code-review" to true),
                 "",
                 "",
                 "",
@@ -660,8 +660,8 @@ class SettingsViewModelTest {
             viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertEquals(
-                "智能体基底、Open Code Review 等非编程智能体不应出现在勾选列表",
-                listOf("opencode", "claude"),
+                "仅 MCP 宿主（含智能体基底中的 Pi）出现在勾选列表，dsh 与其他智能体不出现",
+                listOf("opencode", "claude", "pi"),
                 dialog.options.map { it.id },
             )
         }
