@@ -165,7 +165,7 @@ class SettingsControllerTest {
 
         assertEquals(
             listOf(
-                "opencode update",
+                "opencode upgrade",
                 "pi update",
                 Toolbox.require("claude").installCommand(),
             ),

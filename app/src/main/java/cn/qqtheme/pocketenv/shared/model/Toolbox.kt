@@ -197,7 +197,7 @@ class Toolbox private constructor() {
                     "tool_copilot_title",
                     "tool_copilot_summary",
                     "copilot",
-                    arrayOf("\$HOME/.copilot"),
+                    arrayOf("\$HOME/.copilot", "\$HOME/.cache/copilot"),
                     "@github/copilot",
                 ),
                 npmData(

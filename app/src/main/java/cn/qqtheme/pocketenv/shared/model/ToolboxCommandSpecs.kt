@@ -104,7 +104,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
             ),
         "opencode" to
             ToolCommandSpec(
-                update = { _ -> "opencode update" },
+                update = { _ -> "opencode upgrade" },
                 remove = { _ ->
                     // 本体卸载：opencode 二进制与后台服务依赖在 ~/.opencode（含 bin），PATH 写进
                     // shell 配置的第一个存在文件（.bashrc/.bash_profile/.profile 等），格式为
@@ -222,7 +222,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                     // MiMoCode 官方安装脚本：按官方口径静默下载后交给 bash 执行。
                     "curl -fsSL " + tool.packages()[0] + " | bash"
                 },
-                update = { _ -> "mimo update" },
+                update = { _ -> "mimo upgrade" },
                 remove = { _ ->
                     // 官方安装脚本落 ~/.mimocode/bin/mimo，PATH 写为「# mimocode」+ 紧跟 export PATH 两行；
                     // 无独立卸载命令，手动清本体与 PATH 标记块；用户数据（config/data/cache/state）交卸载弹窗决定。
