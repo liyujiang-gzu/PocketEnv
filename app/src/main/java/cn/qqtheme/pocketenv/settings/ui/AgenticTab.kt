@@ -41,13 +41,17 @@ import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
 
+/** 工作流分区 key：与工具分区 titleKey 同一命名空间，折叠集合按它记忆。 */
+internal const val WORKFLOWS_SECTION_KEY = "settings_section_workflows"
+
 /** 技能包分区 key：与工具分区 titleKey 同一命名空间，折叠集合按它记忆。 */
 internal const val SKILLS_SECTION_KEY = "settings_section_agent_skills"
 
-/** 智能页分区 key（渲染顺序）：智能体运行时/编程智能体/其他智能体、技能包分区、MCP Server 分区；渲染与手风琴互斥共用同一来源。 */
+/** 智能页分区 key（渲染顺序）：智能体运行时/编程智能体/其他智能体、工作流分区、技能包分区、MCP Server 分区；渲染与手风琴互斥共用同一来源。 */
 internal val SMART_SECTION_KEYS: List<String> =
     buildList {
         Toolbox.AGENT_SECTIONS.forEach { add(it.titleKey()) }
+        add(WORKFLOWS_SECTION_KEY)
         add(SKILLS_SECTION_KEY)
         add(Toolbox.MCP_SECTION.titleKey())
     }
@@ -55,7 +59,7 @@ internal val SMART_SECTION_KEYS: List<String> =
 /** 模型供应商分组 key：Pro 专属的可折叠介绍分组，置于编程智能体之前。 */
 internal const val MODEL_PROVIDERS_KEY = "settings_section_model_providers"
 
-/** 智能页卡片行：工具卡或技能包卡，搜索按卡片粒度匹配。 */
+/** 智能页卡片行：工具卡、技能包卡或工作流占位卡，搜索按卡片粒度匹配。 */
 private sealed interface AgenticRow {
     val card: FilterCard
 
@@ -66,6 +70,11 @@ private sealed interface AgenticRow {
 
     data class Skill(
         val pack: SkillPacks.Pack,
+        override val card: FilterCard,
+    ) : AgenticRow
+
+    data class Workflow(
+        val slot: WorkflowSlot,
         override val card: FilterCard,
     ) : AgenticRow
 }
@@ -87,6 +96,15 @@ private fun agenticSkillRow(
     context: Context,
 ): AgenticRow.Skill = AgenticRow.Skill(pack, FilterCard(pack.id(), skillTitle(context, pack.id()), skillSummary(context, pack.id()), listOf(pack.id())))
 
+private fun agenticWorkflowRow(
+    slot: WorkflowSlot,
+    context: Context,
+): AgenticRow.Workflow =
+    AgenticRow.Workflow(
+        slot,
+        FilterCard(slot.id, context.getString(slot.titleRes), context.getString(slot.summaryRes), listOf(slot.id)),
+    )
+
 @Composable
 internal fun AgenticTab(
     state: SettingsUiState,
@@ -94,14 +112,26 @@ internal fun AgenticTab(
 ) {
     val context = LocalContext.current
     val separator = stringResource(R.string.settings_group_separator)
+    val workflowsTitle = stringResource(R.string.settings_section_workflows)
     val skillsTitle = stringResource(R.string.settings_section_agent_skills)
     val sections =
         buildList {
             SMART_SECTION_KEYS.forEach { key ->
                 add(
                     when (key) {
+                        WORKFLOWS_SECTION_KEY ->
+                            AgenticSection(
+                                key,
+                                workflowsTitle,
+                                state.skillPacks.filter { it.id() in WORKFLOW_PACK_IDS }.map { agenticSkillRow(it, context) } +
+                                    WORKFLOW_SLOTS.map { agenticWorkflowRow(it, context) },
+                            )
                         SKILLS_SECTION_KEY ->
-                            AgenticSection(key, skillsTitle, state.skillPacks.map { agenticSkillRow(it, context) })
+                            AgenticSection(
+                                key,
+                                skillsTitle,
+                                state.skillPacks.filter { it.id() !in WORKFLOW_PACK_IDS }.map { agenticSkillRow(it, context) },
+                            )
                         Toolbox.MCP_SECTION.titleKey() ->
                             AgenticSection(key, Toolbox.MCP_SECTION.title(context), Toolbox.MCP_SECTION.tools().map { agenticToolRow(it, context) })
                         else ->
@@ -175,7 +205,7 @@ internal fun AgenticTab(
             Modifier.fillMaxWidth().padding(start = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (section.key == SKILLS_SECTION_KEY && !searching) {
+            if ((section.key == WORKFLOWS_SECTION_KEY || section.key == SKILLS_SECTION_KEY) && !searching) {
                 Text(
                     text = stringResource(R.string.settings_skill_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -199,6 +229,14 @@ internal fun AgenticTab(
                             packId = row.pack.id(),
                             installed = state.skillInstalled[row.pack.id()] == true,
                             callbacks = callbacks,
+                        )
+                    is AgenticRow.Workflow ->
+                        // 规划中的内置工作流：纯展示占位，无安装/卸载操作
+                        ItemCard(
+                            title = row.card.title,
+                            subtitle = row.card.summary,
+                            subtitleBelow = true,
+                            modifier = Modifier.testTag(TestTags.skillCard(row.slot.id)),
                         )
                 }
             }
@@ -250,6 +288,26 @@ private fun SkillCard(
         modifier = Modifier.testTag(TestTags.skillCard(packId)),
     )
 }
+
+/**
+ * 工作流分区收录的技能包 id。分类原则：有阶段衔接的进工作流，一次跑完的进技能包，
+ * 碰外部系统的进连接器；superpowers 全族是「头脑风暴→计划→实现→验证→审查→提交」的
+ * 分阶段工作流，其余技能单次执行完即止，留在技能包分区。
+ */
+private val WORKFLOW_PACK_IDS = setOf("superpowers", "superpowers_zh")
+
+/** 工作流分区内置占位项：规划中的分阶段工作流，仅展示不提供安装操作。 */
+private data class WorkflowSlot(
+    val id: String,
+    val titleRes: Int,
+    val summaryRes: Int,
+)
+
+private val WORKFLOW_SLOTS =
+    listOf(
+        WorkflowSlot("tech_feasibility", R.string.settings_workflow_tech_feasibility_title, R.string.settings_workflow_tech_feasibility_summary),
+        WorkflowSlot("column_planning", R.string.settings_workflow_column_planning_title, R.string.settings_workflow_column_planning_summary),
+    )
 
 /** 技能包标题与简介的资源 id 映射，未列出的按 jscpd 兜底。 */
 private data class SkillText(

@@ -9,6 +9,7 @@
     <string name="settings_section_agent_os">Agent OS</string>
     <string name="settings_section_ai_agents">Coding agents</string>
     <string name="settings_section_other_agents">Other agents</string>
+    <string name="settings_section_workflows">Workflows</string>
     <string name="settings_section_agent_skills">Agent Skills</string>
     <string name="settings_section_model_providers">Model providers</string>
     <string name="model_providers_teaser">Configure once, reuse everywhere</string>
@@ -34,6 +35,10 @@
     <string name="settings_skill_jscpd_summary">jscpd · Detect copy-paste and near-duplicate code to find refactoring hotspots</string>
     <string name="settings_skill_grilling_title">Grilling</string>
     <string name="settings_skill_grilling_summary">grilling · Relentlessly question plans, decisions or ideas</string>
+    <string name="settings_workflow_tech_feasibility_title">Technical Feasibility Analysis</string>
+    <string name="settings_workflow_tech_feasibility_summary">Built-in workflow · planned</string>
+    <string name="settings_workflow_column_planning_title">Column Article Planning</string>
+    <string name="settings_workflow_column_planning_summary">Built-in workflow · planned</string>
     <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills. Agents will stop loading them.</string>
     <string name="settings_section_mcp">MCP Server</string>
     <string name="settings_mcp_configuring">Configuring the connector for the selected coding agents…</string>

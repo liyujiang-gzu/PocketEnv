@@ -9,6 +9,7 @@
     <string name="settings_section_agent_os">智能体基底</string>
     <string name="settings_section_ai_agents">编程智能体</string>
     <string name="settings_section_other_agents">其他智能体</string>
+    <string name="settings_section_workflows">工作流</string>
     <string name="settings_section_agent_skills">技能包</string>
     <string name="settings_section_model_providers">模型供应商</string>
     <string name="model_providers_teaser">一处配置，处处复用</string>
@@ -22,9 +23,9 @@
     <string name="settings_search_hint">工具名、简介或分区名</string>
     <string name="settings_search_empty">没有匹配「%1$s」的条目</string>
     <string name="settings_search_clear">清除搜索</string>
-    <string name="settings_skill_superpowers_title">超能力工作流</string>
+    <string name="settings_skill_superpowers_title">超能力开发</string>
     <string name="settings_skill_superpowers_summary">superpowers · 完整开发方法论：头脑风暴、计划、TDD、代码审查等</string>
-    <string name="settings_skill_superpowers_zh_title">超能力工作流（中文版）</string>
+    <string name="settings_skill_superpowers_zh_title">超能力开发（中文版）</string>
     <string name="settings_skill_superpowers_zh_summary">superpowers-zh · 完整开发方法论（中文版）：头脑风暴、计划、TDD、代码审查等</string>
     <string name="settings_skill_brooks_title">代码质量审查</string>
     <string name="settings_skill_brooks_summary">brooks-lint · 对照 12 本经典软件工程书诊断六类代码腐化风险</string>
@@ -34,6 +35,10 @@
     <string name="settings_skill_jscpd_summary">jscpd · 检测复制粘贴与近重复代码，定位重构热点</string>
     <string name="settings_skill_grilling_title">穷追猛打拷问</string>
     <string name="settings_skill_grilling_summary">grilling · 对计划、决定或想法进行追问质询</string>
+    <string name="settings_workflow_tech_feasibility_title">技术可行性分析</string>
+    <string name="settings_workflow_tech_feasibility_summary">内置工作流 · 规划中</string>
+    <string name="settings_workflow_column_planning_title">专栏文章策划</string>
+    <string name="settings_workflow_column_planning_summary">内置工作流 · 规划中</string>
     <string name="settings_skill_uninstall_message">将删除该技能包装到 ~/.agents/skills 的技能目录，使用中的智能体将不再加载它们。</string>
     <string name="settings_section_mcp">连接器</string>
     <string name="settings_mcp_configuring">正在为所选编程智能体配置连接器…</string>
