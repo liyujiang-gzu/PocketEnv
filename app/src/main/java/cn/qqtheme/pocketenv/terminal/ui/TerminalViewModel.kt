@@ -326,10 +326,10 @@ class TerminalViewModel(
         _ui.value = _ui.value.copy(dialog = TerminalSupport.apkInstallConfirmDialog(app, path, size))
     }
 
-    /** 开发服务器访问确认弹窗（纯数据）：确认后由宿主用内置浏览器打开地址。 */
-    fun confirmOpenDevServer(url: String) {
-        intent = DialogIntent.OpenDevServer(url)
-        _ui.value = _ui.value.copy(dialog = TerminalSupport.devServerConfirmDialog(app, url))
+    /** 链接访问确认弹窗（纯数据）：确认后由宿主用内置浏览器打开链接。 */
+    fun confirmOpenLink(url: String) {
+        intent = DialogIntent.OpenLink(url)
+        _ui.value = _ui.value.copy(dialog = TerminalSupport.linkConfirmDialog(app, url))
     }
 
     /** Vite 发布构建生成 dist 后的确认弹窗：确认后进入导出格式选择。 */
@@ -393,9 +393,9 @@ class TerminalViewModel(
                         _hostEvents.tryEmit(TerminalHostEvent.InstallApk(pending.path))
                     }
 
-                    is DialogIntent.OpenDevServer -> {
+                    is DialogIntent.OpenLink -> {
                         clearDialog()
-                        _hostEvents.tryEmit(TerminalHostEvent.OpenDevServer(pending.url))
+                        _hostEvents.tryEmit(TerminalHostEvent.OpenLink(pending.url))
                     }
 
                     is DialogIntent.ExportDist -> chooseDistExportFormat(pending.dir)
@@ -916,8 +916,8 @@ private sealed interface DialogIntent {
         val path: String,
     ) : DialogIntent
 
-    /** 开发服务器访问确认：确认后在内置浏览器打开该地址。 */
-    data class OpenDevServer(
+    /** 链接访问确认：确认后在内置浏览器打开该链接。 */
+    data class OpenLink(
         val url: String,
     ) : DialogIntent
 
@@ -950,8 +950,8 @@ sealed interface TerminalHostEvent {
         val path: String,
     ) : TerminalHostEvent
 
-    /** 用户确认访问开发服务器：宿主用内置浏览器打开该地址。 */
-    data class OpenDevServer(
+    /** 用户确认访问链接：宿主用内置浏览器打开该地址。 */
+    data class OpenLink(
         val url: String,
     ) : TerminalHostEvent
 

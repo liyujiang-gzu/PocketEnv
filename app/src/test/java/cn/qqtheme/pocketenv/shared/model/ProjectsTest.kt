@@ -380,6 +380,42 @@ class ProjectsTest {
     }
 
     @Test
+    fun `链接检测取屏幕最后一个URL并归一化`() {
+        assertEquals(
+            "http://127.0.0.1:3080",
+            Projects.lastUrlFromScreen("dsh web ready\nWeb UI: http://127.0.0.1:3080"),
+        )
+        // 多 URL 取最后一个
+        assertEquals(
+            "https://example.com/docs",
+            Projects.lastUrlFromScreen("see http://a.io first, then https://example.com/docs"),
+        )
+        // ANSI 包裹
+        assertEquals(
+            "http://127.0.0.1:3080",
+            Projects.lastUrlFromScreen("\u001B[36mhttp://127.0.0.1:3080\u001B[39m"),
+        )
+        // 0.0.0.0 归一化
+        assertEquals(
+            "http://127.0.0.1:5173/",
+            Projects.lastUrlFromScreen("http://0.0.0.0:5173/"),
+        )
+        // 无 URL / null
+        assertNull(Projects.lastUrlFromScreen("VITE v8.0 ready in 300 ms"))
+        assertNull(Projects.lastUrlFromScreen(null))
+    }
+
+    @Test
+    fun `中文标点与汉字不并入URL`() {
+        // 中文句号与汉字截断
+        assertEquals("http://x.com", Projects.lastUrlFromScreen("地址 http://x.com。请打开"))
+        assertEquals("http://x.com", Projects.lastUrlFromScreen("详见http://x.com或者其它"))
+        // ASCII 尾部标点（句尾句号、右括号）截断
+        assertEquals("http://x.com", Projects.lastUrlFromScreen("visit http://x.com."))
+        assertEquals("http://x.com/a", Projects.lastUrlFromScreen("(see http://x.com/a)"))
+    }
+
+    @Test
     fun `开发服务器访问地址从终端输出提取并归一化`() {
         assertEquals(
             "http://localhost:5173/",

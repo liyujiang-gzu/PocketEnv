@@ -887,13 +887,13 @@ class TerminalViewModelTest {
         }
 
     @Test
-    fun `confirmOpenDevServer 产生展示访问地址的确认弹窗`() =
+    fun `confirmOpenLink 产生展示链接的确认弹窗`() =
         runBlocking {
-            viewModel.confirmOpenDevServer("http://localhost:5173/")
+            viewModel.confirmOpenLink("http://127.0.0.1:3080")
             val dialog = viewModel.ui.value.dialog as DialogState.Confirm
-            assertEquals(app.getString(R.string.terminal_dev_server_title), dialog.title)
-            assertTrue("消息包含访问地址", dialog.message.contains("http://localhost:5173/"))
-            assertEquals(app.getString(R.string.terminal_dev_server_confirm), dialog.confirmLabel)
+            assertEquals(app.getString(R.string.terminal_link_title), dialog.title)
+            assertTrue("消息包含链接", dialog.message.contains("http://127.0.0.1:3080"))
+            assertEquals(app.getString(R.string.terminal_link_confirm), dialog.confirmLabel)
             assertEquals(app.getString(R.string.dialog_cancel), dialog.dismissLabel)
         }
 
