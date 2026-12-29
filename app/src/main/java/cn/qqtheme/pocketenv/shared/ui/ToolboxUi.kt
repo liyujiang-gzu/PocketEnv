@@ -170,6 +170,8 @@ private fun Context.toolboxString(
             "tool_python315_title" -> R.string.tool_python315_title
             "tool_qwen_summary" -> R.string.tool_qwen_summary
             "tool_qwen_title" -> R.string.tool_qwen_title
+            "tool_dsh_summary" -> R.string.tool_dsh_summary
+            "tool_dsh_title" -> R.string.tool_dsh_title
             "tool_redis_summary" -> R.string.tool_redis_summary
             "tool_redis_title" -> R.string.tool_redis_title
             "tool_rust_summary" -> R.string.tool_rust_summary

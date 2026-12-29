@@ -150,6 +150,8 @@
     <string name="tool_open_code_review_summary">Alibaba · 官方脚本安装（ocr 命令审查代码）</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · 官方脚本安装（融合了 Qoder 运行底座）</string>
+    <string name="tool_dsh_title">DeepSeek Harness</string>
+    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh（dsh 命令）</string>
     <!-- MCP 连接器 -->
     <string name="tool_gen_image_title">图像生成</string>
     <string name="tool_gen_image_summary">gen-image · OpenAI 兼容生图，文生图/改图（模型可配）</string>

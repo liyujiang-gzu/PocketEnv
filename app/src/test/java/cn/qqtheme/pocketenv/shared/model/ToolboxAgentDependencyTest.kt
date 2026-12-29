@@ -28,6 +28,7 @@ class ToolboxAgentDependencyTest {
         assertTrue(agent("copilot").needsNode())
         assertTrue(agent("kilo").needsNode())
         assertTrue(agent("codebuddy").needsNode())
+        assertTrue(agent("dsh").needsNode())
     }
 
     @Test

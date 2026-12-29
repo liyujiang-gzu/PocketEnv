@@ -208,6 +208,14 @@ class Toolbox private constructor() {
                     "qwen",
                     arrayOf("\$HOME/.qwen"),
                 ),
+                npmData(
+                    "dsh",
+                    "tool_dsh_title",
+                    "tool_dsh_summary",
+                    "dsh",
+                    null,
+                    "@deepseek-ai/dsh",
+                ),
                 curlData(
                     OPEN_CODE_REVIEW_ID,
                     "tool_open_code_review_title",
