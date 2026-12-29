@@ -67,6 +67,13 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                         " && echo " + tool.id() + "=1 || echo " + tool.id() + "=0"
                 },
             ),
+        "dsh" to
+            ToolCommandSpec(
+                install = { _, _ ->
+                    // DeepSeek Harness 官方 npm 安装命令：可选依赖在移动端不需要，显式跳过。
+                    "npm --yes --loglevel info install --global --omit=optional @deepseek-ai/dsh@latest"
+                },
+            ),
         "codebuddy" to
             ToolCommandSpec(
                 remove = { tool ->

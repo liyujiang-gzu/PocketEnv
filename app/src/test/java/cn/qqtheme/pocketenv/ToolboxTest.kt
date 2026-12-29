@@ -114,10 +114,11 @@ class ToolboxTest {
     fun `官方脚本智能体安装命令与排位`() {
         val ocr = tool("open-code-review")
         assertEquals(Toolbox.Kind.CURL, ocr.kind())
-        // QwenCode 之后是 Open Code Review，ainovel-cli（创作类，并入其他智能体分区）收尾
+        // QwenCode 之后是 DeepSeek Harness，随后 Open Code Review 与 ainovel-cli（创作类，并入其他智能体分区）收尾
         val agents = Toolbox.aiAgents().map { it.id() }
         assertEquals("Pi CLI 应排在 Copilot CLI 之后", "copilot", agents[agents.indexOf("pi") - 1])
-        assertEquals("qwen", agents[agents.size - 3])
+        assertEquals("qwen", agents[agents.size - 4])
+        assertEquals("dsh", agents[agents.size - 3])
         assertEquals("open-code-review", agents[agents.size - 2])
         assertEquals("ainovel-cli", agents.last())
         // 官方安装命令逐字一致（sh 而非 bash），并显示下载进度
@@ -350,7 +351,7 @@ class ToolboxTest {
         }
         // 分区归属：编程智能体不含 Open Code Review 与 ainovel-cli，其他智能体恰含二者
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(10, codingIds.size)
+        assertEquals(11, codingIds.size)
         assertFalse("open-code-review" in codingIds)
         assertFalse("ainovel-cli" in codingIds)
         assertEquals(
@@ -391,11 +392,28 @@ class ToolboxTest {
     @Test
     fun `projectAgents 排除代码审查与创作类 CLI`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(10, ids.size)
+        assertEquals(11, ids.size)
         assertEquals("opencode", ids.first())
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
-        assertEquals("设置页仍展示全部智能体", 12, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 13, Toolbox.aiAgents().size)
+    }
+
+    @Test
+    fun `DeepSeek Harness 使用指定 npm 安装命令且排在 QwenCode 后`() {
+        val dsh = tool("dsh")
+        assertEquals("tool_dsh_title", dsh.titleKey())
+        assertEquals("tool_dsh_summary", dsh.summaryKey())
+        assertEquals(Toolbox.Kind.NPM, dsh.kind())
+        assertTrue("npm 类智能体依赖 node", dsh.needsNode())
+        assertEquals(
+            "npm --yes --loglevel info install --global --omit=optional @deepseek-ai/dsh@latest",
+            dsh.installCommand(),
+        )
+        assertTrue("状态检测走 dsh 命令", dsh.statusCheck().contains("command -v dsh"))
+        assertEquals("ubox-install npm-remove @deepseek-ai/dsh ; rm -f /usr/local/bin/dsh", dsh.removeCommand())
+        val agents = Toolbox.aiAgents().map { it.id() }
+        assertEquals("qwen", agents[agents.indexOf("dsh") - 1])
     }
 
     @Test

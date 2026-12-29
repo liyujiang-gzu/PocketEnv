@@ -150,6 +150,8 @@
     <string name="tool_open_code_review_summary">Alibaba · official install script (ocr command to review code)</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · official install script (includes the Qoder runtime base)</string>
+    <string name="tool_dsh_title">DeepSeek Harness</string>
+    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh (dsh command)</string>
     <!-- MCP connectors -->
     <string name="tool_gen_image_title">Image Generation</string>
     <string name="tool_gen_image_summary">gen-image · OpenAI-compatible image generation, text-to-image and editing (model configurable)</string>
