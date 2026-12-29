@@ -439,6 +439,9 @@ class Toolbox private constructor() {
         /** Git 工具的 id：需要直接定位该工具的调用方统一引用它，避免在多个模块重复字面量。 */
         const val GIT_ID = "git"
 
+        /** FFmpeg 安装命令：连接器安装与配置弹窗的下载图标共用。 */
+        internal const val FFMPEG_INSTALL_COMMAND = "ubox-install apt ffmpeg"
+
         /** Gradle 解压目录：安装脚本落到这里并软链到 /usr/local/bin/gradle，检测方统一引用。 */
         const val GRADLE_HOME = "/usr/local/gradle"
 

@@ -100,6 +100,7 @@ private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String
 fun SettingsViewModel.configureMcp(
     tool: Toolbox.Tool?,
     onPlaywrightDownload: (browser: String, mirrorUrl: String?) -> Unit = { _, _ -> },
+    onFfmpegInstall: () -> Unit = {},
 ) {
     if (tool == null) return
     if (tool.id() == "ffmpeg-skill") {
@@ -110,7 +111,7 @@ fun SettingsViewModel.configureMcp(
                     .string(prefs.ffmpegSkillRoots())
                     .orEmpty()
                     .ifBlank { ToolboxMcp.FFMPEG_SKILL_DEFAULT_ROOTS }
-            showFfmpegRootsForm(tool, initial) { roots ->
+            showFfmpegRootsForm(tool, initial, onFfmpegInstall = onFfmpegInstall) { roots ->
                 viewModelScope.launch {
                     prefs.putString(prefs.ffmpegSkillRoots(), roots)
                     runMcpConfigure(
@@ -273,6 +274,7 @@ internal fun SettingsViewModel.showFfmpegRootsForm(
     tool: Toolbox.Tool,
     initial: String,
     error: String? = null,
+    onFfmpegInstall: () -> Unit = {},
     onConfirm: (String) -> Unit,
 ) {
     showDialog(
@@ -288,25 +290,34 @@ internal fun SettingsViewModel.showFfmpegRootsForm(
             context.getString(R.string.settings_mcp_ffmpeg_roots_next),
             error,
             emptyList(),
+            DialogState.FormStatus(
+                context.getString(R.string.settings_mcp_ffmpeg_status_label),
+                isInstalled("ffmpeg"),
+            ),
         ),
     ) { event ->
-        if (event is DialogEvent.FormConfirmed) {
-            val raw =
-                event.values
-                    .firstOrNull()
-                    .orEmpty()
-                    .trim()
-            if (raw.isEmpty()) {
-                showFfmpegRootsForm(
-                    tool,
-                    raw,
-                    context.getString(R.string.settings_mcp_ffmpeg_roots_empty),
-                    onConfirm,
-                )
-            } else {
-                clearDialog()
-                onConfirm(ToolboxMcp.normalizeFfmpegRoots(raw))
+        when (event) {
+            is DialogEvent.FormConfirmed -> {
+                val raw =
+                    event.values
+                        .firstOrNull()
+                        .orEmpty()
+                        .trim()
+                if (raw.isEmpty()) {
+                    showFfmpegRootsForm(
+                        tool,
+                        raw,
+                        context.getString(R.string.settings_mcp_ffmpeg_roots_empty),
+                        onFfmpegInstall,
+                        onConfirm,
+                    )
+                } else {
+                    clearDialog()
+                    onConfirm(ToolboxMcp.normalizeFfmpegRoots(raw))
+                }
             }
+            DialogEvent.FormStatusPressed -> onFfmpegInstall()
+            else -> Unit
         }
     }
 }

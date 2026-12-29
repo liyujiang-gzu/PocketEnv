@@ -106,7 +106,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
             ToolCommandSpec(
                 install = { tool, _ ->
                     // ffmpeg-skill 依赖 FFmpeg 6.1+；系统未装时先补 ffmpeg，再装 npm 包。
-                    "if ! command -v ffmpeg >/dev/null 2>&1; then ubox-install apt ffmpeg || exit 1; fi\n" +
+                    "if ! command -v ffmpeg >/dev/null 2>&1; then " + Toolbox.FFMPEG_INSTALL_COMMAND + " || exit 1; fi\n" +
                         tool.npmInstallCommand()
                 },
                 remove = { tool ->

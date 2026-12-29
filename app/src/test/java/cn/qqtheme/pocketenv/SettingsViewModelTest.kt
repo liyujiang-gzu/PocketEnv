@@ -781,8 +781,28 @@ class SettingsViewModelTest {
             val form = viewModel.ui.dialog as DialogState.Form
             assertEquals(app.getString(R.string.settings_mcp_ffmpeg_roots_label), form.fields.single().label)
             assertEquals("/root/Movies", form.fields.single().initial)
+            assertFalse("默认未安装 ffmpeg", form.status!!.installed)
             viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("~/Videos/")))
             assertEquals("/root/Videos", picked)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 已安装显示勾且未安装点击下载回调`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("ffmpeg" to true), "", "", "", "", 0)
+            viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { }
+            assertTrue("已安装 ffmpeg 时状态行为已安装", (viewModel.ui.dialog as DialogState.Form).status!!.installed)
+
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var installs = 0
+            viewModel.showFfmpegRootsForm(
+                Toolbox.find("ffmpeg-skill")!!,
+                "/root/Movies",
+                onFfmpegInstall = { installs++ },
+            ) { }
+            assertFalse("未安装 ffmpeg 时状态行为未安装", (viewModel.ui.dialog as DialogState.Form).status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
+            assertEquals("点击下载图标应触发安装回调", 1, installs)
         }
 
     @Test

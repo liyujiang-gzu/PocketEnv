@@ -295,6 +295,7 @@ class ToolboxTest {
         val remove = connector.removeCommand()
         assertTrue("卸载应清理 npm 包", remove.contains("ubox-install npm-remove ffmpeg-skill"))
         assertTrue("卸载应撤销智能体注册", remove.contains("mcp remove ffmpeg-skill"))
+        assertTrue("状态检测应输出 ffmpeg 安装状态", Toolbox.statusScript().contains("echo ffmpeg=1"))
         // 路径含空格时：CLI 宿主保留 shell 引号，配置型宿主拆成 argv 后去掉引号
         val env = listOf("FFMPEG_SKILL_ROOTS='/root/My Movies'")
         val claude = Toolbox.connectorConfigScript("ffmpeg-skill", setOf("claude"), env)

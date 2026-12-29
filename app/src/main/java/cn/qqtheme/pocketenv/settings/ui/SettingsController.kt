@@ -346,7 +346,7 @@ class SettingsController(
         }
         val tool = Toolbox.find(toolId)
         if (Toolbox.isConnector(toolId)) {
-            viewModel.configureMcp(tool, ::downloadPlaywrightBrowser)
+            viewModel.configureMcp(tool, ::downloadPlaywrightBrowser, ::installFfmpeg)
             return
         }
         when (toolId) {
@@ -411,6 +411,14 @@ class SettingsController(
         runInTerminal(
             activity.getString(R.string.settings_playwright_download_action, activity.getString(playwrightBrowserName(browser))),
             playwrightBrowserDownloadCommand(browser, mirrorUrl),
+        )
+    }
+
+    /** 跳终端安装 FFmpeg；返回设置页时状态刷新会更新配置弹窗的安装标记。 */
+    private fun installFfmpeg() {
+        runInTerminal(
+            activity.getString(R.string.settings_install_action, "FFmpeg"),
+            Toolbox.FFMPEG_INSTALL_COMMAND,
         )
     }
 

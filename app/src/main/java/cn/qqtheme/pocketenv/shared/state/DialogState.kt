@@ -128,7 +128,15 @@ sealed interface DialogState {
             val error: String? = null,
             /** 字段下方的操作按钮（如获取模型列表）。 */
             val actions: List<FormAction> = emptyList(),
+            /** 表单顶部的状态行（如 FFmpeg 是否已安装）；未安装时点击下载图标触发安装。 */
+            val status: FormStatus? = null,
         ) : DialogState
+
+    /** 表单顶部状态行：label 展示名称，installed 决定显示勾还是下载图标。 */
+    data class FormStatus(
+        val label: String,
+        val installed: Boolean,
+    )
 
     data class Output
         @JvmOverloads
