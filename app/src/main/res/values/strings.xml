@@ -55,6 +55,7 @@
     <string name="dialog_ok">确定</string>
     <string name="dialog_download">下载</string>
     <string name="dialog_clear_input">清空输入</string>
+    <string name="dialog_option_selected">当前选中</string>
 
     <!-- 崩溃页 -->
     <string name="crash_title">应用崩溃</string>

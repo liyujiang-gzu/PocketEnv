@@ -55,6 +55,7 @@
     <string name="dialog_ok">OK</string>
     <string name="dialog_download">Download</string>
     <string name="dialog_clear_input">Clear input</string>
+    <string name="dialog_option_selected">Currently selected</string>
 
     <!-- Crash screen -->
     <string name="crash_title">App crashed</string>
