@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -278,13 +279,21 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 工作目录右侧启动DSH按钮可点击() {
+    fun 工作目录标题右侧启动DSH按钮可点击且卡片保留点击入口() {
         val callbacks = RecordingCallbacks()
         render(ProjectUiState().apply { workspace = "~/work/" }, callbacks)
 
-        compose.onNodeWithTag(TestTags.HUB_DSH).assertIsDisplayed().performClick()
+        val dsh = compose.onNodeWithTag(TestTags.HUB_DSH).assertIsDisplayed()
+        val workspace = compose.onNodeWithTag(TestTags.HUB_WORKSPACE).assertIsDisplayed()
+        assertTrue(
+            "启动 DSH 应位于工作目录标题行，而非工作目录卡片内部",
+            dsh.getBoundsInRoot().top < workspace.getBoundsInRoot().top,
+        )
 
+        dsh.performClick()
+        workspace.performClick()
         assertTrue(callbacks.dshLaunched)
+        assertTrue("点击工作目录卡片仍应打开编辑", callbacks.edited)
     }
 
     @Test

@@ -37,6 +37,9 @@ internal object DshLauncher {
         fun onDshExit()
 
         fun onDshError(message: String)
+
+        /** 启动过程中的实时输出行；默认忽略，便于旧调用方保持兼容。 */
+        fun onDshLog(line: String) {}
     }
 
     private const val DSH_COMMAND = "dsh --profile web --no-open"
@@ -77,7 +80,11 @@ internal object DshLauncher {
             return
         }
         synchronized(this) {
-            if (starting) return
+            if (starting) {
+                // 启动中再次点击：沿用当前启动过程，但把后续日志与结果回调切到新的等待弹窗
+                this.listener = listener
+                return
+            }
             starting = true
             val gen = ++generation
             this.listener = listener
@@ -155,6 +162,8 @@ internal object DshLauncher {
                 while (line != null) {
                     if (process !== proc) break
                     if (url == null) {
+                        val logTarget = listener
+                        mainPost { logTarget?.onDshLog(line) }
                         synchronized(buffer) {
                             buffer.append(line).append('\n')
                             if (buffer.length > MAX_BUFFER_CHARS) {
