@@ -180,6 +180,13 @@ private fun ChooseDialog(
         title = { Text(state.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                state.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
                 state.options.forEachIndexed { index, option ->
                     Row(
                         modifier =
@@ -465,6 +472,9 @@ private fun MultiSelectDialog(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
+                }
+                state.status?.let { status ->
+                    FormStatusRow(status, onEvent)
                 }
                 state.options.forEachIndexed { index, option ->
                     if (option.downloadable) {

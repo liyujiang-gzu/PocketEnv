@@ -97,11 +97,12 @@ private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String
         }
     }
 
-/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除；[onPlaywrightDownload] 供浏览器下载跳终端。 */
+/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除；[onPlaywrightDownload] 供浏览器下载跳终端，[onPlaywrightInstall] 供主包安装跳终端。 */
 fun SettingsViewModel.configureMcp(
     tool: Toolbox.Tool?,
     onPlaywrightDownload: (browser: String, mirrorUrl: String?) -> Unit = { _, _ -> },
     onFfmpegInstall: () -> Unit = {},
+    onPlaywrightInstall: () -> Unit = {},
 ) {
     if (tool == null) return
     if (tool.id() == "ffmpeg-skill") {
@@ -141,6 +142,7 @@ fun SettingsViewModel.configureMcp(
             showPlaywrightBrowserPicker(
                 tool,
                 onDownload = onPlaywrightDownload,
+                onInstall = onPlaywrightInstall,
             ) { key ->
                 viewModelScope.launch { runMcpConfigure(tool, prepare = playwrightPrepareScript(key)) }
             }
@@ -179,17 +181,19 @@ private fun playwrightPrepareScript(browser: String): String {
 }
 
 /**
- * 第一步：无头浏览器选择（仅三个浏览器，不带下载源）。
+ * 第一步：无头浏览器选择（仅三个浏览器，不带下载源），顶部展示 Playwright 主包安装状态。
  * 已安装浏览器可勾选，下一步跳过选源直接进入智能体注册；
  * 未安装浏览器点击行进入第二步选源，确认后在终端下载。
  */
 internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
     tool: Toolbox.Tool,
     onDownload: (browser: String, mirrorUrl: String?) -> Unit,
+    onInstall: () -> Unit = {},
     onConfirm: (String) -> Unit,
 ) {
     val saved = prefs.playwrightBrowserChoice().substringBefore('_')
     val installed = ui.playwrightBrowsers
+    val playwrightInstalled = isInstalled("playwright-mcp")
     val choices =
         playwrightBrowserChoices(ui, context).map {
             DialogState.Choice(
@@ -210,6 +214,13 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
             setOfNotNull(preselect),
             context.getString(R.string.settings_mcp_playwright_browser_next),
             itemSpacing = 10,
+            status =
+                DialogState.FormStatus(
+                    context.getString(R.string.tool_playwright_title),
+                    playwrightInstalled,
+                    context.getString(R.string.settings_mcp_playwright_installed),
+                    context.getString(R.string.settings_mcp_playwright_download),
+                ),
         ),
     ) { event ->
         when (event) {
@@ -231,6 +242,11 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
                 clearDialog()
                 viewModelScope.launch { showPlaywrightSourcePicker(browser, onDownload) }
             }
+            is DialogEvent.FormStatusPressed -> {
+                if (playwrightInstalled) return@showDialog
+                clearDialog()
+                onInstall()
+            }
             else -> {
                 // 其它事件类型仅在对应弹窗打开时产生
             }
@@ -238,27 +254,26 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
     }
 }
 
-/** 选择下载源后跳终端下载无头浏览器；下载完成返回设置页会随状态刷新更新安装标记。 */
+/** 第二步：选择下载源（单选）后跳终端下载无头浏览器；下载完成返回设置页会随状态刷新更新安装标记。 */
 private suspend fun SettingsViewModel.showPlaywrightSourcePicker(
     browser: String,
     onDownload: (browser: String, mirrorUrl: String?) -> Unit,
 ) {
     val mirrors = ToolSource.PLAYWRIGHT_MIRRORS
-    val choices = mirrors.map { DialogState.Choice(it.id, it.label(context)) }
+    val labels = mirrors.map { it.label(context) }
     showDialog(
-        DialogState.MultiSelect(
+        DialogState.Choose(
             context.getString(R.string.settings_playwright_source_title, context.getString(playwrightBrowserName(browser))),
-            context.getString(R.string.settings_playwright_source_message),
-            choices,
-            setOf(0),
+            labels,
+            0,
             context.getString(R.string.settings_playwright_source_confirm),
+            context.getString(R.string.settings_playwright_source_message),
         ),
     ) { event ->
-        if (event is DialogEvent.MultiSelectConfirmed) {
+        if (event is DialogEvent.Picked) {
             clearDialog()
-            val id = event.selectedIds.singleOrNull() ?: choices[0].id
-            val mirror = mirrors.firstOrNull { it.id == id }
-            onDownload(browser, mirror?.url?.ifBlank { null })
+            val mirror = mirrors.getOrNull(event.index) ?: mirrors.first()
+            onDownload(browser, mirror.url.ifBlank { null })
         }
     }
 }

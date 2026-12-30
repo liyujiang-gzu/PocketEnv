@@ -52,6 +52,7 @@ sealed interface DialogState {
             val options: List<String>,
             val selected: Int = 0,
             val confirmLabel: String? = null,
+            val message: String? = null,
         ) : DialogState
 
     /** 多选项：id 供事件识别，label 用于展示；downloadable 为 true 表示尚未安装，渲染为下载入口而非勾选框。 */
@@ -72,6 +73,8 @@ sealed interface DialogState {
             val confirmLabel: String,
             /** 选项行间距（dp），默认 4；需要更疏朗的列表可单独加大。 */
             val itemSpacing: Int = 4,
+            /** 顶部状态行（如 Playwright 主包是否已安装）；未安装时点击下载图标触发安装。 */
+            val status: FormStatus? = null,
         ) : DialogState
 
     /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与舍弃分组。 */

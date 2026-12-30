@@ -77,6 +77,18 @@ class PlaywrightBrowserTest {
     }
 
     @Test
+    fun `chromium状态检测兼容headless shell目录`() {
+        val line =
+            ToolboxStatus
+                .statusScript()
+                .lines()
+                .first { it.startsWith("if ") && it.contains("pw_chromium") }
+        assertTrue("chromium 应识别完整版目录", line.contains("chromium-\"*"))
+        assertTrue("chromium 应识别 --only-shell 落地的 headless shell 目录", line.contains("chromium_headless_shell-"))
+        assertFalse("headless shell 目录不应被当成独立浏览器", line.contains("pw_chromium_headless"))
+    }
+
+    @Test
     fun `浏览器菜单按安装状态标记下载入口`() {
         val context = RuntimeEnvironment.getApplication()
         val state =

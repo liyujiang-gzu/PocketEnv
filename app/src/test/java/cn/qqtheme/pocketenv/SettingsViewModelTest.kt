@@ -56,6 +56,7 @@ import cn.qqtheme.pocketenv.settings.ui.showHostCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
 import cn.qqtheme.pocketenv.settings.ui.showNodeConfig
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
+import cn.qqtheme.pocketenv.settings.ui.showPlaywrightBrowserPicker
 import cn.qqtheme.pocketenv.settings.ui.showPythonConfig
 import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
@@ -64,6 +65,7 @@ import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
+import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.installCommand
@@ -772,6 +774,83 @@ class SettingsViewModelTest {
             viewModel.showAiSearchRegionPicker(Toolbox.find("ai-search-mcp")!!) { picked = it }
             viewModel.onDialogEvent(DialogEvent.MultiSelectConfirmed(listOf("cn", "intl")))
             assertEquals("二选一异常勾选应兜底中国大陆", "cn", picked)
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 顶部展示Playwright主包安装状态`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("playwright-mcp" to true), "", "", "", "", 0)
+            var installs = 0
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+                onInstall = { installs++ },
+            ) {}
+            val status = (viewModel.ui.dialog as DialogState.MultiSelect).status
+            assertNotNull("浏览器弹窗应展示 Playwright 主包状态行", status)
+            assertTrue("主包已安装应打勾", status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
+            assertEquals("主包已安装时点状态行不应触发安装", 0, installs)
+            assertNotNull("已安装时点状态行弹窗应保持打开", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 主包未安装点击状态行触发安装`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var installs = 0
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+                onInstall = { installs++ },
+            ) {}
+            val status = (viewModel.ui.dialog as DialogState.MultiSelect).status
+            assertNotNull(status)
+            assertFalse("主包未安装不应打勾", status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
+            assertEquals("点击下载图标应触发主包安装", 1, installs)
+            assertNull("跳终端前弹窗应关闭", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightSourcePicker 下载源为单选且按所选镜像下载`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var downloaded: Pair<String, String?>? = null
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { browser, mirror -> downloaded = browser to mirror },
+            ) {}
+            viewModel.onDialogEvent(DialogEvent.MultiSelectDownloadRequested("chromium"))
+            await { viewModel.ui.dialog is DialogState.Choose }
+            val source = viewModel.ui.dialog as DialogState.Choose
+            assertEquals("下载源应列出全部镜像项", ToolSource.PLAYWRIGHT_MIRRORS.size, source.options.size)
+            assertEquals(app.getString(R.string.settings_playwright_source_message), source.message)
+            assertEquals(app.getString(R.string.settings_playwright_source_confirm), source.confirmLabel)
+            viewModel.onDialogEvent(DialogEvent.Picked(0))
+            assertEquals(
+                "选中镜像项应按其主机下载",
+                "chromium" to ToolSource.PLAYWRIGHT_MIRRORS[0].url,
+                downloaded,
+            )
+            assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightSourcePicker 官方源不注入镜像主机`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var downloaded: Pair<String, String?>? = null
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { browser, mirror -> downloaded = browser to mirror },
+            ) {}
+            viewModel.onDialogEvent(DialogEvent.MultiSelectDownloadRequested("firefox"))
+            await { viewModel.ui.dialog is DialogState.Choose }
+            val officialIndex =
+                ToolSource.PLAYWRIGHT_MIRRORS.indexOfFirst { it.url.isBlank() }
+            viewModel.onDialogEvent(DialogEvent.Picked(officialIndex))
+            assertEquals("官方源为空串，不应注入镜像主机", "firefox" to null, downloaded)
         }
 
     @Test
