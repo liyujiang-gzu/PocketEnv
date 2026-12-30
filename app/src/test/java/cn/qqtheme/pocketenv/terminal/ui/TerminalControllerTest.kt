@@ -325,11 +325,17 @@ class TerminalControllerTest {
         fixture.controller.scanSessionLink(created)
         assertNull("同一 URL 不重复弹窗", fixture.controller.ui.dialog)
 
-        // 新 URL 再弹
-        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("docs at http://example.com/guide")
+        // 普通外链不弹窗
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("docs at https://example.com/guide")
+        client.onTextChanged(created)
+        fixture.controller.scanSessionLink(created)
+        assertNull("普通外链不弹窗", fixture.controller.ui.dialog)
+
+        // 新认证 URL 再弹
+        Mockito.`when`(screen.getSelectedText(0, 0, 39, 23)).thenReturn("login at https://example.com/auth/login")
         client.onTextChanged(created)
         await { fixture.controller.ui.dialog != null }
-        assertTrue((fixture.controller.ui.dialog as DialogState.Confirm).message.contains("http://example.com/guide"))
+        assertTrue((fixture.controller.ui.dialog as DialogState.Confirm).message.contains("https://example.com/auth/login"))
         fixture.controller.onDetach()
     }
 

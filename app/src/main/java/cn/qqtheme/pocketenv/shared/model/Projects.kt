@@ -221,6 +221,36 @@ class Projects private constructor() {
                 ?.replaceFirst("://0.0.0.0", "://127.0.0.1")
         }
 
+        /** 认证/登录类 URL 关键字：按路径/主机分段匹配，避免误伤 author 等普通外链。 */
+        private val AUTH_URL_PATTERN =
+            Regex("""(?i)(?:^|[/?&=#._-])(?:auth|oauth|authorize|login|signin|sign-in)(?:$|[/?&=#._-])""")
+
+        /** 本机与局域网地址：localhost、回环、0.0.0.0 与 RFC1918 私网段。 */
+        private val LOCAL_URL_PATTERN =
+            Regex(
+                """^https?://(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\]|::1|""" +
+                    """10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})""" +
+                    """(?::\d+)?(?:[/?#].*)?$""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        /** 终端链接弹窗过滤：仅认证/登录地址或本机/局域网地址需要提示，普通外链不打扰。 */
+        @JvmStatic
+        fun shouldPromptUrl(url: String): Boolean {
+            val lower = url.lowercase(Locale.ROOT)
+            return AUTH_URL_PATTERN.containsMatchIn(lower) || LOCAL_URL_PATTERN.matches(lower)
+        }
+
+        /** 取最后一屏文本里最后一个满足弹窗过滤条件的链接；无则返回 null。 */
+        @JvmStatic
+        fun lastPromptableUrlFromScreen(output: String?): String? {
+            val plain = output?.let { ANSI_ESCAPE.replace(it, "") } ?: return null
+            return URL_PATTERN
+                .findAll(plain)
+                .map { it.value.trimEnd(*URL_TRAILING_CHARS).replaceFirst("://0.0.0.0", "://127.0.0.1") }
+                .lastOrNull { shouldPromptUrl(it) }
+        }
+
         /** 从 Vite 发布构建输出里取 dist 路径；未成功构建返回 null。 */
         @JvmStatic
         fun distFromOutput(output: String?): String? =

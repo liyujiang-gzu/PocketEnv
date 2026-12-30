@@ -775,9 +775,9 @@ class TerminalController(
         return emulator.screen.getSelectedText(0, 0, emulator.mColumns - 1, emulator.mRows - 1)
     }
 
-    /** 扫描会话最后一屏的最后一个链接：同一会话同一链接只弹一次，新链接才再弹。 */
+    /** 扫描会话最后一屏的最后一个可提示链接（认证/登录或本机/局域网）：同一会话同一链接只弹一次，新链接才再弹。 */
     internal fun scanSessionLink(session: TerminalSession) {
-        val url = Projects.lastUrlFromScreen(screenText(session)) ?: return
+        val url = Projects.lastPromptableUrlFromScreen(screenText(session)) ?: return
         if (promptedLinkUrls[session] == url) return
         promptedLinkUrls[session] = url
         viewModel.confirmOpenLink(url)

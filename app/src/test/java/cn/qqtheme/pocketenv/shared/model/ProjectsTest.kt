@@ -406,6 +406,26 @@ class ProjectsTest {
     }
 
     @Test
+    fun `仅认证登录或本机局域网链接触发弹窗`() {
+        assertTrue(Projects.shouldPromptUrl("https://claude.ai/oauth/authorize?x=1"))
+        assertTrue(Projects.shouldPromptUrl("https://github.com/login/device"))
+        assertTrue(Projects.shouldPromptUrl("http://localhost:5173/"))
+        assertTrue(Projects.shouldPromptUrl("http://127.0.0.1:3080"))
+        assertTrue(Projects.shouldPromptUrl("http://192.168.1.8:3000"))
+        assertTrue(Projects.shouldPromptUrl("http://10.0.0.5:8080"))
+        assertTrue(Projects.shouldPromptUrl("http://172.16.0.2:8000"))
+        assertFalse(Projects.shouldPromptUrl("https://example.com/docs"))
+        assertFalse(Projects.shouldPromptUrl("https://example.com/author/guide"))
+
+        assertEquals(
+            "应跳过普通外链取最后一个可提示链接",
+            "https://example.com/auth/login",
+            Projects.lastPromptableUrlFromScreen("see https://example.com/docs then https://example.com/auth/login"),
+        )
+        assertNull(Projects.lastPromptableUrlFromScreen("docs https://example.com/docs"))
+    }
+
+    @Test
     fun `中文标点与汉字不并入URL`() {
         // 中文句号与汉字截断
         assertEquals("http://x.com", Projects.lastUrlFromScreen("地址 http://x.com。请打开"))
