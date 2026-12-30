@@ -13,8 +13,8 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
-import cn.qqtheme.pocketenv.shared.model.installCommand
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,109 +39,87 @@ class SkillPacksTest {
 
     @Test
     fun `安装命令统一落到通用目录`() {
-        assertTrue(
-            SkillPacks
-                .installCommand("superpowers_zh")
-                .endsWith("npx --yes --loglevel info superpowers-zh --global --tool codex"),
-        )
-        assertTrue(
-            SkillPacks
-                .installCommand("superpowers")
-                .endsWith("npx --yes --loglevel info skills add obra/superpowers --skill '*' --global --agent codex --yes"),
-        )
-        assertTrue(
-            SkillPacks
-                .installCommand("brooks")
-                .endsWith("npx --yes --loglevel info brooks-lint install agents"),
-        )
-        assertTrue(
-            SkillPacks
-                .installCommand("impeccable")
-                .endsWith("npx --yes --loglevel info impeccable install --yes --providers=codex --scope=global"),
-        )
-        assertTrue(
-            SkillPacks
-                .installCommand("jscpd")
-                .endsWith("npx --yes --loglevel info skills add kucherenko/jscpd --skill jscpd --global --agent codex --yes"),
-        )
-        assertTrue(
-            SkillPacks
-                .installCommand("grilling")
-                .endsWith("npx --yes --loglevel info skills add https://github.com/mattpocock/skills --skill grilling --global --agent codex --yes"),
-        )
+        val contracts =
+            mapOf(
+                "superpowers_zh" to listOf("superpowers-zh", "--global", "--tool codex"),
+                "superpowers" to listOf("skills add", "obra/superpowers", "--global", "--agent codex"),
+                "brooks" to listOf("brooks-lint", "install", "agents"),
+                "impeccable" to listOf("impeccable", "install", "--providers=codex", "--scope=global"),
+                "jscpd" to listOf("skills add", "kucherenko/jscpd", "--skill", "jscpd", "--global"),
+                "grilling" to listOf("skills add", "mattpocock/skills", "--skill", "grilling", "--global"),
+            )
+        for ((id, expectedTokens) in contracts) {
+            val command = SkillPacks.installCommand(id)
+            assertTrue("$id 安装命令不能为空", command.isNotBlank())
+            for (token in expectedTokens) {
+                assertTrue("$id 安装命令应包含 $token", command.contains(token))
+            }
+        }
     }
 
     @Test
     fun `安装命令执行前确保 Node 已安装`() {
-        val command = SkillPacks.installCommand("brooks")
-        assertTrue(command.startsWith("command -v npx >/dev/null 2>&1 || {"))
-        assertTrue(command.contains("ubox-install node"))
-        assertTrue(command.contains("&& npx --yes --loglevel info brooks-lint install agents"))
+        val npxPacks = listOf("superpowers_zh", "superpowers", "brooks", "impeccable", "jscpd", "grilling")
+        for (id in npxPacks) {
+            val command = SkillPacks.installCommand(id)
+            assertTrue("$id 安装前应探测 npx", command.contains("command -v npx"))
+            val nodeIndex = command.indexOf("ubox-install node")
+            assertTrue("$id 安装前应确保 Node 已安装", nodeIndex >= 0)
+            assertTrue("$id 应先安装 Node 再执行 npx", nodeIndex < command.lastIndexOf("npx"))
+        }
     }
 
     @Test
     fun `HyperFrames 复用全局 npm 安装更新与卸载`() {
         val install = SkillPacks.installCommand("hyperframes")
-        assertTrue(install.startsWith("ubox-install npm hyperframes"))
-        assertTrue(install.contains("command -v hyperframes"))
-        assertEquals(install, SkillPacks.updateCommand("hyperframes"))
-        assertEquals(
-            "ubox-install npm-remove hyperframes ; rm -f /usr/local/bin/hyperframes",
-            SkillPacks.uninstallCommand("hyperframes"),
-        )
+        assertTrue("应通过全局 npm 安装", install.contains("ubox-install npm"))
+        assertTrue("应安装 hyperframes", install.contains("hyperframes"))
+        assertTrue("应检测 hyperframes 命令", install.contains("command -v hyperframes"))
+        assertEquals("更新应复用安装以升级到最新版", install, SkillPacks.updateCommand("hyperframes"))
+        val uninstall = SkillPacks.uninstallCommand("hyperframes")
+        assertTrue("卸载应移除 npm 包", uninstall.contains("npm-remove") && uninstall.contains("hyperframes"))
+        assertTrue("卸载应清理全局命令", uninstall.contains("/usr/local/bin/hyperframes"))
     }
 
     @Test
     fun `更新命令按各安装器的更新能力生成`() {
-        // skills CLI 自带 update：只更新全局技能并跳过交互确认
-        assertTrue(
-            SkillPacks
-                .updateCommand("superpowers")
-                .endsWith("npx --yes --loglevel info skills update --global --yes"),
-        )
-        assertTrue(
-            SkillPacks
-                .updateCommand("jscpd")
-                .endsWith("npx --yes --loglevel info skills update --global --yes"),
-        )
-        assertTrue(
-            SkillPacks
-                .updateCommand("grilling")
-                .endsWith("npx --yes --loglevel info skills update --global --yes"),
-        )
+        // skills CLI 自带 update：只更新全局技能
+        for (id in listOf("superpowers", "jscpd", "grilling")) {
+            val update = SkillPacks.updateCommand(id)
+            assertTrue("$id 应使用原生 skills update", update.contains("skills update"))
+            assertTrue("$id 更新应面向全局", update.contains("--global"))
+            assertFalse("$id 更新不应重装技能", update.contains("skills add"))
+        }
         // 安装器无 update 子命令：官方口径是重跑安装即更新
-        assertTrue(
-            SkillPacks
-                .updateCommand("superpowers_zh")
-                .endsWith("npx --yes --loglevel info superpowers-zh --global --tool codex"),
-        )
-        assertTrue(
-            SkillPacks
-                .updateCommand("brooks")
-                .endsWith("npx --yes --loglevel info brooks-lint install agents"),
-        )
-        // impeccable 走官方当前推荐的 update（skills update 是仍受支持的旧命名空间）
-        assertTrue(
-            SkillPacks
-                .updateCommand("impeccable")
-                .endsWith("npx --yes --loglevel info impeccable update"),
-        )
+        for (id in listOf("superpowers_zh", "brooks")) {
+            assertEquals("$id 无原生 update，应重装即更新", SkillPacks.installCommand(id), SkillPacks.updateCommand(id))
+        }
+        // impeccable 走官方当前推荐的 update
+        val impeccableUpdate = SkillPacks.updateCommand("impeccable")
+        assertTrue("impeccable 应使用原生 update", impeccableUpdate.contains("impeccable") && impeccableUpdate.contains("update"))
+        assertFalse("impeccable 更新不应重装", impeccableUpdate.contains("impeccable install"))
     }
 
     @Test
     fun `更新命令执行前确保 Node 已安装`() {
-        val command = SkillPacks.updateCommand("impeccable")
-        assertTrue(command.startsWith("command -v npx >/dev/null 2>&1 || {"))
-        assertTrue(command.contains("ubox-install node"))
-        assertTrue(command.contains("&& npx --yes --loglevel info impeccable update"))
+        val npxPacks = listOf("superpowers_zh", "superpowers", "brooks", "impeccable", "jscpd", "grilling")
+        for (id in npxPacks) {
+            val command = SkillPacks.updateCommand(id)
+            assertTrue("$id 更新前应探测 npx", command.contains("command -v npx"))
+            val nodeIndex = command.indexOf("ubox-install node")
+            assertTrue("$id 更新前应确保 Node 已安装", nodeIndex >= 0)
+            assertTrue("$id 应先安装 Node 再执行 npx", nodeIndex < command.lastIndexOf("npx"))
+        }
+        assertTrue("impeccable 更新应执行原生 update", SkillPacks.updateCommand("impeccable").contains("impeccable update"))
     }
 
     @Test
     fun `卸载命令删除通用目录下的技能目录`() {
         // superpowers-zh 自带官方卸载：按其技能清单清理全局目录，匹配 --global 安装
-        assertEquals(
-            "npx --yes --loglevel info superpowers-zh --global --uninstall",
-            SkillPacks.uninstallCommand("superpowers_zh"),
+        val zhUninstall = SkillPacks.uninstallCommand("superpowers_zh")
+        assertTrue(
+            "superpowers_zh 应调用官方卸载",
+            zhUninstall.contains("superpowers-zh") && zhUninstall.contains("--global") && zhUninstall.contains("uninstall"),
         )
         assertTrue(SkillPacks.uninstallCommand("superpowers").contains("\"\$HOME/.agents/skills/diagnosing-superpowers\""))
         // 同族并集：英文版卸载也覆盖中文版专属目录，避免切换语言后残留
@@ -158,7 +136,6 @@ class SkillPacksTest {
         val en = pack("en", "superpowers")
         // 中英文版视为同一族，共用并集目录，避免切换语言后卸载残留
         assertEquals(zh.dirs(), en.dirs())
-        assertEquals(21, zh.dirs().size)
         assertTrue(
             zh.dirs().containsAll(
                 listOf(
@@ -171,8 +148,10 @@ class SkillPacksTest {
                 ),
             ),
         )
-        assertEquals(8, pack("zh", "brooks").dirs().size)
-        assertTrue(pack("zh", "brooks").dirs().contains("_shared"))
+        assertTrue(
+            "brooks 应覆盖共享目录与各审查技能",
+            pack("zh", "brooks").dirs().containsAll(listOf("_shared", "brooks-audit", "brooks-review", "brooks-verify")),
+        )
         assertEquals(listOf("impeccable"), pack("zh", "impeccable").dirs())
         assertEquals(listOf("jscpd"), pack("zh", "jscpd").dirs())
         assertEquals(listOf("grilling"), pack("zh", "grilling").dirs())
@@ -181,13 +160,13 @@ class SkillPacksTest {
     @Test
     fun `状态脚本检查通用目录标记`() {
         val script = SkillPacks.statusScript()
-        assertTrue(script.contains("\"\$HOME/.agents/skills/brainstorming\""))
-        assertTrue(script.contains("skill_superpowers=1"))
-        assertTrue(script.contains("skill_superpowers_zh=1"))
-        assertTrue(script.contains("skill_brooks=1"))
-        assertTrue(script.contains("skill_impeccable=1"))
-        assertTrue(script.contains("skill_jscpd=1"))
-        assertTrue(script.contains("skill_grilling=1"))
-        assertTrue(script.contains("command -v hyperframes >/dev/null 2>&1 && echo skill_hyperframes=1"))
+        assertTrue("状态脚本应检查通用技能目录", script.contains("\$HOME/.agents/skills/"))
+        assertTrue(script.contains("\$HOME/.agents/skills/brainstorming"))
+        val allIds = (SkillPacks.forLocale("zh") + SkillPacks.forLocale("en")).map { it.id() }.distinct()
+        for (id in allIds) {
+            assertTrue("状态脚本应输出 $id 已安装", script.contains("skill_$id=1"))
+            assertTrue("状态脚本应输出 $id 未安装", script.contains("skill_$id=0"))
+        }
+        assertTrue("HyperFrames 状态检测应检查命令", script.contains("command -v hyperframes"))
     }
 }

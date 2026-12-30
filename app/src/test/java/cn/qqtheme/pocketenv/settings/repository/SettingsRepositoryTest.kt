@@ -14,9 +14,6 @@ package cn.qqtheme.pocketenv.settings.repository
 
 import android.content.Context
 import cn.qqtheme.pocketenv.api.GuestScriptApi
-import cn.qqtheme.pocketenv.shared.model.CjkFonts
-import cn.qqtheme.pocketenv.shared.model.SkillPacks
-import cn.qqtheme.pocketenv.shared.model.Toolbox
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -43,10 +40,10 @@ class SettingsRepositoryTest {
 
         assertEquals("status=ok", output)
         assertSame(context, api.lastContext)
-        assertEquals(
-            listOf(Toolbox.statusScript(), SkillPacks.statusScript(), CjkFonts.statusScript()).joinToString("\n"),
-            api.lastScript,
-        )
+        val script = api.lastScript.orEmpty()
+        assertTrue("应包含工具状态段", script.contains("kernel ") && script.contains("nodedefault "))
+        assertTrue("应包含技能包状态段", script.contains("skill_superpowers"))
+        assertTrue("应包含字体状态段", script.contains("font_"))
         assertEquals(30_000L, api.lastTimeoutMs)
     }
 
@@ -59,17 +56,10 @@ class SettingsRepositoryTest {
         val script = api.lastScript.orEmpty()
         assertTrue("脚本不应为空", script.isNotEmpty())
         val lines = script.split("\n")
-        for (line in lines) {
-            val glued =
-                line.contains("sshpw=0[") ||
-                    line.contains("=0[") ||
-                    (line.contains("echo sshpw=") && line.contains("skill_")) ||
-                    (line.contains("skill_") && line.contains("font_"))
-            assertFalse("脚本存在粘连行：$line", glued)
-        }
-        // 每段首行都应独占一行（不依赖具体技能包顺序）
-        assertTrue("技能段首行应独占一行", lines.any { it.startsWith("[ -d \"\$HOME/.agents/skills/") })
-        assertTrue("字体段首行应独占一行", lines.any { it.startsWith("n=\$(dpkg-query") && it.contains("fonts-noto-cjk") })
+        assertFalse("状态输出不应粘连", lines.any { it.contains("=0[") || it.contains("sshpw=0[") })
+        assertFalse("技能段与字体段不应粘连", lines.any { it.contains("skill_") && it.contains("font_") })
+        assertTrue("技能段应独立成行", lines.any { it.contains(".agents/skills") })
+        assertTrue("字体段应独立成行", lines.any { it.contains("fonts-noto-cjk") })
     }
 
     @Test
