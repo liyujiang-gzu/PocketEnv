@@ -82,7 +82,7 @@ void test('专业版页独立提供介绍、对比与下载引导', () => {
 
 void test('桌面版页展示规划中提示、产品副标题与返回官网入口', () => {
   assert.match(desktopHtml, /规划中，敬请期待/)
-  assert.match(desktopHtml, /PADE（Portable Agentic Development Environment，派堤）——派智能体干活，稳如堤坝。/)
+  assert.match(desktopHtml, /PADE（Portable Agentic Development Environment，派堤）——只管派活，固若金堤。/)
   assert.match(desktopHtml, /href="index\.html"/)
   assert.match(desktopHtml, /class="brand-name"/)
 })

@@ -17,7 +17,7 @@ onMounted(() => {
   <SiteNav active="desktop" brand-href="index.html" />
   <main class="desktop-plan">
     <h1 data-zh="规划中，敬请期待" data-en="Planned — stay tuned">规划中，敬请期待</h1>
-    <p class="desktop-subtitle" data-zh="PADE（Portable Agentic Development Environment，派堤）——派智能体干活，稳如堤坝。" data-en="PADE (Portable Agentic Development Environment) — delegate agents to work, steady as a dam.">PADE（Portable Agentic Development Environment，派堤）——派智能体干活，稳如堤坝。</p>
+    <p class="desktop-subtitle" data-zh="PADE（Portable Agentic Development Environment，派堤）——只管派活，固若金堤。" data-en="PADE (Portable Agentic Development Environment) — just delegate the work, solid as a golden dike.">PADE（Portable Agentic Development Environment，派堤）——只管派活，固若金堤。</p>
   </main>
   <SiteFooter />
 </template>
