@@ -47,7 +47,7 @@ object TerminalSupport {
     }
 
     /**
-     * 结束运行中会话的确认弹窗：终端页与项目台共用同一份文案与警告语义，
+     * 结束运行中会话的确认弹窗：终端页与项目台共用同一份文案与危险语义，
      * 避免两页各自构造后逐渐分叉。
      */
     @JvmStatic
@@ -59,9 +59,8 @@ object TerminalSupport {
             context.getString(R.string.terminal_stop_running_title),
             context.getString(R.string.terminal_stop_running_message, sessionLabel),
             context.getString(R.string.terminal_stop),
-            danger = false,
+            danger = true,
             dismissLabel = context.getString(R.string.dialog_cancel),
-            warning = true,
         )
 
     /** 构建完成后安装 APK 的确认弹窗：展示产物路径与大小，确认后才拉起安装器。 */
