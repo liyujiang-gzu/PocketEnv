@@ -139,7 +139,7 @@
     <string name="tool_copilot_title">Copilot CLI</string>
     <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
     <string name="tool_pi_title">Pi</string>
-    <string name="tool_pi_summary">pi.dev · 官方脚本安装（pi 命令）</string>
+    <string name="tool_pi_summary">Earendil · 官方脚本安装</string>
     <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
     <string name="tool_grok_title">Grok Build</string>
@@ -161,7 +161,7 @@
     <string name="tool_codewhale_title">CodeWhale</string>
     <string name="tool_codewhale_summary">CodeWhale · 官方脚本安装</string>
     <string name="tool_dsh_title">DeepSeek Harness</string>
-    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh（dsh 命令）</string>
+    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh</string>
     <!-- MCP 连接器 -->
     <string name="tool_gen_image_title">图像生成</string>
     <string name="tool_gen_image_summary">gen-image · OpenAI 兼容生图，文生图/改图（模型可配）</string>
