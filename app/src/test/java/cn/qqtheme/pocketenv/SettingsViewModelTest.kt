@@ -830,6 +830,15 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `configureGenImage 当前存在任意 node -v 即可打开模型配置`() {
+        viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+        viewModel.ui.nodeCurrentVersion = "20.11.1"
+        viewModel.configureGenImage { _, _ -> }
+        await { viewModel.ui.dialog is DialogState.Form }
+        assertTrue("任意 node -v 可用即应进入模型配置，不要求 Node 22", viewModel.ui.dialog is DialogState.Form)
+    }
+
+    @Test
     fun `mirrorChoices 标记当前项并带域名`() {
         val state = SettingsUiState().apply { apt = "mirrors.tuna.tsinghua.edu.cn" }
         val choices = mirrorChoices(MirrorKinds.APT, state, app)
