@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -71,6 +72,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.gitCommitCountColor
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import com.termux.view.TerminalView
 import org.junit.Assert.assertEquals
@@ -992,6 +994,15 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_menu_delete_clean.txt").performClick()
         compose.waitForIdle()
         assertEquals("clean.txt", callbacks.deleted)
+    }
+
+    @Test
+    fun Git提交计数非零时使用警告色() {
+        val warning = Color(0xFFFFB74D)
+        val normal = Color(0xFF112233)
+        assertEquals("有变更用警告色", warning, gitCommitCountColor(1, warning, normal))
+        assertEquals("有变更用警告色", warning, gitCommitCountColor(3, warning, normal))
+        assertEquals("无变更用默认色", normal, gitCommitCountColor(0, warning, normal))
     }
 
     @Test
