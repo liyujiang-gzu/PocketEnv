@@ -29,12 +29,12 @@ class SkillPacksTest {
 
     @Test
     fun `中文环境使用中文超能力包`() {
-        assertEquals(listOf("superpowers_zh", "brooks", "impeccable", "jscpd", "grilling"), ids("zh"))
+        assertEquals(listOf("superpowers_zh", "hyperframes", "brooks", "impeccable", "jscpd", "grilling"), ids("zh"))
     }
 
     @Test
     fun `英文环境使用原版超能力包`() {
-        assertEquals(listOf("superpowers", "brooks", "impeccable", "jscpd", "grilling"), ids("en"))
+        assertEquals(listOf("superpowers", "hyperframes", "brooks", "impeccable", "jscpd", "grilling"), ids("en"))
     }
 
     @Test
@@ -77,6 +77,15 @@ class SkillPacksTest {
         assertTrue(command.startsWith("command -v npx >/dev/null 2>&1 || {"))
         assertTrue(command.contains("ubox-install node"))
         assertTrue(command.contains("&& npx --yes --loglevel info brooks-lint install agents"))
+    }
+
+    @Test
+    fun `HyperFrames 走全局 npm 安装更新与卸载`() {
+        val install = SkillPacks.installCommand("hyperframes")
+        assertTrue(install.startsWith("command -v npx >/dev/null 2>&1 || {"))
+        assertTrue(install.endsWith("&& npm install -g hyperframes"))
+        assertTrue(SkillPacks.updateCommand("hyperframes").endsWith("&& npm install -g hyperframes"))
+        assertEquals("npm uninstall -g hyperframes", SkillPacks.uninstallCommand("hyperframes"))
     }
 
     @Test
@@ -176,5 +185,6 @@ class SkillPacksTest {
         assertTrue(script.contains("skill_impeccable=1"))
         assertTrue(script.contains("skill_jscpd=1"))
         assertTrue(script.contains("skill_grilling=1"))
+        assertTrue(script.contains("command -v hyperframes >/dev/null 2>&1 && echo skill_hyperframes=1"))
     }
 }
