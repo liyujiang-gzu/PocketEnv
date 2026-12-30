@@ -330,6 +330,10 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                     // 创作智能体官方安装脚本按 POSIX sh 设计。
                     "curl -fL --progress-bar " + tool.packages()[0] + " | sh"
                 },
+                remove = { _ ->
+                    // 仅清理本体二进制；运行时数据 ~/.ainovel 交卸载弹窗决定是否清理。
+                    "rm -f /usr/local/bin/ainovel-cli \"\$HOME/.local/bin/ainovel-cli\" && echo 已卸载 ainovel-cli"
+                },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.opencode/bin") },
             ),
         "rust" to
@@ -402,6 +406,10 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
             ),
         "mkcert" to
             ToolCommandSpec(
+                remove = { _ ->
+                    // 官方预编译包落 /usr/local/bin/mkcert 单二进制，无运行时数据。
+                    "rm -f /usr/local/bin/mkcert && echo 已卸载 mkcert"
+                },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.opencode/bin") },
             ),
     )
