@@ -596,7 +596,7 @@ private fun FormStatusRow(
     }
 }
 
-/** 单行文本字段；有 options 时渲染为可编辑的下拉框，既可直接输入也可从列表选择。 */
+/** 单行文本字段；有 options 时渲染下拉框，selectOnly 时只能从列表选择，当前项以勾标识。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FormField(
@@ -631,7 +631,14 @@ private fun FormField(
         )
         return
     }
+    val optionSelectedDesc = stringResource(R.string.dialog_option_selected)
     var expanded by remember { mutableStateOf(false) }
+    val anchorType =
+        if (field.selectOnly) {
+            ExposedDropdownMenuAnchorType.PrimaryNotEditable
+        } else {
+            ExposedDropdownMenuAnchorType.PrimaryEditable
+        }
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = it },
@@ -639,14 +646,15 @@ private fun FormField(
     ) {
         PocketTextField(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = if (field.selectOnly) ({}) else onValueChange,
             label = field.label,
             enabled = !field.readOnly,
+            readOnly = field.selectOnly,
             visualTransformation = visualTransformation,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier =
                 Modifier
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    .menuAnchor(anchorType)
                     .fillMaxWidth()
                     .testTag(TestTags.dialogField(index)),
         )
@@ -655,8 +663,22 @@ private fun FormField(
             onDismissRequest = { expanded = false },
         ) {
             field.options.forEachIndexed { optionIndex, option ->
+                val selected = option == value
                 DropdownMenuItem(
                     text = { Text(option) },
+                    trailingIcon =
+                        if (selected) {
+                            {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = optionSelectedDesc,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                     onClick = {
                         onValueChange(option)
                         expanded = false

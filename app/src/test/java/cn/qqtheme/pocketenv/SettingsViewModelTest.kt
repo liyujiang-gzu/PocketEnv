@@ -858,6 +858,8 @@ class SettingsViewModelTest {
         assertEquals(2, form.fields.size)
         assertEquals(app.getString(R.string.settings_node_config_default_version), form.fields[0].label)
         assertEquals(app.getString(R.string.settings_node_config_package_registry), form.fields[1].label)
+        assertTrue("默认版本只能从列表选择", form.fields[0].selectOnly)
+        assertTrue("包源只能从列表选择", form.fields[1].selectOnly)
         assertEquals(3, form.fields[0].options.size)
         assertEquals(4, form.fields[1].options.size)
     }
@@ -904,6 +906,8 @@ class SettingsViewModelTest {
         assertEquals(2, form.fields.size)
         assertEquals(app.getString(R.string.settings_python_config_default_version), form.fields[0].label)
         assertEquals(app.getString(R.string.settings_python_config_package_source), form.fields[1].label)
+        assertTrue("默认版本只能从列表选择", form.fields[0].selectOnly)
+        assertTrue("包源只能从列表选择", form.fields[1].selectOnly)
         assertEquals(4, form.fields[0].options.size)
         assertEquals(4, form.fields[1].options.size)
     }

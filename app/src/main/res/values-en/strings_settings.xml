@@ -157,7 +157,7 @@
     <string name="settings_source_custom_detail">Enter an http(s) URL</string>
     <string name="settings_source_custom_label">Download URL</string>
     <string name="settings_source_custom_invalid">Enter a valid URL starting with http:// or https://</string>
-    <string name="settings_source_custom_note">The download is verified against the pinned SHA-256; failures fall back to built-in sources.</string>
+    <string name="settings_source_custom_note">The download is verified against the pinned SHA-256; Node.js/Python use only this source and do not fall back to other sources.</string>
     <string name="settings_mirror_switched">Switched to %1$s</string>
     <string name="settings_mirror_switch_failed">Switch failed: %1$s</string>
 

@@ -5,7 +5,8 @@
 #   ubox-python [下载源地址]                         安装默认 v3.12.16
 #   ubox-python <3.12.16|3.13.18|3.14.11|3.15.3> [下载源|remove]
 #   ubox-python default <版本>                       设置默认版本（未安装时仅记录，安装后生效）
-# 下载源可以是目录基地址或完整 tar.gz 地址；缺省优先中科大镜像。
+# 下载源可以是目录基地址或完整 tar.gz 地址；指定后只使用该源，不自动切换其它兜底源；
+# 缺省按内置镜像顺序尝试。
 set -euo pipefail
 . /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
 
@@ -119,10 +120,13 @@ if [ ${#need[@]} -gt 0 ]; then
 fi
 
 urls=()
-append_source urls "$(artifact_url "$SOURCE" "$PY_URL_FILE")"
-append_source urls "https://mirrors.ustc.edu.cn/github-release/astral-sh/python-build-standalone/$PYTHON_RELEASE/$PY_URL_FILE"
-append_source urls "https://mirrors.nju.edu.cn/github-release/astral-sh/python-build-standalone/$PYTHON_RELEASE/$PY_URL_FILE"
-append_source urls "https://github.com/astral-sh/python-build-standalone/releases/download/$PYTHON_RELEASE/$PY_URL_FILE"
+if [ -n "$SOURCE" ]; then
+  append_source urls "$(artifact_url "$SOURCE" "$PY_URL_FILE")"
+else
+  append_source urls "https://mirrors.ustc.edu.cn/github-release/astral-sh/python-build-standalone/$PYTHON_RELEASE/$PY_URL_FILE"
+  append_source urls "https://mirrors.nju.edu.cn/github-release/astral-sh/python-build-standalone/$PYTHON_RELEASE/$PY_URL_FILE"
+  append_source urls "https://github.com/astral-sh/python-build-standalone/releases/download/$PYTHON_RELEASE/$PY_URL_FILE"
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

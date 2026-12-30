@@ -964,6 +964,11 @@ class ToolboxTest {
         assertTrue("安装脚本应走官方 linux-arm64 tarball", script.contains("node-v${'$'}{NODE_VER}-linux-arm64.tar.xz"))
         assertTrue("安装脚本应校验 SHA-256", script.contains("download_verified"))
         assertTrue("安装脚本应支持默认版本切换", script.contains("default-version") && script.contains("set_default_node"))
+        assertTrue(
+            "选定下载源后只使用该源，不追加内置兜底源",
+            script.contains("if [ -n \"\$SOURCE\" ]; then") &&
+                script.contains("else\n  append_source urls \"https://npmmirror.com/mirrors/node"),
+        )
         val npmScript =
             listOf("app/src/main/assets/guest/ubox-npm-registry", "src/main/assets/guest/ubox-npm-registry")
                 .map(::File)
@@ -1007,6 +1012,11 @@ class ToolboxTest {
         }
         assertTrue("安装脚本应校验 SHA-256", script.contains("download_verified"))
         assertTrue("安装脚本应支持默认版本切换", script.contains("default-version") && script.contains("set_default_python"))
+        assertTrue(
+            "选定下载源后只使用该源，不追加内置兜底源",
+            script.contains("if [ -n \"\$SOURCE\" ]; then") &&
+                script.contains("else\n  append_source urls \"https://mirrors.ustc.edu.cn/github-release"),
+        )
         assertTrue(
             "安装时应为不可用的 python 命令补 python3 软链",
             script.contains("command -v python") && script.contains("ln -sf python3 /usr/local/bin/python"),
