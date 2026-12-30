@@ -83,8 +83,8 @@
     <string name="tool_rust_summary">Latest stable via the rustup mirror script, includes cargo</string>
     <string name="tool_make_title">GNU Make</string>
     <string name="tool_make_summary">GNU make build tool for Makefile-based builds</string>
-    <string name="tool_just_title">Just</string>
-    <string name="tool_just_summary">Cross-language task runner: one justfile entrypoint and local CI reproduction; official arm64 binary</string>
+    <string name="tool_aster_title">Aster</string>
+    <string name="tool_aster_summary">Polyglot monorepo build orchestrator; official arm64 binary</string>
     <!-- Databases -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database; initialize and start the service after install</string>

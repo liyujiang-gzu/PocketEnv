@@ -349,16 +349,16 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.cargo/bin") },
             ),
-        "just" to
+        "aster" to
             ToolCommandSpec(
                 install = { _, source ->
                     // 官方 arm64 预编译包：guest 侧按所选源 → GitHub 直连的顺序回退，
                     // 并校验固定 SHA-256；所选源在终端命令里透传。
-                    "ubox-install just" + source
+                    "ubox-install aster" + source
                 },
                 remove = { _ ->
-                    // 官方预编译包只落 /usr/local/bin/just 单个二进制，无运行时数据。
-                    "rm -f /usr/local/bin/just && echo 已卸载 Just"
+                    // 官方预编译包只落 /usr/local/bin/aster 单个二进制，无运行时数据。
+                    "rm -f /usr/local/bin/aster && echo 已卸载 Aster"
                 },
                 status = { tool -> tool.curlStatusCommand("/usr/local/bin") },
             ),

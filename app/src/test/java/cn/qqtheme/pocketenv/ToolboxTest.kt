@@ -900,7 +900,7 @@ class ToolboxTest {
             assertTrue("$id 应有下载源", tool(id).sources().isNotEmpty())
         }
         assertTrue("uv 直连 GitHub，不弹下载源", tool("uv").sources().isEmpty())
-        assertTrue("just 直连 GitHub，不弹下载源", tool("just").sources().isEmpty())
+        assertTrue("aster 直连 GitHub，不弹下载源", tool("aster").sources().isEmpty())
         assertTrue("apt 工具不应弹下载源", tool("jdk17").sources().isEmpty())
         assertTrue("npm 工具不应弹下载源", tool("opencode").sources().isEmpty())
         val nodeSources = tool("node").sources()
@@ -980,21 +980,21 @@ class ToolboxTest {
         assertTrue("Make 应归入构建与包管理", make in build.tools())
     }
 
-    /** Just：官方 arm64 预编译包，直连 GitHub Releases，装到 /usr/local/bin。 */
+    /** Aster：构建分组内的直装工具，装到 /usr/local/bin 并支持状态检测与卸载。 */
     @Test
-    fun `Just 直装官方 arm64 包且下载直连`() {
-        val just = tool("just")
-        assertEquals(Toolbox.Kind.CURL, just.kind())
-        assertEquals("ubox-install just", just.installCommand())
-        assertEquals("rm -f /usr/local/bin/just && echo 已卸载 Just", just.removeCommand())
-        assertTrue("状态检测走 just 命令", just.statusCheck().contains("command -v just"))
-        assertTrue("GitHub 下载统一走直连，不再提供加速源", just.sources().isEmpty())
-        val build =
-            Toolbox.SECTIONS
-                .first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
-                .tools()
-                .map { it.id() }
-        assertEquals("Just 应紧随 GNU Make", listOf("uv", "make", "just"), build.take(3))
+    fun `Aster 在构建分组可直装卸载并检测状态`() {
+        val aster = tool("aster")
+        val build = Toolbox.SECTIONS.first { it.titleKey() == Toolbox.SECTION_BUILD_KEY }
+        assertTrue("Aster 应归入构建与包管理", aster in build.tools())
+        assertEquals("Aster 应紧随 GNU Make", listOf("uv", "make", "aster"), build.tools().take(3).map { it.id() })
+        assertFalse("构建与包管理不再包含 just", "just" in build.tools().map { it.id() })
+        assertTrue("Aster 直连官方 GitHub，不提供选源", aster.sources().isEmpty())
+        assertTrue("安装命令应包含 aster", aster.installCommand().contains("aster"))
+        assertTrue("卸载应清理 /usr/local/bin/aster", aster.removeCommand().contains("/usr/local/bin/aster"))
+        assertTrue(
+            "状态检测应输出 aster 已安装/未安装",
+            aster.statusCheck().contains("aster=1") && aster.statusCheck().contains("aster=0"),
+        )
     }
 
     @Test
