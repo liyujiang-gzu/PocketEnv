@@ -105,6 +105,32 @@ class AppNavigatorTest {
     }
 
     @Test
+    fun `根路由返回不弹出栈底`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.back()
+        navigator.back()
+
+        assertEquals("根路由应保留，返回栈不能为空", listOf<NavKey>(ProjectRoute), stack.toList())
+    }
+
+    @Test
+    fun `重复进入设置页只保留一个路由且返回一次回项目台`() {
+        val navigator = AppNavigator()
+        val stack = NavBackStack<NavKey>(ProjectRoute)
+        navigator.backStack = stack
+
+        navigator.openSettings(0)
+        navigator.openSettings(1)
+        assertEquals("重复打开设置页不应叠加路由", listOf<NavKey>(ProjectRoute, SettingsRoute()), stack.toList())
+
+        navigator.back()
+        assertEquals("设置页返回一次应回到项目台", listOf<NavKey>(ProjectRoute), stack.toList())
+    }
+
+    @Test
     fun `openProfessional 推入内置专业版网页路由`() {
         val navigator = AppNavigator()
         val stack = NavBackStack<NavKey>(ProjectRoute)
