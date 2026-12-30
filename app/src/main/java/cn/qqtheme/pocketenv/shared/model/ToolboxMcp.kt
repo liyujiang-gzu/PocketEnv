@@ -28,6 +28,14 @@ internal object ToolboxMcp {
     private const val MIMO_INSTALLED_COND =
         "command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]"
 
+    /** Kiro CLI 已安装判断：PATH 与安装脚本默认落点二选一。 */
+    private const val KIRO_INSTALLED_COND =
+        "command -v kiro-cli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/kiro-cli\" ]"
+
+    /** Kiro CLI 可执行文件回退解析：优先 PATH，非交互 shell 回退绝对路径。 */
+    private const val KIRO_BIN_RESOLVE =
+        "kiro_bin=\"\$HOME/.local/bin/kiro-cli\"; command -v kiro-cli >/dev/null 2>&1 && kiro_bin=kiro-cli"
+
     /** Grok Build 已安装判断：PATH 与安装脚本默认落点二选一。 */
     private const val GROK_INSTALLED_COND =
         "command -v grok >/dev/null 2>&1 || [ -x \"\$HOME/.grok/bin/grok\" ]"
@@ -199,6 +207,18 @@ internal object ToolboxMcp {
                     command +
                     " || fail=1\n" +
                     "fi"
+            "kiro" ->
+                // Kiro CLI 的 `kiro-cli mcp add/remove` 写 global 级配置（~/.kiro/settings/mcp.json）。
+                "if " + KIRO_INSTALLED_COND + "; then\n" +
+                    "  found=1\n" +
+                    "  " + KIRO_BIN_RESOLVE + "\n" +
+                    "  \"\$kiro_bin\" mcp remove --name " +
+                    name +
+                    " --scope global >/dev/null 2>&1 || true\n" +
+                    "  " +
+                    kiroMcpAddCommand(name, command) +
+                    " || fail=1\n" +
+                    "fi"
             "grok" ->
                 // Grok Build 的 `grok mcp add/remove` 默认写 user 级配置（~/.grok/config.toml）。
                 "if " + GROK_INSTALLED_COND + "; then\n" +
@@ -341,6 +361,12 @@ internal object ToolboxMcp {
                     "command -v copilot >/dev/null 2>&1",
                     "copilot mcp remove " + name,
                 )
+            "kiro" ->
+                "if " + KIRO_INSTALLED_COND + "; then " +
+                    KIRO_BIN_RESOLVE + "; " +
+                    "\"\$kiro_bin\" mcp remove --name " +
+                    name +
+                    " --scope global >/dev/null 2>&1 || true; fi"
             "grok" ->
                 "if " + GROK_INSTALLED_COND + "; then " +
                     GROK_BIN_RESOLVE + "; " +
@@ -387,6 +413,21 @@ internal object ToolboxMcp {
                     " >/dev/null 2>&1 || true; fi"
             else -> throw IllegalStateException("未处理的 MCP 智能体: " + id)
         }
+
+    /** Kiro CLI 的 MCP 注册命令：把 `command` 拆成 `--command` 与重复的 `--args`。 */
+    private fun kiroMcpAddCommand(
+        name: String,
+        command: String,
+    ): String {
+        val parts = Shell.words(command)
+        val args = parts.drop(1).joinToString("") { " --args=" + Shell.quote(it) }
+        return "\"\$kiro_bin\" mcp add --name " +
+            name +
+            " --command " +
+            Shell.quote(parts.firstOrNull().orEmpty()) +
+            args +
+            " --scope global"
+    }
 
     /** CodeWhale 的 MCP 注册命令：把 `command` 拆成可执行文件与 `--arg=` 参数。 */
     private fun codewhaleMcpAddCommand(
@@ -549,6 +590,16 @@ internal object ToolboxMcp {
             "claude" -> mcpCliDetectScript(id, name, "claude", "command -v claude >/dev/null 2>&1")
             "codex" -> mcpCliDetectScript(id, name, "codex", "command -v codex >/dev/null 2>&1")
             "copilot" -> mcpCliDetectScript(id, name, "copilot", "command -v copilot >/dev/null 2>&1")
+            "kiro" ->
+                "if " + KIRO_INSTALLED_COND + "; then " +
+                    KIRO_BIN_RESOLVE + "; " +
+                    "if \"\$kiro_bin\" mcp list global 2>/dev/null | grep -qw " +
+                    name +
+                    "; then echo " +
+                    id +
+                    "=1; else echo " +
+                    id +
+                    "=0; fi; fi"
             "grok" ->
                 "if " + GROK_INSTALLED_COND + "; then " +
                     GROK_BIN_RESOLVE + "; " +

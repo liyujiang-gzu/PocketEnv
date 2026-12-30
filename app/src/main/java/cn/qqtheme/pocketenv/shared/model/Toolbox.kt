@@ -223,6 +223,14 @@ class Toolbox private constructor() {
                     "@kilocode/cli",
                 ),
                 curlData(
+                    "kiro",
+                    "tool_kiro_title",
+                    "tool_kiro_summary",
+                    "https://cli.kiro.dev/install",
+                    "kiro-cli",
+                    arrayOf("\$HOME/.kiro"),
+                ),
+                curlData(
                     "grok",
                     "tool_grok_title",
                     "tool_grok_summary",
@@ -393,7 +401,7 @@ class Toolbox private constructor() {
         /** 可作为 MCP 宿主的智能体 id（含编程智能体与智能体基底中的 Pi），顺序即设置页勾选列表的顺序。 */
         @JvmField
         val MCP_AGENT_IDS: List<String> =
-            listOf("opencode", "claude", "codex", "antigravity", "copilot", "pi", "kilo", "grok", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")
+            listOf("opencode", "claude", "codex", "antigravity", "copilot", "pi", "kilo", "kiro", "grok", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")
 
         /** MCP 宿主智能体清单（与 [MCP_AGENT_IDS] 同源，供连接器勾选列表使用）。 */
         @JvmStatic

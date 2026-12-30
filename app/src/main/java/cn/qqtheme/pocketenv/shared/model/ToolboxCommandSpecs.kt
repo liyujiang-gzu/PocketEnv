@@ -211,6 +211,30 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
                 launch = { _ -> "\"\$HOME/.local/bin/codewhale\"" },
             ),
+        "kiro" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // Kiro CLI 官方安装脚本：按官方口径静默下载后交给 bash 执行。
+                    "curl -fsSL " + tool.packages()[0] + " | bash"
+                },
+                update = { _ -> "kiro-cli update" },
+                remove = { _ ->
+                    // 官方提供 kiro-cli uninstall（移除二进制并退出登录，保留 ~/.kiro）；
+                    // 失败时兜底清三个二进制与 PATH 标记块；~/.kiro 用户数据交卸载弹窗决定。
+                    "if command -v kiro-cli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/kiro-cli\" ]; then " +
+                        "kiro_bin=\"\$HOME/.local/bin/kiro-cli\"; command -v kiro-cli >/dev/null 2>&1 && kiro_bin=kiro-cli; " +
+                        "\"\$kiro_bin\" uninstall >/dev/null 2>&1 || true; fi" +
+                        " ; rm -f \"\$HOME/.local/bin/kiro-cli\" \"\$HOME/.local/bin/kiro-cli-chat\" \"\$HOME/.local/bin/kiro-cli-term\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"" +
+                        " \"\$HOME/.zshrc\" \"\$HOME/.config/fish/config.fish\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/^# >>> kiro.* PATH >>>\$/,/^# <<< kiro.* PATH <<<\$/d' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 Kiro CLI"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
+                launch = { _ -> "\"\$HOME/.local/bin/kiro-cli\"" },
+            ),
         "grok" to
             ToolCommandSpec(
                 install = { tool, _ ->

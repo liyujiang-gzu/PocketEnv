@@ -39,5 +39,6 @@ class ToolboxAgentDependencyTest {
         assertFalse(agent("antigravity").needsNode())
         assertFalse(agent("pi").needsNode())
         assertFalse(agent("grok").needsNode())
+        assertFalse(agent("kiro").needsNode())
     }
 }

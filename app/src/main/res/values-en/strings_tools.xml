@@ -142,6 +142,8 @@
     <string name="tool_pi_summary">pi.dev · official install script (pi command)</string>
     <string name="tool_kilo_title">Kilo Code</string>
     <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
+    <string name="tool_kiro_title">Kiro CLI</string>
+    <string name="tool_kiro_summary">Amazon · official install script</string>
     <string name="tool_grok_title">Grok Build</string>
     <string name="tool_grok_summary">SpaceXAI · official install script (successor to Cursor)</string>
     <string name="tool_codebuddy_title">CodeBuddy</string>

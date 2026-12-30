@@ -129,7 +129,8 @@ class ToolboxTest {
         assertEquals("trae 应排在 QwenCode 之前", "qwen", agents[agents.indexOf("trae") + 1])
         assertEquals("QwenCode 应排在 MiMoCode 之前", "mimo", agents[agents.indexOf("qwen") + 1])
         assertEquals("MiMoCode 应排在 CodeWhale 之前", "codewhale", agents[agents.indexOf("mimo") + 1])
-        assertEquals("Grok Build 应排在 Kilo Code 之后", "grok", agents[agents.indexOf("kilo") + 1])
+        assertEquals("Kiro CLI 应排在 Kilo Code 之后", "kiro", agents[agents.indexOf("kilo") + 1])
+        assertEquals("Grok Build 应排在 Kiro CLI 之后", "grok", agents[agents.indexOf("kiro") + 1])
         assertEquals("CodeBuddy 应排在 Grok Build 之后", "codebuddy", agents[agents.indexOf("grok") + 1])
         assertFalse("Gemini CLI 应已移除", "gemini" in agents)
         assertEquals(
@@ -417,7 +418,7 @@ class ToolboxTest {
         // 分区归属：智能体基底为 dsh、pi；编程智能体不含业务智能体；业务智能体恰含二者
         assertEquals(listOf("dsh", "pi"), Toolbox.AGENT_OS_SECTION.tools().map { it.id() })
         val codingIds = Toolbox.AI_AGENT_SECTION.tools().map { it.id() }
-        assertEquals(14, codingIds.size)
+        assertEquals(15, codingIds.size)
         assertFalse("dsh 不作为编程智能体", "dsh" in codingIds)
         assertFalse("pi 不作为编程智能体", "pi" in codingIds)
         assertFalse("open-code-review" in codingIds)
@@ -455,12 +456,14 @@ class ToolboxTest {
         // 配置文件型（opencode/kilo/mimo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
         // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，含智能体基底中的 Pi）
-        for (id in listOf("opencode", "claude", "codex", "antigravity", "copilot", "pi", "kilo", "grok", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")) {
+        for (id in listOf("opencode", "claude", "codex", "antigravity", "copilot", "pi", "kilo", "kiro", "grok", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
         assertTrue("Pi 应支持 MCP 注册", "pi" in Toolbox.MCP_AGENT_IDS)
         assertTrue("MiMoCode 应支持 MCP 注册", "mimo" in Toolbox.MCP_AGENT_IDS)
         assertTrue("MiMoCode 检测查配置目录", script.contains("mimocode.json") && script.contains("\$HOME/.mimocode/bin/mimo"))
+        assertTrue("Kiro CLI 应支持 MCP 注册", "kiro" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("Kiro CLI 检测走 kiro-cli mcp list", script.contains("kiro_bin") && script.contains("mcp list global"))
         assertTrue("Grok Build 应支持 MCP 注册", "grok" in Toolbox.MCP_AGENT_IDS)
         assertTrue("Grok Build 检测走 grok mcp list", script.contains("grok_bin") && script.contains("mcp list"))
         assertFalse("已移除的 Gemini CLI 不应出现在 MCP 列表", "gemini" in Toolbox.MCP_AGENT_IDS)
@@ -475,14 +478,14 @@ class ToolboxTest {
     @Test
     fun `projectAgents 只包含编程智能体分组`() {
         val ids = Toolbox.projectAgents().map { it.id() }
-        assertEquals(14, ids.size)
+        assertEquals(15, ids.size)
         assertEquals("opencode", ids.first())
         assertEquals(Toolbox.AI_AGENT_SECTION.tools().map { it.id() }, ids)
         assertFalse("dsh 作为智能体基底不参与项目启动", "dsh" in ids)
         assertFalse("pi 作为智能体基底不参与项目启动", "pi" in ids)
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
-        assertEquals("设置页仍展示全部智能体", 18, Toolbox.aiAgents().size)
+        assertEquals("设置页仍展示全部智能体", 19, Toolbox.aiAgents().size)
         assertNull("Gemini CLI 应已移除", Toolbox.find("gemini"))
     }
 
@@ -667,6 +670,45 @@ class ToolboxTest {
         assertTrue("CodeWhale MCP 应使用 --command/--arg", add.contains("codewhale_bin") && add.contains("--command='playwright'") && add.contains("--arg='mcp'") && add.contains("--arg='--headless'"))
         val remove = Toolbox.mcpRemoveScript("ai-search")
         assertTrue("CodeWhale MCP 应可移除", remove.contains("codewhale_bin") && remove.contains("mcp remove ai-search"))
+    }
+
+    @Test
+    fun `Kiro CLI 安装更新卸载与 MCP 契约`() {
+        val kiro = tool("kiro")
+        assertEquals(Toolbox.Kind.CURL, kiro.kind())
+        assertFalse("curl 类不依赖 node", kiro.needsNode())
+        assertEquals("curl -fsSL https://cli.kiro.dev/install | bash", kiro.installCommand())
+        assertEquals("kiro-cli update", kiro.updateCommand())
+        assertEquals(
+            "状态检测回退 ~/.local/bin",
+            "if command -v kiro-cli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/kiro-cli\" ]; " +
+                "then echo kiro=1; else echo kiro=0; fi",
+            kiro.statusCheck(),
+        )
+        assertEquals("\"\$HOME/.local/bin/kiro-cli\"", kiro.launchCommand())
+        assertEquals(listOf("\$HOME/.kiro"), kiro.userData()?.toList())
+        val remove = kiro.removeCommand()
+        assertTrue("应优先调用官方卸载", remove.contains("\"\$kiro_bin\" uninstall"))
+        assertTrue(
+            "应兜底清理三个二进制",
+            remove.contains("rm -f \"\$HOME/.local/bin/kiro-cli\" \"\$HOME/.local/bin/kiro-cli-chat\" \"\$HOME/.local/bin/kiro-cli-term\""),
+        )
+        assertFalse("卸载本体不应误删用户数据目录", remove.contains("rm -rf \"\$HOME/.kiro\""))
+        val add = Toolbox.mcpConfigureScript("ai-search", "playwright mcp --headless", setOf("kiro"))
+        assertTrue(
+            "Kiro CLI MCP 注册走 mcp add --name/--command/--args/--scope global",
+            add.contains("kiro_bin") &&
+                add.contains("\"\$kiro_bin\" mcp remove --name ai-search --scope global") &&
+                add.contains("\"\$kiro_bin\" mcp add --name ai-search --command 'playwright'") &&
+                add.contains("--args='mcp'") &&
+                add.contains("--args='--headless'") &&
+                add.contains("--scope global"),
+        )
+        val mcpRemove = Toolbox.mcpRemoveScript("ai-search")
+        assertTrue(
+            "Kiro CLI MCP 应可移除",
+            mcpRemove.contains("\"\$kiro_bin\" mcp remove --name ai-search --scope global"),
+        )
     }
 
     @Test
