@@ -29,12 +29,20 @@ class SkillPacks private constructor() {
         private val id: String,
         private val marker: String,
         private val dirs: List<String>,
+        /**
+         * 是否归属设置页「工作流」分区。分类原则：有阶段衔接的进工作流，一次跑完的
+         * 进技能包，碰外部系统的进连接器；superpowers 全族是「头脑风暴→计划→实现→
+         * 验证→审查→提交」的分阶段工作流，其余技能单次执行完即止，留在技能包分区。
+         */
+        private val workflow: Boolean = false,
     ) {
         fun id(): String = id
 
         fun marker(): String = marker
 
         fun dirs(): List<String> = dirs
+
+        fun workflow(): Boolean = workflow
     }
 
     companion object {
@@ -82,8 +90,8 @@ class SkillPacks private constructor() {
                 "brooks-verify",
             )
 
-        private val SUPERPOWERS = Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS)
-        private val SUPERPOWERS_ZH = Pack("superpowers_zh", "brainstorming", SUPERPOWERS_DIRS)
+        private val SUPERPOWERS = Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS, workflow = true)
+        private val SUPERPOWERS_ZH = Pack("superpowers_zh", "brainstorming", SUPERPOWERS_DIRS, workflow = true)
         private val BROOKS = Pack("brooks", "brooks-review", BROOKS_DIRS)
         private val IMPECCABLE = Pack("impeccable", "impeccable", listOf("impeccable"))
         private val JSCPD = Pack("jscpd", "jscpd", listOf("jscpd"))

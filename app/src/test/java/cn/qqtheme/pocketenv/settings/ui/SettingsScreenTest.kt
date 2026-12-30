@@ -1219,6 +1219,7 @@ class SettingsScreenTest {
         )
 
         val context = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(context.getString(R.string.settings_section_workflows)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.tool("opencode")).assertDoesNotExist()
@@ -1235,7 +1236,28 @@ class SettingsScreenTest {
             },
         )
 
+        // 工作流与技能包分区拆分后，「技能」只命中技能包分区，superpowers 归工作流分区不再出现
+        compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.skillCard("jscpd")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("settings_section_mcp")).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
+    fun 智能页搜索工作流命中工作流分区() {
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                toolQuery = "工作流"
+                skillPacks = SkillPacks.forLocale("zh")
+            },
+        )
+
+        // 分区标题命中时该分区全部行可见：superpowers 与占位工作流都在
         compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertExists()
+        compose.onNodeWithTag(TestTags.skillCard("tech_feasibility")).assertExists()
+        compose.onNodeWithTag(TestTags.skillCard("column_planning")).assertExists()
+        compose.onNodeWithTag(TestTags.settingsSection("settings_section_agent_skills")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.settingsSection("settings_section_mcp")).assertDoesNotExist()
     }
 
@@ -1254,7 +1276,7 @@ class SettingsScreenTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
-    fun 智能页展示智能体技能包与连接器分区() {
+    fun 智能页展示智能体工作流技能包与连接器分区() {
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
         render(
@@ -1264,6 +1286,7 @@ class SettingsScreenTest {
                     setOf(
                         "settings_section_agent_os",
                         "settings_section_ai_agents",
+                        "settings_section_workflows",
                         "settings_section_agent_skills",
                         "settings_section_mcp",
                     )
@@ -1281,12 +1304,18 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.tool("opencode")).assertHasNoClickAction()
         compose.onNodeWithTag(TestTags.toolReinstall("opencode")).performClick()
         assertEquals("opencode", callbacks.reinstallTool?.id())
-        // 五个分区标题存在（页面可滚动，可能不在可视区内；标题经 toolboxString 映射，漏配会渲染成 key 字面量）
+        // 六个分区标题存在（页面可滚动，可能不在可视区内；标题经 toolboxString 映射，漏配会渲染成 key 字面量）
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_os)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_ai_agents)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_other_agents)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_section_workflows)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_mcp)).assertExists()
+        // 工作流分区收录 superpowers 家族与占位工作流
+        compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertExists()
+        compose.onNodeWithTag(TestTags.skillCard("tech_feasibility")).assertExists()
+        // 占位工作流仅展示：不得出现安装按钮（误接线会以未知技能包 id 走安装链路）
+        compose.onNodeWithTag(TestTags.skill("tech_feasibility")).assertDoesNotExist()
         // 技能包：已安装显示重装/更新 + 卸载，未安装显示安装
         compose.onNodeWithTag(TestTags.skill("brooks")).assertDoesNotExist()
         compose.onNodeWithTag(TestTags.skillUpdate("brooks")).performScrollTo().performClick()
@@ -1308,6 +1337,31 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.tool("sculta-3d")).assertExists()
         compose.onNodeWithTag(TestTags.toolInstall("sculta-3d")).performScrollTo().performClick()
         assertEquals("sculta-3d", callbacks.installTool?.id())
+    }
+
+    @Test
+    fun 智能页软著材料整理卡点击引导专业版() {
+        val callbacks = RecordingCallbacks()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                expandedSections = setOf("settings_section_agent_skills")
+                skillPacks = SkillPacks.forLocale("zh")
+            },
+            callbacks,
+        )
+
+        // 技能包分区尾部的 Pro 功能卡：右侧 Pro 徽标，无安装按钮（不可安装，非 SkillPacks）
+        compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performScrollTo().assertExists()
+        // 卡内徽标有唯一 tag：不受「模型供应商」等其余 Pro 徽标牵连（tag 仅 unmerged tree 可见）
+        compose.onNodeWithTag("skill_badge_copyright_kit", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(TestTags.skill("copyright_kit")).assertDoesNotExist()
+        // 整卡可点：弹专业版引导，「看专业版」走下载回调后弹窗关闭
+        compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performClick()
+        compose.onNodeWithTag("pro_guide_dialog").assertIsDisplayed()
+        compose.onNodeWithTag("pro_guide_download").performClick()
+        assertTrue("软著材料整理应引导专业版", callbacks.downloadPro)
+        compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
     }
 
     @Test
@@ -1894,10 +1948,10 @@ class SettingsScreenTest {
         toggleSection("settings_section_agent_os", TestTags.tool("dsh"))
         toggleSection("settings_section_ai_agents", TestTags.tool("opencode"))
         toggleSection("settings_section_other_agents", TestTags.tool("open-code-review"))
-        toggleSection(SKILLS_SECTION_KEY, TestTags.skillCard("superpowers_zh"))
+        toggleSection(SKILLS_SECTION_KEY, TestTags.skillCard("jscpd"))
         toggleSection("settings_section_mcp", TestTags.tool("playwright-mcp"))
         toggleSection("settings_section_ai_agents", TestTags.tool("opencode"))
-        toggleSection(SKILLS_SECTION_KEY, TestTags.skillCard("superpowers_zh"))
+        toggleSection(WORKFLOWS_SECTION_KEY, TestTags.skillCard("superpowers_zh"))
     }
 
     @Test
