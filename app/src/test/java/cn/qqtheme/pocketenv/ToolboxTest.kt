@@ -844,14 +844,20 @@ class ToolboxTest {
     }
 
     @Test
-    fun `installIfMissingCommand 先探测再安装`() {
+    fun `installIfMissingCommand 任意可用运行时即跳过安装`() {
         val node = tool("node")
-        val script = node.installIfMissingCommand()
-        assertTrue("应先执行状态检测", script.contains(node.statusCheck()))
-        assertTrue("应按 node=1 判断已安装", script.contains("node=1"))
-        assertTrue("未安装时执行安装命令", script.contains(node.installCommand()))
+        val nodeScript = node.installIfMissingCommand()
+        assertTrue("Node 应以任意 node -v 可用判断", nodeScript.contains("node -v"))
+        assertTrue("已安装时应打印跳过提示", nodeScript.contains("已安装，跳过"))
+        assertTrue("未安装时执行安装命令", nodeScript.contains(node.installCommand()))
+        assertFalse("不应要求匹配默认 Node 版本", nodeScript.contains(node.statusCheck()))
+
         val python = tool("python")
-        assertTrue("Python 同样先探测", python.installIfMissingCommand().contains(python.statusCheck()))
+        val pythonScript = python.installIfMissingCommand()
+        assertTrue("Python 应以任意 python3 --version 可用判断", pythonScript.contains("python3 --version"))
+        assertTrue("已安装时应打印跳过提示", pythonScript.contains("已安装，跳过"))
+        assertTrue("未安装时执行安装命令", pythonScript.contains(python.installCommand()))
+        assertFalse("不应要求匹配默认 Python 版本", pythonScript.contains(python.statusCheck()))
     }
 
     @Test
