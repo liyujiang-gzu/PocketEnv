@@ -80,13 +80,20 @@ class ProjectController(
     private val dshListener =
         object : DshLauncher.Listener {
             override fun onDshUrl(url: String) {
+                viewModel.finishDshLaunch()
                 navigator.openWebPage(url, activity.getString(R.string.tool_dsh_title))
             }
 
-            override fun onDshExit() = Unit
+            override fun onDshExit() {
+                viewModel.endDshLaunch()
+            }
 
             override fun onDshError(message: String) {
-                SnackbarManager.error(activity.getString(R.string.project_dsh_start_failed, message))
+                viewModel.failDshLaunch(message)
+            }
+
+            override fun onDshLog(line: String) {
+                viewModel.appendDshLog(line)
             }
         }
     private val sessionDrawer =
@@ -312,6 +319,7 @@ class ProjectController(
     }
 
     override fun onLaunchDsh() {
+        viewModel.beginDshLaunch()
         DshLauncher.launchOrOpen(activity.applicationContext, Projects.resolveWorkspace(workspace), dshListener)
     }
 
