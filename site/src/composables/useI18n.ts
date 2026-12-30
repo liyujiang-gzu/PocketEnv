@@ -7,7 +7,7 @@ const LANG_KEY = 'pocketenv-lang'
 
 // 联系方式运行时拼接，静态 HTML 不出现明文邮箱
 const CONTACT_EMAIL = ['1032694760', 'qq.com'].join('@')
-const fillContact = (text: string): string => text.replaceAll('{email}', CONTACT_EMAIL)
+const fillContact = (text: string): string => text.replace(/\{email\}/g, CONTACT_EMAIL)
 
 // SSR 安全：不在模块顶层读 localStorage（Node 无该对象）。初始 zh 与 SSG
 // 预渲染的静态正文一致（避免 hydration 不匹配）；客户端挂载后由
