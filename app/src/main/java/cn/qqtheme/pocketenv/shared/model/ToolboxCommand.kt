@@ -126,10 +126,18 @@ fun Toolbox.Tool.updateCommand(): String = TOOL_COMMAND_SPECS[id()]?.update?.inv
  * 安装前先探测：已安装则打印跳过提示并成功退出，未安装才执行 [installCommand]。
  *
  * <p>供安装向导的 Node.js / Python 使用，避免用户已经装好运行时仍重复安装。
+ * Node.js / Python 以任意可用运行时（`node -v` / `python3 --version`）为准，
+ * 不要求匹配设置页默认版本。
  */
-fun Toolbox.Tool.installIfMissingCommand(): String =
-    "if { " + statusCheck() + "; } | grep -q '^" + id() + "=1$'; then " +
-        "echo '已安装，跳过'; else " + installCommand() + "; fi"
+fun Toolbox.Tool.installIfMissingCommand(): String {
+    val installed =
+        when (kind()) {
+            Toolbox.Kind.NODE -> "node -v >/dev/null 2>&1"
+            Toolbox.Kind.PYTHON -> "python3 --version >/dev/null 2>&1"
+            else -> "{ " + statusCheck() + "; } | grep -q '^" + id() + "=1$'"
+        }
+    return "if " + installed + "; then echo '已安装，跳过'; else " + installCommand() + "; fi"
+}
 
 /** Playwright 支持的浏览器（配置菜单、下载命令与安装状态检测共用同一取值域）。 */
 internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
