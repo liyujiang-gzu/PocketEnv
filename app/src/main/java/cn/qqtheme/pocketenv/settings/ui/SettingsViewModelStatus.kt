@@ -173,11 +173,7 @@ internal fun SettingsViewModel.isInstalled(id: String): Boolean = ui.installed[i
  * 任意可用的 Node.js 都满足依赖判断：以当前 `node -v` 可输出为准，
  * 不要求匹配设置页默认的 Node 22；同时兼容各版本安装目录已就绪但状态尚未刷新。
  */
-internal fun SettingsViewModel.hasNodeRuntime(): Boolean =
-    ui.nodeCurrentVersion.isNotBlank() ||
-        isInstalled("node") ||
-        isInstalled("node24") ||
-        isInstalled("node26")
+internal fun SettingsViewModel.hasNodeRuntime(): Boolean = ui.nodeCurrentVersion.isNotBlank() || ToolboxVersions.NODE.any { isInstalled(it.id) }
 
 private fun SettingsViewModel.parseInt(value: String): Int =
     try {
