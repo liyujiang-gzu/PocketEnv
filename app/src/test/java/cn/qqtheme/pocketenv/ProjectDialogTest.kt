@@ -153,7 +153,8 @@ class ProjectDialogTest {
 
         assertEquals(app.getString(R.string.terminal_stop_running_title), dialog.title)
         assertEquals(app.getString(R.string.terminal_stop_running_message, "1. bash"), dialog.message)
-        assertTrue("结束会话是可中断操作，确认按钮应带警告色", dialog.warning)
+        assertTrue("结束会话为破坏性操作，确认按钮应为危险色", dialog.danger)
+        assertFalse("危险色已覆盖警告语义，不应同时标记警告", dialog.warning)
 
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
