@@ -49,6 +49,12 @@ class Templates private constructor() {
         /** 合法项目名：字母/数字开头，只含字母数字与 . _ -。 */
         private val NAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
+        /** HyperFrames 可执行文件名（全局 npm 工具，设置页「超级帧渲染」安装）。 */
+        const val HYPERFRAMES_BIN = "hyperframes"
+
+        /** HyperFrames 新建项目的默认目录名。 */
+        const val HYPERFRAMES_DEFAULT_NAME = "hello-video"
+
         /** 项目名称是否合法（用作目录名，兼作 shellQuote 之外的显式防呆）。 */
         @JvmStatic
         fun isValidName(name: String?): Boolean = name != null && NAME.matcher(name).matches()
@@ -86,6 +92,34 @@ class Templates private constructor() {
                 " && cd " +
                 target +
                 " && git init"
+        }
+
+        /**
+         * 生成 HyperFrames 项目创建脚本：在工作区执行 `hyperframes init <name>`。
+         * 目标目录已存在则报错退出（防覆盖）。
+         */
+        @JvmStatic
+        fun hyperframesInitScript(
+            workspaceDir: String,
+            name: String,
+        ): String {
+            val target = Shell.quote(workspaceDir + "/" + name)
+            val workspace = Shell.quote(workspaceDir)
+            val failIfExists =
+                "[ -e " +
+                    target +
+                    " ] && { echo " +
+                    Shell.quote("创建失败：目标目录已存在 " + workspaceDir + "/" + name) +
+                    "; exit 1; };\n"
+            return failIfExists +
+                "mkdir -p " +
+                workspace +
+                " && cd " +
+                workspace +
+                " && " +
+                HYPERFRAMES_BIN +
+                " init " +
+                Shell.quote(name)
         }
 
         /**

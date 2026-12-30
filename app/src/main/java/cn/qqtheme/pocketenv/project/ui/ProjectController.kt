@@ -271,6 +271,7 @@ class ProjectController(
             ProjectTemplateKeys.IMPORT to { onImportProject() },
             ProjectTemplateKeys.VUE to { showNewVue3NameDialog() },
             ProjectTemplateKeys.ANDROID to { showNewAndroidNameDialog() },
+            ProjectTemplateKeys.HYPERFRAMES to { showNewHyperframesDialog() },
         )
 
     /** 从 SD 卡导入项目到工作区。 */
@@ -516,6 +517,18 @@ class ProjectController(
     /** 解压 assets 里的 Android 模板到 guest 暂存区，再搬进工作区并 git init。 */
     fun createAndroidProject(name: String) {
         gitCallbacks.ensureGit(Runnable { viewModel.createAndroidProject(name, rootfs()) })
+    }
+
+    /** 确认 hyperframes 命令可用后输入 HyperFrames 项目名，校验通过后创建。 */
+    private fun showNewHyperframesDialog() {
+        viewModel.ensureHyperframes {
+            viewModel.showNewHyperframesNameDialog { createHyperframesProject(it) }
+        }
+    }
+
+    /** 在工作区执行 `hyperframes init <name>` 创建项目。 */
+    fun createHyperframesProject(name: String) {
+        viewModel.createHyperframesProject(name)
     }
 
     /** 后台检测已安装的 AI Agent（只跑 AI Agent 分区的状态命令，轻量）。 */

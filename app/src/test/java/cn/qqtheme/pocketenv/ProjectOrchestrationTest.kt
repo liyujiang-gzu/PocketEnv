@@ -21,8 +21,10 @@ import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
 import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
 import cn.qqtheme.pocketenv.project.ui.confirmGitDelete
+import cn.qqtheme.pocketenv.project.ui.createHyperframesProject
 import cn.qqtheme.pocketenv.project.ui.discardGit
 import cn.qqtheme.pocketenv.project.ui.ensureBuildEnv
+import cn.qqtheme.pocketenv.project.ui.ensureHyperframes
 import cn.qqtheme.pocketenv.project.ui.exportProject
 import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
@@ -866,6 +868,67 @@ class ProjectOrchestrationTest {
         assertTrue("确认后应触发去安装", installed)
     }
 
+    // ---------------- HyperFrames 新建 ----------------
+
+    @Test
+    fun `ensureHyperframes 命令可用时继续流程`() {
+        repo.hyperframesStatusResult = "hyperframes=1"
+        var ready = false
+
+        viewModel.ensureHyperframes { ready = true }
+
+        await { ready }
+        assertNull("命令可用不应提示安装", SnackbarManager.lastMessage)
+    }
+
+    @Test
+    fun `ensureHyperframes 命令缺失时提示先安装且不继续`() {
+        repo.hyperframesStatusResult = "hyperframes=0"
+        var ready = false
+
+        viewModel.ensureHyperframes { ready = true }
+
+        await { SnackbarManager.lastMessage != null }
+        assertFalse("命令缺失不应进入创建流程", ready)
+        assertEquals(
+            app.getString(R.string.project_hyperframes_missing),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertEquals(SnackbarType.WARNING, SnackbarManager.lastMessage?.type)
+    }
+
+    @Test
+    fun `ensureHyperframes 检测失败时同样提示先安装`() {
+        repo.hyperframesStatusError = IllegalStateException("boom")
+        var ready = false
+
+        viewModel.ensureHyperframes { ready = true }
+
+        await { SnackbarManager.lastMessage != null }
+        assertFalse("检测失败不应进入创建流程", ready)
+        assertEquals(
+            app.getString(R.string.project_hyperframes_missing),
+            SnackbarManager.lastMessage?.message,
+        )
+    }
+
+    @Test
+    fun `createHyperframesProject 执行 init 并在完成后刷新列表`() {
+        viewModel.workspace = "~/work/"
+
+        viewModel.createHyperframesProject("hello-video")
+
+        await {
+            repo.calls().contains("createHyperframes:hello-video") &&
+                repo.calls().contains("scanProjects")
+        }
+        assertEquals("应按输入名称执行 init", listOf("hello-video"), repo.hyperframesNames)
+        assertEquals(
+            listOf("createHyperframes:hello-video", "scanProjects"),
+            repo.calls(),
+        )
+    }
+
     // ---------------- 导出 ----------------
 
     @Test
@@ -999,6 +1062,9 @@ class ProjectOrchestrationTest {
         val commitSelections = ArrayList<Set<String>>()
         var commitError: Exception? = null
         var renameError: Exception? = null
+        var hyperframesStatusResult: String = "hyperframes=1"
+        var hyperframesStatusError: Exception? = null
+        val hyperframesNames = ArrayList<String>()
 
         fun reset() {
             queue.clear()
@@ -1015,6 +1081,9 @@ class ProjectOrchestrationTest {
             commitError = null
             renameError = null
             gitFileDiffResult = ""
+            hyperframesStatusResult = "hyperframes=1"
+            hyperframesStatusError = null
+            hyperframesNames.clear()
         }
 
         /** 按调用顺序返回记录的方法名。 */
@@ -1147,6 +1216,21 @@ class ProjectOrchestrationTest {
         override fun scanProjects(workspace: String?): String = record("scanProjects", "")
 
         override fun gitInstalledStatus(): String = record("gitInstalledStatus", gitInstalledStatusResult)
+
+        override fun hyperframesStatus(): String {
+            queue.add("hyperframesStatus")
+            hyperframesStatusError?.let { throw it }
+            return hyperframesStatusResult
+        }
+
+        override fun createHyperframes(
+            workspace: String?,
+            name: String,
+            onLine: Consumer<String>?,
+        ): String {
+            hyperframesNames.add(name)
+            return record("createHyperframes:$name", "")
+        }
 
         override fun agentsStatus(): String = record("agentsStatus", "")
 

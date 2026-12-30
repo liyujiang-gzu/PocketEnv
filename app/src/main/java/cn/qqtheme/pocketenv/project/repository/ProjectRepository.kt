@@ -46,6 +46,19 @@ open class ProjectRepository(
     /** 扫描工作区下的项目目录。 */
     open fun scanProjects(workspace: String?): String = runScript(Projects.listingScript(Projects.resolveWorkspace(workspace)), 20)
 
+    /** 检测 HyperFrames 命令可用性：输出 `hyperframes=1/0`。 */
+    open fun hyperframesStatus(): String =
+        runScript(
+            "command -v " +
+                Templates.HYPERFRAMES_BIN +
+                " >/dev/null 2>&1 && echo " +
+                Templates.HYPERFRAMES_BIN +
+                "=1 || echo " +
+                Templates.HYPERFRAMES_BIN +
+                "=0",
+            15,
+        )
+
     /** 汇总已安装编程智能体的检测输出（项目页只使用编程智能体分组）。 */
     open fun agentsStatus(): String {
         val script = StringBuilder()
@@ -234,6 +247,13 @@ open class ProjectRepository(
         name: String,
         onLine: Consumer<String>? = null,
     ): String = createFromTemplate(Templates.ANDROID_ASSET, rootfs, workspace, name, onLine)
+
+    /** 在工作区执行 `hyperframes init <name>` 创建项目；初始化可能安装依赖，给足超时。 */
+    open fun createHyperframes(
+        workspace: String?,
+        name: String,
+        onLine: Consumer<String>? = null,
+    ): String = runScript(Templates.hyperframesInitScript(Projects.resolveWorkspace(workspace), name), 300, onLine)
 
     /** 模板创建共用流程：宿主解压改名 → 脚本搬进工作区并 git init。 */
     private fun createFromTemplate(

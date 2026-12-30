@@ -16,6 +16,7 @@ import android.content.Context
 import cn.qqtheme.pocketenv.api.GuestScriptApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -87,6 +88,24 @@ class ProjectRepositoryTest {
             "cd '/root/work' && git clone --progress 'https://github.com/me/repo.git'",
             api.lastScript,
         )
+    }
+
+    @Test
+    fun `HyperFrames 状态检测与创建脚本`() {
+        val api = RecordingScriptApi()
+        val repository = ProjectRepository(context, api)
+
+        repository.hyperframesStatus()
+        val statusScript = api.lastScript.orEmpty()
+        assertTrue("应检测 hyperframes 命令", statusScript.contains("command -v hyperframes"))
+        assertTrue("应输出可解析的标记", statusScript.contains("echo hyperframes=1") && statusScript.contains("echo hyperframes=0"))
+
+        repository.createHyperframes("~/work", "hello-video")
+        assertTrue(
+            "应在解析后的工作区执行 hyperframes init",
+            api.lastScript.orEmpty().contains("mkdir -p '/root/work' && cd '/root/work' && hyperframes init 'hello-video'"),
+        )
+        assertEquals(300_000L, api.lastTimeoutMs)
     }
 
     private class RecordingScriptApi : GuestScriptApi {
