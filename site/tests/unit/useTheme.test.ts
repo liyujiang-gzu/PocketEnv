@@ -2,19 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initTheme, restoreTheme, setTheme, useTheme } from '../../src/composables/useTheme.ts'
 
-interface FakeMedia {
-  matches: boolean
-  listeners: Set<() => void>
-  addEventListener: (type: string, cb: () => void) => void
-  removeEventListener: (type: string, cb: () => void) => void
-  setMatches: (next: boolean) => void
-}
-
 interface EnvOptions {
   search?: string
   stored?: string
-  systemLight?: boolean
-  hasMatchMedia?: boolean
   readThrows?: boolean
   writeThrows?: boolean
 }
@@ -46,48 +36,27 @@ function setupEnv(options: EnvOptions) {
     },
   }
 
-  const media: FakeMedia = {
-    matches: options.systemLight ?? false,
-    listeners: new Set(),
-    addEventListener(_type, cb) {
-      media.listeners.add(cb)
-    },
-    removeEventListener(_type, cb) {
-      media.listeners.delete(cb)
-    },
-    setMatches(next) {
-      media.matches = next
-      for (const cb of [...media.listeners]) cb()
-    },
-  }
-
-  const windowMock = {
-    matchMedia: options.hasMatchMedia === false ? undefined : () => media,
-  }
-
   Object.assign(globalThis, {
     document: documentMock,
     localStorage: localStorageMock,
     location: { search: options.search ?? '' },
-    window: windowMock,
   })
 
-  return { attrs, storage, media }
+  return { attrs, storage }
 }
 
-void test('initTheme：?theme= 查询参数优先于本地偏好与系统主题', () => {
-  const env = setupEnv({ search: '?foo=1&theme=dark&bar=2', stored: 'light', systemLight: true })
+void test('initTheme：?theme= 查询参数优先于本地偏好', () => {
+  const env = setupEnv({ search: '?foo=1&theme=dark&bar=2', stored: 'light' })
   initTheme()
   restoreTheme()
 
   assert.equal(env.attrs.get('data-theme'), 'dark')
   assert.equal(useTheme().theme.value, 'dark')
   assert.equal(env.storage.get('pocketenv-theme'), 'light')
-  assert.equal(env.media.listeners.size, 0)
 })
 
 void test('initTheme：查询参数为 light 时覆盖本地深色偏好', () => {
-  const env = setupEnv({ search: '?theme=light', stored: 'dark', systemLight: false })
+  const env = setupEnv({ search: '?theme=light', stored: 'dark' })
   initTheme()
   restoreTheme()
 
@@ -96,7 +65,7 @@ void test('initTheme：查询参数为 light 时覆盖本地深色偏好', () =>
 })
 
 void test('initTheme：非法查询参数被忽略，回退本地偏好', () => {
-  const env = setupEnv({ search: '?theme=sepia', stored: 'light', systemLight: false })
+  const env = setupEnv({ search: '?theme=sepia', stored: 'light' })
   initTheme()
   restoreTheme()
 
@@ -104,90 +73,53 @@ void test('initTheme：非法查询参数被忽略，回退本地偏好', () => 
   assert.equal(useTheme().theme.value, 'light')
 })
 
-void test('initTheme：本地偏好优先于系统主题，且不监听系统变化', () => {
-  const env = setupEnv({ stored: 'dark', systemLight: true })
+void test('initTheme：本地偏好优先于默认浅色', () => {
+  const env = setupEnv({ stored: 'dark' })
   initTheme()
   restoreTheme()
 
   assert.equal(env.attrs.get('data-theme'), 'dark')
   assert.equal(useTheme().theme.value, 'dark')
-  assert.equal(env.media.listeners.size, 0)
 })
 
-void test('initTheme：无本地偏好时跟随系统并响应系统切换', () => {
-  const env = setupEnv({ systemLight: false })
+void test('initTheme：无本地偏好时默认浅色', () => {
+  const env = setupEnv({})
   initTheme()
   restoreTheme()
+
+  assert.equal(env.attrs.get('data-theme'), 'light')
+  assert.equal(useTheme().theme.value, 'light')
+})
+
+void test('initTheme：本地偏好无效时回退默认浅色', () => {
+  const env = setupEnv({ stored: 'sepia' })
+  initTheme()
+  restoreTheme()
+
+  assert.equal(env.attrs.get('data-theme'), 'light')
+  assert.equal(useTheme().theme.value, 'light')
+})
+
+void test('initTheme：读取本地偏好失败时回退默认浅色', () => {
+  const env = setupEnv({ readThrows: true })
+  initTheme()
+  restoreTheme()
+
+  assert.equal(env.attrs.get('data-theme'), 'light')
+  assert.equal(useTheme().theme.value, 'light')
+})
+
+void test('手动选择主题后持久化', () => {
+  const env = setupEnv({})
+  setTheme('dark')
 
   assert.equal(env.attrs.get('data-theme'), 'dark')
   assert.equal(useTheme().theme.value, 'dark')
-
-  env.media.setMatches(true)
-  assert.equal(env.attrs.get('data-theme'), 'light')
-  assert.equal(useTheme().theme.value, 'light')
-})
-
-void test('initTheme：本地偏好无效时回退系统主题', () => {
-  const env = setupEnv({ stored: 'sepia', systemLight: true })
-  initTheme()
-  restoreTheme()
-
-  assert.equal(env.attrs.get('data-theme'), 'light')
-  assert.equal(useTheme().theme.value, 'light')
-})
-
-void test('initTheme：读取本地偏好失败时回退系统主题', () => {
-  const env = setupEnv({ readThrows: true, systemLight: true })
-  initTheme()
-  restoreTheme()
-
-  assert.equal(env.attrs.get('data-theme'), 'light')
-  assert.equal(useTheme().theme.value, 'light')
-})
-
-void test('环境不支持系统主题检测时保持默认深色', () => {
-  const env = setupEnv({ stored: '', hasMatchMedia: false })
-  initTheme()
-  restoreTheme()
-
-  assert.equal(env.attrs.get('data-theme'), undefined)
-  assert.equal(useTheme().theme.value, 'dark')
-})
-
-void test('重复初始化主题时系统主题监听不叠加', () => {
-  const first = setupEnv({ systemLight: false })
-  initTheme()
-  assert.equal(first.media.listeners.size, 1)
-
-  const second = setupEnv({ systemLight: true })
-  initTheme()
-  restoreTheme()
-
-  assert.equal(first.media.listeners.size, 0)
-  assert.equal(second.media.listeners.size, 1)
-  assert.equal(second.attrs.get('data-theme'), 'light')
-  assert.equal(useTheme().theme.value, 'light')
-})
-
-void test('手动选择主题后持久化，并停止响应系统主题变化', () => {
-  const env = setupEnv({ systemLight: false })
-  initTheme()
-  restoreTheme()
-  assert.equal(env.media.listeners.size, 1)
-
-  setTheme('light')
-  assert.equal(env.attrs.get('data-theme'), 'light')
-  assert.equal(useTheme().theme.value, 'light')
-  assert.equal(env.storage.get('pocketenv-theme'), 'light')
-  assert.equal(env.media.listeners.size, 0)
-
-  env.media.setMatches(false)
-  assert.equal(env.attrs.get('data-theme'), 'light')
-  assert.equal(useTheme().theme.value, 'light')
+  assert.equal(env.storage.get('pocketenv-theme'), 'dark')
 })
 
 void test('写入本地偏好失败时仍完成主题切换与页面更新', () => {
-  const env = setupEnv({ writeThrows: true, systemLight: false })
+  const env = setupEnv({ writeThrows: true })
   setTheme('light')
 
   assert.equal(env.attrs.get('data-theme'), 'light')
@@ -196,10 +128,21 @@ void test('写入本地偏好失败时仍完成主题切换与页面更新', () 
 })
 
 void test('客户端挂载后，主题切换状态同步页面实际生效主题', () => {
-  const env = setupEnv({ search: '?theme=light', systemLight: false })
+  const env = setupEnv({ search: '?theme=light' })
   initTheme()
   restoreTheme()
 
   assert.equal(env.attrs.get('data-theme'), 'light')
+  assert.equal(useTheme().theme.value, 'light')
+})
+
+void test('客户端挂载后，非深色一律视为默认浅色', () => {
+  const env = setupEnv({ stored: 'dark' })
+  initTheme()
+  restoreTheme()
+  assert.equal(useTheme().theme.value, 'dark')
+
+  env.attrs.set('data-theme', 'light')
+  restoreTheme()
   assert.equal(useTheme().theme.value, 'light')
 })

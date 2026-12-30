@@ -3,23 +3,6 @@
  * 复用官网视觉（偏暖近黑底 + 青蓝强调），仅中文，窄屏自适应
  * ============================================================ */
 :root {
-  color-scheme: dark;
-  --bg: #0a0b0c;
-  --surface: #16181b;
-  --surface-2: #1d2024;
-  --line: #26292e;
-  --text: #eef1f4;
-  --muted: #9aa3ad;
-  --faint: #6b747e;
-  --accent: #4dd0e1;
-  --code-bg: #1d2024;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans CJK SC", "PingFang SC", sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-  --nav-h: 60px;
-}
-
-/* 浅色配色：应用内 WebView 明亮模式经 ?theme=light 触发 */
-[data-theme="light"] {
   color-scheme: light;
   --bg: #f4fafb;
   --surface: #ffffff;
@@ -30,22 +13,23 @@
   --faint: #6c7b80;
   --accent: #00666e;
   --code-bg: #eef4f5;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans CJK SC", "PingFang SC", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --nav-h: 60px;
 }
 
-/* 未设置 data-theme 时跟随系统深浅 */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    color-scheme: light;
-    --bg: #f4fafb;
-    --surface: #ffffff;
-    --surface-2: #f0f6f7;
-    --line: #c9d8da;
-    --text: #161d1e;
-    --muted: #46555a;
-    --faint: #6c7b80;
-    --accent: #00666e;
-    --code-bg: #eef4f5;
-  }
+/* 深色配色：手动切换或应用内 WebView 深色模式经 ?theme=dark 触发 */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0b0c;
+  --surface: #16181b;
+  --surface-2: #1d2024;
+  --line: #26292e;
+  --text: #eef1f4;
+  --muted: #9aa3ad;
+  --faint: #6b747e;
+  --accent: #4dd0e1;
+  --code-bg: #1d2024;
 }
 
 * { box-sizing: border-box; }
