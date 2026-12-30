@@ -36,6 +36,7 @@ import cn.qqtheme.pocketenv.settings.ui.confirmSkillUninstall
 import cn.qqtheme.pocketenv.settings.ui.credentialFor
 import cn.qqtheme.pocketenv.settings.ui.expandGitSection
 import cn.qqtheme.pocketenv.settings.ui.expandSection
+import cn.qqtheme.pocketenv.settings.ui.installGenImageLauncher
 import cn.qqtheme.pocketenv.settings.ui.maybeShowBatteryWarning
 import cn.qqtheme.pocketenv.settings.ui.mirrorChoices
 import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
@@ -60,6 +61,7 @@ import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
 import cn.qqtheme.pocketenv.settings.ui.toggleSection
 import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
+import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -827,6 +829,49 @@ class SettingsViewModelTest {
         viewModel.configureGenImage { _, _ -> }
         await { viewModel.ui.dialog is DialogState.Form }
         assertTrue("Node.js 已安装应直接进入模型配置", viewModel.ui.dialog is DialogState.Form)
+    }
+
+    @Test
+    fun `configureGenImage 当前存在任意 node -v 即可打开模型配置`() {
+        viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+        viewModel.ui.nodeCurrentVersion = "20.11.1"
+        viewModel.configureGenImage { _, _ -> }
+        await { viewModel.ui.dialog is DialogState.Form }
+        assertTrue("任意 node -v 可用即应进入模型配置，不要求 Node 22", viewModel.ui.dialog is DialogState.Form)
+    }
+
+    @Test
+    fun `installGenImageLauncher 任意 node -v 可用时直接写入启动器`() {
+        runBlocking { viewModel.prefs.putGenImageConfig(GenImageConfig("http://x", "key", "model")) }
+        viewModel.ui.nodeCurrentVersion = "20.11.1"
+        var captured: Pair<String, String>? = null
+        try {
+            viewModel.installGenImageLauncher { name, command -> captured = name to command }
+            await { captured != null }
+            val tool = Toolbox.find("gen-image")!!
+            assertEquals(app.getString(R.string.settings_install_action, tool.title(app)), captured?.first)
+            assertTrue(
+                "应写入包含已保存配置的启动器脚本，而不是引导安装 Node",
+                captured?.second?.contains("gen-image-mcp.cjs") == true,
+            )
+        } finally {
+            runBlocking { viewModel.prefs.clearGenImageConfig() }
+        }
+    }
+
+    @Test
+    fun `installGenImageLauncher 无可用 node 时进入 Node 安装引导`() {
+        runBlocking { viewModel.prefs.putGenImageConfig(GenImageConfig("http://x", "key", "model")) }
+        var captured: Pair<String, String>? = null
+        try {
+            viewModel.installGenImageLauncher { name, command -> captured = name to command }
+            await { viewModel.ui.dialog is DialogState.Confirm }
+            val dialog = viewModel.ui.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.settings_gen_image_node_required_title), dialog.title)
+            assertNull("无可用 Node 时不应直接写入启动器", captured)
+        } finally {
+            runBlocking { viewModel.prefs.clearGenImageConfig() }
+        }
     }
 
     @Test

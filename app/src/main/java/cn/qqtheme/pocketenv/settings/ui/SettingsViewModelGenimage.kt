@@ -52,7 +52,7 @@ fun SettingsViewModel.fetchGenImageModels(
  * 未安装时弹窗引导，用户确认后交由宿主终端执行 Node.js 安装命令。
  */
 fun SettingsViewModel.configureGenImage(onRunInTerminal: (String, String) -> Unit) {
-    if (isInstalled("node")) {
+    if (hasNodeRuntime()) {
         showGenImageModelConfig()
         return
     }
@@ -80,7 +80,7 @@ fun SettingsViewModel.configureGenImage(onRunInTerminal: (String, String) -> Uni
 fun SettingsViewModel.installGenImageLauncher(onRunInTerminal: (String, String) -> Unit) {
     viewModelScope.launch {
         val config = prefs.genImageConfig()
-        if (!config.isComplete() || !isInstalled("node")) {
+        if (!config.isComplete() || !hasNodeRuntime()) {
             configureGenImage(onRunInTerminal)
             return@launch
         }
