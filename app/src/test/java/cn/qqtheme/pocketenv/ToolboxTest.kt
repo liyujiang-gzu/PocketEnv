@@ -508,6 +508,13 @@ class ToolboxTest {
         val enMcp = Toolbox.mcpAgents("en").map { it.id() }
         assertTrue("英文 MCP 列表展示国际版", "qodercli" in enMcp)
         assertFalse("英文 MCP 列表不展示中文版", "qodercn" in enMcp)
+
+        // 非中英系统语言（如 de/ja）：界面字符串回落英文，应显示国际版而非双版本全隐藏
+        for (locale in listOf("de", "ja", "fr", "es")) {
+            val agents = Toolbox.aiAgents(locale).map { it.id() }
+            assertTrue("$locale 界面兜底展示国际版", "qodercli" in agents)
+            assertFalse("$locale 界面不展示中文版", "qodercn" in agents)
+        }
     }
 
     @Test

@@ -71,11 +71,18 @@ class Toolbox private constructor() {
     ) {
         fun id(): String = id
 
-        /** 该工具是否应在当前界面语言下展示；language 为 null 时不按语言过滤。 */
+        /**
+         * 该工具是否应在当前界面语言下展示；language 为 null 时不按语言过滤。
+         *
+         * <p>语言限定为 zh 的条目只在中文 locale 展示；语言限定为 en 的条目在任意非中文
+         * locale 兜底展示（国际版作为默认），避免 de/ja 等系统语言下双版本都被隐藏——
+         * 界面字符串已回落英文，但语言限定若是精确匹配就会漏掉这些 locale。
+         */
         fun visibleForLanguage(language: String?): Boolean {
             val required = this.language ?: return true
             if (language == null) return true
-            return language.lowercase(Locale.ROOT).startsWith(required)
+            val locale = language.lowercase(Locale.ROOT)
+            return if (required == "zh") locale.startsWith("zh") else !locale.startsWith("zh")
         }
 
         fun titleKey(): String = titleKey

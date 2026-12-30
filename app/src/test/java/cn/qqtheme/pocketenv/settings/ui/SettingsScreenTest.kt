@@ -1308,6 +1308,19 @@ class SettingsScreenTest {
     }
 
     @Test
+    @Config(sdk = [35], qualifiers = "de-rDE-w411dp-h891dp")
+    fun 非中英系统语言兜底只展示国际版Qoder() {
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                expandedSections = setOf("settings_section_ai_agents")
+            },
+        )
+        compose.onNodeWithTag(TestTags.tool("qodercli")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("qodercn")).assertDoesNotExist()
+    }
+
+    @Test
     @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
     fun 智能页展示智能体工作流技能包与连接器分区() {
         val callbacks = RecordingCallbacks()
