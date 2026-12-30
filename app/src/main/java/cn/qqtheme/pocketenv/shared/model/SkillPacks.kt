@@ -18,7 +18,7 @@ package cn.qqtheme.pocketenv.shared.model
  * <p>技能包装到通用目录 {@code ~/.agents/skills}，Codex / Gemini / Copilot 等
  * 读取该目录的 AI Agent 可直接发现；各安装器统一用映射到该目录的通用目标
  * （codex / agents），避免逐个 agent 重复拷贝。全局 npm 工具（HyperFrames）
- * 通过 {@code npm install -g} 安装并由命令是否存在判断状态。纯数据 + 纯函数，
+ * 通过 {@code ubox-install npm} 安装并由命令是否存在判断状态。纯数据 + 纯函数，
  * 无 Android 依赖，可单元测试。
  */
 class SkillPacks private constructor() {
@@ -36,7 +36,7 @@ class SkillPacks private constructor() {
          * 验证→审查→提交」的分阶段工作流，其余技能单次执行完即止，留在技能包分区。
          */
         private val workflow: Boolean = false,
-        /** 全局 npm 包名；非空时通过 npm 全局安装并按命令是否存在检测，不落 ~/.agents/skills。 */
+        /** 全局 npm 包名；非空时通过 ubox-install npm 全局安装并按命令是否存在检测，不落 ~/.agents/skills。 */
         private val npmPackage: String? = null,
     ) {
         fun id(): String = id
@@ -122,15 +122,16 @@ class SkillPacks private constructor() {
         private const val NODE_GUARD =
             "command -v npx >/dev/null 2>&1 || { echo '==> 未检测到 Node.js，先安装'; ubox-install node; }"
 
-        /** 安装命令：执行前确保 Node.js 已安装；技能包走 npx，全局工具走 npm 全局安装。 */
+        /**
+         * 安装命令：技能包走 npx，执行前确保 Node.js 已安装；全局 npm 工具复用
+         * {@code ubox-install npm}（自动补齐 Node.js 并统一日志/源设置）。
+         */
         @JvmStatic
-        fun installCommand(id: String): String = NODE_GUARD + " && " + installStep(id)
-
-        private fun installStep(id: String): String =
+        fun installCommand(id: String): String =
             if (id == HYPERFRAMES) {
-                "npm install -g " + HYPERFRAMES
+                npmInstallCommand(HYPERFRAMES, HYPERFRAMES)
             } else {
-                npxCommand(id)
+                NODE_GUARD + " && " + npxCommand(id)
             }
 
         private fun npxCommand(id: String): String =
@@ -153,26 +154,31 @@ class SkillPacks private constructor() {
          *
          * <p>superpowers / jscpd / grilling 走 skills CLI 的 {@code update --global --yes}；
          * superpowers-zh / brooks 的安装器无 update 子命令，官方口径是重跑安装即更新；
-         * impeccable 走官方当前推荐的 {@code update}；{@code skills update} 是仍受支持的旧命名空间。
+         * impeccable 走官方当前推荐的 {@code update}；HyperFrames 复用全局 npm 安装以升级到最新版；
+         * {@code skills update} 是仍受支持的旧命名空间。
          */
         @JvmStatic
         fun updateCommand(id: String): String =
-            NODE_GUARD + " && " +
-                when (id) {
-                    "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
-                    "superpowers_zh", "brooks" -> npxCommand(id)
-                    "impeccable" -> "npx --yes --loglevel info impeccable update"
-                    HYPERFRAMES -> installStep(id)
-                    else -> throw IllegalArgumentException("未知技能包: " + id)
-                }
+            if (id == HYPERFRAMES) {
+                installCommand(id)
+            } else {
+                NODE_GUARD + " && " +
+                    when (id) {
+                        "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
+                        "superpowers_zh", "brooks" -> npxCommand(id)
+                        "impeccable" -> "npx --yes --loglevel info impeccable update"
+                        else -> throw IllegalArgumentException("未知技能包: " + id)
+                    }
+            }
 
         /**
          * 卸载命令：优先用安装器自带的卸载能力，否则删除该技能包（同族变体取并集）
          * 在通用目录下的技能目录。
          *
          * <p>superpowers-zh 自带 {@code --global --uninstall}（按其技能清单清理全局目录，
-         * 与本应用的 {@code --global --tool codex} 安装方式匹配）；brooks / impeccable 未提供
-         * 卸载命令，统一走 rm 既不依赖 Node，也能覆盖全部安装器。
+         * 与本应用的 {@code --global --tool codex} 安装方式匹配）；HyperFrames 复用
+         * {@code ubox-install npm-remove}；brooks / impeccable 未提供卸载命令，统一走 rm
+         * 既不依赖 Node，也能覆盖全部安装器。
          */
         @JvmStatic
         fun uninstallCommand(id: String): String {
@@ -180,7 +186,7 @@ class SkillPacks private constructor() {
                 return "npx --yes --loglevel info superpowers-zh --global --uninstall"
             }
             if (id == HYPERFRAMES) {
-                return "npm uninstall -g " + HYPERFRAMES
+                return npmRemoveCommand(listOf(HYPERFRAMES), HYPERFRAMES)
             }
             val command = StringBuilder("rm -rf")
             for (dir in pack(id).dirs()) {

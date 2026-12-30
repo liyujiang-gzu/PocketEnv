@@ -26,10 +26,11 @@ private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion
 /** 把用户选中的下载源转成命令后缀；空/空白返回空串。 */
 internal fun sourceArg(sourceUrl: String?): String = if (sourceUrl.isNullOrBlank()) "" else " " + Shell.quote(sourceUrl.trim())
 
-/** npm 安装命令：装完后对未注册 bin 的包补建 `/usr/local/bin` 软链。 */
-internal fun Toolbox.Tool.npmInstallCommand(): String {
-    val bin = check()
-    val pkg = packages()[0]
+/** 全局 npm 安装命令：装完后对未注册 bin 的包补建 `/usr/local/bin` 软链。 */
+internal fun npmInstallCommand(
+    pkg: String,
+    bin: String,
+): String {
     // 兜底软链路径用 npm 实际落地的包目录名。scoped 包会剥掉 scope（如
     // @scope/foo 落地为 node_modules/foo），故取最后一个 / 之后的包名部分；
     // 非 scoped 包该表达式原样返回包名
@@ -53,8 +54,17 @@ internal fun Toolbox.Tool.npmInstallCommand(): String {
         " 二进制; false; }; }"
 }
 
+/** npm 安装命令：装完后对未注册 bin 的包补建 `/usr/local/bin` 软链。 */
+internal fun Toolbox.Tool.npmInstallCommand(): String = npmInstallCommand(packages()[0], check() ?: packages()[0])
+
+/** 全局 npm 卸载基础命令：清包与 install 阶段补建的软链。 */
+internal fun npmRemoveCommand(
+    packageNames: List<String>,
+    bin: String,
+): String = "ubox-install npm-remove " + packageNames.joinToString(" ") + " ; rm -f /usr/local/bin/" + bin
+
 /** npm 卸载基础命令：清包与 install 阶段补建的软链。 */
-internal fun Toolbox.Tool.npmRemoveBaseCommand(): String = "ubox-install npm-remove " + packages().joinToString(" ") + " ; rm -f /usr/local/bin/" + check()
+internal fun Toolbox.Tool.npmRemoveBaseCommand(): String = npmRemoveCommand(packages().toList(), check() ?: packages()[0])
 
 /** 工具命令状态检测片段：有 PATH 命令或回退二进制目录即视为已安装。 */
 internal fun Toolbox.Tool.curlStatusCommand(binDir: String): String =

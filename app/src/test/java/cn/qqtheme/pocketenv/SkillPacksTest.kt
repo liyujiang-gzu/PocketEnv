@@ -80,12 +80,15 @@ class SkillPacksTest {
     }
 
     @Test
-    fun `HyperFrames 走全局 npm 安装更新与卸载`() {
+    fun `HyperFrames 复用全局 npm 安装更新与卸载`() {
         val install = SkillPacks.installCommand("hyperframes")
-        assertTrue(install.startsWith("command -v npx >/dev/null 2>&1 || {"))
-        assertTrue(install.endsWith("&& npm install -g hyperframes"))
+        assertTrue(install.startsWith("ubox-install npm hyperframes"))
+        assertTrue(install.contains("command -v hyperframes"))
         assertEquals(install, SkillPacks.updateCommand("hyperframes"))
-        assertEquals("npm uninstall -g hyperframes", SkillPacks.uninstallCommand("hyperframes"))
+        assertEquals(
+            "ubox-install npm-remove hyperframes ; rm -f /usr/local/bin/hyperframes",
+            SkillPacks.uninstallCommand("hyperframes"),
+        )
     }
 
     @Test
