@@ -29,11 +29,13 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.ui.GitDrawerAction
 import cn.qqtheme.pocketenv.shared.ui.TestTags
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 
 /** 紧凑操作栏：提交 / 拉取 / 推送 / 历史。提交按钮带「暂存数/变更数」计数，无变更时禁用。 */
 @Composable
@@ -61,6 +64,13 @@ internal fun GitActionRow(
         GitActionButton(R.string.terminal_git_log, Icons.Default.History, GitDrawerAction.LOG, enabled, onGitAction)
     }
 }
+
+/** 提交计数文字颜色：有变更（非 0/0）时用警告色提醒，无变更保持默认文字色。 */
+internal fun gitCommitCountColor(
+    totalCount: Int,
+    warning: Color,
+    normal: Color,
+): Color = if (totalCount > 0) warning else normal
 
 /** 提交按钮：文案「暂存数/变更数 提交」；无变更（0/0）时禁用，点击弹窗勾选提交。 */
 @Composable
@@ -81,6 +91,7 @@ private fun RowScope.GitCommitActionButton(
         Text(
             stringResource(R.string.terminal_git_commit_count, stagedCount, totalCount),
             style = MaterialTheme.typography.labelMedium,
+            color = gitCommitCountColor(totalCount, LocalPocketWarning.current, LocalContentColor.current),
             maxLines = 1,
         )
     }
