@@ -105,6 +105,8 @@ private fun Context.toolboxString(
             "tool_just_title" -> R.string.tool_just_title
             "tool_kilo_summary" -> R.string.tool_kilo_summary
             "tool_kilo_title" -> R.string.tool_kilo_title
+            "tool_kiro_summary" -> R.string.tool_kiro_summary
+            "tool_kiro_title" -> R.string.tool_kiro_title
             "tool_make_summary" -> R.string.tool_make_summary
             "tool_make_title" -> R.string.tool_make_title
             "tool_maven3_summary" -> R.string.tool_maven3_summary
