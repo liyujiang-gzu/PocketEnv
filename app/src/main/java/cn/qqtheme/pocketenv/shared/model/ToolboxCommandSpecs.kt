@@ -149,7 +149,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                         " sed -i '/# QODER_DISPATCHER_PATH v1/,/# END QODER_DISPATCHER_PATH v1/d' \"\$f\";" +
                         " sed -i '/^# Added by qoder.* install$/{N;/\\nexport PATH=\"\\\$PATH:\\\$HOME\\/.local\\/bin\"$/d}' \"\$f\";" +
                         " fi; done" +
-                        " && echo 已卸载 Qoder CLI（中文版）"
+                        " && echo 已卸载 Qoder CLI"
                 },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
                 launch = { _ -> "\"\$HOME/.local/bin/qoderclicn\"" },
@@ -210,6 +210,33 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
                 launch = { _ -> "\"\$HOME/.local/bin/codewhale\"" },
+            ),
+        "grok" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // Grok Build 官方安装脚本：按官方口径静默下载后交给 bash 执行。
+                    "curl -fsSL " + tool.packages()[0] + " | bash"
+                },
+                update = { _ -> "grok update" },
+                remove = { _ ->
+                    // 官方无卸载命令：清安装产物、指向 ~/.grok/bin 的 PATH 软链与 shell 标记块；
+                    // ~/.grok 下配置/会话等用户数据交卸载弹窗按 userData 决定是否清理。
+                    "rm -rf \"\$HOME/.grok/bin\" \"\$HOME/.grok/downloads\" \"\$HOME/.grok/completions\"" +
+                        " && for p in \"\$HOME/.local/bin/grok\" \"\$HOME/.local/bin/agent\" \"\$HOME/.local/bin/gork\"" +
+                        " /usr/local/bin/grok /usr/local/bin/agent /usr/local/bin/gork; do" +
+                        " if [ -L \"\$p\" ]; then" +
+                        " case \"\$(readlink \"\$p\" 2>/dev/null)\" in \"\$HOME/.grok/bin/\"*) rm -f \"\$p\";; esac;" +
+                        " fi; done" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"" +
+                        " \"\$HOME/.zshrc\" \"\$HOME/.config/fish/config.fish\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/^# >>> grok installer >>>\$/,/^# <<< grok installer <<<\$/d' \"\$f\";" +
+                        " fi; done" +
+                        " && rm -f \"\$HOME/.config/fish/completions/grok.fish\"" +
+                        " && echo 已卸载 Grok Build"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.grok/bin") },
+                launch = { _ -> "\"\$HOME/.grok/bin/grok\"" },
             ),
         "qwen" to
             ToolCommandSpec(

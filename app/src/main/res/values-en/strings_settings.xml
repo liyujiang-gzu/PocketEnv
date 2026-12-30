@@ -27,7 +27,7 @@
     <string name="settings_skill_superpowers_summary">superpowers · Complete development methodology: brainstorming, planning, TDD, code review</string>
     <string name="settings_skill_hyperframes_title">HyperFrames Rendering</string>
     <string name="settings_skill_hyperframes_summary">HyperFrames · Describe and render videos with web technologies</string>
-    <string name="settings_skill_superpowers_zh_title">Superpowers (Chinese)</string>
+    <string name="settings_skill_superpowers_zh_title">Superpowers</string>
     <string name="settings_skill_superpowers_zh_summary">superpowers-zh · Complete development methodology, Chinese edition</string>
     <string name="settings_skill_brooks_title">Code Quality</string>
     <string name="settings_skill_brooks_summary">brooks-lint · Diagnose six code decay risks against 12 classic software engineering books</string>

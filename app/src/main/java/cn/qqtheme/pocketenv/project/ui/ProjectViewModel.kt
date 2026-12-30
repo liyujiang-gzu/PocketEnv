@@ -38,6 +38,7 @@ import cn.qqtheme.pocketenv.shared.ui.UpdateDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.ui.toolboxLanguage
 import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
@@ -566,7 +567,7 @@ class ProjectViewModel(
                     } else {
                         items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_INIT, app.getString(R.string.project_action_git_init)))
                     }
-                    for (agent in Toolbox.projectAgents()) {
+                    for (agent in Toolbox.projectAgents(app.toolboxLanguage())) {
                         if (!installedAgents.containsKey(agent.id())) continue
                         items.add(
                             DialogState.MenuItem(
@@ -713,7 +714,7 @@ class ProjectViewModel(
             onDone = { output ->
                 installedAgents.clear()
                 val installed = Toolbox.parseInstalled(output)
-                for (tool in Toolbox.projectAgents()) {
+                for (tool in Toolbox.projectAgents(app.toolboxLanguage())) {
                     if (installed[tool.id()] == true) installedAgents[tool.id()] = tool
                 }
                 agentLoadState = AgentLoadState.DONE

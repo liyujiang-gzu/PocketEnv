@@ -15,7 +15,7 @@ package cn.qqtheme.pocketenv.shared.model
 /**
  * 设置页「智能 → 工作流 / Agent Skills」内置扩展项：语言选择、安装/更新/卸载命令与安装检测。
  *
- * <p>技能包装到通用目录 {@code ~/.agents/skills}，Codex / Gemini / Copilot 等
+ * <p>技能包装到通用目录 {@code ~/.agents/skills}，Codex / Copilot 等
  * 读取该目录的 AI Agent 可直接发现；各安装器统一用映射到该目录的通用目标
  * （codex / agents），避免逐个 agent 重复拷贝。全局 npm 工具（HyperFrames）
  * 通过 {@code ubox-install npm} 安装并由命令是否存在判断状态。纯数据 + 纯函数，

@@ -1277,6 +1277,51 @@ class SettingsScreenTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
+    fun 中文界面只展示中文版Qoder且标题无括号说明() {
+        val context = RuntimeEnvironment.getApplication()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                expandedSections = setOf("settings_section_ai_agents")
+            },
+        )
+        compose.onNodeWithTag(TestTags.tool("qodercn")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("qodercli")).assertDoesNotExist()
+        assertEquals("Qoder CLI", context.getString(R.string.tool_qodercn_title))
+        compose.onNodeWithText(context.getString(R.string.tool_qodercn_title)).assertExists()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "en-rUS-w411dp-h891dp")
+    fun 英文界面只展示国际版Qoder且标题无括号说明() {
+        val context = RuntimeEnvironment.getApplication()
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                expandedSections = setOf("settings_section_ai_agents")
+            },
+        )
+        compose.onNodeWithTag(TestTags.tool("qodercli")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("qodercn")).assertDoesNotExist()
+        assertEquals("Qoder CLI", context.getString(R.string.tool_qodercli_title))
+        compose.onNodeWithText(context.getString(R.string.tool_qodercli_title)).assertExists()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "de-rDE-w411dp-h891dp")
+    fun 非中英系统语言兜底只展示国际版Qoder() {
+        render(
+            SettingsUiState().apply {
+                tab = 2
+                expandedSections = setOf("settings_section_ai_agents")
+            },
+        )
+        compose.onNodeWithTag(TestTags.tool("qodercli")).assertExists()
+        compose.onNodeWithTag(TestTags.tool("qodercn")).assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
     fun 智能页展示智能体工作流技能包与连接器分区() {
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
