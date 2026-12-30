@@ -7,7 +7,7 @@
 #   ubox-install uv [下载源]
 #   ubox-install go [下载源]
 #   ubox-install gradle [下载源]
-#   ubox-install just [下载源]
+#   ubox-install aster [下载源]
 #   ubox-install android-sdk [36|37] [下载源|remove]
 #   ubox-install android-ndk [下载源|remove]
 #   ubox-install java-trust              校验并重建 JVM 信任库（cacerts）
@@ -197,37 +197,37 @@ install_uv() {
   uv --version
 }
 
-install_just() {
+install_aster() {
   local src="${1:-}"
-  JUST_VER=1.60.0
-  JUST_FILE="just-${JUST_VER}-aarch64-unknown-linux-musl.tar.gz"
-  JUST_SHA=0f87f3faa0b6de4316e75e599543d9011476299702015191ad085870466125ca
+  ASTER_VER=0.37.2
+  ASTER_FILE="aster-linux-arm64.tar.gz"
+  ASTER_SHA=bf9688651d9ff635eb694c5db1d659f915ebab34a8ae1ed4f38cebfbbba147f6
   # 版本不符或跑不起来就重装，避免坏安装无法自愈
-  if [ -x /usr/local/bin/just ]; then
-    installed=$(/usr/local/bin/just --version 2>/dev/null || true)
+  if [ -x /usr/local/bin/aster ]; then
+    installed=$(/usr/local/bin/aster --version 2>/dev/null || true)
     case "$installed" in
-      "just ${JUST_VER}"*) if [ -z "$src" ]; then echo "==> Just 已安装: $installed"; return 0; fi ;;
+      *"${ASTER_VER}"*) if [ -z "$src" ]; then echo "==> Aster 已安装: $installed"; return 0; fi ;;
     esac
-    echo "==> 重新安装 Just（${installed:-无输出}）"
+    echo "==> 重新安装 Aster（${installed:-无输出}）"
   fi
-  echo "==> 下载 Just ${JUST_VER}（官方 arm64 预编译包）"
+  echo "==> 下载 Aster ${ASTER_VER}（官方 arm64 预编译包）"
   local urls=()
-  append_source urls "$(artifact_url "$src" "$JUST_FILE" "$JUST_VER")"
-  append_source urls "https://github.com/casey/just/releases/download/${JUST_VER}/${JUST_FILE}"
+  append_source urls "$(artifact_url "$src" "$ASTER_FILE" "v${ASTER_VER}")"
+  append_source urls "https://github.com/ArchAstro/aster/releases/download/v${ASTER_VER}/${ASTER_FILE}"
   local tmp
   tmp=$(mktemp -d)
-  if ! download_verified "$tmp/$JUST_FILE" "$JUST_SHA" "${urls[@]}"; then
+  if ! download_verified "$tmp/$ASTER_FILE" "$ASTER_SHA" "${urls[@]}"; then
     rm -rf "$tmp"
     return 1
   fi
-  tar -xzf "$tmp/$JUST_FILE" -C "$tmp" || { rm -rf "$tmp"; return 1; }
-  install -m 755 "$tmp/just" /usr/local/bin/just || { rm -rf "$tmp"; return 1; }
+  tar -xzf "$tmp/$ASTER_FILE" -C "$tmp" aster || { rm -rf "$tmp"; return 1; }
+  install -m 755 "$tmp/aster" /usr/local/bin/aster || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
-  if ! just --version | grep -q "just ${JUST_VER}"; then
-    echo "==> Just 版本不符：期望 ${JUST_VER}"
+  if ! aster --version | grep -q "${ASTER_VER}"; then
+    echo "==> Aster 版本不符：期望 ${ASTER_VER}"
     return 1
   fi
-  just --version
+  aster --version
 }
 
 case "$kind" in
@@ -240,7 +240,7 @@ case "$kind" in
   uv)         install_uv "${1:-}" ;;
   go)         install_go "${1:-}" ;;
   gradle)     install_gradle "${1:-}" ;;
-  just)       install_just "${1:-}" ;;
+  aster)      install_aster "${1:-}" ;;
   android-sdk) ubox-android-sdk "${1:-36}" "${2:-}" ;;
   android-ndk) ubox-android-ndk "${1:-}" ;;
   java-trust) ensure_java_trust; exit $? ;;

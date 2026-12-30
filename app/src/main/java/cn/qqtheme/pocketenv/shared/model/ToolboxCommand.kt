@@ -346,8 +346,6 @@ private fun Toolbox.Tool.defaultStatusCheck(): String {
                 "\$HOME/.local/bin"
             } else if (id() == "rust") {
                 "\$HOME/.cargo/bin"
-            } else if (id() == "just") {
-                "/usr/local/bin"
             } else if (id() == "pi") {
                 "\$HOME/.pi/agent/bin"
             } else {

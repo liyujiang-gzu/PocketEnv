@@ -59,6 +59,8 @@ private fun Context.toolboxString(
             "tool_androidsdk_title" -> R.string.tool_androidsdk_title
             "tool_antigravity_summary" -> R.string.tool_antigravity_summary
             "tool_antigravity_title" -> R.string.tool_antigravity_title
+            "tool_aster_summary" -> R.string.tool_aster_summary
+            "tool_aster_title" -> R.string.tool_aster_title
             "tool_build_summary" -> R.string.tool_build_summary
             "tool_build_title" -> R.string.tool_build_title
             "tool_claude_summary" -> R.string.tool_claude_summary
@@ -101,8 +103,6 @@ private fun Context.toolboxString(
             "tool_jdk17_title" -> R.string.tool_jdk17_title
             "tool_jdk21_summary" -> R.string.tool_jdk21_summary
             "tool_jdk21_title" -> R.string.tool_jdk21_title
-            "tool_just_summary" -> R.string.tool_just_summary
-            "tool_just_title" -> R.string.tool_just_title
             "tool_kilo_summary" -> R.string.tool_kilo_summary
             "tool_kilo_title" -> R.string.tool_kilo_title
             "tool_kiro_summary" -> R.string.tool_kiro_summary
