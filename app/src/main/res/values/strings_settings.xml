@@ -27,7 +27,7 @@
     <string name="settings_skill_superpowers_summary">superpowers · 完整开发方法论：头脑风暴、计划、TDD、代码审查等</string>
     <string name="settings_skill_hyperframes_title">超级帧渲染</string>
     <string name="settings_skill_hyperframes_summary">HyperFrames · 使用 Web 技术栈描述并渲染成视频文件</string>
-    <string name="settings_skill_superpowers_zh_title">超能力开发（中文版）</string>
+    <string name="settings_skill_superpowers_zh_title">超能力开发</string>
     <string name="settings_skill_superpowers_zh_summary">superpowers-zh · 完整开发方法论（中文版）：头脑风暴、计划、TDD、代码审查等</string>
     <string name="settings_skill_brooks_title">代码质量审查</string>
     <string name="settings_skill_brooks_summary">brooks-lint · 对照 12 本经典软件工程书诊断六类代码腐化风险</string>

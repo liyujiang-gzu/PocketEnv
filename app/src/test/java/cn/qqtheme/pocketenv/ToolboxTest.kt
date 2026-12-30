@@ -129,6 +129,9 @@ class ToolboxTest {
         assertEquals("trae 应排在 QwenCode 之前", "qwen", agents[agents.indexOf("trae") + 1])
         assertEquals("QwenCode 应排在 MiMoCode 之前", "mimo", agents[agents.indexOf("qwen") + 1])
         assertEquals("MiMoCode 应排在 CodeWhale 之前", "codewhale", agents[agents.indexOf("mimo") + 1])
+        assertEquals("Grok Build 应排在 Kilo Code 之后", "grok", agents[agents.indexOf("kilo") + 1])
+        assertEquals("CodeBuddy 应排在 Grok Build 之后", "codebuddy", agents[agents.indexOf("grok") + 1])
+        assertFalse("Gemini CLI 应已移除", "gemini" in agents)
         assertEquals(
             "codewhale",
             Toolbox.AI_AGENT_SECTION
@@ -452,12 +455,15 @@ class ToolboxTest {
         // 配置文件型（opencode/kilo/mimo）：查带引号的 JSON 键
         assertTrue("opencode 分支查配置文件", script.contains("grep -qs") && script.contains("opencode.json"))
         // 全部 MCP 宿主智能体逐一输出注册状态（MCP_AGENT_IDS 全覆盖，含智能体基底中的 Pi）
-        for (id in listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")) {
+        for (id in listOf("opencode", "claude", "codex", "antigravity", "copilot", "pi", "kilo", "grok", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")) {
             assertTrue("缺少 $id 的检测输出", script.contains("echo $id=1"))
         }
         assertTrue("Pi 应支持 MCP 注册", "pi" in Toolbox.MCP_AGENT_IDS)
         assertTrue("MiMoCode 应支持 MCP 注册", "mimo" in Toolbox.MCP_AGENT_IDS)
         assertTrue("MiMoCode 检测查配置目录", script.contains("mimocode.json") && script.contains("\$HOME/.mimocode/bin/mimo"))
+        assertTrue("Grok Build 应支持 MCP 注册", "grok" in Toolbox.MCP_AGENT_IDS)
+        assertTrue("Grok Build 检测走 grok mcp list", script.contains("grok_bin") && script.contains("mcp list"))
+        assertFalse("已移除的 Gemini CLI 不应出现在 MCP 列表", "gemini" in Toolbox.MCP_AGENT_IDS)
         assertTrue("CodeWhale 应支持 MCP 注册", "codewhale" in Toolbox.MCP_AGENT_IDS)
         assertTrue("CodeWhale 检测走 codewhale mcp list", script.contains("codewhale_bin") && script.contains("mcp list"))
         assertTrue("Pi 检测走 pi mcp list", script.contains("pi_bin") && script.contains("mcp list"))
@@ -477,6 +483,31 @@ class ToolboxTest {
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
         assertEquals("设置页仍展示全部智能体", 18, Toolbox.aiAgents().size)
+        assertNull("Gemini CLI 应已移除", Toolbox.find("gemini"))
+    }
+
+    @Test
+    fun `Qoder CLI 按界面语言只展示对应版本`() {
+        val zhAgents = Toolbox.aiAgents("zh").map { it.id() }
+        assertTrue("中文界面展示中文版", "qodercn" in zhAgents)
+        assertFalse("中文界面不展示国际版", "qodercli" in zhAgents)
+        val enAgents = Toolbox.aiAgents("en").map { it.id() }
+        assertTrue("英文界面展示国际版", "qodercli" in enAgents)
+        assertFalse("英文界面不展示中文版", "qodercn" in enAgents)
+
+        val zhProject = Toolbox.projectAgents("zh-CN").map { it.id() }
+        assertTrue("中文项目菜单展示中文版", "qodercn" in zhProject)
+        assertFalse("中文项目菜单不展示国际版", "qodercli" in zhProject)
+        val enProject = Toolbox.projectAgents("en-US").map { it.id() }
+        assertTrue("英文项目菜单展示国际版", "qodercli" in enProject)
+        assertFalse("英文项目菜单不展示中文版", "qodercn" in enProject)
+
+        val zhMcp = Toolbox.mcpAgents("zh").map { it.id() }
+        assertTrue("中文 MCP 列表展示中文版", "qodercn" in zhMcp)
+        assertFalse("中文 MCP 列表不展示国际版", "qodercli" in zhMcp)
+        val enMcp = Toolbox.mcpAgents("en").map { it.id() }
+        assertTrue("英文 MCP 列表展示国际版", "qodercli" in enMcp)
+        assertFalse("英文 MCP 列表不展示中文版", "qodercn" in enMcp)
     }
 
     @Test
@@ -629,6 +660,40 @@ class ToolboxTest {
         assertTrue("CodeWhale MCP 应使用 --command/--arg", add.contains("codewhale_bin") && add.contains("--command='playwright'") && add.contains("--arg='mcp'") && add.contains("--arg='--headless'"))
         val remove = Toolbox.mcpRemoveScript("ai-search")
         assertTrue("CodeWhale MCP 应可移除", remove.contains("codewhale_bin") && remove.contains("mcp remove ai-search"))
+    }
+
+    @Test
+    fun `Grok Build 安装更新卸载与 MCP 契约`() {
+        val grok = tool("grok")
+        assertEquals(Toolbox.Kind.CURL, grok.kind())
+        assertFalse("curl 类不依赖 node", grok.needsNode())
+        assertEquals("curl -fsSL https://x.ai/cli/install.sh | bash", grok.installCommand())
+        assertEquals("grok update", grok.updateCommand())
+        assertEquals(
+            "状态检测回退 ~/.grok/bin",
+            "if command -v grok >/dev/null 2>&1 || [ -x \"\$HOME/.grok/bin/grok\" ]; " +
+                "then echo grok=1; else echo grok=0; fi",
+            grok.statusCheck(),
+        )
+        assertEquals("\"\$HOME/.grok/bin/grok\"", grok.launchCommand())
+        assertEquals(listOf("\$HOME/.grok"), grok.userData()?.toList())
+        val remove = grok.removeCommand()
+        assertTrue(
+            "应清理安装产物",
+            remove.contains("rm -rf \"\$HOME/.grok/bin\" \"\$HOME/.grok/downloads\" \"\$HOME/.grok/completions\""),
+        )
+        assertTrue("应清理 shell 标记块", remove.contains("# >>> grok installer >>>") && remove.contains("# <<< grok installer <<<"))
+        assertTrue("应移除指向 ~/.grok/bin 的 PATH 软链", remove.contains("readlink") && remove.contains("\"\$HOME/.local/bin/agent\""))
+        assertFalse("卸载本体不应误删用户数据目录", remove.contains("rm -rf \"\$HOME/.grok\""))
+        val add = Toolbox.mcpConfigureScript("ai-search", "playwright mcp --headless", setOf("grok"))
+        assertTrue(
+            "Grok Build MCP 注册走 mcp add --",
+            add.contains("grok_bin") &&
+                add.contains("\"\$grok_bin\" mcp remove ai-search") &&
+                add.contains("\"\$grok_bin\" mcp add ai-search -- playwright mcp --headless"),
+        )
+        val mcpRemove = Toolbox.mcpRemoveScript("ai-search")
+        assertTrue("Grok Build MCP 应可移除", mcpRemove.contains("\"\$grok_bin\" mcp remove ai-search"))
     }
 
     @Test

@@ -71,10 +71,10 @@ class PrefsRobolectricTest {
     fun `MCP 勾选按连接器隔离`() =
         runBlocking {
             prefs.putStringSet(prefs.mcpAgents("gen-image"), setOf("claude", "codex"))
-            prefs.putStringSet(prefs.mcpAgents("mysql"), setOf("gemini"))
+            prefs.putStringSet(prefs.mcpAgents("mysql"), setOf("antigravity"))
 
             assertEquals(setOf("claude", "codex"), prefs.stringSet(prefs.mcpAgents("gen-image")))
-            assertEquals(setOf("gemini"), prefs.stringSet(prefs.mcpAgents("mysql")))
+            assertEquals(setOf("antigravity"), prefs.stringSet(prefs.mcpAgents("mysql")))
             assertNull(prefs.stringSet(prefs.mcpAgents("missing")))
         }
 

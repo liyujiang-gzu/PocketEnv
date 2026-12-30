@@ -28,6 +28,14 @@ internal object ToolboxMcp {
     private const val MIMO_INSTALLED_COND =
         "command -v mimo >/dev/null 2>&1 || [ -x \"\$HOME/.mimocode/bin/mimo\" ]"
 
+    /** Grok Build 已安装判断：PATH 与安装脚本默认落点二选一。 */
+    private const val GROK_INSTALLED_COND =
+        "command -v grok >/dev/null 2>&1 || [ -x \"\$HOME/.grok/bin/grok\" ]"
+
+    /** Grok Build 可执行文件回退解析：优先 PATH，非交互 shell 回退绝对路径。 */
+    private const val GROK_BIN_RESOLVE =
+        "grok_bin=\"\$HOME/.grok/bin/grok\"; command -v grok >/dev/null 2>&1 && grok_bin=grok"
+
     /** CodeWhale 已安装判断：PATH 与安装脚本默认落点二选一。 */
     private const val CODEWHALE_INSTALLED_COND =
         "command -v codewhale >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/codewhale\" ]"
@@ -161,12 +169,6 @@ internal object ToolboxMcp {
                     "codex mcp remove " + name,
                     "codex mcp add " + name + " -- " + command,
                 )
-            "gemini" ->
-                mcpCliAdd(
-                    "command -v gemini >/dev/null 2>&1",
-                    "gemini mcp remove --scope user " + name,
-                    "gemini mcp add --scope user " + name + " " + command,
-                )
             "antigravity" ->
                 "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then\n" +
                     "  found=1\n" +
@@ -192,6 +194,20 @@ internal object ToolboxMcp {
                 "if command -v kilo >/dev/null 2>&1; then\n" +
                     "  found=1\n" +
                     "  kilo mcp add " +
+                    name +
+                    " -- " +
+                    command +
+                    " || fail=1\n" +
+                    "fi"
+            "grok" ->
+                // Grok Build 的 `grok mcp add/remove` 默认写 user 级配置（~/.grok/config.toml）。
+                "if " + GROK_INSTALLED_COND + "; then\n" +
+                    "  found=1\n" +
+                    "  " + GROK_BIN_RESOLVE + "\n" +
+                    "  \"\$grok_bin\" mcp remove " +
+                    name +
+                    " >/dev/null 2>&1 || true\n" +
+                    "  \"\$grok_bin\" mcp add " +
                     name +
                     " -- " +
                     command +
@@ -314,11 +330,6 @@ internal object ToolboxMcp {
                     "command -v codex >/dev/null 2>&1",
                     "codex mcp remove " + name,
                 )
-            "gemini" ->
-                mcpCliRemove(
-                    "command -v gemini >/dev/null 2>&1",
-                    "gemini mcp remove --scope user " + name,
-                )
             "antigravity" ->
                 "if command -v agy >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/agy\" ]; then " +
                     "agy_bin=\"\$HOME/.local/bin/agy\"; command -v agy >/dev/null 2>&1 && agy_bin=agy; " +
@@ -330,6 +341,12 @@ internal object ToolboxMcp {
                     "command -v copilot >/dev/null 2>&1",
                     "copilot mcp remove " + name,
                 )
+            "grok" ->
+                "if " + GROK_INSTALLED_COND + "; then " +
+                    GROK_BIN_RESOLVE + "; " +
+                    "\"\$grok_bin\" mcp remove " +
+                    name +
+                    " >/dev/null 2>&1 || true; fi"
             "codebuddy" ->
                 mcpCliRemove(
                     "command -v codebuddy >/dev/null 2>&1",
@@ -531,8 +548,17 @@ internal object ToolboxMcp {
                 )
             "claude" -> mcpCliDetectScript(id, name, "claude", "command -v claude >/dev/null 2>&1")
             "codex" -> mcpCliDetectScript(id, name, "codex", "command -v codex >/dev/null 2>&1")
-            "gemini" -> mcpCliDetectScript(id, name, "gemini", "command -v gemini >/dev/null 2>&1")
             "copilot" -> mcpCliDetectScript(id, name, "copilot", "command -v copilot >/dev/null 2>&1")
+            "grok" ->
+                "if " + GROK_INSTALLED_COND + "; then " +
+                    GROK_BIN_RESOLVE + "; " +
+                    "if \"\$grok_bin\" mcp list 2>/dev/null | grep -qw " +
+                    name +
+                    "; then echo " +
+                    id +
+                    "=1; else echo " +
+                    id +
+                    "=0; fi; fi"
             "codebuddy" -> mcpCliDetectScript(id, name, "codebuddy", "command -v codebuddy >/dev/null 2>&1")
             "antigravity" ->
                 mcpCliDetectScript(

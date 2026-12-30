@@ -39,6 +39,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
 import cn.qqtheme.pocketenv.shared.ui.components.ProEntryCard
 import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.ui.toolboxLanguage
 
 /** 工作流分区 key：与工具分区 titleKey 同一命名空间，折叠集合按它记忆。 */
 internal const val WORKFLOWS_SECTION_KEY = "settings_section_workflows"
@@ -124,6 +125,7 @@ internal fun AgenticTab(
     callbacks: SettingsCallbacks,
 ) {
     val context = LocalContext.current
+    val language = context.toolboxLanguage()
     val separator = stringResource(R.string.settings_group_separator)
     val workflowsTitle = stringResource(R.string.settings_section_workflows)
     val skillsTitle = stringResource(R.string.settings_section_agent_skills)
@@ -149,11 +151,24 @@ internal fun AgenticTab(
                                     PRO_SKILL_SLOTS.map { agenticProSkillRow(it, context) },
                             )
                         Toolbox.MCP_SECTION.titleKey() ->
-                            AgenticSection(key, Toolbox.MCP_SECTION.title(context), Toolbox.MCP_SECTION.tools().map { agenticToolRow(it, context) })
+                            AgenticSection(
+                                key,
+                                Toolbox.MCP_SECTION.title(context),
+                                Toolbox.MCP_SECTION
+                                    .tools()
+                                    .filter { it.visibleForLanguage(language) }
+                                    .map { agenticToolRow(it, context) },
+                            )
                         else ->
                             Toolbox.AGENT_SECTIONS
                                 .first { it.titleKey() == key }
-                                .let { AgenticSection(key, it.title(context), it.tools().map { agenticToolRow(it, context) }) }
+                                .let {
+                                    AgenticSection(
+                                        key,
+                                        it.title(context),
+                                        it.tools().filter { tool -> tool.visibleForLanguage(language) }.map { tool -> agenticToolRow(tool, context) },
+                                    )
+                                }
                     },
                 )
             }

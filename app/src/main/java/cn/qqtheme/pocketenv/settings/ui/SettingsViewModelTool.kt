@@ -26,6 +26,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.ui.toolboxLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -369,7 +370,7 @@ internal suspend fun SettingsViewModel.showMcpAgentPicker(
     onConfirm: (List<String>) -> Unit,
 ) {
     val agents = ArrayList<Toolbox.Tool>()
-    for (agent in Toolbox.mcpAgents()) if (isInstalled(agent.id())) agents.add(agent)
+    for (agent in Toolbox.mcpAgents(context.toolboxLanguage())) if (isInstalled(agent.id())) agents.add(agent)
     if (agents.isEmpty()) {
         SnackbarManager.info(context.getString(R.string.settings_mcp_no_agents))
         return

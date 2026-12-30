@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.model
 
 import java.util.LinkedHashSet
+import java.util.Locale
 
 /**
  * 设置页「软件安装」目录：全部工具的声明与安装/卸载/检测命令生成。
@@ -65,8 +66,17 @@ class Toolbox private constructor() {
         private val packages: Array<out String>,
         private val check: String?,
         private val userData: Array<String>?,
+        /** 仅在该界面语言下展示（如 zh / en）；null 表示始终展示。 */
+        private val language: String? = null,
     ) {
         fun id(): String = id
+
+        /** 该工具是否应在当前界面语言下展示；language 为 null 时不按语言过滤。 */
+        fun visibleForLanguage(language: String?): Boolean {
+            val required = this.language ?: return true
+            if (language == null) return true
+            return language.lowercase(Locale.ROOT).startsWith(required)
+        }
 
         fun titleKey(): String = titleKey
 
@@ -173,14 +183,6 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.codex"),
                     "@openai/codex",
                 ),
-                npmData(
-                    "gemini",
-                    "tool_gemini_title",
-                    "tool_gemini_summary",
-                    "gemini",
-                    arrayOf("\$HOME/.gemini"),
-                    "@google/gemini-cli",
-                ),
                 curlData(
                     "antigravity",
                     "tool_antigravity_title",
@@ -188,7 +190,7 @@ class Toolbox private constructor() {
                     "https://antigravity.google/cli/install.sh",
                     // 用户数据两处：安装 staging 在 ~/.cache/antigravity；运行时（登录后）在
                     // ~/.gemini/antigravity-cli（含 brain，硬编码在二进制里）。注意 ~/.gemini 可能被
-                    // Gemini CLI 共用，只能精确删 antigravity-cli 子目录，不可整删 ~/.gemini。
+                    // 其他 Google 工具共用，只能精确删 antigravity-cli 子目录，不可整删 ~/.gemini。
                     "agy",
                     arrayOf("\$HOME/.cache/antigravity", "\$HOME/.gemini/antigravity-cli"),
                 ),
@@ -213,6 +215,14 @@ class Toolbox private constructor() {
                     ),
                     "@kilocode/cli",
                 ),
+                curlData(
+                    "grok",
+                    "tool_grok_title",
+                    "tool_grok_summary",
+                    "https://x.ai/cli/install.sh",
+                    "grok",
+                    arrayOf("\$HOME/.grok"),
+                ),
                 npmData(
                     "codebuddy",
                     "tool_codebuddy_title",
@@ -229,6 +239,7 @@ class Toolbox private constructor() {
                     "qoderclicn",
                     // ~/.qodersec 为 qodersec 插件固定目录，中英文版共用
                     arrayOf("\$HOME/.qoder-cn", "\$HOME/.qodersec"),
+                    language = "zh",
                 ),
                 curlData(
                     "qodercli",
@@ -238,6 +249,7 @@ class Toolbox private constructor() {
                     "qodercli",
                     // ~/.qodersec 是 qodersec 安全扫描插件的固定目录（env 不可改），双版本共用
                     arrayOf("\$HOME/.qoder", "\$HOME/.qodersec"),
+                    language = "en",
                 ),
                 curlData(
                     "trae",
@@ -318,14 +330,16 @@ class Toolbox private constructor() {
 
         /** 全部智能体（运行时 + 编程智能体 + 业务智能体）：状态检测与安装计数用全集。 */
         @JvmStatic
-        fun aiAgents(): List<Tool> = (AGENT_OS_TOOLS + CODING_AGENT_TOOLS + OTHER_AGENT_TOOLS).toList()
+        fun aiAgents(language: String? = null): List<Tool> =
+            (AGENT_OS_TOOLS + CODING_AGENT_TOOLS + OTHER_AGENT_TOOLS)
+                .filter { it.visibleForLanguage(language) }
 
         /**
          * 可作为项目启动器的编程智能体：只取编程智能体分组，
          * 排除智能体基底与业务智能体，供项目菜单与安装向导使用。
          */
         @JvmStatic
-        fun projectAgents(): List<Tool> = CODING_AGENT_TOOLS.toList()
+        fun projectAgents(language: String? = null): List<Tool> = CODING_AGENT_TOOLS.filter { it.visibleForLanguage(language) }
 
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
@@ -372,11 +386,11 @@ class Toolbox private constructor() {
         /** 可作为 MCP 宿主的智能体 id（含编程智能体与智能体基底中的 Pi），顺序即设置页勾选列表的顺序。 */
         @JvmField
         val MCP_AGENT_IDS: List<String> =
-            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")
+            listOf("opencode", "claude", "codex", "antigravity", "copilot", "pi", "kilo", "grok", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")
 
         /** MCP 宿主智能体清单（与 [MCP_AGENT_IDS] 同源，供连接器勾选列表使用）。 */
         @JvmStatic
-        fun mcpAgents(): List<Tool> = MCP_AGENT_IDS.mapNotNull { find(it) }
+        fun mcpAgents(language: String? = null): List<Tool> = MCP_AGENT_IDS.mapNotNull { find(it) }.filter { it.visibleForLanguage(language) }
 
         /** 工具是否属于 MCP 连接器分区。 */
         @JvmStatic
@@ -614,7 +628,8 @@ class Toolbox private constructor() {
             url: String,
             bin: String,
             userData: Array<String>?,
-        ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData)
+            language: String? = null,
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData, language)
 
         /** 常用工具分区 key：常用命令、网络命令与 Git 配置卡。 */
         internal const val SECTION_COMMON_KEY = "section_common"

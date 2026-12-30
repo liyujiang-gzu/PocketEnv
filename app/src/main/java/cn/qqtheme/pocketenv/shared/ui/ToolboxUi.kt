@@ -79,8 +79,6 @@ private fun Context.toolboxString(
             "tool_ffmpeg_skill_title" -> R.string.tool_ffmpeg_skill_title
             "tool_flutter_summary" -> R.string.tool_flutter_summary
             "tool_flutter_title" -> R.string.tool_flutter_title
-            "tool_gemini_summary" -> R.string.tool_gemini_summary
-            "tool_gemini_title" -> R.string.tool_gemini_title
             "tool_forgejo_summary" -> R.string.tool_forgejo_summary
             "tool_forgejo_title" -> R.string.tool_forgejo_title
             "tool_gen_image_summary" -> R.string.tool_gen_image_summary
@@ -93,6 +91,8 @@ private fun Context.toolboxString(
             "tool_github_title" -> R.string.tool_github_title
             "tool_gitea_summary" -> R.string.tool_gitea_summary
             "tool_gitea_title" -> R.string.tool_gitea_title
+            "tool_grok_summary" -> R.string.tool_grok_summary
+            "tool_grok_title" -> R.string.tool_grok_title
             "tool_golang_summary" -> R.string.tool_golang_summary
             "tool_golang_title" -> R.string.tool_golang_title
             "tool_gradle9_summary" -> R.string.tool_gradle9_summary
@@ -199,6 +199,9 @@ private fun Context.toolboxString(
         }
     return if (args.isEmpty()) getString(res) else getString(res, *args)
 }
+
+/** 当前界面语言代码（如 zh / en）：工具目录据此显隐语言限定条目。 */
+fun Context.toolboxLanguage(): String = resources.configuration.locales[0].language
 
 /** 工具标题：多版本运行时用模型版本号填充资源占位符。 */
 fun Toolbox.Tool.title(context: Context): String =
