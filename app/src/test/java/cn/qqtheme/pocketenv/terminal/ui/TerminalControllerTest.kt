@@ -475,8 +475,9 @@ class TerminalControllerTest {
 
         await { downloads.exported.size == 1 }
         assertEquals("web.tar.gz" to StorageBridge.DOWNLOAD_RELATIVE_PATH, downloads.exported.single())
-        assertTrue("导出到 SD 卡后删除应用内副本", !archive.exists())
+        // 导出在 IO 线程异步执行：等 Snackbar 成功信号（发布与删副本均完成后才发）再断言删除，避免调度竞态
         await { SnackbarManager.lastMessage?.type == SnackbarType.SUCCESS }
+        assertTrue("导出到 SD 卡后删除应用内副本", !archive.exists())
         assertTrue(
             "提示应展示 SD 卡下载目录",
             SnackbarManager.lastMessage?.message?.contains(Projects.DOWNLOAD_DIR) == true,
