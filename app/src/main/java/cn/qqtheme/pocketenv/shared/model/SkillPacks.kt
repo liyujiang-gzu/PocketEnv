@@ -162,7 +162,7 @@ class SkillPacks private constructor() {
                     "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
                     "superpowers_zh", "brooks" -> npxCommand(id)
                     "impeccable" -> "npx --yes --loglevel info impeccable update"
-                    HYPERFRAMES -> "npm install -g " + HYPERFRAMES
+                    HYPERFRAMES -> installStep(id)
                     else -> throw IllegalArgumentException("未知技能包: " + id)
                 }
 

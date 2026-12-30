@@ -84,7 +84,7 @@ class SkillPacksTest {
         val install = SkillPacks.installCommand("hyperframes")
         assertTrue(install.startsWith("command -v npx >/dev/null 2>&1 || {"))
         assertTrue(install.endsWith("&& npm install -g hyperframes"))
-        assertTrue(SkillPacks.updateCommand("hyperframes").endsWith("&& npm install -g hyperframes"))
+        assertEquals(install, SkillPacks.updateCommand("hyperframes"))
         assertEquals("npm uninstall -g hyperframes", SkillPacks.uninstallCommand("hyperframes"))
     }
 
