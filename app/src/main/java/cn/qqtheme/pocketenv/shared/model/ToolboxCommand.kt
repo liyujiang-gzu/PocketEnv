@@ -83,7 +83,8 @@ internal fun Toolbox.Tool.curlStatusCommand(binDir: String): String =
 
 /**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
- * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
+ * 使用脚本内置的国内源顺序；Node.js / Python 选中后只使用该源不切换兜底，
+ * 其余直装工具优先尝试选中的源，失败自动回退。
  */
 fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
     val source = sourceArg(sourceUrl)

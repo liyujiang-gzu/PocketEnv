@@ -157,7 +157,7 @@
     <string name="settings_source_custom_detail">输入 http(s) 地址</string>
     <string name="settings_source_custom_label">下载地址</string>
     <string name="settings_source_custom_invalid">请输入以 http:// 或 https:// 开头的有效地址</string>
-    <string name="settings_source_custom_note">下载后按内置固定版本的 SHA-256 校验；下载或校验失败会自动回退到内置源。</string>
+    <string name="settings_source_custom_note">下载后按内置固定版本的 SHA-256 校验；Node.js/Python 仅使用该源，下载或校验失败不会切换其它源。</string>
     <string name="settings_mirror_switched">已切换到%1$s</string>
     <string name="settings_mirror_switch_failed">切换失败：%1$s</string>
 

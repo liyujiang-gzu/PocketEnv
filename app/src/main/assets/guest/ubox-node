@@ -5,7 +5,8 @@
 #   ubox-node [下载源地址]                         安装默认 v22.24.0
 #   ubox-node <22.24.0|24.24.0|26.15.1> [下载源|remove]
 #   ubox-node default <22.24.0|24.24.0|26.15.1>    设置默认版本（未安装时仅记录，安装后生效）
-# 下载源可以是目录基地址（自动补 vX/文件名）或完整 tar.xz 地址；缺省优先国内镜像。
+# 下载源可以是目录基地址（自动补 vX/文件名）或完整 tar.xz 地址；指定后只使用该源，
+# 不自动切换其它兜底源；缺省按内置国内镜像顺序尝试。
 set -euo pipefail
 . /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
 
@@ -120,13 +121,16 @@ if [ ${#need[@]} -gt 0 ]; then
 fi
 
 urls=()
-append_source urls "$(artifact_url "$SOURCE" "$NODE_FILE" "v$NODE_VER")"
-append_source urls "https://npmmirror.com/mirrors/node/v$NODE_VER/$NODE_FILE"
-append_source urls "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v$NODE_VER/$NODE_FILE"
-append_source urls "https://mirrors.ustc.edu.cn/node/v$NODE_VER/$NODE_FILE"
-append_source urls "https://mirrors.aliyun.com/nodejs-release/v$NODE_VER/$NODE_FILE"
-append_source urls "https://mirrors.cloud.tencent.com/nodejs-release/v$NODE_VER/$NODE_FILE"
-append_source urls "https://nodejs.org/dist/v$NODE_VER/$NODE_FILE"
+if [ -n "$SOURCE" ]; then
+  append_source urls "$(artifact_url "$SOURCE" "$NODE_FILE" "v$NODE_VER")"
+else
+  append_source urls "https://npmmirror.com/mirrors/node/v$NODE_VER/$NODE_FILE"
+  append_source urls "https://mirrors.tuna.tsinghua.edu.cn/nodejs-release/v$NODE_VER/$NODE_FILE"
+  append_source urls "https://mirrors.ustc.edu.cn/node/v$NODE_VER/$NODE_FILE"
+  append_source urls "https://mirrors.aliyun.com/nodejs-release/v$NODE_VER/$NODE_FILE"
+  append_source urls "https://mirrors.cloud.tencent.com/nodejs-release/v$NODE_VER/$NODE_FILE"
+  append_source urls "https://nodejs.org/dist/v$NODE_VER/$NODE_FILE"
+fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
