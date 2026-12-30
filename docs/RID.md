@@ -332,7 +332,7 @@ apksigner verify --verbose "$APK"
 
 - 品牌标：`site/` 统一使用 `public/logo.svg`（黑底浅图形），导航 / 页脚与 favicon 不区分深浅色。
 - 应用内 WebView 主题：页面经 `data-theme` 属性表达，应用内深浅经 `?theme=light|dark` 查询参数传递，站内导航保留参数、外部网站不追加。
-- 官网防缓存：官网域名页面（首页、隐私政策、用户协议）禁用缓存；无 `?theme=` 的普通浏览器跟随 `prefers-color-scheme`，禁 JS 回退深色。
+- 官网防缓存：官网域名页面（首页、隐私政策、用户协议）禁用缓存；无 `?theme=` 的普通浏览器默认浅色配色，禁 JS 回退浅色。
 
 ---
 

@@ -5,6 +5,28 @@
    ============================================================ */
 
 :root {
+    color-scheme: light;
+    --bg: #f4fafb;            /* 默认浅色底 */
+    --bg-soft: #eaf2f4;       /* 分区间隔/浅层底 */
+    --surface: #ffffff;       /* 卡片底 */
+    --surface-2: #f0f6f7;     /* 悬浮/选中底 */
+    --line: #c9d8da;          /* 描边/分隔线 */
+    --text: #161d1e;          /* 主文字 */
+    --muted: #46555a;         /* 次要文字 */
+    --faint: #6c7b80;         /* 元信息 */
+    --accent: #00666e;        /* 青蓝，唯一强调色 */
+    --accent-dim: #0b7f8a;
+    --on-accent: #ffffff;
+    --good: #2e7d32;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --radius: 14px;
+    --container: 1140px;
+    --nav-h: 68px;
+}
+
+/* 深色配色：手动切换或应用内 WebView 深色模式经 ?theme=dark 触发 */
+[data-theme="dark"] {
     color-scheme: dark;
     --bg: #0a0b0c;            /* 偏暖近黑，非纯黑 */
     --bg-soft: #101214;       /* 分区间隔/浅层底 */
@@ -18,51 +40,10 @@
     --accent-dim: #2a7f8a;
     --on-accent: #00262b;
     --good: #66bb6a;
-    --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans CJK SC", "PingFang SC", sans-serif;
-    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
-    --radius: 14px;
-    --container: 1140px;
-    --nav-h: 68px;
-}
-
-/* 浅色配色：应用内 WebView 明亮模式经 ?theme=light 触发 */
-[data-theme="light"] {
-    color-scheme: light;
-    --bg: #f4fafb;
-    --bg-soft: #eaf2f4;
-    --surface: #ffffff;
-    --surface-2: #f0f6f7;
-    --line: #c9d8da;
-    --text: #161d1e;
-    --muted: #46555a;
-    --faint: #6c7b80;
-    --accent: #00666e;
-    --accent-dim: #0b7f8a;
-    --on-accent: #ffffff;
-    --good: #2e7d32;
-}
-
-/* 未设置 data-theme 时跟随系统深浅：禁用 JS 或脚本加载前也能自动适配 */
-@media (prefers-color-scheme: light) {
-    :root:not([data-theme="dark"]) {
-        color-scheme: light;
-        --bg: #f4fafb;
-        --bg-soft: #eaf2f4;
-        --surface: #ffffff;
-        --surface-2: #f0f6f7;
-        --line: #c9d8da;
-        --text: #161d1e;
-        --muted: #46555a;
-        --faint: #6c7b80;
-        --accent: #00666e;
-        --accent-dim: #0b7f8a;
-        --on-accent: #ffffff;
-        --good: #2e7d32;
-    }
 }
 
 /* 终端演示块在两套主题下都保持深色画布，块内重设深色变量即可 */
-[data-theme="light"] .term {
+:root:not([data-theme="dark"]) .term {
     --surface: #16181b;
     --surface-2: #1d2024;
     --line: #26292e;
@@ -76,9 +57,9 @@
 }
 
 /* 浅底上阴影收敛，避免卡片发灰 */
-[data-theme="light"] .cap-phone img { box-shadow: 0 18px 44px rgba(22, 29, 30, 0.14); }
-[data-theme="light"] .cap-phone .float-card { box-shadow: 0 14px 32px rgba(22, 29, 30, 0.12); }
-[data-theme="light"] .btn-primary:hover { box-shadow: 0 4px 18px rgba(0, 102, 110, 0.28); }
+:root:not([data-theme="dark"]) .cap-phone img { box-shadow: 0 18px 44px rgba(22, 29, 30, 0.14); }
+:root:not([data-theme="dark"]) .cap-phone .float-card { box-shadow: 0 14px 32px rgba(22, 29, 30, 0.12); }
+:root:not([data-theme="dark"]) .btn-primary:hover { box-shadow: 0 4px 18px rgba(0, 102, 110, 0.28); }
 
 * { box-sizing: border-box; }
 

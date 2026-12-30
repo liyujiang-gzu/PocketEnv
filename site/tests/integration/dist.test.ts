@@ -42,7 +42,7 @@ void test('首页顶部导航操作区由语言与主题偏好切换构成', () 
   assert.equal(groups.length, 2)
 
   const langButton = nav.match(/<button[^>]*data-lang-active="zh"[^>]*>/)
-  const themeButton = nav.match(/<button[^>]*data-theme-active="dark"[^>]*>/)
+  const themeButton = nav.match(/<button[^>]*data-theme-active="light"[^>]*>/)
   assert.ok(langButton, '缺少语言切换按钮')
   assert.ok(themeButton, '缺少主题切换按钮')
   assert.match(langButton[0], /aria-label="切换语言"/)
