@@ -940,11 +940,39 @@ private const val GIT_GRAPH_MAX_LANES = 6
 /** 历史列表分支标签最多展示的个数，超出折叠为 +N。 */
 private const val GIT_LOG_MAX_REFS = 3
 
+/** 单行图线的一段：从 [fromLane] 顶部连到 [toLane] 底部，按 [colorLane] 取色。 */
+internal data class GitGraphSegment(
+    val fromLane: Int,
+    val toLane: Int,
+    val colorLane: Int,
+)
+
+/**
+ * 把 `git log --graph` 一行的前缀字符转成泳道线段与提交点泳道。
+ *
+ * <p>`\` / `/` 位于两条泳道之间，须连接相邻两行各自的泳道中心（如 `|\` 后接 `| *`，
+ * 斜线从泳道 0 连到泳道 2），并与分支竖线同色，才能与主线闭合。
+ */
+internal fun gitGraphRow(graph: String): Pair<List<GitGraphSegment>, Int?> {
+    val segments = mutableListOf<GitGraphSegment>()
+    var dotLane: Int? = null
+    for ((i, ch) in graph.withIndex()) {
+        when (ch) {
+            '*', '|' -> segments += GitGraphSegment(i, i, i)
+            '\\' -> segments += GitGraphSegment(i - 1, i + 1, i + 1)
+            '/' -> segments += GitGraphSegment(i + 1, i - 1, i + 1)
+        }
+        if (ch == '*') dotLane = i
+    }
+    return segments to dotLane
+}
+
 /** 泳道数：全列表统一，按最宽一行取并封顶，保证各行列宽一致、泳道纵向对齐。 */
 private fun graphColumnLanes(items: List<DialogState.GitLogItem>): Int =
     items
-        .maxOfOrNull { item -> item.graph.count { it != ' ' } }
-        ?.coerceAtLeast(1)
+        .maxOfOrNull { item ->
+            gitGraphRow(item.graph).first.maxOfOrNull { maxOf(it.fromLane, it.toLane) + 1 } ?: 0
+        }?.coerceAtLeast(1)
         ?.coerceAtMost(GIT_GRAPH_MAX_LANES)
         ?: 1
 
@@ -964,20 +992,24 @@ private fun GitGraphCanvas(
     Canvas(modifier) {
         val cell = laneWidth
 
-        fun laneX(i: Int) = (i + 0.5f) * cell
-        for ((i, ch) in graph.withIndex()) {
-            if (ch == ' ') continue
-            val color = GIT_GRAPH_COLORS[i % GIT_GRAPH_COLORS.size]
-            val cx = laneX(i)
-            when (ch) {
-                '*', '|' -> drawLine(color, Offset(cx, 0f), Offset(cx, size.height), stroke)
-                '\\' -> drawLine(color, Offset(cx, 0f), Offset(cx + cell, size.height), stroke)
-                '/' -> drawLine(color, Offset(cx, 0f), Offset(cx - cell, size.height), stroke)
-            }
-            if (ch == '*') {
-                drawCircle(Color.White, dotRadius + stroke * 0.5f, Offset(cx, size.height / 2f))
-                drawCircle(color, dotRadius, Offset(cx, size.height / 2f))
-            }
+        fun laneX(lane: Int) = (lane + 0.5f) * cell
+
+        fun colorOf(lane: Int) = GIT_GRAPH_COLORS[lane % GIT_GRAPH_COLORS.size]
+        val (segments, dotLane) = gitGraphRow(graph)
+        for (segment in segments) {
+            if (maxOf(segment.fromLane, segment.toLane) >= lanes) continue
+            drawLine(
+                colorOf(segment.colorLane),
+                Offset(laneX(segment.fromLane), 0f),
+                Offset(laneX(segment.toLane), size.height),
+                stroke,
+            )
+        }
+        if (dotLane != null && dotLane < lanes) {
+            val color = colorOf(dotLane)
+            val cx = laneX(dotLane)
+            drawCircle(Color.White, dotRadius + stroke * 0.5f, Offset(cx, size.height / 2f))
+            drawCircle(color, dotRadius, Offset(cx, size.height / 2f))
         }
     }
 }
