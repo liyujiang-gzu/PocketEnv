@@ -1255,6 +1255,7 @@ class SettingsScreenTest {
 
         // 分区标题命中时该分区全部行可见：superpowers 与占位工作流都在
         compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertExists()
+        compose.onNodeWithTag(TestTags.skillCard("hyperframes")).assertExists()
         compose.onNodeWithTag(TestTags.skillCard("tech_feasibility")).assertExists()
         compose.onNodeWithTag(TestTags.skillCard("column_planning")).assertExists()
         compose.onNodeWithTag(TestTags.settingsSection("settings_section_agent_skills")).assertDoesNotExist()
@@ -1311,8 +1312,13 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.settings_section_workflows)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_agent_skills)).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_section_mcp)).assertExists()
-        // 工作流分区收录 superpowers 家族与占位工作流
+        // 工作流分区收录 superpowers 家族、HyperFrames 与占位工作流
         compose.onNodeWithTag(TestTags.skillCard("superpowers_zh")).assertExists()
+        compose.onNodeWithTag(TestTags.skillCard("hyperframes")).assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_skill_hyperframes_summary)).assertExists()
+        compose.onNodeWithTag(TestTags.skill("hyperframes")).performScrollTo().performClick()
+        assertEquals("hyperframes", callbacks.skillId)
+        assertEquals(context.getString(R.string.settings_skill_hyperframes_title), callbacks.skillTitle)
         compose.onNodeWithTag(TestTags.skillCard("tech_feasibility")).assertExists()
         // 占位工作流仅展示：不得出现安装按钮（误接线会以未知技能包 id 走安装链路）
         compose.onNodeWithTag(TestTags.skill("tech_feasibility")).assertDoesNotExist()

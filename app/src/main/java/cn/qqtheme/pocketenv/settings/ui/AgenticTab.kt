@@ -350,6 +350,11 @@ private val SKILL_TEXTS =
                 R.string.settings_skill_superpowers_zh_title,
                 R.string.settings_skill_superpowers_zh_summary,
             ),
+        "hyperframes" to
+            SkillText(
+                R.string.settings_skill_hyperframes_title,
+                R.string.settings_skill_hyperframes_summary,
+            ),
         "brooks" to
             SkillText(
                 R.string.settings_skill_brooks_title,
