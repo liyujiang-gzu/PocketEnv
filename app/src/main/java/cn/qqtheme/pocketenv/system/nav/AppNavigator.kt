@@ -46,6 +46,8 @@ class AppNavigator : Navigator {
         val stack = backStack ?: return
         pendingSettingsTab = tab
         if (openGitConfig) pendingGitConfigOpen = true
+        // 设置页为单例目的地：先清旧路由再入栈，避免重复进入导致一次返回仍停留在设置页
+        stack.removeAll { it is SettingsRoute }
         stack.add(SettingsRoute())
     }
 
@@ -113,8 +115,9 @@ class AppNavigator : Navigator {
         stack.add(ProjectRoute)
     }
 
-    /** 返回上一目的地；已在根则无操作。 */
+    /** 返回上一目的地；保留栈底根路由，已在根则无操作。 */
     override fun back() {
-        backStack?.removeLastOrNull()
+        val stack = backStack ?: return
+        if (stack.size > 1) stack.removeLastOrNull()
     }
 }

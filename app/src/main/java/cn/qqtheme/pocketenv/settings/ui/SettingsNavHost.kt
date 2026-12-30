@@ -92,6 +92,11 @@ fun SettingsNavHost(
     section: LicenseSection,
 ) {
     val backStack = rememberNavBackStack(SAVED_STATE_CONFIGURATION, SettingsRoute())
+
+    // 二级页返回只弹出栈顶，保留设置根页，避免连点返回把内部栈弹空
+    fun popBackStack() {
+        if (backStack.size > 1) backStack.removeLastOrNull()
+    }
     NavDisplay(
         backStack = backStack,
         entryProvider =
@@ -122,7 +127,7 @@ fun SettingsNavHost(
                     var selected by remember { mutableStateOf<LicenseComponent?>(null) }
                     ThirdPartyScreen(
                         state = thirdPartyState,
-                        onBack = { backStack.removeLastOrNull() },
+                        onBack = ::popBackStack,
                         onComponentClick = { selected = it },
                     )
                     val component = selected
@@ -157,7 +162,7 @@ fun SettingsNavHost(
                         WebPageScreen(
                             title = title,
                             initialUrl = url,
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = ::popBackStack,
                             onOpenExternal = { browsing.value = it },
                         )
                     }
@@ -166,7 +171,7 @@ fun SettingsNavHost(
                     WebPageScreen(
                         title = stringResource(R.string.settings_row_official),
                         initialUrl = OFFICIAL_URL,
-                        onBack = { backStack.removeLastOrNull() },
+                        onBack = ::popBackStack,
                     )
                 }
             },
