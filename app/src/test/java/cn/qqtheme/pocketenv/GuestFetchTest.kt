@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.nio.file.Files
 
 /**
  * 共享下载器（assets/guest/ubox-fetch）的行为回归。
@@ -131,6 +132,58 @@ class GuestFetchTest {
         assertOutput("sha256 不匹配应拒绝并回退", output, "E=REJECTED")
         assertOutput("sha1 校验通过后应落盘", output, "F=good")
         assertOutput("sha1 不匹配应拒绝并回退", output, "G=REJECTED")
+    }
+
+    /** Node.js/Python 在菜单里选定下载源后只下载该源，失败不切内置兜底源。 */
+    @Test
+    fun `Node 与 Python 选定下载源只使用该源`() {
+        assumeTrue("需要 bash 才能执行安装脚本", bashAvailable())
+        val (nodeCode, nodeUrls) =
+            downloadUrls("ubox-node", "24.24.0", "https://mirror.example/node")
+        assertEquals("Node 安装脚本应成功走到下载阶段:\n$nodeUrls", 0, nodeCode)
+        assertEquals(
+            "https://mirror.example/node/v24.24.0/node-v24.24.0-linux-arm64.tar.xz\n",
+            nodeUrls,
+        )
+        val (pythonCode, pythonUrls) =
+            downloadUrls("ubox-python", "3.13.18", "https://mirror.example/python")
+        assertEquals("Python 安装脚本应成功走到下载阶段:\n$pythonUrls", 0, pythonCode)
+        assertEquals(
+            "https://mirror.example/python/cpython-3.13.18%2B20261215-aarch64-unknown-linux-gnu-install_only.tar.gz\n",
+            pythonUrls,
+        )
+    }
+
+    /** 运行安装脚本到下载阶段：用桩 ubox-fetch 打印最终待下载 URL 列表，不访问网络。 */
+    private fun downloadUrls(
+        scriptName: String,
+        vararg args: String,
+    ): Pair<Int, String> {
+        val dir = guestDir ?: return 0 to ""
+        val tmp = Files.createTempDirectory("ubox-source-test").toFile()
+        try {
+            val bin = File(tmp, "bin").apply { mkdirs() }
+            File(bin, "dpkg").apply {
+                writeText("#!/bin/sh\nexit 0\n")
+                setExecutable(true)
+            }
+            val realFetch = File(dir, "ubox-fetch").absolutePath
+            val fetch =
+                File(tmp, "ubox-fetch").apply {
+                    writeText(
+                        ". \"$realFetch\"\n" +
+                            "download_verified() { shift 2; printf '%s\\n' \"\$@\"; exit 0; }\n",
+                    )
+                }
+            val env =
+                mapOf(
+                    "PATH" to bin.absolutePath + ":" + System.getenv("PATH"),
+                    "UBOX_FETCH" to fetch.absolutePath,
+                )
+            return runProcess(env, File(dir, scriptName).absolutePath, *args)
+        } finally {
+            tmp.deleteRecursively()
+        }
     }
 
     private fun bashAvailable(): Boolean = File("/bin/bash").exists()

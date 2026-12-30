@@ -8,7 +8,7 @@
 # 下载源可以是目录基地址（自动补 vX/文件名）或完整 tar.xz 地址；指定后只使用该源，
 # 不自动切换其它兜底源；缺省按内置国内镜像顺序尝试。
 set -euo pipefail
-. /usr/local/bin/ubox-fetch || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
+. "${UBOX_FETCH:-/usr/local/bin/ubox-fetch}" || { echo "缺少 /usr/local/bin/ubox-fetch，请重启应用后重试"; exit 1; }
 
 NODE_ROOT=/opt/node
 DEFAULT_VER=22.24.0
