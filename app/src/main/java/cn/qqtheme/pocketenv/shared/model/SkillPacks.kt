@@ -213,9 +213,11 @@ class SkillPacks private constructor() {
                     script
                         .append("command -v ")
                         .append(npmPackage)
-                        .append(" >/dev/null 2>&1 && echo skill_")
+                        .append(" >/dev/null 2>&1 && echo ")
+                        .append(StatusKeys.SKILL_PREFIX)
                         .append(id)
-                        .append("=1 || echo skill_")
+                        .append("=1 || echo ")
+                        .append(StatusKeys.SKILL_PREFIX)
                         .append(id)
                         .append("=0\n")
                     continue
@@ -224,9 +226,11 @@ class SkillPacks private constructor() {
                 script
                     .append("[ -d \"")
                     .append(dir)
-                    .append("\" ] && echo skill_")
+                    .append("\" ] && echo ")
+                    .append(StatusKeys.SKILL_PREFIX)
                     .append(id)
-                    .append("=1 || echo skill_")
+                    .append("=1 || echo ")
+                    .append(StatusKeys.SKILL_PREFIX)
                     .append(id)
                     .append("=0\n")
             }

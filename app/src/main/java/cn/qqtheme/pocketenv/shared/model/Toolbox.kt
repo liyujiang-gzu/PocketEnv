@@ -837,7 +837,7 @@ class Toolbox private constructor() {
         val SSH_STATUS_CHECKS =
             """
             [ -x /usr/sbin/sshd ] && echo sshd=1 || echo sshd=0
-            echo sshkeys=$(grep -cE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null || echo 0)
+            echo ${StatusKeys.SSHKEYS}=$(grep -cE '^(ssh-|ecdsa-|sk-)' /root/.ssh/authorized_keys 2>/dev/null || echo 0)
             grep -qE '^root:[^!*:]' /etc/shadow 2>/dev/null && echo sshpw=1 || echo sshpw=0
             """.trimIndent()
     }
