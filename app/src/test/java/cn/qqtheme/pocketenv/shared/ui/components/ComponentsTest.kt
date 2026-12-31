@@ -45,6 +45,9 @@ import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
+import cn.qqtheme.pocketenv.shared.state.OSSProFeature
+import cn.qqtheme.pocketenv.shared.state.Pro
+import cn.qqtheme.pocketenv.shared.state.ProFeature
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
@@ -831,5 +834,38 @@ class ComponentsTest {
                 .fetchSemanticsNode()
                 .size.width
         assertEquals(with(compose.density) { 411.dp.roundToPx() }, width)
+    }
+
+    @Test
+    fun Pro入口激活态不显示PRO徽标且不弹引导() {
+        Pro.impl = ProFeature { true }
+        try {
+            compose.setContent {
+                PocketEnvTheme(useDynamicColor = false) {
+                    ProEntryCard(feature = "人工审查台", onDownload = {})
+                }
+            }
+            compose.onNodeWithTag("settings_badge_pro", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithText("人工审查台").performClick()
+            compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
+        } finally {
+            Pro.impl = OSSProFeature
+        }
+    }
+
+    @Test
+    fun Pro入口未激活点击弹引导() {
+        Pro.impl = OSSProFeature
+        try {
+            compose.setContent {
+                PocketEnvTheme(useDynamicColor = false) {
+                    ProEntryCard(feature = "人工审查台", onDownload = {})
+                }
+            }
+            compose.onNodeWithText("人工审查台").performClick()
+            compose.onNodeWithTag("pro_guide_dialog").assertExists()
+        } finally {
+            Pro.impl = OSSProFeature
+        }
     }
 }

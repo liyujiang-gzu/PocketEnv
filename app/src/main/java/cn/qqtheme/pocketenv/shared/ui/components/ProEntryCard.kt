@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import cn.qqtheme.pocketenv.shared.state.Pro
 
 /**
  * Pro 功能入口卡：右侧 PRO 徽标、整卡可点弹专业版引导（免费版占位，专业版能力入口）。
@@ -38,16 +39,17 @@ fun ProEntryCard(
     badgeTag: String = "settings_badge_pro",
     onDownload: () -> Unit,
 ) {
+    val activated = Pro.isActivated()
     var showGuide by remember { mutableStateOf(false) }
     ItemCard(
         title = title,
         subtitle = subtitle,
-        trailing = { ProBadge(Modifier.testTag(badgeTag)) },
+        trailing = if (activated) null else { { ProBadge(Modifier.testTag(badgeTag)) } },
         subtitleBelow = subtitleBelow,
         modifier = modifier,
-        onClick = { showGuide = true },
+        onClick = if (activated) null else { { showGuide = true } },
     )
-    if (showGuide) {
+    if (showGuide && !activated) {
         ProGuideDialog(
             feature = feature,
             onDismiss = { showGuide = false },

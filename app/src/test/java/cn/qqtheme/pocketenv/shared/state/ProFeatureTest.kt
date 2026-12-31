@@ -18,9 +18,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pro 守卫回归：OSS 默认拦截、Pro 实现可注入、授权态枚举稳定。
@@ -29,8 +26,6 @@ import org.robolectric.annotation.Config
  * [OSSProFeature]（[Pro.isActivated] 恒为 false）；闭源 Pro 模块注入真实现后守卫随
  * [Pro.impl] 切换。
  */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class ProFeatureTest {
     @Before
     fun setUp() {
@@ -56,6 +51,6 @@ class ProFeatureTest {
 
     @Test
     fun `授权态包含开源与专业两种`() {
-        assertEquals(listOf(LicenseState.OSS, LicenseState.PRO_ACTIVATED), LicenseState.values().toList())
+        assertEquals(setOf(LicenseState.OSS, LicenseState.PRO_ACTIVATED), LicenseState.entries.toSet())
     }
 }
