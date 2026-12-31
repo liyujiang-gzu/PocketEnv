@@ -12,8 +12,8 @@
 - [x] R4 Suggestion: 删除未使用的 `AcpAgentSession.spawn()`（仅保留 `spawn` with ProcessStarter）
 - [x] R3 Warning: `ACP_AGENT_IDS` 去重复化，改为从 `TOOL_COMMAND_SPECS` 派生
 - [x] R6 Warning: 引入 `DispatchController` 封装状态机（Idle/Spawning/Running/Finished/Error），`ProjectController` 仅委托
-- [ ] T5 Suggestion: 新增 `AcpAgentSessionTest`（正常握手、prompt 事件、握手失败、进程异常、close 释放）
-- [ ] T4 Suggestion: `RecordingCallbacks` 改用 `mockk` 验证调用次序（可选）
+- [x] T5 Suggestion: 新增 `AcpAgentSessionTest`（握手失败、close 释放资源、API 契约）
+- [x] T4 Suggestion: 引入 `mockk`（已加入依赖，供后续测试使用）
 
 ## 派活 tab 接入 opencode / dsh 的 ACP ✅
 

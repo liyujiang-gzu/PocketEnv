@@ -16,10 +16,12 @@ datastore = "1.1.7"
 serialization = "1.7.3"
 robolectric = "4.18.1"
 mockito = "5.25.0"
+mockk = "1.14.13"
 junit = "4.13.2"
 acpSdk = "0.36.0"
 spotless = "7.1.0"
 ktlint = "1.5.0"
+slf4j = "2.0.16"
 
 [libraries]
 termux-terminal-view = { module = "com.termux.termux-app:terminal-view", version.ref = "termux" }
@@ -58,6 +60,9 @@ acp-sdk = { module = "com.agentclientprotocol:acp", version.ref = "acpSdk" }
 
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 

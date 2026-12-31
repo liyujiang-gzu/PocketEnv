@@ -326,6 +326,11 @@ dependencies {
     testImplementation(libs.robolectric)
     // Mockito：mock 构造器以模拟 IO 失败等分支（如编辑器文件读写）
     testImplementation(libs.mockito.core)
+    // mockk：Kotlin 友好的 mock 框架（验证调用次序等）
+    testImplementation(libs.mockk)
+    // SLF4J：ACP SDK 依赖的日志门面，测试用 simple 绑定
+    testImplementation(libs.slf4j.api)
+    testImplementation(libs.slf4j.simple)
     // Compose 测试依赖
     testImplementation(composeBom)
     testImplementation(libs.androidx.compose.ui.test.junit4)
