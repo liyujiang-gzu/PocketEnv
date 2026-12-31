@@ -1,23 +1,17 @@
 # 待办
 
 > PocketEnv OpenCore 落地实施清单。方案见 `docs/reports/android-open-core.md`（单 APK + 接口隔离 + 激活码 + proot 默认/按需下载 + 可插拔引擎，tawcroot 优先候选）；调研见 `docs/reports/android-linux-runtimes.md` v2。
-> 归属：**现单 APK**（P0/P1/P2/P2b/P3 可在当前 `:app` 内做）→ **双仓**（P4/P5，`pocketenv-oss` + `pocketenv-pro`）。
+> 归属：**OSS 仓**只含接口与 OSS 默认实现；**激活码（校验/公钥/持久化/输入 UI）归闭源 Pro 模块 `pro-license`**，不写进开源仓。
 > 完成项在 `git commit` 前移除。
 
-## P0 授权态框架（现单 APK，无闭源依赖）
-
-- [ ] 0.1 `LicenseState { OSS, PRO_ACTIVATED }` + `ProFeature` 接口（`isActivated()`/`showUpgradeDialog()`）+ `Pro.impl` 默认拦截（OSS 默认弹 `ProGuideDialog`）
-- [ ] 0.2 `ProEntryCard`/`ProGuideDialog` 收敛到守卫（五处入口 `ToolCard`/`SystemTab`/`AgenticTab`×2/`SideDrawer` 统一走 `Pro.impl`；`ProEntryCard` 是单点）
-- [ ] 0.3 激活码输入 UI（Dialog/BottomSheet）+ 校验入口（`openActivateInput`）
-- [ ] 0.4 DataStore 持久化：授权态 + 激活码 SHA-256 哈希 + 激活时间（不存明文、不引 `EncryptedSharedPreferences`）
-- [ ] 0.5 单元测试（Robolectric）：默认 OSS、激活后 PRO_ACTIVATED、守卫拦截/放行、激活码哈希不落明文
-
-## P1 激活码校验（现单 APK）
+## P1 激活码校验（闭源 Pro：`pro-license`，P4 建仓后落地）
 
 - [ ] 1.1 离线签名验签：激活码 = `payload + Ed25519/ECDSA 签名`，公钥内嵌（私钥在签发机）
 - [ ] 1.2 签发工具（仅私钥机可用，不入库、不提交）
 - [ ] 1.3 在线校验可选分支（网络 + 吊销/过期策略）
 - [ ] 1.4 测试：合法/篡改/过期/错误 product/重复激活
+- [ ] 1.5 激活码输入 UI + 校验入口（Pro 实现 `ProFeature` 时提供；OSS 侧只弹「看专业版」引导）
+- [ ] 1.6 DataStore 持久化：授权态 + 激活码 SHA-256 哈希 + 激活时间（不存明文、不引 `EncryptedSharedPreferences`）
 
 ## P2 proot 升级 + 按需下载（现单 APK，GPL 合规 B 已定）
 
