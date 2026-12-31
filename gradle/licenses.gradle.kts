@@ -31,15 +31,17 @@ afterEvaluate {
             "homepage" to "https://commons.apache.org/proper/commons-compress/",
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to "bundled",
         ),
-        // sora-editor（editor + language-monarch）为 LGPL-2.1：保留许可声明，源码可获取说明见 README 与 THIRD_PARTY_NOTICES
+        // sora-editor（editor + language-monarch）为 LGPL-2.1：保留许可声明，sourceUrl 提供对应源码（README 与 THIRD_PARTY_NOTICES 同步）
         "io.github.rosemoe:editor" to mapOf(
             "name" to "sora-editor", "license" to "LGPL-2.1",
             "homepage" to "https://github.com/Rosemoe/sora-editor",
+            "sourceUrl" to "https://github.com/Rosemoe/sora-editor/archive/refs/tags/0.24.7.zip",
             "licenseFile" to "licenses/LGPL-2.1.txt", "type" to "bundled",
         ),
         "io.github.rosemoe:language-monarch" to mapOf(
             "name" to "sora-editor language-monarch", "license" to "LGPL-2.1",
             "homepage" to "https://github.com/Rosemoe/sora-editor",
+            "sourceUrl" to "https://github.com/Rosemoe/sora-editor/archive/refs/tags/0.24.7.zip",
             "licenseFile" to "licenses/LGPL-2.1.txt", "type" to "bundled",
         ),
     )
@@ -152,8 +154,10 @@ afterEvaluate {
             "licenseFile" to "licenses/proot-COPYING.txt", "type" to "native",
         ),
         mapOf(
+            // LGPL-3.0：对应源码义务同 GPL 标准，sourceUrl 展示在应用内许可详情页
             "name" to "talloc (libtalloc.so)", "version" to "2.6.0",
             "license" to "LGPL-3.0", "homepage" to "https://talloc.samba.org",
+            "sourceUrl" to "https://www.samba.org/ftp/talloc/talloc-2.6.0.tar.gz",
             "licenseFile" to "licenses/LGPL-3.0.txt", "type" to "native",
         ),
         mapOf(
@@ -214,6 +218,7 @@ afterEvaluate {
                 "version" to id.version,
                 "license" to meta["license"],
                 "homepage" to meta["homepage"],
+                "sourceUrl" to meta["sourceUrl"],
                 "licenseFile" to meta["licenseFile"],
                 "type" to "gradle",
             )

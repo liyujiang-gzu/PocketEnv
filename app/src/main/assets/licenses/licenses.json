@@ -12,6 +12,7 @@
         "version": "0.36.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/agentclientprotocol/kotlin-sdk",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -20,6 +21,7 @@
         "version": "0.36.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/agentclientprotocol/kotlin-sdk",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -28,6 +30,7 @@
         "version": "1.12.4",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -36,6 +39,7 @@
         "version": "1.12.4",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -44,6 +48,7 @@
         "version": "1.12.4",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -52,6 +57,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -60,6 +66,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -68,6 +75,7 @@
         "version": "1.4.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -76,6 +84,7 @@
         "version": "1.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -84,6 +93,7 @@
         "version": "23.0.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -92,6 +102,7 @@
         "version": "1.28.0",
         "license": "Apache-2.0",
         "homepage": "https://commons.apache.org/proper/commons-compress/",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -100,6 +111,7 @@
         "version": "0.25.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -108,6 +120,7 @@
         "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -116,6 +129,7 @@
         "version": "1.6.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -124,6 +138,7 @@
         "version": "1.6.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -132,6 +147,7 @@
         "version": "1.19.0",
         "license": "Apache-2.0",
         "homepage": "https://commons.apache.org/",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -140,6 +156,7 @@
         "version": "2.20.0",
         "license": "Apache-2.0",
         "homepage": "https://commons.apache.org/",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -148,6 +165,7 @@
         "version": "3.18.0",
         "license": "Apache-2.0",
         "homepage": "https://commons.apache.org/",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -156,6 +174,7 @@
         "version": "1.1.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -164,6 +183,7 @@
         "version": "1.16.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -172,6 +192,7 @@
         "version": "2.2.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -180,6 +201,7 @@
         "version": "1.16.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -188,6 +210,7 @@
         "version": "2.2.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -196,6 +219,7 @@
         "version": "1.0.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -204,6 +228,7 @@
         "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -212,6 +237,7 @@
         "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -220,6 +246,7 @@
         "version": "1.1.7",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -228,6 +255,7 @@
         "version": "1.1.7",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -236,6 +264,7 @@
         "version": "1.1.7",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -244,6 +273,7 @@
         "version": "1.1.7",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -252,6 +282,7 @@
         "version": "1.1.7",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -260,6 +291,7 @@
         "version": "1.1.7",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -268,6 +300,7 @@
         "version": "1.1.7",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -276,6 +309,7 @@
         "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -284,6 +318,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -292,6 +327,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -300,6 +336,7 @@
         "version": "1.0.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -308,6 +345,7 @@
         "version": "1.0.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -316,6 +354,7 @@
         "version": "1.0.58",
         "license": "MIT",
         "homepage": "https://github.com/jruby/joni",
+        "sourceUrl": null,
         "licenseFile": "licenses/MIT.txt",
         "type": "gradle"
     },
@@ -324,6 +363,7 @@
         "version": "2.2.1",
         "license": "MIT",
         "homepage": "https://github.com/jruby/joni",
+        "sourceUrl": null,
         "licenseFile": "licenses/MIT.txt",
         "type": "gradle"
     },
@@ -332,6 +372,7 @@
         "version": "1.0.0",
         "license": "CC0-1.0",
         "homepage": "https://github.com/jspecify/jspecify",
+        "sourceUrl": null,
         "licenseFile": "licenses/CC0-1.0.txt",
         "type": "gradle"
     },
@@ -340,6 +381,7 @@
         "version": "1.9.22",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -348,6 +390,7 @@
         "version": "7.0.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/oshai/kotlin-logging",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -356,6 +399,7 @@
         "version": "1.9.22",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -364,6 +408,7 @@
         "version": "2.4.21",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -372,6 +417,7 @@
         "version": "1.8.21",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -380,6 +426,7 @@
         "version": "1.8.21",
         "license": "Apache-2.0",
         "homepage": "https://github.com/JetBrains/java-annotations",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -388,6 +435,7 @@
         "version": "0.3.8",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -396,6 +444,7 @@
         "version": "1.9.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -404,6 +453,7 @@
         "version": "1.9.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -412,6 +462,7 @@
         "version": "0.5.4",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -420,6 +471,7 @@
         "version": "0.5.4",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -428,6 +480,7 @@
         "version": "1.7.3",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -436,6 +489,7 @@
         "version": "1.7.3",
         "license": "Apache-2.0",
         "homepage": "https://github.com/Kotlin",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -444,6 +498,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -452,6 +507,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -460,6 +516,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -468,6 +525,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -476,6 +534,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -484,6 +543,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -492,6 +552,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -500,6 +561,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -508,6 +570,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -516,6 +579,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -524,6 +588,7 @@
         "version": "2.11.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -532,6 +597,7 @@
         "version": "1.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/google/guava",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -540,6 +606,7 @@
         "version": "1.7.8",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -548,6 +615,7 @@
         "version": "1.7.8",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -556,6 +624,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -564,6 +633,7 @@
         "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -572,6 +642,7 @@
         "version": "1.0.3",
         "license": "Apache-2.0",
         "homepage": null,
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -580,6 +651,7 @@
         "version": "1.0.2",
         "license": "Apache-2.0",
         "homepage": null,
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -588,6 +660,7 @@
         "version": "1.0.2",
         "license": "Apache-2.0",
         "homepage": null,
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -596,6 +669,7 @@
         "version": "1.15.2",
         "license": "Apache-2.0",
         "homepage": "https://github.com/square/moshi",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -604,6 +678,7 @@
         "version": "1.2.2",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -612,6 +687,7 @@
         "version": "1.2.2",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -620,6 +696,7 @@
         "version": "1.1.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -628,6 +705,7 @@
         "version": "1.1.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -636,6 +714,7 @@
         "version": "3.7.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/square/okio",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -644,6 +723,7 @@
         "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -652,6 +732,7 @@
         "version": "1.6",
         "license": "BSD-3-Clause",
         "homepage": "https://github.com/google/re2j",
+        "sourceUrl": null,
         "licenseFile": "licenses/BSD-3-Clause.txt",
         "type": "gradle"
     },
@@ -660,6 +741,7 @@
         "version": "1.0.2",
         "license": "Apache-2.0",
         "homepage": null,
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -668,6 +750,7 @@
         "version": "1.0.3",
         "license": "Apache-2.0",
         "homepage": null,
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -676,6 +759,7 @@
         "version": "1.0.2",
         "license": "Apache-2.0",
         "homepage": null,
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -684,6 +768,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -692,6 +777,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -700,6 +786,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -708,6 +795,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -716,6 +804,7 @@
         "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -724,6 +813,7 @@
         "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -732,6 +822,7 @@
         "version": "1.4.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -740,6 +831,7 @@
         "version": "0.24.7",
         "license": "LGPL-2.1",
         "homepage": "https://github.com/Rosemoe/sora-editor",
+        "sourceUrl": "https://github.com/Rosemoe/sora-editor/archive/refs/tags/0.24.7.zip",
         "licenseFile": "licenses/LGPL-2.1.txt",
         "type": "gradle"
     },
@@ -748,6 +840,7 @@
         "version": "0.24.7",
         "license": "LGPL-2.1",
         "homepage": "https://github.com/Rosemoe/sora-editor",
+        "sourceUrl": "https://github.com/Rosemoe/sora-editor/archive/refs/tags/0.24.7.zip",
         "licenseFile": "licenses/LGPL-2.1.txt",
         "type": "gradle"
     },
@@ -756,6 +849,7 @@
         "version": "1.1.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -764,6 +858,7 @@
         "version": "0.118.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/termux/termux-app",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -772,6 +867,7 @@
         "version": "0.118.0",
         "license": "Apache-2.0",
         "homepage": "https://github.com/termux/termux-app",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -780,6 +876,7 @@
         "version": "1.2.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -788,6 +885,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -796,6 +894,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -804,6 +903,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -812,6 +912,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -820,6 +921,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -828,6 +930,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -836,6 +939,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -844,6 +948,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -852,6 +957,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -860,6 +966,7 @@
         "version": "1.12.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -868,6 +975,7 @@
         "version": "1.1.1",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -876,6 +984,7 @@
         "version": "1.5.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -884,6 +993,7 @@
         "version": "1.5.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
         "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
@@ -909,6 +1019,7 @@
         "version": "2.6.0",
         "license": "LGPL-3.0",
         "homepage": "https://talloc.samba.org",
+        "sourceUrl": "https://www.samba.org/ftp/talloc/talloc-2.6.0.tar.gz",
         "licenseFile": "licenses/LGPL-3.0.txt",
         "type": "native"
     },

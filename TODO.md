@@ -1,6 +1,6 @@
 # 待办
 
-> PocketEnv OpenCore 落地实施清单。方案见 `docs/reports/android-open-core.md`（单 APK + 接口隔离 + 激活码 + proot 默认/按需下载 + 可插拔引擎，tawcroot 优先候选）；调研见 `docs/reports/android-linux-runtimes.md` v2。
+> PocketEnv OpenCore 落地实施清单。方案见 `docs/reports/android-open-core.md`（单 APK + 接口隔离 + 激活码 + 可插拔引擎，proot/cortex/tawcroot）；调研见 `docs/reports/android-linux-runtimes.md` v2。
 > 归属：**OSS 仓**只含接口与 OSS 默认实现；**激活码（校验/公钥/持久化/输入 UI）归闭源 Pro 模块 `pro-license`**，不写进开源仓。
 > 完成项在 `git commit` 前移除。
 
@@ -25,16 +25,6 @@
 - [ ] 1.4 测试：合法/篡改/过期/错误 product/重复激活
 - [ ] 1.5 激活码输入 UI + 校验入口（Pro 实现 `ProFeature` 时提供；OSS 侧只弹「看专业版」引导）
 - [ ] 1.6 DataStore 持久化：授权态 + 激活码 SHA-256 哈希 + 激活时间（不存明文、不引 `EncryptedSharedPreferences`）
-
-## P2 proot 升级 + 按需下载（现单 APK，GPL 合规 B 已定）
-
-- [ ] 2.1 proot `.91→.105`：可复现构建（NDK clang + talloc + `libandroid-shmem`，pin tag + 源码；顺带落实 GPL 源码提供义务）
-- [ ] 2.2 真机基准：`find`/`tar`/`git status`/`apt install`/Gradle 构建，同机 `.91` vs `.105`
-- [ ] 2.3 proot 从 `jniLibs` 移出 → 按需下载：`filesDir` 专用目录 + SHA256 + `chmod` + 缓存；`bin`+`loader` 成对下载（同 `.deb`，`LOADER_ADDRESS` 匹配）
-- [ ] 2.4 seccomp 自检：`PROOT_VERBOSE=1` 抓 `ptrace acceleration` 一行，未生效提示/上报（防静默降级）
-- [ ] 2.5 回归：退出码 `128+N`（`ensureSuccess`/UI Ctrl+C 别误报错误）、`--link2symlink`、`.l2s` 备份
-- [ ] 2.6 真机 SELinux 应用域 exec 复核（`untrusted_app → app_data_file`）
-- [ ] 2.7 `RuntimeEngine` 注册表 + 各引擎下载器框架（镜像 `RootfsDownloader`）
 
 ## P2b tawcroot spike（并行，优先于 Cortex）
 
