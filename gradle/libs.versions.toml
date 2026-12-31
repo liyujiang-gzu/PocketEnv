@@ -17,6 +17,7 @@ serialization = "1.7.3"
 robolectric = "4.18.1"
 mockito = "5.25.0"
 junit = "4.13.2"
+acpSdk = "0.36.0"
 spotless = "7.1.0"
 ktlint = "1.5.0"
 
@@ -51,6 +52,9 @@ androidx-datastore-preferences = { module = "androidx.datastore:datastore-prefer
 # 源码直接引用，原先仅靠上游传递引入，显式声明以稳定解析
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "serialization" }
+
+# ACP→AG-UI 自研薄翻译（阶段 B）：官方 ACP Kotlin SDK 客户端
+acp-sdk = { module = "com.agentclientprotocol:acp", version.ref = "acpSdk" }
 
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
