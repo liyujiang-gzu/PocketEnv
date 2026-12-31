@@ -294,6 +294,7 @@ apksigner verify --verbose "$APK"
 - **release 资源优化**：`gradle.properties` 设 `android.r8.optimizedResourceShrinking=true`（资源路径短化开启）。历史上 ARM64 aapt2 在该路径有 bug，当前工具链已复测未复现（详见 `docs/pitfalls/release-apk-missing-resources.md`）。
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
 - **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle.kts`，由 `app/build.gradle.kts` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。**清单漂移护栏 `./gradlew verifyLicenseReport`**（已挂到 `check`）：重算许可并断言与入库产物一致，依赖增删后若忘了重跑 `generateLicenseReport`，`check`/CI 会失败并提示。
+- **pre-commit 钩子**：`.githooks/pre-commit`（入库）由 `git config core.hooksPath .githooks` 启用，提交前强制通过**轻量门禁**（`spotlessCheck` + `verifyLicenseReport`），快速拦截格式/许可漂移；全量单测由 EVALS 门禁（`python3 -m evals gate`）/ CI / `assembleDebug` 兜底。确需临时跳过时用 `git commit --no-verify`。新环境执行 `git config core.hooksPath .githooks` 启用。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls/`，排查前先查阅。
 
 ---
