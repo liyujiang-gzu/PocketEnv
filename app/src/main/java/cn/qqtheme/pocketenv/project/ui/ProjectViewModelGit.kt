@@ -81,7 +81,7 @@ private fun ProjectViewModel.undoHeadCommit(
         { git.undoCommit(dir, hash) },
         onDone = {
             emitSnack(app.getString(R.string.project_git_undo_done), SnackbarType.SUCCESS)
-            refreshGitLog(name, dir, loading = false)
+            refreshGitLog(name, dir, loading = false, onlyIfNoDialog = true)
         },
         onError = { error ->
             emitSnack(app.getString(R.string.project_action_git_failed, "git reset", error.message), SnackbarType.ERROR)
@@ -463,11 +463,16 @@ private fun ProjectViewModel.refreshGitLog(
     name: String,
     dir: String,
     loading: Boolean,
+    onlyIfNoDialog: Boolean = false,
 ) {
     runTask(
         "git-log-$name",
         { git.log(dir) to git.unpushedHead(dir) },
-        onDone = { result -> showGitLog(name, result.first, dir, result.second) },
+        onDone = { result ->
+            // 撤销后的迟到刷新：期间用户已打开其他弹窗则丢弃结果，避免顶掉新弹窗
+            if (onlyIfNoDialog && ui.dialog != null) return@runTask
+            showGitLog(name, result.first, dir, result.second)
+        },
         onError = { error ->
             emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), SnackbarType.ERROR)
         },

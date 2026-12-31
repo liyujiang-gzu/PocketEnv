@@ -735,10 +735,11 @@ class TerminalViewModel(
         }
     }
 
-    /** 拉取日志与未推送探测并替换为历史列表弹窗；[withLoading] 非空时显示等待提示。 */
+    /** 拉取日志与未推送探测并替换为历史列表弹窗；[withLoading] 为 true 时显示等待提示。 */
     private suspend fun loadGitLog(
         dir: String,
         withLoading: Boolean = true,
+        onlyIfNoDialog: Boolean = false,
     ) {
         val (commits, undoableHead) =
             if (withLoading) {
@@ -748,6 +749,8 @@ class TerminalViewModel(
             } else {
                 withContext(Dispatchers.IO) { git.log(dir) to git.unpushedHead(dir) }
             }
+        // 撤销后的迟到刷新：期间用户已打开其他弹窗则丢弃结果，避免顶掉新弹窗
+        if (onlyIfNoDialog && _ui.value.dialog != null) return
         gitLogDir = dir
         _ui.value = _ui.value.copy(dialog = GitDialogs.logList(app, commits, undoableHead))
     }
@@ -772,7 +775,7 @@ class TerminalViewModel(
                 return@launch
             }
             SnackbarManager.success(app.getString(R.string.project_git_undo_done))
-            loadGitLog(dir, withLoading = false)
+            loadGitLog(dir, withLoading = false, onlyIfNoDialog = true)
         }
     }
 

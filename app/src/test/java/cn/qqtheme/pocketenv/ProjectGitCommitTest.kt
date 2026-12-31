@@ -16,6 +16,7 @@ import android.content.Context
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.showGitChanges
+import cn.qqtheme.pocketenv.project.ui.showGitInitConfirm
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.project.ui.startGitLog
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
@@ -36,6 +37,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 
 /** ProjectViewModel 的 Git 变更情况弹窗（提交/回退）校验与执行链路单测。 */
@@ -56,17 +59,27 @@ class ProjectGitCommitTest {
         var gitStatusResult: String = ""
         var gitDiffError: Exception? = null
         var gitLogResult: String = ""
+        var gitLogGate: CountDownLatch? = null
         var gitUnpushedHeadResult: String = ""
         var gitUndoCommitError: Exception? = null
+        var logCalls: Int = 0
+        var unpushedHeadCalls: Int = 0
         val commitCalls = ArrayList<Pair<String, Set<String>>>()
         val discardCalls = ArrayList<Set<String>>()
         val undoCalls = ArrayList<Pair<String, String>>()
 
         override fun gitStatus(dir: String): String = gitStatusResult
 
-        override fun gitLog(dir: String): String = gitLogResult
+        override fun gitLog(dir: String): String {
+            logCalls++
+            gitLogGate?.await(5, TimeUnit.SECONDS)
+            return gitLogResult
+        }
 
-        override fun gitUnpushedHead(dir: String): String = gitUnpushedHeadResult
+        override fun gitUnpushedHead(dir: String): String {
+            unpushedHeadCalls++
+            return gitUnpushedHeadResult
+        }
 
         override fun gitUndoCommit(
             dir: String,
@@ -322,5 +335,31 @@ class ProjectGitCommitTest {
         await { repo.undoCalls.contains("/tmp/demo" to "abc1234") }
         await { viewModel.ui.dialog is DialogState.GitLogList }
         assertEquals("撤销成功应提示", app.getString(R.string.project_git_undo_done), SnackbarManager.lastMessage?.message)
+    }
+
+    @Test
+    fun 撤销期间打开其他弹窗时迟到刷新不顶掉() {
+        val repo = RecordingRepo(app)
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        val viewModel = viewModelWith(repo)
+
+        viewModel.startGitLog("demo", "/tmp/demo")
+        await { viewModel.ui.dialog is DialogState.GitLogList }
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+
+        val gate = CountDownLatch(1)
+        repo.gitLogGate = gate
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        await { repo.logCalls >= 2 }
+
+        // 刷新取数期间用户打开其他弹窗，再放行刷新
+        viewModel.showGitInitConfirm("demo") {}
+        gate.countDown()
+        await { repo.unpushedHeadCalls >= 2 }
+        // 再排空一次主线程，确保刷新协程已执行到写回判断
+        await { true }
+
+        assertTrue("迟到刷新不应顶掉新弹窗", viewModel.ui.dialog is DialogState.Confirm)
     }
 }

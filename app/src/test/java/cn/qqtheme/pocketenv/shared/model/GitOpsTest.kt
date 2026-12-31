@@ -259,7 +259,7 @@ class GitOpsTest {
     @Test
     fun `未推送探测脚本只取顶行并排除远程分支`() {
         assertEquals(
-            "cd '/root/work/web' && git log -n 1 --format=%h HEAD --not --remotes 2>/dev/null || true",
+            "cd '/root/work/web' && git log -n 1 --format=%h HEAD --not --remotes --min-parents=1 2>/dev/null || true",
             GitOpsDiff.unpushedHeadScript("/root/work/web"),
         )
     }

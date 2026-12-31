@@ -923,6 +923,33 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `撤销期间打开其他弹窗时迟到刷新不顶掉`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+
+        val gate = CountDownLatch(1)
+        repo.gitLogGate = gate
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        await { repo.events().count { it is Call.GitLog } >= 2 }
+
+        // 刷新取数期间用户打开其他弹窗，再放行刷新
+        viewModel.showExitConfirm()
+        gate.countDown()
+        await { repo.events().count { it is Call.GitUnpushedHead } >= 2 }
+        // 再排空一次主线程，确保刷新协程已执行到写回判断
+        await { true }
+
+        assertTrue("迟到刷新不应顶掉新弹窗", viewModel.ui.value.dialog is DialogState.Confirm)
+    }
+
+    @Test
     fun `showExitConfirm 产生纯数据退出确认弹窗`() =
         runBlocking {
             viewModel.showExitConfirm()
@@ -1160,6 +1187,7 @@ class TerminalViewModelTest {
         var gitStatusError: Exception? = null
         var gitFileDiffResult: String = ""
         var gitLogResult: String = ""
+        var gitLogGate: CountDownLatch? = null
         var gitUnpushedHeadResult: String = ""
         var gitUndoCommitError: Exception? = null
         var gitCommitDiffResult: String = ""
@@ -1248,7 +1276,11 @@ class TerminalViewModelTest {
             kind: GitChangeKind,
         ): String = record(Call.GitFileDiff(dir, path, kind), gitFileDiffResult)
 
-        override fun gitLog(dir: String): String = record(Call.GitLog(dir), gitLogResult)
+        override fun gitLog(dir: String): String {
+            recorded.add(Call.GitLog(dir))
+            gitLogGate?.await(5, TimeUnit.SECONDS)
+            return gitLogResult
+        }
 
         override fun gitUnpushedHead(dir: String): String = record(Call.GitUnpushedHead(dir), gitUnpushedHeadResult)
 
