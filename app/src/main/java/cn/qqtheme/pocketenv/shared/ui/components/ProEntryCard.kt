@@ -44,10 +44,20 @@ fun ProEntryCard(
     ItemCard(
         title = title,
         subtitle = subtitle,
-        trailing = if (activated) null else { { ProBadge(Modifier.testTag(badgeTag)) } },
+        trailing =
+            if (activated) {
+                null
+            } else {
+                { ProBadge(Modifier.testTag(badgeTag)) }
+            },
         subtitleBelow = subtitleBelow,
         modifier = modifier,
-        onClick = if (activated) null else { { showGuide = true } },
+        onClick =
+            if (activated) {
+                null
+            } else {
+                { showGuide = true }
+            },
     )
     if (showGuide && !activated) {
         ProGuideDialog(

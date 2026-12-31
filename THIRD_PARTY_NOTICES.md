@@ -1,10 +1,12 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **107** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **115** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
 | ubuntu-box (基线代码，剥离自 DSHA) | — | MIT | forked | https://github.com/biyan113/ubuntu-box |
+| acp-jvm | 0.36.0 | UNKNOWN | gradle | — |
+| acp-model-jvm | 0.36.0 | UNKNOWN | gradle | — |
 | activity | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-compose | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-ktx | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -14,6 +16,7 @@
 | annotation-jvm | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotations | 23.0.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | Apache Commons Compress | 1.28.0 | Apache-2.0 | gradle | https://commons.apache.org/proper/commons-compress/ |
+| atomicfu-jvm | 0.25.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | autofill | 1.0.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | collection-jvm | 1.6.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | collection-ktx | 1.6.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -44,13 +47,18 @@
 | joni | 2.2.1 | MIT | gradle | https://github.com/jruby/joni |
 | jspecify | 1.0.0 | CC0-1.0 | gradle | https://github.com/jspecify/jspecify |
 | kotlin-android-extensions-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlin-logging-android-debug | 7.0.0 | UNKNOWN | gradle | — |
 | kotlin-parcelize-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlin-stdlib | 2.4.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlin-stdlib-jdk7 | 1.8.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlin-stdlib-jdk8 | 1.8.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
+| kotlinx-collections-immutable-jvm | 0.3.8 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-coroutines-core-jvm | 1.9.0 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlinx-io-bytestring-jvm | 0.5.4 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlinx-io-core-jvm | 0.5.4 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | gradle | https://github.com/Kotlin |
+| kotlinx-serialization-json-jvm | 1.7.3 | Apache-2.0 | gradle | https://github.com/Kotlin |
 | lifecycle-common-java8 | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-common-jvm | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | lifecycle-livedata-core | 2.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -111,3 +119,11 @@
 | proot (libproot.so / libprootloader.so / libprootloader32.so) | 5.1.107.105 | GPL-2.0 | native | https://github.com/termux/proot |
 | talloc (libtalloc.so) | — | LGPL-3.0 | native | https://talloc.samba.org |
 | Termux JNI (libtermux.so) | 0.118.0 | Apache-2.0 | native | https://github.com/termux/termux-app |
+
+## ⚠️ 许可待确认
+
+以下组件许可无法确证，对外分发前请人工核实：
+
+- **acp-jvm**：UNKNOWN
+- **acp-model-jvm**：UNKNOWN
+- **kotlin-logging-android-debug**：UNKNOWN
