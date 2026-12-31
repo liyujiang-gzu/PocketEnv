@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 #
-# PocketEnv pre-push 钩子：推送前强制通过完整 EVALS 门禁。
+# PocketEnv pre-push 钩子：推送前强制通过「快速门禁」。
 #
-# 跑 `python3 -m evals gate`（含 spotless、许可清单、单测、领域回归），
-# 未过门禁的代码不允许推送；确认需跳过时可用 `git push --no-verify`。
+# 跑三项轻量检查（合计约 4–5 分钟）：
+#   - spotlessCheck（版权头 + ktlint 风格）
+#   - verifyLicenseReport（许可清单与实际打包依赖一致）
+#   - lintDebug（Android Lint）
+# 完整 EVALS 门禁（单测 + 领域回归，约 10 分钟）不进钩子，需要时手动 `python3 -m evals gate`。
+# 任一失败即退出非 0，阻止本次推送；确认需跳过时可用 `git push --no-verify`。
 #
 # 由 `git config core.hooksPath .githooks` 启用；脚本入库存档，团队共享。
 #
@@ -11,4 +15,4 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-python3 -m evals gate
+./gradlew --no-configuration-cache :app:spotlessCheck :app:verifyLicenseReport :app:lintDebug

@@ -22,7 +22,6 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.acp.AcpAgentSession
 import cn.qqtheme.pocketenv.acp.AgentTurnEvent
 import cn.qqtheme.pocketenv.acp.ProcessStarter
-import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
 import cn.qqtheme.pocketenv.api.InstallFlowApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppExit
@@ -30,6 +29,7 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
@@ -365,24 +365,25 @@ class ProjectController(
         dispatch.events = emptyList()
         dispatch.error = null
         dispatch.running = true
-        dispatchJob = host.lifecycleScope.launch {
-            try {
-                val session = AcpAgentSession.spawn(processStarter, context.command, context.dir)
-                dispatchSession = session
-                launch {
-                    session.events.collect { event ->
-                        dispatch.events = dispatch.events + event
-                        if (event is AgentTurnEvent.Finished || event is AgentTurnEvent.Error) {
-                            dispatch.running = false
+        dispatchJob =
+            host.lifecycleScope.launch {
+                try {
+                    val session = AcpAgentSession.spawn(processStarter, context.command, context.dir)
+                    dispatchSession = session
+                    launch {
+                        session.events.collect { event ->
+                            dispatch.events = dispatch.events + event
+                            if (event is AgentTurnEvent.Finished || event is AgentTurnEvent.Error) {
+                                dispatch.running = false
+                            }
                         }
                     }
+                    session.prompt(context.task)
+                } catch (error: Exception) {
+                    dispatch.error = error.message ?: error.toString()
+                    dispatch.running = false
                 }
-                session.prompt(context.task)
-            } catch (error: Exception) {
-                dispatch.error = error.message ?: error.toString()
-                dispatch.running = false
             }
-        }
     }
 
     override fun onDispatchStop() = stopDispatch()

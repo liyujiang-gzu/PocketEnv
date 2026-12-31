@@ -19,8 +19,13 @@ import cn.qqtheme.pocketenv.shared.model.Shell
 /**
  * proot 环境下的进程启动器：在 proot guest 内通过 `/bin/bash -lc` 启动命令。
  */
-class ProotProcessStarter(private val context: Context) : ProcessStarter {
-    override fun start(command: String, cwd: String): Process {
+class ProotProcessStarter(
+    private val context: Context,
+) : ProcessStarter {
+    override fun start(
+        command: String,
+        cwd: String,
+    ): Process {
         val proot = UbuntuProcess.newProot(context.applicationContext)
         val script = "cd " + Shell.quote(cwd) + " && exec " + command
         val builder = ProcessBuilder(*proot.argv("/bin/bash", "-lc", script))

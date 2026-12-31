@@ -65,6 +65,9 @@ class LicenseSection(
         if (component.homepage != null) {
             body.append(context.getString(R.string.third_party_homepage_line)).append(component.homepage)
         }
+        if (component.sourceUrl != null) {
+            body.append(context.getString(R.string.third_party_source_line)).append(component.sourceUrl)
+        }
         body.append('\n')
 
         if (component.licenseFile != null) {
@@ -105,6 +108,7 @@ class LicenseSection(
                     o.optString("license", "UNKNOWN"),
                     if (o.isNull("homepage")) null else o.optString("homepage", null),
                     if (o.isNull("licenseFile")) null else o.optString("licenseFile", null),
+                    if (o.isNull("sourceUrl")) null else o.optString("sourceUrl", null),
                 ),
             )
         }

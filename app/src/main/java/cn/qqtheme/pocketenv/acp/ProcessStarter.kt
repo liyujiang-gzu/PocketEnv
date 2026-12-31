@@ -12,9 +12,6 @@
  */
 package cn.qqtheme.pocketenv.acp
 
-import java.io.File
-import java.lang.ProcessBuilder
-
 /**
  * 进程启动器接口：解耦 ACP 层与具体的运行时环境（proot / 桌面 / 测试）。
  *
@@ -30,5 +27,8 @@ interface ProcessStarter {
      * @return 已启动的进程，stdin/stdout/stderr 已重定向到管道
      * @throws IOException 启动失败
      */
-    fun start(command: String, cwd: String): Process
+    fun start(
+        command: String,
+        cwd: String,
+    ): Process
 }

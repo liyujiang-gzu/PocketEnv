@@ -410,7 +410,11 @@ class Toolbox private constructor() {
         /** 支持 ACP（Agent Client Protocol）的智能体 id，顺序即派活页智能体选择列表的顺序。
          * 派生自 [TOOL_COMMAND_SPECS] 中声明了 [acp] 命令的智能体，避免重复维护。 */
         @JvmField
-        val ACP_AGENT_IDS: List<String> = TOOL_COMMAND_SPECS.entries.filter { it.value.acp != null }.map { it.key }.toList()
+        val ACP_AGENT_IDS: List<String> =
+            TOOL_COMMAND_SPECS.entries
+                .filter { it.value.acp != null }
+                .map { it.key }
+                .toList()
 
         /** ACP 智能体清单（与 [ACP_AGENT_IDS] 同源，供派活页选择）。 */
         @JvmStatic

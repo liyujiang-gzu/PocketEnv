@@ -19,6 +19,8 @@ data class LicenseComponent(
     val license: String,
     val homepage: String?,
     val licenseFile: String?,
+    /** GPL 等要求随分发提供对应源码时的源码链接；null 表示无。 */
+    val sourceUrl: String? = null,
 )
 
 /** 许可列表的不可变 UI 状态；由 ThirdPartyViewModel 通过 StateFlow 暴露。 */
