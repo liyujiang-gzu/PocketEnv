@@ -28,6 +28,9 @@ import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 /** AI Agent 检测进度：区分「检测中 / 完成 / 失败」，避免把未加载完误报成「未安装」。 */
 enum class AgentLoadState { LOADING, DONE, FAILED }
 
+/** PADE 工作台底部标签：项目 / 派活 / 任务 / 我的。 */
+enum class ProjectTab { PROJECT, DISPATCH, TASKS, MINE }
+
 /** 项目上下文菜单：锚定在项目卡片上的下拉菜单内容；纯数据，动作由宿主路由。 */
 data class ProjectContextMenu(
     val project: Projects.Project,
@@ -94,6 +97,9 @@ class ProjectUiState {
     var agentState by mutableStateOf(AgentLoadState.LOADING)
     var installedAgents by mutableStateOf<List<Toolbox.Tool>>(emptyList())
 
+    /** 当前激活的底部标签（PADE 工作台）。 */
+    var activeTab by mutableStateOf(ProjectTab.PROJECT)
+
     /** 运行中的终端会话数（含普通终端与智能体会话）；0 表示无会话。 */
     var runningSessions by mutableStateOf(0)
     var agentError by mutableStateOf<String?>(null)
@@ -136,8 +142,8 @@ class ProjectUiState {
 interface ProjectHubCallbacks {
     fun onEditWorkspace()
 
-    /** 工作目录右侧「启动 DSH」：运行 DSH Web 模式并在内置浏览器打开其地址。 */
-    fun onLaunchDsh() {}
+    /** 切换底部标签（项目/派活/任务/我的）。 */
+    fun onSelectTab(tab: ProjectTab)
 
     fun onCloneProject()
 

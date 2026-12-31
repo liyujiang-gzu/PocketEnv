@@ -77,25 +77,6 @@ class ProjectController(
 
     private val installHandlers = InstallHandlers(host, installFlow)
     private val gitCallbacks = GitCallbackAdapter(host, navigator, viewModel)
-    private val dshListener =
-        object : DshLauncher.Listener {
-            override fun onDshUrl(url: String) {
-                viewModel.finishDshLaunch()
-                navigator.openWebPage(url, activity.getString(R.string.tool_dsh_title))
-            }
-
-            override fun onDshExit() {
-                viewModel.endDshLaunch()
-            }
-
-            override fun onDshError(message: String) {
-                viewModel.failDshLaunch(message)
-            }
-
-            override fun onDshLog(line: String) {
-                viewModel.appendDshLog(line)
-            }
-        }
     private val sessionDrawer =
         SessionDrawer(host, viewModel) { name, command, dir, session, newSession, action ->
             enterTerminal(name, command, dir, session, newSession, action)
@@ -318,9 +299,8 @@ class ProjectController(
         editWorkspace()
     }
 
-    override fun onLaunchDsh() {
-        viewModel.beginDshLaunch()
-        DshLauncher.launchOrOpen(activity.applicationContext, Projects.resolveWorkspace(workspace), dshListener)
+    override fun onSelectTab(tab: ProjectTab) {
+        viewModel.ui.activeTab = tab
     }
 
     override fun onCloneProject() {
@@ -452,21 +432,18 @@ class ProjectController(
 
     override fun onRestartEnvironment() {
         viewModel.showRestartConfirm {
-            DshLauncher.stop()
             AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget)
         }
     }
 
     override fun onExit() {
         viewModel.showExitConfirm {
-            DshLauncher.stop()
             AppExit.exit(activity, host.terminalSessionApi)
         }
     }
 
     /** 重置环境：停掉服务与会话，删除 rootfs 后重建页面，走「未安装」首次流程。 */
     fun resetEnvironment() {
-        DshLauncher.stop()
         val service = host.terminalSessionApi
         if (service != null) {
             service.setOnExit(null)

@@ -17,12 +17,23 @@ object TestTags {
     const val HUB_MENU = "hub_menu"
     const val HUB_SESSIONS = "hub_sessions"
     const val HUB_WORKSPACE = "hub_workspace"
-    const val HUB_DSH = "hub_dsh"
     const val HUB_CLONE = "hub_clone"
     const val HUB_NEW = "hub_new"
     const val HUB_EMPTY = "hub_empty"
     const val HUB_RETRY_AGENTS = "hub_retry_agents"
     const val HUB_NEW_VERSION = "hub_new_version"
+
+    /** PADE 工作台底部标签栏。 */
+    const val HUB_PADE_TABS = "hub_pade_tabs"
+    const val HUB_TAB_PROJECT = "hub_tab_project"
+    const val HUB_TAB_DISPATCH = "hub_tab_dispatch"
+    const val HUB_TAB_TASKS = "hub_tab_tasks"
+    const val HUB_TAB_MINE = "hub_tab_mine"
+
+    /** PADE 派活 / 任务 / 我的占位内容。 */
+    const val HUB_PADE_DISPATCH = "hub_pade_dispatch"
+    const val HUB_PADE_TASKS = "hub_pade_tasks"
+    const val HUB_PADE_MINE = "hub_pade_mine"
 
     const val INSTALL_NEXT = "install_next"
     const val SOURCE_LOCAL = "install_source_local"
