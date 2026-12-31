@@ -4,6 +4,15 @@
 > 归属：**OSS 仓**只含接口与 OSS 默认实现；**激活码（校验/公钥/持久化/输入 UI）归闭源 Pro 模块 `pro-license`**，不写进开源仓。
 > 完成项在 `git commit` 前移除。
 
+## 派活 tab 接入 opencode / dsh 的 ACP ✅
+
+- [x] A1 `ToolboxCommandSpec` 增加 `acp` 启动命令：opencode → `"$HOME/.opencode/bin/opencode" acp`；dsh → `dsh --profile acp`；`acpLaunchCommand()`
+- [x] A2 `AcpAgentSession` 修：proot 内 spawn（`Proot.argv` + `applyEnvironment`）、等 `initialize` 再 `newSession`、会话复用、异常 → `AgentTurnEvent.Error`、会话更新走 `prompt()` 返回的 `Flow<Event>`
+- [x] A3 派活状态：`DispatchUiState`（项目/智能体/任务/事件流/运行中/错误）+ 回调
+- [x] A4 `ProjectHubScreen`：`DispatchPlaceholder` → 真派活 UI（项目选择、智能体选择、任务输入、派活/停止、事件流）
+- [x] A5 `ProjectController`：派活动作 → spawn ACP 会话 → prompt → 收集事件；停止
+- [x] A6 测试：acp 命令、派活 UI、控制器编排
+
 ## P1 激活码校验（闭源 Pro：`pro-license`，P4 建仓后落地）
 
 - [ ] 1.1 离线签名验签：激活码 = `payload + Ed25519/ECDSA 签名`，公钥内嵌（私钥在签发机）

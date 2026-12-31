@@ -411,3 +411,11 @@ fun Toolbox.Tool.launchCommand(): String? {
     if (kind() == Toolbox.Kind.CURL) throw IllegalStateException("未处理的 curl agent: " + id())
     return check()
 }
+
+/**
+ * 返回该智能体的 ACP 模式启动命令（guest 内 stdio JSON-RPC 服务端，由派活工作台拉起）。
+ *
+ * <p>不支持 ACP 的智能体返回 null；命令经 `/bin/bash -lc` 执行，故 curl 装的
+ * opencode 同样用绝对路径。
+ */
+fun Toolbox.Tool.acpLaunchCommand(): String? = TOOL_COMMAND_SPECS[id()]?.acp?.invoke(this)

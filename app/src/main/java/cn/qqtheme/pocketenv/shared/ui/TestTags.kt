@@ -30,10 +30,18 @@ object TestTags {
     const val HUB_TAB_TASKS = "hub_tab_tasks"
     const val HUB_TAB_MINE = "hub_tab_mine"
 
-    /** PADE 派活 / 任务 / 我的占位内容。 */
+    /** PADE 派活 / 任务 / 我的内容。 */
     const val HUB_PADE_DISPATCH = "hub_pade_dispatch"
     const val HUB_PADE_TASKS = "hub_pade_tasks"
     const val HUB_PADE_MINE = "hub_pade_mine"
+
+    /** PADE 派活表单与事件流。 */
+    const val HUB_PADE_PROJECT = "hub_pade_project"
+    const val HUB_PADE_AGENT = "hub_pade_agent"
+    const val HUB_PADE_TASK = "hub_pade_task"
+    const val HUB_PADE_START = "hub_pade_start"
+    const val HUB_PADE_STOP = "hub_pade_stop"
+    const val HUB_PADE_EVENTS = "hub_pade_events"
 
     const val INSTALL_NEXT = "install_next"
     const val SOURCE_LOCAL = "install_source_local"

@@ -98,6 +98,11 @@ class AcpToEventMapper : GlobalSessionUpdateHandler {
     fun onTurnFinished() {
         _events.trySend(AgentTurnEvent.Finished)
     }
+
+    /** 翻译回合失败/会话异常（进程退出、握手失败、prompt 异常）。 */
+    fun onError(message: String) {
+        _events.trySend(AgentTurnEvent.Error(message))
+    }
 }
 
 private fun ContentBlock?.asText(): String? =

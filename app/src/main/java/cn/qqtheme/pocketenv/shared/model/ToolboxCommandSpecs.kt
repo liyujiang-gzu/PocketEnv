@@ -24,6 +24,8 @@ internal class ToolCommandSpec(
     val remove: ((Toolbox.Tool) -> String)? = null,
     val status: ((Toolbox.Tool) -> String)? = null,
     val launch: ((Toolbox.Tool) -> String)? = null,
+    /** ACP 模式启动命令（guest 内执行，stdio JSON-RPC 服务端）；不支持 ACP 的智能体为 null。 */
+    val acp: ((Toolbox.Tool) -> String)? = null,
 )
 
 /** 工具 id → 专属命令契约；顺序无关，查找由 id 直接命中。 */
@@ -83,6 +85,8 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                     "ubox-install node " + ToolboxVersions.nodeVersion("node24") + "\n" +
                         "npm --yes --loglevel info install --global --omit=optional @deepseek-ai/dsh@latest"
                 },
+                // ACP profile 由 dsh 首次启动时按随附模板自动初始化（~/.dsh/profiles/acp）。
+                acp = { _ -> "dsh --profile acp" },
             ),
         "codebuddy" to
             ToolCommandSpec(
@@ -140,6 +144,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.opencode/bin") },
                 launch = { _ -> "\"\$HOME/.opencode/bin/opencode\"" },
+                acp = { _ -> "\"\$HOME/.opencode/bin/opencode\" acp" },
             ),
         "qodercn" to
             ToolCommandSpec(
