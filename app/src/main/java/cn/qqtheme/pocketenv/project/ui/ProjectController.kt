@@ -21,6 +21,8 @@ import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.acp.AcpAgentSession
 import cn.qqtheme.pocketenv.acp.AgentTurnEvent
+import cn.qqtheme.pocketenv.acp.ProcessStarter
+import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
 import cn.qqtheme.pocketenv.api.InstallFlowApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppExit
@@ -66,6 +68,8 @@ class ProjectController(
     private val viewModel: ProjectViewModel,
     /** 首次安装/初始化向导能力（由 onboarding 实现，与 ProjectViewModel 共享状态）。 */
     private val installFlow: InstallFlowApi,
+    /** 进程启动器：用于派活时在 proot guest 内拉起 ACP 智能体。 */
+    private val processStarter: ProcessStarter = ProotProcessStarter(host.context),
 ) : ProjectHubCallbacks,
     InstallCallbacks {
     companion object {
@@ -327,40 +331,58 @@ class ProjectController(
 
     /** 派活：在项目目录内拉起所选智能体的 ACP 会话，把任务作为一次回合发送。 */
     override fun onDispatchStart() {
+        val context = validateAndPrepareDispatch() ?: return
+        stopDispatch()
+        startDispatchSession(context)
+    }
+
+    /** 校验并准备派活上下文。返回 null 表示校验失败（如无项目/智能体/任务为空）。 */
+    private data class DispatchContext(
+        val project: Projects.Project,
+        val tool: Toolbox.Tool,
+        val command: String,
+        val task: String,
+        val dir: String,
+    )
+
+    private fun validateAndPrepareDispatch(): DispatchContext? {
         val ui = viewModel.ui
         val dispatch = ui.dispatch
-        val project = ui.projects.firstOrNull { it.name() == dispatch.projectName } ?: ui.projects.firstOrNull() ?: return
+        val project = ui.projects.firstOrNull { it.name() == dispatch.projectName } ?: ui.projects.firstOrNull() ?: return null
         val tool =
             ui.installedAgents.firstOrNull { it.id() == dispatch.agentId }
                 ?: ui.installedAgents.firstOrNull { it.acpLaunchCommand() != null }
-                ?: return
-        val command = tool.acpLaunchCommand() ?: return
+                ?: return null
+        val command = tool.acpLaunchCommand() ?: return null
         val task = dispatch.task.trim()
-        if (task.isEmpty()) return
+        if (task.isEmpty()) return null
         val dir = projectDir(project)
-        stopDispatch()
+        return DispatchContext(project, tool, command, task, dir)
+    }
+
+    private fun startDispatchSession(context: DispatchContext) {
+        val dispatch = viewModel.ui.dispatch
         dispatch.events = emptyList()
         dispatch.error = null
         dispatch.running = true
-        dispatchJob =
-            host.lifecycleScope.launch {
-                try {
-                    val session = AcpAgentSession.spawnInGuest(activity, command, dir)
-                    dispatchSession = session
-                    launch {
-                        session.events.collect { event ->
-                            dispatch.events = dispatch.events + event
-                            if (event is AgentTurnEvent.Finished || event is AgentTurnEvent.Error) {
-                                dispatch.running = false
-                            }
+        dispatchJob = host.lifecycleScope.launch {
+            try {
+                val session = AcpAgentSession.spawn(processStarter, context.command, context.dir)
+                dispatchSession = session
+                launch {
+                    session.events.collect { event ->
+                        dispatch.events = dispatch.events + event
+                        if (event is AgentTurnEvent.Finished || event is AgentTurnEvent.Error) {
+                            dispatch.running = false
                         }
                     }
-                    session.prompt(task)
-                } catch (error: Exception) {
-                    dispatch.error = error.message ?: error.toString()
-                    dispatch.running = false
                 }
+                session.prompt(context.task)
+            } catch (error: Exception) {
+                dispatch.error = error.message ?: error.toString()
+                dispatch.running = false
             }
+        }
     }
 
     override fun onDispatchStop() = stopDispatch()

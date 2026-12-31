@@ -34,6 +34,7 @@ import cn.qqtheme.pocketenv.api.SshApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
 import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.onboarding.ui.OnboardingViewModel
+import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
 import cn.qqtheme.pocketenv.project.ui.ProjectController
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.runtime.service.TerminalService
@@ -166,7 +167,15 @@ class MainActivity :
     val navigator: AppNavigator by lazy { AppNavigator() }
 
     /** 项目台/安装向导控制器（根目的地业务）。 */
-    val projectController: ProjectController by lazy { ProjectController(this, navigator, projectVm, onboardingVm) }
+    val projectController: ProjectController by lazy {
+        ProjectController(
+            this,
+            navigator,
+            projectVm,
+            onboardingVm,
+            processStarter = ProotProcessStarter(this),
+        )
+    }
 
     /** 设置页控制器（设置目的地业务）；重置确认后回根目的地并删除 rootfs 走重装。 */
     val settingsController: SettingsController by lazy {

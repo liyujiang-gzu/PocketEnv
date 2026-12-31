@@ -4,14 +4,18 @@
 > 归属：**OSS 仓**只含接口与 OSS 默认实现；**激活码（校验/公钥/持久化/输入 UI）归闭源 Pro 模块 `pro-license`**，不写进开源仓。
 > 完成项在 `git commit` 前移除。
 
-## 派活 tab 接入 opencode / dsh 的 ACP ✅
+## 代码审查修复（Brooks-Lint Review Fixes）
 
-- [x] A1 `ToolboxCommandSpec` 增加 `acp` 启动命令：opencode → `"$HOME/.opencode/bin/opencode" acp`；dsh → `dsh --profile acp`；`acpLaunchCommand()`
-- [x] A2 `AcpAgentSession` 修：proot 内 spawn（`Proot.argv` + `applyEnvironment`）、等 `initialize` 再 `newSession`、会话复用、异常 → `AgentTurnEvent.Error`、会话更新走 `prompt()` 返回的 `Flow<Event>`
-- [x] A3 派活状态：`DispatchUiState`（项目/智能体/任务/事件流/运行中/错误）+ 回调
-- [x] A4 `ProjectHubScreen`：`DispatchPlaceholder` → 真派活 UI（项目选择、智能体选择、任务输入、派活/停止、事件流）
-- [x] A5 `ProjectController`：派活动作 → spawn ACP 会话 → prompt → 收集事件；停止
-- [x] A6 测试：acp 命令、派活 UI、控制器编排
+- [x] R5 Critical: Dependency Disorder — ACP 层依赖 runtime 容器层，引入 `ProcessStarter` 接口解耦
+- [x] R1 Warning: `onDispatchStart` 拆分为私有函数（验证、创建会话、收集事件、错误处理）
+- [x] R1 Warning: `DispatchContent` 拆分为独立 composable（项目选择器、智能体选择器、动作栏、事件列表、事件行）
+- [x] R4 Suggestion: 删除未使用的 `AcpAgentSession.spawn()`（仅保留 `spawn` with ProcessStarter）
+- [x] R3 Warning: `ACP_AGENT_IDS` 去重复化，改为从 `TOOL_COMMAND_SPECS` 派生
+- [ ] R6 Warning: 引入 `DispatchController` 封装状态机（Idle/Spawning/Running/Finished/Error），`ProjectController` 仅委托
+- [ ] T5 Suggestion: 新增 `AcpAgentSessionTest`（正常握手、prompt 事件、握手失败、进程异常、close 释放）
+- [ ] T4 Suggestion: `RecordingCallbacks` 改用 `mockk` 验证调用次序（可选）
+
+## 派活 tab 接入 opencode / dsh 的 ACP ✅
 
 ## P1 激活码校验（闭源 Pro：`pro-license`，P4 建仓后落地）
 

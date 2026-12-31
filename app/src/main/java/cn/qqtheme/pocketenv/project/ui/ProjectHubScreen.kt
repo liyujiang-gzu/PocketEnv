@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.project.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -345,69 +346,97 @@ private fun DispatchContent(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item {
-            SectionHeader(title = stringResource(R.string.pade_dispatch_title))
-        }
-        item {
-            ContentCard(contentPadding = PaddingValues(16.dp)) {
-                Text(
-                    text = stringResource(R.string.pade_dispatch_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        item { DispatchProjectPicker(state, project, callbacks) }
-        item { DispatchAgentPicker(acpAgents, agentId, callbacks) }
-        item {
-            PocketTextField(
-                value = dispatch.task,
-                onValueChange = callbacks::onDispatchTaskChange,
-                label = stringResource(R.string.pade_dispatch_task_label),
-                placeholder = stringResource(R.string.pade_dispatch_task_hint),
-                singleLine = false,
-                minLines = 3,
-                modifier = Modifier.testTag(TestTags.HUB_PADE_TASK),
-            )
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = callbacks::onDispatchStart,
-                    enabled = canStart,
-                    modifier = Modifier.testTag(TestTags.HUB_PADE_START),
-                ) { Text(stringResource(R.string.pade_dispatch_start)) }
-                OutlinedButton(
-                    onClick = callbacks::onDispatchStop,
-                    enabled = dispatch.running,
-                    modifier = Modifier.testTag(TestTags.HUB_PADE_STOP),
-                ) { Text(stringResource(R.string.pade_dispatch_stop)) }
-            }
-        }
-        if (dispatch.running) {
-            item {
-                Text(
-                    text = stringResource(R.string.pade_dispatch_running),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        dispatch.error?.let { error ->
-            item {
-                Text(
-                    text = stringResource(R.string.pade_dispatch_error, error),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.testTag(TestTags.HUB_PADE_DISPATCH),
-                )
-            }
-        }
-        if (dispatch.events.isNotEmpty()) {
-            item {
-                SectionHeader(title = stringResource(R.string.pade_dispatch_events))
-            }
-            items(dispatch.events) { event ->
+        item { DispatchHeader() }
+        item { DispatchForm(state, acpAgents, project, agentId, callbacks) }
+        item { DispatchActionBar(dispatch, canStart, callbacks) }
+        item { DispatchStatus(dispatch) }
+        item { DispatchEventList(dispatch) }
+    }
+}
+
+/** 派活标题区。 */
+@Composable
+private fun DispatchHeader() {
+    SectionHeader(title = stringResource(R.string.pade_dispatch_title))
+    ContentCard(contentPadding = PaddingValues(16.dp)) {
+        Text(
+            text = stringResource(R.string.pade_dispatch_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** 派活表单：项目选择、智能体选择、任务输入。 */
+@Composable
+private fun DispatchForm(
+    state: ProjectUiState,
+    acpAgents: List<Toolbox.Tool>,
+    selectedProject: String,
+    selectedAgentId: String,
+    callbacks: ProjectHubCallbacks,
+) {
+    DispatchProjectPicker(state, selectedProject, callbacks)
+    DispatchAgentPicker(acpAgents, selectedAgentId, callbacks)
+    PocketTextField(
+        value = state.dispatch.task,
+        onValueChange = callbacks::onDispatchTaskChange,
+        label = stringResource(R.string.pade_dispatch_task_label),
+        placeholder = stringResource(R.string.pade_dispatch_task_hint),
+        singleLine = false,
+        minLines = 3,
+        modifier = Modifier.testTag(TestTags.HUB_PADE_TASK),
+    )
+}
+
+/** 派活动作栏：启动/停止按钮。 */
+@Composable
+private fun DispatchActionBar(
+    dispatch: DispatchUiState,
+    canStart: Boolean,
+    callbacks: ProjectHubCallbacks,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = callbacks::onDispatchStart,
+            enabled = canStart,
+            modifier = Modifier.testTag(TestTags.HUB_PADE_START),
+        ) { Text(stringResource(R.string.pade_dispatch_start)) }
+        OutlinedButton(
+            onClick = callbacks::onDispatchStop,
+            enabled = dispatch.running,
+            modifier = Modifier.testTag(TestTags.HUB_PADE_STOP),
+        ) { Text(stringResource(R.string.pade_dispatch_stop)) }
+    }
+}
+
+/** 派活运行状态与错误展示。 */
+@Composable
+private fun DispatchStatus(dispatch: DispatchUiState) {
+    if (dispatch.running) {
+        Text(
+            text = stringResource(R.string.pade_dispatch_running),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    dispatch.error?.let { error ->
+        Text(
+            text = stringResource(R.string.pade_dispatch_error, error),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.testTag(TestTags.HUB_PADE_DISPATCH),
+        )
+    }
+}
+
+/** 派活事件流列表。 */
+@Composable
+private fun DispatchEventList(dispatch: DispatchUiState) {
+    if (dispatch.events.isNotEmpty()) {
+        Column {
+            SectionHeader(title = stringResource(R.string.pade_dispatch_events))
+            dispatch.events.forEach { event ->
                 DispatchEventRow(event)
             }
         }
