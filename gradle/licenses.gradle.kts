@@ -145,17 +145,17 @@ afterEvaluate {
     // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。
     val licenseBundledComponents: List<Map<String, Any?>> = listOf(
         mapOf(
-            "name" to "proot (libproot.so / libprootloader.so / libprootloader32.so)", "version" to "5.1.107.105",
+            "name" to "proot (libproot.so / libprootloader.so / libprootloader32.so)", "version" to "5.1.107.107",
             "license" to "GPL-2.0", "homepage" to "https://github.com/termux/proot",
             "licenseFile" to "licenses/proot-COPYING.txt", "type" to "native",
         ),
         mapOf(
-            "name" to "talloc (libtalloc.so)", "version" to null,
+            "name" to "talloc (libtalloc.so)", "version" to "2.6.0",
             "license" to "LGPL-3.0", "homepage" to "https://talloc.samba.org",
             "licenseFile" to "licenses/LGPL-3.0.txt", "type" to "native",
         ),
         mapOf(
-            "name" to "android-shmem (libandroidshmem.so)", "version" to null,
+            "name" to "android-shmem (libandroidshmem.so)", "version" to "0.7",
             "license" to "BSD 3-Clause", "homepage" to "https://github.com/termux/libandroid-shmem",
             "licenseFile" to "licenses/android-shmem-LICENSE.txt", "type" to "native",
         ),

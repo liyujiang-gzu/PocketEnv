@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#
+# PocketEnv pre-push 钩子：推送前强制通过完整 EVALS 门禁。
+#
+# 跑 `python3 -m evals gate`（含 spotless、许可清单、单测、领域回归），
+# 未过门禁的代码不允许推送；确认需跳过时可用 `git push --no-verify`。
+#
+# 由 `git config core.hooksPath .githooks` 启用；脚本入库存档，团队共享。
+#
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+python3 -m evals gate

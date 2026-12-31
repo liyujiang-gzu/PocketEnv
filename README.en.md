@@ -114,11 +114,8 @@ While SSH is on, the app holds a CPU wake lock and a Wi-Fi lock, so connections 
 > Compliance note: this project links the GPL-licensed proot dynamic library, and the host app does not isolate processes, so it risks being treated as a derivative work rather than an aggregate. GPL is viral: even if you ship only the binary and copy no source, distributing it obliges you to provide the complete corresponding source.
 
 - **PocketEnv's own code**: [MulanPSL-2.0](LICENSE), the Chinese-language license prevailing (see `LICENSE`).
-- **ubuntu-box baseline code**: MIT, as declared by the upstream repository (see `assets/licenses/DSHA-LICENSE.txt`).
-- **libproot.so / libprootloader.so / libprootloader32.so**: [proot](https://github.com/proot-me/proot) from the Termux fork (`v5.1.107.105`), GPL-2.0 (see `assets/licenses/proot-COPYING.txt`). Distributing the APK requires providing the [corresponding source](https://github.com/termux/proot/archive/refs/tags/v5.1.107.105.zip).
-- **libtalloc.so**: same origin as DSHA; the upstream repository marked it "LGPL family; exact binary revision unverified", verified here as LGPL-3.0.
-- **libandroidshmem.so**: same origin as DSHA; marked "unknown origin/license for this original binary" upstream, verified here as BSD 3-Clause.
-- **Termux terminal-view and libtermux.so**: same origin as DSHA, Apache 2.0 (see `assets/licenses/Termux-terminal-Apache-2.0.txt`). Unmodified upstream v0.118.0.
+- **libproot.so / libprootloader.so / libprootloader32.so**: extracted and built from the Termux fork's [proot](https://github.com/proot-me/proot) binary package (`v5.1.107.107`) by `scripts/setup-proot.sh`, unmodified, GPL-2.0 (see `assets/licenses/proot-COPYING.txt`). Distributing the APK requires providing the [corresponding source](https://github.com/termux/proot/archive/refs/tags/v5.1.107.107.zip).
+- **libtalloc.so / libandroidshmem.so**: built from Termux packages (`libtalloc_2.6.0`, `libandroid-shmem_0.7`) by `scripts/setup-proot.sh`, required by the bundled proot.
 - **Other bundled components** keep their own licenses; the top-level MulanPSL-2.0 does not relicense them.
 
 Run `./gradlew generateLicenseReport` to enumerate every dependency (including transitive ones) and native library packaged into the APK. The output is written to [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and is also available in-app under Settings → Third-party licenses.

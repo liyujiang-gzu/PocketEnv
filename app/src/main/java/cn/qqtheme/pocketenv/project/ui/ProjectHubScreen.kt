@@ -430,7 +430,12 @@ private fun DispatchProjectPicker(
                 title = selected.ifBlank { stringResource(R.string.pade_dispatch_no_projects) },
                 subtitle = stringResource(R.string.pade_dispatch_project_label),
                 modifier = Modifier.testTag(TestTags.HUB_PADE_PROJECT),
-                onClick = if (state.projects.isEmpty()) null else { { expanded = true } },
+                onClick =
+                    if (state.projects.isEmpty()) {
+                        null
+                    } else {
+                        { expanded = true }
+                    },
             )
         },
     ) {
@@ -465,7 +470,12 @@ private fun DispatchAgentPicker(
                 title = selected?.title(context) ?: stringResource(R.string.pade_dispatch_no_agents),
                 subtitle = stringResource(R.string.pade_dispatch_agent_label),
                 modifier = Modifier.testTag(TestTags.HUB_PADE_AGENT),
-                onClick = if (agents.isEmpty()) null else { { expanded = true } },
+                onClick =
+                    if (agents.isEmpty()) {
+                        null
+                    } else {
+                        { expanded = true }
+                    },
             )
         },
     ) {

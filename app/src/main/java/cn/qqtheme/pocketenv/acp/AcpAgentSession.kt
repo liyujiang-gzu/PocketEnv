@@ -166,8 +166,7 @@ class AcpAgentSession private constructor(
                 Client(
                     protocol,
                     object : GlobalElicitationHandler {
-                        override suspend fun createElicitation(request: CreateElicitationRequest): CreateElicitationResponse =
-                            CreateElicitationResponse(ElicitationAction.Cancel, null)
+                        override suspend fun createElicitation(request: CreateElicitationRequest): CreateElicitationResponse = CreateElicitationResponse(ElicitationAction.Cancel, null)
                     },
                     mapper,
                 )

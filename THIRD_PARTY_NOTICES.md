@@ -115,7 +115,7 @@
 | versionedparcelable | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | window | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | window-core-android | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| android-shmem (libandroidshmem.so) | — | BSD 3-Clause | native | https://github.com/termux/libandroid-shmem |
-| proot (libproot.so / libprootloader.so / libprootloader32.so) | 5.1.107.105 | GPL-2.0 | native | https://github.com/termux/proot |
-| talloc (libtalloc.so) | — | LGPL-3.0 | native | https://talloc.samba.org |
+| android-shmem (libandroidshmem.so) | 0.7 | BSD 3-Clause | native | https://github.com/termux/libandroid-shmem |
+| proot (libproot.so / libprootloader.so / libprootloader32.so) | 5.1.107.107 | GPL-2.0 | native | https://github.com/termux/proot |
+| talloc (libtalloc.so) | 2.6.0 | LGPL-3.0 | native | https://talloc.samba.org |
 | Termux JNI (libtermux.so) | 0.118.0 | Apache-2.0 | native | https://github.com/termux/termux-app |

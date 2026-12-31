@@ -2,9 +2,9 @@
 #
 # PocketEnv pre-commit 钩子：提交前强制通过「轻量门禁」。
 #
-# 只跑确定性快速检查（不跑全量单测，那由 EVALS 门禁 / CI / assembleDebug 兜底）：
-#   - spotlessCheck        Mulan PSL 版权头 + ktlint 风格
-#   - verifyLicenseReport  第三方许可清单与打包依赖一致
+# 只跑 Spotless（Mulan PSL 版权头 + ktlint 风格），保持提交轻快：
+#   - spotlessCheck
+# 许可清单一致性、单测与领域回归由 pre-push 的 EVALS 门禁 / CI 兜底。
 # 任一失败即退出非 0，阻止本次提交；确认需跳过时可用 `git commit --no-verify`。
 #
 # 由 `git config core.hooksPath .githooks` 启用；脚本入库存档，团队共享。
@@ -13,4 +13,4 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-./gradlew --no-configuration-cache :app:spotlessCheck :app:verifyLicenseReport
+./gradlew --no-configuration-cache :app:spotlessCheck
