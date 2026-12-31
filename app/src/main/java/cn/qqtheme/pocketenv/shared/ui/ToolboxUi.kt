@@ -195,6 +195,8 @@ private fun Context.toolboxString(
             "tool_rustfs_title" -> R.string.tool_rustfs_title
             "tool_sculta_3d_summary" -> R.string.tool_sculta_3d_summary
             "tool_sculta_3d_title" -> R.string.tool_sculta_3d_title
+            "tool_pnpm_summary" -> R.string.tool_pnpm_summary
+            "tool_pnpm_title" -> R.string.tool_pnpm_title
             "tool_uv_summary" -> R.string.tool_uv_summary
             "tool_uv_title" -> R.string.tool_uv_title
             else -> return key

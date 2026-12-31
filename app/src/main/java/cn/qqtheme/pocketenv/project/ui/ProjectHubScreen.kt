@@ -27,7 +27,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewSidebar
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +39,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -128,142 +134,266 @@ fun ProjectHubScreen(
                 }
             },
             actions = { HubOverflowMenu(callbacks) },
+            bottomBar = { PadeTabBar(state.activeTab, callbacks::onSelectTab) },
         ) { padding ->
-            LazyColumn(
-                modifier = Modifier.padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH/FTP/HTTP 运行状态
-                item {
-                    EnvironmentStatusBar(
-                        agentState = state.agentState,
-                        runningSessions = state.runningSessions,
-                        sshRunning = state.sshRunning,
-                        ftpRunning = state.ftpRunning,
-                        httpRunning = state.httpRunning,
-                        hasNewVersion = state.newVersion != null,
-                        onOpenUpdate = callbacks::onOpenUpdate,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    )
-                }
+            when (state.activeTab) {
+                ProjectTab.PROJECT -> ProjectContent(state, callbacks, padding)
+                ProjectTab.DISPATCH -> DispatchPlaceholder(callbacks)
+                ProjectTab.TASKS -> TasksPlaceholder()
+                ProjectTab.MINE -> MinePlaceholder(callbacks)
+            }
+        }
+    }
+}
 
-                item {
-                    SectionHeader(
-                        title = stringResource(R.string.project_workspace_label),
-                        action = {
-                            TextButton(
-                                onClick = callbacks::onLaunchDsh,
-                                modifier = Modifier.testTag(TestTags.HUB_DSH),
-                            ) { Text(stringResource(R.string.project_dsh_launch)) }
-                        },
-                    )
-                }
-                item {
-                    ItemCard(
-                        title = state.workspace,
-                        subtitle = stringResource(R.string.project_workspace_hint),
-                        modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
-                        onClick = callbacks::onEditWorkspace,
-                    )
-                }
+/** 项目 tab 内容：环境状态条 + 工作区 + 项目卡片列表（移除「启动 DSH」入口）。 */
+@Composable
+private fun ProjectContent(
+    state: ProjectUiState,
+    callbacks: ProjectHubCallbacks,
+    padding: PaddingValues,
+) {
+    LazyColumn(
+        modifier = Modifier.padding(padding),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // 环境状态条：Ubuntu 就绪/未就绪、已装智能体数量、SSH/FTP/HTTP 运行状态
+        item {
+            EnvironmentStatusBar(
+                agentState = state.agentState,
+                runningSessions = state.runningSessions,
+                sshRunning = state.sshRunning,
+                ftpRunning = state.ftpRunning,
+                httpRunning = state.httpRunning,
+                hasNewVersion = state.newVersion != null,
+                onOpenUpdate = callbacks::onOpenUpdate,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            )
+        }
 
+        item {
+            SectionHeader(title = stringResource(R.string.project_workspace_label))
+        }
+        item {
+            ItemCard(
+                title = state.workspace,
+                subtitle = stringResource(R.string.project_workspace_hint),
+                modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
+                onClick = callbacks::onEditWorkspace,
+            )
+        }
+
+        item {
+            SectionHeader(
+                title = stringResource(R.string.project_section_projects),
+                action = {
+                    Row {
+                        TextButton(
+                            onClick = callbacks::onCloneProject,
+                            modifier = Modifier.testTag(TestTags.HUB_CLONE),
+                        ) { Text(stringResource(R.string.project_clone)) }
+                        NewProjectMenuButton(state.newProjectMenu, callbacks)
+                    }
+                },
+            )
+        }
+        when {
+            state.loading ->
                 item {
-                    SectionHeader(
-                        title = stringResource(R.string.project_section_projects),
-                        action = {
-                            Row {
-                                TextButton(
-                                    onClick = callbacks::onCloneProject,
-                                    modifier = Modifier.testTag(TestTags.HUB_CLONE),
-                                ) { Text(stringResource(R.string.project_clone)) }
-                                NewProjectMenuButton(state.newProjectMenu, callbacks)
-                            }
-                        },
-                    )
+                    ContentCard {
+                        Text(
+                            text = stringResource(R.string.project_loading),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                when {
-                    state.loading ->
-                        item {
-                            ContentCard {
-                                Text(
-                                    text = stringResource(R.string.project_loading),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+            state.scanError != null ->
+                item {
+                    ContentCard {
+                        Text(
+                            text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            state.projects.isEmpty() ->
+                item {
+                    ContentCard(contentPadding = PaddingValues()) {
+                        EmptyState(
+                            text = stringResource(R.string.project_empty),
+                            actionLabel = stringResource(R.string.project_open_terminal),
+                            onAction = callbacks::onOpenTerminal,
+                            modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
+                        )
+                    }
+                }
+            else ->
+                items(state.projects, key = { it.name() }) { project ->
+                    val menu = state.projectMenu?.takeIf { it.project.name() == project.name() }
+                    AnchoredDropdownMenu(
+                        expanded = menu != null,
+                        onDismissRequest = callbacks::onProjectMenuDismiss,
+                        anchor = {
+                            // trailing 留空：ItemCard 自动显示纯指示行尾箭头（不可点击/长按），
+                            // 菜单统一由点击或长按整条触发
+                            ItemCard(
+                                title = project.name(),
+                                subtitle = project.type(),
+                                modifier = Modifier.testTag(TestTags.project(project.name())),
+                                onClick = { callbacks.onProjectLongClick(project) },
+                                onLongClick = { callbacks.onProjectLongClick(project) },
+                            )
+                        },
+                    ) {
+                        menu?.message?.let { message ->
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                            HorizontalDivider()
                         }
-                    state.scanError != null ->
-                        item {
-                            ContentCard {
-                                Text(
-                                    text = stringResource(R.string.project_scan_failed, state.scanError.orEmpty()),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    state.projects.isEmpty() ->
-                        item {
-                            ContentCard(contentPadding = PaddingValues()) {
-                                EmptyState(
-                                    text = stringResource(R.string.project_empty),
-                                    actionLabel = stringResource(R.string.project_open_terminal),
-                                    onAction = callbacks::onOpenTerminal,
-                                    modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_EMPTY),
-                                )
-                            }
-                        }
-                    else ->
-                        items(state.projects, key = { it.name() }) { project ->
-                            val menu = state.projectMenu?.takeIf { it.project.name() == project.name() }
-                            AnchoredDropdownMenu(
-                                expanded = menu != null,
-                                onDismissRequest = callbacks::onProjectMenuDismiss,
-                                anchor = {
-                                    // trailing 留空：ItemCard 自动显示纯指示行尾箭头（不可点击/长按），
-                                    // 菜单统一由点击或长按整条触发
-                                    ItemCard(
-                                        title = project.name(),
-                                        subtitle = project.type(),
-                                        modifier = Modifier.testTag(TestTags.project(project.name())),
-                                        onClick = { callbacks.onProjectLongClick(project) },
-                                        onLongClick = { callbacks.onProjectLongClick(project) },
+                        menu?.items?.forEachIndexed { index, item ->
+                            val danger = item.key == menu.dangerKey
+                            val warning = item.key in menu.warningKeys
+                            if (danger && index > 0) HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = item.label,
+                                        color =
+                                            when {
+                                                danger -> MaterialTheme.colorScheme.error
+                                                warning -> LocalPocketWarning.current
+                                                else -> LocalContentColor.current
+                                            },
                                     )
                                 },
-                            ) {
-                                menu?.message?.let { message ->
-                                    Text(
-                                        text = message,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                    )
-                                    HorizontalDivider()
-                                }
-                                menu?.items?.forEachIndexed { index, item ->
-                                    val danger = item.key == menu.dangerKey
-                                    val warning = item.key in menu.warningKeys
-                                    if (danger && index > 0) HorizontalDivider()
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = item.label,
-                                                color =
-                                                    when {
-                                                        danger -> MaterialTheme.colorScheme.error
-                                                        warning -> LocalPocketWarning.current
-                                                        else -> LocalContentColor.current
-                                                    },
-                                            )
-                                        },
-                                        onClick = { callbacks.onProjectMenuAction(item.key) },
-                                        modifier = Modifier.testTag(TestTags.projectMenuItem(menu.project.name(), item.key)),
-                                    )
-                                }
-                            }
+                                onClick = { callbacks.onProjectMenuAction(item.key) },
+                                modifier = Modifier.testTag(TestTags.projectMenuItem(menu.project.name(), item.key)),
+                            )
                         }
+                    }
                 }
+        }
+    }
+}
+
+/** 底部标签栏：项目 / 派活 / 任务 / 我的（PADE 工作台）。 */
+@Composable
+private fun PadeTabBar(
+    activeTab: ProjectTab,
+    onSelectTab: (ProjectTab) -> Unit,
+) {
+    NavigationBar(modifier = Modifier.testTag(TestTags.HUB_PADE_TABS)) {
+        NavigationBarItem(
+            selected = activeTab == ProjectTab.PROJECT,
+            onClick = { onSelectTab(ProjectTab.PROJECT) },
+            icon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+            label = { Text(stringResource(R.string.project_tab_project)) },
+            modifier = Modifier.testTag(TestTags.HUB_TAB_PROJECT),
+        )
+        NavigationBarItem(
+            selected = activeTab == ProjectTab.DISPATCH,
+            onClick = { onSelectTab(ProjectTab.DISPATCH) },
+            icon = { Icon(Icons.Filled.Send, contentDescription = null) },
+            label = { Text(stringResource(R.string.project_tab_dispatch)) },
+            modifier = Modifier.testTag(TestTags.HUB_TAB_DISPATCH),
+        )
+        NavigationBarItem(
+            selected = activeTab == ProjectTab.TASKS,
+            onClick = { onSelectTab(ProjectTab.TASKS) },
+            icon = { Icon(Icons.Filled.Assignment, contentDescription = null) },
+            label = { Text(stringResource(R.string.project_tab_tasks)) },
+            modifier = Modifier.testTag(TestTags.HUB_TAB_TASKS),
+        )
+        NavigationBarItem(
+            selected = activeTab == ProjectTab.MINE,
+            onClick = { onSelectTab(ProjectTab.MINE) },
+            icon = { Icon(Icons.Filled.Person, contentDescription = null) },
+            label = { Text(stringResource(R.string.project_tab_mine)) },
+            modifier = Modifier.testTag(TestTags.HUB_TAB_MINE),
+        )
+    }
+}
+
+/** 派活 tab 占位工作台：派给 + 任务描述 + 派活入口（预留 ACP 接入）。 */
+@Composable
+private fun DispatchPlaceholder(callbacks: ProjectHubCallbacks) {
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            SectionHeader(title = stringResource(R.string.pade_dispatch_title))
+        }
+        item {
+            ContentCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = stringResource(R.string.pade_dispatch_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            ContentCard {
+                Text(
+                    text = stringResource(R.string.pade_dispatch_placeholder),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_PADE_DISPATCH),
+                )
+            }
+        }
+    }
+}
+
+/** 任务 tab 占位工作台：过滤条 + 待审查/进行中/已完成占位卡片。 */
+@Composable
+private fun TasksPlaceholder() {
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            SectionHeader(title = stringResource(R.string.pade_tasks_title))
+        }
+        item {
+            ContentCard {
+                Text(
+                    text = stringResource(R.string.pade_tasks_placeholder),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_PADE_TASKS),
+                )
+            }
+        }
+    }
+}
+
+/** 我的 tab 占位工作台：智能体 / 代码库 / 设置等入口占位。 */
+@Composable
+private fun MinePlaceholder(callbacks: ProjectHubCallbacks) {
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            SectionHeader(title = stringResource(R.string.pade_mine_title))
+        }
+        item {
+            ContentCard {
+                Text(
+                    text = stringResource(R.string.pade_mine_placeholder),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_PADE_MINE),
+                )
             }
         }
     }
@@ -498,7 +628,7 @@ private fun NewVersionChip(
 private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onEditWorkspace() {}
 
-    override fun onLaunchDsh() {}
+    override fun onSelectTab(tab: ProjectTab) {}
 
     override fun onCloneProject() {}
 

@@ -16,7 +16,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -61,7 +60,7 @@ class ProjectHubScreenTest {
 
     private class RecordingCallbacks : ProjectHubCallbacks {
         var edited = false
-        var dshLaunched = false
+        var selectedTab: ProjectTab? = null
         var cloned = false
         var created = false
         var newTemplate: String? = null
@@ -83,8 +82,8 @@ class ProjectHubScreenTest {
             edited = true
         }
 
-        override fun onLaunchDsh() {
-            dshLaunched = true
+        override fun onSelectTab(tab: ProjectTab) {
+            selectedTab = tab
         }
 
         override fun onCloneProject() {
@@ -279,21 +278,19 @@ class ProjectHubScreenTest {
     }
 
     @Test
-    fun 工作目录标题右侧启动DSH按钮可点击且卡片保留点击入口() {
+    fun 底部标签栏默认展示项目且点击派活切换到派活tab() {
         val callbacks = RecordingCallbacks()
-        render(ProjectUiState().apply { workspace = "~/work/" }, callbacks)
+        render(ProjectUiState(), callbacks)
 
-        val dsh = compose.onNodeWithTag(TestTags.HUB_DSH).assertIsDisplayed()
-        val workspace = compose.onNodeWithTag(TestTags.HUB_WORKSPACE).assertIsDisplayed()
-        assertTrue(
-            "启动 DSH 应位于工作目录标题行，而非工作目录卡片内部",
-            dsh.getBoundsInRoot().top < workspace.getBoundsInRoot().top,
-        )
+        val tabs = compose.onNodeWithTag(TestTags.HUB_PADE_TABS).assertIsDisplayed()
+        val projectTab = compose.onNodeWithTag(TestTags.HUB_TAB_PROJECT).assertIsDisplayed()
+        val dispatchTab = compose.onNodeWithTag(TestTags.HUB_TAB_DISPATCH).assertIsDisplayed()
 
-        dsh.performClick()
-        workspace.performClick()
-        assertTrue(callbacks.dshLaunched)
-        assertTrue("点击工作目录卡片仍应打开编辑", callbacks.edited)
+        projectTab.performClick()
+        assertTrue(callbacks.selectedTab == ProjectTab.PROJECT)
+
+        dispatchTab.performClick()
+        assertTrue(callbacks.selectedTab == ProjectTab.DISPATCH)
     }
 
     @Test
