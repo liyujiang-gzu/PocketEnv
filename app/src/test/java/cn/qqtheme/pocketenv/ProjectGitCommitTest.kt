@@ -17,6 +17,7 @@ import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.showGitChanges
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
+import cn.qqtheme.pocketenv.project.ui.startGitLog
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
@@ -26,6 +27,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -53,10 +55,27 @@ class ProjectGitCommitTest {
     ) : ProjectRepository(context) {
         var gitStatusResult: String = ""
         var gitDiffError: Exception? = null
+        var gitLogResult: String = ""
+        var gitUnpushedHeadResult: String = ""
+        var gitUndoCommitError: Exception? = null
         val commitCalls = ArrayList<Pair<String, Set<String>>>()
         val discardCalls = ArrayList<Set<String>>()
+        val undoCalls = ArrayList<Pair<String, String>>()
 
         override fun gitStatus(dir: String): String = gitStatusResult
+
+        override fun gitLog(dir: String): String = gitLogResult
+
+        override fun gitUnpushedHead(dir: String): String = gitUnpushedHeadResult
+
+        override fun gitUndoCommit(
+            dir: String,
+            hash: String,
+        ): String {
+            gitUndoCommitError?.let { throw it }
+            undoCalls.add(dir to hash)
+            return ""
+        }
 
         override fun gitFileDiff(
             dir: String,
@@ -276,5 +295,32 @@ class ProjectGitCommitTest {
         assertNotNull("git log 空输出应弹历史列表弹窗，实际：${viewModel.ui.dialog}", list)
         assertEquals("空日志不应有提交项", 0, list?.items?.size)
         assertEquals("空日志应显示「暂无提交」", app.getString(R.string.project_log_empty), list?.emptyLabel)
+    }
+
+    @Test
+    fun 项目台历史顶行未推送提交可撤销且确认后刷新() {
+        val repo = RecordingRepo(app)
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n* \u001edef5678\u001f1766100000\u001fbob\u001f特性\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        val viewModel = viewModelWith(repo)
+
+        viewModel.startGitLog("demo", "/tmp/demo")
+
+        await { viewModel.ui.dialog is DialogState.GitLogList }
+        val list = viewModel.ui.dialog as DialogState.GitLogList
+        assertTrue("顶行未推送应可撤销", list.items[0].undoable)
+        assertFalse("非顶行不提供撤销入口", list.items[1].undoable)
+
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+
+        val confirm = viewModel.ui.dialog as DialogState.Confirm
+        assertTrue("撤销确认应为危险样式", confirm.danger)
+        assertTrue("确认文案应指明提交", confirm.message.contains("abc1234"))
+
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await { repo.undoCalls.contains("/tmp/demo" to "abc1234") }
+        await { viewModel.ui.dialog is DialogState.GitLogList }
+        assertEquals("撤销成功应提示", app.getString(R.string.project_git_undo_done), SnackbarManager.lastMessage?.message)
     }
 }

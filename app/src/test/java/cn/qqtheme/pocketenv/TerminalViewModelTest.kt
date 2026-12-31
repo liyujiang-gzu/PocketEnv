@@ -859,6 +859,70 @@ class TerminalViewModelTest {
     }
 
     @Test
+    fun `历史记录仅顶行未推送提交可撤销且确认后回退刷新`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n* \u001edef5678\u001f1766100000\u001fbob\u001f特性\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        val list = viewModel.ui.value.dialog as DialogState.GitLogList
+        assertTrue("顶行未推送应可撤销", list.items[0].undoable)
+        assertFalse("非顶行不提供撤销入口", list.items[1].undoable)
+        assertTrue("应探测未推送状态", repo.events().contains(Call.GitUnpushedHead("/repo")))
+
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+
+        val confirm = viewModel.ui.value.dialog as DialogState.Confirm
+        assertTrue("撤销确认应为危险样式", confirm.danger)
+        assertTrue("确认文案应指明提交", confirm.message.contains("abc1234"))
+
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await { repo.events().contains(Call.UndoHeadCommit("/repo", "abc1234")) }
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        assertEquals("撤销成功应提示", app.getString(R.string.project_git_undo_done), SnackbarManager.lastMessage?.message)
+        assertTrue("撤销后应自动刷新历史", repo.events().count { it is Call.GitUnpushedHead } >= 2)
+    }
+
+    @Test
+    fun `顶行已推送时历史记录不提供撤销入口`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
+        repo.gitUnpushedHeadResult = ""
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        val list = viewModel.ui.value.dialog as DialogState.GitLogList
+        assertFalse("顶行已推送不应提供撤销入口", list.items.any { it.undoable })
+    }
+
+    @Test
+    fun `撤销失败时提示错误且不刷新历史`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        repo.gitUndoCommitError = IllegalStateException("boom")
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await { SnackbarManager.lastMessage?.message?.contains("boom") == true }
+        assertEquals("失败后不应重新探测未推送状态", 1, repo.events().count { it is Call.GitUnpushedHead })
+    }
+
+    @Test
     fun `showExitConfirm 产生纯数据退出确认弹窗`() =
         runBlocking {
             viewModel.showExitConfirm()
@@ -1028,6 +1092,15 @@ class TerminalViewModelTest {
             val hash: String,
         ) : Call
 
+        data class GitUnpushedHead(
+            val dir: String,
+        ) : Call
+
+        data class UndoHeadCommit(
+            val dir: String,
+            val hash: String,
+        ) : Call
+
         data class RenameFile(
             val dir: String,
             val path: String,
@@ -1087,6 +1160,8 @@ class TerminalViewModelTest {
         var gitStatusError: Exception? = null
         var gitFileDiffResult: String = ""
         var gitLogResult: String = ""
+        var gitUnpushedHeadResult: String = ""
+        var gitUndoCommitError: Exception? = null
         var gitCommitDiffResult: String = ""
         var gitCommitDiffError: Exception? = null
         var commitError: Exception? = null
@@ -1174,6 +1249,17 @@ class TerminalViewModelTest {
         ): String = record(Call.GitFileDiff(dir, path, kind), gitFileDiffResult)
 
         override fun gitLog(dir: String): String = record(Call.GitLog(dir), gitLogResult)
+
+        override fun gitUnpushedHead(dir: String): String = record(Call.GitUnpushedHead(dir), gitUnpushedHeadResult)
+
+        override fun gitUndoCommit(
+            dir: String,
+            hash: String,
+        ): String {
+            recorded.add(Call.UndoHeadCommit(dir, hash))
+            gitUndoCommitError?.let { throw it }
+            return ""
+        }
 
         override fun gitCommitDiff(
             dir: String,

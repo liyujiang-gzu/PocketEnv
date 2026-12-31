@@ -101,6 +101,13 @@ open class ProjectRepository(
     /** 最近提交流水。 */
     override fun gitLog(dir: String): String = runScript(GitOpsDiff.logScript(dir), 30)
 
+    override fun gitUnpushedHead(dir: String): String = runScript(GitOpsDiff.unpushedHeadScript(dir), 30)
+
+    override fun gitUndoCommit(
+        dir: String,
+        hash: String,
+    ): String = runScript(GitOpsStatus.undoCommitScript(dir, hash), 30)
+
     /** 单个提交的完整补丁。 */
     override fun gitCommitDiff(
         dir: String,

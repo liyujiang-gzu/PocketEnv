@@ -111,4 +111,9 @@ sealed interface DialogEvent {
     data class GitLogItemClicked(
         val hash: String,
     ) : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.GitLogList] 点击顶行未推送提交的「撤销」：确认后 mixed reset 到父提交。 */
+    data class GitLogUndoClicked(
+        val hash: String,
+    ) : DialogEvent
 }

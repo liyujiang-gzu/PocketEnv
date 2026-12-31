@@ -309,6 +309,31 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun 未推送顶行显示撤销按钮且点击回传事件() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState().copy(
+                dialog =
+                    DialogState.GitLogList(
+                        title = "历史记录",
+                        items =
+                            listOf(
+                                DialogState.GitLogItem("abc1234", "修复登录", "abc1234 · 2026-12-18 · alice", undoable = true),
+                                DialogState.GitLogItem("def5678", "特性", "def5678 · 2026-12-17 · bob"),
+                            ),
+                        emptyLabel = "暂无提交历史",
+                        undoLabel = "撤销",
+                    ),
+            )
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.gitLogUndo("abc1234")).assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithTag(TestTags.gitLogUndo("def5678")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.gitLogUndo("abc1234")).performClick()
+        assertEquals(DialogEvent.GitLogUndoClicked("abc1234"), callbacks.dialogEvent)
+    }
+
+    @Test
     fun 浅色主题下终端画布为白色() {
         val view = TerminalView(RuntimeEnvironment.getApplication(), null)
         compose.setContent {

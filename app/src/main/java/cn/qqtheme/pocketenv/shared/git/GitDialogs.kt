@@ -132,11 +132,12 @@ object GitDialogs {
             dismissLabel = context.getString(R.string.dialog_cancel),
         )
 
-    /** 提交历史列表弹窗：时间用相对格式，图线前缀随条目带出供等宽渲染。 */
+    /** 提交历史列表弹窗：时间用相对格式，图线前缀随条目带出供等宽渲染；顶行未推送提交带撤销入口。 */
     @JvmStatic
     fun logList(
         context: Context,
         commits: List<GitCommit>,
+        undoableHash: String = "",
     ): DialogState.GitLogList =
         DialogState.GitLogList(
             title = context.getString(R.string.project_action_log),
@@ -153,9 +154,25 @@ object GitDialogs {
                             },
                         graph = commit.graph,
                         refs = commit.refs,
+                        undoable = undoableHash.isNotEmpty() && commit.shortHash == undoableHash,
                     )
                 },
             emptyLabel = context.getString(R.string.project_log_empty),
+            undoLabel = context.getString(R.string.project_git_undo),
+        )
+
+    /** 撤销顶行未推送提交的二次确认（危险色）：分支退回该提交之前，改动保留为工作区未提交更改。 */
+    @JvmStatic
+    fun undoHeadConfirm(
+        context: Context,
+        hash: String,
+    ): DialogState.Confirm =
+        DialogState.Confirm(
+            title = context.getString(R.string.project_git_undo_title),
+            message = context.getString(R.string.project_git_undo_message, hash),
+            confirmLabel = context.getString(R.string.project_git_undo),
+            danger = true,
+            dismissLabel = context.getString(R.string.dialog_cancel),
         )
 
     /** 提交时间相对当下的展示（N秒/分钟/小时/天/年前）；按 App 内语言取资源，[now] 便于测试注入。 */

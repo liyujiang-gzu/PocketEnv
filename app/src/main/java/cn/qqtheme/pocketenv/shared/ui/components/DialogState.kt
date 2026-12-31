@@ -1139,6 +1139,18 @@ private fun GitLogListDialog(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                            if (item.undoable) {
+                                TextButton(
+                                    onClick = { onEvent(DialogEvent.GitLogUndoClicked(item.hash)) },
+                                    modifier = Modifier.testTag(TestTags.gitLogUndo(item.hash)),
+                                ) {
+                                    Text(
+                                        text = state.undoLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowRight,
                                 contentDescription = null,

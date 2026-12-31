@@ -306,6 +306,16 @@ object GitOpsStatus {
     }
 
     /**
+     * 撤销未推送提交：mixed reset 到该提交的父提交——分支退回、该提交效果保留为工作区未提交更改，
+     * 后续可用既有舍弃流程处置。仅对未推送提交调用（推送判断见 [GitOpsDiff.unpushedHeadScript]）。
+     */
+    @JvmStatic
+    fun undoCommitScript(
+        dir: String,
+        hash: String,
+    ): String = "cd " + Shell.quote(dir) + " && git reset --mixed " + Shell.quote(hash) + "^"
+
+    /**
      * 批量回退脚本：按勾选文件的变更分组拼装——未跟踪 `rm -f`、未暂存 `git restore`、
      * 已暂存 `git restore --staged --worktree`（重命名/复制同时带旧路径）；组间以 `&&` 连接。
      * 已暂存项先探测 HEAD：空仓库（无 HEAD）restore 会报 could not resolve HEAD，

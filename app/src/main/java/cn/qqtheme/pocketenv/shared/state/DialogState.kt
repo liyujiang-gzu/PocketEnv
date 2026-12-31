@@ -215,11 +215,14 @@ sealed interface DialogState {
      * 提交历史列表：整行可点击，右侧箭头提示可查看详情。
      * - 主文案为提交说明，副文案为「短 hash · 日期 · 作者」
      * - 点击经 [cn.qqtheme.pocketenv.shared.state.DialogEvent.GitLogItemClicked] 回传 hash
+     * - [undoLabel] 由调用方提供（避免共享渲染器引用具体功能的字符串资源）；
+     *   仅 [GitLogItem.undoable] 的条目（顶行未推送提交）在行内显示该撤销入口
      */
     data class GitLogList(
         val title: String,
         val items: List<GitLogItem>,
         val emptyLabel: String,
+        val undoLabel: String = "",
     ) : DialogState
 
     data class GitLogItem(
@@ -230,6 +233,8 @@ sealed interface DialogState {
         val graph: String = "",
         /** 指向该提交的分支/标签装饰（如 `HEAD -> main`、`tag: v1.0`），以小标签展示。 */
         val refs: List<String> = emptyList(),
+        /** 未推送的顶行提交为 true：行内显示危险色撤销入口。 */
+        val undoable: Boolean = false,
     )
 }
 

@@ -412,6 +412,11 @@ class TerminalViewModel(
                         runGitMutation(pending.dir) { git.deleteFile(pending.dir, pending.path) }
                     }
 
+                    is DialogIntent.UndoHeadCommit -> {
+                        clearDialog()
+                        undoHeadCommit(pending.dir, pending.hash)
+                    }
+
                     is DialogIntent.ChangeSetAction -> {
                         when (pending.mode) {
                             ChangeSetMode.COMMIT -> commitGit(pending.dir, pending.ids.toSet(), pending.text)
@@ -423,6 +428,8 @@ class TerminalViewModel(
                 }
 
             is DialogEvent.GitLogItemClicked -> showGitCommitDiff(event.hash)
+
+            is DialogEvent.GitLogUndoClicked -> showUndoHeadConfirm(event.hash)
 
             is DialogEvent.ChangeSetConfirmed ->
                 when (val pending = intent) {
@@ -720,16 +727,52 @@ class TerminalViewModel(
         }
     }
 
-    /** Git 历史记录：拉取最近提交日志，弹窗展示可点击列表；点击某条查看完整补丁。 */
+    /** Git 历史记录：拉取最近提交日志与未推送探测，弹窗展示可点击列表；顶行未推送提交可撤销，点击某条查看完整补丁。 */
     internal fun startGitLog(dir: String) {
         viewModelScope.launch {
             if (!gitInstalled()) return@launch
-            val commits =
+            loadGitLog(dir)
+        }
+    }
+
+    /** 拉取日志与未推送探测并替换为历史列表弹窗；[withLoading] 非空时显示等待提示。 */
+    private suspend fun loadGitLog(
+        dir: String,
+        withLoading: Boolean = true,
+    ) {
+        val (commits, undoableHead) =
+            if (withLoading) {
                 SnackbarManager.withLoading(app.getString(R.string.project_git_log_loading)) {
-                    withContext(Dispatchers.IO) { git.log(dir) }
+                    withContext(Dispatchers.IO) { git.log(dir) to git.unpushedHead(dir) }
                 }
-            gitLogDir = dir
-            _ui.value = _ui.value.copy(dialog = GitDialogs.logList(app, commits))
+            } else {
+                withContext(Dispatchers.IO) { git.log(dir) to git.unpushedHead(dir) }
+            }
+        gitLogDir = dir
+        _ui.value = _ui.value.copy(dialog = GitDialogs.logList(app, commits, undoableHead))
+    }
+
+    /** 顶行未推送提交撤销确认（危险色）：确认后 mixed reset，改动保留在工作区。 */
+    private fun showUndoHeadConfirm(hash: String) {
+        val dir = gitLogDir ?: return
+        intent = DialogIntent.UndoHeadCommit(dir, hash)
+        _ui.value = _ui.value.copy(dialog = GitDialogs.undoHeadConfirm(app, hash))
+    }
+
+    /** 执行撤销：成功后提示并原地刷新历史（重新探测未推送状态）；失败提示且不替换弹窗。 */
+    private fun undoHeadCommit(
+        dir: String,
+        hash: String,
+    ) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { git.undoCommit(dir, hash) }
+            } catch (error: Exception) {
+                SnackbarManager.error(GitFailure.message(app, error))
+                return@launch
+            }
+            SnackbarManager.success(app.getString(R.string.project_git_undo_done))
+            loadGitLog(dir, withLoading = false)
         }
     }
 
@@ -893,6 +936,12 @@ private sealed interface DialogIntent {
     data class DeleteFile(
         val dir: String,
         val path: String,
+    ) : DialogIntent
+
+    /** 撤销顶行未推送提交确认：确认后 mixed reset 到父提交，改动保留在工作区。 */
+    data class UndoHeadCommit(
+        val dir: String,
+        val hash: String,
     ) : DialogIntent
 
     /** 推送前输入远端地址：确认后 `git remote add` 再推送。 */

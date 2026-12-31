@@ -47,6 +47,10 @@
     <string name="project_empty">工作目录下暂无项目，可点击上方的克隆或新建</string>
     <string name="project_loading">正在扫描项目…</string>
     <string name="project_git_log_loading">正在加载提交历史…</string>
+    <string name="project_git_undo">撤销</string>
+    <string name="project_git_undo_title">撤销该提交？</string>
+    <string name="project_git_undo_message">分支将退回提交 %1$s 之前，其改动保留为工作区未提交更改。</string>
+    <string name="project_git_undo_done">提交已撤销</string>
     <string name="project_open_with_format">使用 %1$s 打开</string>
     <string name="project_action_delete">删除项目</string>
     <string name="project_action_delete_menu">删除</string>
