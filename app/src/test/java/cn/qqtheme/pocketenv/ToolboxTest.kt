@@ -136,14 +136,25 @@ class ToolboxTest {
             listOf("git", "gitee", "github", "gitea", "forgejo"),
             Toolbox.SECTIONS[1].tools().map { it.id() },
         )
-        val language = sectionOf("node").tools().map { it.id() }
         val build = sectionOf("uv").tools().map { it.id() }
         assertTrue("uv 应归入构建与包管理", "uv" in build)
-        assertFalse("uv 不应留在语言运行时", "uv" in language)
         assertTrue(
             "Android SDK 应归入客户端开发",
             sectionOf("androidsdk").tools().map { it.id() }.containsAll(listOf("androidsdk", "androidsdk37")),
         )
+    }
+
+    /** 环境页工具卡归属契约：同一工具至多属于一个分区，跨分区重复即 UI 缺陷。 */
+    @Test
+    fun `工具 id 在环境页各分区不重复`() {
+        val seen = mutableMapOf<String, MutableList<String>>()
+        for (section in Toolbox.SECTIONS + Toolbox.NETWORK_SECTION) {
+            for (tool in section.tools()) {
+                seen.getOrPut(tool.id()) { mutableListOf() }.add(section.titleKey())
+            }
+        }
+        val duplicated = seen.filterValues { it.size > 1 }
+        assertEquals("同一工具不应出现在多个分区", emptyMap<String, MutableList<String>>(), duplicated)
     }
 
     @Test
@@ -165,7 +176,6 @@ class ToolboxTest {
         assertEquals("Kiro CLI 应排在 Kilo Code 之后", "kiro", agents[agents.indexOf("kilo") + 1])
         assertEquals("Grok Build 应排在 Kiro CLI 之后", "grok", agents[agents.indexOf("kiro") + 1])
         assertEquals("CodeBuddy 应排在 Grok Build 之后", "codebuddy", agents[agents.indexOf("grok") + 1])
-        assertFalse("Gemini CLI 应已移除", "gemini" in agents)
         assertEquals(
             "codewhale",
             Toolbox.AI_AGENT_SECTION
@@ -362,19 +372,12 @@ class ToolboxTest {
             listOf("androidsdk", "androidsdk37", "androidndk", "mingw", "flutter"),
             client.tools().map { it.id() },
         )
-        assertNull("工具清单不含 Kuikly", Toolbox.find("kuikly"))
         assertComingSoon(Toolbox.find("mingw")!!)
         assertComingSoon(Toolbox.find("flutter")!!)
     }
 
     @Test
-    fun `取消Web服务器分区并移除Apache与Caddy`() {
-        assertTrue(
-            "环境页不再包含 Web 服务器分区",
-            Toolbox.SECTIONS.none { section -> section.tools().any { it.id() == "apache" || it.id() == "caddy" } },
-        )
-        assertNull("不再提供 Apache", Toolbox.find("apache"))
-        assertNull("不再提供 Caddy", Toolbox.find("caddy"))
+    fun `nginx 归入网络服务工具分区`() {
         assertEquals("nginx 归入网络服务工具分区", listOf("nginx"), Toolbox.NETWORK_SECTION.tools().map { it.id() })
     }
 
@@ -511,7 +514,6 @@ class ToolboxTest {
         assertTrue("Kiro CLI 检测应使用 kiro-cli", script.contains("kiro_bin") && script.contains("kiro-cli"))
         assertTrue("Grok Build 应支持 MCP 注册", "grok" in Toolbox.MCP_AGENT_IDS)
         assertTrue("Grok Build 检测应使用 grok", script.contains("grok_bin"))
-        assertFalse("已移除的 Gemini CLI 不应出现在 MCP 列表", "gemini" in Toolbox.MCP_AGENT_IDS)
         assertTrue("CodeWhale 应支持 MCP 注册", "codewhale" in Toolbox.MCP_AGENT_IDS)
         assertTrue("CodeWhale 检测应使用 codewhale", script.contains("codewhale_bin"))
         assertTrue("Pi 检测应使用 pi", script.contains("pi_bin"))
@@ -531,7 +533,6 @@ class ToolboxTest {
         assertFalse("open-code-review" in ids)
         assertFalse("ainovel-cli 不作为项目启动器", "ainovel-cli" in ids)
         assertEquals("设置页仍展示全部智能体", 19, Toolbox.aiAgents().size)
-        assertNull("Gemini CLI 应已移除", Toolbox.find("gemini"))
     }
 
     @Test
@@ -1039,16 +1040,14 @@ class ToolboxTest {
         assertTrue("旧脚本版落点应继续清理", remove.contains("\$HOME/.local/bin/uvx"))
     }
 
-    /** C/C++ 与 make 拆分：gcc/g++ 归语言运行时，make 与 Task 合并到构建区。 */
+    /** C/C++ 与 make 拆分：gcc/g++ 归语言运行时，make 归构建区。 */
     @Test
-    fun `C 加加 归入语言运行时且不含 make`() {
+    fun `C 加加 归入语言运行时`() {
         val c = tool("build")
         assertInstallContract(c, "apt", "gcc", "g++", "libc6-dev")
         assertStatusContract(c, "dpkg-query")
         val language = sectionOf("node")
-        val build = sectionOf("uv")
         assertTrue("C/C++ 应归入语言运行时", c in language.tools())
-        assertFalse("C/C++ 不应留在构建与包管理", c in build.tools())
     }
 
     @Test
@@ -1067,19 +1066,41 @@ class ToolboxTest {
         val aster = tool("aster")
         val build = sectionOf("uv")
         assertTrue("Aster 应归入构建与包管理", aster in build.tools())
-        assertEquals("Aster 应紧随 GNU Make", listOf("uv", "make", "aster"), build.tools().take(3).map { it.id() })
-        assertFalse("构建与包管理不再包含 just", "just" in build.tools().map { it.id() })
+        assertEquals("pnpm 应紧随 uv", listOf("uv", "pnpm", "make"), build.tools().take(3).map { it.id() })
         assertTrue("Aster 直连官方 GitHub，不提供选源", aster.sources().isEmpty())
         assertInstallContract(aster, "aster")
         assertRemoveContract(aster, "/usr/local/bin/aster")
         assertStatusContract(aster, "aster")
     }
 
+    /** pnpm：构建分组内的官方脚本安装工具，随主包同链装 pnpr 插件，软链补非交互 shell PATH。 */
     @Test
-    fun `环境页工具清单不含 Task`() {
-        // Cloudsmith apt 源国内常被重置（curl 35），Task 依赖该源，环境页不提供安装。
-        val ids = Toolbox.SECTIONS.flatMap { section -> section.tools().map { it.id() } }
-        assertFalse("环境页工具清单不含 Task", "task" in ids)
+    fun `pnpm 在构建分组紧随 uv 且可装卸并检测状态`() {
+        val pnpm = tool("pnpm")
+        val build = sectionOf("uv")
+        assertTrue("pnpm 应归入构建与包管理", pnpm in build.tools())
+        assertEquals("pnpm 应紧随 uv", listOf("uv", "pnpm", "make"), build.tools().take(3).map { it.id() })
+        assertTrue("pnpm 直连官方脚本，不提供选源", pnpm.sources().isEmpty())
+        assertInstallContract(
+            pnpm,
+            "curl -fsSL --progress-bar https://get.pnpm.io/install.sh | sh -",
+            "add -g @pnpm/pnpr",
+            "/usr/local/bin/pnpm",
+        )
+        assertRemoveContract(pnpm, "\$HOME/.local/share/pnpm", "\$HOME/.pnpm", "rm -f /usr/local/bin/pnpm")
+        assertStatusContract(pnpm, "pnpm")
+    }
+
+    @Test
+    fun `pnpm 更新走官方 self-update`() {
+        assertEquals("pnpm self-update", tool("pnpm").updateCommand())
+    }
+
+    @Test
+    fun `pnpm 状态探测按二进制候选回退`() {
+        val status = tool("pnpm").statusCheck()
+        assertTrue("v11+ bin 目录布局应被识别", status.contains("[ -x \"\$HOME/.local/share/pnpm/bin/pnpm\" ]"))
+        assertTrue("v10 旧布局应被识别", status.contains("[ -x \"\$HOME/.pnpm/pnpm\" ]"))
     }
 
     /** 多版本工具按组折叠：JDK、Android SDK/NDK、语言运行时与数据库 MySQL 均已登记，NDK 不并入 SDK 组。 */

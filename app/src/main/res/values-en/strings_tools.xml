@@ -50,6 +50,8 @@
     <string name="tool_python315_summary">Official prebuilt CPython %1$s with pip/venv; coexists with other versions</string>
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral\'s fast Python package manager (replaces pip/venv); requires Python 3</string>
+    <string name="tool_pnpm_title">pnpm</string>
+    <string name="tool_pnpm_summary">Fast npm-compatible frontend package manager (standalone, no Node install needed); pnpr plugin installed alongside</string>
     <string name="tool_build_title">C/C++</string>
     <string name="tool_build_summary">gcc, g++ and libc6-dev; the C/C++ native toolchain</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>
