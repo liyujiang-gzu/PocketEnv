@@ -81,6 +81,13 @@ class PlaywrightBrowserTest {
     }
 
     @Test
+    fun `chromium建chrome软链不覆盖已有槽位`() {
+        val command = playwrightBrowserInstallCommand("chromium", null)
+        assertTrue("已有有效槽位（-e 跟随链接）不应被覆盖", command.contains("[ -e /usr/local/bin/chrome ]"))
+        assertTrue("槽位被占用时跳过并提示", command.contains("chrome 槽位已占用"))
+    }
+
+    @Test
     fun `状态脚本覆盖全部浏览器安装标记`() {
         val script = ToolboxStatus.statusScript()
         PLAYWRIGHT_BROWSERS.forEach { browser ->

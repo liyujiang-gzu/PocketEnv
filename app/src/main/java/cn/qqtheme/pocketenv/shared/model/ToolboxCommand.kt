@@ -145,6 +145,9 @@ internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
 /** Chromium 无头 shell 的 PATH 入口软链：让按「系统 chrome」探测的自动化流程识别为已安装。 */
 internal const val PLAYWRIGHT_CHROME_LINK = "/usr/local/bin/chrome"
 
+/** Playwright 无头浏览器缓存根目录（shell 文本）：状态检测、卸载清理与 chrome 软链共用同一来源。 */
+internal const val PLAYWRIGHT_CACHE_DIR = "\$HOME/.cache/ms-playwright"
+
 private val PLAYWRIGHT_BROWSER_WHITELIST = PLAYWRIGHT_BROWSERS.toSet()
 
 /**
@@ -178,10 +181,13 @@ fun playwrightBrowserInstallCommand(
     // 按「系统 chrome」探测是否可用的自动化流程（部分浏览器技能 / E2E 工具）需要 PATH 里有 chrome：
     // 无头 shell 落地后取最新 revision 的二进制建软链；只接管 [PLAYWRIGHT_CHROME_LINK] 这一个落点。
     // 两个候选名（headless shell 现行名与旧命名）分列两个 glob，不用 bash 花括号展开，POSIX sh 可用。
+    // [ -e ] 跟随链接：槽位为空或悬空才接管，不覆盖用户自装的有效 chrome。
     return command +
-        " && { b=\$(ls -d \"\$HOME/.cache/ms-playwright\"/chromium_headless_shell-*/chrome-linux/headless_shell" +
-        " \"\$HOME/.cache/ms-playwright\"/chromium_headless_shell-*/chrome-linux/chrome 2>/dev/null | sort -V | tail -n 1);" +
-        " if [ -n \"\$b\" ]; then ln -sf \"\$b\" " + PLAYWRIGHT_CHROME_LINK + " && echo 已为 chrome 创建命令链接;" +
+        " && { b=\$(ls -d \"" + PLAYWRIGHT_CACHE_DIR + "\"/chromium_headless_shell-*/chrome-linux/headless_shell" +
+        " \"" + PLAYWRIGHT_CACHE_DIR + "\"/chromium_headless_shell-*/chrome-linux/chrome 2>/dev/null | sort -V | tail -n 1);" +
+        " if [ -n \"\$b\" ]; then" +
+        " if [ -e " + PLAYWRIGHT_CHROME_LINK + " ]; then echo chrome 槽位已占用，跳过创建软链;" +
+        " else ln -sf \"\$b\" " + PLAYWRIGHT_CHROME_LINK + " && echo 已为 chrome 创建命令链接; fi;" +
         " else echo 未找到 Chromium 无头 shell 二进制; fi; }"
 }
 

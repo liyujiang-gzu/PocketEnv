@@ -67,7 +67,7 @@ internal object ToolboxStatus {
                 }
             val checks =
                 prefixes.joinToString(" || ") {
-                    "ls -d \"\$HOME/.cache/ms-playwright/$it\"* >/dev/null 2>&1"
+                    "ls -d \"" + PLAYWRIGHT_CACHE_DIR + "/$it\"* >/dev/null 2>&1"
                 }
             script.append(
                 "if $checks;" +
