@@ -121,7 +121,7 @@
     <string name="settings_edition_pro">Pro</string>
     <string name="settings_edition_desktop">Desktop</string>
     <string name="pro_guide_title">Pro-only feature</string>
-    <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the open-source edition. These advanced features are continuously polished by the author, yet developing, testing and maintaining them still costs real money. So they sit behind a modest threshold that keeps only loyal users willing to support the project, letting it keep going.\n\nGet Pro to unlock it.</string>
+    <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the open-source edition. These advanced features are continuously polished by the author, yet developing, testing and maintaining them still costs real money. So they unlock with an activation / license code, for users willing to support the project, letting it keep going.\n\nEnter an activation code to unlock it.</string>
     <string name="pro_review_title">Manual review workbench</string>
     <string name="pro_review_desc">Risk grading, hunk-by-hunk review and ask-AI, plus a pre-commit quality gate</string>
     <string name="settings_row_fonts">CJK fonts</string>
