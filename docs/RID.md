@@ -295,7 +295,7 @@ apksigner verify --verbose "$APK"
 - **release 资源优化**：`gradle.properties` 设 `android.r8.optimizedResourceShrinking=true`（资源路径短化开启）。历史上 ARM64 aapt2 在该路径有 bug，当前工具链已复测未复现（详见 `docs/pitfalls/release-apk-missing-resources.md`）。
 - **proot 的 `.so` 必须解压**：`jniLibs.useLegacyPackaging=true`，保证运行时从 `nativeLibraryDir` exec（W^X）。
 - **许可清单外置**：三张许可映射表 + `generateLicenseReport` 任务在 `gradle/licenses.gradle.kts`，由 `app/build.gradle.kts` 用 `apply from` 引入。依赖增删后重跑 `./gradlew generateLicenseReport`，同步 `app/src/main/assets/licenses/licenses.json`（应用内许可页）与根目录 `THIRD_PARTY_NOTICES.md`。**清单漂移护栏 `./gradlew verifyLicenseReport`**（已挂到 `check`）：重算许可并断言与入库产物一致，依赖增删后若忘了重跑 `generateLicenseReport`，`check`/CI 会失败并提示。
-- **git 钩子**：`.githooks/`（入库）由 `git config core.hooksPath .githooks` 启用。`pre-commit` 只跑 `spotlessCheck`（版权头 + ktlint 风格），保持提交轻快；`pre-push` 跑完整 EVALS 门禁（`python3 -m evals gate`：spotless + 许可清单 + 单测 + 领域回归），未过门禁不推送。确需临时跳过时用 `--no-verify`。新环境执行 `git config core.hooksPath .githooks` 启用。
+- **git 钩子**：`.githooks/`（入库）由 `git config core.hooksPath .githooks` 启用。`pre-commit` 只跑 `spotlessCheck`（版权头 + ktlint 风格），保持提交轻快；`pre-push` 跑 `spotlessCheck` + `verifyLicenseReport` + `lintDebug`（合计约 4–5 分钟），未过门禁不推送。完整 EVALS 门禁（`python3 -m evals gate`：单测 + 领域回归，约 10 分钟）不进钩子，需要时手动跑。确需临时跳过时用 `--no-verify`。新环境执行 `git config core.hooksPath .githooks` 启用。
 - **踩坑记录**：构建与运行时的典型坑见 `docs/pitfalls/`，排查前先查阅。
 
 ---

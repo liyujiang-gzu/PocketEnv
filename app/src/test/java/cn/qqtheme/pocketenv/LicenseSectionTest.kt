@@ -63,6 +63,17 @@ class LicenseSectionTest {
     }
 
     @Test
+    fun `GPL 组件详情展示对应源码链接`() {
+        val proot = section.components().first { it.license == "GPL-2.0" }
+
+        val body = section.componentBody(proot.name)
+
+        assertNotNull(proot.sourceUrl)
+        assertTrue(body.contains(context.getString(R.string.third_party_source_line)))
+        assertTrue(body.contains(proot.sourceUrl!!))
+    }
+
+    @Test
     fun `未知组件给出待核实提示`() {
         assertTrue(
             section

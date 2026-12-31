@@ -114,8 +114,8 @@ While SSH is on, the app holds a CPU wake lock and a Wi-Fi lock, so connections 
 > Compliance note: this project links the GPL-licensed proot dynamic library, and the host app does not isolate processes, so it risks being treated as a derivative work rather than an aggregate. GPL is viral: even if you ship only the binary and copy no source, distributing it obliges you to provide the complete corresponding source.
 
 - **PocketEnv's own code**: [MulanPSL-2.0](LICENSE), the Chinese-language license prevailing (see `LICENSE`).
-- **libproot.so / libprootloader.so / libprootloader32.so**: extracted and built from the Termux fork's [proot](https://github.com/proot-me/proot) binary package (`v5.1.107.107`) by `scripts/setup-proot.sh`, unmodified, GPL-2.0 (see `assets/licenses/proot-COPYING.txt`). Distributing the APK requires providing the [corresponding source](https://github.com/termux/proot/archive/refs/tags/v5.1.107.107.zip).
-- **libtalloc.so / libandroidshmem.so**: built from Termux packages (`libtalloc_2.6.0`, `libandroid-shmem_0.7`) by `scripts/setup-proot.sh`, required by the bundled proot.
+- **libproot.so / libprootloader.so / libprootloader32.so**: extracted from the Termux package (`v5.1.107.107`) by `scripts/setup-proot.sh`, unmodified, GPL-2.0 (see `assets/licenses/proot-COPYING.txt`). Distributing the APK requires providing the [corresponding source](https://github.com/termux/proot/archive/refs/tags/v5.1.107.107.zip), also shown on the in-app "Third-party licenses" detail page.
+- **libtalloc.so / libandroidshmem.so**: extracted from Termux packages (`libtalloc_2.6.0`, `libandroid-shmem_0.7`) by `scripts/setup-proot.sh`, required by the bundled proot.
 - **Other bundled components** keep their own licenses; the top-level MulanPSL-2.0 does not relicense them.
 
 Run `./gradlew generateLicenseReport` to enumerate every dependency (including transitive ones) and native library packaged into the APK. The output is written to [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) and is also available in-app under Settings → Third-party licenses.

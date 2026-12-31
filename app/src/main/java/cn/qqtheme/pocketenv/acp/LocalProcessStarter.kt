@@ -21,7 +21,10 @@ import java.lang.ProcessBuilder
  * <p>用于桌面开发调试、单元测试、以及无 proot 环境的场景。
  */
 class LocalProcessStarter : ProcessStarter {
-    override fun start(command: String, cwd: String): Process {
+    override fun start(
+        command: String,
+        cwd: String,
+    ): Process {
         val builder = ProcessBuilder("bash", "-lc", command)
         builder.directory(File(cwd))
         return builder.start()

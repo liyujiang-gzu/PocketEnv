@@ -145,8 +145,10 @@ afterEvaluate {
     // 非包管理组件：jniLibs 原生库 + 随包基线代码。许可照 README「许可协议」如实记录。
     val licenseBundledComponents: List<Map<String, Any?>> = listOf(
         mapOf(
+            // GPL-2.0：对外分发 APK 需提供对应源码，sourceUrl 展示在应用内许可详情页（README 同步）
             "name" to "proot (libproot.so / libprootloader.so / libprootloader32.so)", "version" to "5.1.107.107",
             "license" to "GPL-2.0", "homepage" to "https://github.com/termux/proot",
+            "sourceUrl" to "https://github.com/termux/proot/archive/refs/tags/v5.1.107.107.zip",
             "licenseFile" to "licenses/proot-COPYING.txt", "type" to "native",
         ),
         mapOf(

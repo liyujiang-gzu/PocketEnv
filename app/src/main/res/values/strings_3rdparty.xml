@@ -6,6 +6,7 @@
     <string name="third_party_license_label">许可：</string>
     <string name="third_party_version_line">\n版本：</string>
     <string name="third_party_homepage_line">\n主页：</string>
+    <string name="third_party_source_line">\n对应源码：</string>
     <string name="third_party_fulltext_header">\n──────── 许可协议全文 ────────\n\n</string>
     <string name="third_party_read_failed">（许可文件读取失败：%1$s）\n</string>
     <string name="third_party_unknown_license">\n⚠️ 该组件的许可无法确证，对外分发前请人工核实。\n</string>
