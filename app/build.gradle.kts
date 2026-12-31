@@ -317,6 +317,7 @@ dependencies {
     // SplashScreen API：启动页品牌闪屏（图标+背景），首启下载 rootfs 的宿主
     implementation(libs.androidx.core.splashscreen)
     // 协程 / 序列化：源码直接使用，显式声明避免依赖上游传递
+    implementation(libs.acp.sdk)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.core)
     // 偏好持久化（阶段二：SharedPreferences 替换为 DataStore）
