@@ -4,7 +4,7 @@
 #
 # 只跑版权头与风格检查，保持提交轻快：
 #   - app spotlessCheck（Mulan PSL 版权头 + ktlint 风格）
-#   - site lint（ESLint + 未覆盖文件的版权头脚本）
+#   - site lint（ESLint js/mjs/ts/mts + 版权头校验）
 # 许可清单一致性、单测与领域回归由 pre-push 的 EVALS 门禁 / CI 兜底。
 # 任一失败即退出非 0，阻止本次提交；确认需跳过时可用 `git commit --no-verify`。
 #

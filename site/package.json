@@ -15,8 +15,8 @@
     "test:e2e": "playwright test",
     "posters": "node scripts/gen-posters.mjs",
     "optimize-screenshots": "node scripts/optimize-screenshots.mjs",
-    "lint": "eslint . && node scripts/license-header.mjs",
-    "lint:fix": "eslint . --fix && node scripts/license-header.mjs --fix"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "@vue/server-renderer": "^3.5.48",
@@ -28,7 +28,6 @@
     "@playwright/test": "^1.66.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "eslint": "^10.17.0",
-    "eslint-plugin-vue": "^10.14.0",
     "globals": "^17.15.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0",

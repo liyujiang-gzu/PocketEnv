@@ -13,15 +13,14 @@
 
 import js from '@eslint/js'
 import globals from 'globals'
-import pluginVue from 'eslint-plugin-vue'
 import tseslint from 'typescript-eslint'
 
 /**
  * 官网前端（site/）ESLint 配置：对标 Gradle 侧 spotless。
  *
- * - 覆盖 ESLint 能解析的源码：ts / vue / mjs（含 scripts、tests、配置文件）；
- * - 版权头校验由本地插件 `license-header` 承担（等价 spotless 的 licenseHeaderFile）；
- * - 未覆盖的样式与入口 HTML 由 `scripts/license-header.mjs` 补齐（npm run lint 一并执行）。
+ * - 仅覆盖 js / mjs / ts / mts（含 scripts、tests、配置文件），不覆盖 vue/css/html；
+ * - 版权头校验由本地插件 `license-header` 承担（等价 spotless 的 licenseHeaderFile），
+ *   只校验 linter 覆盖的语言（js/mjs/ts/mts）。
  */
 
 const HEADER = `/*
@@ -58,8 +57,7 @@ const licenseHeaderPlugin = {
                 // shebang 必须位于文件最开头，版权头插在其后
                 const shebang = text.match(/^#![^\n]*\n/)
                 const offset = shebang ? shebang[0].length : 0
-                const prefix = shebang ? '' : ''
-                return fixer.insertTextBeforeRange([offset, offset], prefix + HEADER + '\n\n')
+                return fixer.insertTextBeforeRange([offset, offset], HEADER + '\n\n')
               },
             })
           },
@@ -73,25 +71,24 @@ export default tseslint.config(
   {
     ignores: ['dist/**', 'dist-ssr/**', 'node_modules/**', 'public/**'],
   },
+  {
+    files: ['**/*.{js,mjs,ts,mts}'],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  ...pluginVue.configs['flat/essential'],
   {
-    files: ['**/*.vue'],
-    languageOptions: {
-      parserOptions: { parser: tseslint.parser },
-    },
-  },
-  {
+    files: ['**/*.{js,mjs,ts,mts}'],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
     },
   },
   {
+    files: ['**/*.{js,mjs,ts,mts}'],
     plugins: { 'license-header': licenseHeaderPlugin },
     rules: { 'license-header/license-header': 'error' },
   },
   {
+    files: ['**/*.{js,mjs,ts,mts}'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
     },

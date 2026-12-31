@@ -30,7 +30,7 @@ description: "Use when auditing any project's copyright/license, privacy, or sec
 ## 通用审查清单（三维度，项目类型无关）
 
 ### 版权/许可
-1. **版权头**：扫描源码缺版权头的文件；确认构建是否强制（lint/spotless/editorconfig）；**只补 linter 覆盖的语言，不手工给 linter 未覆盖的脚本加头**——子项目应自带 linter + 版权头脚本（如 app 的 spotless licenseHeaderFile、site 的 ESLint 规则 + `scripts/license-header.mjs` 覆盖 css/html）；确无工具覆盖的如实记录为提示项
+1. **版权头**：扫描源码缺版权头的文件；确认构建是否强制（lint/spotless/editorconfig）；**只补 linter 覆盖的语言，不手工给 linter 未覆盖的脚本加头**——子项目应自带 linter 及版权头规则（如 app 的 spotless licenseHeaderFile、site 的 ESLint 本地 `license-header` 插件）；确无工具覆盖的如实记录为提示项
 2. **项目自身许可**：LICENSE 全文、README、产品内「关于」、官网四处一致
 3. **第三方清单**：自动枚举依赖 + 手工映射原生库/资源；生成产物一致且有漂移护栏（`verify*` 任务）；**禁止手改生成产物**
 4. **按许可分类**：宽松（MIT/BSD/Apache/CC0）→ 声明 + 全文（Apache 另需 NOTICE）；GPL/LGPL → 全文 + 声明 + **对应源码链接**（LGPL 与 GPL 同标准）；UNKNOWN → 发布前人工核实
@@ -114,7 +114,7 @@ git check-ignore -v .env keystore.properties local.properties
 | 把硬编码密钥归入隐私维度 | 属安全维度；隐私看收集与披露 |
 | 漏查 exported/cleartext/allowBackup | 安全清单必查 |
 | 漏查版权头与资产许可 | 版权清单必查 |
-| 给 linter 未覆盖的脚本手工加版权头 | 只补 linter 覆盖的语言；子项目补 linter + 版权头脚本，不手工加 |
+| 给 linter 未覆盖的脚本手工加版权头 | 只补 linter 覆盖的语言；子项目补 linter 及版权头规则，不手工加 |
 | 只按 Android 习惯取证 | 先识别项目类型，再套「项目类型适配」表 |
 
 ## 红线

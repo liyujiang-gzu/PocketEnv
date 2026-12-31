@@ -91,7 +91,7 @@ cd site && npm install && npm run build
 #    - 集成：构建后断言 SSG 产物的导航/正文结构。
 cd site && npm run test:coverage && npm run test:integration
 
-# 5b) 官网前端 lint：ESLint（ts/vue/mjs）+ 版权头校验（未覆盖的 css/html 由脚本校验）
+# 5b) 官网前端 lint：ESLint（js/mjs/ts/mts）+ 版权头校验（仅 linter 覆盖的语言）
 cd site && npm run lint
 #    自动补齐：cd site && npm run lint:fix
 

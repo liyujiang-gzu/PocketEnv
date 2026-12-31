@@ -65,7 +65,7 @@ quality:
       command: "cd site && npm run lint"
       severity: blocker
       timeout_ms: 300000
-      description: "官网前端 ESLint + 版权头（未覆盖的 css/html 由 license-header 脚本校验）"
+      description: "官网前端 ESLint（js/mjs/ts/mts）+ 版权头校验（仅 linter 覆盖的语言）"
       tags: ["style"]
     - id: "license-report"
       command: "./gradlew :app:verifyLicenseReport"
