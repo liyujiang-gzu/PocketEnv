@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.project.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cn.qqtheme.pocketenv.acp.AgentTurnEvent
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -30,6 +31,31 @@ enum class AgentLoadState { LOADING, DONE, FAILED }
 
 /** PADE 工作台底部标签：项目 / 派活 / 任务 / 我的。 */
 enum class ProjectTab { PROJECT, DISPATCH, TASKS, MINE }
+
+/**
+ * 派活（ACP）状态：选中的项目与智能体、任务描述、当前回合的事件流。
+ *
+ * <p>会话本身由控制器持有，这里只放界面渲染需要的可观察状态。
+ */
+class DispatchUiState {
+    /** 派给的项目名（[ProjectUiState.projects] 中的 name）；空表示未选。 */
+    var projectName by mutableStateOf("")
+
+    /** 派给的智能体 id（opencode / dsh）。 */
+    var agentId by mutableStateOf("")
+
+    /** 任务描述输入。 */
+    var task by mutableStateOf("")
+
+    /** 是否正在派活（会话运行中）。 */
+    var running by mutableStateOf(false)
+
+    /** 当前回合的事件流（思考 / 文本 / 工具调用 / 完成 / 错误）。 */
+    var events by mutableStateOf<List<AgentTurnEvent>>(emptyList())
+
+    /** 派活失败原因；null 表示无错误。 */
+    var error by mutableStateOf<String?>(null)
+}
 
 /** 项目上下文菜单：锚定在项目卡片上的下拉菜单内容；纯数据，动作由宿主路由。 */
 data class ProjectContextMenu(
@@ -100,6 +126,9 @@ class ProjectUiState {
     /** 当前激活的底部标签（PADE 工作台）。 */
     var activeTab by mutableStateOf(ProjectTab.PROJECT)
 
+    /** 派活（ACP）状态。 */
+    val dispatch = DispatchUiState()
+
     /** 运行中的终端会话数（含普通终端与智能体会话）；0 表示无会话。 */
     var runningSessions by mutableStateOf(0)
     var agentError by mutableStateOf<String?>(null)
@@ -144,6 +173,21 @@ interface ProjectHubCallbacks {
 
     /** 切换底部标签（项目/派活/任务/我的）。 */
     fun onSelectTab(tab: ProjectTab)
+
+    /** 派活：选择要派给的项目（[ProjectUiState.projects] 中的 name）。 */
+    fun onDispatchProject(projectName: String)
+
+    /** 派活：选择执行任务的智能体 id。 */
+    fun onDispatchAgent(agentId: String)
+
+    /** 派活：任务描述输入变化。 */
+    fun onDispatchTaskChange(task: String)
+
+    /** 派活：以当前选中的项目/智能体/任务发起一次 ACP 会话。 */
+    fun onDispatchStart()
+
+    /** 派活：停止当前会话。 */
+    fun onDispatchStop()
 
     fun onCloneProject()
 

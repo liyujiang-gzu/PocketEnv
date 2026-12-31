@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -233,6 +234,21 @@ class ProjectHubScreenTest {
         }
 
         override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
+
+        var dispatchProject: String? = null
+        override fun onDispatchProject(projectName: String) { dispatchProject = projectName }
+
+        var dispatchAgent: String? = null
+        override fun onDispatchAgent(agentId: String) { dispatchAgent = agentId }
+
+        var dispatchTask: String? = null
+        override fun onDispatchTaskChange(task: String) { dispatchTask = task }
+
+        var dispatchStarted = false
+        override fun onDispatchStart() { dispatchStarted = true }
+
+        var dispatchStopped = false
+        override fun onDispatchStop() { dispatchStopped = true }
     }
 
     private fun render(
