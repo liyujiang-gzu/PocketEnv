@@ -12,9 +12,6 @@
  */
 package cn.qqtheme.pocketenv.acp
 
-import android.content.Context
-import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
-import cn.qqtheme.pocketenv.shared.model.Shell
 import com.agentclientprotocol.client.Client
 import com.agentclientprotocol.client.ClientInfo
 import com.agentclientprotocol.client.ClientOperationsFactory
@@ -45,23 +42,27 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
-import java.io.File
+import java.lang.Process
 
 /**
  * 阶段 C：App 内 ACP 智能体会话封装。
  *
- * 封装官方 ACP Kotlin SDK 的 [Client] + [StdioTransport]，在本地（proot）spawn 一个 ACP
+ * <p>封装官方 ACP Kotlin SDK 的 [Client] + [StdioTransport]，spawn 一个 ACP
  * 智能体子进程，把会话更新经 [AcpToEventMapper] 翻译成 [AgentTurnEvent] 流供界面渲染。
  *
- * 用法（proot 内，如 opencode / dsh）：
+ * <p>依赖 [ProcessStarter] 接口启动子进程，不直接依赖 proot / 桌面等具体运行时。
+ * 调用方负责注入对应环境的 [ProcessStarter] 实现（proot / 桌面 / 测试）。
+ *
+ * <p>用法：
  * ```
- * val session = AcpAgentSession.spawnInGuest(context, command, cwd)
+ * val starter = ProotProcessStarter(context)  // 或 LocalProcessStarter()
+ * val session = AcpAgentSession.spawn(starter, command, cwd)
  * session.events.collect { /* 渲染进度 / 文本 / 工具 / 错误 */ }
- * session.prompt("帮我重构 App。")   // 异步驱动一次回合
- * session.close()                    // 关闭进程
+ * session.prompt("帮我重构 App。")
+ * session.close()
  * ```
  *
- * 契约：`spawn*` 返回前已完成 `initialize` 握手；同一会话复用同一个 ACP session；
+ * 契约：`spawn` 返回前已完成 `initialize` 握手；同一会话复用同一个 ACP session；
  * 回合失败或进程异常经 [AgentTurnEvent.Error] 派发，正常回合结束派发 [AgentTurnEvent.Finished]。
  */
 class AcpAgentSession private constructor(
@@ -111,26 +112,14 @@ class AcpAgentSession private constructor(
     }
 
     companion object {
-        /** 在 proot guest 内拉起一个 ACP 智能体并等待握手完成。 */
-        suspend fun spawnInGuest(
-            context: Context,
+        /** 在指定环境中拉起一个 ACP 智能体并等待握手完成。 */
+        suspend fun spawn(
+            starter: ProcessStarter,
             command: String,
             cwd: String,
         ): AcpAgentSession {
-            val proot = UbuntuProcess.newProot(context.applicationContext)
-            val script = "cd " + Shell.quote(cwd) + " && exec " + command
-            val builder = ProcessBuilder(*proot.argv("/bin/bash", "-lc", script))
-            UbuntuProcess.applyEnvironment(builder, proot)
-            return attach(builder.start(), cwd)
-        }
-
-        /** 本地（宿主）spawn 一个 ACP 智能体并等待握手；供测试与桌面调试。 */
-        suspend fun spawn(
-            command: List<String>,
-            cwd: String,
-        ): AcpAgentSession {
-            val builder = ProcessBuilder(command).directory(File(cwd))
-            return attach(builder.start(), cwd)
+            val proc = starter.start(command, cwd)
+            return attach(proc, cwd)
         }
 
         private suspend fun attach(
