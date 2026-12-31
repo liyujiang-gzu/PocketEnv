@@ -26,7 +26,7 @@ onMounted(() => {
         <div class="footer-col">
           <h5 data-zh="下载" data-en="Download">下载</h5>
           <a href="/professional.html" data-zh="专业版" data-en="Pro edition">专业版</a>
-          <a href="/" data-zh="开源版" data-en="Open source">开源版</a>
+          <a href="/" data-zh="社区版" data-en="Community">社区版</a>
         </div>
         <div class="footer-col">
           <h5 data-zh="开源" data-en="Open source">开源</h5>

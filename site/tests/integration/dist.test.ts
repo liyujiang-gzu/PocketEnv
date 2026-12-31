@@ -123,7 +123,7 @@ void test('对比页展示核心差异化与相对竞品优势', () => {
   assert.match(compareHtml, /核心差异化/)
   assert.match(compareHtml, /相对竞品优势/)
   assert.match(compareHtml, /不做手机自动化/)
-  assert.match(compareHtml, /rootfs 延后下载/)
+  assert.match(compareHtml, /rootfs 不预装进包/)
   assert.match(compareHtml, /国内网络优化/)
   assert.match(compareHtml, /Web（Vue 3 \/ TypeScript）与 Android（Kotlin）开发均为一等公民/)
   assert.doesNotMatch(compareHtml, /远程云端开发|开发容器|20 款同类产品|官方未披露的单元格/)

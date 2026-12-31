@@ -18,7 +18,7 @@ const picks: Array<{ need: { zh: string; en: string }; pick: { zh: string; en: s
   { need: { zh: '想按需安装，自由搭建智能编程环境，不想踩坑', en: 'Want on-demand installs to freely build an agentic coding environment, without the pitfalls' }, pick: { zh: 'PocketEnv', en: 'PocketEnv' } },
   { need: { zh: '只要 DeepSeek Harness，且环境工具想全内置', en: 'Only DeepSeek Harness, and want a fully built-in environment and tools' }, pick: { zh: 'DSHA', en: 'DSHA' } },
   { need: { zh: '只要 Claude Code / DSH / Antigravity，且要轻', en: 'Just Claude Code, DSH and Antigravity, and lightweight' }, pick: { zh: 'MobileHarness', en: 'MobileHarness' } },
-  { need: { zh: '要最大自由度，接受自己折腾和踩坑', en: 'Maximum freedom, okay with tinkering and pitfalls' }, pick: { zh: 'Termux+proot-distro', en: 'Termux+proot-distro' } },
+  { need: { zh: '要最大自由度，学习 Linux，接受踩坑', en: 'Maximum freedom, okay with tinkering and pitfalls' }, pick: { zh: 'Termux+proot-distro', en: 'Termux+proot-distro' } },
   { need: { zh: '代码编辑器优先，终端只做补充', en: 'Code editor first, terminal as a bonus' }, pick: { zh: 'Acode', en: 'Acode' } },
   { need: { zh: '只想跑一个 Linux 发行版，需要可视化桌面', en: 'Just run a Linux distro, with a visual desktop' }, pick: { zh: 'Andronix / UserLAnd', en: 'Andronix / UserLAnd' } },
   { need: { zh: '要在手机上构建 APK，获得极致的安卓开发体验', en: 'Build APKs on the phone for the ultimate Android development experience' }, pick: { zh: 'AIDE+', en: 'AIDE+' } },
@@ -53,7 +53,7 @@ const sources: Array<{ name: string; href?: string }> = [
       <div class="hero-copy">
         <p class="eyebrow" data-zh="横向对比" data-en="Side-by-side">横向对比</p>
         <h1 data-zh="同样想手机上跑智能体或 Linux 环境" data-en="Want to run agents or Linux on your phone?">同样想手机上跑智能体或 Linux 环境</h1>
-        <p class="hero-lede" data-zh="PocketEnv 是免 root 的完整 Ubuntu 24.04 + 多智能体（已内置 11 个，持续增加更多支持）+ 数据库 + Git 审查 + SSH/FTP，APK 约 3MB，rootfs 延后下载、可选快速源，并针对国内网络与软件源优化。下面直接说明核心差异化和相对竞品优势。" data-en="PocketEnv is a root-free, complete Ubuntu 24.04 with multiple agents (11 built in, more on the way) and a database, Git review and SSH/FTP — a ~3MB APK with deferred rootfs download from selectable fast mirrors, optimized for networks and package sources in China. Below is a direct look at core differentiation and advantages over peers.">PocketEnv 是免 root 的完整 Ubuntu 24.04 + 多智能体（已内置 11 个，持续增加更多支持）+ 数据库 + Git 审查 + SSH/FTP，APK 约 3MB，rootfs 延后下载、可选快速源，并针对国内网络与软件源优化。下面直接说明核心差异化和相对竞品优势。</p>
+        <p class="hero-lede" data-zh="PocketEnv 是免 root 运行完整 Ubuntu 24.04 + 多智能体集成开发环境，APK 约 3MB，可选快速源，并针对国内网络与软件源优化。下面直接说明核心差异化和相对竞品优势。" data-en="PocketEnv is a root-free full Ubuntu 24.04 plus an integrated multi-agent development environment — a ~3MB APK with selectable fast mirrors, optimized for networks and package sources in China. Below is a direct look at core differentiation and advantages over peers.">PocketEnv 是免 root 运行完整 Ubuntu 24.04 + 多智能体集成开发环境，APK 约 3MB，可选快速源，并针对国内网络与软件源优化。下面直接说明核心差异化和相对竞品优势。</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
             <span data-zh="Gitee 下载" data-en="Get it on Gitee">Gitee 下载</span>
@@ -78,7 +78,7 @@ const sources: Array<{ name: string; href?: string }> = [
         <article class="diff-card reveal">
           <span class="ck">✓</span>
           <h3 data-zh="完整开发环境" data-en="Complete development environment">完整开发环境</h3>
-          <p data-zh="完整 Ubuntu 24.04、11 个智能体（持续增加更多支持）、主流语言运行时、数据库、Git 源码控制、SSH/FTP 与 MCP/技能包；Web（Vue 3 / TypeScript）与 Android（Kotlin）开发均为一等公民，免 root、免 Termux、免虚拟机、免远程电脑。" data-en="Complete Ubuntu 24.04, 11 agents (more on the way), mainstream runtimes, databases, Git source control, SSH/FTP and MCP/skill packs; Web (Vue 3 / TypeScript) and Android (Kotlin) are first-class workflows — no root, no Termux, no VM, no remote computer.">完整 Ubuntu 24.04、11 个智能体（持续增加更多支持）、主流语言运行时、数据库、Git 源码控制、SSH/FTP 与 MCP/技能包；Web（Vue 3 / TypeScript）与 Android（Kotlin）开发均为一等公民，免 root、免 Termux、免虚拟机、免远程电脑。</p>
+          <p data-zh="完整 Ubuntu 24.04、16+ 个智能体（持续增加更多支持）、主流语言运行时、数据库、Git 源码控制、SSH/FTP 与 MCP/技能包；Web（Vue 3 / TypeScript）与 Android（Kotlin）开发均为一等公民，免 root、免 Termux、免虚拟机、免远程电脑。" data-en="Complete Ubuntu 24.04, 16+ agents (more on the way), mainstream runtimes, databases, Git source control, SSH/FTP and MCP/skill packs; Web (Vue 3 / TypeScript) and Android (Kotlin) are first-class workflows — no root, no Termux, no VM, no remote computer.">完整 Ubuntu 24.04、16+ 个智能体（持续增加更多支持）、主流语言运行时、数据库、Git 源码控制、SSH/FTP 与 MCP/技能包；Web（Vue 3 / TypeScript）与 Android（Kotlin）开发均为一等公民，免 root、免 Termux、免虚拟机、免远程电脑。</p>
         </article>
         <article class="diff-card reveal">
           <span class="ck">✓</span>
@@ -93,7 +93,7 @@ const sources: Array<{ name: string; href?: string }> = [
         <article class="diff-card reveal">
           <span class="ck">✓</span>
           <h3 data-zh="国内网络优化" data-en="Optimized for networks in China">国内网络优化</h3>
-          <p data-zh="APT/npm/PyPI/Go 国内镜像、rootfs 多源回退，专业版提供 GitHub 加速，减少首次环境搭建和依赖安装卡顿。" data-en="China mirrors for APT/npm/PyPI/Go, multi-source rootfs fallback and Pro GitHub acceleration reduce friction in initial setup and dependency installs.">APT/npm/PyPI/Go 国内镜像、rootfs 多源回退，专业版提供 GitHub 加速，减少首次环境搭建和依赖安装卡顿。</p>
+          <p data-zh="APT/npm/PyPI/Go/composer 国内镜像、rootfs 多源回退，专业版提供 GitHub 加速，减少首次环境搭建和依赖安装卡顿。" data-en="China mirrors for APT/npm/PyPI/Go/composer, multi-source rootfs fallback and Pro GitHub acceleration reduce friction in initial setup and dependency installs.">APT/npm/PyPI/Go/composer 国内镜像、rootfs 多源回退，专业版提供 GitHub 加速，减少首次环境搭建和依赖安装卡顿。</p>
         </article>
         <article class="diff-card reveal">
           <span class="ck">✓</span>
@@ -115,7 +115,7 @@ const sources: Array<{ name: string; href?: string }> = [
         <article class="adv-card reveal">
           <span class="ck">✓</span>
           <h3 data-zh="对比单一智能体启动器" data-en="Versus single-agent launchers">对比单一智能体启动器</h3>
-          <p data-zh="DSHA、MobileHarness、cl0udly、Horus 等通常围绕单个或少数 CLI；PocketEnv 内置 11 个智能体并持续增加更多支持，同时补齐语言运行时、数据库、Git 审查、SSH/FTP 与专业版审查能力。" data-en="DSHA, MobileHarness, cl0udly, Horus and peers usually center on one or a few CLIs; PocketEnv ships 11 agents with more on the way, plus runtimes, databases, Git review, SSH/FTP and Pro review capabilities.">DSHA、MobileHarness、cl0udly、Horus 等通常围绕单个或少数 CLI；PocketEnv 内置 11 个智能体并持续增加更多支持，同时补齐语言运行时、数据库、Git 审查、SSH/FTP 与专业版审查能力。</p>
+          <p data-zh="DSHA、MobileHarness、cl0udly、Horus 等通常围绕单个或少数 CLI；PocketEnv 内置 16+ 个智能体并持续增加更多支持，同时补齐语言运行时、数据库、Git 审查、SSH/FTP 与专业审查能力。" data-en="DSHA, MobileHarness, cl0udly, Horus and peers usually center on one or a few CLIs; PocketEnv ships 16+ agents with more on the way, plus runtimes, databases, Git review, SSH/FTP and Professional review capabilities.">DSHA、MobileHarness、cl0udly、Horus 等通常围绕单个或少数 CLI；PocketEnv 内置 16+ 个智能体并持续增加更多支持，同时补齐语言运行时、数据库、Git 审查、SSH/FTP 与专业审查能力。</p>
         </article>
         <article class="adv-card reveal">
           <span class="ck">✓</span>
@@ -130,12 +130,12 @@ const sources: Array<{ name: string; href?: string }> = [
         <article class="adv-card reveal">
           <span class="ck">✓</span>
           <h3 data-zh="对比手机原生 IDE" data-en="Versus mobile native IDEs">对比手机原生 IDE</h3>
-          <p data-zh="Acode、AIDE+、Spck 等以编辑器或 Android 构建为中心；PocketEnv 以智能体工作流为中心，同时提供完整 Linux 开发栈和交付审查。" data-en="Acode, AIDE+ and Spck center on editors or Android builds; PocketEnv centers on agent workflows while also providing a full Linux stack and delivery review.">Acode、AIDE+、Spck 等以编辑器或 Android 构建为中心；PocketEnv 以智能体工作流为中心，同时提供完整 Linux 开发栈和交付审查。</p>
+          <p data-zh="Acode、AIDE+、Spck 等以编辑器或 Android 构建为中心；PocketEnv 以智能体工作流为中心，同时提供完整 Linux 开发栈和交付审查，代码编辑器只是顺手附带的。" data-en="Acode, AIDE+ and Spck center on editors or Android builds; PocketEnv centers on agent workflows while also providing a full Linux stack and delivery review, the code editor is just a nice-to-have extra.">Acode、AIDE+、Spck 等以编辑器或 Android 构建为中心；PocketEnv 以智能体工作流为中心，同时提供完整 Linux 开发栈和交付审查，代码编辑器只是顺手附带的。</p>
         </article>
         <article class="adv-card reveal">
           <span class="ck">✓</span>
           <h3 data-zh="对比远程控制 App" data-en="Versus remote-control apps">对比远程控制 App</h3>
-          <p data-zh="OpenCode Mobile 等远程方案依赖电脑常开；PocketEnv 在手机本机独立运行完整环境。" data-en="Remote options such as OpenCode Mobile depend on a computer staying on; PocketEnv runs the full environment independently on the phone.">OpenCode Mobile 等远程方案依赖电脑常开；PocketEnv 在手机本机独立运行完整环境。</p>
+          <p data-zh="OpenCode Mobile、Qoder Mobile 等远程方案依赖电脑常开；PocketEnv 在手机本机独立运行完整环境，不依赖电脑。" data-en="Remote options such as OpenCode Mobile, Qoder Mobile depend on a computer staying on; PocketEnv runs the full environment independently on the phone, no PC.">OpenCode Mobile、Qoder Mobile 等远程方案依赖电脑常开；PocketEnv 在手机本机独立运行完整环境，不依赖电脑。</p>
         </article>
         <article class="adv-card reveal">
           <span class="ck">✓</span>
@@ -172,7 +172,7 @@ const sources: Array<{ name: string; href?: string }> = [
       </div>
       <div class="honest-list">
         <p class="reveal" data-zh="① 手机里的编程智能体与手机 Linux 运行器、原生 IDE，是不同形态。PocketEnv 专注开发与创作，不做手机自动化；它把完整开发环境、智能体、审查、部署与运维集中到手机上，不与单一智能体、单一编辑器或手机自动化工具硬比。" data-en="1) On-phone coding agents, mobile Linux runtimes and native IDEs are different form factors. PocketEnv focuses on development and creation, not phone automation; it brings a complete development environment, agents, review, deployment and ops to the phone instead of competing head-on with single agents, single editors or phone-automation tools.">① 手机里的编程智能体与手机 Linux 运行器、原生 IDE，是不同形态。PocketEnv 专注开发与创作，不做手机自动化；它把完整开发环境、智能体、审查、部署与运维集中到手机上，不与单一智能体、单一编辑器或手机自动化工具硬比。</p>
-        <p class="reveal" data-zh="② proot 这类免 root 机制在手机上都有性能税（ptrace I/O 开销），这不是某一家的缺点，而是「免 root 跑完整 Linux」的共同前提。PocketEnv、DSHA、Termux 都在同一前提下比较。" data-en="2) Root-free mechanisms like proot carry a performance tax on phones (ptrace I/O overhead) — a shared premise of running a full Linux without root, not a flaw of any one product. PocketEnv, DSHA and Termux are all compared under that same premise.">② proot 这类免 root 机制在手机上都有性能税（ptrace I/O 开销），这不是某一家的缺点，而是「免 root 跑完整 Linux」的共同前提。PocketEnv、DSHA、Termux 都在同一前提下比较。</p>
+        <p class="reveal" data-zh="② PRoot 这类免 root 机制在手机上都有性能税（ptrace I/O 开销），这不是某一家的缺点，而是「免 root 跑完整 Linux」的共同前提。PocketEnv、DSHA、Termux 都在同一前提下比较。" data-en="2) Root-free mechanisms like PRoot carry a performance tax on phones (ptrace I/O overhead) — a shared premise of running a full Linux without root, not a flaw of any one product. PocketEnv, DSHA and Termux are all compared under that same premise.">② PRoot 这类免 root 机制在手机上都有性能税（ptrace I/O 开销），这不是某一家的缺点，而是「免 root 跑完整 Linux」的共同前提。PocketEnv、DSHA、Termux 都在同一前提下比较。</p>
         <p class="reveal" data-zh="③ 数据事实截至 2026-12，来源为各项目官方仓库 / 官方文档 / 商店页；官方未披露的信息不做推测，内容会随各项目官方信息变化而修订。" data-en="3) Facts are as of 2026-12, sourced from each project’s official repo, docs and store page; undisclosed information is never guessed, and this page is revised as official info changes.">③ 数据事实截至 2026-12，来源为各项目官方仓库 / 官方文档 / 商店页；官方未披露的信息不做推测，内容会随各项目官方信息变化而修订。</p>
       </div>
       <ul class="source-list reveal">
