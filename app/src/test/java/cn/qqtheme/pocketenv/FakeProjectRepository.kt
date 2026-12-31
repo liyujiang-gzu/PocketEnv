@@ -205,6 +205,9 @@ internal open class FakeProjectRepository(
     context: Context,
 ) : ProjectRepository(context) {
     private val recorded = ConcurrentLinkedQueue<Call>()
+
+    /** 严格模式：交互式方法（pull/push）未配置 handler 时抛错而非静默返回空串；默认关闭。 */
+    var strict: Boolean = false
     var gitInstalledStatusResult: String = ""
     var gitRemoteUrlResult: String = ""
     var gitTopLevelResult: String = ""
@@ -293,7 +296,9 @@ internal open class FakeProjectRepository(
         onLine: Consumer<String>?,
     ): String {
         recorded.add(Call.GitPull(dir))
-        return gitPullHandler?.invoke(onLine!!) ?: ""
+        val handler = gitPullHandler
+        if (handler == null && strict) error("FakeProjectRepository.gitPull 未配置 gitPullHandler")
+        return handler?.invoke(onLine!!) ?: ""
     }
 
     override fun gitPush(
@@ -301,7 +306,9 @@ internal open class FakeProjectRepository(
         onLine: Consumer<String>?,
     ): String {
         recorded.add(Call.GitPush(dir))
-        return gitPushHandler?.invoke(onLine!!) ?: ""
+        val handler = gitPushHandler
+        if (handler == null && strict) error("FakeProjectRepository.gitPush 未配置 gitPushHandler")
+        return handler?.invoke(onLine!!) ?: ""
     }
 
     override fun gitPushToRemote(
