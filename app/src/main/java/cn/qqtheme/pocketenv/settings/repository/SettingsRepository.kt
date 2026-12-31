@@ -66,11 +66,13 @@ open class SettingsRepository(
     open fun statusScriptOutput(): String {
         // 各段生成器不保证以换行结尾（Toolbox 结尾是 sshpw=0），直接相加会把下一段首行粘到上一行，
         // 变成 `... || echo sshpw=0[ -d "$HOME/..." ] && echo skill_x=1` 这类错误命令，故显式以换行拼接。
-        val script =
-            listOf(Toolbox.statusScript(), SkillPacks.statusScript(), CjkFonts.statusScript())
-                .joinToString("\n")
-        return scriptApi.runScript(context, script, UbuntuProcess.timeoutMs(30))
+        return scriptApi.runScript(context, statusScriptText(), UbuntuProcess.timeoutMs(30))
     }
+
+    /** 设置页状态检测完整脚本（工具 + 技能包 + 字体），由 [statusScriptOutput] 交给 guest 执行。 */
+    open fun statusScriptText(): String =
+        listOf(Toolbox.statusScript(), SkillPacks.statusScript(), CjkFonts.statusScript())
+            .joinToString("\n")
 
     /** 切换软件源（apt/npm/pypi/goproxy），返回脚本输出。 */
     open fun switchMirror(option: MirrorOption): String =

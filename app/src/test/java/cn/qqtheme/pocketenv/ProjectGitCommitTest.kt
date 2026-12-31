@@ -12,8 +12,6 @@
  */
 package cn.qqtheme.pocketenv
 
-import android.content.Context
-import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.showGitChanges
 import cn.qqtheme.pocketenv.project.ui.showGitInitConfirm
@@ -38,8 +36,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.function.Consumer
 
 /** ProjectViewModel 的 Git 变更情况弹窗（提交/回退）校验与执行链路单测。 */
 @RunWith(RobolectricTestRunner::class)
@@ -53,78 +49,15 @@ class ProjectGitCommitTest {
         SnackbarManager.clearQueue()
     }
 
-    private open class RecordingRepo(
-        context: Context,
-    ) : ProjectRepository(context) {
-        var gitStatusResult: String = ""
-        var gitDiffError: Exception? = null
-        var gitLogResult: String = ""
-        var gitLogGate: CountDownLatch? = null
-        var gitUnpushedHeadResult: String = ""
-        var gitUndoCommitError: Exception? = null
-        var logCalls: Int = 0
-        var unpushedHeadCalls: Int = 0
-        val commitCalls = ArrayList<Pair<String, Set<String>>>()
-        val discardCalls = ArrayList<Set<String>>()
-        val undoCalls = ArrayList<Pair<String, String>>()
+    private fun commitCalls(repo: FakeProjectRepository): List<Pair<String, Set<String>>> = repo.events().filterIsInstance<Call.CommitSelection>().map { it.message to it.selectedPaths }
 
-        override fun gitStatus(dir: String): String = gitStatusResult
+    private fun discardCalls(repo: FakeProjectRepository): List<Set<String>> = repo.events().filterIsInstance<Call.DiscardSelection>().map { it.selectedPaths }
 
-        override fun gitLog(dir: String): String {
-            logCalls++
-            gitLogGate?.await(5, TimeUnit.SECONDS)
-            return gitLogResult
-        }
-
-        override fun gitUnpushedHead(dir: String): String {
-            unpushedHeadCalls++
-            return gitUnpushedHeadResult
-        }
-
-        override fun gitUndoCommit(
-            dir: String,
-            hash: String,
-        ): String {
-            gitUndoCommitError?.let { throw it }
-            undoCalls.add(dir to hash)
-            return ""
-        }
-
-        override fun gitFileDiff(
-            dir: String,
-            path: String,
-            kind: GitChangeKind,
-        ): String {
-            gitDiffError?.let { throw it }
-            return "diff --git a/$path"
-        }
-
-        override fun commitSelection(
-            dir: String,
-            message: String,
-            changes: cn.qqtheme.pocketenv.shared.model.GitChanges,
-            selectedPaths: Set<String>,
-            onLine: Consumer<String>?,
-        ): String {
-            commitCalls.add(message to selectedPaths)
-            return ""
-        }
-
-        override fun discardSelection(
-            dir: String,
-            changes: cn.qqtheme.pocketenv.shared.model.GitChanges,
-            selectedPaths: Set<String>,
-        ): String {
-            discardCalls.add(selectedPaths)
-            return ""
-        }
-    }
-
-    private fun viewModelWith(repo: RecordingRepo): ProjectViewModel = ProjectViewModel(app).also { it.repository = repo }
+    private fun viewModelWith(repo: FakeProjectRepository): ProjectViewModel = ProjectViewModel(app).also { it.repository = repo }
 
     @Test
     fun 变更弹窗已暂存默认勾选且条目带状态与分组() {
-        val repo = RecordingRepo(app).apply { gitStatusResult = "" }
+        val repo = FakeProjectRepository(app).apply { gitStatusResult = "" }
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -152,7 +85,7 @@ class ProjectGitCommitTest {
 
     @Test
     fun 变更弹窗确定后提交需二次确认且确认后执行() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -168,14 +101,14 @@ class ProjectGitCommitTest {
         assertEquals(app.getString(R.string.terminal_git_changeset_commit_title), confirm?.title)
 
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        await { repo.commitCalls.isNotEmpty() }
-        assertEquals("fix: x", repo.commitCalls.single().first)
-        assertEquals(setOf("a.txt"), repo.commitCalls.single().second)
+        await { commitCalls(repo).isNotEmpty() }
+        assertEquals("fix: x", commitCalls(repo).single().first)
+        assertEquals(setOf("a.txt"), commitCalls(repo).single().second)
     }
 
     @Test
     fun 变更弹窗回退模式确认后执行批量回退且danger确认() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -191,13 +124,13 @@ class ProjectGitCommitTest {
         assertEquals(app.getString(R.string.terminal_git_changeset_discard_title), confirm?.title)
 
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        await { repo.discardCalls.isNotEmpty() }
-        assertEquals(setOf("a.txt", "b.txt"), repo.discardCalls.single())
+        await { discardCalls(repo).isNotEmpty() }
+        assertEquals(setOf("a.txt", "b.txt"), discardCalls(repo).single())
     }
 
     @Test
     fun 变更弹窗空勾选提示且保留弹窗() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -209,12 +142,12 @@ class ProjectGitCommitTest {
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
         assertTrue("校验失败应保留变更弹窗", viewModel.ui.dialog is DialogState.ChangeSet)
-        assertTrue(repo.commitCalls.isEmpty() && repo.discardCalls.isEmpty())
+        assertTrue(commitCalls(repo).isEmpty() && discardCalls(repo).isEmpty())
     }
 
     @Test
     fun 提交信息为空白时提示need_message且保留变更弹窗() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -226,12 +159,12 @@ class ProjectGitCommitTest {
 
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
         assertTrue("校验失败应保留变更弹窗", viewModel.ui.dialog is DialogState.ChangeSet)
-        assertTrue(repo.commitCalls.isEmpty())
+        assertTrue(commitCalls(repo).isEmpty())
     }
 
     @Test
     fun 变更弹窗二次确认取消后回到勾选现场() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -252,12 +185,12 @@ class ProjectGitCommitTest {
         assertNotNull("取消确认应回到变更情况弹窗，实际：${viewModel.ui.dialog}", restored)
         assertEquals("勾选应保留", setOf("a.txt", "b.txt"), restored?.initialSelected)
         assertEquals("模式应保留", ChangeSetMode.DISCARD, restored?.initialMode)
-        assertTrue("未确认不应执行回退", repo.discardCalls.isEmpty())
+        assertTrue("未确认不应执行回退", discardCalls(repo).isEmpty())
     }
 
     @Test
     fun 变更弹窗点条目看差异关闭后回到勾选现场() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -281,7 +214,7 @@ class ProjectGitCommitTest {
 
     @Test
     fun 变更弹窗看差异失败只提示不崩溃且保留弹窗() {
-        val repo = RecordingRepo(app).apply { gitDiffError = IllegalStateException("boom") }
+        val repo = FakeProjectRepository(app).apply { gitFileDiffError = IllegalStateException("boom") }
         val viewModel = viewModelWith(repo)
         viewModel.ui.gitDrawer =
             GitDrawerState(
@@ -312,7 +245,7 @@ class ProjectGitCommitTest {
 
     @Test
     fun 项目台历史顶行未推送提交可撤销且确认后刷新() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n* \u001edef5678\u001f1766100000\u001fbob\u001f特性\u001f\n"
         repo.gitUnpushedHeadResult = "abc1234"
         val viewModel = viewModelWith(repo)
@@ -332,14 +265,14 @@ class ProjectGitCommitTest {
 
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
-        await { repo.undoCalls.contains("/tmp/demo" to "abc1234") }
+        await { repo.events().contains(Call.UndoHeadCommit("/tmp/demo", "abc1234")) }
         await { viewModel.ui.dialog is DialogState.GitLogList }
         assertEquals("撤销成功应提示", app.getString(R.string.project_git_undo_done), SnackbarManager.lastMessage?.message)
     }
 
     @Test
     fun 撤销期间打开其他弹窗时迟到刷新不顶掉() {
-        val repo = RecordingRepo(app)
+        val repo = FakeProjectRepository(app)
         repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
         repo.gitUnpushedHeadResult = "abc1234"
         val viewModel = viewModelWith(repo)
@@ -351,12 +284,12 @@ class ProjectGitCommitTest {
         val gate = CountDownLatch(1)
         repo.gitLogGate = gate
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
-        await { repo.logCalls >= 2 }
+        await { repo.events().count { it is Call.GitLog } >= 2 }
 
         // 刷新取数期间用户打开其他弹窗，再放行刷新
         viewModel.showGitInitConfirm("demo") {}
         gate.countDown()
-        await { repo.unpushedHeadCalls >= 2 }
+        await { repo.events().count { it is Call.GitUnpushedHead } >= 2 }
         // 再排空一次主线程，确保刷新协程已执行到写回判断
         await { true }
 

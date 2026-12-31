@@ -12,7 +12,6 @@
  */
 package cn.qqtheme.pocketenv
 
-import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
 import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
@@ -530,10 +529,10 @@ class ProjectViewModelTest {
         onFetch: ((String) -> Unit)? = null,
     ) {
         viewModel.repository =
-            object : ProjectRepository(app) {
-                override fun fetchUpdateMetaText(url: String): String {
+            FakeProjectRepository(app).apply {
+                fetchUpdateMetaTextHandler = { url ->
                     onFetch?.invoke(url)
-                    return json
+                    json
                 }
             }
     }
@@ -561,8 +560,8 @@ class ProjectViewModelTest {
     fun `checkUpdateOnStartup 拉取失败时静默不置 newVersion`() {
         var attempts = 0
         viewModel.repository =
-            object : ProjectRepository(app) {
-                override fun fetchUpdateMetaText(url: String): String {
+            FakeProjectRepository(app).apply {
+                fetchUpdateMetaTextHandler = {
                     attempts++
                     throw java.io.IOException("net down")
                 }

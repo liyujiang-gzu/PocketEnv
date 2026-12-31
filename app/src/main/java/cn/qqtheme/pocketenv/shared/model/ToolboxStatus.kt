@@ -21,30 +21,30 @@ internal object ToolboxStatus {
         val script = StringBuilder()
         script.append(
             "grep -m1 '^URIs:' /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null" +
-                " | sed 's/^URIs: */mirror=/'\n",
+                " | sed 's/^URIs: */" + StatusKeys.MIRROR + "=/'\n",
         )
         // 内核与发行版信息（只读展示）：uname -srm；发行版取 os-release 的 NAME + VERSION
-        script.append("echo kernel \$(uname -srm)\n")
-        script.append("echo distro \$(. /etc/os-release 2>/dev/null && echo \"\$NAME \$VERSION\")\n")
+        script.append("echo " + StatusKeys.KERNEL + " \$(uname -srm)\n")
+        script.append("echo " + StatusKeys.DISTRO + " \$(. /etc/os-release 2>/dev/null && echo \"\$NAME \$VERSION\")\n")
         // npm 源用空格分隔（URL 里含 = ，不能走下面按 = 切分的那套解析）
         script.append(
-            "echo npmreg \$(npm config get registry 2>/dev/null" +
+            "echo " + StatusKeys.NPMREG + " \$(npm config get registry 2>/dev/null" +
                 " || sed -n 's/^registry=//p' \$HOME/.npmrc 2>/dev/null | tail -1)\n",
         )
         // Node.js 默认版本：优先读显式配置，否则取当前生效的 node 版本
-        script.append("echo nodedefault \$(cat /opt/node/default-version 2>/dev/null)\n")
-        script.append("echo nodeactive \$(node -v 2>/dev/null)\n")
+        script.append("echo " + StatusKeys.NODE_DEFAULT + " \$(cat /opt/node/default-version 2>/dev/null)\n")
+        script.append("echo " + StatusKeys.NODE_ACTIVE + " \$(node -v 2>/dev/null)\n")
         // Python 默认版本与当前生效版本（python3 --version）
-        script.append("echo pythondefault \$(cat /opt/python/default-version 2>/dev/null)\n")
-        script.append("echo pythonactive \$(python3 --version 2>/dev/null)\n")
+        script.append("echo " + StatusKeys.PYTHON_DEFAULT + " \$(cat /opt/python/default-version 2>/dev/null)\n")
+        script.append("echo " + StatusKeys.PYTHON_ACTIVE + " \$(python3 --version 2>/dev/null)\n")
         // PyPI 源读 pip.conf 的 index-url（uv.toml 与之同步，展示以 pip 为准），同样空格分隔
         script.append(
-            "echo pypi \$(grep -m1 '^index-url' \$HOME/.config/pip/pip.conf 2>/dev/null" +
+            "echo " + StatusKeys.PYPI + " \$(grep -m1 '^index-url' \$HOME/.config/pip/pip.conf 2>/dev/null" +
                 " | sed 's/^index-url[[:space:]]*=[[:space:]]*//')\n",
         )
         // GO 源读 GOPROXY（切换脚本写入 /etc/profile.d/goproxy.sh），空格分隔避免 URL 里的 =
         script.append(
-            "echo goproxy \$(grep -m1 '^export GOPROXY' /etc/profile.d/goproxy.sh 2>/dev/null" +
+            "echo " + StatusKeys.GOPROXY + " \$(grep -m1 '^export GOPROXY' /etc/profile.d/goproxy.sh 2>/dev/null" +
                 " | sed -e 's/^export GOPROXY=//' -e 's/,direct\$//' -e 's/\"//g')\n",
         )
         for (section in Toolbox.ALL_SECTIONS) {
@@ -71,7 +71,7 @@ internal object ToolboxStatus {
                 }
             script.append(
                 "if $checks;" +
-                    " then echo pw_$browser=1; else echo pw_$browser=0; fi\n",
+                    " then echo " + StatusKeys.PW_PREFIX + "$browser=1; else echo " + StatusKeys.PW_PREFIX + "$browser=0; fi\n",
             )
         }
         return script.toString()

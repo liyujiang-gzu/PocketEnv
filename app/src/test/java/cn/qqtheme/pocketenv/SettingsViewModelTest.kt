@@ -65,6 +65,7 @@ import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
 import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
+import cn.qqtheme.pocketenv.shared.model.StatusKeys
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
@@ -345,6 +346,69 @@ class SettingsViewModelTest {
         assertEquals("22.24.0", vm.ui.nodeDefaultVersion)
         assertEquals("Python 3.13.18", vm.ui.pythonCurrentVersion)
         assertEquals("3.13.18", vm.ui.pythonDefaultVersion)
+    }
+
+    /** 状态脚本键名契约：生产者输出的每个键都能被消费者解析（两侧共用 StatusKeys，不再各自硬编码）。 */
+    @Test
+    fun `状态脚本全部键在生产者与消费者间一致`() {
+        val script = SettingsRepository(app).statusScriptText()
+        val keys =
+            listOf(
+                StatusKeys.MIRROR,
+                StatusKeys.KERNEL,
+                StatusKeys.DISTRO,
+                StatusKeys.NPMREG,
+                StatusKeys.NODE_DEFAULT,
+                StatusKeys.NODE_ACTIVE,
+                StatusKeys.PYTHON_DEFAULT,
+                StatusKeys.PYTHON_ACTIVE,
+                StatusKeys.PYPI,
+                StatusKeys.GOPROXY,
+                StatusKeys.SSHKEYS,
+                StatusKeys.PW_PREFIX,
+                StatusKeys.SKILL_PREFIX,
+                StatusKeys.FONT_PREFIX,
+            )
+        for (key in keys) {
+            assertTrue("状态脚本应输出键 $key", script.contains(key))
+        }
+
+        TestRootfs.fakeInstalled(app)
+        val output =
+            "kernel Linux 6.8.0\n" +
+                "distro Ubuntu 24.04.5 LTS\n" +
+                "npmreg https://registry.npmjs.org/\n" +
+                "nodedefault 24.24.0\nnodeactive v22.24.0\n" +
+                "pythondefault 3.14.11\npythonactive Python 3.13.18\n" +
+                "pypi https://pypi.tuna.tsinghua.edu.cn/simple\n" +
+                "goproxy https://goproxy.cn\n" +
+                "mirror=https://mirrors.aliyun.com/ubuntu\n" +
+                "sshkeys=3\npw_chromium=1\nfont_noto_cjk=1\nskill_dsh=1\n"
+        val vm =
+            SettingsViewModel(app).also { model ->
+                model.repository =
+                    object : SettingsRepository(app) {
+                        override fun statusScriptOutput(): String = output
+                    }
+            }
+        val job = vm.refreshStatus()
+        await(timeoutMs = 3_000) { job.isCompleted }
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("Linux 6.8.0", vm.ui.kernel)
+        assertEquals("Ubuntu 24.04.5 LTS", vm.ui.distro)
+        assertEquals("https://registry.npmjs.org/", vm.currentNpm)
+        assertEquals("22.24.0", vm.ui.nodeCurrentVersion)
+        assertEquals("22.24.0", vm.ui.nodeDefaultVersion)
+        assertEquals("Python 3.13.18", vm.ui.pythonCurrentVersion)
+        assertEquals("3.13.18", vm.ui.pythonDefaultVersion)
+        assertEquals("https://pypi.tuna.tsinghua.edu.cn/simple", vm.currentPypi)
+        assertEquals("https://goproxy.cn", vm.currentGo)
+        assertEquals("https://mirrors.aliyun.com/ubuntu", vm.currentMirror)
+        assertEquals("ssh 公钥数应解析", 3, vm.ui.sshKeyCount)
+        assertEquals("Playwright 浏览器应解析", mapOf("chromium" to true), vm.ui.playwrightBrowsers)
+        assertEquals("字体应解析", mapOf("noto_cjk" to true), vm.ui.fonts)
+        assertTrue("技能包应解析", vm.ui.skillInstalled["dsh"] == true)
     }
 
     @Test

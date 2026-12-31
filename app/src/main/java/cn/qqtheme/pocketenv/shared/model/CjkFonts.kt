@@ -60,7 +60,8 @@ class CjkFonts private constructor() {
         fun statusScript(): String =
             FONTS.joinToString("\n") { font ->
                 "n=\$(dpkg-query -W -f='\${db:Status-Status}' " + font.packageName() + " 2>/dev/null); " +
-                    "[ \"\$n\" = installed ] && echo font_" + font.id() + "=1 || echo font_" + font.id() + "=0"
+                    "[ \"\$n\" = installed ] && echo " + StatusKeys.FONT_PREFIX + font.id() +
+                    "=1 || echo " + StatusKeys.FONT_PREFIX + font.id() + "=0"
             }
     }
 }

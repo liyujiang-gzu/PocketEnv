@@ -16,6 +16,7 @@ import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.shared.model.StatusKeys
 import cn.qqtheme.pocketenv.shared.model.ToolboxVersions
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import kotlinx.coroutines.CancellationException
@@ -71,43 +72,43 @@ private fun SettingsViewModel.applyStatus(output: String) {
     var keys = 0
     for (line in output.split("\n")) {
         // npm 源行是空格分隔（URL 含 =），单独处理
-        if (line.startsWith("npmreg ")) {
-            npmRegistry = line.substring("npmreg ".length).trim()
+        if (line.startsWith(StatusKeys.NPMREG + " ")) {
+            npmRegistry = line.substring(StatusKeys.NPMREG.length + 1).trim()
             continue
         }
-        if (line.startsWith("nodedefault ")) {
-            nodeDefault = line.substring("nodedefault ".length).trim()
+        if (line.startsWith(StatusKeys.NODE_DEFAULT + " ")) {
+            nodeDefault = line.substring(StatusKeys.NODE_DEFAULT.length + 1).trim()
             continue
         }
-        if (line.startsWith("nodeactive ")) {
-            nodeActive = line.substring("nodeactive ".length).trim().removePrefix("v")
+        if (line.startsWith(StatusKeys.NODE_ACTIVE + " ")) {
+            nodeActive = line.substring(StatusKeys.NODE_ACTIVE.length + 1).trim().removePrefix("v")
             continue
         }
-        if (line.startsWith("pythondefault ")) {
-            pythonDefault = line.substring("pythondefault ".length).trim()
+        if (line.startsWith(StatusKeys.PYTHON_DEFAULT + " ")) {
+            pythonDefault = line.substring(StatusKeys.PYTHON_DEFAULT.length + 1).trim()
             continue
         }
-        if (line.startsWith("pythonactive ")) {
-            pythonActive = line.substring("pythonactive ".length).trim()
+        if (line.startsWith(StatusKeys.PYTHON_ACTIVE + " ")) {
+            pythonActive = line.substring(StatusKeys.PYTHON_ACTIVE.length + 1).trim()
             continue
         }
         // PyPI 源行同样空格分隔
-        if (line.startsWith("pypi ")) {
-            pypiMirror = line.substring("pypi ".length).trim()
+        if (line.startsWith(StatusKeys.PYPI + " ")) {
+            pypiMirror = line.substring(StatusKeys.PYPI.length + 1).trim()
             continue
         }
         // GO 源行同样空格分隔
-        if (line.startsWith("goproxy ")) {
-            goProxy = line.substring("goproxy ".length).trim()
+        if (line.startsWith(StatusKeys.GOPROXY + " ")) {
+            goProxy = line.substring(StatusKeys.GOPROXY.length + 1).trim()
             continue
         }
         // 内核/发行版信息行同样空格分隔（值含空格，如 "Linux 6.8.0"、"Ubuntu 24.04.5 LTS"）
-        if (line.startsWith("kernel ")) {
-            kernel = line.substring("kernel ".length).trim()
+        if (line.startsWith(StatusKeys.KERNEL + " ")) {
+            kernel = line.substring(StatusKeys.KERNEL.length + 1).trim()
             continue
         }
-        if (line.startsWith("distro ")) {
-            distro = line.substring("distro ".length).trim()
+        if (line.startsWith(StatusKeys.DISTRO + " ")) {
+            distro = line.substring(StatusKeys.DISTRO.length + 1).trim()
             continue
         }
         val split = line.indexOf('=')
@@ -115,13 +116,16 @@ private fun SettingsViewModel.applyStatus(output: String) {
         val key = line.substring(0, split)
         val value = line.substring(split + 1).trim()
         when {
-            key == "mirror" -> mirror = value
-            key == "sshkeys" -> keys = parseInt(value)
-            key.startsWith("skill_") -> skills[key.substring("skill_".length)] = value == "1"
+            key == StatusKeys.MIRROR -> mirror = value
+            key == StatusKeys.SSHKEYS -> keys = parseInt(value)
+            key.startsWith(StatusKeys.SKILL_PREFIX) ->
+                skills[key.substring(StatusKeys.SKILL_PREFIX.length)] = value == "1"
             // 与 ui.installed 同语义：只保留已安装项，避免「有键即已装」的误读
-            key.startsWith("font_") -> if (value == "1") fonts[key.substring("font_".length)] = true
+            key.startsWith(StatusKeys.FONT_PREFIX) ->
+                if (value == "1") fonts[key.substring(StatusKeys.FONT_PREFIX.length)] = true
             // Playwright 无头浏览器：只保留已下载项，供配置弹窗区分勾选与下载入口
-            key.startsWith("pw_") -> if (value == "1") browsers[key.substring("pw_".length)] = true
+            key.startsWith(StatusKeys.PW_PREFIX) ->
+                if (value == "1") browsers[key.substring(StatusKeys.PW_PREFIX.length)] = true
             else -> result[key] = value == "1"
         }
     }

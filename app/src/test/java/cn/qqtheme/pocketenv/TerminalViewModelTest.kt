@@ -12,9 +12,7 @@
  */
 package cn.qqtheme.pocketenv
 
-import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
-import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
 import cn.qqtheme.pocketenv.shared.state.ChangeSetMode
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -34,10 +32,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import java.util.function.Consumer
 
 /** TerminalViewModel 的单向数据流契约：状态不可变、事件驱动副作用。 */
 @RunWith(RobolectricTestRunner::class)
@@ -53,7 +49,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端推送已有远端时直接推送`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitRemoteUrlResult = "https://example.com/repo.git\n"
         viewModel.repository = repo
@@ -70,7 +66,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端推送无远端时弹窗输入地址后添加远端并推送`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitRemoteUrlResult = ""
         viewModel.repository = repo
@@ -99,7 +95,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端拉取执行中实时展示日志并在完成后保留全文`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         val release = CountDownLatch(1)
         repo.gitPullHandler = { onLine ->
@@ -125,7 +121,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端推送失败展示错误并保留日志尾巴`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitRemoteUrlResult = "https://example.com/repo.git\n"
         repo.gitPushHandler = { onLine ->
@@ -147,7 +143,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端推送失败信息已含日志时不重复追加`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitRemoteUrlResult = "https://example.com/repo.git\n"
         repo.gitPushHandler = { onLine ->
@@ -169,7 +165,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端提交未勾选文件时提示且不提交`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "")
         viewModel.mutate { it.copy(repoCommitMessage = "feat: x") }
 
@@ -183,7 +179,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端提交信息为空时提示且不提交`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000")
 
         viewModel.showGitChanges("/repo")
@@ -195,7 +191,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端提交成功清空草稿并刷新分组`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
         viewModel.mutate { it.copy(repoCommitMessage = "  feat: x  ") }
         repo.gitStatusResult = ""
@@ -230,7 +226,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端提交失败保留草稿并恢复忙碌标记`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
         repo.commitError = IllegalStateException("boom")
         val statusCallsBefore = repo.events().count { it is Call.GitStatus }
@@ -254,7 +250,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端变更弹窗二次确认取消后回到勾选现场`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "M  a.txt\u0000")
 
         viewModel.showGitChanges("/repo")
@@ -271,7 +267,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端变更弹窗看差异关闭后回到勾选现场`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "M  a.txt\u0000")
         repo.gitFileDiffResult = "@@ -1 +1 @@\n-old\n+new\n"
 
@@ -297,7 +293,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端变更弹窗取差异前取消后不复活弹窗`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "M  a.txt\u0000")
         repo.gitFileDiffResult = "@@ -1 +1 @@\n-old\n+new\n"
 
@@ -320,7 +316,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端文件树合并忽略与变动状态`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(
             repo,
             status = " M tracked.txt\u0000?? new.txt\u0000!! ignored.log\u0000",
@@ -346,7 +342,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端重命名弹窗预填路径校验后执行 git mv 并刷新`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "", files = "a.txt\u0000")
 
         viewModel.showGitRename("/repo", "a.txt")
@@ -391,7 +387,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端重命名取消不执行且失败提示恢复忙碌标记`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "", files = "a.txt\u0000")
 
         viewModel.showGitRename("/repo", "a.txt")
@@ -413,7 +409,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端删除文件需确认后执行 git rm 并刷新`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = "", files = "a.txt\u0000")
 
         viewModel.confirmGitDelete("/repo", "a.txt")
@@ -449,7 +445,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端打开 Git 管理非仓库时回调失败并清理加载态`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitTopLevelResult = ""
         viewModel.repository = repo
@@ -467,7 +463,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端非仓库时列出工作区一级目录`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitTopLevelResult = ""
         repo.listWorkspaceDirsResult = "beta\nalpha\n"
@@ -490,7 +486,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端仓库无跟踪文件时列出工作区一级目录`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitTopLevelResult = "/empty\n"
         repo.gitListFilesResult = ""
@@ -510,7 +506,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端自动加载 Git 读取失败时静默不提示`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitTopLevelResult = "/web\n"
         repo.gitListFilesError = IllegalStateException("boom")
@@ -526,7 +522,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端显式打开 Git 管理读取失败时提示`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitTopLevelResult = "/web\n"
         repo.gitListFilesError = IllegalStateException("boom")
@@ -544,7 +540,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端原地刷新保留提交草稿且仓库变化时清空`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = ""
@@ -575,7 +571,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端重复打开 Git 管理时较早慢请求不覆盖新仓库`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = ""
@@ -621,7 +617,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端较早 Git 加载失败不覆盖新仓库也不触发失败回退`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitListFilesResult = "README.md\u0000"
         repo.gitStatusResult = ""
@@ -664,7 +660,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端状态读取失败时清空变动并标记状态未知`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitTopLevelResult = "/repo\n"
         repo.gitListFilesResult = "notes.md\u0000ignored.log\u0000"
@@ -690,7 +686,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端刷新时状态读取失败清理旧状态并标记状态未知`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
         repo.gitStatusError = IllegalStateException("boom")
 
@@ -706,7 +702,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端批量暂存与取消暂存全部并刷新`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = " M a.txt\u0000?? b.txt\u0000", files = "a.txt\u0000")
         repo.gitStatusResult = "A  a.txt\u0000A  b.txt\u0000"
 
@@ -736,7 +732,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端行内暂存取消暂存携带旧路径并刷新`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
         repo.gitStatusResult = "M  a.txt\u0000"
 
@@ -766,7 +762,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端行内操作失败恢复忙碌标记并提示`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
         repo.mutationError = IllegalStateException("denied")
 
@@ -789,7 +785,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端回退取消不调用仓库且确认后刷新`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         openDrawer(repo, status = " M a.txt\u0000", files = "a.txt\u0000")
 
         viewModel.discardGit("/repo", "a.txt", GitChangeKind.UNSTAGED, "old.txt")
@@ -814,7 +810,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端查看差异只展示差异内容不展示命令`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitFileDiffResult = "@@ -1 +1 @@\n-old\n+new\n"
         viewModel.repository = repo
 
@@ -833,7 +829,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `终端历史记录列表点击提交查看完整补丁`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
         repo.gitCommitDiffResult = "commit abc1234\n\n    修复登录\n\ndiff --git a/a.kt b/a.kt\n"
@@ -860,7 +856,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `历史记录仅顶行未推送提交可撤销且确认后回退刷新`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n* \u001edef5678\u001f1766100000\u001fbob\u001f特性\u001f\n"
         repo.gitUnpushedHeadResult = "abc1234"
@@ -890,7 +886,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `顶行已推送时历史记录不提供撤销入口`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
         repo.gitUnpushedHeadResult = ""
@@ -905,7 +901,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `撤销失败时提示错误且不刷新历史`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
         repo.gitUnpushedHeadResult = "abc1234"
@@ -924,7 +920,7 @@ class TerminalViewModelTest {
 
     @Test
     fun `撤销期间打开其他弹窗时迟到刷新不顶掉`() {
-        val repo = FakeGitRepository(app)
+        val repo = FakeProjectRepository(app)
         repo.gitInstalledStatusResult = "git=1"
         repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
         repo.gitUnpushedHeadResult = "abc1234"
@@ -1052,7 +1048,7 @@ class TerminalViewModelTest {
         }
 
     private fun openDrawer(
-        repo: FakeGitRepository,
+        repo: FakeProjectRepository,
         root: String = "/repo",
         status: String,
         files: String = "",
@@ -1065,290 +1061,6 @@ class TerminalViewModelTest {
         var opened = false
         viewModel.openGitManagement(root) { opened = true }
         await { opened }
-    }
-
-    /** 仓库侧结构化事件，按发生顺序记录，供断言调用顺序与参数。 */
-    private sealed interface Call {
-        data object GitInstalledStatus : Call
-
-        data class GitRemoteUrl(
-            val dir: String,
-        ) : Call
-
-        data class GitPull(
-            val dir: String,
-        ) : Call
-
-        data class GitPush(
-            val dir: String,
-        ) : Call
-
-        data class GitPushToRemote(
-            val dir: String,
-            val url: String,
-        ) : Call
-
-        data class GitTopLevel(
-            val dir: String,
-        ) : Call
-
-        data class GitListFiles(
-            val dir: String,
-        ) : Call
-
-        data class ListWorkspaceDirs(
-            val dir: String,
-        ) : Call
-
-        data class GitStatus(
-            val dir: String,
-        ) : Call
-
-        data class GitFileDiff(
-            val dir: String,
-            val path: String,
-            val kind: GitChangeKind,
-        ) : Call
-
-        data class GitLog(
-            val dir: String,
-        ) : Call
-
-        data class GitCommitDiff(
-            val dir: String,
-            val hash: String,
-        ) : Call
-
-        data class GitUnpushedHead(
-            val dir: String,
-        ) : Call
-
-        data class UndoHeadCommit(
-            val dir: String,
-            val hash: String,
-        ) : Call
-
-        data class RenameFile(
-            val dir: String,
-            val path: String,
-            val newPath: String,
-        ) : Call
-
-        data class DeleteFile(
-            val dir: String,
-            val path: String,
-        ) : Call
-
-        data class Stage(
-            val dir: String,
-            val path: String,
-        ) : Call
-
-        data class StageAll(
-            val dir: String,
-        ) : Call
-
-        data class Unstage(
-            val dir: String,
-            val path: String,
-            val originPath: String?,
-        ) : Call
-
-        data class UnstageAll(
-            val dir: String,
-        ) : Call
-
-        data class Discard(
-            val dir: String,
-            val path: String,
-            val kind: GitChangeKind,
-            val originPath: String?,
-        ) : Call
-
-        data class CommitSelection(
-            val dir: String,
-            val message: String,
-            val selectedPaths: Set<String>,
-        ) : Call
-    }
-
-    private class FakeGitRepository(
-        context: android.content.Context,
-    ) : ProjectRepository(context) {
-        private val recorded = ConcurrentLinkedQueue<Call>()
-        var gitInstalledStatusResult: String = ""
-        var gitRemoteUrlResult: String = ""
-        var gitTopLevelResult: String = ""
-        var gitTopLevelHandler: ((String) -> String)? = null
-        var gitListFilesResult: String = ""
-        var listWorkspaceDirsResult: String = ""
-        var gitListFilesError: Exception? = null
-        var gitStatusResult: String = ""
-        var gitStatusError: Exception? = null
-        var gitFileDiffResult: String = ""
-        var gitLogResult: String = ""
-        var gitLogGate: CountDownLatch? = null
-        var gitUnpushedHeadResult: String = ""
-        var gitUndoCommitError: Exception? = null
-        var gitCommitDiffResult: String = ""
-        var gitCommitDiffError: Exception? = null
-        var commitError: Exception? = null
-        var mutationError: Exception? = null
-        var gitPullHandler: ((Consumer<String>) -> String)? = null
-        var gitPushHandler: ((Consumer<String>) -> String)? = null
-        val commitMessages = ArrayList<String>()
-        val commitSelections = ArrayList<Set<String>>()
-
-        /** 按发生顺序返回结构化事件。 */
-        fun events(): List<Call> = ArrayList(recorded)
-
-        private fun record(
-            event: Call,
-            result: String = "",
-        ): String {
-            recorded.add(event)
-            return result
-        }
-
-        override fun gitInstalledStatus(): String = record(Call.GitInstalledStatus, gitInstalledStatusResult)
-
-        override fun gitRemoteUrl(dir: String): String = record(Call.GitRemoteUrl(dir), gitRemoteUrlResult)
-
-        override fun gitPull(
-            dir: String,
-            onLine: Consumer<String>?,
-        ): String {
-            recorded.add(Call.GitPull(dir))
-            return gitPullHandler?.invoke(onLine!!) ?: ""
-        }
-
-        override fun gitPush(
-            dir: String,
-            onLine: Consumer<String>?,
-        ): String {
-            recorded.add(Call.GitPush(dir))
-            return gitPushHandler?.invoke(onLine!!) ?: ""
-        }
-
-        override fun gitPushToRemote(
-            dir: String,
-            url: String,
-            onLine: Consumer<String>?,
-        ): String = record(Call.GitPushToRemote(dir, url))
-
-        override fun gitTopLevel(dir: String): String = record(Call.GitTopLevel(dir), gitTopLevelHandler?.invoke(dir) ?: gitTopLevelResult)
-
-        override fun gitListFiles(dir: String): String {
-            gitListFilesError?.let { throw it }
-            return record(Call.GitListFiles(dir), gitListFilesResult)
-        }
-
-        override fun listWorkspaceDirs(dir: String): String = record(Call.ListWorkspaceDirs(dir), listWorkspaceDirsResult)
-
-        override fun gitStatus(dir: String): String {
-            recorded.add(Call.GitStatus(dir))
-            gitStatusError?.let { throw it }
-            return gitStatusResult
-        }
-
-        override fun renameFile(
-            dir: String,
-            path: String,
-            newPath: String,
-        ): String {
-            recorded.add(Call.RenameFile(dir, path, newPath))
-            mutationError?.let { throw it }
-            return ""
-        }
-
-        override fun deleteFile(
-            dir: String,
-            path: String,
-        ): String {
-            recorded.add(Call.DeleteFile(dir, path))
-            mutationError?.let { throw it }
-            return ""
-        }
-
-        override fun gitFileDiff(
-            dir: String,
-            path: String,
-            kind: GitChangeKind,
-        ): String = record(Call.GitFileDiff(dir, path, kind), gitFileDiffResult)
-
-        override fun gitLog(dir: String): String {
-            recorded.add(Call.GitLog(dir))
-            gitLogGate?.await(5, TimeUnit.SECONDS)
-            return gitLogResult
-        }
-
-        override fun gitUnpushedHead(dir: String): String = record(Call.GitUnpushedHead(dir), gitUnpushedHeadResult)
-
-        override fun gitUndoCommit(
-            dir: String,
-            hash: String,
-        ): String {
-            recorded.add(Call.UndoHeadCommit(dir, hash))
-            gitUndoCommitError?.let { throw it }
-            return ""
-        }
-
-        override fun gitCommitDiff(
-            dir: String,
-            hash: String,
-        ): String {
-            recorded.add(Call.GitCommitDiff(dir, hash))
-            gitCommitDiffError?.let { throw it }
-            return gitCommitDiffResult
-        }
-
-        override fun stage(
-            dir: String,
-            path: String,
-        ): String {
-            recorded.add(Call.Stage(dir, path))
-            mutationError?.let { throw it }
-            return ""
-        }
-
-        override fun stageAll(dir: String): String = record(Call.StageAll(dir))
-
-        override fun unstage(
-            dir: String,
-            path: String,
-            originPath: String?,
-        ): String {
-            recorded.add(Call.Unstage(dir, path, originPath))
-            mutationError?.let { throw it }
-            return ""
-        }
-
-        override fun unstageAll(dir: String): String = record(Call.UnstageAll(dir))
-
-        override fun discard(
-            dir: String,
-            path: String,
-            kind: GitChangeKind,
-            originPath: String?,
-        ): String {
-            recorded.add(Call.Discard(dir, path, kind, originPath))
-            mutationError?.let { throw it }
-            return ""
-        }
-
-        override fun commitSelection(
-            dir: String,
-            message: String,
-            changes: GitChanges,
-            selectedPaths: Set<String>,
-            onLine: Consumer<String>?,
-        ): String {
-            commitMessages.add(message)
-            commitSelections.add(selectedPaths)
-            recorded.add(Call.CommitSelection(dir, message, selectedPaths))
-            commitError?.let { throw it }
-            return "committed"
-        }
     }
 
     private fun List<GitFileNode>.flatten(): List<GitFileNode> =

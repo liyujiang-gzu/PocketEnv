@@ -14,7 +14,6 @@ package cn.qqtheme.pocketenv
 
 import android.content.Context
 import android.os.Looper
-import cn.qqtheme.pocketenv.project.repository.ProjectRepository
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
@@ -41,7 +40,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 
 /** 项目台 Controller 级编排：首帧分流、初始化完成回调、同意弹窗与 onResume 刷新。 */
@@ -49,7 +47,7 @@ import java.util.concurrent.CountDownLatch
 @Config(sdk = [35])
 class ProjectControllerTest {
     private val app = RuntimeEnvironment.getApplication()
-    private val projectRepo = FakeRepository(app)
+    private val projectRepo = FakeProjectRepository(app).apply { gitInstalledStatusResult = "git=1" }
     private val opened = mutableListOf<ActivityController<MainActivity>>()
 
     @Before
@@ -59,8 +57,8 @@ class ProjectControllerTest {
             TestRootfs.reset(app)
             Prefs(app).clear()
             ConsentSection.setConsentGranted(app, true)
-            projectRepo.clear()
-            projectRepo.hyperframesAvailable = true
+            projectRepo.reset()
+            projectRepo.hyperframesStatusResult = "hyperframes=1"
         }
 
     @After
@@ -81,7 +79,7 @@ class ProjectControllerTest {
         assertTrue(controller.hubVisible)
         controller.onCreate()
         assertTrue(controller.hubVisible)
-        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+        await { projectRepo.events().any { it is Call.ScanProjects } }
     }
 
     @Test
@@ -140,7 +138,7 @@ class ProjectControllerTest {
 
         assertFalse(Rootfs(app).isSetupPending())
         assertTrue(controller.hubVisible)
-        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+        await { projectRepo.events().any { it is Call.ScanProjects } }
     }
 
     @Test
@@ -148,14 +146,14 @@ class ProjectControllerTest {
         TestRootfs.fakeInstalled(app)
         val controller = buildActivity().projectController
         controller.onCreate()
-        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
-        projectRepo.clear()
+        await { projectRepo.events().any { it is Call.ScanProjects } }
+        projectRepo.reset()
 
         controller.onResume()
 
         await {
-            projectRepo.calls().any { it.startsWith("scanProjects") } &&
-                projectRepo.calls().contains("gitInstalledStatus")
+            projectRepo.events().any { it is Call.ScanProjects } &&
+                projectRepo.events().contains(Call.GitInstalledStatus)
         }
     }
 
@@ -164,15 +162,15 @@ class ProjectControllerTest {
         TestRootfs.fakeInstalled(app)
         val controller = buildActivity().projectController
         controller.onCreate()
-        await { projectRepo.calls().any { it.startsWith("scanProjects") } }
-        projectRepo.clear()
+        await { projectRepo.events().any { it is Call.ScanProjects } }
+        projectRepo.reset()
         projectRepo.scanOutput = "package.json,|new\n"
         controller.ui.projects = listOf(Projects.Project("old", "Old"))
         val gate = CountDownLatch(1)
         projectRepo.scanGate = gate
         try {
             controller.onVisible()
-            await { projectRepo.calls().any { it.startsWith("scanProjects") } }
+            await { projectRepo.events().any { it is Call.ScanProjects } }
             assertFalse("静默刷新不应切回加载态", controller.ui.loading)
             assertEquals(
                 "加载完成前保留旧列表",
@@ -276,7 +274,7 @@ class ProjectControllerTest {
     @Test
     fun `HyperFrames 模板命令缺失时提示先安装且不弹名称输入框`() {
         TestRootfs.fakeInstalled(app)
-        projectRepo.hyperframesAvailable = false
+        projectRepo.hyperframesStatusResult = "hyperframes=0"
         val controller = buildActivity().projectController
         controller.onCreate()
 
@@ -304,44 +302,4 @@ class ProjectControllerTest {
     }
 
     /** 只覆盖项目台首帧刷新所需查询的 fake；未覆盖方法不访问真实 rootfs。 */
-    private class FakeRepository(
-        context: Context,
-    ) : ProjectRepository(context) {
-        private val queue = ConcurrentLinkedQueue<String>()
-
-        fun calls(): List<String> = ArrayList(queue)
-
-        fun clear() = queue.clear()
-
-        @Volatile
-        var scanGate: CountDownLatch? = null
-
-        @Volatile
-        var scanOutput = ""
-
-        private fun record(name: String): String {
-            queue.add(name)
-            return ""
-        }
-
-        override fun scanProjects(workspace: String?): String {
-            record("scanProjects:$workspace")
-            scanGate?.await()
-            return scanOutput
-        }
-
-        override fun agentsStatus(): String = record("agentsStatus")
-
-        /** 启动检查走本 fake 的固定输出，避免真实网络。 */
-        override fun fetchUpdateMetaText(url: String): String = record("fetchUpdateMetaText:$url")
-
-        override fun gitInstalledStatus(): String = record("gitInstalledStatus").let { "git=1" }
-
-        @Volatile
-        var hyperframesAvailable = true
-
-        override fun hyperframesStatus(): String = record("hyperframesStatus").let { if (hyperframesAvailable) "hyperframes=1" else "hyperframes=0" }
-
-        override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs:$dir")
-    }
 }
