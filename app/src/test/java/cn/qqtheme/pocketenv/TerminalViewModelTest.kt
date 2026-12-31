@@ -20,6 +20,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.util.GitFailure
 import cn.qqtheme.pocketenv.terminal.ui.TerminalViewModel
+import cn.qqtheme.pocketenv.terminal.ui.onDialogEvent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

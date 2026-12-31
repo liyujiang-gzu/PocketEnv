@@ -23,7 +23,6 @@ import cn.qqtheme.pocketenv.shared.git.GitCoordinator
 import cn.qqtheme.pocketenv.shared.git.GitDialogs
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitFileNode
-import cn.qqtheme.pocketenv.shared.model.GitRenameError
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDirs
@@ -58,12 +57,14 @@ import java.util.function.Consumer
 class TerminalViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
+    /** 内部可变状态：供同包扩展文件写回，不对外暴露。 */
+    internal val uiState = MutableStateFlow(TerminalUiState())
+
     /** 终端页可观察状态：不可变快照经 StateFlow 单向流出，宿主 Compose 收集渲染。 */
-    private val _ui = MutableStateFlow(TerminalUiState())
-    val ui: StateFlow<TerminalUiState> = _ui.asStateFlow()
+    val ui: StateFlow<TerminalUiState> = uiState.asStateFlow()
 
     /** Application Context，用于取文案资源。 */
-    private val app = getApplication<Application>()
+    internal val app = getApplication<Application>()
 
     /** 工作区路径提供者（由控制器注入）：无受版本管理文件时列出一级目录。 */
     internal var workspaceProvider: () -> String? = { null }
@@ -77,14 +78,19 @@ class TerminalViewModel(
     }
 
     /** 项目台与终端共用的 Git 协调器：经 provider 读取当前仓库，测试替换 [repository] 即生效。 */
-    private val git: GitCoordinator by lazy { GitCoordinator { repository } }
+    internal val git: GitCoordinator by lazy { GitCoordinator { repository } }
 
     /** 宿主侧事件流：ViewModel 无法直接操作的副作用（进程/服务/会话）交由宿主执行。 */
     private val _hostEvents = MutableSharedFlow<TerminalHostEvent>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val hostEvents: SharedFlow<TerminalHostEvent> = _hostEvents
 
+    /** 投递宿主事件：供同包扩展文件使用。 */
+    internal fun emitHostEvent(event: TerminalHostEvent) {
+        _hostEvents.tryEmit(event)
+    }
+
     /** 当前弹窗对应的动作上下文；关闭弹窗时清空。 */
-    private var intent: DialogIntent? = null
+    internal var intent: DialogIntent? = null
 
     /** 最近一次打开提交历史时的仓库根，供点击某条提交拉取补丁。 */
     private var gitLogDir: String? = null
@@ -100,7 +106,7 @@ class TerminalViewModel(
      * 一律经此以 copy 写入，保持状态单向流动。
      */
     fun mutate(transform: (TerminalUiState) -> TerminalUiState) {
-        _ui.value = transform(_ui.value)
+        uiState.value = transform(uiState.value)
     }
 
     // --------------------------------------------------------------- 弹窗（纯数据）
@@ -133,7 +139,7 @@ class TerminalViewModel(
             onError?.invoke()
             return
         }
-        val previousRoot = _ui.value.repoRoot
+        val previousRoot = uiState.value.repoRoot
         // 打开 Git 分组即重新加载；已有文件树原地保留（仅显示细进度条），仓库变化时才清空旧树与提交信息，
         // 避免每次打开抽屉闪烁并丢失输入；搜索属临时状态，随加载重置
         mutate {
@@ -223,25 +229,25 @@ class TerminalViewModel(
      * @param clearCommitMessage 提交成功后清空顶部提交信息
      */
     internal fun refreshGitDrawer(clearCommitMessage: Boolean = false) {
-        val root = _ui.value.repoRoot ?: return
-        _ui.value =
-            _ui.value.copy(
+        val root = uiState.value.repoRoot ?: return
+        uiState.value =
+            uiState.value.copy(
                 repoBusy = true,
-                repoCommitMessage = if (clearCommitMessage) "" else _ui.value.repoCommitMessage,
+                repoCommitMessage = if (clearCommitMessage) "" else uiState.value.repoCommitMessage,
             )
         viewModelScope.launch {
             val files = readGitFiles(root)
             if (files == null) {
-                if (_ui.value.repoRoot == root) _ui.value = _ui.value.copy(repoBusy = false)
+                if (uiState.value.repoRoot == root) uiState.value = uiState.value.copy(repoBusy = false)
                 return@launch
             }
             val status = readGitStatus(root)
-            if (_ui.value.repoRoot != root) return@launch
+            if (uiState.value.repoRoot != root) return@launch
             val snapshot = git.snapshot(files, status)
             // 提交后仓库可能已无跟踪文件：同步刷新工作区目录列表，保持空态一致
             val dirs = if (snapshot.files.isEmpty()) readWorkspaceDirs(root) else emptyList()
-            _ui.value =
-                _ui.value.copy(
+            uiState.value =
+                uiState.value.copy(
                     repoFiles = snapshot.files,
                     repoChanges = snapshot.changes,
                     repoStatusKnown = snapshot.statusKnown,
@@ -302,19 +308,19 @@ class TerminalViewModel(
         sessionLabel: String,
     ) {
         intent = DialogIntent.StopSession(index)
-        _ui.value = _ui.value.copy(dialog = TerminalSupport.stopSessionConfirmDialog(app, sessionLabel))
+        uiState.value = uiState.value.copy(dialog = TerminalSupport.stopSessionConfirmDialog(app, sessionLabel))
     }
 
     /** 退出应用确认弹窗（纯数据）；确认后宿主执行 [AppExit.exit]。 */
     fun showExitConfirm() {
         intent = DialogIntent.Exit
-        _ui.value = _ui.value.copy(dialog = AppExit.confirmDialog(app))
+        uiState.value = uiState.value.copy(dialog = AppExit.confirmDialog(app))
     }
 
     /** 重启环境确认弹窗（纯数据）；确认后宿主执行 [AppRestart.restart]。 */
     fun showRestartConfirm() {
         intent = DialogIntent.Restart
-        _ui.value = _ui.value.copy(dialog = AppRestart.confirmDialog(app))
+        uiState.value = uiState.value.copy(dialog = AppRestart.confirmDialog(app))
     }
 
     /** APK 安装确认弹窗（纯数据）：展示路径与大小，确认后由宿主拉起安装器。 */
@@ -323,220 +329,28 @@ class TerminalViewModel(
         size: String,
     ) {
         intent = DialogIntent.InstallApk(path)
-        _ui.value = _ui.value.copy(dialog = TerminalSupport.apkInstallConfirmDialog(app, path, size))
+        uiState.value = uiState.value.copy(dialog = TerminalSupport.apkInstallConfirmDialog(app, path, size))
     }
 
     /** 链接访问确认弹窗（纯数据）：确认后由宿主用内置浏览器打开链接。 */
     fun confirmOpenLink(url: String) {
         intent = DialogIntent.OpenLink(url)
-        _ui.value = _ui.value.copy(dialog = TerminalSupport.linkConfirmDialog(app, url))
+        uiState.value = uiState.value.copy(dialog = TerminalSupport.linkConfirmDialog(app, url))
     }
 
     /** Vite 发布构建生成 dist 后的确认弹窗：确认后进入导出格式选择。 */
     fun confirmExportDist(dir: String) {
         intent = DialogIntent.ExportDist(dir)
-        _ui.value = _ui.value.copy(dialog = TerminalSupport.distExportConfirmDialog(app))
+        uiState.value = uiState.value.copy(dialog = TerminalSupport.distExportConfirmDialog(app))
     }
 
     /** Vite dist 导出格式选择弹窗：确认后按选中的 tar.gz / zip 由宿主执行打包导出。 */
     fun chooseDistExportFormat(dir: String) {
         intent = DialogIntent.PickDistFormat(dir)
-        _ui.value = _ui.value.copy(dialog = TerminalSupport.distExportFormatDialog(app))
+        uiState.value = uiState.value.copy(dialog = TerminalSupport.distExportFormatDialog(app))
     }
 
-    /** 变更情况 diff 快照：diff 请求时记下，diff 关闭后重建弹窗（勾选/模式/草稿不丢）。 */
-    private data class ChangeSetSnapshot(
-        val dir: String,
-        val selected: Set<String>,
-        val mode: ChangeSetMode,
-        val text: String,
-    )
-
-    private var pendingChangeSet: ChangeSetSnapshot? = null
-
-    /** 弹窗事件入口：只做路由，具体处理按事件类型拆到对应 handler。 */
-    fun onDialogEvent(event: DialogEvent) {
-        when (event) {
-            DialogEvent.Dismiss -> handleDismiss()
-            is DialogEvent.ConfirmPressed -> handleConfirmPressed(intent)
-            is DialogEvent.GitLogItemClicked -> showGitCommitDiff(event.hash)
-            is DialogEvent.GitLogUndoClicked -> showUndoHeadConfirm(event.hash)
-            is DialogEvent.ChangeSetConfirmed -> handleChangeSetConfirmed(intent, event)
-            is DialogEvent.ChangeSetDiffRequested -> handleChangeSetDiffRequested(event)
-            is DialogEvent.FormConfirmed -> handleFormConfirmed(intent, event)
-            is DialogEvent.Picked -> handlePicked(intent, event)
-            // 终端页不使用 MultiSelect/Consent 变体；防御性关闭
-            else -> clearDialog()
-        }
-    }
-
-    /** 关闭事件：diff 弹窗关闭按快照重建变更弹窗；二次确认取消回到变更弹窗；其余直接关闭。 */
-    private fun handleDismiss() {
-        val snapshot = pendingChangeSet
-        val action = intent
-        pendingChangeSet = null
-        when {
-            // diff 弹窗关闭：按快照重建变更情况弹窗（回到勾选现场）
-            snapshot != null && _ui.value.dialog is DialogState.Output -> showGitChangesWith(snapshot)
-            // 二次确认取消：回到变更情况弹窗，勾选与消息草稿不丢
-            action is DialogIntent.ChangeSetAction ->
-                showGitChangesWith(ChangeSetSnapshot(action.dir, action.ids.toSet(), action.mode, action.text))
-            else -> clearDialog()
-        }
-    }
-
-    /** 确认按钮：按当前 [DialogIntent] 执行宿主事件或变更操作；未识别的 intent 直接关闭弹窗。 */
-    private fun handleConfirmPressed(pending: DialogIntent?) {
-        when (pending) {
-            is DialogIntent.StopSession -> closeWith(TerminalHostEvent.StopSession(pending.index))
-
-            DialogIntent.Exit -> closeWith(TerminalHostEvent.ExitRequested)
-
-            DialogIntent.Restart -> closeWith(TerminalHostEvent.RestartRequested)
-
-            is DialogIntent.InstallApk -> closeWith(TerminalHostEvent.InstallApk(pending.path))
-
-            is DialogIntent.OpenLink -> closeWith(TerminalHostEvent.OpenLink(pending.url))
-
-            is DialogIntent.ExportDist -> chooseDistExportFormat(pending.dir)
-
-            is DialogIntent.DiscardChange -> {
-                clearDialog()
-                runGitMutation(pending.dir) {
-                    git.discard(pending.dir, pending.path, pending.kind, pending.originPath)
-                }
-            }
-
-            is DialogIntent.DeleteFile -> {
-                clearDialog()
-                runGitMutation(pending.dir) { git.deleteFile(pending.dir, pending.path) }
-            }
-
-            is DialogIntent.UndoHeadCommit -> {
-                clearDialog()
-                undoHeadCommit(pending.dir, pending.hash)
-            }
-
-            is DialogIntent.ChangeSetAction -> {
-                when (pending.mode) {
-                    ChangeSetMode.COMMIT -> commitGit(pending.dir, pending.ids.toSet(), pending.text)
-                    ChangeSetMode.DISCARD -> discardSelectionGit(pending.dir, pending.ids)
-                }
-            }
-
-            else -> clearDialog()
-        }
-    }
-
-    /** 关闭弹窗并通知宿主执行对应动作。 */
-    private fun closeWith(event: TerminalHostEvent) {
-        clearDialog()
-        _hostEvents.tryEmit(event)
-    }
-
-    /** 变更弹窗确认：按当前 intent 的目录执行提交或回退；无对应 intent 时关闭。 */
-    private fun handleChangeSetConfirmed(
-        pending: DialogIntent?,
-        event: DialogEvent.ChangeSetConfirmed,
-    ) {
-        when (pending) {
-            is DialogIntent.ChangeSetOpen -> confirmChangeSet(pending.dir, event)
-
-            else -> clearDialog()
-        }
-    }
-
-    /** 变更弹窗内点击文件看差异：记录快照，diff 关闭后据此重建变更弹窗。 */
-    private fun handleChangeSetDiffRequested(event: DialogEvent.ChangeSetDiffRequested) {
-        val pending = intent
-        if (pending is DialogIntent.ChangeSetOpen) {
-            pendingChangeSet =
-                ChangeSetSnapshot(pending.dir, event.selected.toSet(), event.mode, event.text)
-            showGitDiff(pending.dir, event.id, event.kind, onlyIfChangeSet = true)
-        }
-    }
-
-    /** 表单确认：推送远端校验地址后执行推送；重命名校验目标名后执行 `git mv`；失败保留弹窗只提示。 */
-    private fun handleFormConfirmed(
-        pending: DialogIntent?,
-        event: DialogEvent.FormConfirmed,
-    ) {
-        when (pending) {
-            is DialogIntent.PushRemote -> handlePushRemoteConfirmed(pending, event)
-
-            is DialogIntent.RenameFile -> handleRenameConfirmed(pending, event)
-
-            else -> clearDialog()
-        }
-    }
-
-    /** 推送远端表单确认：地址为空时提示并保留弹窗；否则关闭弹窗执行推送。 */
-    private fun handlePushRemoteConfirmed(
-        pending: DialogIntent.PushRemote,
-        event: DialogEvent.FormConfirmed,
-    ) {
-        val url =
-            event.values
-                .firstOrNull()
-                ?.trim()
-                .orEmpty()
-        if (url.isEmpty()) {
-            // 校验失败保留弹窗（与原生一致），只投递提示
-            SnackbarManager.warning(app.getString(R.string.project_git_remote_need_url))
-            return
-        }
-        clearDialog()
-        runGitCommand(app.getString(R.string.project_action_push_started)) { onLine ->
-            git.pushToRemote(pending.dir, url, onLine)
-        }
-    }
-
-    /** 重命名表单确认：目标名非法或未变化时提示并保留弹窗；合法时关闭弹窗执行 `git mv`。 */
-    private fun handleRenameConfirmed(
-        pending: DialogIntent.RenameFile,
-        event: DialogEvent.FormConfirmed,
-    ) {
-        val target =
-            event.values
-                .firstOrNull()
-                .orEmpty()
-                .trim()
-        when (git.renameError(pending.path, target)) {
-            GitRenameError.BLANK, GitRenameError.INVALID -> {
-                // 校验失败保留弹窗，只投递提示
-                SnackbarManager.warning(app.getString(R.string.terminal_git_rename_invalid))
-            }
-
-            GitRenameError.UNCHANGED -> {
-                SnackbarManager.warning(app.getString(R.string.terminal_git_rename_unchanged))
-            }
-
-            null -> {
-                clearDialog()
-                runGitMutation(pending.dir) {
-                    git.renameFile(pending.dir, pending.path, target)
-                }
-            }
-        }
-    }
-
-    /** 选择类事件：导出格式选择后通知宿主打包；未识别的 intent 直接关闭。 */
-    private fun handlePicked(
-        pending: DialogIntent?,
-        event: DialogEvent.Picked,
-    ) {
-        when (pending) {
-            is DialogIntent.PickDistFormat -> closeWith(TerminalHostEvent.ExportDist(pending.dir, zip = event.index == 1))
-
-            else -> clearDialog()
-        }
-    }
-
-    /** 关闭当前弹窗并清空动作上下文。 */
-    private fun clearDialog() {
-        intent = null
-        _ui.value = _ui.value.copy(dialog = null)
-    }
+    internal var pendingChangeSet: ChangeSetSnapshot? = null
 
     // --------------------------------------------------------------- git 操作
 
@@ -561,7 +375,7 @@ class TerminalViewModel(
                 return@launch
             }
             intent = DialogIntent.PushRemote(dir)
-            _ui.value = _ui.value.copy(dialog = GitDialogs.remote(app))
+            uiState.value = uiState.value.copy(dialog = GitDialogs.remote(app))
         }
     }
 
@@ -571,37 +385,37 @@ class TerminalViewModel(
      * <p>搜索期间关键字被改动时丢弃结果，避免旧命中覆盖新输入。
      */
     internal fun searchGitContent(query: String) {
-        val root = _ui.value.repoRoot ?: return
+        val root = uiState.value.repoRoot ?: return
         if (query.isBlank()) return
-        _ui.value =
-            _ui.value.copy(
-                gitSearch = _ui.value.gitSearch.copy(query = query, searched = query, searching = true, hits = emptyList()),
+        uiState.value =
+            uiState.value.copy(
+                gitSearch = uiState.value.gitSearch.copy(query = query, searched = query, searching = true, hits = emptyList()),
             )
         viewModelScope.launch {
             val hits =
                 try {
                     withContext(Dispatchers.IO) { git.search(root, query) }
                 } catch (error: Exception) {
-                    if (_ui.value.gitSearch.query == query) {
-                        _ui.value = _ui.value.copy(gitSearch = _ui.value.gitSearch.copy(searched = null, searching = false))
+                    if (uiState.value.gitSearch.query == query) {
+                        uiState.value = uiState.value.copy(gitSearch = uiState.value.gitSearch.copy(searched = null, searching = false))
                         SnackbarManager.error(GitFailure.message(app, error))
                     }
                     return@launch
                 }
-            if (_ui.value.gitSearch.query != query) return@launch
-            _ui.value = _ui.value.copy(gitSearch = _ui.value.gitSearch.copy(searching = false, hits = hits))
+            if (uiState.value.gitSearch.query != query) return@launch
+            uiState.value = uiState.value.copy(gitSearch = uiState.value.gitSearch.copy(searching = false, hits = hits))
         }
     }
 
     /** 变更情况弹窗：可勾选带状态文件树 + 提交/回退模式；确定后二次确认再执行。 */
     internal fun showGitChanges(dir: String) {
-        val changes = _ui.value.repoChanges ?: return
+        val changes = uiState.value.repoChanges ?: return
         intent = DialogIntent.ChangeSetOpen(dir)
-        _ui.value = _ui.value.copy(dialog = GitDialogs.changeSet(app, changes, _ui.value.repoCommitMessage))
+        uiState.value = uiState.value.copy(dialog = GitDialogs.changeSet(app, changes, uiState.value.repoCommitMessage))
     }
 
     /** 变更弹窗确定：校验后进入二次确认；执行在确认后发生。 */
-    private fun confirmChangeSet(
+    internal fun confirmChangeSet(
         dir: String,
         event: DialogEvent.ChangeSetConfirmed,
     ) {
@@ -613,22 +427,22 @@ class TerminalViewModel(
             SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
             return
         }
-        if (event.mode == ChangeSetMode.COMMIT) _ui.value = _ui.value.copy(repoCommitMessage = event.text)
+        if (event.mode == ChangeSetMode.COMMIT) uiState.value = uiState.value.copy(repoCommitMessage = event.text)
         intent = DialogIntent.ChangeSetAction(dir, event.selectedIds, event.mode, event.text)
-        _ui.value = _ui.value.copy(dialog = GitDialogs.changeSetConfirm(app, event.mode, event.selectedIds))
+        uiState.value = uiState.value.copy(dialog = GitDialogs.changeSetConfirm(app, event.mode, event.selectedIds))
     }
 
     /** 按快照重建变更情况弹窗（diff 关闭后的回到勾选现场路径）。 */
-    private fun showGitChangesWith(snapshot: ChangeSetSnapshot) {
+    internal fun showGitChangesWith(snapshot: ChangeSetSnapshot) {
         val changes =
-            _ui.value.repoChanges ?: run {
+            uiState.value.repoChanges ?: run {
                 clearDialog()
                 return
             }
         val base = GitDialogs.changeSet(app, changes, snapshot.text)
         intent = DialogIntent.ChangeSetOpen(snapshot.dir)
-        _ui.value =
-            _ui.value.copy(
+        uiState.value =
+            uiState.value.copy(
                 dialog =
                     base.copy(
                         initialSelected = snapshot.selected,
@@ -639,11 +453,11 @@ class TerminalViewModel(
     }
 
     /** 批量回退勾选文件：按分组执行后刷新变动与文件树。 */
-    private fun discardSelectionGit(
+    internal fun discardSelectionGit(
         dir: String,
         paths: List<String>,
     ) {
-        val changes = _ui.value.repoChanges ?: return
+        val changes = uiState.value.repoChanges ?: return
         clearDialog()
         runGitMutation(dir) {
             git.discardSelection(dir, changes, paths.toSet())
@@ -651,12 +465,12 @@ class TerminalViewModel(
     }
 
     /** 按弹窗勾选提交：无勾选或消息空白时提示并保留弹窗；发起前先保存草稿，成功后清空。 */
-    private fun commitGit(
+    internal fun commitGit(
         dir: String,
         selectedPaths: Set<String>,
         message: String,
     ) {
-        val changes = _ui.value.repoChanges
+        val changes = uiState.value.repoChanges
         if (changes == null || selectedPaths.isEmpty()) {
             SnackbarManager.info(app.getString(R.string.project_commit_empty))
             return
@@ -666,7 +480,7 @@ class TerminalViewModel(
             SnackbarManager.warning(app.getString(R.string.project_commit_need_message))
             return
         }
-        _ui.value = _ui.value.copy(repoCommitMessage = text)
+        uiState.value = uiState.value.copy(repoCommitMessage = text)
         clearDialog()
         launchGit(app.getString(R.string.project_commit_running), clearCommitMessage = true) { onLine ->
             git.commitSelection(dir, text, changes, selectedPaths, onLine)
@@ -708,7 +522,7 @@ class TerminalViewModel(
         originPath: String? = null,
     ) {
         intent = DialogIntent.DiscardChange(dir, path, kind, originPath)
-        _ui.value = _ui.value.copy(dialog = GitDialogs.discardConfirm(app, path))
+        uiState.value = uiState.value.copy(dialog = GitDialogs.discardConfirm(app, path))
     }
 
     /** 重命名弹窗：预填当前完整相对路径，确认后校验并执行 `git mv`。 */
@@ -716,9 +530,9 @@ class TerminalViewModel(
         dir: String,
         path: String,
     ) {
-        if (_ui.value.repoRoot != dir) return
+        if (uiState.value.repoRoot != dir) return
         intent = DialogIntent.RenameFile(dir, path)
-        _ui.value = _ui.value.copy(dialog = GitDialogs.renameForm(app, path))
+        uiState.value = uiState.value.copy(dialog = GitDialogs.renameForm(app, path))
     }
 
     /** 删除文件或目录前的二次确认；确认后删除条目并刷新。 */
@@ -726,23 +540,23 @@ class TerminalViewModel(
         dir: String,
         path: String,
     ) {
-        if (_ui.value.repoRoot != dir) return
+        if (uiState.value.repoRoot != dir) return
         intent = DialogIntent.DeleteFile(dir, path)
-        _ui.value = _ui.value.copy(dialog = GitDialogs.deleteConfirm(app, path))
+        uiState.value = uiState.value.copy(dialog = GitDialogs.deleteConfirm(app, path))
     }
 
     /** 执行单文件暂存类动作：期间禁用操作，完成后刷新，失败提示并恢复。 */
-    private fun runGitMutation(
+    internal fun runGitMutation(
         dir: String,
         task: () -> String,
     ) {
-        if (_ui.value.repoRoot != dir) return
-        _ui.value = _ui.value.copy(repoBusy = true)
+        if (uiState.value.repoRoot != dir) return
+        uiState.value = uiState.value.copy(repoBusy = true)
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) { task() }
             } catch (error: Exception) {
-                if (_ui.value.repoRoot == dir) _ui.value = _ui.value.copy(repoBusy = false)
+                if (uiState.value.repoRoot == dir) uiState.value = uiState.value.copy(repoBusy = false)
                 SnackbarManager.error(GitFailure.message(app, error))
                 return@launch
             }
@@ -773,20 +587,20 @@ class TerminalViewModel(
                 withContext(Dispatchers.IO) { git.log(dir) to git.unpushedHead(dir) }
             }
         // 撤销后的迟到刷新：期间用户已打开其他弹窗则丢弃结果，避免顶掉新弹窗
-        if (onlyIfNoDialog && _ui.value.dialog != null) return
+        if (onlyIfNoDialog && uiState.value.dialog != null) return
         gitLogDir = dir
-        _ui.value = _ui.value.copy(dialog = GitDialogs.logList(app, commits, undoableHead))
+        uiState.value = uiState.value.copy(dialog = GitDialogs.logList(app, commits, undoableHead))
     }
 
     /** 顶行未推送提交撤销确认（危险色）：确认后 mixed reset，改动保留在工作区。 */
-    private fun showUndoHeadConfirm(hash: String) {
+    internal fun showUndoHeadConfirm(hash: String) {
         val dir = gitLogDir ?: return
         intent = DialogIntent.UndoHeadCommit(dir, hash)
-        _ui.value = _ui.value.copy(dialog = GitDialogs.undoHeadConfirm(app, hash))
+        uiState.value = uiState.value.copy(dialog = GitDialogs.undoHeadConfirm(app, hash))
     }
 
     /** 执行撤销：成功后提示并原地刷新历史（重新探测未推送状态）；失败提示且不替换弹窗。 */
-    private fun undoHeadCommit(
+    internal fun undoHeadCommit(
         dir: String,
         hash: String,
     ) {
@@ -803,7 +617,7 @@ class TerminalViewModel(
     }
 
     /** 查看单个提交的完整补丁：目录取最近一次打开历史时的仓库根，失败提示且保留列表。 */
-    private fun showGitCommitDiff(hash: String) {
+    internal fun showGitCommitDiff(hash: String) {
         val dir = gitLogDir ?: return
         viewModelScope.launch {
             val body =
@@ -820,7 +634,7 @@ class TerminalViewModel(
                     SnackbarManager.error(GitFailure.message(app, error))
                     return@launch
                 }
-            _ui.value = _ui.value.copy(dialog = GitDialogs.commitDiff(app, hash, body))
+            uiState.value = uiState.value.copy(dialog = GitDialogs.commitDiff(app, hash, body))
         }
     }
 
@@ -848,11 +662,11 @@ class TerminalViewModel(
                     SnackbarManager.error(GitFailure.message(app, error))
                     return@launch
                 }
-            if (onlyIfChangeSet && _ui.value.dialog !is DialogState.ChangeSet) {
+            if (onlyIfChangeSet && uiState.value.dialog !is DialogState.ChangeSet) {
                 pendingChangeSet = null
                 return@launch
             }
-            _ui.value = _ui.value.copy(dialog = GitDialogs.fileDiff(path, body))
+            uiState.value = uiState.value.copy(dialog = GitDialogs.fileDiff(path, body))
         }
     }
 
@@ -879,7 +693,7 @@ class TerminalViewModel(
     }
 
     /** 运行 git 命令并弹窗逐行展示输出；执行中实时刷新，失败保留错误与日志尾巴。 */
-    private fun runGitCommand(
+    internal fun runGitCommand(
         title: String,
         clearCommitMessage: Boolean = false,
         task: (Consumer<String>) -> String,
@@ -891,16 +705,16 @@ class TerminalViewModel(
                 val snapshot = tail.append(line)
                 if (snapshot != null) {
                     viewModelScope.launch {
-                        val current = _ui.value.dialog
+                        val current = uiState.value.dialog
                         // 任务已结束（busy=false）或弹窗被替换时，丢弃迟到的刷新
                         if (current is DialogState.Output && current.busy) {
-                            _ui.value = _ui.value.copy(dialog = current.copy(text = snapshot))
+                            uiState.value = uiState.value.copy(dialog = current.copy(text = snapshot))
                         }
                     }
                 }
             }
-        _ui.value =
-            _ui.value.copy(
+        uiState.value =
+            uiState.value.copy(
                 dialog = DialogState.Output(title, app.getString(R.string.project_running), true, true),
             )
         viewModelScope.launch {
@@ -913,8 +727,8 @@ class TerminalViewModel(
                     val message = app.getString(R.string.project_run_failed, error.message ?: error.toString())
                     mergeLogTail(message, tail.text())
                 }
-            _ui.value =
-                _ui.value.copy(
+            uiState.value =
+                uiState.value.copy(
                     dialog =
                         DialogState.Output(
                             title,
@@ -930,7 +744,7 @@ class TerminalViewModel(
 }
 
 /** 当前弹窗对应的动作上下文；与 [TerminalUiState.dialog] 变体一一对应。 */
-private sealed interface DialogIntent {
+internal sealed interface DialogIntent {
     /** 变更情况弹窗：确认事件按 dir 路由校验。 */
     data class ChangeSetOpen(
         val dir: String,
