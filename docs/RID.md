@@ -95,22 +95,11 @@ cd site && npm run test:coverage && npm run test:integration
 cd site && npx playwright install chromium && npm run test:e2e
 ```
 
-### 统一入口（just）
+### 命令入口
 
-仓库根提供 `justfile` 门面（`app.just` / `site.just` 为模块），把上述命令收敛成统一入口；环境页「构建与包管理」提供 Just 安装项（官方 arm64 预编译包，直连 GitHub Releases）。
+仓库不再提供 `just` 门面；构建、测试、自检与打包命令见上方「四、常用命令」代码块（应用侧以 `./gradlew` 直接调用，官网侧以 `cd site && npm run <script>` 直接调用）。本地一键复现 CI 按上方 0–6 步顺序执行即可；工具链自检可自行核验 git / java / npm / Android SDK / PyYAML / 中文字体。
 
-| 命令 | 作用 |
-|---|---|
-| `just` | 列出根配方（含 app/site 模块） |
-| `just doctor` | 工具链自检：just ≥ 1.31、Git、Python/PyYAML、npm、JDK、Android SDK、中文字体 |
-| `just ci` | 本地复现 CI：aapt2 适配 → lint → 官网构建 → 单测 → Debug APK（含 EVALS 门禁） |
-| `just app::test` | 应用单测（可追加 Gradle 参数，如 `just app::test --tests 'cn.qqtheme.pocketenv.ToolboxTest'`） |
-| `just app::<配方>` | 应用侧：`setup`/`lint`/`test`/`check`/`apk`/`release`/`lock`/`clean` 等 |
-| `just site::build` | 官网构建（npm install + SSG 预渲染） |
-| `just site::<配方>` | 官网侧：`install`/`dev`/`test`/`coverage`/`e2e`/`typecheck` 等 |
-
-- **版本要求**：模块特性 1.31 起稳定；Ubuntu 24.04 apt 的 1.21 无法解析 `mod`，故环境页安装项走官方预编译包，不装 apt 版。
-- **语法**：模块入口是 `just app::test`（双冒号，等价于 `just app test`）；配方名不允许包含 `:`，`just app:test` 这种单冒号写法不可用。
+环境页「构建与包管理」仍提供 Just 安装项（官方 arm64 预编译包，直连 GitHub Releases），供用户在运行环境内执行自己的 `justfile`。
 
 ### 构建前置自检
 
