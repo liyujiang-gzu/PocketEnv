@@ -148,6 +148,18 @@ internal const val PLAYWRIGHT_CHROME_LINK = "/usr/local/bin/chrome"
 /** Playwright 无头浏览器缓存根目录（shell 文本）：状态检测、卸载清理与 chrome 软链共用同一来源。 */
 internal const val PLAYWRIGHT_CACHE_DIR = "\$HOME/.cache/ms-playwright"
 
+/** pnpm 独立版安装根目录候选（shell 文本）：官方脚本默认 `~/.local/share/pnpm` 与 v10 旧布局 `~/.pnpm`。 */
+internal val PNPM_HOME_CANDIDATES = listOf("\$HOME/.local/share/pnpm", "\$HOME/.pnpm")
+
+/** pnpm 二进制候选：v11+ 软链进 `home/bin`、v10 直落 `home` 下，安装定位、状态探测与卸载清理共用。 */
+internal val PNPM_BIN_CANDIDATES =
+    PNPM_HOME_CANDIDATES.flatMap { home ->
+        listOf(home + "/bin/pnpm", home + "/pnpm")
+    }
+
+/** pnpm 的 PATH 入口软链（复用 uv 经验：官方脚本写的 rc PATH 在非交互 shell 不生效）。 */
+internal const val PNPM_BIN_LINK = "/usr/local/bin/pnpm"
+
 private val PLAYWRIGHT_BROWSER_WHITELIST = PLAYWRIGHT_BROWSERS.toSet()
 
 /**

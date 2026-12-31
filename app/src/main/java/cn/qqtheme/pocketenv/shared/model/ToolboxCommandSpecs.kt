@@ -374,6 +374,34 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 },
                 status = { tool -> tool.curlStatusCommand("/usr/local/bin") },
             ),
+        "pnpm" to
+            ToolCommandSpec(
+                install = { _, _ ->
+                    // 官方安装脚本（独立版，无需另装 Node）；它写进 rc 的 PATH 在非交互 shell 不生效，
+                    // 补 [PNPM_BIN_LINK] 软链（复用 uv 经验）；按二进制候选定位刚装的 pnpm，
+                    // 同链安装 pnpr 插件。
+                    "curl -fsSL --progress-bar https://get.pnpm.io/install.sh | sh -" +
+                        "\npn=\$(ls -d " +
+                        PNPM_BIN_CANDIDATES.joinToString(" ") { "\"" + it + "\"" } +
+                        " 2>/dev/null | head -n 1)" +
+                        "\nif [ -n \"\$pn\" ]; then ln -sf \"\$pn\" " + PNPM_BIN_LINK +
+                        " && \"\$pn\" add -g @pnpm/pnpr && echo 已安装 pnpm（含 pnpr 插件）;" +
+                        " else echo 未找到 pnpm 二进制; fi"
+                },
+                update = { _ -> "pnpm self-update" },
+                remove = { _ ->
+                    // 官方卸载口径：删 PNPM_HOME 目录（pnpr 全局插件在其中，一并清掉）；
+                    // 再删补建的软链；官方脚本遗留的 rc PATH 行无害，不动 rc。
+                    "rm -rf " + PNPM_HOME_CANDIDATES.joinToString(" ") { "\"" + it + "\"" } +
+                        " ; rm -f " + PNPM_BIN_LINK + " && echo 已卸载 pnpm"
+                },
+                status = { _ ->
+                    // 复用 uv 经验：非交互 shell 里 command -v 可能不命中，按二进制候选回退
+                    "if command -v pnpm >/dev/null 2>&1 || " +
+                        PNPM_BIN_CANDIDATES.joinToString(" || ") { "[ -x \"" + it + "\" ]" } +
+                        "; then echo pnpm=1; else echo pnpm=0; fi"
+                },
+            ),
         "pi" to
             ToolCommandSpec(
                 install = { tool, _ ->

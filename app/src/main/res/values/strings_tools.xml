@@ -50,6 +50,8 @@
     <string name="tool_python315_summary">官方预编译 CPython %1$s（含 pip/venv）；可与其他版本共存</string>
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral 出品的高速 Python 包管理器（替代 pip/venv），需先装 Python 3</string>
+    <string name="tool_pnpm_title">pnpm</string>
+    <string name="tool_pnpm_summary">npm 兼容的高速前端包管理器（独立版，无需另装 Node），随主包安装 pnpr 插件</string>
     <string name="tool_build_title">C/C++</string>
     <string name="tool_build_summary">gcc、g++ 与 libc6-dev；C/C++ 原生编译工具链</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>

@@ -724,6 +724,7 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_BUILD_KEY,
                     Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
+                    Tool("pnpm", "tool_pnpm_title", "tool_pnpm_summary", Kind.CURL, emptyArray(), "pnpm", null),
                     apt("make", "tool_make_title", "tool_make_summary", "make"),
                     Tool("aster", "tool_aster_title", "tool_aster_summary", Kind.CURL, emptyArray(), "aster", null),
                     aptData(
