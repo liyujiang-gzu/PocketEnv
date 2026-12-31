@@ -5,8 +5,8 @@
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
 | ubuntu-box (基线代码，剥离自 DSHA) | — | MIT | forked | https://github.com/biyan113/ubuntu-box |
-| acp-jvm | 0.36.0 | UNKNOWN | gradle | — |
-| acp-model-jvm | 0.36.0 | UNKNOWN | gradle | — |
+| acp-jvm | 0.36.0 | Apache-2.0 | gradle | https://github.com/agentclientprotocol/kotlin-sdk |
+| acp-model-jvm | 0.36.0 | Apache-2.0 | gradle | https://github.com/agentclientprotocol/kotlin-sdk |
 | activity | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-compose | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | activity-ktx | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -47,7 +47,7 @@
 | joni | 2.2.1 | MIT | gradle | https://github.com/jruby/joni |
 | jspecify | 1.0.0 | CC0-1.0 | gradle | https://github.com/jspecify/jspecify |
 | kotlin-android-extensions-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
-| kotlin-logging-android-debug | 7.0.0 | UNKNOWN | gradle | — |
+| kotlin-logging-android-debug | 7.0.0 | Apache-2.0 | gradle | https://github.com/oshai/kotlin-logging |
 | kotlin-parcelize-runtime | 1.9.22 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlin-stdlib | 2.4.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | kotlin-stdlib-jdk7 | 1.8.21 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
@@ -119,11 +119,3 @@
 | proot (libproot.so / libprootloader.so / libprootloader32.so) | 5.1.107.105 | GPL-2.0 | native | https://github.com/termux/proot |
 | talloc (libtalloc.so) | — | LGPL-3.0 | native | https://talloc.samba.org |
 | Termux JNI (libtermux.so) | 0.118.0 | Apache-2.0 | native | https://github.com/termux/termux-app |
-
-## ⚠️ 许可待确认
-
-以下组件许可无法确证，对外分发前请人工核实：
-
-- **acp-jvm**：UNKNOWN
-- **acp-model-jvm**：UNKNOWN
-- **kotlin-logging-android-debug**：UNKNOWN

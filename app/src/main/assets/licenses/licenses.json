@@ -10,17 +10,17 @@
     {
         "name": "acp-jvm",
         "version": "0.36.0",
-        "license": "UNKNOWN",
-        "homepage": null,
-        "licenseFile": null,
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/agentclientprotocol/kotlin-sdk",
+        "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {
         "name": "acp-model-jvm",
         "version": "0.36.0",
-        "license": "UNKNOWN",
-        "homepage": null,
-        "licenseFile": null,
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/agentclientprotocol/kotlin-sdk",
+        "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {
@@ -346,9 +346,9 @@
     {
         "name": "kotlin-logging-android-debug",
         "version": "7.0.0",
-        "license": "UNKNOWN",
-        "homepage": null,
-        "licenseFile": null,
+        "license": "Apache-2.0",
+        "homepage": "https://github.com/oshai/kotlin-logging",
+        "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {

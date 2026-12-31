@@ -103,6 +103,16 @@ afterEvaluate {
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/square/moshi", "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
+        // ACP Kotlin SDK（agentclientprotocol），Apache-2.0；acp 是 agent 与编辑器互操作协议
+        "com.agentclientprotocol" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/agentclientprotocol/kotlin-sdk", "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
+        ),
+        // kotlin-logging（oshai），Apache-2.0；acp 的传递日志依赖
+        "io.github.oshai" to mapOf(
+            "name" to null, "license" to "Apache-2.0",
+            "homepage" to "https://github.com/oshai/kotlin-logging", "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
+        ),
         // re2j（regex-lib-re2j 的纯 Java 正则实现），BSD-3-Clause（Go License）
         "com.google.re2j" to mapOf(
             "name" to null, "license" to "BSD-3-Clause",
