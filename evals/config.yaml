@@ -61,6 +61,12 @@ quality:
       timeout_ms: 600000
       description: "Mulan PSL 版权头 + ktlint 风格（已挂到 check）"
       tags: ["style"]
+    - id: "site-lint"
+      command: "cd site && npm run lint"
+      severity: blocker
+      timeout_ms: 300000
+      description: "官网前端 ESLint + 版权头（未覆盖的 css/html 由 license-header 脚本校验）"
+      tags: ["style"]
     - id: "license-report"
       command: "./gradlew :app:verifyLicenseReport"
       severity: blocker

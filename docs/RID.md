@@ -91,6 +91,10 @@ cd site && npm install && npm run build
 #    - 集成：构建后断言 SSG 产物的导航/正文结构。
 cd site && npm run test:coverage && npm run test:integration
 
+# 5b) 官网前端 lint：ESLint（ts/vue/mjs）+ 版权头校验（未覆盖的 css/html 由脚本校验）
+cd site && npm run lint
+#    自动补齐：cd site && npm run lint:fix
+
 # 6) 官网前端少量 E2E（Playwright 关键用户场景；自动 build 并启动 preview，首次需安装 Chromium）
 cd site && npx playwright install chromium && npm run test:e2e
 ```

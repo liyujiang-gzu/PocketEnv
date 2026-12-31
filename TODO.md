@@ -11,7 +11,7 @@
 - [x] R1 Warning: `DispatchContent` 拆分为独立 composable（项目选择器、智能体选择器、动作栏、事件列表、事件行）
 - [x] R4 Suggestion: 删除未使用的 `AcpAgentSession.spawn()`（仅保留 `spawn` with ProcessStarter）
 - [x] R3 Warning: `ACP_AGENT_IDS` 去重复化，改为从 `TOOL_COMMAND_SPECS` 派生
-- [ ] R6 Warning: 引入 `DispatchController` 封装状态机（Idle/Spawning/Running/Finished/Error），`ProjectController` 仅委托
+- [x] R6 Warning: 引入 `DispatchController` 封装状态机（Idle/Spawning/Running/Finished/Error），`ProjectController` 仅委托
 - [ ] T5 Suggestion: 新增 `AcpAgentSessionTest`（正常握手、prompt 事件、握手失败、进程异常、close 释放）
 - [ ] T4 Suggestion: `RecordingCallbacks` 改用 `mockk` 验证调用次序（可选）
 

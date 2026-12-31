@@ -1,3 +1,16 @@
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
+
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { initAppDoc } from '../composables/useDoc'
@@ -14,7 +27,7 @@ onMounted(initAppDoc)
   </nav>
   <main>
     <h1>口袋环境（PocketEnv）隐私政策</h1>
-    <p class="meta">更新日期：2026-12-06<br>生效日期：2026-12-06</p>
+    <p class="meta">更新日期：2026-12-31<br>生效日期：2026-12-31</p>
 
     <p>感谢您使用口袋环境（PocketEnv，以下简称「本应用」）。我们非常重视您的隐私。本政策向您说明本应用收集哪些信息、如何使用、如何存储、是否共享，以及您如何注销账号或撤回同意。</p>
 
@@ -51,12 +64,14 @@ onMounted(initAppDoc)
 
     <h2>五、信息共享</h2>
     <p>本应用<strong>不与任何第三方共享</strong>您的个人信息。</p>
-    <p>仅在以下情形可能涉及对外联系，且均由您主动发起：</p>
+    <p>仅在以下情形可能涉及对外联系：</p>
     <ul>
       <li>您主动通过「意见反馈」「联系作者」向开源项目提交问题或建议；</li>
       <li>您在 Ubuntu 环境内主动运行 Git push 到您自己的远端仓库、或主动调用您自行配置的 AI 服务 / Gen Image 服务时，数据经您本人发起流向对应服务，本应用不代为上传。</li>
+      <li>版本更新检查：进入设置页「关于」时应用会静默请求公开的版本元数据（Gitee / GitHub 仓库中的 <code>update.json</code>，仅含版本号与更新说明，不含任何个人信息）；手动「检查更新」同理。该请求不携带任何设备或用户标识。</li>
+      <li>「GitHub 加速」为可选功能：开启后 GitHub 下载（curl、git clone 等）经第三方运营的加速节点转发，节点运营方可能看到请求的域名与路径；应用内已附免责声明，可随时切回直连。本应用不运营该等节点，也不向其提供任何额外数据。</li>
     </ul>
-    <p>除您主动发起外，本应用不共享、不出售、不披露您的任何数据。</p>
+    <p>除上述情形外，本应用不共享、不出售、不披露您的任何数据。</p>
 
     <h2>六、注销与撤回同意</h2>
     <ul>

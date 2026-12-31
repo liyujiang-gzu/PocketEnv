@@ -1,4 +1,16 @@
 #!/usr/bin/env node
+/*
+ * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
+ * PocketEnv is licensed under Mulan PSL v2.
+ * You can use this software according to the terms and conditions of the Mulan
+ * PSL v2.
+ * You may obtain a copy of Mulan PSL v2 at:
+ *          http://license.coscl.org.cn/MulanPSL2
+ * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
+ * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+ * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+ * See the Mulan PSL v2 for more details.
+ */
 /**
  * PocketEnv 群宣传海报生成：3:4 明亮、1:1 暗夜，配色取自 site。
  *
@@ -134,7 +146,8 @@ function hexPattern(ctx, w, h, color, alpha, r = 150, step = 2.6) {
         const a = (Math.PI / 180) * (60 * i - 30)
         const px = x + r * Math.cos(a)
         const py = y + r * Math.sin(a)
-        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)
+        if (i === 0) ctx.moveTo(px, py)
+        else ctx.lineTo(px, py)
       }
       ctx.closePath()
       ctx.stroke()

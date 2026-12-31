@@ -19,8 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.acp.AcpAgentSession
-import cn.qqtheme.pocketenv.acp.AgentTurnEvent
 import cn.qqtheme.pocketenv.acp.ProcessStarter
 import cn.qqtheme.pocketenv.api.InstallFlowApi
 import cn.qqtheme.pocketenv.api.TerminalSessionApi
@@ -29,6 +27,8 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.project.ui.DispatchController
+import cn.qqtheme.pocketenv.project.ui.DispatchState
 import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
@@ -50,7 +50,6 @@ import cn.qqtheme.pocketenv.shared.state.LocalArchiveInfo
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -101,6 +100,14 @@ class ProjectController(
 
     /** 最近一次返回拦截门控值：首帧直接进项目台时门控早于 callback 创建，创建时按它初始化。 */
     private var backInterceptEnabled = false
+
+    /** 派活控制器：封装 ACP 会话状态机。 */
+    private val dispatchController =
+        DispatchController(
+            processStarter = processStarter,
+            scope = host.lifecycleScope,
+            onStateChange = ::onDispatchStateChange,
+        )
 
     private var rootfsRef: Rootfs? = null
 
@@ -311,12 +318,6 @@ class ProjectController(
         viewModel.ui.activeTab = tab
     }
 
-    /** 当前派活会话；停止/重开时关闭。 */
-    private var dispatchSession: AcpAgentSession? = null
-
-    /** 派活协程（含事件收集）；停止时取消。 */
-    private var dispatchJob: Job? = null
-
     override fun onDispatchProject(projectName: String) {
         viewModel.ui.dispatch.projectName = projectName
     }
@@ -331,70 +332,56 @@ class ProjectController(
 
     /** 派活：在项目目录内拉起所选智能体的 ACP 会话，把任务作为一次回合发送。 */
     override fun onDispatchStart() {
-        val context = validateAndPrepareDispatch() ?: return
-        stopDispatch()
-        startDispatchSession(context)
-    }
-
-    /** 校验并准备派活上下文。返回 null 表示校验失败（如无项目/智能体/任务为空）。 */
-    private data class DispatchContext(
-        val project: Projects.Project,
-        val tool: Toolbox.Tool,
-        val command: String,
-        val task: String,
-        val dir: String,
-    )
-
-    private fun validateAndPrepareDispatch(): DispatchContext? {
         val ui = viewModel.ui
         val dispatch = ui.dispatch
-        val project = ui.projects.firstOrNull { it.name() == dispatch.projectName } ?: ui.projects.firstOrNull() ?: return null
+        val project = ui.projects.firstOrNull { it.name() == dispatch.projectName } ?: ui.projects.firstOrNull() ?: return
         val tool =
             ui.installedAgents.firstOrNull { it.id() == dispatch.agentId }
                 ?: ui.installedAgents.firstOrNull { it.acpLaunchCommand() != null }
-                ?: return null
-        val command = tool.acpLaunchCommand() ?: return null
+                ?: return
+        val command = tool.acpLaunchCommand() ?: return
         val task = dispatch.task.trim()
-        if (task.isEmpty()) return null
+        if (task.isEmpty()) return
         val dir = projectDir(project)
-        return DispatchContext(project, tool, command, task, dir)
+
+        // 先停止现有会话（若有），再启动新会话
+        dispatchController.stop()
+        dispatchController.start(project, tool, command, task, dir)
     }
 
-    private fun startDispatchSession(context: DispatchContext) {
+    override fun onDispatchStop() {
+        dispatchController.stop()
+    }
+
+    /** 派活状态机回调：将状态同步到 [DispatchUiState]。 */
+    private fun onDispatchStateChange(state: DispatchState) {
         val dispatch = viewModel.ui.dispatch
-        dispatch.events = emptyList()
-        dispatch.error = null
-        dispatch.running = true
-        dispatchJob =
-            host.lifecycleScope.launch {
-                try {
-                    val session = AcpAgentSession.spawn(processStarter, context.command, context.dir)
-                    dispatchSession = session
-                    launch {
-                        session.events.collect { event ->
-                            dispatch.events = dispatch.events + event
-                            if (event is AgentTurnEvent.Finished || event is AgentTurnEvent.Error) {
-                                dispatch.running = false
-                            }
-                        }
-                    }
-                    session.prompt(context.task)
-                } catch (error: Exception) {
-                    dispatch.error = error.message ?: error.toString()
-                    dispatch.running = false
-                }
+        when (state) {
+            is DispatchState.Idle -> {
+                dispatch.running = false
+                dispatch.error = null
             }
-    }
-
-    override fun onDispatchStop() = stopDispatch()
-
-    /** 停掉当前派活会话并清空运行态。 */
-    private fun stopDispatch() {
-        dispatchJob?.cancel()
-        dispatchJob = null
-        dispatchSession?.close()
-        dispatchSession = null
-        viewModel.ui.dispatch.running = false
+            is DispatchState.Spawning -> {
+                dispatch.running = true
+                dispatch.error = null
+                dispatch.events = emptyList()
+            }
+            is DispatchState.Running -> {
+                dispatch.running = true
+                dispatch.error = null
+                dispatch.events = state.events
+            }
+            is DispatchState.Finished -> {
+                dispatch.running = false
+                dispatch.error = null
+                dispatch.events = state.events + state.finishedEvent
+            }
+            is DispatchState.Error -> {
+                dispatch.running = false
+                dispatch.error = state.message
+                dispatch.events = state.events
+            }
+        }
     }
 
     override fun onCloneProject() {
@@ -526,21 +513,21 @@ class ProjectController(
 
     override fun onRestartEnvironment() {
         viewModel.showRestartConfirm {
-            stopDispatch()
+            dispatchController.stop()
             AppRestart.restart(activity, host.terminalSessionApi, host.restartTarget)
         }
     }
 
     override fun onExit() {
         viewModel.showExitConfirm {
-            stopDispatch()
+            dispatchController.stop()
             AppExit.exit(activity, host.terminalSessionApi)
         }
     }
 
     /** 重置环境：停掉服务与会话，删除 rootfs 后重建页面，走「未安装」首次流程。 */
     fun resetEnvironment() {
-        stopDispatch()
+        dispatchController.stop()
         val service = host.terminalSessionApi
         if (service != null) {
             service.setOnExit(null)

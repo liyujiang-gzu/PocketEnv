@@ -2,8 +2,9 @@
 #
 # PocketEnv pre-commit 钩子：提交前强制通过「轻量门禁」。
 #
-# 只跑 Spotless（Mulan PSL 版权头 + ktlint 风格），保持提交轻快：
-#   - spotlessCheck
+# 只跑版权头与风格检查，保持提交轻快：
+#   - app spotlessCheck（Mulan PSL 版权头 + ktlint 风格）
+#   - site lint（ESLint + 未覆盖文件的版权头脚本）
 # 许可清单一致性、单测与领域回归由 pre-push 的 EVALS 门禁 / CI 兜底。
 # 任一失败即退出非 0，阻止本次提交；确认需跳过时可用 `git commit --no-verify`。
 #
@@ -14,3 +15,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ./gradlew --no-configuration-cache :app:spotlessCheck
+(cd site && npm run lint)
