@@ -39,6 +39,7 @@ import io.github.rosemoe.sora.langs.monarch.MonarchLanguage
 import io.github.rosemoe.sora.text.UndoManager
 import io.github.rosemoe.sora.widget.CodeEditor
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,10 +63,18 @@ class EditorScreenTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context = RuntimeEnvironment.getApplication()
+    private var savedUndoMergeTimeLimit = 0L
 
     @Before
     fun clearPreferences() {
         runBlocking { Prefs(context).clear() }
+        savedUndoMergeTimeLimit = UndoManager.getMergeTimeLimit()
+    }
+
+    /** 撤销合并窗口是进程级静态设置：用例改过后必须还原，避免影响同 JVM 内其他用例。 */
+    @After
+    fun restoreUndoMergeTimeLimit() {
+        UndoManager.setMergeTimeLimit(savedUndoMergeTimeLimit)
     }
 
     private fun newFile(
