@@ -40,6 +40,13 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 remove = { tool ->
                     // 卸载主包并清理已下载的无头浏览器缓存，再撤销各智能体的 MCP 注册
                     "ubox-install npm-remove playwright ; rm -rf \"\$HOME/.cache/ms-playwright\"" +
+                        " ; [ -L " +
+                        PLAYWRIGHT_CHROME_LINK +
+                        " ] && { case \"\$(readlink " +
+                        PLAYWRIGHT_CHROME_LINK +
+                        " 2>/dev/null)\" in \"\$HOME/.cache/ms-playwright/\"*) rm -f " +
+                        PLAYWRIGHT_CHROME_LINK +
+                        ";; esac; }" +
                         " ; " + Toolbox.mcpRemoveScript("playwright")
                 },
                 status = { tool ->

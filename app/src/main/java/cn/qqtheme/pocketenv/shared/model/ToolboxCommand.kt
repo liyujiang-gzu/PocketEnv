@@ -142,6 +142,9 @@ fun Toolbox.Tool.installIfMissingCommand(): String {
 /** Playwright 支持的浏览器（配置菜单、下载命令与安装状态检测共用同一取值域）。 */
 internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
 
+/** Chromium 无头 shell 的 PATH 入口软链：让按「系统 chrome」探测的自动化流程识别为已安装。 */
+internal const val PLAYWRIGHT_CHROME_LINK = "/usr/local/bin/chrome"
+
 private val PLAYWRIGHT_BROWSER_WHITELIST = PLAYWRIGHT_BROWSERS.toSet()
 
 /**
@@ -160,6 +163,7 @@ fun playwrightBrowserDownloadCommand(
  * [mirrorHost] 为镜像地址（npmmirror），空/blank 走官方 CDN；--with-deps 用 apt 补系统库，guest 里是 root。
  * 统一跑无头自动化：Chromium 只装无头 shell（--only-shell，完整版在 arm64 上有兼容风险，见
  * docs/pitfalls/playwright-arm64-chromium.md）；Firefox/WebKit 无独立 shell 组件，运行时默认无头。
+ * Chromium 装完补建 [PLAYWRIGHT_CHROME_LINK] 软链，指向最新无头 shell 二进制。
  */
 fun playwrightBrowserInstallCommand(
     browser: String,
@@ -169,7 +173,16 @@ fun playwrightBrowserInstallCommand(
     check(browser in PLAYWRIGHT_BROWSER_WHITELIST) { "未支持的 Playwright 浏览器: " + browser }
     val env = if (mirrorHost.isNullOrBlank()) "" else "PLAYWRIGHT_DOWNLOAD_HOST=" + Shell.quote(mirrorHost) + " "
     val channel = if (browser == "chromium") "--only-shell " else ""
-    return env + "playwright install --with-deps " + channel + browser
+    val command = env + "playwright install --with-deps " + channel + browser
+    if (browser != "chromium") return command
+    // 按「系统 chrome」探测是否可用的自动化流程（部分浏览器技能 / E2E 工具）需要 PATH 里有 chrome：
+    // 无头 shell 落地后取最新 revision 的二进制建软链；只接管 [PLAYWRIGHT_CHROME_LINK] 这一个落点。
+    // 两个候选名（headless shell 现行名与旧命名）分列两个 glob，不用 bash 花括号展开，POSIX sh 可用。
+    return command +
+        " && { b=\$(ls -d \"\$HOME/.cache/ms-playwright\"/chromium_headless_shell-*/chrome-linux/headless_shell" +
+        " \"\$HOME/.cache/ms-playwright\"/chromium_headless_shell-*/chrome-linux/chrome 2>/dev/null | sort -V | tail -n 1);" +
+        " if [ -n \"\$b\" ]; then ln -sf \"\$b\" " + PLAYWRIGHT_CHROME_LINK + " && echo 已为 chrome 创建命令链接;" +
+        " else echo 未找到 Chromium 无头 shell 二进制; fi; }"
 }
 
 fun Toolbox.Tool.removeCommand(): String {
