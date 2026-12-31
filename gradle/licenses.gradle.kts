@@ -167,7 +167,7 @@ afterEvaluate {
             "licenseFile" to "licenses/Apache-2.0.txt", "type" to "native",
         ),
         mapOf(
-            "name" to "ubuntu-box (基线代码，剥离自 DSHA)", "version" to null,
+            "name" to "ubuntu-box (参考基线，剥离自 DSHA)", "version" to null,
             "license" to "MIT", "homepage" to "https://github.com/biyan113/ubuntu-box",
             "licenseFile" to "licenses/DSHA-LICENSE.txt", "type" to "forked",
         ),

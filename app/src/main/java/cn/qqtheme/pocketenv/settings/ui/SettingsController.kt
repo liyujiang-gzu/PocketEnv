@@ -239,15 +239,13 @@ class SettingsController(
         viewModel.switchMirror(option)
     }
 
-    /** Linux 发行版上下文菜单：更新索引 / 清理孤儿依赖直接执行；升级 LTS 发行版先弹危险确认。 */
+    /** Linux 发行版上下文菜单：更新索引 / 清理孤儿依赖直接执行。 */
     override fun onDistroAction(key: String) {
         when (key) {
             DistroActions.UPDATE_INDEX ->
                 runInTerminal(activity.getString(R.string.settings_distro_update_index), DistroActions.UPDATE_INDEX_COMMAND)
             DistroActions.CLEAN_ORPHANS ->
                 runInTerminal(activity.getString(R.string.settings_distro_clean_orphans), DistroActions.CLEAN_ORPHANS_COMMAND)
-            DistroActions.CROSS_VERSION_UPGRADE ->
-                viewModel.showDistroCrossUpgradeConfirm(::runInTerminal)
         }
     }
 
@@ -697,12 +695,12 @@ class SettingsController(
         }
     }
 
-    /** 看专业版：应用内内置浏览器打开官网专业版介绍/下载页。 */
+    /** 了解专业版：应用内内置浏览器打开官网专业版介绍/下载页。 */
     override fun onDownloadPro() {
         navigator.openProfessional()
     }
 
-    /** 看桌面版：应用内内置浏览器打开官网PADE规划页。 */
+    /** 了解桌面版：应用内内置浏览器打开官网PADE规划页。 */
     override fun onDesktopVersion() {
         navigator.openDesktop()
     }

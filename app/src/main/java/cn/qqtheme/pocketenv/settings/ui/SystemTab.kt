@@ -114,7 +114,6 @@ internal fun SystemTab(
             listOf(
                 MenuChoice(DistroActions.UPDATE_INDEX, stringResource(R.string.settings_distro_update_index)),
                 MenuChoice(DistroActions.CLEAN_ORPHANS, stringResource(R.string.settings_distro_clean_orphans)),
-                MenuChoice(DistroActions.CROSS_VERSION_UPGRADE, stringResource(R.string.settings_distro_cross_upgrade), danger = true),
             ),
         onPick = { key ->
             distroMenu = false

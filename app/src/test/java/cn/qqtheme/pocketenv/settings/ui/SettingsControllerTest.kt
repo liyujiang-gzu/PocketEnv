@@ -188,19 +188,6 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `升级 LTS 发行版先弹风险确认再跳终端执行`() {
-        controller.onDistroAction(DistroActions.CROSS_VERSION_UPGRADE)
-
-        val dialog = viewModel.ui.dialog
-        assertTrue("升级 LTS 发行版应弹确认弹窗，实际：$dialog", dialog is DialogState.Confirm)
-        assertTrue("确认弹窗应为危险样式", (dialog as DialogState.Confirm).danger)
-        assertTrue("确认前不应执行命令", navigator.routes.isEmpty())
-
-        controller.onDialogEvent(DialogEvent.ConfirmPressed)
-        assertEquals(DistroActions.CROSS_VERSION_UPGRADE_COMMAND, navigator.routes.single().command)
-    }
-
-    @Test
     fun `gen-image 启动器缺失时安装按已保存配置重写启动器`() =
         runBlocking {
             Prefs(app).putGenImageConfig(GenImageConfig("https://x", "k", "m"))
@@ -735,7 +722,7 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `看专业版经全局导航打开内置网页而不外跳浏览器`() {
+    fun `了解专业版经全局导航打开内置网页而不外跳浏览器`() {
         controller.onDownloadPro()
 
         assertTrue("应请求导航到内置专业版页", navigator.proOpened)
@@ -743,7 +730,7 @@ class SettingsControllerTest {
     }
 
     @Test
-    fun `看桌面版经全局导航打开内置网页而不外跳浏览器`() {
+    fun `了解桌面版经全局导航打开内置网页而不外跳浏览器`() {
         controller.onDesktopVersion()
 
         assertTrue("应请求导航到内置桌面版页", navigator.desktopOpened)

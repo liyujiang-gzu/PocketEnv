@@ -13,13 +13,13 @@
 package cn.qqtheme.pocketenv.shared.state
 
 /**
- * 授权态：开源版（未激活）与专业版（已激活）。
+ * 授权态：社区版（未激活）与专业版（已激活）。
  *
- * <p>开源版与专业版为同一 APK 的两种授权态；未激活时全部 Pro 能力被 [Pro] 守卫拦截。
+ * <p>社区版与专业版为同一 APK 的两种授权态；未激活时全部 Pro 能力被 [Pro] 守卫拦截。
  * 激活码的校验与持久化属于闭源 Pro 模块（pro-license），开源仓只保留接口与默认实现。
  */
 enum class LicenseState {
-    /** 开源版：未激活，Pro 能力全部拦截。 */
+    /** 社区版：未激活，Pro 能力全部拦截。 */
     OSS,
 
     /** 专业版：已激活（经激活码解锁），Pro 能力放行。 */
@@ -50,7 +50,7 @@ object Pro {
     fun isActivated(): Boolean = impl.isActivated()
 }
 
-/** 开源版默认实现：未激活，一律拦截；未激活时由 UI 引导「看专业版」。 */
+/** 社区版默认实现：未激活，一律拦截；未激活时由 UI 引导「了解专业版」。 */
 object OSSProFeature : ProFeature {
     override fun isActivated(): Boolean = false
 }

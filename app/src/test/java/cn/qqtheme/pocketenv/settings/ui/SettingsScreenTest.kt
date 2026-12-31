@@ -652,7 +652,7 @@ class SettingsScreenTest {
             .onNodeWithTag("pro_guide_download")
             .assertTextContains(context.getString(R.string.settings_download_pro))
             .performClick()
-        assertTrue("看专业版应回调", callbacks.downloadPro)
+        assertTrue("了解专业版应回调", callbacks.downloadPro)
         compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy_disclaimer")).performClick()
         compose.onNodeWithTag("github_proxy_disclaimer_dialog").assertExists()
@@ -660,13 +660,13 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 关于页身份卡展示开源版专业版桌面版三枚入口() {
+    fun 关于页身份卡展示社区版专业版桌面版三枚入口() {
         var official = false
         val callbacks = RecordingCallbacks()
         val context = RuntimeEnvironment.getApplication()
         render(SettingsUiState().apply { tab = 3 }, callbacks, onOfficialSite = { official = true })
 
-        // 名称后标 OSS 徽标（当前仓库固定开源版）
+        // 名称后标 OSS 徽标（当前仓库固定社区版）
         compose.onNodeWithTag(TestTags.settingsRow("edition_badge")).assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_edition_badge_oss)).assertExists()
         compose
@@ -674,7 +674,7 @@ class SettingsScreenTest {
             .assertExists()
             .assertTextContains(context.getString(R.string.settings_edition_open_source))
             .performClick()
-        assertTrue("开源版应回调官网", official)
+        assertTrue("社区版应回调官网", official)
         compose
             .onNodeWithTag(TestTags.settingsRow("download_pro"))
             .assertExists()
@@ -1407,7 +1407,7 @@ class SettingsScreenTest {
         // 卡内徽标有唯一 tag：不受「模型供应商」等其余 Pro 徽标牵连（tag 仅 unmerged tree 可见）
         compose.onNodeWithTag("skill_badge_copyright_kit", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(TestTags.skill("copyright_kit")).assertDoesNotExist()
-        // 整卡可点：弹专业版引导，「看专业版」走下载回调后弹窗关闭
+        // 整卡可点：弹专业版引导，「了解专业版」走下载回调后弹窗关闭
         compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performClick()
         compose.onNodeWithTag("pro_guide_dialog").assertIsDisplayed()
         compose.onNodeWithTag("pro_guide_download").performClick()
@@ -1754,10 +1754,6 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
         compose.onNodeWithTag("settings_menu_clean_orphans").assertExists().performClick()
         assertEquals(DistroActions.CLEAN_ORPHANS, callbacks.distroAction)
-
-        compose.onNodeWithTag(TestTags.settingsRow("distro")).performClick()
-        compose.onNodeWithTag("settings_menu_cross_version_upgrade").assertExists().performClick()
-        assertEquals(DistroActions.CROSS_VERSION_UPGRADE, callbacks.distroAction)
     }
 
     @Test

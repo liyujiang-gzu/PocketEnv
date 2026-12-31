@@ -277,7 +277,7 @@ private fun LazyListScope.gitGroup(
                 // 紧凑高度下把空间留给操作与文件树，不渲染 Pro 入口
                 if (!compact) {
                     item(key = "drawer-git-pro") {
-                        // 人工审查台 Pro 入口：开源版只展示能力说明，点击弹专业版引导（免费但不开源）
+                        // 人工审查台 Pro 入口：社区版只展示能力说明，点击弹专业版引导（免费但不开源）
                         ProEntryCard(
                             feature = stringResource(R.string.pro_review_title),
                             subtitle = stringResource(R.string.pro_review_desc),

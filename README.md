@@ -114,7 +114,7 @@ PocketEnv 的取舍是：**系统要完整，安装要轻量，智能体不绑�
 > 合规注意事项：本项目用了 GPL 协议的 proot 动态链接库，主程序没有使用进程隔离手段，可能有被认定为“衍生作品”而非“聚合体”的风险。由于 GPL 协议的传染性，即使你只用其二进制库、一行代码都没抄，只要对外分发，就得提供完整的源代码才没有法律风险。
 
 - **本项目自有代码**：采用国内通行的 [MulanPSL-2.0](LICENSE) 许可（见 `LICENSE`），木兰宽松许可证的法律条款以中文为准。
-- **libproot.so / libprootloader.so / libprootloader32.so**：通过 `scripts/setup-proot.sh` 提取自 Termux 包（`v5.1.107.107`），未做任何修改，GPL-2.0（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时按 GPL 提供[对应源码](https://github.com/termux/proot/archive/refs/tags/v5.1.107.107.zip)，链接同见应用内「第三方开源许可」详情页。
+- **libproot.so / libprootloader.so / libprootloader32.so**：通过 `scripts/setup-proot.sh` 提取自 Termux 包（`proot_5.1.107.107`），未做任何修改，GPL-2.0 许可（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时按 GPL 提供[对应源码](https://github.com/termux/proot/archive/refs/tags/v5.1.107.107.zip)，链接同见应用内「第三方开源许可」详情页。
 - **libtalloc.so / libandroidshmem.so**：通过 `scripts/setup-proot.sh` 提取自 Termux 包（`libtalloc_2.6.0`、`libandroid-shmem_0.7`），为随包 proot 所依赖。
 - **随包的其他第三方组件**：分别遵循其许可，不因 APK 顶层许可变成 MulanPSL-2.0 许可。
 

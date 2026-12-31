@@ -125,7 +125,7 @@ internal fun AboutTab(
     }
 }
 
-/** 关于页顶部身份卡：居中展示图标 + 名称 + 版本号，版本号下、检查更新上水平居中三枚版本入口（开源版/专业版/桌面版）。 */
+/** 关于页顶部身份卡：居中展示图标 + 名称 + 版本号，版本号下、检查更新上水平居中三枚版本入口（社区版/专业版/桌面版）。 */
 @Composable
 internal fun AboutIdentityCard(
     state: SettingsUiState,
@@ -176,7 +176,7 @@ internal fun AboutIdentityCard(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                // 当前仓库固定为开源版：名称后标 OSS
+                // 当前仓库固定为社区版：名称后标 OSS
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.secondaryContainer,
@@ -240,7 +240,7 @@ internal fun AboutIdentityCard(
     }
 }
 
-/** 版本入口 chip：胶囊样式（高度随内容），点按跳转到对应版本介绍页（开源版→官网首页，专业版→professional.html，桌面版→desktop.html）。 */
+/** 版本入口 chip：胶囊样式（高度随内容），点按跳转到对应版本介绍页（社区版→官网首页，专业版→professional.html，桌面版→desktop.html）。 */
 @Composable
 private fun EditionChip(
     text: String,

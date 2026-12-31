@@ -4,7 +4,7 @@
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
-| ubuntu-box (基线代码，剥离自 DSHA) | — | MIT | forked | https://github.com/biyan113/ubuntu-box |
+| ubuntu-box (参考基线，剥离自 DSHA) | — | MIT | forked | https://github.com/biyan113/ubuntu-box |
 | acp-jvm | 0.36.0 | Apache-2.0 | gradle | https://github.com/agentclientprotocol/kotlin-sdk |
 | acp-model-jvm | 0.36.0 | Apache-2.0 | gradle | https://github.com/agentclientprotocol/kotlin-sdk |
 | activity | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |

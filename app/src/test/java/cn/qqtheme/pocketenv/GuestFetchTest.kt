@@ -60,7 +60,7 @@ class GuestFetchTest {
         org.junit.Assert.assertTrue("以下 curl 下载缺少 --progress-bar：$offenders", offenders.isEmpty())
     }
 
-    /** 开源版 GitHub 下载统一走直连：guest 脚本不得再内置 ghproxy/gh-proxy 前缀。 */
+    /** 社区版 GitHub 下载统一走直连：guest 脚本不得再内置 ghproxy/gh-proxy 前缀。 */
     @Test
     fun `guest 脚本不内置 GitHub 代理前缀`() {
         val dir = guestDir ?: return

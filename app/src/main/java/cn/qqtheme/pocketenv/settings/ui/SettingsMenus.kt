@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import cn.qqtheme.pocketenv.R
@@ -38,16 +37,12 @@ import cn.qqtheme.pocketenv.shared.ui.label
 internal object DistroActions {
     const val UPDATE_INDEX = "update_index"
     const val CLEAN_ORPHANS = "clean_orphans"
-    const val CROSS_VERSION_UPGRADE = "cross_version_upgrade"
 
     /** 更新包索引（-y 自动确认，非交互）。 */
     const val UPDATE_INDEX_COMMAND = "apt-get update -y"
 
     /** 清理孤儿依赖：-y 自动确认后移除不再被依赖的包。 */
     const val CLEAN_ORPHANS_COMMAND = "apt-get autoremove --purge -y"
-
-    /** 跨 LTS 大版本升级：调用 guest 助手脚本 ubox-release-upgrade（先升干净再 do-release-upgrade）。 */
-    const val CROSS_VERSION_UPGRADE_COMMAND = "ubox-release-upgrade"
 }
 
 /** 设置页软件源类别：菜单选项与当前值都按类别取用。 */
@@ -115,8 +110,6 @@ internal data class MenuChoice(
     val selected: Boolean = false,
     /** 未选中时行尾展示下载图标（如字体/浏览器组合菜单的「未安装项」）；选中项仍以 ✓ 表示。 */
     val downloadable: Boolean = false,
-    /** 危险动作：菜单项文字标红（如升级 LTS 发行版）。 */
-    val danger: Boolean = false,
 )
 
 /** 自定义下载源条目 key。 */
@@ -244,7 +237,6 @@ internal fun SettingsMenu(
                     Column {
                         Text(
                             text = choice.label,
-                            color = if (choice.danger) MaterialTheme.colorScheme.error else Color.Unspecified,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

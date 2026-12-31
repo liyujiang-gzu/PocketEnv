@@ -246,10 +246,10 @@ interface SettingsCallbacks {
 
     fun onCheckUpdate()
 
-    /** 看专业版：开源版在关于页提供入口，应用内打开官网专业版介绍/下载页。 */
+    /** 了解专业版：社区版在关于页提供入口，应用内打开官网专业版介绍/下载页。 */
     fun onDownloadPro() = Unit
 
-    /** 看桌面版：开源版在关于页提供入口，应用内打开官网PADE规划页。 */
+    /** 了解桌面版：社区版在关于页提供入口，应用内打开官网PADE规划页。 */
     fun onDesktopVersion() = Unit
 
     /** 弹窗用户动作（单向数据流事件侧）：转发给 ViewModel 路由副作用。 */

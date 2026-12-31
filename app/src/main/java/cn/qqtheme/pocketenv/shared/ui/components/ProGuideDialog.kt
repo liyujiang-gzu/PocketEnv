@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,9 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 
 /**
- * 专业版引导弹窗：说明该功能「免费但不开源」，并提供看专业版入口（应用内内置网页打开）。
+ * 专业版引导弹窗：说明该功能「免费但不开源」，并提供了解专业版入口（应用内内置网页打开）。
  *
  * <p>[feature] 为功能名（如「GitHub 加速」「人工审查台」），由调用方在组合期取好文案。
  */
@@ -43,7 +45,10 @@ fun ProGuideDialog(
             ) { Text(stringResource(R.string.settings_download_pro)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(contentColor = LocalPocketWarning.current),
+            ) { Text(stringResource(R.string.dialog_cancel)) }
         },
         modifier = Modifier.testTag("pro_guide_dialog"),
     )

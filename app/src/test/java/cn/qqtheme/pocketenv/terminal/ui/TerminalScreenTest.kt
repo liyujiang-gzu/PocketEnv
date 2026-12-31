@@ -562,7 +562,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git抽屉提供专业版审查台入口并弹看专业版引导() {
+    fun Git抽屉提供专业版审查台入口并弹了解专业版引导() {
         val app = RuntimeEnvironment.getApplication()
         val callbacks = RecordingCallbacks()
         val state =
