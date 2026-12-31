@@ -104,6 +104,16 @@ internal fun SystemTab(
         tag = "keep_awake",
         onClick = callbacks::onKeepAwakeToggle,
     )
+    // 底层引擎：Pro 占位卡，点击弹专业版引导（社区版单引擎 proot，文案预告 tawcroot）
+    ProEntryCard(
+        feature = stringResource(R.string.settings_row_runtime_engine),
+        subtitle = stringResource(R.string.settings_runtime_engine_desc),
+        modifier = Modifier.testTag(TestTags.settingsRow("runtime_engine")),
+        badgeTag = "runtime_engine_badge",
+        onDownload = { callbacks.onDownloadPro() },
+    )
+    // GitHub 加速归入通用分组：可折叠展示加速节点与免责声明
+    GithubProxySection(callbacks)
 
     SectionHeader(stringResource(R.string.settings_section_sources))
     var distroMenu by remember { mutableStateOf(false) }
@@ -158,8 +168,7 @@ internal fun SystemTab(
             )
         },
     )
-    // GitHub 加速归入根文件系统分区，紧跟软件源之后；可折叠展示加速节点与免责声明
-    GithubProxySection(callbacks)
+    // GitHub 加速已移入通用分组（保持唤醒之后）
     FontsRow(state, callbacks)
 
     SectionHeader(stringResource(R.string.settings_section_permissions))

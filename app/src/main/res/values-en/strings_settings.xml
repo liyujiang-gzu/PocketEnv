@@ -192,6 +192,8 @@
     <string name="settings_language_restart">Restart</string>
     <string name="settings_keep_awake">Keep awake</string>
     <string name="settings_keep_awake_desc">Keep CPU and network awake after screen-off so terminal tasks and connections stay alive</string>
+    <string name="settings_row_runtime_engine">Runtime engine</string>
+    <string name="settings_runtime_engine_desc">The underlying runtime engine is proot; switch to tawcroot for near-native performance</string>
     <string name="settings_section_data">Data management</string>
     <string name="settings_ubuntu_desc">When on, third-party apps can access Ubuntu files through a file manager for Ubuntu data sharing; turn off to hide</string>
     <string name="settings_notification_desc">Allow the app to show notifications in the system notification bar, including session status, SSH connections, download progress, and other important alerts; turn off to disable</string>

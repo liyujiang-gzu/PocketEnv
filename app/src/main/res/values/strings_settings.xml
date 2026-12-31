@@ -192,6 +192,8 @@
     <string name="settings_language_restart">重启</string>
     <string name="settings_keep_awake">保持唤醒</string>
     <string name="settings_keep_awake_desc">熄屏后保持 CPU 与网络唤醒，终端任务与连接不中断</string>
+    <string name="settings_row_runtime_engine">底层引擎</string>
+    <string name="settings_runtime_engine_desc">当前底层运行时引擎为 proot，可切换至性能接近原生的 tawcroot</string>
     <string name="settings_section_data">数据管理</string>
     <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件，实现 Ubuntu 数据共享；关闭即隐藏</string>
     <string name="settings_notification_desc">允许应用在通知栏显示通知，包括会话状态、SSH 连接、下载进度等重要提醒；关闭即禁止弹出</string>

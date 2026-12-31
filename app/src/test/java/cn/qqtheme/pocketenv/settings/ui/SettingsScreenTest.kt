@@ -643,6 +643,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy_nodes")).assertDoesNotExist()
         compose.onNodeWithTag("settings_badge_pro", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("runtime_engine_badge", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performClick()
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy_nodes")).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy_disclaimer")).performScrollTo().assertIsDisplayed()
@@ -657,6 +658,24 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.settingsRow("github_proxy_disclaimer")).performClick()
         compose.onNodeWithTag("github_proxy_disclaimer_dialog").assertExists()
         compose.onNodeWithText(context.getString(R.string.settings_github_proxy_disclaimer_text)).assertExists()
+    }
+
+    @Test
+    fun 基础页底层引擎卡显示专业版标识并弹引导() {
+        val callbacks = RecordingCallbacks()
+        val context = RuntimeEnvironment.getApplication()
+        render(SettingsUiState().apply { tab = 0 }, callbacks)
+
+        compose.onNodeWithTag(TestTags.settingsRow("runtime_engine")).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.settings_row_runtime_engine)).assertIsDisplayed()
+        compose
+            .onNodeWithText(context.getString(R.string.settings_runtime_engine_desc))
+            .assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.settingsRow("runtime_engine")).performClick()
+        compose.onNodeWithText(context.getString(R.string.pro_guide_title)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.pro_guide_message, context.getString(R.string.settings_row_runtime_engine))).assertExists()
+        compose.onNodeWithTag("pro_guide_download").performClick()
+        assertTrue("了解专业版应回调", callbacks.downloadPro)
     }
 
     @Test
@@ -1603,17 +1622,19 @@ class SettingsScreenTest {
         assertTrue("界面语言应排在主题之后", theme.top < language.top)
         assertTrue("保持唤醒应排在界面语言之后", language.top < keepAwakeRow.top)
 
-        // 根文件系统内：软件源之后紧接 GitHub 代理，随后是中日韩字体行
+        // 通用分组内：保持唤醒 → 底层引擎 → GitHub 加速，均在根文件系统分区之前
+        val runtimeEngine = compose.onNodeWithTag(TestTags.settingsRow("runtime_engine")).performScrollTo().getBoundsInRoot()
+        val githubProxy = compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performScrollTo().getBoundsInRoot()
+        assertTrue("底层引擎应排在保持唤醒之后", keepAwakeRow.top < runtimeEngine.top)
+        assertTrue("GitHub 加速应排在底层引擎之后", runtimeEngine.top < githubProxy.top)
         compose.onNodeWithText(context.getString(R.string.settings_section_sources)).performScrollTo()
-        val keepAwake = compose.onNodeWithTag(TestTags.settingsRow("keep_awake")).getBoundsInRoot()
         val base = compose.onNodeWithText(context.getString(R.string.settings_section_sources)).getBoundsInRoot()
-        assertTrue("保持唤醒行应在根文件系统之前（${keepAwake.top} / ${base.top}）", keepAwake.top < base.top)
-        compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).performScrollTo()
+        assertTrue("GitHub 加速应在根文件系统分区之前（${githubProxy.top} / ${base.top}）", githubProxy.top < base.top)
+        // 根文件系统分区内不再有 GitHub 加速，软件源之后紧接中日韩字体行
+        compose.onNodeWithTag(TestTags.settingsRow("fonts")).performScrollTo()
         val apt = compose.onNodeWithTag(TestTags.settingsRow("apt")).getBoundsInRoot()
-        val githubProxy = compose.onNodeWithTag(TestTags.settingsRow("github_proxy")).getBoundsInRoot()
         val fonts = compose.onNodeWithTag(TestTags.settingsRow("fonts")).getBoundsInRoot()
-        assertTrue("GitHub 代理应排在软件源之后", apt.top < githubProxy.top)
-        assertTrue("GitHub 代理应排在字体行之前", githubProxy.top < fonts.top)
+        assertTrue("字体行应排在软件源之后", apt.top < fonts.top)
 
         // 网络服务分区已迁至环境页，系统页不再出现 SSH/FTP 分区标题
         compose.onNodeWithText(context.getString(R.string.ssh_section_title)).assertDoesNotExist()
