@@ -272,127 +272,129 @@ fun Toolbox.Tool.statusCheck(): String {
     return defaultStatusCheck()
 }
 
-private fun Toolbox.Tool.defaultStatusCheck(): String {
-    if (kind() == Toolbox.Kind.COMING_SOON) {
+/** 未配置专属 [ToolCommandSpec] 时按 [Toolbox.Kind] 查表生成状态检测脚本；表内无该 kind 时按 [Toolbox.Tool.check] 命令名兜底。 */
+private fun Toolbox.Tool.defaultStatusCheck(): String =
+    DEFAULT_STATUS_CHECKS[kind()]?.invoke(this)
+        ?: "command -v " + check() + " >/dev/null 2>&1 && echo " + id() + "=1 || echo " + id() + "=0"
+
+/** 默认状态检测脚本表（`Kind` → 脚本生成函数），与 `TOOL_COMMAND_SPECS` 的按 id 覆写互补。 */
+private val DEFAULT_STATUS_CHECKS: Map<Toolbox.Kind, (Toolbox.Tool) -> String> =
+    mapOf(
         // 安装能力未开放，状态恒为未安装，避免向 guest 下发空命令
-        return "echo " + id() + "=0"
-    }
-    if (kind() == Toolbox.Kind.CREDENTIALS) {
+        Toolbox.Kind.COMING_SOON to { tool -> "echo " + tool.id() + "=0" },
         // 凭据配置入口无安装物，状态恒为未安装
-        return "echo " + id() + "=0"
-    }
-    if (kind() == Toolbox.Kind.APT) {
-        return "n=\$(dpkg-query -W -f='\${db:Status-Status}\\n' " +
-            packages().joinToString(" ") +
-            " 2>/dev/null | grep -c '^installed\$'); [ \"\$n\" = " +
-            packages().size +
-            " ] && echo " +
-            id() +
-            "=1 || echo " +
-            id() +
-            "=0"
-    }
-    if (kind() == Toolbox.Kind.UV) {
+        Toolbox.Kind.CREDENTIALS to { tool -> "echo " + tool.id() + "=0" },
+        Toolbox.Kind.APT to ::aptStatusCheck,
         // uv 官方脚本装到 ~/.local/bin（不在非交互 shell 的 PATH），补软链前
         // command -v uv 可能找不到，故再回退检查 ~/.local/bin/uv 是否存在。
-        return "if command -v uv >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/uv\" ]; " +
-            "then echo " +
-            id() +
-            "=1; else echo " +
-            id() +
-            "=0; fi"
-    }
-    if (kind() == Toolbox.Kind.GO) {
+        Toolbox.Kind.UV to { tool -> pathStatusCheck(tool, "uv", "\"\$HOME/.local/bin/uv\"") },
         // Go tarball 装到 /usr/local/go 并软链 go 到 /usr/local/bin。软链在 PATH 里，
         // command -v go 通常能命中；再回退检查 /usr/local/go/bin/go 兜底。
-        return "if command -v go >/dev/null 2>&1 || [ -x /usr/local/go/bin/go ]; " +
-            "then echo " +
-            id() +
-            "=1; else echo " +
-            id() +
-            "=0; fi"
-    }
-    if (kind() == Toolbox.Kind.GRADLE) {
+        Toolbox.Kind.GO to { tool -> pathStatusCheck(tool, "go", "/usr/local/go/bin/go") },
         // Gradle 解压到 /usr/local/gradle 并软链 gradle 到 /usr/local/bin。软链在
         // PATH 里，command -v gradle 通常能命中；再回退检查实际目录兜底。
-        return "if command -v gradle >/dev/null 2>&1 || [ -x " + Toolbox.GRADLE_HOME + "/bin/gradle ]; " +
-            "then echo " +
-            id() +
-            "=1; else echo " +
-            id() +
-            "=0; fi"
-    }
-    if (kind() == Toolbox.Kind.NODE) {
+        Toolbox.Kind.GRADLE to { tool -> pathStatusCheck(tool, "gradle", Toolbox.GRADLE_HOME + "/bin/gradle") },
         // 每个版本装在独立目录，可并存；同时兼容旧版直接解压到 /usr/local 的安装。
-        val version = ToolboxVersions.nodeVersion(id())
-        return "if [ -x /opt/node/v$version/bin/node ]" +
-            " || { command -v node >/dev/null 2>&1 && [ \"\$(node -v 2>/dev/null)\" = \"v$version\" ]; }; " +
-            "then echo " +
-            id() +
-            "=1; else echo " +
-            id() +
-            "=0; fi"
-    }
-    if (kind() == Toolbox.Kind.PYTHON) {
+        Toolbox.Kind.NODE to ::nodeStatusCheck,
         // 每个版本装在独立目录，可并存；同时兼容手动安装到 PATH 的同版本 python3。
-        val version = ToolboxVersions.pythonVersion(id())
-        return "if [ -x /opt/python/v$version/bin/python3 ]" +
-            " || { command -v python3 >/dev/null 2>&1 && [ \"\$(python3 --version 2>/dev/null)\" = \"Python $version\" ]; }; " +
-            "then echo " +
-            id() +
-            "=1; else echo " +
-            id() +
-            "=0; fi"
-    }
-    if (kind() == Toolbox.Kind.ANDROID_SDK) {
+        Toolbox.Kind.PYTHON to ::pythonStatusCheck,
         // SDK 装在 /opt/android-sdk，aapt2 等原生工具在 build-tools 目录里。
         // 直接查固定路径：非交互 shell 不一定加载 /etc/profile.d 的 PATH。
-        val bt = androidSdkVersion() + ".0.0"
-        return "if [ -x /opt/android-sdk/build-tools/$bt/aapt2 ]" +
-            " && [ -d /opt/android-sdk/platforms/${androidSdkPlatformDir()} ]; " +
-            "then echo " +
-            id() +
-            "=1; else echo " +
-            id() +
-            "=0; fi"
-    }
-    if (kind() == Toolbox.Kind.ANDROID_NDK) {
+        Toolbox.Kind.ANDROID_SDK to ::androidSdkStatusCheck,
         // NDK 装在 $ANDROID_HOME/ndk/<版本>，arm64 宿主工具链在 prebuilt/linux-arm64。
-        return "if [ -x /opt/android-sdk/ndk/${ToolboxVersions.ANDROID_NDK}/toolchains/llvm/prebuilt/linux-arm64/bin/clang ]; " +
-            "then echo " +
-            id() +
-            "=1; else echo " +
-            id() +
-            "=0; fi"
-    }
-    if (kind() == Toolbox.Kind.SCRIPT) {
+        Toolbox.Kind.ANDROID_NDK to { tool ->
+            singlePathStatusCheck(tool, "/opt/android-sdk/ndk/${ToolboxVersions.ANDROID_NDK}/toolchains/llvm/prebuilt/linux-arm64/bin/clang")
+        },
         // 脚本连接器随 rootfs 常驻，可用性取决于服务脚本与 Node 运行时是否都在；
         // gen-image 另需启动器存在——启动器只由「配置」写入，缺失时智能体启动即 spawn ENOENT。
-        return "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] && command -v node >/dev/null 2>&1" +
-            " && [ -x " + ToolboxMcp.GEN_IMAGE_LAUNCHER + " ]" +
-            " && echo " +
-            id() +
-            "=1 || echo " +
-            id() +
-            "=0"
-    }
-    if (kind() == Toolbox.Kind.CURL) {
+        Toolbox.Kind.SCRIPT to ::scriptStatusCheck,
         // curl 脚本装到各自目录并把该目录写进 .bashrc 的 PATH。非交互 shell 不一定
         // source .bashrc，故再回退检查实际二进制：opencode 在 ~/.opencode/bin，
         // qwen 在 ~/.local/bin，rust（cargo）在 ~/.cargo/bin。
-        val curlBin =
-            if (id() == "qwen" || id() == "antigravity") {
-                "\$HOME/.local/bin"
-            } else if (id() == "rust") {
-                "\$HOME/.cargo/bin"
-            } else if (id() == "pi") {
-                "\$HOME/.pi/agent/bin"
-            } else {
-                "\$HOME/.opencode/bin"
-            }
-        return curlStatusCommand(curlBin)
-    }
-    return "command -v " + check() + " >/dev/null 2>&1 && echo " + id() + "=1 || echo " + id() + "=0"
+        Toolbox.Kind.CURL to ::curlStatusCheck,
+    )
+
+/** apt 工具：按包名逐个查询 dpkg 状态，全部 installed 才算已安装。 */
+private fun aptStatusCheck(tool: Toolbox.Tool): String =
+    "n=\$(dpkg-query -W -f='\${db:Status-Status}\\n' " +
+        tool.packages().joinToString(" ") +
+        " 2>/dev/null | grep -c '^installed\$'); [ \"\$n\" = " +
+        tool.packages().size +
+        " ] && echo " +
+        tool.id() +
+        "=1 || echo " +
+        tool.id() +
+        "=0"
+
+/** 生成「条件成立输出 `<id>=1`，否则输出 `<id>=0`」的 shell 片段。 */
+private fun statusFlag(
+    tool: Toolbox.Tool,
+    condition: String,
+): String = "if " + condition + "; then echo " + tool.id() + "=1; else echo " + tool.id() + "=0; fi"
+
+/** 「PATH 命中 [binary] 或回退路径 [fallbackPath] 可执行即已安装」的状态检测脚本。 */
+private fun pathStatusCheck(
+    tool: Toolbox.Tool,
+    binary: String,
+    fallbackPath: String,
+): String = statusFlag(tool, "command -v " + binary + " >/dev/null 2>&1 || [ -x " + fallbackPath + " ]")
+
+/** 「固定路径 [path] 可执行即已安装」的状态检测脚本。 */
+private fun singlePathStatusCheck(
+    tool: Toolbox.Tool,
+    path: String,
+): String = statusFlag(tool, "[ -x " + path + " ]")
+
+/** Node 版本工具：按版本目录探测，并兼容 PATH 上同版本的 node。 */
+private fun nodeStatusCheck(tool: Toolbox.Tool): String {
+    val version = ToolboxVersions.nodeVersion(tool.id())
+    return statusFlag(
+        tool,
+        "[ -x /opt/node/v$version/bin/node ]" +
+            " || { command -v node >/dev/null 2>&1 && [ \"\$(node -v 2>/dev/null)\" = \"v$version\" ]; }",
+    )
+}
+
+/** Python 版本工具：按版本目录探测，并兼容 PATH 上同版本的 python3。 */
+private fun pythonStatusCheck(tool: Toolbox.Tool): String {
+    val version = ToolboxVersions.pythonVersion(tool.id())
+    return statusFlag(
+        tool,
+        "[ -x /opt/python/v$version/bin/python3 ]" +
+            " || { command -v python3 >/dev/null 2>&1 && [ \"\$(python3 --version 2>/dev/null)\" = \"Python $version\" ]; }",
+    )
+}
+
+/** Android SDK：build-tools 的 aapt2 与对应 platforms 目录都存在才算已安装。 */
+private fun androidSdkStatusCheck(tool: Toolbox.Tool): String {
+    val bt = tool.androidSdkVersion() + ".0.0"
+    return statusFlag(
+        tool,
+        "[ -x /opt/android-sdk/build-tools/$bt/aapt2 ]" +
+            " && [ -d /opt/android-sdk/platforms/${tool.androidSdkPlatformDir()} ]",
+    )
+}
+
+/** 脚本连接器：服务脚本、Node 运行时与 gen-image 启动器都存在才算已安装。 */
+private fun scriptStatusCheck(tool: Toolbox.Tool): String =
+    "[ -f /usr/local/lib/ubox/gen-image-mcp.cjs ] && command -v node >/dev/null 2>&1" +
+        " && [ -x " + ToolboxMcp.GEN_IMAGE_LAUNCHER + " ]" +
+        " && echo " +
+        tool.id() +
+        "=1 || echo " +
+        tool.id() +
+        "=0"
+
+/** curl 安装类工具：按各自落盘目录回退检查实际二进制（opencode/qwen/rust/pi 各不相同）。 */
+private fun curlStatusCheck(tool: Toolbox.Tool): String {
+    val curlBin =
+        when (tool.id()) {
+            "qwen", "antigravity" -> "\$HOME/.local/bin"
+            "rust" -> "\$HOME/.cargo/bin"
+            "pi" -> "\$HOME/.pi/agent/bin"
+            else -> "\$HOME/.opencode/bin"
+        }
+    return tool.curlStatusCommand(curlBin)
 }
 
 /**
