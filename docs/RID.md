@@ -272,12 +272,13 @@ apksigner verify --verbose "$APK"
 | 文件 | 来源 | 说明 |
 |---|---|---|
 | `libtermux.so` | 上游 `termux.c`（v0.118.0，未修改） | 经 NDK 重编为 16KB 页对齐版本 |
-| `libproot.so` | Termux `.deb` `proot_5.1.107.105_aarch64` 的 `bin/proot` | 已 16KB 对齐（`p_align=0x4000`）；stripped |
+| `libproot.so` | Termux `.deb` `proot_5.1.107.107_aarch64` 的 `bin/proot` | 已 16KB 对齐（`p_align=0x4000`）；stripped |
 | `libprootloader.so` | 同一 `.deb` 的 `libexec/proot/loader` | 与 `proot` 必须成对替换（`LOADER_ADDRESS` 变化） |
 | `libprootloader32.so` | 保留 `.91` 版本 | 32 位 loader 地址 `.91→.105` 未变；PocketEnv 不发 32 位，仅作兜底 |
-| `libtalloc.so` / `libandroidshmem.so` | 来源同 DSHA | 符号已核对，`.105` 无需重编 |
+| `libtalloc.so` | Termux `.deb` `libtalloc_2.6.0_aarch64` 的 `libtalloc.so.*` | 与 proot 版本相关；`.107` 起 proot 新增 `_talloc_zero_array_size_t`，须同步 2.6.0 |
+| `libandroidshmem.so` | Termux `.deb` `libandroid-shmem_0.7_aarch64` 的 `libandroid-shmem.so` | 0.7 与 proot `.107` 兼容，当前已最新 |
 
-> **升级 proot 时**：从 [Termux 包索引](https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages) 取对应版本 `.deb`，解包后替换 `libproot.so` + `libprootloader.so`，**两者必须成对**（`.105` 的 64 位 `LOADER_ADDRESS` 从 `0x2000000000` 变为 `0x5400000000`，旧 loader 会导致 `the loader was not found or doesn't work`）。
+> **升级 proot 时**：从 [Termux 包索引](https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages) 取对应版本 `.deb`，解包后替换 `libproot.so` + `libprootloader.so`，**两者必须成对**（`.105→.107` 的 64 位 `LOADER_ADDRESS` 从 `0x5400000000` 变化时旧 loader 会导致 `the loader was not found or doesn't work`）。运行 `scripts/setup-proot.sh` 自动完成：下载解包、对齐校验、并**同步 libtalloc / libandroid-shmem**（proot 引用符号在旧库缺失时自动升级）。
 
 若确需重新编译 `termux.c`，须先获取上游源码（https://github.com/termux/termux-app）并用 NDK 编译为 16KB 页对齐产物后覆盖。
 

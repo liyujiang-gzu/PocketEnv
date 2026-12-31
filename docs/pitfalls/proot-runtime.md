@@ -1,8 +1,8 @@
-# proot 升级与运行时踩坑（`.91 → .105`）★ 升级最坑
+# proot 升级与运行时踩坑（`.91 → .105 → .107`）★ 升级最坑
 
 > 返回 [index.md](index.md)
 >
-> 背景：把随包 proot 从 Termux 分支 `v5.1.107.91` 升到 `v5.1.107.105`。这两版之间 64 位 loader 的固定映射地址变了，**只换 `libproot.so` 不换 loader 会启动失败**。逐条记下升级时查到的坑（真机运行时行为标「需真机验证」）。
+> 背景：把随包 proot 从 Termux 分支 `v5.1.107.91` 升到 `v5.1.107.107`。这两版之间 64 位 loader 的固定映射地址变了，**只换 `libproot.so` 不换 loader 会启动失败**。逐条记下升级时查到的坑（真机运行时行为标「需真机验证」）。
 
 ---
 
@@ -139,6 +139,35 @@ readelf -d libproot.so | grep -E "RUNPATH|RPATH"
 ```bash
 chmod 755 libproot.so
 LD_LIBRARY_PATH=/path/to/libtalloc-dir ./libproot.so --version
-# 应打印 5.1.107.105
+# 应打印 5.1.107.107
 chmod 644 libproot.so
 ```
+
+---
+
+## 坑 7：`.107` 需同步升级 libtalloc（新增 talloc 符号）
+
+**现象**：仅把 `libproot.so` + `libprootloader.so` 换成 `.107` 后，容器里 `proot --version` 报：
+
+```
+CANNOT LINK EXECUTABLE "libproot.so": cannot locate symbol
+"_talloc_zero_array_size_t" referenced by ".../libproot.so"
+```
+
+**根因**：`.105 → .107` 之间 proot 开始引用 `_talloc_zero_array_size_t`，而现有 `libtalloc.so`（`.105` 时代，早先标「无需重编」）**不含此符号**。pitfall 文档记录的「`.105` 无需重编 talloc」不再适用于 `.107`。
+
+**解法**：同步升级 `libtalloc.so` 到 Termux 最新 `2.6.0`（含该符号，16KB 对齐）。`scripts/setup-proot.sh` 已内置此逻辑：下载 proot 后比对 `_talloc_*` 未定义符号，缺失即自动下载最新 libtalloc 一并替换。
+
+**验证**：
+```bash
+readelf -Ws libtalloc.so | grep -c _talloc_zero_array_size_t   # ≥1
+```
+
+---
+
+## 坑 8：libandroid-shmem 也随 proot 走，检查同版本
+
+**现象**：proot `.107` 依赖 `libandroid-shmem.so`；若只升 proot/talloc 而 shmem 落后，运行时同样可能 `cannot locate symbol`。
+
+**解法**：`scripts/setup-proot.sh` 会下载 Termux 最新 `libandroid-shmem`（当前 `0.7`），与现有 `libandroidshmem.so` `cmp` 比对，不同才替换。当前现有已是最新 `0.7`（14432 字节），一般无需更新。
+

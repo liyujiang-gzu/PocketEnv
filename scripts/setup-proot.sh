@@ -58,6 +58,25 @@ print(0)
 PY
 }
 
+# proot 引用的 libtalloc 未定义符号集合
+talloc_needed() {
+  readelf -Ws "$1" 2>/dev/null | grep -E "_talloc_" | awk '{print $8}' | sort -u
+}
+
+# 现有 libtalloc.so 是否缺少 proot 需要的 talloc 符号；缺则返回缺失符号数
+talloc_missing() {
+  [ -f "$JNI/libtalloc.so" ] || { printf '0'; return; }
+  local have
+  have=$( readelf -Ws "$JNI/libtalloc.so" 2>/dev/null | grep -E "_talloc_" | awk '{print $8}' | sort -u )
+  local miss=0
+  for s in $( talloc_needed "$1" ); do
+    if ! printf '%s\n' "$have" | grep -q "^${s}$"; then
+      miss=$(( miss + 1 ))
+    fi
+  done
+  printf '%s' "$miss"
+}
+
 # 读已装版本（容器里 proot 缺 .so.2/so 软链命名，临时补；真机由运行时处理）
 current() {
   chmod 755 "$JNI/libproot.so" 2>/dev/null || return 1
@@ -121,6 +140,46 @@ al=$( check_align "$bin" )
 al_l=$( check_align "$loader" )
 [ "$al" -ge 16384 ] || warn "警告: proot 的 PT_LOAD p_align=$al 不足 16KB（应 0x4000）"
 [ "$al_l" -ge 16384 ] || warn "警告: loader 的 PT_LOAD p_align=$al_l 不足 16KB"
+
+# 同步 libtalloc：proot 引用的 talloc 符号若现有 libtalloc.so 缺失（如 .105→.107
+# 新增 _talloc_zero_array_size_t），则从 Termux 下载最新 libtalloc 一并替换。
+if [ "$( talloc_missing "$bin" )" -gt 0 ]; then
+  log "检测到现有 libtalloc.so 缺少本版 proot 需要的 talloc 符号，同步升级 libtalloc。"
+  tmeta=$( termux_latest libtalloc ) || die "无法解析 libtalloc 版本"
+  [ -n "$tmeta" ] || die "Termux 包索引未找到 libtalloc"
+  tver=${tmeta%%|*}
+  turl="https://packages.termux.dev/apt/termux-main/$(echo "${tmeta#*|}" | sed 's/^\///')"
+  log "下载 libtalloc $tver ($turl)"
+  curl -fsSL --connect-timeout 20 --retry 3 --max-time 300 -o "$tmp/talloc.deb" "$turl" \
+    || die "libtalloc 下载失败"
+  dpkg-deb -x "$tmp/talloc.deb" "$tmp/tx"
+  tso=$( find "$tmp/tx" -name "libtalloc.so.*" -type f | sort -V | tail -n1 )
+  [ -n "$tso" ] || die "解包后未找到 libtalloc.so"
+  [ "$( check_align "$tso" )" -ge 16384 ] || warn "警告: libtalloc 的 PT_LOAD p_align 不足 16KB"
+  cp "$tso" "$JNI/libtalloc.so"
+  chmod 644 "$JNI/libtalloc.so"
+  log "  libtalloc 已更新到 $tver"
+fi
+
+# 同步 libandroid-shmem：proot 依赖 libandroid-shmem.so；若 Termux 最新与现有不同则替换。
+smeta=$( termux_latest libandroid-shmem ) || die "无法解析 libandroid-shmem 版本"
+if [ -n "$smeta" ]; then
+  sver=${smeta%%|*}
+  surl="https://packages.termux.dev/apt/termux-main/$(echo "${smeta#*|}" | sed 's/^\///')"
+  curl -fsSL --connect-timeout 20 --retry 3 --max-time 300 -o "$tmp/shmem.deb" "$surl" \
+    || die "libandroid-shmem 下载失败"
+  dpkg-deb -x "$tmp/shmem.deb" "$tmp/sx"
+  sso=$( find "$tmp/sx" -name "libandroid*.so" -type f | head -n1 )
+  [ -n "$sso" ] || die "解包后未找到 libandroid-shmem.so"
+  if [ -f "$JNI/libandroidshmem.so" ] && cmp -s "$sso" "$JNI/libandroidshmem.so"; then
+    log "  libandroid-shmem 已是最新 $sver，无需更新。"
+  else
+    [ "$( check_align "$sso" )" -ge 16384 ] || warn "警告: libandroid-shmem 的 PT_LOAD p_align 不足 16KB"
+    cp "$sso" "$JNI/libandroidshmem.so"
+    chmod 644 "$JNI/libandroidshmem.so"
+    log "  libandroid-shmem 已更新到 $sver"
+  fi
+fi
 
 # 替换（保持 644；容器验证 --version 时临时 755）
 cp "$bin" "$JNI/libproot.so"
