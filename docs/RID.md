@@ -176,7 +176,7 @@ app/build/reports/tests/testDebugUnitTest/index.html
 ### 测试设计规范（全仓库）
 
 - **从长期行为契约出发**：测试名称与断言描述系统稳定能力（用户可观察行为、公共接口语义、构建产物契约），禁止按本次改动视角命名或断言（如「替换下载」「保留下载入口」「核心链路」等变更日志式表述）。断言应保护长期成立的行为，而非只验证本次 diff。
-- **删除功能时删用例，不写反向断言**：功能下线（移除菜单项、废弃入口、删除命令）只删除对应用例与断言，禁止补「某菜单项不存在」「已移除的动作不再执行」这类只验证本次 diff 的反向断言——它把变更记录写进测试，后续任何实现调整都会误报。反向断言仅当契约本身要求「不允许出现」时才成立（如越权防护、禁止写入敏感字段）。
+- **删除功能时删用例，禁止墓碑断言**：功能下线（移除菜单项、废弃入口、删除命令、工具卡出清单）只删除对应用例与断言。禁止补「墓碑断言」——锁死「某项已移除/不再包含/应已不存在」的负向断言（如「工具清单不含 X」「已移除的 Y 不应出现在 Z 列表」「某分区不再包含 A」），它把变更记录写进测试，后续任何实现调整都会误报。反向断言仅当契约本身要求「不允许出现」时才成立（越权防护、禁止写入敏感字段、跨分区不重复等结构约束）；此时应改名为描述结构约束的正向契约（如「工具 id 在各分区不重复」），而不是记录某次删除。
 - **测试金字塔**：大量单元测试 + 适量集成测试 + 少量 E2E。能由单测验证的逻辑不上集成，能由集成验证的不堆 E2E；E2E 仅保留关键用户链路与高风险跨页约定。
 - **官网前端分层**（`site/tests/`）：
   - `unit/`：主题偏好等纯逻辑与异常分支，覆盖率门禁见上方命令；
@@ -220,6 +220,7 @@ app/build/reports/lint-results-debug.txt
 - **英文文案的数字占位符不要紧跟名词**（`%1$d sessions` 触发 lint `PluralsCandidate` error 并中断 `assembleDebug`）：把数字放在句尾，如 `Sessions: %1$d`、`Selected to commit: %1$d`；确需区分单复数时改用 `<plurals>` + `pluralStringResource`。
 - **新增工具/连接器文案资源必须同步 `ToolboxUi.kt` 的 titleKey→`R.string` 显式映射表**：模型层只存 key，映射表是 lint 判定 used 的依据，漏加则 `UnusedResources`（error）拦截 `assembleDebug`。
 - **Compose 点击回调内不得 `context.getString`**（lint `LocalContextGetResourceValueCall` error）：须组合期 `stringResource` 预取局部 val 再在回调里使用。
+- **Git 术语基准 = VS Code 官方简中语言包**（`vscode.git.i18n.json`）：Source Control=源代码管理、Commit message=提交消息、Remote=远程、Changes=更改、Stage=暂存、Unstage=取消暂存、Initialize Repository=初始化仓库、Added=已添加、Modified=已修改、Deleted=已删除、Renamed=已重命名、Untracked=未跟踪、Ignored=已忽略、Unmerged=存在冲突、diff=差异。唯一例外：**Discard 中文定「舍弃」**（产品定名，覆盖 VS Code 的「放弃」），英文仍用 `Discard`；撤销已提交更改（`git revert`）另译「还原/撤销」，勿与「舍弃」混用。
 
 ### 代码格式（Spotless + ktlint）
 
@@ -331,7 +332,7 @@ apksigner verify --verbose "$APK"
 
 - 品牌标：`site/` 统一使用 `public/logo.svg`（黑底浅图形），导航 / 页脚与 favicon 不区分深浅色。
 - 应用内 WebView 主题：页面经 `data-theme` 属性表达，应用内深浅经 `?theme=light|dark` 查询参数传递，站内导航保留参数、外部网站不追加。
-- 官网防缓存：官网域名页面（首页、隐私政策、用户协议）禁用缓存；无 `?theme=` 的普通浏览器跟随 `prefers-color-scheme`，禁 JS 回退深色。
+- 官网防缓存：官网域名页面（首页、隐私政策、用户协议）禁用缓存；无 `?theme=` 的普通浏览器默认浅色配色，禁 JS 回退浅色。
 
 ---
 

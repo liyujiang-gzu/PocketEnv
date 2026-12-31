@@ -5,6 +5,8 @@
     <string name="project_workspace_label">Working directory</string>
     <string name="project_workspace_hint">Tap to change; AI Agents launch under this path</string>
     <string name="project_dsh_launch">Launch DSH</string>
+    <string name="project_dsh_starting">Starting DSH web mode…</string>
+    <string name="project_dsh_exited">DSH exited</string>
     <string name="project_dsh_start_failed">Failed to launch DSH: %1$s</string>
     <string name="project_section_projects">Projects</string>
     <string name="project_new">New project</string>
@@ -21,6 +23,7 @@
     <string name="project_template_react">Electron (JS/TS) project</string>
     <string name="project_template_php">Laravel (PHP) project</string>
     <string name="project_template_android">Android (Kotlin) project</string>
+    <string name="project_template_hyperframes">HyperFrames (HTML) project</string>
     <string name="project_template_kotlin">Kuikly (Kotlin) project</string>
     <string name="project_template_rust">Tauri 2 (Rust) project</string>
     <string name="project_template_python">FastAPI (Python) project</string>
@@ -31,6 +34,8 @@
     <string name="project_name_label">Project name</string>
     <string name="project_new_vue3_title">New Vue 3 (TypeScript) project</string>
     <string name="project_new_android_title">New Android (Kotlin) project</string>
+    <string name="project_new_hyperframes_title">New HyperFrames (HTML) project</string>
+    <string name="project_hyperframes_missing">hyperframes command not found. Install “HyperFrames Rendering” in Settings → Agent → Workflows first</string>
     <string name="project_create">Create</string>
     <string name="project_name_invalid">Invalid name: start with a letter/digit; only letters, digits and . _ -</string>
     <string name="project_create_started">Creating project “%1$s”…</string>
@@ -42,6 +47,10 @@
     <string name="project_empty">No projects in the working directory yet. Open the terminal from the top right to create a directory</string>
     <string name="project_loading">Scanning projects…</string>
     <string name="project_git_log_loading">Loading commit history…</string>
+    <string name="project_git_undo">Undo</string>
+    <string name="project_git_undo_title">Undo this commit?</string>
+    <string name="project_git_undo_message">The branch moves back to before %1$s; its changes stay as uncommitted worktree changes.</string>
+    <string name="project_git_undo_done">Commit undone</string>
     <string name="project_open_with_format">Open with %1$s</string>
     <string name="project_action_delete">Delete project</string>
     <string name="project_action_delete_menu">Delete</string>

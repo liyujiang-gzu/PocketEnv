@@ -257,6 +257,22 @@ class GitOpsTest {
     }
 
     @Test
+    fun `未推送探测脚本只取顶行并排除远程分支`() {
+        assertEquals(
+            "cd '/root/work/web' && git log -n 1 --format=%h HEAD --not --remotes --min-parents=1 2>/dev/null || true",
+            GitOpsDiff.unpushedHeadScript("/root/work/web"),
+        )
+    }
+
+    @Test
+    fun `撤销未推送提交脚本为 mixed reset 到父提交`() {
+        assertEquals(
+            "cd '/root/work/web' && git reset --mixed 'abc1234'^",
+            GitOpsStatus.undoCommitScript("/root/work/web", "abc1234"),
+        )
+    }
+
+    @Test
     fun `历史解析按分隔符还原字段并跳过坏行`() {
         val output = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复 登录\u001f\n坏行\n"
         assertEquals(

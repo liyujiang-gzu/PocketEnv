@@ -52,6 +52,7 @@ sealed interface DialogState {
             val options: List<String>,
             val selected: Int = 0,
             val confirmLabel: String? = null,
+            val message: String? = null,
         ) : DialogState
 
     /** 多选项：id 供事件识别，label 用于展示；downloadable 为 true 表示尚未安装，渲染为下载入口而非勾选框。 */
@@ -72,6 +73,8 @@ sealed interface DialogState {
             val confirmLabel: String,
             /** 选项行间距（dp），默认 4；需要更疏朗的列表可单独加大。 */
             val itemSpacing: Int = 4,
+            /** 顶部状态行（如 Playwright 主包是否已安装）；未安装时点击下载图标触发安装。 */
+            val status: FormStatus? = null,
         ) : DialogState
 
     /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与舍弃分组。 */
@@ -99,7 +102,10 @@ sealed interface DialogState {
         val label: String,
     )
 
-    /** 表单字段：label + 初始值；password 掩码，multiline 多行，readOnly 禁用编辑（如固定主机），options 非空时可下拉选择。 */
+    /**
+     * 表单字段：label + 初始值；password 掩码，multiline 多行，readOnly 禁用编辑（如固定主机），
+     * options 非空时可下拉选择；selectOnly 时下拉框只能从列表选择、禁止手动输入。
+     */
     data class Field
         @JvmOverloads
         constructor(
@@ -109,6 +115,7 @@ sealed interface DialogState {
             val multiline: Boolean = false,
             val options: List<String> = emptyList(),
             val readOnly: Boolean = false,
+            val selectOnly: Boolean = false,
         )
 
     /** 表单字段下方的操作按钮；fieldIndex 指向所属字段，点击时经 [cn.qqtheme.pocketenv.shared.state.DialogEvent.FormActionPressed] 回传当前全部字段值。 */
@@ -128,7 +135,17 @@ sealed interface DialogState {
             val error: String? = null,
             /** 字段下方的操作按钮（如获取模型列表）。 */
             val actions: List<FormAction> = emptyList(),
+            /** 表单顶部的状态行（如 FFmpeg 是否已安装）；未安装时点击下载图标触发安装。 */
+            val status: FormStatus? = null,
         ) : DialogState
+
+    /** 表单顶部状态行：label 展示名称，installed 决定显示勾还是下载图标，描述文案由调用方提供。 */
+    data class FormStatus(
+        val label: String,
+        val installed: Boolean,
+        val installedDescription: String,
+        val downloadDescription: String,
+    )
 
     data class Output
         @JvmOverloads
@@ -198,11 +215,14 @@ sealed interface DialogState {
      * 提交历史列表：整行可点击，右侧箭头提示可查看详情。
      * - 主文案为提交说明，副文案为「短 hash · 日期 · 作者」
      * - 点击经 [cn.qqtheme.pocketenv.shared.state.DialogEvent.GitLogItemClicked] 回传 hash
+     * - [undoLabel] 由调用方提供（避免共享渲染器引用具体功能的字符串资源）；
+     *   仅 [GitLogItem.undoable] 的条目（顶行未推送提交）在行内显示该撤销入口
      */
     data class GitLogList(
         val title: String,
         val items: List<GitLogItem>,
         val emptyLabel: String,
+        val undoLabel: String = "",
     ) : DialogState
 
     data class GitLogItem(
@@ -213,6 +233,8 @@ sealed interface DialogState {
         val graph: String = "",
         /** 指向该提交的分支/标签装饰（如 `HEAD -> main`、`tag: v1.0`），以小标签展示。 */
         val refs: List<String> = emptyList(),
+        /** 未推送的顶行提交为 true：行内显示危险色撤销入口。 */
+        val undoable: Boolean = false,
     )
 }
 

@@ -42,7 +42,7 @@ void test('首页顶部导航操作区由语言与主题偏好切换构成', () 
   assert.equal(groups.length, 2)
 
   const langButton = nav.match(/<button[^>]*data-lang-active="zh"[^>]*>/)
-  const themeButton = nav.match(/<button[^>]*data-theme-active="dark"[^>]*>/)
+  const themeButton = nav.match(/<button[^>]*data-theme-active="light"[^>]*>/)
   assert.ok(langButton, '缺少语言切换按钮')
   assert.ok(themeButton, '缺少主题切换按钮')
   assert.match(langButton[0], /aria-label="切换语言"/)
@@ -82,7 +82,7 @@ void test('专业版页独立提供介绍、对比与下载引导', () => {
 
 void test('桌面版页展示规划中提示、产品副标题与返回官网入口', () => {
   assert.match(desktopHtml, /规划中，敬请期待/)
-  assert.match(desktopHtml, /PADE（Portable Agentic Development Environment，派堤）——派智能体干活，稳如堤坝。/)
+  assert.match(desktopHtml, /PADE（Portable Agentic Development Environment，派堤）——只管派活，固若金堤。/)
   assert.match(desktopHtml, /href="index\.html"/)
   assert.match(desktopHtml, /class="brand-name"/)
 })

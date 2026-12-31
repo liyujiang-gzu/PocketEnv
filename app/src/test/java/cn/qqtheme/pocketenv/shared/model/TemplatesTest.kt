@@ -48,6 +48,14 @@ class TemplatesTest {
     }
 
     @Test
+    fun `HyperFrames 创建脚本拒绝已存在目录并在工作区执行 init`() {
+        val script = Templates.hyperframesInitScript("/root/work", "hello-video")
+        assertTrue(script.contains("-e '/root/work/hello-video'"))
+        assertTrue(script.contains("目标目录已存在"))
+        assertTrue(script.contains("mkdir -p '/root/work' && cd '/root/work' && hyperframes init 'hello-video'"))
+    }
+
+    @Test
     fun `包描述文件的 name 被替换`() {
         val json = "{\n  \"name\": \"hello-vue3\",\n  \"version\": \"0.0.0\"\n}"
         assertEquals(

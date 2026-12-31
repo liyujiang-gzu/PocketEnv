@@ -39,6 +39,15 @@ interface GitApi {
     /** 最近提交流水。 */
     fun gitLog(dir: String): String
 
+    /** 顶行提交是否未推送：HEAD 不在任何远程分支时返回其短 hash，否则空串。 */
+    fun gitUnpushedHead(dir: String): String
+
+    /** 撤销未推送提交（`git reset --mixed <hash>^`）：分支退回，改动保留为工作区未提交更改。 */
+    fun gitUndoCommit(
+        dir: String,
+        hash: String,
+    ): String
+
     /** 单个提交的完整补丁（提交信息 + 逐文件 diff）。 */
     fun gitCommitDiff(
         dir: String,

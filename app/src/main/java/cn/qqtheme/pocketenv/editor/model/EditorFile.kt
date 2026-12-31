@@ -270,6 +270,10 @@ object EditorFiles {
         if (name in SHELL_DOTFILES) return EditorLanguage.SHELL
         // Dockerfile 无扩展名，按文件名识别（含 dockerfile.dev 等变体）
         if (name == "dockerfile" || name.startsWith("dockerfile.")) return EditorLanguage.DOCKERFILE
+        // Makefile / justfile 无扩展名，按文件名识别为 TOML-like 语法
+        if (name == "makefile" || name == "gnumakefile" || name == "justfile" || name == ".justfile" || name == ".just") {
+            return EditorLanguage.TOML_LIKE
+        }
         val extension = name.substringAfterLast('.', "")
         return when (extension) {
             "kt", "kts" -> EditorLanguage.KOTLIN

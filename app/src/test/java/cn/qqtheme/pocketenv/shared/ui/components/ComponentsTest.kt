@@ -20,6 +20,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -28,6 +31,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -300,6 +304,97 @@ class ComponentsTest {
         compose.onNodeWithTag(TestTags.dialogFieldOption(0, 1)).performClick()
         compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
         assertEquals(listOf("gpt-image-1.5"), values)
+    }
+
+    @Test
+    fun 仅选择下拉字段不可输入且当前项带勾() {
+        var values: List<String>? = null
+        val selectedDesc = RuntimeEnvironment.getApplication().getString(R.string.dialog_option_selected)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Form(
+                        title = "Node.js 配置",
+                        fields =
+                            listOf(
+                                DialogState.Field(
+                                    "默认版本",
+                                    "v24",
+                                    options = listOf("v22", "v24"),
+                                    selectOnly = true,
+                                ),
+                            ),
+                        confirmLabel = "保存",
+                    ),
+                    onEvent = { event -> if (event is DialogEvent.FormConfirmed) values = event.values },
+                )
+            }
+        }
+        compose
+            .onNodeWithTag(TestTags.dialogField(0))
+            .assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsActions.SetText))
+            .performClick()
+        compose.onAllNodesWithContentDescription(selectedDesc, useUnmergedTree = true).assertCountEquals(1)
+        compose.onNodeWithTag(TestTags.dialogFieldOption(0, 0)).performClick()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        assertEquals(listOf("v22"), values)
+    }
+
+    @Test
+    fun 表单顶部状态行已安装显示勾未安装显示下载() {
+        val app = RuntimeEnvironment.getApplication()
+        var pressed = 0
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Form(
+                        title = "视频编辑",
+                        fields = listOf(DialogState.Field("视频存储路径", "/root/Movies")),
+                        confirmLabel = "下一步",
+                        status =
+                            DialogState.FormStatus(
+                                "FFmpeg",
+                                installed = false,
+                                installedDescription = app.getString(R.string.settings_mcp_ffmpeg_installed),
+                                downloadDescription = app.getString(R.string.settings_mcp_ffmpeg_download),
+                            ),
+                    ),
+                    onEvent = { if (it is DialogEvent.FormStatusPressed) pressed++ },
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.dialogFormStatus()).assertIsDisplayed()
+        compose
+            .onNodeWithContentDescription(app.getString(R.string.settings_mcp_ffmpeg_download))
+            .performClick()
+        assertEquals(1, pressed)
+    }
+
+    @Test
+    fun 表单顶部状态行已安装显示勾() {
+        val app = RuntimeEnvironment.getApplication()
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Form(
+                        title = "视频编辑",
+                        fields = listOf(DialogState.Field("视频存储路径", "/root/Movies")),
+                        confirmLabel = "下一步",
+                        status =
+                            DialogState.FormStatus(
+                                "FFmpeg",
+                                installed = true,
+                                installedDescription = app.getString(R.string.settings_mcp_ffmpeg_installed),
+                                downloadDescription = app.getString(R.string.settings_mcp_ffmpeg_download),
+                            ),
+                    ),
+                    onEvent = {},
+                )
+            }
+        }
+        compose
+            .onNodeWithContentDescription(app.getString(R.string.settings_mcp_ffmpeg_installed))
+            .assertIsDisplayed()
     }
 
     @Test

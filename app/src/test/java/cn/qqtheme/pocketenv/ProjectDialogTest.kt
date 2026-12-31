@@ -60,6 +60,48 @@ class ProjectDialogTest {
     }
 
     @Test
+    fun `启动DSH等待弹窗实时显示日志并在成功后关闭`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.beginDshLaunch()
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertEquals(app.getString(R.string.project_dsh_launch), dialog.title)
+        assertTrue("启动中应显示进度并禁止关闭", dialog.busy)
+        assertTrue("启动日志应按等宽日志展示", dialog.monospace)
+
+        viewModel.appendDshLog("starting dsh web")
+        assertTrue((viewModel.ui.dialog as DialogState.Output).text.contains("starting dsh web"))
+
+        viewModel.finishDshLaunch()
+        assertNull("拿到地址后应关闭等待弹窗", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `启动DSH失败时等待弹窗展示错误与日志`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.beginDshLaunch()
+        viewModel.appendDshLog("dsh: command not found")
+
+        viewModel.failDshLaunch("退出码 127")
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertFalse("失败后应允许关闭弹窗", dialog.busy)
+        assertTrue("应展示失败原因", dialog.text.contains(app.getString(R.string.project_dsh_start_failed, "退出码 127")))
+        assertTrue("应保留启动日志", dialog.text.contains("dsh: command not found"))
+    }
+
+    @Test
+    fun `启动DSH进程提前退出时等待弹窗展示退出提示与日志`() {
+        val viewModel = ProjectViewModel(app)
+        viewModel.beginDshLaunch()
+        viewModel.appendDshLog("boot line")
+
+        viewModel.endDshLaunch()
+        val dialog = viewModel.ui.dialog as DialogState.Output
+        assertFalse("退出后应允许关闭弹窗", dialog.busy)
+        assertTrue(dialog.text.contains(app.getString(R.string.project_dsh_exited)))
+        assertTrue(dialog.text.contains("boot line"))
+    }
+
+    @Test
     fun `名称不合法时提示且不回调`() {
         val viewModel = ProjectViewModel(app)
         var created: String? = null
@@ -111,7 +153,8 @@ class ProjectDialogTest {
 
         assertEquals(app.getString(R.string.terminal_stop_running_title), dialog.title)
         assertEquals(app.getString(R.string.terminal_stop_running_message, "1. bash"), dialog.message)
-        assertTrue("结束会话是可中断操作，确认按钮应带警告色", dialog.warning)
+        assertTrue("结束会话为破坏性操作，确认按钮应为危险色", dialog.danger)
+        assertFalse("危险色已覆盖警告语义，不应同时标记警告", dialog.warning)
 
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 

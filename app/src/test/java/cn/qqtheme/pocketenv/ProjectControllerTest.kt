@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import android.content.Context
 import android.os.Looper
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -59,6 +60,7 @@ class ProjectControllerTest {
             Prefs(app).clear()
             ConsentSection.setConsentGranted(app, true)
             projectRepo.clear()
+            projectRepo.hyperframesAvailable = true
         }
 
     @After
@@ -257,6 +259,33 @@ class ProjectControllerTest {
         )
     }
 
+    @Test
+    fun `HyperFrames 模板命令可用时弹名称输入框`() {
+        TestRootfs.fakeInstalled(app)
+        val controller = buildActivity().projectController
+        controller.onCreate()
+
+        controller.onNewProjectTemplate(ProjectTemplateKeys.HYPERFRAMES)
+
+        await { controller.ui.dialog is DialogState.Input }
+        val dialog = controller.ui.dialog as DialogState.Input
+        assertEquals(app.getString(R.string.project_new_hyperframes_title), dialog.title)
+        assertEquals("默认项目名应为 hello-video", "hello-video", dialog.initial)
+    }
+
+    @Test
+    fun `HyperFrames 模板命令缺失时提示先安装且不弹名称输入框`() {
+        TestRootfs.fakeInstalled(app)
+        projectRepo.hyperframesAvailable = false
+        val controller = buildActivity().projectController
+        controller.onCreate()
+
+        controller.onNewProjectTemplate(ProjectTemplateKeys.HYPERFRAMES)
+
+        await { SnackbarManager.lastMessage?.message == app.getString(R.string.project_hyperframes_missing) }
+        assertNull("命令缺失不应进入项目名输入弹窗", controller.ui.dialog)
+    }
+
     private fun buildActivity(): MainActivity {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
         opened += controller
@@ -307,6 +336,11 @@ class ProjectControllerTest {
         override fun fetchUpdateMetaText(url: String): String = record("fetchUpdateMetaText:$url")
 
         override fun gitInstalledStatus(): String = record("gitInstalledStatus").let { "git=1" }
+
+        @Volatile
+        var hyperframesAvailable = true
+
+        override fun hyperframesStatus(): String = record("hyperframesStatus").let { if (hyperframesAvailable) "hyperframes=1" else "hyperframes=0" }
 
         override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs:$dir")
     }

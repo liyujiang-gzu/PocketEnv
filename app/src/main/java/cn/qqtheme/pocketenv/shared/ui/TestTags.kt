@@ -175,6 +175,9 @@ object TestTags {
 
     fun dialogFieldAction(index: Int) = "dialog_field_action_$index"
 
+    /** 表单顶部状态行（如 FFmpeg 安装状态）。 */
+    fun dialogFormStatus() = "dialog_form_status"
+
     /** 凭据列表行的「编辑」「删除」按钮：按凭据 key 唯一标识，避免多行共用同一 tag。 */
     fun credentialEdit(key: String) = "credential_edit_$key"
 
@@ -182,6 +185,9 @@ object TestTags {
 
     /** 历史记录列表行：按提交短 hash 定位。 */
     fun gitLogItem(hash: String) = "git_log_item_$hash"
+
+    /** 历史记录列表行的「撤销」按钮（仅未推送顶行）：按提交短 hash 定位。 */
+    fun gitLogUndo(hash: String) = "git_log_undo_$hash"
 
     fun dialogFieldOption(
         index: Int,

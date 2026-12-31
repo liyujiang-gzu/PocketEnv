@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -71,6 +72,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
+import cn.qqtheme.pocketenv.shared.ui.components.gitCommitCountColor
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import com.termux.view.TerminalView
 import org.junit.Assert.assertEquals
@@ -304,6 +306,31 @@ class TerminalScreenTest {
         assertEquals(DialogEvent.GitLogItemClicked("abc1234"), callbacks.dialogEvent)
         // 底部弹窗形态：无文字关闭按钮，关闭路径由 BottomSheetDialogTest 钉
         compose.onNodeWithTag(TestTags.DIALOG_CANCEL).assertDoesNotExist()
+    }
+
+    @Test
+    fun 未推送顶行显示撤销按钮且点击回传事件() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            TerminalUiState().copy(
+                dialog =
+                    DialogState.GitLogList(
+                        title = "历史记录",
+                        items =
+                            listOf(
+                                DialogState.GitLogItem("abc1234", "修复登录", "abc1234 · 2026-12-18 · alice", undoable = true),
+                                DialogState.GitLogItem("def5678", "特性", "def5678 · 2026-12-17 · bob"),
+                            ),
+                        emptyLabel = "暂无提交历史",
+                        undoLabel = "撤销",
+                    ),
+            )
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.gitLogUndo("abc1234")).assertIsDisplayed().assertHasClickAction()
+        compose.onNodeWithTag(TestTags.gitLogUndo("def5678")).assertDoesNotExist()
+        compose.onNodeWithTag(TestTags.gitLogUndo("abc1234")).performClick()
+        assertEquals(DialogEvent.GitLogUndoClicked("abc1234"), callbacks.dialogEvent)
     }
 
     @Test
@@ -992,6 +1019,15 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_menu_delete_clean.txt").performClick()
         compose.waitForIdle()
         assertEquals("clean.txt", callbacks.deleted)
+    }
+
+    @Test
+    fun Git提交计数非零时使用警告色() {
+        val warning = Color(0xFFFFB74D)
+        val normal = Color(0xFF112233)
+        assertEquals("有变更用警告色", warning, gitCommitCountColor(1, warning, normal))
+        assertEquals("有变更用警告色", warning, gitCommitCountColor(3, warning, normal))
+        assertEquals("无变更用默认色", normal, gitCommitCountColor(0, warning, normal))
     }
 
     @Test

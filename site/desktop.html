@@ -15,14 +15,10 @@
 <meta property="og:title" content="桌面版 | 口袋环境 PocketEnv">
 <meta property="og:description" content="规划中，敬请期待。">
 <meta property="og:url" content="https://pocketenv.qqtheme.cn/desktop.html">
-<meta name="theme-color" content="#0a0b0c" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f4fafb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#f4fafb">
 <style>
-:root { --bg: #0a0b0c; --text: #eef1f4; --accent: #4dd0e1; }
-html[data-theme="light"] { --bg: #f4fafb; --text: #161d1e; --accent: #00666e; }
-@media (prefers-color-scheme: light) {
-  html:not([data-theme="dark"]) { --bg: #f4fafb; --text: #161d1e; --accent: #00666e; }
-}
+:root { --bg: #f4fafb; --text: #161d1e; --accent: #00666e; }
+html[data-theme="dark"] { --bg: #0a0b0c; --text: #eef1f4; --accent: #4dd0e1; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
 body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans CJK SC", sans-serif; }
 .desktop-plan { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }

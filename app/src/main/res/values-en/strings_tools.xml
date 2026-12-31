@@ -50,6 +50,8 @@
     <string name="tool_python315_summary">Official prebuilt CPython %1$s with pip/venv; coexists with other versions</string>
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral\'s fast Python package manager (replaces pip/venv); requires Python 3</string>
+    <string name="tool_pnpm_title">pnpm</string>
+    <string name="tool_pnpm_summary">Fast npm-compatible frontend package manager (standalone, no Node install needed); pnpr plugin installed alongside</string>
     <string name="tool_build_title">C/C++</string>
     <string name="tool_build_summary">gcc, g++ and libc6-dev; the C/C++ native toolchain</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>
@@ -83,8 +85,8 @@
     <string name="tool_rust_summary">Latest stable via the rustup mirror script, includes cargo</string>
     <string name="tool_make_title">GNU Make</string>
     <string name="tool_make_summary">GNU make build tool for Makefile-based builds</string>
-    <string name="tool_just_title">Just</string>
-    <string name="tool_just_summary">Cross-language task runner: one justfile entrypoint and local CI reproduction; official arm64 binary</string>
+    <string name="tool_aster_title">Aster</string>
+    <string name="tool_aster_summary">Polyglot monorepo build orchestrator; official arm64 binary</string>
     <!-- Databases -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">Traditional relational database; initialize and start the service after install</string>
@@ -119,7 +121,7 @@
     <string name="tool_rehearse_summary">Deployment rehearsal and release verification</string>
     <string name="tool_actrun_title">actrun</string>
     <string name="tool_actrun_summary">Local CI runner executing Actions workflows</string>
-    <string name="tool_ainovel_title">ainovel-cli</string>
+    <string name="tool_ainovel_title">AI Novel CLI</string>
     <string name="tool_ainovel_summary">by voocel · official script install (writes full-length novels)</string>
     <string name="tool_gitea_title">Gitea</string>
     <string name="tool_gitea_summary">Lightweight self-hosted Git service; official linux-arm64 binary, data directory chosen on first run</string>
@@ -134,34 +136,36 @@
     <string name="tool_claude_summary">Anthropic · npm @anthropic-ai/claude-code</string>
     <string name="tool_codex_title">Codex CLI</string>
     <string name="tool_codex_summary">OpenAI · npm @openai/codex</string>
-    <string name="tool_gemini_title">Gemini CLI</string>
-    <string name="tool_gemini_summary">Google · npm @google/gemini-cli</string>
     <string name="tool_antigravity_title">Antigravity CLI</string>
     <string name="tool_antigravity_summary">Google · official install script, personal edition (successor to Gemini)</string>
     <string name="tool_copilot_title">Copilot CLI</string>
     <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
     <string name="tool_pi_title">Pi</string>
-    <string name="tool_pi_summary">pi.dev · official install script (pi command)</string>
+    <string name="tool_pi_summary">Earendil · official install script</string>
     <string name="tool_kilo_title">Kilo Code</string>
-    <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
+    <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli (opencode-based)</string>
+    <string name="tool_kiro_title">Kiro CLI</string>
+    <string name="tool_kiro_summary">Amazon · official install script</string>
+    <string name="tool_grok_title">Grok Build</string>
+    <string name="tool_grok_summary">SpaceXAI · official install script (successor to Cursor)</string>
     <string name="tool_codebuddy_title">CodeBuddy</string>
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
     <string name="tool_open_code_review_title">Open Code Review</string>
-    <string name="tool_open_code_review_summary">Alibaba · official install script (ocr command to review code)</string>
-    <string name="tool_qodercn_title">Qoder CLI (CN)</string>
-    <string name="tool_qodercn_summary">Qoder · official install script (qoderclicn command, data in ~/.qoder-cn)</string>
+    <string name="tool_open_code_review_summary">Alibaba · official install script (review code)</string>
+    <string name="tool_qodercn_title">Qoder CLI</string>
+    <string name="tool_qodercn_summary">Qoder · official install script (Chinese version)</string>
     <string name="tool_qodercli_title">Qoder CLI</string>
-    <string name="tool_qodercli_summary">Qoder · official install script (qodercli command, data in ~/.qoder, ~/.qodersec)</string>
+    <string name="tool_qodercli_summary">Qoder · official install script (International version)</string>
     <string name="tool_trae_title">Trae CLI</string>
-    <string name="tool_trae_summary">ByteDance · official install script (traecli command, data in ~/.trae)</string>
+    <string name="tool_trae_summary">ByteDance · official install script</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · official install script (includes the Qoder runtime base)</string>
     <string name="tool_mimo_title">MiMoCode</string>
-    <string name="tool_mimo_summary">Xiaomi · official install script (mimo command, opencode-based)</string>
+    <string name="tool_mimo_summary">Xiaomi · official install script (opencode-based)</string>
     <string name="tool_codewhale_title">CodeWhale</string>
-    <string name="tool_codewhale_summary">CodeWhale · official install script (codewhale command, data in ~/.codewhale)</string>
+    <string name="tool_codewhale_summary">CodeWhale · official install script</string>
     <string name="tool_dsh_title">DeepSeek Harness</string>
-    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh (dsh command)</string>
+    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh</string>
     <!-- MCP connectors -->
     <string name="tool_gen_image_title">Image Generation</string>
     <string name="tool_gen_image_summary">gen-image · OpenAI-compatible image generation, text-to-image and editing (model configurable)</string>
@@ -169,4 +173,6 @@
     <string name="tool_sculta_3d_summary">sculta-3d · a pure-Rust headless engine similar to Blender</string>
     <string name="tool_ai_search_mcp_title">AI Search</string>
     <string name="tool_ai_search_mcp_summary">ai-search-mcp · free multi-engine web search (Bing/360/Baidu/Sogou etc., no API key)</string>
+    <string name="tool_ffmpeg_skill_title">Video Editing</string>
+    <string name="tool_ffmpeg_skill_summary">ffmpeg-skill · local FFmpeg video editing, captions and transcoding (no API key)</string>
 </resources>

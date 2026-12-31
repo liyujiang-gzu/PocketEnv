@@ -73,6 +73,21 @@ class GitCoordinator(
     /** 最近提交流水。 */
     fun log(dir: String): List<GitCommit> = GitOpsDiff.parseLog(repository.gitLog(dir))
 
+    /** 顶行提交是否未推送：返回可撤销的顶行短 hash；空串表示顶行已推送。 */
+    fun unpushedHead(dir: String): String =
+        repository
+            .gitUnpushedHead(dir)
+            .trim()
+            .lineSequence()
+            .firstOrNull()
+            .orEmpty()
+
+    /** 撤销未推送提交（mixed reset 到父提交），改动保留为工作区未提交更改。 */
+    fun undoCommit(
+        dir: String,
+        hash: String,
+    ): String = repository.gitUndoCommit(dir, hash)
+
     /** 单个提交补丁正文：空输出用 [emptyLabel]，超长按 [truncatedLabel] 截断。 */
     fun commitDiffBody(
         dir: String,

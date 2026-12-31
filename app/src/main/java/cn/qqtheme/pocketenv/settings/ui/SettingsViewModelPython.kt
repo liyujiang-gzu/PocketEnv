@@ -61,11 +61,13 @@ internal fun SettingsViewModel.showPythonConfig(
                         context.getString(R.string.settings_python_config_default_version),
                         values.getOrElse(0) { "" },
                         options = versionOptions,
+                        selectOnly = true,
                     ),
                     DialogState.Field(
                         context.getString(R.string.settings_python_config_package_source),
                         values.getOrElse(1) { "" },
                         options = pypiOptions,
+                        selectOnly = true,
                     ),
                 ),
             confirmLabel = context.getString(R.string.dialog_ok),

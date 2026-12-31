@@ -40,7 +40,7 @@ import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.ProBadge
-import cn.qqtheme.pocketenv.shared.ui.components.ProGuideDialog
+import cn.qqtheme.pocketenv.shared.ui.components.ProEntryCard
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.title
 
@@ -242,7 +242,6 @@ private fun FontsRow(
 @Composable
 private fun GithubProxySection(callbacks: SettingsCallbacks) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var showNodesGuide by remember { mutableStateOf(false) }
     var showDisclaimer by remember { mutableStateOf(false) }
     CollapsibleServiceRow(
         title = stringResource(R.string.settings_row_github_proxy),
@@ -252,27 +251,17 @@ private fun GithubProxySection(callbacks: SettingsCallbacks) {
         expanded = expanded,
         onToggleExpand = { expanded = !expanded },
     ) {
-        ItemCard(
+        ProEntryCard(
+            feature = stringResource(R.string.settings_row_github_proxy),
             title = stringResource(R.string.settings_github_proxy_nodes),
             subtitle = stringResource(R.string.settings_github_proxy_nodes_desc),
-            trailing = { ProBadge() },
             modifier = Modifier.testTag(TestTags.settingsRow("github_proxy_nodes")),
-            onClick = { showNodesGuide = true },
+            onDownload = { callbacks.onDownloadPro() },
         )
         ItemCard(
             title = stringResource(R.string.settings_github_proxy_disclaimer),
             modifier = Modifier.testTag(TestTags.settingsRow("github_proxy_disclaimer")),
             onClick = { showDisclaimer = true },
-        )
-    }
-    if (showNodesGuide) {
-        ProGuideDialog(
-            feature = stringResource(R.string.settings_row_github_proxy),
-            onDismiss = { showNodesGuide = false },
-            onDownload = {
-                showNodesGuide = false
-                callbacks.onDownloadPro()
-            },
         )
     }
     if (showDisclaimer) {

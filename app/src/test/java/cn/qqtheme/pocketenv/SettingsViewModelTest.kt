@@ -36,6 +36,7 @@ import cn.qqtheme.pocketenv.settings.ui.confirmSkillUninstall
 import cn.qqtheme.pocketenv.settings.ui.credentialFor
 import cn.qqtheme.pocketenv.settings.ui.expandGitSection
 import cn.qqtheme.pocketenv.settings.ui.expandSection
+import cn.qqtheme.pocketenv.settings.ui.installGenImageLauncher
 import cn.qqtheme.pocketenv.settings.ui.maybeShowBatteryWarning
 import cn.qqtheme.pocketenv.settings.ui.mirrorChoices
 import cn.qqtheme.pocketenv.settings.ui.onGitConfigAction
@@ -45,6 +46,7 @@ import cn.qqtheme.pocketenv.settings.ui.setToolQuery
 import cn.qqtheme.pocketenv.settings.ui.showAiSearchRegionPicker
 import cn.qqtheme.pocketenv.settings.ui.showBackupConfirm
 import cn.qqtheme.pocketenv.settings.ui.showDbUserDialog
+import cn.qqtheme.pocketenv.settings.ui.showFfmpegRootsForm
 import cn.qqtheme.pocketenv.settings.ui.showGenImageConfigForm
 import cn.qqtheme.pocketenv.settings.ui.showGitAuthorForm
 import cn.qqtheme.pocketenv.settings.ui.showGitBranchInput
@@ -54,13 +56,16 @@ import cn.qqtheme.pocketenv.settings.ui.showHostCredentialForm
 import cn.qqtheme.pocketenv.settings.ui.showMcpAgentPicker
 import cn.qqtheme.pocketenv.settings.ui.showNodeConfig
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
+import cn.qqtheme.pocketenv.settings.ui.showPlaywrightBrowserPicker
 import cn.qqtheme.pocketenv.settings.ui.showPythonConfig
 import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
 import cn.qqtheme.pocketenv.settings.ui.toggleSection
 import cn.qqtheme.pocketenv.settings.ui.toggleVersionGroup
+import cn.qqtheme.pocketenv.shared.model.GenImageConfig
 import cn.qqtheme.pocketenv.shared.model.GitCredential
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
+import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.installCommand
@@ -649,7 +654,7 @@ class SettingsViewModelTest {
     fun `连接器勾选列表只列已安装编程智能体`() =
         runBlocking {
             viewModel.applyStatus(
-                mapOf("opencode" to true, "claude" to true, "pi" to true, "mimo" to true, "codewhale" to true, "dsh" to true, "open-code-review" to true),
+                mapOf("opencode" to true, "claude" to true, "pi" to true, "mimo" to true, "codewhale" to true, "grok" to true, "dsh" to true, "open-code-review" to true),
                 "",
                 "",
                 "",
@@ -660,8 +665,8 @@ class SettingsViewModelTest {
             viewModel.showMcpAgentPicker(Toolbox.find("gen-image")!!) { }
             val dialog = viewModel.ui.dialog as DialogState.MultiSelect
             assertEquals(
-                "仅 MCP 宿主（含智能体基底中的 Pi）出现在勾选列表，dsh 与其他智能体不出现",
-                listOf("opencode", "claude", "pi", "mimo", "codewhale"),
+                "仅 MCP 宿主（含智能体基底中的 Pi）出现在勾选列表，dsh 与业务智能体不出现",
+                listOf("opencode", "claude", "pi", "grok", "mimo", "codewhale"),
                 dialog.options.map { it.id },
             )
         }
@@ -772,11 +777,180 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun `showPlaywrightBrowserPicker 顶部展示Playwright主包安装状态`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("playwright-mcp" to true), "", "", "", "", 0)
+            var installs = 0
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+                onInstall = { installs++ },
+            ) {}
+            val status = (viewModel.ui.dialog as DialogState.MultiSelect).status
+            assertNotNull("浏览器弹窗应展示 Playwright 主包状态行", status)
+            assertTrue("主包已安装应打勾", status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
+            assertEquals("主包已安装时点状态行不应触发安装", 0, installs)
+            assertNotNull("已安装时点状态行弹窗应保持打开", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 主包未安装点击状态行触发安装`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var installs = 0
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+                onInstall = { installs++ },
+            ) {}
+            val status = (viewModel.ui.dialog as DialogState.MultiSelect).status
+            assertNotNull(status)
+            assertFalse("主包未安装不应打勾", status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
+            assertEquals("点击下载图标应触发主包安装", 1, installs)
+            assertNull("跳终端前弹窗应关闭", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightSourcePicker 下载源为单选且按所选镜像下载`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var downloaded: Pair<String, String?>? = null
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { browser, mirror -> downloaded = browser to mirror },
+            ) {}
+            viewModel.onDialogEvent(DialogEvent.MultiSelectDownloadRequested("chromium"))
+            await { viewModel.ui.dialog is DialogState.Choose }
+            val source = viewModel.ui.dialog as DialogState.Choose
+            assertEquals("下载源应列出全部镜像项", ToolSource.PLAYWRIGHT_MIRRORS.size, source.options.size)
+            assertEquals(app.getString(R.string.settings_playwright_source_message), source.message)
+            assertEquals(app.getString(R.string.settings_playwright_source_confirm), source.confirmLabel)
+            viewModel.onDialogEvent(DialogEvent.Picked(0))
+            assertEquals(
+                "选中镜像项应按其主机下载",
+                "chromium" to ToolSource.PLAYWRIGHT_MIRRORS[0].url,
+                downloaded,
+            )
+            assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightSourcePicker 官方源不注入镜像主机`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var downloaded: Pair<String, String?>? = null
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { browser, mirror -> downloaded = browser to mirror },
+            ) {}
+            viewModel.onDialogEvent(DialogEvent.MultiSelectDownloadRequested("firefox"))
+            await { viewModel.ui.dialog is DialogState.Choose }
+            val officialIndex =
+                ToolSource.PLAYWRIGHT_MIRRORS.indexOfFirst { it.url.isBlank() }
+            viewModel.onDialogEvent(DialogEvent.Picked(officialIndex))
+            assertEquals("官方源为空串，不应注入镜像主机", "firefox" to null, downloaded)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 默认路径并规整输入`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("claude" to true), "", "", "", "", 0)
+            var picked: String? = null
+            viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { picked = it }
+            val form = viewModel.ui.dialog as DialogState.Form
+            assertEquals(app.getString(R.string.settings_mcp_ffmpeg_roots_label), form.fields.single().label)
+            assertEquals("/root/Movies", form.fields.single().initial)
+            assertFalse("默认未安装 ffmpeg", form.status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("~/Videos/")))
+            assertEquals("/root/Videos", picked)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 已安装显示勾`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("ffmpeg" to true), "", "", "", "", 0)
+            viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { }
+            assertTrue("已安装 ffmpeg 时状态行为已安装", (viewModel.ui.dialog as DialogState.Form).status!!.installed)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 未安装点击下载触发回调`() =
+        runBlocking {
+            viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+            var installs = 0
+            viewModel.showFfmpegRootsForm(
+                Toolbox.find("ffmpeg-skill")!!,
+                "/root/Movies",
+                onFfmpegInstall = { installs++ },
+            ) { }
+            assertFalse("未安装 ffmpeg 时状态行为未安装", (viewModel.ui.dialog as DialogState.Form).status!!.installed)
+            viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
+            assertEquals("点击下载图标应触发安装回调", 1, installs)
+        }
+
+    @Test
+    fun `showFfmpegRootsForm 空路径原地报错`() =
+        runBlocking {
+            var picked: String? = null
+            viewModel.showFfmpegRootsForm(Toolbox.find("ffmpeg-skill")!!, "/root/Movies") { picked = it }
+            viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("   ")))
+            assertNull("空路径不应确认", picked)
+            val form = viewModel.ui.dialog as DialogState.Form
+            assertNotNull("空路径应回显错误", form.error)
+            assertEquals("", form.fields.single().initial)
+        }
+
+    @Test
     fun `configureGenImage 已安装 node 时直接打开模型配置`() {
         viewModel.applyStatus(mapOf("node" to true), "", "", "", "", 0)
         viewModel.configureGenImage { _, _ -> }
         await { viewModel.ui.dialog is DialogState.Form }
         assertTrue("Node.js 已安装应直接进入模型配置", viewModel.ui.dialog is DialogState.Form)
+    }
+
+    @Test
+    fun `configureGenImage 当前存在任意 node -v 即可打开模型配置`() {
+        viewModel.applyStatus(emptyMap(), "", "", "", "", 0)
+        viewModel.ui.nodeCurrentVersion = "20.11.1"
+        viewModel.configureGenImage { _, _ -> }
+        await { viewModel.ui.dialog is DialogState.Form }
+        assertTrue("任意 node -v 可用即应进入模型配置，不要求 Node 22", viewModel.ui.dialog is DialogState.Form)
+    }
+
+    @Test
+    fun `installGenImageLauncher 任意 node -v 可用时直接写入启动器`() {
+        runBlocking { viewModel.prefs.putGenImageConfig(GenImageConfig("http://x", "key", "model")) }
+        viewModel.ui.nodeCurrentVersion = "20.11.1"
+        var captured: Pair<String, String>? = null
+        try {
+            viewModel.installGenImageLauncher { name, command -> captured = name to command }
+            await { captured != null }
+            val tool = Toolbox.find("gen-image")!!
+            assertEquals(app.getString(R.string.settings_install_action, tool.title(app)), captured?.first)
+            assertTrue(
+                "应写入包含已保存配置的启动器脚本，而不是引导安装 Node",
+                captured?.second?.contains("gen-image-mcp.cjs") == true,
+            )
+        } finally {
+            runBlocking { viewModel.prefs.clearGenImageConfig() }
+        }
+    }
+
+    @Test
+    fun `installGenImageLauncher 无可用 node 时进入 Node 安装引导`() {
+        runBlocking { viewModel.prefs.putGenImageConfig(GenImageConfig("http://x", "key", "model")) }
+        var captured: Pair<String, String>? = null
+        try {
+            viewModel.installGenImageLauncher { name, command -> captured = name to command }
+            await { viewModel.ui.dialog is DialogState.Confirm }
+            val dialog = viewModel.ui.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.settings_gen_image_node_required_title), dialog.title)
+            assertNull("无可用 Node 时不应直接写入启动器", captured)
+        } finally {
+            runBlocking { viewModel.prefs.clearGenImageConfig() }
+        }
     }
 
     @Test
@@ -808,6 +982,8 @@ class SettingsViewModelTest {
         assertEquals(2, form.fields.size)
         assertEquals(app.getString(R.string.settings_node_config_default_version), form.fields[0].label)
         assertEquals(app.getString(R.string.settings_node_config_package_registry), form.fields[1].label)
+        assertTrue("默认版本只能从列表选择", form.fields[0].selectOnly)
+        assertTrue("包源只能从列表选择", form.fields[1].selectOnly)
         assertEquals(3, form.fields[0].options.size)
         assertEquals(4, form.fields[1].options.size)
     }
@@ -854,6 +1030,8 @@ class SettingsViewModelTest {
         assertEquals(2, form.fields.size)
         assertEquals(app.getString(R.string.settings_python_config_default_version), form.fields[0].label)
         assertEquals(app.getString(R.string.settings_python_config_package_source), form.fields[1].label)
+        assertTrue("默认版本只能从列表选择", form.fields[0].selectOnly)
+        assertTrue("包源只能从列表选择", form.fields[1].selectOnly)
         assertEquals(4, form.fields[0].options.size)
         assertEquals(4, form.fields[1].options.size)
     }

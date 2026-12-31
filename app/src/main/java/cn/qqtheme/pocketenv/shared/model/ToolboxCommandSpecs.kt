@@ -38,8 +38,16 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                         "echo 已安装 Playwright（无头浏览器在「配置」里按需下载）"
                 },
                 remove = { tool ->
-                    // 卸载主包并清理已下载的无头浏览器缓存，再撤销各智能体的 MCP 注册
-                    "ubox-install npm-remove playwright ; rm -rf \"\$HOME/.cache/ms-playwright\"" +
+                    // 卸载主包并清理已下载的无头浏览器缓存，再撤销各智能体的 MCP 注册；
+                    // chrome 软链仅在指向缓存目录时清理，不误伤指向他处的链接
+                    "ubox-install npm-remove playwright ; rm -rf \"" + PLAYWRIGHT_CACHE_DIR + "\"" +
+                        " ; [ -L " +
+                        PLAYWRIGHT_CHROME_LINK +
+                        " ] && { case \"\$(readlink " +
+                        PLAYWRIGHT_CHROME_LINK +
+                        " 2>/dev/null)\" in \"" + PLAYWRIGHT_CACHE_DIR + "/\"*) rm -f " +
+                        PLAYWRIGHT_CHROME_LINK +
+                        ";; esac; }" +
                         " ; " + Toolbox.mcpRemoveScript("playwright")
                 },
                 status = { tool ->
@@ -102,6 +110,18 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                         " ; ubox-install npm-remove forma-3d ; rm -f /usr/local/bin/forma-3d-mcp"
                 },
             ),
+        "ffmpeg-skill" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // ffmpeg-skill 依赖 FFmpeg 6.1+；系统未装时先补 ffmpeg，再装 npm 包。
+                    "if ! command -v ffmpeg >/dev/null 2>&1; then " + Toolbox.FFMPEG_INSTALL_COMMAND + " || exit 1; fi\n" +
+                        tool.npmInstallCommand()
+                },
+                remove = { tool ->
+                    // 卸载 npm 包并撤销各智能体里的 MCP 注册；ffmpeg 为共享系统工具，不卸载。
+                    tool.npmRemoveBaseCommand() + " ; " + Toolbox.mcpRemoveScript("ffmpeg-skill")
+                },
+            ),
         "opencode" to
             ToolCommandSpec(
                 update = { _ -> "opencode upgrade" },
@@ -137,7 +157,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                         " sed -i '/# QODER_DISPATCHER_PATH v1/,/# END QODER_DISPATCHER_PATH v1/d' \"\$f\";" +
                         " sed -i '/^# Added by qoder.* install$/{N;/\\nexport PATH=\"\\\$PATH:\\\$HOME\\/.local\\/bin\"$/d}' \"\$f\";" +
                         " fi; done" +
-                        " && echo 已卸载 Qoder CLI（中文版）"
+                        " && echo 已卸载 Qoder CLI"
                 },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
                 launch = { _ -> "\"\$HOME/.local/bin/qoderclicn\"" },
@@ -198,6 +218,57 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
                 launch = { _ -> "\"\$HOME/.local/bin/codewhale\"" },
+            ),
+        "kiro" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // Kiro CLI 官方安装脚本：按官方口径静默下载后交给 bash 执行。
+                    "curl -fsSL " + tool.packages()[0] + " | bash"
+                },
+                update = { _ -> "kiro-cli update" },
+                remove = { _ ->
+                    // 官方提供 kiro-cli uninstall（移除二进制并退出登录，保留 ~/.kiro）；
+                    // 失败时兜底清三个二进制与 PATH 标记块；~/.kiro 用户数据交卸载弹窗决定。
+                    "if command -v kiro-cli >/dev/null 2>&1 || [ -x \"\$HOME/.local/bin/kiro-cli\" ]; then " +
+                        "kiro_bin=\"\$HOME/.local/bin/kiro-cli\"; command -v kiro-cli >/dev/null 2>&1 && kiro_bin=kiro-cli; " +
+                        "\"\$kiro_bin\" uninstall >/dev/null 2>&1 || true; fi" +
+                        " ; rm -f \"\$HOME/.local/bin/kiro-cli\" \"\$HOME/.local/bin/kiro-cli-chat\" \"\$HOME/.local/bin/kiro-cli-term\"" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"" +
+                        " \"\$HOME/.zshrc\" \"\$HOME/.config/fish/config.fish\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/^# >>> kiro.* PATH >>>\$/,/^# <<< kiro.* PATH <<<\$/d' \"\$f\";" +
+                        " fi; done" +
+                        " && echo 已卸载 Kiro CLI"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.local/bin") },
+                launch = { _ -> "\"\$HOME/.local/bin/kiro-cli\"" },
+            ),
+        "grok" to
+            ToolCommandSpec(
+                install = { tool, _ ->
+                    // Grok Build 官方安装脚本：按官方口径静默下载后交给 bash 执行。
+                    "curl -fsSL " + tool.packages()[0] + " | bash"
+                },
+                update = { _ -> "grok update" },
+                remove = { _ ->
+                    // 官方无卸载命令：清安装产物、指向 ~/.grok/bin 的 PATH 软链与 shell 标记块；
+                    // ~/.grok 下配置/会话等用户数据交卸载弹窗按 userData 决定是否清理。
+                    "rm -rf \"\$HOME/.grok/bin\" \"\$HOME/.grok/downloads\" \"\$HOME/.grok/completions\"" +
+                        " && for p in \"\$HOME/.local/bin/grok\" \"\$HOME/.local/bin/agent\" \"\$HOME/.local/bin/gork\"" +
+                        " /usr/local/bin/grok /usr/local/bin/agent /usr/local/bin/gork; do" +
+                        " if [ -L \"\$p\" ]; then" +
+                        " case \"\$(readlink \"\$p\" 2>/dev/null)\" in \"\$HOME/.grok/bin/\"*) rm -f \"\$p\";; esac;" +
+                        " fi; done" +
+                        " && for f in \"\$HOME/.bashrc\" \"\$HOME/.bash_profile\" \"\$HOME/.profile\"" +
+                        " \"\$HOME/.zshrc\" \"\$HOME/.config/fish/config.fish\"; do" +
+                        " if [ -f \"\$f\" ]; then" +
+                        " sed -i '/^# >>> grok installer >>>\$/,/^# <<< grok installer <<<\$/d' \"\$f\";" +
+                        " fi; done" +
+                        " && rm -f \"\$HOME/.config/fish/completions/grok.fish\"" +
+                        " && echo 已卸载 Grok Build"
+                },
+                status = { tool -> tool.curlStatusCommand("\$HOME/.grok/bin") },
+                launch = { _ -> "\"\$HOME/.grok/bin/grok\"" },
             ),
         "qwen" to
             ToolCommandSpec(
@@ -267,6 +338,10 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                     // 创作智能体官方安装脚本按 POSIX sh 设计。
                     "curl -fL --progress-bar " + tool.packages()[0] + " | sh"
                 },
+                remove = { _ ->
+                    // 仅清理本体二进制；运行时数据 ~/.ainovel 交卸载弹窗决定是否清理。
+                    "rm -f /usr/local/bin/ainovel-cli \"\$HOME/.local/bin/ainovel-cli\" && echo 已卸载 ainovel-cli"
+                },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.opencode/bin") },
             ),
         "rust" to
@@ -286,18 +361,46 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                 },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.cargo/bin") },
             ),
-        "just" to
+        "aster" to
             ToolCommandSpec(
                 install = { _, source ->
                     // 官方 arm64 预编译包：guest 侧按所选源 → GitHub 直连的顺序回退，
                     // 并校验固定 SHA-256；所选源在终端命令里透传。
-                    "ubox-install just" + source
+                    "ubox-install aster" + source
                 },
                 remove = { _ ->
-                    // 官方预编译包只落 /usr/local/bin/just 单个二进制，无运行时数据。
-                    "rm -f /usr/local/bin/just && echo 已卸载 Just"
+                    // 官方预编译包只落 /usr/local/bin/aster 单个二进制，无运行时数据。
+                    "rm -f /usr/local/bin/aster && echo 已卸载 Aster"
                 },
                 status = { tool -> tool.curlStatusCommand("/usr/local/bin") },
+            ),
+        "pnpm" to
+            ToolCommandSpec(
+                install = { _, _ ->
+                    // 官方安装脚本（独立版，无需另装 Node）；它写进 rc 的 PATH 在非交互 shell 不生效，
+                    // 补 [PNPM_BIN_LINK] 软链（复用 uv 经验）；按二进制候选定位刚装的 pnpm，
+                    // 同链安装 pnpr 插件。
+                    "curl -fsSL --progress-bar https://get.pnpm.io/install.sh | sh -" +
+                        "\npn=\$(ls -d " +
+                        PNPM_BIN_CANDIDATES.joinToString(" ") { "\"" + it + "\"" } +
+                        " 2>/dev/null | head -n 1)" +
+                        "\nif [ -n \"\$pn\" ]; then ln -sf \"\$pn\" " + PNPM_BIN_LINK +
+                        " && \"\$pn\" add -g @pnpm/pnpr && echo 已安装 pnpm（含 pnpr 插件）;" +
+                        " else echo 未找到 pnpm 二进制; fi"
+                },
+                update = { _ -> "pnpm self-update" },
+                remove = { _ ->
+                    // 官方卸载口径：删 PNPM_HOME 目录（pnpr 全局插件在其中，一并清掉）；
+                    // 再删补建的软链；官方脚本遗留的 rc PATH 行无害，不动 rc。
+                    "rm -rf " + PNPM_HOME_CANDIDATES.joinToString(" ") { "\"" + it + "\"" } +
+                        " ; rm -f " + PNPM_BIN_LINK + " && echo 已卸载 pnpm"
+                },
+                status = { _ ->
+                    // 复用 uv 经验：非交互 shell 里 command -v 可能不命中，按二进制候选回退
+                    "if command -v pnpm >/dev/null 2>&1 || " +
+                        PNPM_BIN_CANDIDATES.joinToString(" || ") { "[ -x \"" + it + "\" ]" } +
+                        "; then echo pnpm=1; else echo pnpm=0; fi"
+                },
             ),
         "pi" to
             ToolCommandSpec(
@@ -339,6 +442,10 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
             ),
         "mkcert" to
             ToolCommandSpec(
+                remove = { _ ->
+                    // 官方预编译包落 /usr/local/bin/mkcert 单二进制，无运行时数据。
+                    "rm -f /usr/local/bin/mkcert && echo 已卸载 mkcert"
+                },
                 status = { tool -> tool.curlStatusCommand("\$HOME/.opencode/bin") },
             ),
     )

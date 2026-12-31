@@ -13,6 +13,7 @@
 package cn.qqtheme.pocketenv.shared.model
 
 import java.util.LinkedHashSet
+import java.util.Locale
 
 /**
  * 设置页「软件安装」目录：全部工具的声明与安装/卸载/检测命令生成。
@@ -65,8 +66,24 @@ class Toolbox private constructor() {
         private val packages: Array<out String>,
         private val check: String?,
         private val userData: Array<String>?,
+        /** 仅在该界面语言下展示（如 zh / en）；null 表示始终展示。 */
+        private val language: String? = null,
     ) {
         fun id(): String = id
+
+        /**
+         * 该工具是否应在当前界面语言下展示；language 为 null 时不按语言过滤。
+         *
+         * <p>语言限定为 zh 的条目只在中文 locale 展示；语言限定为 en 的条目在任意非中文
+         * locale 兜底展示（国际版作为默认），避免 de/ja 等系统语言下双版本都被隐藏——
+         * 界面字符串已回落英文，但语言限定若是精确匹配就会漏掉这些 locale。
+         */
+        fun visibleForLanguage(language: String?): Boolean {
+            val required = this.language ?: return true
+            if (language == null) return true
+            val locale = language.lowercase(Locale.ROOT)
+            return if (required == "zh") locale.startsWith("zh") else !locale.startsWith("zh")
+        }
 
         fun titleKey(): String = titleKey
 
@@ -173,14 +190,6 @@ class Toolbox private constructor() {
                     arrayOf("\$HOME/.codex"),
                     "@openai/codex",
                 ),
-                npmData(
-                    "gemini",
-                    "tool_gemini_title",
-                    "tool_gemini_summary",
-                    "gemini",
-                    arrayOf("\$HOME/.gemini"),
-                    "@google/gemini-cli",
-                ),
                 curlData(
                     "antigravity",
                     "tool_antigravity_title",
@@ -188,7 +197,7 @@ class Toolbox private constructor() {
                     "https://antigravity.google/cli/install.sh",
                     // 用户数据两处：安装 staging 在 ~/.cache/antigravity；运行时（登录后）在
                     // ~/.gemini/antigravity-cli（含 brain，硬编码在二进制里）。注意 ~/.gemini 可能被
-                    // Gemini CLI 共用，只能精确删 antigravity-cli 子目录，不可整删 ~/.gemini。
+                    // 其他 Google 工具共用，只能精确删 antigravity-cli 子目录，不可整删 ~/.gemini。
                     "agy",
                     arrayOf("\$HOME/.cache/antigravity", "\$HOME/.gemini/antigravity-cli"),
                 ),
@@ -213,6 +222,22 @@ class Toolbox private constructor() {
                     ),
                     "@kilocode/cli",
                 ),
+                curlData(
+                    "kiro",
+                    "tool_kiro_title",
+                    "tool_kiro_summary",
+                    "https://cli.kiro.dev/install",
+                    "kiro-cli",
+                    arrayOf("\$HOME/.kiro"),
+                ),
+                curlData(
+                    "grok",
+                    "tool_grok_title",
+                    "tool_grok_summary",
+                    "https://x.ai/cli/install.sh",
+                    "grok",
+                    arrayOf("\$HOME/.grok"),
+                ),
                 npmData(
                     "codebuddy",
                     "tool_codebuddy_title",
@@ -229,6 +254,7 @@ class Toolbox private constructor() {
                     "qoderclicn",
                     // ~/.qodersec 为 qodersec 插件固定目录，中英文版共用
                     arrayOf("\$HOME/.qoder-cn", "\$HOME/.qodersec"),
+                    language = "zh",
                 ),
                 curlData(
                     "qodercli",
@@ -238,6 +264,7 @@ class Toolbox private constructor() {
                     "qodercli",
                     // ~/.qodersec 是 qodersec 安全扫描插件的固定目录（env 不可改），双版本共用
                     arrayOf("\$HOME/.qoder", "\$HOME/.qodersec"),
+                    language = "en",
                 ),
                 curlData(
                     "trae",
@@ -279,7 +306,7 @@ class Toolbox private constructor() {
                 ),
             )
 
-        /** 其他智能体分组：代码审查、长篇小说创作等非编程启动器 CLI。 */
+        /** 业务智能体分组：代码审查、长篇小说创作等非编程启动器 CLI。 */
         private val OTHER_AGENT_TOOLS =
             arrayOf(
                 curlData(
@@ -308,24 +335,26 @@ class Toolbox private constructor() {
         @JvmField
         val AI_AGENT_SECTION = Section("settings_section_ai_agents", *CODING_AGENT_TOOLS)
 
-        /** 其他智能体分区：与编程智能体分区互斥。 */
+        /** 业务智能体分区：与编程智能体分区互斥。 */
         @JvmField
         val OTHER_AGENT_SECTION = Section("settings_section_other_agents", *OTHER_AGENT_TOOLS)
 
-        /** 智能页智能体分区的渲染顺序：智能体基底、编程智能体、其他智能体。 */
+        /** 智能页智能体分区的渲染顺序：智能体基底、编程智能体、业务智能体。 */
         @JvmField
         val AGENT_SECTIONS = arrayOf(AGENT_OS_SECTION, AI_AGENT_SECTION, OTHER_AGENT_SECTION)
 
-        /** 全部智能体（运行时 + 编程智能体 + 其他智能体）：状态检测与安装计数用全集。 */
+        /** 全部智能体（运行时 + 编程智能体 + 业务智能体）：状态检测与安装计数用全集。 */
         @JvmStatic
-        fun aiAgents(): List<Tool> = (AGENT_OS_TOOLS + CODING_AGENT_TOOLS + OTHER_AGENT_TOOLS).toList()
+        fun aiAgents(language: String? = null): List<Tool> =
+            (AGENT_OS_TOOLS + CODING_AGENT_TOOLS + OTHER_AGENT_TOOLS)
+                .filter { it.visibleForLanguage(language) }
 
         /**
          * 可作为项目启动器的编程智能体：只取编程智能体分组，
-         * 排除智能体基底与其他智能体，供项目菜单与安装向导使用。
+         * 排除智能体基底与业务智能体，供项目菜单与安装向导使用。
          */
         @JvmStatic
-        fun projectAgents(): List<Tool> = CODING_AGENT_TOOLS.toList()
+        fun projectAgents(language: String? = null): List<Tool> = CODING_AGENT_TOOLS.filter { it.visibleForLanguage(language) }
 
         /**
          * MCP 连接器分区（设置页「智能」标签），独立于 AI Agent。
@@ -333,7 +362,7 @@ class Toolbox private constructor() {
          * <p>安装只装本体，不自动注册；注册在用户点击「配置」并勾选智能体后执行。
          * 新增连接器需在此追加一项，并在 Toolbox / SettingsController 中提供对应的注册流程。
          *
-         * <p>连接器本体有 npm 包（ai-search-mcp、sculta-3d）、应用内置脚本（gen-image）与复用
+         * <p>连接器本体有 npm 包（ai-search-mcp、sculta-3d、ffmpeg-skill）、应用内置脚本（gen-image）与复用
          * 环境页工具（playwright-mcp 复用 Playwright >=1.62 主包自带的 `playwright mcp`）三类：
          * gen-image 随 rootfs 安装时写入 `/usr/local/lib/ubox/`，安装步骤只校验 Node 与脚本存在。
          */
@@ -352,6 +381,14 @@ class Toolbox private constructor() {
                 ),
                 script("playwright-mcp", "tool_playwright_mcp_title", "tool_playwright_mcp_summary"),
                 npmData(
+                    "ffmpeg-skill",
+                    "tool_ffmpeg_skill_title",
+                    "tool_ffmpeg_skill_summary",
+                    "ffmpeg-skill",
+                    null,
+                    "ffmpeg-skill",
+                ),
+                npmData(
                     "sculta-3d",
                     "tool_sculta_3d_title",
                     "tool_sculta_3d_summary",
@@ -364,11 +401,11 @@ class Toolbox private constructor() {
         /** 可作为 MCP 宿主的智能体 id（含编程智能体与智能体基底中的 Pi），顺序即设置页勾选列表的顺序。 */
         @JvmField
         val MCP_AGENT_IDS: List<String> =
-            listOf("opencode", "claude", "codex", "gemini", "antigravity", "copilot", "pi", "kilo", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")
+            listOf("opencode", "claude", "codex", "antigravity", "copilot", "pi", "kilo", "kiro", "grok", "codebuddy", "qodercn", "qodercli", "qwen", "mimo", "codewhale")
 
         /** MCP 宿主智能体清单（与 [MCP_AGENT_IDS] 同源，供连接器勾选列表使用）。 */
         @JvmStatic
-        fun mcpAgents(): List<Tool> = MCP_AGENT_IDS.mapNotNull { find(it) }
+        fun mcpAgents(language: String? = null): List<Tool> = MCP_AGENT_IDS.mapNotNull { find(it) }.filter { it.visibleForLanguage(language) }
 
         /** 工具是否属于 MCP 连接器分区。 */
         @JvmStatic
@@ -430,6 +467,9 @@ class Toolbox private constructor() {
 
         /** Git 工具的 id：需要直接定位该工具的调用方统一引用它，避免在多个模块重复字面量。 */
         const val GIT_ID = "git"
+
+        /** FFmpeg 安装命令：连接器安装与配置弹窗的下载图标共用。 */
+        internal const val FFMPEG_INSTALL_COMMAND = "ubox-install apt ffmpeg"
 
         /** Gradle 解压目录：安装脚本落到这里并软链到 /usr/local/bin/gradle，检测方统一引用。 */
         const val GRADLE_HOME = "/usr/local/gradle"
@@ -603,7 +643,8 @@ class Toolbox private constructor() {
             url: String,
             bin: String,
             userData: Array<String>?,
-        ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData)
+            language: String? = null,
+        ): Tool = Tool(id, titleKey, summaryKey, Kind.CURL, arrayOf(url), bin, userData, language)
 
         /** 常用工具分区 key：常用命令、网络命令与 Git 配置卡。 */
         internal const val SECTION_COMMON_KEY = "section_common"
@@ -683,8 +724,9 @@ class Toolbox private constructor() {
                 Section(
                     SECTION_BUILD_KEY,
                     Tool("uv", "tool_uv_title", "tool_uv_summary", Kind.UV, emptyArray(), "uv", null),
+                    Tool("pnpm", "tool_pnpm_title", "tool_pnpm_summary", Kind.CURL, emptyArray(), "pnpm", null),
                     apt("make", "tool_make_title", "tool_make_summary", "make"),
-                    Tool("just", "tool_just_title", "tool_just_summary", Kind.CURL, emptyArray(), "just", null),
+                    Tool("aster", "tool_aster_title", "tool_aster_summary", Kind.CURL, emptyArray(), "aster", null),
                     aptData(
                         "composer",
                         "tool_composer_title",

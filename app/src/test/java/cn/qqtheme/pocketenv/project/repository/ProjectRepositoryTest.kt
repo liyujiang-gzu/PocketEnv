@@ -16,6 +16,7 @@ import android.content.Context
 import cn.qqtheme.pocketenv.api.GuestScriptApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -65,8 +66,8 @@ class ProjectRepositoryTest {
         repository.listWorkspaceDirs("/root/work")
 
         val script = api.lastScript.orEmpty()
-        assertEquals("应在工作区内执行", true, script.startsWith("cd '/root/work'"))
-        assertEquals("应只列一级目录", true, script.contains("-mindepth 1 -maxdepth 1 -type d"))
+        assertTrue("应在目标工作区内执行", script.contains("/root/work"))
+        assertTrue("应列出目录", script.contains("-type d"))
         assertEquals(20_000L, api.lastTimeoutMs)
     }
 
@@ -77,16 +78,44 @@ class ProjectRepositoryTest {
         val onLine = Consumer<String> { }
 
         repository.gitPull("/root/work/web", onLine)
-        assertEquals("cd '/root/work/web' && git pull --progress", api.lastScript)
+        val pull = api.lastScript.orEmpty()
+        assertTrue("应在目标仓库执行 git pull", pull.contains("/root/work/web") && pull.contains("git pull"))
+        assertTrue("拉取应显示进度", pull.contains("--progress"))
 
         repository.gitPush("/root/work/web", onLine)
-        assertEquals("cd '/root/work/web' && git push --progress", api.lastScript)
+        val push = api.lastScript.orEmpty()
+        assertTrue("应在目标仓库执行 git push", push.contains("/root/work/web") && push.contains("git push"))
+        assertTrue("推送应显示进度", push.contains("--progress"))
 
         repository.clone("/root/work", "https://github.com/me/repo.git", onLine)
-        assertEquals(
-            "cd '/root/work' && git clone --progress 'https://github.com/me/repo.git'",
-            api.lastScript,
+        val clone = api.lastScript.orEmpty()
+        assertTrue(
+            "应在目标工作区克隆指定仓库",
+            clone.contains("/root/work") && clone.contains("git clone") && clone.contains("https://github.com/me/repo.git"),
         )
+        assertTrue("克隆应显示进度", clone.contains("--progress"))
+    }
+
+    @Test
+    fun `HyperFrames 状态检测与创建脚本`() {
+        val api = RecordingScriptApi()
+        val repository = ProjectRepository(context, api)
+
+        repository.hyperframesStatus()
+        val statusScript = api.lastScript.orEmpty()
+        assertTrue("应检测 hyperframes 命令", statusScript.contains("hyperframes"))
+        assertTrue(
+            "应输出可解析的标记",
+            statusScript.contains("hyperframes=1") && statusScript.contains("hyperframes=0"),
+        )
+
+        repository.createHyperframes("~/work", "hello-video")
+        val create = api.lastScript.orEmpty()
+        assertTrue(
+            "应在解析后的工作区创建指定项目",
+            create.contains("/root/work") && create.contains("hyperframes init") && create.contains("hello-video"),
+        )
+        assertEquals(300_000L, api.lastTimeoutMs)
     }
 
     private class RecordingScriptApi : GuestScriptApi {

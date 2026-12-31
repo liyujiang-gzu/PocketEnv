@@ -346,7 +346,12 @@ class SettingsController(
         }
         val tool = Toolbox.find(toolId)
         if (Toolbox.isConnector(toolId)) {
-            viewModel.configureMcp(tool, ::downloadPlaywrightBrowser)
+            viewModel.configureMcp(
+                tool,
+                onPlaywrightDownload = ::downloadPlaywrightBrowser,
+                onFfmpegInstall = ::installFfmpeg,
+                onPlaywrightInstall = ::installPlaywright,
+            )
             return
         }
         when (toolId) {
@@ -411,6 +416,23 @@ class SettingsController(
         runInTerminal(
             activity.getString(R.string.settings_playwright_download_action, activity.getString(playwrightBrowserName(browser))),
             playwrightBrowserDownloadCommand(browser, mirrorUrl),
+        )
+    }
+
+    /** 跳终端安装 Playwright 主包；返回设置页时状态刷新会更新配置弹窗的安装标记。 */
+    private fun installPlaywright() {
+        val tool = Toolbox.require("playwright-mcp")
+        runInTerminal(
+            activity.getString(R.string.settings_install_action, tool.title(activity)),
+            tool.installCommand(),
+        )
+    }
+
+    /** 跳终端安装 FFmpeg；返回设置页时状态刷新会更新配置弹窗的安装标记。 */
+    private fun installFfmpeg() {
+        runInTerminal(
+            activity.getString(R.string.settings_install_action, "FFmpeg"),
+            Toolbox.FFMPEG_INSTALL_COMMAND,
         )
     }
 

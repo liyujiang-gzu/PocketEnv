@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -44,6 +45,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -178,6 +180,13 @@ private fun ChooseDialog(
         title = { Text(state.title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                state.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
                 state.options.forEachIndexed { index, option ->
                     Row(
                         modifier =
@@ -464,6 +473,9 @@ private fun MultiSelectDialog(
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
+                state.status?.let { status ->
+                    FormStatusRow(status, onEvent)
+                }
                 state.options.forEachIndexed { index, option ->
                     if (option.downloadable) {
                         // 未安装项：不参与勾选，点击整行进入下载流程
@@ -518,6 +530,9 @@ private fun FormDialog(
                 state.message?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)
                 }
+                state.status?.let { status ->
+                    FormStatusRow(status, onEvent)
+                }
                 state.fields.forEachIndexed { index, field ->
                     FormField(
                         field = field,
@@ -556,7 +571,42 @@ private fun FormDialog(
     )
 }
 
-/** 单行文本字段；有 options 时渲染为可编辑的下拉框，既可直接输入也可从列表选择。 */
+/** 表单顶部状态行：已安装显示勾，未安装显示可点击的下载图标。 */
+@Composable
+private fun FormStatusRow(
+    status: DialogState.FormStatus,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogFormStatus()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            status.label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (status.installed) {
+            Icon(
+                Icons.Default.Check,
+                contentDescription = status.installedDescription,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        } else {
+            IconButton(onClick = { onEvent(DialogEvent.FormStatusPressed) }) {
+                Icon(
+                    Icons.Default.Download,
+                    contentDescription = status.downloadDescription,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+/** 单行文本字段；有 options 时渲染下拉框，selectOnly 时只能从列表选择，当前项以勾标识。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FormField(
@@ -591,7 +641,14 @@ private fun FormField(
         )
         return
     }
+    val optionSelectedDesc = stringResource(R.string.dialog_option_selected)
     var expanded by remember { mutableStateOf(false) }
+    val anchorType =
+        if (field.selectOnly) {
+            ExposedDropdownMenuAnchorType.PrimaryNotEditable
+        } else {
+            ExposedDropdownMenuAnchorType.PrimaryEditable
+        }
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = it },
@@ -599,14 +656,15 @@ private fun FormField(
     ) {
         PocketTextField(
             value = value,
-            onValueChange = onValueChange,
+            onValueChange = if (field.selectOnly) ({}) else onValueChange,
             label = field.label,
             enabled = !field.readOnly,
+            readOnly = field.selectOnly,
             visualTransformation = visualTransformation,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier =
                 Modifier
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    .menuAnchor(anchorType)
                     .fillMaxWidth()
                     .testTag(TestTags.dialogField(index)),
         )
@@ -615,8 +673,22 @@ private fun FormField(
             onDismissRequest = { expanded = false },
         ) {
             field.options.forEachIndexed { optionIndex, option ->
+                val selected = option == value
                 DropdownMenuItem(
                     text = { Text(option) },
+                    trailingIcon =
+                        if (selected) {
+                            {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = optionSelectedDesc,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        } else {
+                            null
+                        },
                     onClick = {
                         onValueChange(option)
                         expanded = false
@@ -1066,6 +1138,18 @@ private fun GitLogListDialog(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                            }
+                            if (item.undoable) {
+                                TextButton(
+                                    onClick = { onEvent(DialogEvent.GitLogUndoClicked(item.hash)) },
+                                    modifier = Modifier.testTag(TestTags.gitLogUndo(item.hash)),
+                                ) {
+                                    Text(
+                                        text = state.undoLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
                             }
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowRight,

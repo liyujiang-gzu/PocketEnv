@@ -275,7 +275,21 @@ private fun LazyListScope.gitGroup(
             }
             if (focusMode == GitCompactFocus.NONE) {
                 // 紧凑高度下把空间留给操作与文件树，不渲染 Pro 入口
-                if (!compact) item(key = "drawer-git-pro") { ProReviewEntry(onOpenPro) }
+                if (!compact) {
+                    item(key = "drawer-git-pro") {
+                        // 人工审查台 Pro 入口：开源版只展示能力说明，点击弹专业版引导（免费但不开源）
+                        ProEntryCard(
+                            feature = stringResource(R.string.pro_review_title),
+                            subtitle = stringResource(R.string.pro_review_desc),
+                            subtitleBelow = false,
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                                    .testTag("git_pro_review"),
+                            onDownload = onOpenPro,
+                        )
+                    }
+                }
                 item(key = "drawer-git-actions") {
                     GitActionRow(state, callbacks.onAction)
                 }
@@ -291,35 +305,6 @@ private fun LazyListScope.gitGroup(
             }
             gitContentItems(state = state, actions = actions, expanded = expanded, onWorkspaceDir = callbacks.onWorkspaceDir)
         }
-    }
-}
-
-/**
- * 人工审查台 Pro 入口：开源版只展示能力说明，点击弹专业版引导（免费但不开源）。
- * 位于操作栏上方；紧凑聚焦搜索时随操作栏一起隐藏。
- */
-@Composable
-private fun ProReviewEntry(onOpenPro: () -> Unit) {
-    var showGuide by remember { mutableStateOf(false) }
-    ItemCard(
-        title = stringResource(R.string.pro_review_title),
-        subtitle = stringResource(R.string.pro_review_desc),
-        trailing = { ProBadge() },
-        modifier =
-            Modifier
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .testTag("git_pro_review"),
-        onClick = { showGuide = true },
-    )
-    if (showGuide) {
-        ProGuideDialog(
-            feature = stringResource(R.string.pro_review_title),
-            onDismiss = { showGuide = false },
-            onDownload = {
-                showGuide = false
-                onOpenPro()
-            },
-        )
     }
 }
 

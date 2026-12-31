@@ -56,11 +56,13 @@ internal fun SettingsViewModel.showNodeConfig(
                         context.getString(R.string.settings_node_config_default_version),
                         values.getOrElse(0) { "" },
                         options = versionOptions,
+                        selectOnly = true,
                     ),
                     DialogState.Field(
                         context.getString(R.string.settings_node_config_package_registry),
                         values.getOrElse(1) { "" },
                         options = npmOptions,
+                        selectOnly = true,
                     ),
                 ),
             confirmLabel = context.getString(R.string.dialog_ok),

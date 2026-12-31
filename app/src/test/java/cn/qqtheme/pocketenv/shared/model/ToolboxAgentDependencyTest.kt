@@ -24,7 +24,6 @@ class ToolboxAgentDependencyTest {
     fun `npm 类智能体依赖 node`() {
         assertTrue(agent("claude").needsNode())
         assertTrue(agent("codex").needsNode())
-        assertTrue(agent("gemini").needsNode())
         assertTrue(agent("copilot").needsNode())
         assertTrue(agent("kilo").needsNode())
         assertTrue(agent("codebuddy").needsNode())
@@ -39,5 +38,7 @@ class ToolboxAgentDependencyTest {
         assertFalse(agent("qwen").needsNode())
         assertFalse(agent("antigravity").needsNode())
         assertFalse(agent("pi").needsNode())
+        assertFalse(agent("grok").needsNode())
+        assertFalse(agent("kiro").needsNode())
     }
 }

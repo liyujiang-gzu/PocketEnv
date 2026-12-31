@@ -106,6 +106,40 @@ class DshLauncherTest {
     }
 
     @Test
+    fun `启动日志逐行回调并在拿到地址后触发打开`() {
+        val urlLatch = CountDownLatch(1)
+        val logLatch = CountDownLatch(1)
+        val logs = ArrayList<String>()
+        var opened: String? = null
+        val listener =
+            object : DshLauncher.Listener {
+                override fun onDshUrl(url: String) {
+                    opened = url
+                    urlLatch.countDown()
+                }
+
+                override fun onDshExit() = Unit
+
+                override fun onDshError(message: String) = Unit
+
+                override fun onDshLog(line: String) {
+                    logs.add(line)
+                    if (line.contains("starting")) logLatch.countDown()
+                }
+            }
+        val process = FakeProcess("starting dsh web\nlistening on http://127.0.0.1:4321/\n")
+        DshLauncher.processStarter = { _, _ -> process }
+
+        DshLauncher.launchOrOpen(app, "/root/work", listener)
+
+        assertTrue("应逐行回调启动日志", logLatch.await(5, TimeUnit.SECONDS))
+        assertTrue("应捕获 DSH 输出中的 URL", urlLatch.await(5, TimeUnit.SECONDS))
+        assertTrue("日志应包含启动行", logs.any { it.contains("starting dsh web") })
+        assertEquals("http://127.0.0.1:4321/", opened)
+        DshLauncher.stop()
+    }
+
+    @Test
     fun `未捕获URL且非零退出时回调错误`() {
         val started = CountDownLatch(1)
         val errorLatch = CountDownLatch(1)

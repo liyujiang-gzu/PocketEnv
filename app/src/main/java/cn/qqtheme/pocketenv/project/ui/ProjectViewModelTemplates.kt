@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv.project.ui
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.shared.model.Templates
+import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
@@ -27,6 +28,7 @@ private val TEMPLATE_TITLES =
     listOf(
         ProjectTemplateKeys.VUE to R.string.project_template_vue,
         ProjectTemplateKeys.ANDROID to R.string.project_template_android,
+        ProjectTemplateKeys.HYPERFRAMES to R.string.project_template_hyperframes,
         "springboot" to R.string.project_template_springboot,
         "uniappx" to R.string.project_template_uniappx,
         "goframe" to R.string.project_template_goframe,
@@ -66,21 +68,25 @@ fun ProjectViewModel.selectNewProjectTemplate(
 }
 
 /** 新建 Vue 3 项目名输入：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
-fun ProjectViewModel.showNewVue3NameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_vue3_title, onCreate)
+fun ProjectViewModel.showNewVue3NameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_vue3_title, onCreate = onCreate)
 
 /** 新建 Android 项目名输入：校验规则与 Vue 3 一致。 */
-fun ProjectViewModel.showNewAndroidNameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_android_title, onCreate)
+fun ProjectViewModel.showNewAndroidNameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_android_title, onCreate = onCreate)
+
+/** 新建 HyperFrames 项目名输入：默认 hello-video，校验规则与 Vue 3 一致。 */
+fun ProjectViewModel.showNewHyperframesNameDialog(onCreate: (String) -> Unit) = showProjectNameDialog(R.string.project_new_hyperframes_title, Templates.HYPERFRAMES_DEFAULT_NAME, onCreate)
 
 /** 项目名输入弹窗共用逻辑：非法名称提示且保留弹窗，合法则关弹窗后创建。 */
 private fun ProjectViewModel.showProjectNameDialog(
     titleRes: Int,
+    initial: String = "",
     onCreate: (String) -> Unit,
 ) {
     showDialog(
         DialogState.Input(
             app.getString(titleRes),
             app.getString(R.string.project_name_hint),
-            "",
+            initial,
             app.getString(R.string.project_create),
             null,
             app.getString(R.string.project_name_label),
@@ -124,6 +130,27 @@ fun ProjectViewModel.createAndroidProject(
     rootfs: Rootfs,
 ) {
     createProject(name) { onLine -> repository.createAndroid(rootfs, workspace, name, onLine) }
+}
+
+/** 确认 HyperFrames 命令可用后再继续；缺失或检测失败提示先到设置页安装。 */
+fun ProjectViewModel.ensureHyperframes(onReady: () -> Unit) {
+    runTask(
+        "hyperframes-check",
+        { repository.hyperframesStatus() },
+        onDone = { output ->
+            if (Toolbox.parseInstalled(output)[Templates.HYPERFRAMES_BIN] == true) {
+                onReady()
+            } else {
+                emitSnack(app.getString(R.string.project_hyperframes_missing), SnackbarType.WARNING)
+            }
+        },
+        onError = { emitSnack(app.getString(R.string.project_hyperframes_missing), SnackbarType.WARNING) },
+    )
+}
+
+/** 在工作区执行 `hyperframes init <name>` 创建项目，完成后刷新列表。 */
+fun ProjectViewModel.createHyperframesProject(name: String) {
+    createProject(name) { onLine -> repository.createHyperframes(workspace, name, onLine) }
 }
 
 /** 模板创建共用流程：展示执行弹窗，完成后刷新项目列表。 */

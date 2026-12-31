@@ -60,8 +60,11 @@ class TerminalViewModelTest {
 
         viewModel.gitPush("/r")
 
-        await { repo.calls().contains("gitPush") }
-        assertEquals(listOf("gitInstalledStatus", "gitRemoteUrl", "gitPush"), repo.calls())
+        await { repo.events().contains(Call.GitPush("/r")) }
+        assertEquals(
+            listOf(Call.GitInstalledStatus, Call.GitRemoteUrl("/r"), Call.GitPush("/r")),
+            repo.events(),
+        )
         assertTrue(viewModel.ui.value.dialog is DialogState.Output)
     }
 
@@ -77,15 +80,19 @@ class TerminalViewModelTest {
 
         // 空地址保留弹窗并提示，不发起推送
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" ")))
-        assertEquals(listOf("gitInstalledStatus", "gitRemoteUrl"), repo.calls())
+        assertEquals(listOf(Call.GitInstalledStatus, Call.GitRemoteUrl("/r")), repo.events())
         assertTrue("空地址应保留弹窗", viewModel.ui.value.dialog is DialogState.Form)
         assertEquals(app.getString(R.string.project_git_remote_need_url), SnackbarManager.lastMessage?.message)
 
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" git@github.com:me/repo.git ")))
-        await { repo.calls().contains("gitPushToRemote:git@github.com:me/repo.git") }
+        await { repo.events().contains(Call.GitPushToRemote("/r", "git@github.com:me/repo.git")) }
         assertEquals(
-            listOf("gitInstalledStatus", "gitRemoteUrl", "gitPushToRemote:git@github.com:me/repo.git"),
-            repo.calls(),
+            listOf(
+                Call.GitInstalledStatus,
+                Call.GitRemoteUrl("/r"),
+                Call.GitPushToRemote("/r", "git@github.com:me/repo.git"),
+            ),
+            repo.events(),
         )
         assertTrue("确认后应进入推送输出弹窗", viewModel.ui.value.dialog is DialogState.Output)
     }
@@ -113,7 +120,7 @@ class TerminalViewModelTest {
         release.countDown()
         await { (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false }
         assertEquals("From origin/main\nFast-forward\n", (viewModel.ui.value.dialog as DialogState.Output).text)
-        assertTrue(repo.calls().contains("gitPull"))
+        assertTrue(repo.events().contains(Call.GitPull("/repo")))
     }
 
     @Test
@@ -170,7 +177,7 @@ class TerminalViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(emptyList(), ChangeSetMode.COMMIT, "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().none { it.startsWith("commitSelection") })
+        assertTrue(repo.events().none { it is Call.CommitSelection })
         assertEquals("未发起提交不应清空草稿", "feat: x", viewModel.ui.value.repoCommitMessage)
     }
 
@@ -183,7 +190,7 @@ class TerminalViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt"), ChangeSetMode.COMMIT, "   "))
 
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().none { it.startsWith("commitSelection") })
+        assertTrue(repo.events().none { it is Call.CommitSelection })
     }
 
     @Test
@@ -192,18 +199,26 @@ class TerminalViewModelTest {
         openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
         viewModel.mutate { it.copy(repoCommitMessage = "  feat: x  ") }
         repo.gitStatusResult = ""
-        val statusCallsBefore = repo.calls().count { it == "gitStatus" }
+        val statusCallsBefore = repo.events().count { it is Call.GitStatus }
 
         viewModel.showGitChanges("/repo")
         val dialog = viewModel.ui.value.dialog as DialogState.ChangeSet
         assertEquals("已暂存文件应默认勾选", setOf("a.txt"), dialog.initialSelected)
-        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(dialog.entries.map { it.id }, ChangeSetMode.COMMIT, "  feat: x  "))
+        viewModel.onDialogEvent(
+            DialogEvent.ChangeSetConfirmed(
+                dialog.entries.map {
+                    it.id
+                },
+                ChangeSetMode.COMMIT,
+                "  feat: x  ",
+            ),
+        )
         // 确定后先进二次确认，确认后才执行提交
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
-            repo.calls().contains("commitSelection:feat: x") &&
-                repo.calls().count { it == "gitStatus" } > statusCallsBefore &&
+            repo.commitMessages.contains("feat: x") &&
+                repo.events().count { it is Call.GitStatus } > statusCallsBefore &&
                 viewModel.ui.value.repoChanges
                     ?.isEmpty == true &&
                 (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false &&
@@ -218,15 +233,15 @@ class TerminalViewModelTest {
         val repo = FakeGitRepository(app)
         openDrawer(repo, status = "A  a.txt\u0000", files = "a.txt\u0000")
         repo.commitError = IllegalStateException("boom")
-        val statusCallsBefore = repo.calls().count { it == "gitStatus" }
+        val statusCallsBefore = repo.events().count { it is Call.GitStatus }
 
         viewModel.showGitChanges("/repo")
         viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("a.txt"), ChangeSetMode.COMMIT, "feat: keep"))
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
-            repo.calls().contains("commitSelection:feat: keep") &&
-                repo.calls().count { it == "gitStatus" } > statusCallsBefore &&
+            repo.commitMessages.contains("feat: keep") &&
+                repo.events().count { it is Call.GitStatus } > statusCallsBefore &&
                 (viewModel.ui.value.dialog as? DialogState.Output)?.busy == false &&
                 !viewModel.ui.value.repoBusy
         }
@@ -262,7 +277,13 @@ class TerminalViewModelTest {
 
         viewModel.showGitChanges("/repo")
         viewModel.onDialogEvent(
-            DialogEvent.ChangeSetDiffRequested("a.txt", GitChangeKind.UNSTAGED, setOf("a.txt"), ChangeSetMode.COMMIT, "feat: x"),
+            DialogEvent.ChangeSetDiffRequested(
+                "a.txt",
+                GitChangeKind.UNSTAGED,
+                setOf("a.txt"),
+                ChangeSetMode.COMMIT,
+                "feat: x",
+            ),
         )
         await { (viewModel.ui.value.dialog as? DialogState.Output)?.diff == true }
 
@@ -282,12 +303,18 @@ class TerminalViewModelTest {
 
         viewModel.showGitChanges("/repo")
         viewModel.onDialogEvent(
-            DialogEvent.ChangeSetDiffRequested("a.txt", GitChangeKind.UNSTAGED, setOf("a.txt"), ChangeSetMode.COMMIT, ""),
+            DialogEvent.ChangeSetDiffRequested(
+                "a.txt",
+                GitChangeKind.UNSTAGED,
+                setOf("a.txt"),
+                ChangeSetMode.COMMIT,
+                "",
+            ),
         )
         // 取数完成前取消：不得让迟到的 diff 把弹窗重新弹出
         viewModel.onDialogEvent(DialogEvent.Dismiss)
 
-        await { repo.calls().any { it.startsWith("gitFileDiff") } }
+        await { repo.events().contains(Call.GitFileDiff("/repo", "a.txt", GitChangeKind.UNSTAGED)) }
         assertNull("取消后弹窗不应复活，实际：${viewModel.ui.value.dialog}", viewModel.ui.value.dialog)
     }
 
@@ -338,14 +365,14 @@ class TerminalViewModelTest {
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("../escape.txt")))
         assertTrue("越界路径应保留弹窗", viewModel.ui.value.dialog is DialogState.Form)
         assertEquals(app.getString(R.string.terminal_git_rename_invalid), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().none { it.startsWith("renameFile") })
+        assertTrue(repo.events().none { it is Call.RenameFile })
 
         repo.gitListFilesResult = "dir/b.txt\u0000"
         repo.gitStatusResult = "R  dir/b.txt\u0000a.txt\u0000"
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" dir/b.txt ")))
 
         await {
-            repo.calls().contains("renameFile:/repo:a.txt:dir/b.txt") &&
+            repo.events().contains(Call.RenameFile("/repo", "a.txt", "dir/b.txt")) &&
                 viewModel.ui.value.repoFiles
                     .flatten()
                     .any { it.path == "dir/b.txt" } &&
@@ -370,14 +397,14 @@ class TerminalViewModelTest {
         viewModel.showGitRename("/repo", "a.txt")
         viewModel.onDialogEvent(DialogEvent.Dismiss)
         assertNull(viewModel.ui.value.dialog)
-        assertTrue(repo.calls().none { it.startsWith("renameFile") })
+        assertTrue(repo.events().none { it is Call.RenameFile })
 
         repo.mutationError = IllegalStateException("denied")
         viewModel.showGitRename("/repo", "a.txt")
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("b.txt")))
 
         await {
-            repo.calls().contains("renameFile:/repo:a.txt:b.txt") &&
+            repo.events().contains(Call.RenameFile("/repo", "a.txt", "b.txt")) &&
                 SnackbarManager.lastMessage?.message == app.getString(R.string.project_run_failed, "denied") &&
                 !viewModel.ui.value.repoBusy
         }
@@ -397,7 +424,7 @@ class TerminalViewModelTest {
 
         viewModel.onDialogEvent(DialogEvent.Dismiss)
         assertNull(viewModel.ui.value.dialog)
-        assertTrue(repo.calls().none { it.startsWith("deleteFile") })
+        assertTrue(repo.events().none { it is Call.DeleteFile })
 
         repo.gitListFilesResult = ""
         repo.gitStatusResult = "D  a.txt\u0000"
@@ -405,7 +432,7 @@ class TerminalViewModelTest {
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
-            repo.calls().contains("deleteFile:/repo:a.txt") &&
+            repo.events().contains(Call.DeleteFile("/repo", "a.txt")) &&
                 viewModel.ui.value.repoChanges
                     ?.staged
                     ?.map { it.path } == listOf("a.txt") &&
@@ -685,7 +712,7 @@ class TerminalViewModelTest {
 
         viewModel.stageAllGit("/repo")
         await {
-            repo.calls().contains("stageAll:/repo") &&
+            repo.events().contains(Call.StageAll("/repo")) &&
                 viewModel.ui.value.repoChanges
                     ?.staged
                     ?.size == 2 &&
@@ -695,15 +722,15 @@ class TerminalViewModelTest {
         repo.gitStatusResult = " M a.txt\u0000"
         viewModel.unstageAllGit("/repo")
         await {
-            repo.calls().contains("unstageAll:/repo") &&
+            repo.events().contains(Call.UnstageAll("/repo")) &&
                 viewModel.ui.value.repoChanges
                     ?.unstaged
                     ?.map { it.path } == listOf("a.txt") &&
                 !viewModel.ui.value.repoBusy
         }
         assertEquals(
-            listOf("stageAll:/repo", "unstageAll:/repo"),
-            repo.calls().filter { it.startsWith("stageAll:") || it.startsWith("unstageAll:") },
+            listOf(Call.StageAll("/repo"), Call.UnstageAll("/repo")),
+            repo.events().filter { it is Call.StageAll || it is Call.UnstageAll },
         )
     }
 
@@ -715,7 +742,7 @@ class TerminalViewModelTest {
 
         viewModel.stageGit("/repo", "a.txt")
         await {
-            repo.calls().contains("stage:/repo:a.txt") &&
+            repo.events().contains(Call.Stage("/repo", "a.txt")) &&
                 viewModel.ui.value.repoChanges
                     ?.staged
                     ?.map { it.path } == listOf("a.txt") &&
@@ -725,15 +752,15 @@ class TerminalViewModelTest {
         repo.gitStatusResult = " D old.txt\u0000?? new.txt\u0000"
         viewModel.unstageGit("/repo", "new.txt", "old.txt")
         await {
-            repo.calls().contains("unstage:/repo:new.txt:old.txt") &&
+            repo.events().contains(Call.Unstage("/repo", "new.txt", "old.txt")) &&
                 viewModel.ui.value.repoChanges
                     ?.untracked
                     ?.map { it.path } == listOf("new.txt") &&
                 !viewModel.ui.value.repoBusy
         }
         assertEquals(
-            listOf("unstage:/repo:new.txt:old.txt"),
-            repo.calls().filter { it.startsWith("unstage:") },
+            listOf(Call.Unstage("/repo", "new.txt", "old.txt")),
+            repo.events().filter { it is Call.Unstage },
         )
     }
 
@@ -746,7 +773,7 @@ class TerminalViewModelTest {
         viewModel.stageGit("/repo", "a.txt")
 
         await {
-            repo.calls().contains("stage:/repo:a.txt") &&
+            repo.events().contains(Call.Stage("/repo", "a.txt")) &&
                 SnackbarManager.lastMessage?.message ==
                 app.getString(R.string.project_run_failed, "denied") &&
                 !viewModel.ui.value.repoBusy
@@ -770,14 +797,14 @@ class TerminalViewModelTest {
         assertTrue("回退应为危险确认", confirm.danger)
         assertTrue("确认文案应包含文件路径", confirm.message.contains("a.txt"))
         viewModel.onDialogEvent(DialogEvent.Dismiss)
-        assertTrue(repo.calls().none { it.startsWith("discard:") })
+        assertTrue(repo.events().none { it is Call.Discard })
 
         repo.gitStatusResult = ""
         viewModel.discardGit("/repo", "a.txt", GitChangeKind.UNSTAGED, "old.txt")
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
-            repo.calls().contains("discard:/repo:a.txt:UNSTAGED:old.txt") &&
+            repo.events().contains(Call.Discard("/repo", "a.txt", GitChangeKind.UNSTAGED, "old.txt")) &&
                 viewModel.ui.value.repoChanges
                     ?.isEmpty == true &&
                 !viewModel.ui.value.repoBusy
@@ -801,7 +828,7 @@ class TerminalViewModelTest {
         assertFalse("差异弹窗不应处于执行中", output.busy)
         assertTrue("标题不应展示命令", !output.title.contains("git diff"))
         assertTrue("正文不应展示命令", !output.text.contains("git diff"))
-        assertTrue(repo.calls().contains("gitFileDiff:src/A.kt:UNSTAGED"))
+        assertTrue(repo.events().contains(Call.GitFileDiff("/repo", "src/A.kt", GitChangeKind.UNSTAGED)))
     }
 
     @Test
@@ -828,7 +855,98 @@ class TerminalViewModelTest {
         assertEquals(app.getString(R.string.project_log_detail_title, "abc1234"), output.title)
         assertTrue("详情应包含补丁内容", output.text.contains("diff --git"))
         assertTrue("补丁应以等宽展示", output.monospace)
-        assertTrue(repo.calls().contains("gitCommitDiff:abc1234"))
+        assertTrue(repo.events().contains(Call.GitCommitDiff("/repo", "abc1234")))
+    }
+
+    @Test
+    fun `历史记录仅顶行未推送提交可撤销且确认后回退刷新`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n* \u001edef5678\u001f1766100000\u001fbob\u001f特性\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        val list = viewModel.ui.value.dialog as DialogState.GitLogList
+        assertTrue("顶行未推送应可撤销", list.items[0].undoable)
+        assertFalse("非顶行不提供撤销入口", list.items[1].undoable)
+        assertTrue("应探测未推送状态", repo.events().contains(Call.GitUnpushedHead("/repo")))
+
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+
+        val confirm = viewModel.ui.value.dialog as DialogState.Confirm
+        assertTrue("撤销确认应为危险样式", confirm.danger)
+        assertTrue("确认文案应指明提交", confirm.message.contains("abc1234"))
+
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await { repo.events().contains(Call.UndoHeadCommit("/repo", "abc1234")) }
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        assertEquals("撤销成功应提示", app.getString(R.string.project_git_undo_done), SnackbarManager.lastMessage?.message)
+        assertTrue("撤销后应自动刷新历史", repo.events().count { it is Call.GitUnpushedHead } >= 2)
+    }
+
+    @Test
+    fun `顶行已推送时历史记录不提供撤销入口`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
+        repo.gitUnpushedHeadResult = ""
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        val list = viewModel.ui.value.dialog as DialogState.GitLogList
+        assertFalse("顶行已推送不应提供撤销入口", list.items.any { it.undoable })
+    }
+
+    @Test
+    fun `撤销失败时提示错误且不刷新历史`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        repo.gitUndoCommitError = IllegalStateException("boom")
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+
+        await { SnackbarManager.lastMessage?.message?.contains("boom") == true }
+        assertEquals("失败后不应重新探测未推送状态", 1, repo.events().count { it is Call.GitUnpushedHead })
+    }
+
+    @Test
+    fun `撤销期间打开其他弹窗时迟到刷新不顶掉`() {
+        val repo = FakeGitRepository(app)
+        repo.gitInstalledStatusResult = "git=1"
+        repo.gitLogResult = "* \u001eabc1234\u001f1766100030\u001falice\u001f修复登录\u001f\n"
+        repo.gitUnpushedHeadResult = "abc1234"
+        viewModel.repository = repo
+
+        viewModel.startGitLog("/repo")
+        await { viewModel.ui.value.dialog is DialogState.GitLogList }
+        viewModel.onDialogEvent(DialogEvent.GitLogUndoClicked("abc1234"))
+
+        val gate = CountDownLatch(1)
+        repo.gitLogGate = gate
+        viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+        await { repo.events().count { it is Call.GitLog } >= 2 }
+
+        // 刷新取数期间用户打开其他弹窗，再放行刷新
+        viewModel.showExitConfirm()
+        gate.countDown()
+        await { repo.events().count { it is Call.GitUnpushedHead } >= 2 }
+        // 再排空一次主线程，确保刷新协程已执行到写回判断
+        await { true }
+
+        assertTrue("迟到刷新不应顶掉新弹窗", viewModel.ui.value.dialog is DialogState.Confirm)
     }
 
     @Test
@@ -949,10 +1067,115 @@ class TerminalViewModelTest {
         await { opened }
     }
 
+    /** 仓库侧结构化事件，按发生顺序记录，供断言调用顺序与参数。 */
+    private sealed interface Call {
+        data object GitInstalledStatus : Call
+
+        data class GitRemoteUrl(
+            val dir: String,
+        ) : Call
+
+        data class GitPull(
+            val dir: String,
+        ) : Call
+
+        data class GitPush(
+            val dir: String,
+        ) : Call
+
+        data class GitPushToRemote(
+            val dir: String,
+            val url: String,
+        ) : Call
+
+        data class GitTopLevel(
+            val dir: String,
+        ) : Call
+
+        data class GitListFiles(
+            val dir: String,
+        ) : Call
+
+        data class ListWorkspaceDirs(
+            val dir: String,
+        ) : Call
+
+        data class GitStatus(
+            val dir: String,
+        ) : Call
+
+        data class GitFileDiff(
+            val dir: String,
+            val path: String,
+            val kind: GitChangeKind,
+        ) : Call
+
+        data class GitLog(
+            val dir: String,
+        ) : Call
+
+        data class GitCommitDiff(
+            val dir: String,
+            val hash: String,
+        ) : Call
+
+        data class GitUnpushedHead(
+            val dir: String,
+        ) : Call
+
+        data class UndoHeadCommit(
+            val dir: String,
+            val hash: String,
+        ) : Call
+
+        data class RenameFile(
+            val dir: String,
+            val path: String,
+            val newPath: String,
+        ) : Call
+
+        data class DeleteFile(
+            val dir: String,
+            val path: String,
+        ) : Call
+
+        data class Stage(
+            val dir: String,
+            val path: String,
+        ) : Call
+
+        data class StageAll(
+            val dir: String,
+        ) : Call
+
+        data class Unstage(
+            val dir: String,
+            val path: String,
+            val originPath: String?,
+        ) : Call
+
+        data class UnstageAll(
+            val dir: String,
+        ) : Call
+
+        data class Discard(
+            val dir: String,
+            val path: String,
+            val kind: GitChangeKind,
+            val originPath: String?,
+        ) : Call
+
+        data class CommitSelection(
+            val dir: String,
+            val message: String,
+            val selectedPaths: Set<String>,
+        ) : Call
+    }
+
     private class FakeGitRepository(
         context: android.content.Context,
     ) : ProjectRepository(context) {
-        private val queue = ConcurrentLinkedQueue<String>()
+        private val recorded = ConcurrentLinkedQueue<Call>()
         var gitInstalledStatusResult: String = ""
         var gitRemoteUrlResult: String = ""
         var gitTopLevelResult: String = ""
@@ -964,32 +1187,38 @@ class TerminalViewModelTest {
         var gitStatusError: Exception? = null
         var gitFileDiffResult: String = ""
         var gitLogResult: String = ""
+        var gitLogGate: CountDownLatch? = null
+        var gitUnpushedHeadResult: String = ""
+        var gitUndoCommitError: Exception? = null
         var gitCommitDiffResult: String = ""
         var gitCommitDiffError: Exception? = null
         var commitError: Exception? = null
         var mutationError: Exception? = null
         var gitPullHandler: ((Consumer<String>) -> String)? = null
         var gitPushHandler: ((Consumer<String>) -> String)? = null
+        val commitMessages = ArrayList<String>()
+        val commitSelections = ArrayList<Set<String>>()
 
-        fun calls(): List<String> = ArrayList(queue)
+        /** 按发生顺序返回结构化事件。 */
+        fun events(): List<Call> = ArrayList(recorded)
 
         private fun record(
-            name: String,
+            event: Call,
             result: String = "",
         ): String {
-            queue.add(name)
+            recorded.add(event)
             return result
         }
 
-        override fun gitInstalledStatus(): String = record("gitInstalledStatus", gitInstalledStatusResult)
+        override fun gitInstalledStatus(): String = record(Call.GitInstalledStatus, gitInstalledStatusResult)
 
-        override fun gitRemoteUrl(dir: String): String = record("gitRemoteUrl", gitRemoteUrlResult)
+        override fun gitRemoteUrl(dir: String): String = record(Call.GitRemoteUrl(dir), gitRemoteUrlResult)
 
         override fun gitPull(
             dir: String,
             onLine: Consumer<String>?,
         ): String {
-            queue.add("gitPull")
+            recorded.add(Call.GitPull(dir))
             return gitPullHandler?.invoke(onLine!!) ?: ""
         }
 
@@ -997,7 +1226,7 @@ class TerminalViewModelTest {
             dir: String,
             onLine: Consumer<String>?,
         ): String {
-            queue.add("gitPush")
+            recorded.add(Call.GitPush(dir))
             return gitPushHandler?.invoke(onLine!!) ?: ""
         }
 
@@ -1005,19 +1234,19 @@ class TerminalViewModelTest {
             dir: String,
             url: String,
             onLine: Consumer<String>?,
-        ): String = record("gitPushToRemote:$url")
+        ): String = record(Call.GitPushToRemote(dir, url))
 
-        override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelHandler?.invoke(dir) ?: gitTopLevelResult)
+        override fun gitTopLevel(dir: String): String = record(Call.GitTopLevel(dir), gitTopLevelHandler?.invoke(dir) ?: gitTopLevelResult)
 
         override fun gitListFiles(dir: String): String {
             gitListFilesError?.let { throw it }
-            return record("gitListFiles", gitListFilesResult)
+            return record(Call.GitListFiles(dir), gitListFilesResult)
         }
 
-        override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs", listWorkspaceDirsResult)
+        override fun listWorkspaceDirs(dir: String): String = record(Call.ListWorkspaceDirs(dir), listWorkspaceDirsResult)
 
         override fun gitStatus(dir: String): String {
-            queue.add("gitStatus")
+            recorded.add(Call.GitStatus(dir))
             gitStatusError?.let { throw it }
             return gitStatusResult
         }
@@ -1027,7 +1256,7 @@ class TerminalViewModelTest {
             path: String,
             newPath: String,
         ): String {
-            queue.add("renameFile:$dir:$path:$newPath")
+            recorded.add(Call.RenameFile(dir, path, newPath))
             mutationError?.let { throw it }
             return ""
         }
@@ -1036,7 +1265,7 @@ class TerminalViewModelTest {
             dir: String,
             path: String,
         ): String {
-            queue.add("deleteFile:$dir:$path")
+            recorded.add(Call.DeleteFile(dir, path))
             mutationError?.let { throw it }
             return ""
         }
@@ -1045,15 +1274,30 @@ class TerminalViewModelTest {
             dir: String,
             path: String,
             kind: GitChangeKind,
-        ): String = record("gitFileDiff:$path:$kind", gitFileDiffResult)
+        ): String = record(Call.GitFileDiff(dir, path, kind), gitFileDiffResult)
 
-        override fun gitLog(dir: String): String = record("gitLog", gitLogResult)
+        override fun gitLog(dir: String): String {
+            recorded.add(Call.GitLog(dir))
+            gitLogGate?.await(5, TimeUnit.SECONDS)
+            return gitLogResult
+        }
+
+        override fun gitUnpushedHead(dir: String): String = record(Call.GitUnpushedHead(dir), gitUnpushedHeadResult)
+
+        override fun gitUndoCommit(
+            dir: String,
+            hash: String,
+        ): String {
+            recorded.add(Call.UndoHeadCommit(dir, hash))
+            gitUndoCommitError?.let { throw it }
+            return ""
+        }
 
         override fun gitCommitDiff(
             dir: String,
             hash: String,
         ): String {
-            queue.add("gitCommitDiff:$hash")
+            recorded.add(Call.GitCommitDiff(dir, hash))
             gitCommitDiffError?.let { throw it }
             return gitCommitDiffResult
         }
@@ -1062,24 +1306,24 @@ class TerminalViewModelTest {
             dir: String,
             path: String,
         ): String {
-            queue.add("stage:$dir:$path")
+            recorded.add(Call.Stage(dir, path))
             mutationError?.let { throw it }
             return ""
         }
 
-        override fun stageAll(dir: String): String = record("stageAll:$dir")
+        override fun stageAll(dir: String): String = record(Call.StageAll(dir))
 
         override fun unstage(
             dir: String,
             path: String,
             originPath: String?,
         ): String {
-            queue.add("unstage:$dir:$path:${originPath.orEmpty()}")
+            recorded.add(Call.Unstage(dir, path, originPath))
             mutationError?.let { throw it }
             return ""
         }
 
-        override fun unstageAll(dir: String): String = record("unstageAll:$dir")
+        override fun unstageAll(dir: String): String = record(Call.UnstageAll(dir))
 
         override fun discard(
             dir: String,
@@ -1087,7 +1331,7 @@ class TerminalViewModelTest {
             kind: GitChangeKind,
             originPath: String?,
         ): String {
-            queue.add("discard:$dir:$path:$kind:${originPath.orEmpty()}")
+            recorded.add(Call.Discard(dir, path, kind, originPath))
             mutationError?.let { throw it }
             return ""
         }
@@ -1099,11 +1343,16 @@ class TerminalViewModelTest {
             selectedPaths: Set<String>,
             onLine: Consumer<String>?,
         ): String {
-            queue.add("commitSelection:$message")
+            commitMessages.add(message)
+            commitSelections.add(selectedPaths)
+            recorded.add(Call.CommitSelection(dir, message, selectedPaths))
             commitError?.let { throw it }
             return "committed"
         }
     }
 
-    private fun List<GitFileNode>.flatten(): List<GitFileNode> = flatMap { if (it.isDir) it.children.flatten() else listOf(it) }
+    private fun List<GitFileNode>.flatten(): List<GitFileNode> =
+        flatMap {
+            if (it.isDir) it.children.flatten() else listOf(it)
+        }
 }

@@ -26,10 +26,11 @@ private fun Toolbox.Tool.androidSdkPlatformDir(): String = if (androidSdkVersion
 /** 把用户选中的下载源转成命令后缀；空/空白返回空串。 */
 internal fun sourceArg(sourceUrl: String?): String = if (sourceUrl.isNullOrBlank()) "" else " " + Shell.quote(sourceUrl.trim())
 
-/** npm 安装命令：装完后对未注册 bin 的包补建 `/usr/local/bin` 软链。 */
-internal fun Toolbox.Tool.npmInstallCommand(): String {
-    val bin = check()
-    val pkg = packages()[0]
+/** 全局 npm 安装命令：装完后对未注册 bin 的包补建 `/usr/local/bin` 软链。 */
+internal fun npmInstallCommand(
+    pkg: String,
+    bin: String,
+): String {
     // 兜底软链路径用 npm 实际落地的包目录名。scoped 包会剥掉 scope（如
     // @scope/foo 落地为 node_modules/foo），故取最后一个 / 之后的包名部分；
     // 非 scoped 包该表达式原样返回包名
@@ -53,8 +54,17 @@ internal fun Toolbox.Tool.npmInstallCommand(): String {
         " 二进制; false; }; }"
 }
 
+/** npm 安装命令：装完后对未注册 bin 的包补建 `/usr/local/bin` 软链。 */
+internal fun Toolbox.Tool.npmInstallCommand(): String = npmInstallCommand(packages()[0], check() ?: packages()[0])
+
+/** 全局 npm 卸载基础命令：清包与 install 阶段补建的软链。 */
+internal fun npmRemoveCommand(
+    packageNames: List<String>,
+    bin: String,
+): String = "ubox-install npm-remove " + packageNames.joinToString(" ") + " ; rm -f /usr/local/bin/" + bin
+
 /** npm 卸载基础命令：清包与 install 阶段补建的软链。 */
-internal fun Toolbox.Tool.npmRemoveBaseCommand(): String = "ubox-install npm-remove " + packages().joinToString(" ") + " ; rm -f /usr/local/bin/" + check()
+internal fun Toolbox.Tool.npmRemoveBaseCommand(): String = npmRemoveCommand(packages().toList(), check() ?: packages()[0])
 
 /** 工具命令状态检测片段：有 PATH 命令或回退二进制目录即视为已安装。 */
 internal fun Toolbox.Tool.curlStatusCommand(binDir: String): String =
@@ -73,7 +83,8 @@ internal fun Toolbox.Tool.curlStatusCommand(binDir: String): String =
 
 /**
  * 安装命令。[sourceUrl] 为用户选中的下载源（目录或完整文件地址），为空时
- * 使用脚本内置的国内源顺序；选中的源在 guest 侧优先尝试，失败自动回退。
+ * 使用脚本内置的国内源顺序；Node.js / Python 选中后只使用该源不切换兜底，
+ * 其余直装工具优先尝试选中的源，失败自动回退。
  */
 fun Toolbox.Tool.installCommand(sourceUrl: String? = null): String {
     val source = sourceArg(sourceUrl)
@@ -115,13 +126,39 @@ fun Toolbox.Tool.updateCommand(): String = TOOL_COMMAND_SPECS[id()]?.update?.inv
  * 安装前先探测：已安装则打印跳过提示并成功退出，未安装才执行 [installCommand]。
  *
  * <p>供安装向导的 Node.js / Python 使用，避免用户已经装好运行时仍重复安装。
+ * Node.js / Python 以任意可用运行时（`node -v` / `python3 --version`）为准，
+ * 不要求匹配设置页默认版本。
  */
-fun Toolbox.Tool.installIfMissingCommand(): String =
-    "if { " + statusCheck() + "; } | grep -q '^" + id() + "=1$'; then " +
-        "echo '已安装，跳过'; else " + installCommand() + "; fi"
+fun Toolbox.Tool.installIfMissingCommand(): String {
+    val installed =
+        when (kind()) {
+            Toolbox.Kind.NODE -> "node -v >/dev/null 2>&1"
+            Toolbox.Kind.PYTHON -> "python3 --version >/dev/null 2>&1"
+            else -> "{ " + statusCheck() + "; } | grep -q '^" + id() + "=1$'"
+        }
+    return "if " + installed + "; then echo '已安装，跳过'; else " + installCommand() + "; fi"
+}
 
 /** Playwright 支持的浏览器（配置菜单、下载命令与安装状态检测共用同一取值域）。 */
 internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
+
+/** Chromium 无头 shell 的 PATH 入口软链：让按「系统 chrome」探测的自动化流程识别为已安装。 */
+internal const val PLAYWRIGHT_CHROME_LINK = "/usr/local/bin/chrome"
+
+/** Playwright 无头浏览器缓存根目录（shell 文本）：状态检测、卸载清理与 chrome 软链共用同一来源。 */
+internal const val PLAYWRIGHT_CACHE_DIR = "\$HOME/.cache/ms-playwright"
+
+/** pnpm 独立版安装根目录候选（shell 文本）：官方脚本默认 `~/.local/share/pnpm` 与 v10 旧布局 `~/.pnpm`。 */
+internal val PNPM_HOME_CANDIDATES = listOf("\$HOME/.local/share/pnpm", "\$HOME/.pnpm")
+
+/** pnpm 二进制候选：v11+ 软链进 `home/bin`、v10 直落 `home` 下，安装定位、状态探测与卸载清理共用。 */
+internal val PNPM_BIN_CANDIDATES =
+    PNPM_HOME_CANDIDATES.flatMap { home ->
+        listOf(home + "/bin/pnpm", home + "/pnpm")
+    }
+
+/** pnpm 的 PATH 入口软链（复用 uv 经验：官方脚本写的 rc PATH 在非交互 shell 不生效）。 */
+internal const val PNPM_BIN_LINK = "/usr/local/bin/pnpm"
 
 private val PLAYWRIGHT_BROWSER_WHITELIST = PLAYWRIGHT_BROWSERS.toSet()
 
@@ -141,6 +178,7 @@ fun playwrightBrowserDownloadCommand(
  * [mirrorHost] 为镜像地址（npmmirror），空/blank 走官方 CDN；--with-deps 用 apt 补系统库，guest 里是 root。
  * 统一跑无头自动化：Chromium 只装无头 shell（--only-shell，完整版在 arm64 上有兼容风险，见
  * docs/pitfalls/playwright-arm64-chromium.md）；Firefox/WebKit 无独立 shell 组件，运行时默认无头。
+ * Chromium 装完补建 [PLAYWRIGHT_CHROME_LINK] 软链，指向最新无头 shell 二进制。
  */
 fun playwrightBrowserInstallCommand(
     browser: String,
@@ -150,7 +188,19 @@ fun playwrightBrowserInstallCommand(
     check(browser in PLAYWRIGHT_BROWSER_WHITELIST) { "未支持的 Playwright 浏览器: " + browser }
     val env = if (mirrorHost.isNullOrBlank()) "" else "PLAYWRIGHT_DOWNLOAD_HOST=" + Shell.quote(mirrorHost) + " "
     val channel = if (browser == "chromium") "--only-shell " else ""
-    return env + "playwright install --with-deps " + channel + browser
+    val command = env + "playwright install --with-deps " + channel + browser
+    if (browser != "chromium") return command
+    // 按「系统 chrome」探测是否可用的自动化流程（部分浏览器技能 / E2E 工具）需要 PATH 里有 chrome：
+    // 无头 shell 落地后取最新 revision 的二进制建软链；只接管 [PLAYWRIGHT_CHROME_LINK] 这一个落点。
+    // 两个候选名（headless shell 现行名与旧命名）分列两个 glob，不用 bash 花括号展开，POSIX sh 可用。
+    // [ -e ] 跟随链接：槽位为空或悬空才接管，不覆盖用户自装的有效 chrome。
+    return command +
+        " && { b=\$(ls -d \"" + PLAYWRIGHT_CACHE_DIR + "\"/chromium_headless_shell-*/chrome-linux/headless_shell" +
+        " \"" + PLAYWRIGHT_CACHE_DIR + "\"/chromium_headless_shell-*/chrome-linux/chrome 2>/dev/null | sort -V | tail -n 1);" +
+        " if [ -n \"\$b\" ]; then" +
+        " if [ -e " + PLAYWRIGHT_CHROME_LINK + " ]; then echo chrome 槽位已占用，跳过创建软链;" +
+        " else ln -sf \"\$b\" " + PLAYWRIGHT_CHROME_LINK + " && echo 已为 chrome 创建命令链接; fi;" +
+        " else echo 未找到 Chromium 无头 shell 二进制; fi; }"
 }
 
 fun Toolbox.Tool.removeCommand(): String {
@@ -335,8 +385,6 @@ private fun Toolbox.Tool.defaultStatusCheck(): String {
                 "\$HOME/.local/bin"
             } else if (id() == "rust") {
                 "\$HOME/.cargo/bin"
-            } else if (id() == "just") {
-                "/usr/local/bin"
             } else if (id() == "pi") {
                 "\$HOME/.pi/agent/bin"
             } else {

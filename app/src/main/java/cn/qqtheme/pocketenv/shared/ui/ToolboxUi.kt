@@ -59,6 +59,8 @@ private fun Context.toolboxString(
             "tool_androidsdk_title" -> R.string.tool_androidsdk_title
             "tool_antigravity_summary" -> R.string.tool_antigravity_summary
             "tool_antigravity_title" -> R.string.tool_antigravity_title
+            "tool_aster_summary" -> R.string.tool_aster_summary
+            "tool_aster_title" -> R.string.tool_aster_title
             "tool_build_summary" -> R.string.tool_build_summary
             "tool_build_title" -> R.string.tool_build_title
             "tool_claude_summary" -> R.string.tool_claude_summary
@@ -75,10 +77,10 @@ private fun Context.toolboxString(
             "tool_copilot_title" -> R.string.tool_copilot_title
             "tool_pi_summary" -> R.string.tool_pi_summary
             "tool_pi_title" -> R.string.tool_pi_title
+            "tool_ffmpeg_skill_summary" -> R.string.tool_ffmpeg_skill_summary
+            "tool_ffmpeg_skill_title" -> R.string.tool_ffmpeg_skill_title
             "tool_flutter_summary" -> R.string.tool_flutter_summary
             "tool_flutter_title" -> R.string.tool_flutter_title
-            "tool_gemini_summary" -> R.string.tool_gemini_summary
-            "tool_gemini_title" -> R.string.tool_gemini_title
             "tool_forgejo_summary" -> R.string.tool_forgejo_summary
             "tool_forgejo_title" -> R.string.tool_forgejo_title
             "tool_gen_image_summary" -> R.string.tool_gen_image_summary
@@ -91,6 +93,8 @@ private fun Context.toolboxString(
             "tool_github_title" -> R.string.tool_github_title
             "tool_gitea_summary" -> R.string.tool_gitea_summary
             "tool_gitea_title" -> R.string.tool_gitea_title
+            "tool_grok_summary" -> R.string.tool_grok_summary
+            "tool_grok_title" -> R.string.tool_grok_title
             "tool_golang_summary" -> R.string.tool_golang_summary
             "tool_golang_title" -> R.string.tool_golang_title
             "tool_gradle9_summary" -> R.string.tool_gradle9_summary
@@ -99,10 +103,10 @@ private fun Context.toolboxString(
             "tool_jdk17_title" -> R.string.tool_jdk17_title
             "tool_jdk21_summary" -> R.string.tool_jdk21_summary
             "tool_jdk21_title" -> R.string.tool_jdk21_title
-            "tool_just_summary" -> R.string.tool_just_summary
-            "tool_just_title" -> R.string.tool_just_title
             "tool_kilo_summary" -> R.string.tool_kilo_summary
             "tool_kilo_title" -> R.string.tool_kilo_title
+            "tool_kiro_summary" -> R.string.tool_kiro_summary
+            "tool_kiro_title" -> R.string.tool_kiro_title
             "tool_make_summary" -> R.string.tool_make_summary
             "tool_make_title" -> R.string.tool_make_title
             "tool_maven3_summary" -> R.string.tool_maven3_summary
@@ -197,6 +201,9 @@ private fun Context.toolboxString(
         }
     return if (args.isEmpty()) getString(res) else getString(res, *args)
 }
+
+/** 当前界面语言代码（如 zh / en）：工具目录据此显隐语言限定条目。 */
+fun Context.toolboxLanguage(): String = resources.configuration.locales[0].language
 
 /** 工具标题：多版本运行时用模型版本号填充资源占位符。 */
 fun Toolbox.Tool.title(context: Context): String =

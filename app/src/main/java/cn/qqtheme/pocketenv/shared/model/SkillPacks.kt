@@ -13,12 +13,13 @@
 package cn.qqtheme.pocketenv.shared.model
 
 /**
- * 设置页「智能 → Agent Skills」内置技能包：语言选择、安装/更新/卸载命令与安装检测。
+ * 设置页「智能 → 工作流 / Agent Skills」内置扩展项：语言选择、安装/更新/卸载命令与安装检测。
  *
- * <p>全部安装到通用目录 {@code ~/.agents/skills}，Codex / Gemini / Copilot 等
+ * <p>技能包装到通用目录 {@code ~/.agents/skills}，Codex / Copilot 等
  * 读取该目录的 AI Agent 可直接发现；各安装器统一用映射到该目录的通用目标
- * （codex / agents），避免逐个 agent 重复拷贝。纯数据 + 纯函数，无 Android
- * 依赖，可单元测试。
+ * （codex / agents），避免逐个 agent 重复拷贝。全局 npm 工具（HyperFrames）
+ * 通过 {@code ubox-install npm} 安装并由命令是否存在判断状态。纯数据 + 纯函数，
+ * 无 Android 依赖，可单元测试。
  */
 class SkillPacks private constructor() {
     /**
@@ -29,12 +30,24 @@ class SkillPacks private constructor() {
         private val id: String,
         private val marker: String,
         private val dirs: List<String>,
+        /**
+         * 是否归属设置页「工作流」分区。分类原则：有阶段衔接的进工作流，一次跑完的
+         * 进技能包，碰外部系统的进连接器；superpowers 全族是「头脑风暴→计划→实现→
+         * 验证→审查→提交」的分阶段工作流，其余技能单次执行完即止，留在技能包分区。
+         */
+        private val workflow: Boolean = false,
+        /** 全局 npm 包名；非空时通过 ubox-install npm 全局安装并按命令是否存在检测，不落 ~/.agents/skills。 */
+        private val npmPackage: String? = null,
     ) {
         fun id(): String = id
 
         fun marker(): String = marker
 
         fun dirs(): List<String> = dirs
+
+        fun workflow(): Boolean = workflow
+
+        fun npmPackage(): String? = npmPackage
     }
 
     companion object {
@@ -82,20 +95,23 @@ class SkillPacks private constructor() {
                 "brooks-verify",
             )
 
-        private val SUPERPOWERS = Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS)
-        private val SUPERPOWERS_ZH = Pack("superpowers_zh", "brainstorming", SUPERPOWERS_DIRS)
+        private const val HYPERFRAMES = "hyperframes"
+
+        private val SUPERPOWERS = Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS, workflow = true)
+        private val SUPERPOWERS_ZH = Pack("superpowers_zh", "brainstorming", SUPERPOWERS_DIRS, workflow = true)
+        private val HYPERFRAMES_PACK = Pack(HYPERFRAMES, HYPERFRAMES, emptyList(), workflow = true, npmPackage = HYPERFRAMES)
         private val BROOKS = Pack("brooks", "brooks-review", BROOKS_DIRS)
         private val IMPECCABLE = Pack("impeccable", "impeccable", listOf("impeccable"))
         private val JSCPD = Pack("jscpd", "jscpd", listOf("jscpd"))
         private val GRILLING = Pack("grilling", "grilling", listOf("grilling"))
 
-        private val ALL = listOf(SUPERPOWERS, SUPERPOWERS_ZH, BROOKS, IMPECCABLE, JSCPD, GRILLING)
+        private val ALL = listOf(SUPERPOWERS, SUPERPOWERS_ZH, HYPERFRAMES_PACK, BROOKS, IMPECCABLE, JSCPD, GRILLING)
 
-        /** 英文环境用原版 superpowers，中文环境用 superpowers-zh；其余语言无关。 */
+        /** 英文环境用原版 superpowers，中文环境用 superpowers-zh；HyperFrames 等其余项语言无关。 */
         @JvmStatic
         fun forLocale(language: String?): List<Pack> {
             val zh = language != null && language.startsWith("zh")
-            return listOf(if (zh) SUPERPOWERS_ZH else SUPERPOWERS, BROOKS, IMPECCABLE, JSCPD, GRILLING)
+            return listOf(if (zh) SUPERPOWERS_ZH else SUPERPOWERS, HYPERFRAMES_PACK, BROOKS, IMPECCABLE, JSCPD, GRILLING)
         }
 
         /**
@@ -106,9 +122,17 @@ class SkillPacks private constructor() {
         private const val NODE_GUARD =
             "command -v npx >/dev/null 2>&1 || { echo '==> 未检测到 Node.js，先安装'; ubox-install node; }"
 
-        /** 安装命令：统一落到通用目录 {@code ~/.agents/skills}，执行前确保 Node.js 已安装。 */
+        /**
+         * 安装命令：技能包走 npx，执行前确保 Node.js 已安装；全局 npm 工具复用
+         * {@code ubox-install npm}（自动补齐 Node.js 并统一日志/源设置）。
+         */
         @JvmStatic
-        fun installCommand(id: String): String = NODE_GUARD + " && " + npxCommand(id)
+        fun installCommand(id: String): String =
+            if (id == HYPERFRAMES) {
+                npmInstallCommand(HYPERFRAMES, HYPERFRAMES)
+            } else {
+                NODE_GUARD + " && " + npxCommand(id)
+            }
 
         private fun npxCommand(id: String): String =
             when (id) {
@@ -130,30 +154,39 @@ class SkillPacks private constructor() {
          *
          * <p>superpowers / jscpd / grilling 走 skills CLI 的 {@code update --global --yes}；
          * superpowers-zh / brooks 的安装器无 update 子命令，官方口径是重跑安装即更新；
-         * impeccable 走官方当前推荐的 {@code update}；{@code skills update} 是仍受支持的旧命名空间。
+         * impeccable 走官方当前推荐的 {@code update}；HyperFrames 复用全局 npm 安装以升级到最新版；
+         * {@code skills update} 是仍受支持的旧命名空间。
          */
         @JvmStatic
         fun updateCommand(id: String): String =
-            NODE_GUARD + " && " +
-                when (id) {
-                    "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
-                    "superpowers_zh", "brooks" -> npxCommand(id)
-                    "impeccable" -> "npx --yes --loglevel info impeccable update"
-                    else -> throw IllegalArgumentException("未知技能包: " + id)
-                }
+            if (id == HYPERFRAMES) {
+                installCommand(id)
+            } else {
+                NODE_GUARD + " && " +
+                    when (id) {
+                        "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
+                        "superpowers_zh", "brooks" -> npxCommand(id)
+                        "impeccable" -> "npx --yes --loglevel info impeccable update"
+                        else -> throw IllegalArgumentException("未知技能包: " + id)
+                    }
+            }
 
         /**
          * 卸载命令：优先用安装器自带的卸载能力，否则删除该技能包（同族变体取并集）
          * 在通用目录下的技能目录。
          *
          * <p>superpowers-zh 自带 {@code --global --uninstall}（按其技能清单清理全局目录，
-         * 与本应用的 {@code --global --tool codex} 安装方式匹配）；brooks / impeccable 未提供
-         * 卸载命令，统一走 rm 既不依赖 Node，也能覆盖全部安装器。
+         * 与本应用的 {@code --global --tool codex} 安装方式匹配）；HyperFrames 复用
+         * {@code ubox-install npm-remove}；brooks / impeccable 未提供卸载命令，统一走 rm
+         * 既不依赖 Node，也能覆盖全部安装器。
          */
         @JvmStatic
         fun uninstallCommand(id: String): String {
             if (id == "superpowers_zh") {
                 return "npx --yes --loglevel info superpowers-zh --global --uninstall"
+            }
+            if (id == HYPERFRAMES) {
+                return npmRemoveCommand(listOf(HYPERFRAMES), HYPERFRAMES)
             }
             val command = StringBuilder("rm -rf")
             for (dir in pack(id).dirs()) {
@@ -174,14 +207,27 @@ class SkillPacks private constructor() {
         fun statusScript(): String {
             val script = StringBuilder()
             for (pack in ALL) {
+                val id = pack.id()
+                val npmPackage = pack.npmPackage()
+                if (npmPackage != null) {
+                    script
+                        .append("command -v ")
+                        .append(npmPackage)
+                        .append(" >/dev/null 2>&1 && echo skill_")
+                        .append(id)
+                        .append("=1 || echo skill_")
+                        .append(id)
+                        .append("=0\n")
+                    continue
+                }
                 val dir = "\$HOME/.agents/skills/" + pack.marker()
                 script
                     .append("[ -d \"")
                     .append(dir)
                     .append("\" ] && echo skill_")
-                    .append(pack.id())
+                    .append(id)
                     .append("=1 || echo skill_")
-                    .append(pack.id())
+                    .append(id)
                     .append("=0\n")
             }
             return script.toString()

@@ -19,6 +19,7 @@ import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.ToolboxStatus
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserDownloadCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,11 +51,40 @@ class PlaywrightBrowserTest {
     }
 
     @Test
+    fun `卸载时只清理指向playwright缓存的chrome软链`() {
+        val command = playwright.removeCommand()
+        assertTrue("chrome 软链仅在指向 playwright 缓存时清理", command.contains("[ -L /usr/local/bin/chrome ]"))
+        assertTrue("匹配缓存前缀才删", command.contains("\"\$HOME/.cache/ms-playwright/\"*"))
+        assertTrue("用 rm -f 清软链", command.contains("rm -f /usr/local/bin/chrome"))
+    }
+
+    @Test
     fun `浏览器下载命令先确保Playwright主包已安装`() {
         val command = playwrightBrowserDownloadCommand("firefox", "https://cdn.npmmirror.com/binaries/playwright")
         assertTrue("缺少主包兜底安装", command.startsWith("command -v playwright >/dev/null 2>&1 || ubox-install npm-install playwright\n"))
         assertTrue("应带下载源与所选浏览器", command.contains("PLAYWRIGHT_DOWNLOAD_HOST="))
         assertTrue(command.endsWith("playwright install --with-deps firefox"))
+    }
+
+    @Test
+    fun `chromium装完无头shell后补建chrome软链`() {
+        val command = playwrightBrowserInstallCommand("chromium", null)
+        assertTrue("安装成功才建软链", command.contains("playwright install --with-deps --only-shell chromium &&"))
+        assertTrue("软链落 /usr/local/bin", command.contains("ln -sf \"\$b\" /usr/local/bin/chrome"))
+        assertTrue("指向无头 shell 二进制目录", command.contains("chromium_headless_shell-*/chrome-linux/headless_shell"))
+    }
+
+    @Test
+    fun `firefox与webkit安装不建chrome软链`() {
+        assertFalse("Firefox 无独立 shell 组件", playwrightBrowserInstallCommand("firefox", null).contains("ln -sf"))
+        assertFalse("WebKit 无独立 shell 组件", playwrightBrowserInstallCommand("webkit", null).contains("ln -sf"))
+    }
+
+    @Test
+    fun `chromium建chrome软链不覆盖已有槽位`() {
+        val command = playwrightBrowserInstallCommand("chromium", null)
+        assertTrue("已有有效槽位（-e 跟随链接）不应被覆盖", command.contains("[ -e /usr/local/bin/chrome ]"))
+        assertTrue("槽位被占用时跳过并提示", command.contains("chrome 槽位已占用"))
     }
 
     @Test
@@ -74,6 +104,18 @@ class PlaywrightBrowserTest {
                 script.lines().any { it.startsWith("if ls -d \"\$HOME/.cache/ms-playwright/$browser-\"") },
             )
         }
+    }
+
+    @Test
+    fun `chromium状态检测兼容headless shell目录`() {
+        val line =
+            ToolboxStatus
+                .statusScript()
+                .lines()
+                .first { it.startsWith("if ") && it.contains("pw_chromium") }
+        assertTrue("chromium 应识别完整版目录", line.contains("chromium-\"*"))
+        assertTrue("chromium 应识别 --only-shell 落地的 headless shell 目录", line.contains("chromium_headless_shell-"))
+        assertFalse("headless shell 目录不应被当成独立浏览器", line.contains("pw_chromium_headless"))
     }
 
     @Test

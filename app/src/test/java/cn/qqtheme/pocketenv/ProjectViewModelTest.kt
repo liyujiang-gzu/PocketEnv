@@ -23,6 +23,7 @@ import cn.qqtheme.pocketenv.project.ui.selectNewProjectTemplate
 import cn.qqtheme.pocketenv.project.ui.showGitInitConfirm
 import cn.qqtheme.pocketenv.project.ui.showGitLogDialog
 import cn.qqtheme.pocketenv.project.ui.showGitMissingDialog
+import cn.qqtheme.pocketenv.project.ui.showNewHyperframesNameDialog
 import cn.qqtheme.pocketenv.project.ui.showNewProjectMenu
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -60,7 +61,7 @@ class ProjectViewModelTest {
     private val viewModel = ProjectViewModel(app)
 
     /** 已实现模板：生产环境由 ProjectController 的动作表提供，这里用等价集合。 */
-    private val implementedTemplates = setOf(ProjectTemplateKeys.VUE, ProjectTemplateKeys.ANDROID)
+    private val implementedTemplates = setOf(ProjectTemplateKeys.VUE, ProjectTemplateKeys.ANDROID, ProjectTemplateKeys.HYPERFRAMES)
 
     // DataStore 文件在同测试类各方法间共享，逐方法清理以保证默认值断言稳定。
     @Before
@@ -170,15 +171,16 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `showNewProjectMenu 顺序固定且 Wails 紧随 GoFrame`() {
+    fun `showNewProjectMenu 顺序固定且 HyperFrames 紧随 Android`() {
         viewModel.showNewProjectMenu(implementedTemplates)
         val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
-            "模板顺序应为 Vue、Android、SpringBoot、uni-app x、GoFrame、Wails 及其余语言/框架，无 C/C++",
+            "模板顺序应为 Vue、Android、HyperFrames、SpringBoot、uni-app x、GoFrame、Wails 及其余语言/框架，无 C/C++",
             listOf(
                 "import",
                 "vue",
                 "android",
+                "hyperframes",
                 "springboot",
                 "uniappx",
                 "goframe",
@@ -200,15 +202,45 @@ class ProjectViewModelTest {
         viewModel.showNewProjectMenu(implementedTemplates)
         val menu = viewModel.ui.newProjectMenu!!
         assertEquals(
-            "仅已实现的 Vue 3 与 Android 不带警告色",
-            setOf("import", "vue", "android"),
+            "仅已实现的 Vue 3、Android 与 HyperFrames 不带警告色",
+            setOf("import", "vue", "android", "hyperframes"),
             menu.items.map { it.key }.toSet() - menu.warningKeys,
         )
         assertEquals(
             "其余模板都应进入警告色集合",
-            menu.items.map { it.key }.toSet() - setOf("import", "vue", "android"),
+            menu.items.map { it.key }.toSet() - setOf("import", "vue", "android", "hyperframes"),
             menu.warningKeys,
         )
+    }
+
+    @Test
+    fun `selectNewProjectTemplate 点 hyperframes 触发 HyperFrames 新建`() {
+        var hyperframes = false
+        viewModel.showNewProjectMenu(implementedTemplates)
+        viewModel.selectNewProjectTemplate(
+            ProjectTemplateKeys.HYPERFRAMES,
+            mapOf(ProjectTemplateKeys.HYPERFRAMES to { hyperframes = true }),
+        )
+        assertTrue("点 hyperframes 应触发 HyperFrames 新建", hyperframes)
+        assertNull("选择后菜单应关闭", viewModel.ui.newProjectMenu)
+    }
+
+    @Test
+    fun `showNewHyperframesNameDialog 默认填入 hello-video 且校验名称`() {
+        var created: String? = null
+        viewModel.showNewHyperframesNameDialog { created = it }
+        val dialog = viewModel.ui.dialog as DialogState.Input
+        assertEquals(app.getString(R.string.project_new_hyperframes_title), dialog.title)
+        assertEquals("默认项目名应为 hello-video", "hello-video", dialog.initial)
+
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("bad name"))
+        assertNull("非法名称不应创建", created)
+        assertEquals(app.getString(R.string.project_name_invalid), SnackbarManager.lastMessage?.message)
+        assertEquals("校验失败应保留弹窗", dialog, viewModel.ui.dialog)
+
+        viewModel.onDialogEvent(DialogEvent.InputSubmitted("  my-video  "))
+        assertEquals("应把修剪后的名称交给创建回调", "my-video", created)
+        assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
     }
 
     @Test

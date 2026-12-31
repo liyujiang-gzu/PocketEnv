@@ -79,6 +79,7 @@ internal object ProjectTemplateKeys {
 
     const val VUE = "vue"
     const val ANDROID = "android"
+    const val HYPERFRAMES = "hyperframes"
 }
 
 /**

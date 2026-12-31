@@ -39,16 +39,54 @@ fun ProjectViewModel.showGitLogDialog(
     output: String?,
     dir: String,
 ) {
-    showGitLog(GitOpsDiff.parseLog(output.orEmpty()), dir)
+    showGitLog("", GitOpsDiff.parseLog(output.orEmpty()), dir, "")
 }
 
 private fun ProjectViewModel.showGitLog(
+    name: String,
     commits: List<GitCommit>,
     dir: String,
+    undoableHead: String,
 ) {
-    showDialog(GitDialogs.logList(app, commits)) { event ->
-        if (event is DialogEvent.GitLogItemClicked) showGitCommitDiff(dir, event.hash)
+    showDialog(GitDialogs.logList(app, commits, undoableHead)) { event ->
+        when (event) {
+            is DialogEvent.GitLogItemClicked -> showGitCommitDiff(dir, event.hash)
+            is DialogEvent.GitLogUndoClicked -> showUndoHeadConfirm(name, dir, event.hash)
+            else -> {}
+        }
     }
+}
+
+/** 顶行未推送提交撤销确认（危险色）：确认后 mixed reset，成功后提示并原地刷新历史。 */
+private fun ProjectViewModel.showUndoHeadConfirm(
+    name: String,
+    dir: String,
+    hash: String,
+) {
+    showDialog(GitDialogs.undoHeadConfirm(app, hash)) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            undoHeadCommit(name, dir, hash)
+        }
+    }
+}
+
+private fun ProjectViewModel.undoHeadCommit(
+    name: String,
+    dir: String,
+    hash: String,
+) {
+    runTask(
+        "git-undo-$hash",
+        { git.undoCommit(dir, hash) },
+        onDone = {
+            emitSnack(app.getString(R.string.project_git_undo_done), SnackbarType.SUCCESS)
+            refreshGitLog(name, dir, loading = false, onlyIfNoDialog = true)
+        },
+        onError = { error ->
+            emitSnack(app.getString(R.string.project_action_git_failed, "git reset", error.message), SnackbarType.ERROR)
+        },
+    )
 }
 
 /** 拉取单个提交的完整补丁，以等宽弹窗展示；失败提示且不替换当前列表。 */
@@ -412,19 +450,33 @@ private fun ProjectViewModel.runGitMutation(
     )
 }
 
-/** Git 历史记录：拉取最近提交日志，弹窗逐行展示。 */
+/** Git 历史记录：拉取最近提交日志与未推送探测，弹窗逐行展示；顶行未推送提交可撤销。 */
 fun ProjectViewModel.startGitLog(
     name: String,
     dir: String,
 ) {
+    refreshGitLog(name, dir, loading = true)
+}
+
+/** 拉取日志与未推送探测并替换为历史列表弹窗；[loading] 为 true 时显示等待提示。 */
+private fun ProjectViewModel.refreshGitLog(
+    name: String,
+    dir: String,
+    loading: Boolean,
+    onlyIfNoDialog: Boolean = false,
+) {
     runTask(
         "git-log-$name",
-        { git.log(dir) },
-        onDone = { commits -> showGitLog(commits, dir) },
+        { git.log(dir) to git.unpushedHead(dir) },
+        onDone = { result ->
+            // 撤销后的迟到刷新：期间用户已打开其他弹窗则丢弃结果，避免顶掉新弹窗
+            if (onlyIfNoDialog && ui.dialog != null) return@runTask
+            showGitLog(name, result.first, dir, result.second)
+        },
         onError = { error ->
             emitSnack(app.getString(R.string.project_action_git_failed, "git log", error.message), SnackbarType.ERROR)
         },
-        loadingMessage = app.getString(R.string.project_git_log_loading),
+        loadingMessage = if (loading) app.getString(R.string.project_git_log_loading) else null,
     )
 }
 

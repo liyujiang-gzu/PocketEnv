@@ -21,8 +21,10 @@ import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
 import cn.qqtheme.pocketenv.project.ui.checkGitInstalled
 import cn.qqtheme.pocketenv.project.ui.checkReleaseSigning
 import cn.qqtheme.pocketenv.project.ui.confirmGitDelete
+import cn.qqtheme.pocketenv.project.ui.createHyperframesProject
 import cn.qqtheme.pocketenv.project.ui.discardGit
 import cn.qqtheme.pocketenv.project.ui.ensureBuildEnv
+import cn.qqtheme.pocketenv.project.ui.ensureHyperframes
 import cn.qqtheme.pocketenv.project.ui.exportProject
 import cn.qqtheme.pocketenv.project.ui.gitInit
 import cn.qqtheme.pocketenv.project.ui.gitPush
@@ -100,7 +102,7 @@ class ProjectOrchestrationTest {
         viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(emptyList(), ChangeSetMode.COMMIT, "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().isEmpty())
+        assertTrue(repo.events().isEmpty())
         assertTrue("校验失败应保留弹窗", viewModel.ui.dialog != null)
     }
 
@@ -115,7 +117,7 @@ class ProjectOrchestrationTest {
         viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(listOf("app/src/File.kt"), ChangeSetMode.COMMIT, "   "))
 
         assertEquals(app.getString(R.string.project_commit_need_message), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().isEmpty())
+        assertTrue(repo.events().isEmpty())
         assertTrue("校验失败应保留弹窗", viewModel.ui.dialog != null)
     }
 
@@ -130,7 +132,7 @@ class ProjectOrchestrationTest {
         viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(emptyList(), ChangeSetMode.COMMIT, "feat: x"))
 
         assertEquals(app.getString(R.string.project_commit_empty), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().isEmpty())
+        assertTrue(repo.events().isEmpty())
         assertTrue("校验失败应保留弹窗", viewModel.ui.dialog != null)
     }
 
@@ -152,11 +154,19 @@ class ProjectOrchestrationTest {
         val dialog = viewModel.ui.dialog as DialogState.ChangeSet
         assertEquals("已暂存文件应进入弹窗选项", listOf("README.md"), dialog.entries.map { it.id })
         assertEquals("已暂存文件应默认勾选", setOf("README.md"), dialog.initialSelected)
-        viewModel.onDialogEvent(DialogEvent.ChangeSetConfirmed(dialog.entries.map { it.id }, ChangeSetMode.COMMIT, "  feat: x  "))
+        viewModel.onDialogEvent(
+            DialogEvent.ChangeSetConfirmed(
+                dialog.entries.map {
+                    it.id
+                },
+                ChangeSetMode.COMMIT,
+                "  feat: x  ",
+            ),
+        )
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
-            repo.calls().contains("scanProjects") &&
+            repo.events().contains(Call.ScanProjects(viewModel.workspace)) &&
                 viewModel.ui.gitDrawer.changes
                     ?.isEmpty == true &&
                 viewModel.ui.dialog is DialogState.Output
@@ -185,7 +195,7 @@ class ProjectOrchestrationTest {
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
 
         await {
-            repo.calls().contains("commitSelection") &&
+            repo.commitMessages.contains("feat: keep") &&
                 (viewModel.ui.dialog as? DialogState.Output)?.let { !it.busy && it.text.contains("boom") } == true &&
                 !viewModel.ui.gitDrawer.busy
         }
@@ -217,7 +227,7 @@ class ProjectOrchestrationTest {
                 ?.staged
                 ?.map { it.path } == listOf("README.md")
         }
-        assertEquals(listOf("/home/ubuntu/work/stage:README.md"), repo.staged)
+        assertEquals(listOf(Staged("/home/ubuntu/work/stage", "README.md")), repo.staged)
     }
 
     @Test
@@ -233,8 +243,8 @@ class ProjectOrchestrationTest {
             )
 
         viewModel.stageAllGit("/home/ubuntu/work/web")
-        await { repo.calls().contains("stageAll") }
-        assertTrue(repo.calls().contains("stageAll"))
+        await { repo.events().contains(Call.StageAll("/home/ubuntu/work/web")) }
+        assertTrue(repo.events().contains(Call.StageAll("/home/ubuntu/work/web")))
         assertEquals(
             "批量暂存应覆盖全部",
             emptyList<GitChangeFile>(),
@@ -244,8 +254,8 @@ class ProjectOrchestrationTest {
         )
 
         viewModel.unstageAllGit("/home/ubuntu/work/web")
-        await { repo.calls().contains("unstageAll") }
-        assertTrue(repo.calls().contains("unstageAll"))
+        await { repo.events().contains(Call.UnstageAll("/home/ubuntu/work/web")) }
+        assertTrue(repo.events().contains(Call.UnstageAll("/home/ubuntu/work/web")))
     }
 
     @Test
@@ -268,7 +278,7 @@ class ProjectOrchestrationTest {
                 ?.untracked
                 ?.map { it.path } == listOf("README.md")
         }
-        assertEquals(listOf("/home/ubuntu/work/unstage:README.md"), repo.unstaged)
+        assertEquals(listOf(Staged("/home/ubuntu/work/unstage", "README.md")), repo.unstaged)
     }
 
     @Test
@@ -298,7 +308,7 @@ class ProjectOrchestrationTest {
         viewModel.discardGit(root, "new.txt", GitChangeKind.STAGED, "old.txt")
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         await {
-            repo.calls().contains("discard") &&
+            repo.events().contains(Call.Discard(root, "new.txt", GitChangeKind.STAGED, "old.txt")) &&
                 viewModel.ui.gitDrawer.changes
                     ?.isEmpty == true
         }
@@ -333,7 +343,7 @@ class ProjectOrchestrationTest {
                 ?.isEmpty == true
         }
         assertEquals(
-            listOf(Triple("/home/ubuntu/work/discard", "README.md", GitChangeKind.UNSTAGED)),
+            listOf(Discarded("/home/ubuntu/work/discard", "README.md", GitChangeKind.UNSTAGED)),
             repo.discarded,
         )
     }
@@ -356,8 +366,11 @@ class ProjectOrchestrationTest {
     fun `deleteProject 删除目录后刷新列表`() {
         viewModel.deleteProject("/work/app")
 
-        await { repo.calls().contains("scanProjects") }
-        assertEquals(listOf("deleteProject", "scanProjects"), repo.calls())
+        await { repo.events().contains(Call.ScanProjects(viewModel.workspace)) }
+        assertEquals(
+            listOf(Call.DeleteProject("/work/app"), Call.ScanProjects(viewModel.workspace)),
+            repo.events(),
+        )
     }
 
     @Test
@@ -365,10 +378,10 @@ class ProjectOrchestrationTest {
         viewModel.renameProject("/work/app", "site")
 
         // 等待被断言的后果本身：刷新列表是异步 runTask，snackbar 先于它投递
-        await { repo.calls().contains("scanProjects") }
+        await { repo.events().contains(Call.ScanProjects(viewModel.workspace)) }
         assertEquals(
-            listOf("renameProject:/work/app:/work/site", "scanProjects"),
-            repo.calls(),
+            listOf(Call.RenameProject("/work/app", "/work/site"), Call.ScanProjects(viewModel.workspace)),
+            repo.events(),
         )
         assertNull("重命名不应再弹底部半屏", viewModel.ui.dialog)
         assertEquals(app.getString(R.string.project_action_rename_done, "site"), SnackbarManager.lastMessage?.message)
@@ -382,7 +395,7 @@ class ProjectOrchestrationTest {
         viewModel.renameProject("/work/app", "site")
 
         await { SnackbarManager.lastMessage != null }
-        assertEquals(listOf("renameProject:/work/app:/work/site"), repo.calls())
+        assertEquals(listOf(Call.RenameProject("/work/app", "/work/site")), repo.events())
         assertNull("失败也不弹底部半屏", viewModel.ui.dialog)
         assertEquals(
             app.getString(R.string.project_run_failed, "目标目录已存在"),
@@ -400,7 +413,7 @@ class ProjectOrchestrationTest {
 
         await { state != null }
         assertEquals(GitState.MISSING, state)
-        assertEquals(listOf("gitInstalledStatus"), repo.calls())
+        assertEquals(listOf(Call.GitInstalledStatus), repo.events())
     }
 
     @Test
@@ -414,11 +427,18 @@ class ProjectOrchestrationTest {
         await {
             viewModel.ui.gitDrawer.files
                 .isNotEmpty() &&
-                repo.calls().contains("gitStatus")
+                repo.events().contains(Call.GitStatus("/home/ubuntu/work/web"))
         }
         assertEquals("/home/ubuntu/work/web", viewModel.ui.gitDrawer.repoRoot)
         assertTrue("抽屉应打开", viewModel.ui.drawerOpen)
-        assertEquals(listOf("gitTopLevel", "gitListFiles", "gitStatus"), repo.calls())
+        assertEquals(
+            listOf(
+                Call.GitTopLevel("/home/ubuntu/work/web"),
+                Call.GitListFiles("/home/ubuntu/work/web"),
+                Call.GitStatus("/home/ubuntu/work/web"),
+            ),
+            repo.events(),
+        )
         val nodes =
             viewModel.ui.gitDrawer.files
                 .flatten()
@@ -497,14 +517,14 @@ class ProjectOrchestrationTest {
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("a.txt")))
         assertTrue("未变化路径应保留弹窗", viewModel.ui.dialog is DialogState.Form)
         assertEquals(app.getString(R.string.terminal_git_rename_unchanged), SnackbarManager.lastMessage?.message)
-        assertTrue(repo.calls().none { it.startsWith("renameFile") })
+        assertTrue(repo.events().none { it is Call.RenameFile })
 
         repo.gitListFilesResult = "dir/b.txt\u0000"
         repo.gitStatusResult = "R  dir/b.txt\u0000a.txt\u0000"
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("dir/b.txt")))
 
         await {
-            repo.calls().contains("renameFile:$root:a.txt:dir/b.txt") &&
+            repo.events().contains(Call.RenameFile(root, "a.txt", "dir/b.txt")) &&
                 viewModel.ui.gitDrawer.files
                     .flatten()
                     .any { it.path == "dir/b.txt" } &&
@@ -539,14 +559,14 @@ class ProjectOrchestrationTest {
         assertTrue("删除应为危险确认", confirm!!.danger)
         assertTrue("确认文案应包含路径", confirm.message.contains("a.txt"))
         viewModel.onDialogEvent(DialogEvent.Dismiss)
-        assertTrue("取消不应删除", repo.calls().none { it.startsWith("deleteFile") })
+        assertTrue("取消不应删除", repo.events().none { it is Call.DeleteFile })
 
         repo.gitListFilesResult = ""
         repo.gitStatusResult = "D  a.txt\u0000"
         viewModel.confirmGitDelete(root, "a.txt")
         viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
         await {
-            repo.calls().contains("deleteFile:$root:a.txt") &&
+            repo.events().contains(Call.DeleteFile(root, "a.txt")) &&
                 viewModel.ui.gitDrawer.changes
                     ?.staged
                     ?.map { it.path } == listOf("a.txt") &&
@@ -561,7 +581,10 @@ class ProjectOrchestrationTest {
         assertNull(viewModel.ui.dialog)
     }
 
-    private fun List<GitFileNode>.flatten(): List<GitFileNode> = flatMap { if (it.isDir) it.children.flatten() else listOf(it) }
+    private fun List<GitFileNode>.flatten(): List<GitFileNode> =
+        flatMap {
+            if (it.isDir) it.children.flatten() else listOf(it)
+        }
 
     @Test
     fun `Git变动加载失败仍打开抽屉并提示`() {
@@ -679,8 +702,15 @@ class ProjectOrchestrationTest {
 
         viewModel.gitPush("/home/ubuntu/work/web")
 
-        await { repo.calls().contains("scanProjects") }
-        assertEquals(listOf("gitRemoteUrl", "gitPush", "scanProjects"), repo.calls())
+        await { repo.events().contains(Call.ScanProjects(viewModel.workspace)) }
+        assertEquals(
+            listOf(
+                Call.GitRemoteUrl("/home/ubuntu/work/web"),
+                Call.GitPush("/home/ubuntu/work/web"),
+                Call.ScanProjects(viewModel.workspace),
+            ),
+            repo.events(),
+        )
     }
 
     @Test
@@ -691,15 +721,19 @@ class ProjectOrchestrationTest {
 
         // 空地址保留弹窗并提示，不发起推送
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf("   ")))
-        assertEquals(listOf("gitRemoteUrl"), repo.calls())
+        assertEquals(listOf(Call.GitRemoteUrl("/home/ubuntu/work/web")), repo.events())
         assertTrue(viewModel.ui.dialog is DialogState.Form)
         assertEquals(app.getString(R.string.project_git_remote_need_url), SnackbarManager.lastMessage?.message)
 
         viewModel.onDialogEvent(DialogEvent.FormConfirmed(listOf(" git@github.com:me/repo.git ")))
-        await { repo.calls().contains("scanProjects") }
+        await { repo.events().contains(Call.ScanProjects(viewModel.workspace)) }
         assertEquals(
-            listOf("gitRemoteUrl", "gitPushToRemote:git@github.com:me/repo.git", "scanProjects"),
-            repo.calls(),
+            listOf(
+                Call.GitRemoteUrl("/home/ubuntu/work/web"),
+                Call.GitPushToRemote("/home/ubuntu/work/web", "git@github.com:me/repo.git"),
+                Call.ScanProjects(viewModel.workspace),
+            ),
+            repo.events(),
         )
         assertTrue("确认后应关闭输入弹窗", viewModel.ui.dialog is DialogState.Output)
     }
@@ -708,25 +742,32 @@ class ProjectOrchestrationTest {
     fun `gitInit 执行后刷新项目列表`() {
         viewModel.gitInit("/home/ubuntu/work/web")
 
-        await { repo.calls().contains("scanProjects") }
-        assertTrue("应执行 git init", repo.calls().contains("gitInit"))
+        await { repo.events().contains(Call.ScanProjects(viewModel.workspace)) }
+        assertTrue("应执行 git init", repo.events().contains(Call.GitInit("/home/ubuntu/work/web")))
     }
 
     @Test
     fun `生成发布包前签名缺失则弹窗且不构建`() {
         repo.releaseSigningResult = "SIGNING=0\nDETAIL=未找到 signingConfigs.release 签名配置"
         var started = false
+        val project = Projects.Project("app", "Android · Gradle")
 
-        viewModel.checkReleaseSigning(Projects.Project("app", "Android · Gradle")) { started = true }
+        viewModel.checkReleaseSigning(project) { started = true }
 
         await { viewModel.ui.projectMenu != null }
         assertFalse("缺签名不应进入构建", started)
         val menu = viewModel.ui.projectMenu!!
         assertEquals("app", menu.project.name())
-        assertEquals(listOf(ProjectMenuKeys.SIGNING_CANCEL, ProjectMenuKeys.SIGNING_GENERATE), menu.items.map { it.key })
+        assertEquals(
+            listOf(ProjectMenuKeys.SIGNING_CANCEL, ProjectMenuKeys.SIGNING_GENERATE),
+            menu.items.map { it.key },
+        )
         assertEquals(setOf(ProjectMenuKeys.SIGNING_GENERATE), menu.warningKeys)
         assertTrue("菜单应说明缺失原因", menu.message.orEmpty().contains("未找到 signingConfigs.release 签名配置"))
-        assertEquals(listOf("releaseSigningCheck"), repo.calls())
+        assertEquals(
+            listOf(Call.ReleaseSigningCheck(Projects.projectDir(viewModel.workspace, project))),
+            repo.events(),
+        )
     }
 
     @Test
@@ -773,8 +814,9 @@ class ProjectOrchestrationTest {
     fun `缺 JDK 时弹窗且不启动构建`() {
         repo.buildEnvStatusResult = "DIR=1\nJDK=0\nMVNW=1\nMVN=0\nGRADLEW=0\ngradle9=0"
         var started = false
+        val project = Projects.Project("svc", "Spring Boot · Maven")
 
-        viewModel.ensureBuildEnv(Projects.Project("svc", "Spring Boot · Maven")) { started = true }
+        viewModel.ensureBuildEnv(project) { started = true }
 
         await { viewModel.ui.dialog is DialogState.Confirm }
         assertFalse("缺 JDK 不应启动构建", started)
@@ -782,7 +824,10 @@ class ProjectOrchestrationTest {
         assertEquals(app.getString(R.string.build_env_missing_title), dialog.title)
         assertTrue("正文应列出缺失的 JDK", dialog.message.contains(app.getString(R.string.build_env_jdk)))
         assertEquals(app.getString(R.string.build_env_missing_install), dialog.confirmLabel)
-        assertEquals(listOf("buildEnvStatus"), repo.calls())
+        assertEquals(
+            listOf(Call.BuildEnvStatus(Projects.projectDir(viewModel.workspace, project))),
+            repo.events(),
+        )
     }
 
     @Test
@@ -866,6 +911,67 @@ class ProjectOrchestrationTest {
         assertTrue("确认后应触发去安装", installed)
     }
 
+    // ---------------- HyperFrames 新建 ----------------
+
+    @Test
+    fun `ensureHyperframes 命令可用时继续流程`() {
+        repo.hyperframesStatusResult = "hyperframes=1"
+        var ready = false
+
+        viewModel.ensureHyperframes { ready = true }
+
+        await { ready }
+        assertNull("命令可用不应提示安装", SnackbarManager.lastMessage)
+    }
+
+    @Test
+    fun `ensureHyperframes 命令缺失时提示先安装且不继续`() {
+        repo.hyperframesStatusResult = "hyperframes=0"
+        var ready = false
+
+        viewModel.ensureHyperframes { ready = true }
+
+        await { SnackbarManager.lastMessage != null }
+        assertFalse("命令缺失不应进入创建流程", ready)
+        assertEquals(
+            app.getString(R.string.project_hyperframes_missing),
+            SnackbarManager.lastMessage?.message,
+        )
+        assertEquals(SnackbarType.WARNING, SnackbarManager.lastMessage?.type)
+    }
+
+    @Test
+    fun `ensureHyperframes 检测失败时同样提示先安装`() {
+        repo.hyperframesStatusError = IllegalStateException("boom")
+        var ready = false
+
+        viewModel.ensureHyperframes { ready = true }
+
+        await { SnackbarManager.lastMessage != null }
+        assertFalse("检测失败不应进入创建流程", ready)
+        assertEquals(
+            app.getString(R.string.project_hyperframes_missing),
+            SnackbarManager.lastMessage?.message,
+        )
+    }
+
+    @Test
+    fun `createHyperframesProject 执行 init 并在完成后刷新列表`() {
+        viewModel.workspace = "~/work/"
+
+        viewModel.createHyperframesProject("hello-video")
+
+        await {
+            repo.events().contains(Call.CreateHyperframes("~/work/", "hello-video")) &&
+                repo.events().contains(Call.ScanProjects("~/work/"))
+        }
+        assertEquals("应按输入名称执行 init", listOf("hello-video"), repo.hyperframesNames)
+        assertEquals(
+            listOf(Call.CreateHyperframes("~/work/", "hello-video"), Call.ScanProjects("~/work/")),
+            repo.events(),
+        )
+    }
+
     // ---------------- 导出 ----------------
 
     @Test
@@ -873,10 +979,13 @@ class ProjectOrchestrationTest {
         val archive = exportArchive("/sdcard/Download/backups/demo-20261223-120000.tar.gz")
         repo.exportResult = "${Projects.EXPORT_MARKER}/sdcard/Download/backups/demo-20261223-120000.tar.gz"
         viewModel.storage = storage
+        val project = Projects.Project("demo", "Maven")
 
-        viewModel.exportProject(Projects.Project("demo", "Maven"), false)
+        viewModel.exportProject(project, false)
 
-        await { repo.calls().contains("exportProject:false") }
+        await {
+            repo.events().contains(Call.ExportProject(Projects.projectDir(viewModel.workspace, project), false))
+        }
         await { viewModel.ui.dialog is DialogState.Output }
         val dialog = viewModel.ui.dialog as DialogState.Output
         assertTrue("弹窗应展示归档路径", dialog.text.contains("demo-20261223-120000.tar.gz"))
@@ -973,11 +1082,144 @@ class ProjectOrchestrationTest {
         override fun delete(uri: Uri): Boolean = true
     }
 
+    /** 仓库侧结构化事件，按发生顺序记录，供断言调用顺序与参数。 */
+    private sealed interface Call {
+        data class GitTopLevel(
+            val dir: String,
+        ) : Call
+
+        data class GitListFiles(
+            val dir: String,
+        ) : Call
+
+        data class GitStatus(
+            val dir: String,
+        ) : Call
+
+        data class ListWorkspaceDirs(
+            val dir: String,
+        ) : Call
+
+        data class GitFileDiff(
+            val dir: String,
+            val path: String,
+            val kind: GitChangeKind,
+        ) : Call
+
+        data class Stage(
+            val dir: String,
+            val path: String,
+        ) : Call
+
+        data class StageAll(
+            val dir: String,
+        ) : Call
+
+        data class Unstage(
+            val dir: String,
+            val path: String,
+            val originPath: String?,
+        ) : Call
+
+        data class UnstageAll(
+            val dir: String,
+        ) : Call
+
+        data class Discard(
+            val dir: String,
+            val path: String,
+            val kind: GitChangeKind,
+            val originPath: String?,
+        ) : Call
+
+        data class RenameFile(
+            val dir: String,
+            val path: String,
+            val newPath: String,
+        ) : Call
+
+        data class DeleteFile(
+            val dir: String,
+            val path: String,
+        ) : Call
+
+        data class CommitSelection(
+            val dir: String,
+            val message: String,
+            val selectedPaths: Set<String>,
+        ) : Call
+
+        data class GitRemoteUrl(
+            val dir: String,
+        ) : Call
+
+        data class GitPush(
+            val dir: String,
+        ) : Call
+
+        data class GitPushToRemote(
+            val dir: String,
+            val url: String,
+        ) : Call
+
+        data class GitInit(
+            val dir: String,
+        ) : Call
+
+        data class DeleteProject(
+            val dir: String,
+        ) : Call
+
+        data class RenameProject(
+            val from: String,
+            val to: String,
+        ) : Call
+
+        data class ScanProjects(
+            val workspace: String?,
+        ) : Call
+
+        data object GitInstalledStatus : Call
+
+        data object HyperframesStatus : Call
+
+        data class CreateHyperframes(
+            val workspace: String?,
+            val name: String,
+        ) : Call
+
+        data object AgentsStatus : Call
+
+        data class ReleaseSigningCheck(
+            val dir: String,
+        ) : Call
+
+        data class BuildEnvStatus(
+            val dir: String,
+        ) : Call
+
+        data class ExportProject(
+            val dir: String,
+            val zip: Boolean,
+        ) : Call
+    }
+
+    private data class Staged(
+        val dir: String,
+        val path: String,
+    )
+
+    private data class Discarded(
+        val dir: String,
+        val path: String,
+        val kind: GitChangeKind,
+    )
+
     /** 记录调用顺序的 fake repository；未覆盖的方法会抛错，避免误调真实 IO。 */
     private class FakeRepository(
         context: Context,
     ) : ProjectRepository(context) {
-        private val queue = ConcurrentLinkedQueue<String>()
+        private val recorded = ConcurrentLinkedQueue<Call>()
         var gitStatusResult: String = ""
         var gitStatusError: Exception? = null
         var gitInstalledStatusResult: String = ""
@@ -990,18 +1232,21 @@ class ProjectOrchestrationTest {
         var exportResult: String = ""
         var exportError: Exception? = null
         var gitFileDiffResult: String = ""
-        val staged = ArrayList<String>()
-        val unstaged = ArrayList<String>()
-        val discarded = ArrayList<Triple<String, String, GitChangeKind>>()
+        val staged = ArrayList<Staged>()
+        val unstaged = ArrayList<Staged>()
+        val discarded = ArrayList<Discarded>()
         val unstageOrigins = ArrayList<String?>()
         val discardOrigins = ArrayList<String?>()
         val commitMessages = ArrayList<String>()
         val commitSelections = ArrayList<Set<String>>()
         var commitError: Exception? = null
         var renameError: Exception? = null
+        var hyperframesStatusResult: String = "hyperframes=1"
+        var hyperframesStatusError: Exception? = null
+        val hyperframesNames = ArrayList<String>()
 
         fun reset() {
-            queue.clear()
+            recorded.clear()
             gitStatusError = null
             buildEnvError = null
             exportError = null
@@ -1015,26 +1260,24 @@ class ProjectOrchestrationTest {
             commitError = null
             renameError = null
             gitFileDiffResult = ""
+            hyperframesStatusResult = "hyperframes=1"
+            hyperframesStatusError = null
+            hyperframesNames.clear()
         }
 
-        /** 按调用顺序返回记录的方法名。 */
-        fun calls(): List<String> = ArrayList(queue)
-
-        /** 宿主侧事件（如 onBuilt 触发安装）也记入同序队列，供断言安装/刷新先后。 */
-        fun recordHostEvent(name: String) {
-            queue.add(name)
-        }
+        /** 按发生顺序返回结构化事件。 */
+        fun events(): List<Call> = ArrayList(recorded)
 
         private fun record(
-            name: String,
-            result: String,
+            event: Call,
+            result: String = "",
         ): String {
-            queue.add(name)
+            recorded.add(event)
             return result
         }
 
         override fun gitStatus(dir: String): String {
-            queue.add("gitStatus")
+            recorded.add(Call.GitStatus(dir))
             gitStatusError?.let { throw it }
             return gitStatusResult
         }
@@ -1043,66 +1286,66 @@ class ProjectOrchestrationTest {
             dir: String,
             path: String,
             newPath: String,
-        ): String = record("renameFile:$dir:$path:$newPath", "")
+        ): String = record(Call.RenameFile(dir, path, newPath))
 
         override fun deleteFile(
             dir: String,
             path: String,
-        ): String = record("deleteFile:$dir:$path", "")
+        ): String = record(Call.DeleteFile(dir, path))
 
         var gitRemoteUrlResult: String = ""
 
-        override fun gitRemoteUrl(dir: String): String = record("gitRemoteUrl", gitRemoteUrlResult)
+        override fun gitRemoteUrl(dir: String): String = record(Call.GitRemoteUrl(dir), gitRemoteUrlResult)
 
         override fun gitPush(
             dir: String,
             onLine: Consumer<String>?,
-        ): String = record("gitPush", "")
+        ): String = record(Call.GitPush(dir))
 
         override fun gitPushToRemote(
             dir: String,
             url: String,
             onLine: Consumer<String>?,
-        ): String = record("gitPushToRemote:$url", "")
+        ): String = record(Call.GitPushToRemote(dir, url))
 
-        override fun gitTopLevel(dir: String): String = record("gitTopLevel", gitTopLevelResult)
+        override fun gitTopLevel(dir: String): String = record(Call.GitTopLevel(dir), gitTopLevelResult)
 
-        override fun gitListFiles(dir: String): String = record("gitListFiles", gitListFilesResult)
+        override fun gitListFiles(dir: String): String = record(Call.GitListFiles(dir), gitListFilesResult)
 
-        override fun listWorkspaceDirs(dir: String): String = record("listWorkspaceDirs", listWorkspaceDirsResult)
+        override fun listWorkspaceDirs(dir: String): String = record(Call.ListWorkspaceDirs(dir), listWorkspaceDirsResult)
 
         override fun gitInit(
             dir: String,
             onLine: Consumer<String>?,
-        ): String = record("gitInit", "")
+        ): String = record(Call.GitInit(dir))
 
         override fun gitFileDiff(
             dir: String,
             path: String,
             kind: GitChangeKind,
-        ): String = record("gitFileDiff", gitFileDiffResult)
+        ): String = record(Call.GitFileDiff(dir, path, kind), gitFileDiffResult)
 
         override fun stage(
             dir: String,
             path: String,
         ): String {
-            staged.add("$dir:$path")
-            return record("stage", "")
+            staged.add(Staged(dir, path))
+            return record(Call.Stage(dir, path))
         }
 
-        override fun stageAll(dir: String): String = record("stageAll", "")
+        override fun stageAll(dir: String): String = record(Call.StageAll(dir))
 
         override fun unstage(
             dir: String,
             path: String,
             originPath: String?,
         ): String {
-            unstaged.add("$dir:$path")
+            unstaged.add(Staged(dir, path))
             unstageOrigins.add(originPath)
-            return record("unstage", "")
+            return record(Call.Unstage(dir, path, originPath))
         }
 
-        override fun unstageAll(dir: String): String = record("unstageAll", "")
+        override fun unstageAll(dir: String): String = record(Call.UnstageAll(dir))
 
         override fun discard(
             dir: String,
@@ -1110,9 +1353,9 @@ class ProjectOrchestrationTest {
             kind: GitChangeKind,
             originPath: String?,
         ): String {
-            discarded.add(Triple(dir, path, kind))
+            discarded.add(Discarded(dir, path, kind))
             discardOrigins.add(originPath)
-            return record("discard", "")
+            return record(Call.Discard(dir, path, kind, originPath))
         }
 
         override fun commitSelection(
@@ -1124,7 +1367,7 @@ class ProjectOrchestrationTest {
         ): String {
             commitMessages.add(message)
             commitSelections.add(selectedPaths)
-            val result = record("commitSelection", "")
+            val result = record(Call.CommitSelection(dir, message, selectedPaths))
             commitError?.let { throw it }
             return result
         }
@@ -1132,28 +1375,43 @@ class ProjectOrchestrationTest {
         override fun deleteProject(
             dir: String,
             onLine: Consumer<String>?,
-        ): String = record("deleteProject", "")
+        ): String = record(Call.DeleteProject(dir))
 
         override fun renameProject(
             from: String,
             to: String,
             onLine: Consumer<String>?,
         ): String {
-            val result = record("renameProject:$from:$to", "")
+            val result = record(Call.RenameProject(from, to))
             renameError?.let { throw it }
             return result
         }
 
-        override fun scanProjects(workspace: String?): String = record("scanProjects", "")
+        override fun scanProjects(workspace: String?): String = record(Call.ScanProjects(workspace))
 
-        override fun gitInstalledStatus(): String = record("gitInstalledStatus", gitInstalledStatusResult)
+        override fun gitInstalledStatus(): String = record(Call.GitInstalledStatus, gitInstalledStatusResult)
 
-        override fun agentsStatus(): String = record("agentsStatus", "")
+        override fun hyperframesStatus(): String {
+            recorded.add(Call.HyperframesStatus)
+            hyperframesStatusError?.let { throw it }
+            return hyperframesStatusResult
+        }
 
-        override fun releaseSigningCheck(dir: String): String = record("releaseSigningCheck", releaseSigningResult)
+        override fun createHyperframes(
+            workspace: String?,
+            name: String,
+            onLine: Consumer<String>?,
+        ): String {
+            hyperframesNames.add(name)
+            return record(Call.CreateHyperframes(workspace, name))
+        }
+
+        override fun agentsStatus(): String = record(Call.AgentsStatus)
+
+        override fun releaseSigningCheck(dir: String): String = record(Call.ReleaseSigningCheck(dir), releaseSigningResult)
 
         override fun buildEnvStatus(dir: String): String {
-            queue.add("buildEnvStatus")
+            recorded.add(Call.BuildEnvStatus(dir))
             buildEnvError?.let { throw it }
             return buildEnvStatusResult
         }
@@ -1163,7 +1421,7 @@ class ProjectOrchestrationTest {
             zip: Boolean,
             onLine: Consumer<String>?,
         ): String {
-            val result = record("exportProject:$zip", exportResult)
+            val result = record(Call.ExportProject(dir, zip), exportResult)
             exportError?.let { throw it }
             return result
         }

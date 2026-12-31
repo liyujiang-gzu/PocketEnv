@@ -38,6 +38,7 @@ import cn.qqtheme.pocketenv.shared.ui.UpdateDialog
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.ui.toolboxLanguage
 import cn.qqtheme.pocketenv.shared.util.LogTail
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
@@ -178,6 +179,9 @@ class ProjectViewModel(
     /** 当前弹窗的事件处理器：副作用只在这里，不进入 UiState；弹窗关闭时清空。 */
     private var dialogHandler: ((DialogEvent) -> Unit)? = null
 
+    /** 启动 DSH 时的实时日志缓冲区；仅在等待弹窗期间持有。 */
+    private var dshLogTail: LogTail? = null
+
     /** 打开弹窗并登记事件处理；同刻只有一个弹窗，旧处理器随之丢弃。 */
     internal fun showDialog(
         state: DialogState,
@@ -191,6 +195,63 @@ class ProjectViewModel(
     fun clearDialog() {
         dialogHandler = null
         ui.dialog = null
+    }
+
+    /** 启动 DSH 的等待弹窗：半屏底部、执行中禁关，实时展示启动日志。 */
+    fun beginDshLaunch() {
+        dshLogTail = LogTail()
+        showDialog(
+            DialogState.Output(
+                app.getString(R.string.project_dsh_launch),
+                app.getString(R.string.project_dsh_starting),
+                monospace = true,
+                busy = true,
+            ),
+        )
+    }
+
+    /** 追加一行 DSH 启动日志到等待弹窗。 */
+    fun appendDshLog(line: String) {
+        val tail = dshLogTail ?: return
+        val snapshot = tail.append(line) ?: return
+        val current = ui.dialog
+        if (current is DialogState.Output && current.busy) {
+            ui.dialog = current.copy(text = snapshot)
+        }
+    }
+
+    /** DSH 已给出访问地址：关闭等待弹窗，交由宿主打开内置浏览器。 */
+    fun finishDshLaunch() {
+        dshLogTail = null
+        val current = ui.dialog
+        if (current is DialogState.Output && current.busy) clearDialog()
+    }
+
+    /** DSH 启动失败：在等待弹窗中展示错误与完整启动日志，结束后可关闭。 */
+    fun failDshLaunch(message: String) {
+        val tail = dshLogTail
+        dshLogTail = null
+        val error = app.getString(R.string.project_dsh_start_failed, message)
+        val current = ui.dialog
+        if (current is DialogState.Output && current.busy) {
+            ui.dialog = current.copy(text = mergeLogTail(error, tail?.text().orEmpty()), busy = false)
+        } else {
+            emitSnack(error, SnackbarType.ERROR)
+        }
+    }
+
+    /** DSH 进程在给出地址前退出：在等待弹窗中展示退出提示与启动日志，结束后可关闭。 */
+    fun endDshLaunch() {
+        val tail = dshLogTail
+        dshLogTail = null
+        val current = ui.dialog
+        if (current is DialogState.Output && current.busy) {
+            ui.dialog =
+                current.copy(
+                    text = mergeLogTail(app.getString(R.string.project_dsh_exited), tail?.text().orEmpty()),
+                    busy = false,
+                )
+        }
     }
 
     /** 弹窗事件入口：Dismiss 先关闭，再交给当前弹窗处理器（如需感知取消）；其余事件直接路由。 */
@@ -566,7 +627,7 @@ class ProjectViewModel(
                     } else {
                         items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_INIT, app.getString(R.string.project_action_git_init)))
                     }
-                    for (agent in Toolbox.projectAgents()) {
+                    for (agent in Toolbox.projectAgents(app.toolboxLanguage())) {
                         if (!installedAgents.containsKey(agent.id())) continue
                         items.add(
                             DialogState.MenuItem(
@@ -713,7 +774,7 @@ class ProjectViewModel(
             onDone = { output ->
                 installedAgents.clear()
                 val installed = Toolbox.parseInstalled(output)
-                for (tool in Toolbox.projectAgents()) {
+                for (tool in Toolbox.projectAgents(app.toolboxLanguage())) {
                     if (installed[tool.id()] == true) installedAgents[tool.id()] = tool
                 }
                 agentLoadState = AgentLoadState.DONE

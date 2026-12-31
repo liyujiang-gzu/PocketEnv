@@ -54,10 +54,23 @@ internal object ToolboxStatus {
         }
         // SSH 状态块末尾无换行，先补齐再拼后续检测，避免两条命令粘连成语法错误
         script.append(Toolbox.SSH_STATUS_CHECKS).append('\n')
-        // Playwright 无头浏览器安装状态：~/.cache/ms-playwright 下 <browser>-* 目录存在即已安装
+        // FFmpeg 安装状态：视频编辑连接器配置弹窗据此显示勾或下载图标
+        script.append("command -v ffmpeg >/dev/null 2>&1 && echo ffmpeg=1 || echo ffmpeg=0\n")
+        // Playwright 无头浏览器安装状态：~/.cache/ms-playwright 下 <browser>-* 目录存在即已安装；
+        // Chromium 使用 --only-shell 时只落 chromium_headless_shell-*，需与完整版 chromium-* 一并识别
         for (browser in PLAYWRIGHT_BROWSERS) {
+            val prefixes =
+                if (browser == "chromium") {
+                    listOf("chromium-", "chromium_headless_shell-")
+                } else {
+                    listOf("$browser-")
+                }
+            val checks =
+                prefixes.joinToString(" || ") {
+                    "ls -d \"" + PLAYWRIGHT_CACHE_DIR + "/$it\"* >/dev/null 2>&1"
+                }
             script.append(
-                "if ls -d \"\$HOME/.cache/ms-playwright/$browser-\"* >/dev/null 2>&1;" +
+                "if $checks;" +
                     " then echo pw_$browser=1; else echo pw_$browser=0; fi\n",
             )
         }

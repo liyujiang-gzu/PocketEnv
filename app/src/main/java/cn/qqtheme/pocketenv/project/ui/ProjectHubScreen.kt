@@ -148,17 +148,21 @@ fun ProjectHubScreen(
                     )
                 }
 
-                item { SectionHeader(stringResource(R.string.project_workspace_label)) }
                 item {
-                    ItemCard(
-                        title = state.workspace,
-                        subtitle = stringResource(R.string.project_workspace_hint),
-                        trailing = {
+                    SectionHeader(
+                        title = stringResource(R.string.project_workspace_label),
+                        action = {
                             TextButton(
                                 onClick = callbacks::onLaunchDsh,
                                 modifier = Modifier.testTag(TestTags.HUB_DSH),
                             ) { Text(stringResource(R.string.project_dsh_launch)) }
                         },
+                    )
+                }
+                item {
+                    ItemCard(
+                        title = state.workspace,
+                        subtitle = stringResource(R.string.project_workspace_hint),
                         modifier = Modifier.testTag(TestTags.HUB_WORKSPACE),
                         onClick = callbacks::onEditWorkspace,
                     )

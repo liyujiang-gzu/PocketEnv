@@ -69,6 +69,17 @@ object GitOpsDiff {
             " && git log -n $LOG_DISPLAY_LIMIT --graph" +
             " --pretty=format:'%x1e%h%x1f%at%x1f%an%x1f%s%x1f%d' 2>/dev/null || true"
 
+    /**
+     * 探测顶行提交是否未推送：输出 HEAD 上不在任何远程分支、且具有父提交的最近一个短 hash，
+     * 非空即顶行可撤销（根提交无父提交，不提供撤销）。未配置远程时 `--remotes` 为空集，
+     * 全部提交均视为未推送。
+     */
+    @JvmStatic
+    fun unpushedHeadScript(dir: String): String =
+        "cd " +
+            Shell.quote(dir) +
+            " && git log -n 1 --format=%h HEAD --not --remotes --min-parents=1 2>/dev/null || true"
+
     /** 解析 [logScript] 输出；提交行还原字段（含分支装饰），图线独占行作为占位保留，坏行跳过。 */
     @JvmStatic
     fun parseLog(output: String): List<GitCommit> =

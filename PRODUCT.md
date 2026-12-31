@@ -30,13 +30,13 @@ android
 - 支持 Android 10（API 29）及以上，仅面向 arm64-v8a 设备。
 - rootfs 不随 APK 分发，首次启动按需下载；内置源做 SHA256 校验，也允许用户填写自定义下载地址。rootfs 归档保存在应用可写目录，并导出到公共 `Download/backups/rootfs.tar.gz`。
 - 不申请「所有文件访问」：guest 的 `/sdcard` 映射到应用专属目录；宿主备份目录固定为 `/sdcard/Download/backups/`，经 MediaStore 导出，用于备份与导入/导出。
-- 按需安装的 JavaScript/TypeScript（Node.js 22.24.0 / 24.24.0 / 26.15.1）、Python 3.12/3.13/3.14/3.15（含 uv）、Java/Kotlin（OpenJDK 17/21、Maven、Gradle 9）、Go、PHP（含 Composer）、Rust、C/C++ 运行时，以及 Android SDK 36/37、Android NDK 31、Playwright、Gitea 等开发工具；MySQL/PostgreSQL/Redis 数据库；十八个智能体：OpenCode、Claude Code、Codex、Gemini CLI、Antigravity CLI、Copilot CLI、Pi、Kilo Code、CodeBuddy Code、Qoder CLI（中文版）、Qoder CLI、Trae CLI、QwenCode、MiMoCode、CodeWhale、DeepSeek Harness、Open Code Review 与 ainovel-cli。
+- 按需安装的 JavaScript/TypeScript（Node.js 22.24.0 / 24.24.0 / 26.15.1）、Python 3.12/3.13/3.14/3.15（含 uv）、Java/Kotlin（OpenJDK 17/21、Maven、Gradle 9）、Go、PHP（含 Composer）、Rust、C/C++ 运行时，以及 Android SDK 36/37、Android NDK 31、Playwright、Gitea 等开发工具；MySQL/PostgreSQL/Redis 数据库；十九个智能体：OpenCode、Claude Code、Codex、Antigravity CLI、Copilot CLI、Pi、Kilo Code、Kiro CLI、Grok Build、CodeBuddy Code、Qoder CLI（中文版）、Qoder CLI、Trae CLI、QwenCode、MiMoCode、CodeWhale、DeepSeek Harness、Open Code Review 与 ainovel-cli。
 - 终端支持多会话、额外按键（ESC/TAB/SHIFT/CTRL/ALT、⏎/⌫/⌦、/、-、方向键、HOME、END、SIGINT）。
 - 设置页「基础」提供外观主题三态（深色 / 浅色 / 跟随系统），选择经 DataStore 持久化并即时换肤；状态栏与导航栏图标随深浅翻转，终端画布底色与终端配色（默认前景/背景、ANSI 16 色）以及编辑器默认配色方案随之调整。
 - 内置代码编辑器支持语法高亮、自动补全、只读保护、字号与缩进调节、配色方案与语法方案切换，底部提供两行快捷符号栏。
 - 提供 SSH 服务（密码与公钥登录、局域网地址查看）、SAF 文件访问、APT/NPM/PyPI/GO 软件源切换、工具与技能包安装/更新/卸载、MCP 连接器注册/移除、备份恢复与重置。
-- 提供技能包（superpowers 中英文版、brooks-lint、impeccable、jscpd）与 MCP 连接器（图像生成、三维建模、搜索引擎、浏览器自动化）；技能包装到 `~/.agents/skills`，连接器按所选智能体注册或移除。
-- 项目工作流包含项目重命名、模板新建、Git clone/pull/commit/push/log、HTTPS 凭据管理、提交署名与默认分支配置、提交历史与单次提交完整补丁，以及从项目直接启动已安装的编程智能体；源码控制侧边栏以文件树标记新增 / 修改 / 删除 / 重命名状态，修改过的文件可查看差异，长按按状态暂存/取消暂存/舍弃/重命名/删除，工具栏提交按钮显示「暂存数/变更数」并弹窗勾选提交（已暂存默认勾选、未暂存/未跟踪默认不勾选，勾选即本次提交范围），便于人工审查智能体写的代码。
+- 智能页按「工作流 / 技能包 / 连接器」三分区组织扩展能力，分类原则：有阶段衔接的进工作流，一次跑完的进技能包，碰外部系统的进连接器。工作流分区收录 superpowers 中英文版（超能力开发）、超级帧渲染（HyperFrames · 使用 Web 技术栈描述并渲染成视频文件，经 ubox-install npm hyperframes 安装）与规划中的内置工作流占位项（技术可行性分析、专栏文章策划）；技能包分区收录 brooks-lint、impeccable、jscpd、grilling，以及专业版功能「软著材料整理」（读取工程源码与配置生成可直接排版的 .docx：申请表填写参考、使用手册、程序鉴别材料、AIGC 报告，生成后读回做合规校验；申请表填写参考、使用手册与程序鉴别材料用于整理与自查，填写参考本身不可提交，AIGC 报告用于提交前自查；免费版卡片带 Pro 标识，点击弹窗引导专业版）；MCP 连接器含图像生成、三维建模、搜索引擎、浏览器自动化。工作流与技能包中的技能装到 `~/.agents/skills`（HyperFrames 为全局 npm 工具，装到系统 PATH），连接器按所选智能体注册或移除。
+- 项目工作流包含项目重命名、模板新建（Vue 3、Android、HyperFrames（HTML）等，HyperFrames 在 `hyperframes` 命令可用时经 `hyperframes init` 创建）、Git clone/pull/commit/push/log、HTTPS 凭据管理、提交署名与默认分支配置、提交历史与单次提交完整补丁，以及从项目直接启动已安装的编程智能体；源代码管理侧边栏以文件树标记已添加 / 已修改 / 已删除 / 已重命名状态，修改过的文件可查看差异，长按按状态暂存/取消暂存/舍弃/重命名/删除，工具栏提交按钮显示「暂存数/更改数」并弹窗勾选提交（已暂存默认勾选、未暂存/未跟踪默认不勾选，勾选即本次提交范围），便于人工审查智能体写的代码。
 - 项目台顶部环境状态条以独立圆角 chip 展示 Ubuntu 就绪 / 运行中智能体名称（无则灰显「无智能体运行中」）/ SSH、FTP、HTTP 运行状态，超宽自动换行；应用启动时后台静默检查新版本（每次启动一次，默认 Gitee 源），发现新版本在状态条追加「发现新版本」红色徽标，点击打开更新详情弹窗（说明 + 当前/最新版本 + 立即更新/稍后再说），「立即更新」跳转 Gitee 发布页；打开弹窗即视为已读，徽标本次启动内不再显示。项目页重新可见时静默重扫工作区项目，加载完成后替换列表。
 - 已知取舍：proot 的 ptrace 机制带来性能开销，I/O 密集任务更明显；ABI 仅维护 arm64-v8a；部分 Android 版本与厂商策略需要真机持续验证。
 

@@ -5,6 +5,8 @@
     <string name="project_workspace_label">工作目录</string>
     <string name="project_workspace_hint">点击修改，项目工程将存放在此目录下</string>
     <string name="project_dsh_launch">启动 DSH</string>
+    <string name="project_dsh_starting">正在启动 DSH Web 模式…</string>
+    <string name="project_dsh_exited">DSH 已退出</string>
     <string name="project_dsh_start_failed">启动 DSH 失败：%1$s</string>
     <string name="project_section_projects">项目管理</string>
     <string name="project_new">新建</string>
@@ -21,6 +23,7 @@
     <string name="project_template_react">Electron（JS/TS）项目</string>
     <string name="project_template_php">Laravel（PHP）项目</string>
     <string name="project_template_android">Android（Kotlin）项目</string>
+    <string name="project_template_hyperframes">HyperFrames（HTML）项目</string>
     <string name="project_template_kotlin">Kuikly（Kotlin）项目</string>
     <string name="project_template_rust">Tauri 2（Rust）项目</string>
     <string name="project_template_python">FastAPI（Python）项目</string>
@@ -31,6 +34,8 @@
     <string name="project_name_label">项目名称</string>
     <string name="project_new_vue3_title">新建 Vue 3（TypeScript）项目</string>
     <string name="project_new_android_title">新建 Android（Kotlin）项目</string>
+    <string name="project_new_hyperframes_title">新建 HyperFrames（HTML）项目</string>
+    <string name="project_hyperframes_missing">未检测到 hyperframes 命令，请先到「设置 → 智能 → 工作流」安装「超级帧渲染」</string>
     <string name="project_create">创建</string>
     <string name="project_name_invalid">项目名称不合法：需字母/数字开头，仅含字母数字与 . _ -</string>
     <string name="project_create_started">创建项目「%1$s」…</string>
@@ -42,6 +47,10 @@
     <string name="project_empty">工作目录下暂无项目，可点击上方的克隆或新建</string>
     <string name="project_loading">正在扫描项目…</string>
     <string name="project_git_log_loading">正在加载提交历史…</string>
+    <string name="project_git_undo">撤销</string>
+    <string name="project_git_undo_title">撤销该提交？</string>
+    <string name="project_git_undo_message">分支将退回提交 %1$s 之前，其改动保留为工作区未提交更改。</string>
+    <string name="project_git_undo_done">提交已撤销</string>
     <string name="project_open_with_format">使用 %1$s 打开</string>
     <string name="project_action_delete">删除项目</string>
     <string name="project_action_delete_menu">删除</string>
@@ -51,18 +60,18 @@
     <string name="project_action_rename_done">已重命名为 %1$s</string>
     <string name="project_action_pull_started">正在拉取…</string>
     <string name="project_action_push_started">正在推送…</string>
-    <string name="project_menu_git_manage">Git 源码控制</string>
-    <string name="project_git_remote_title">配置远端仓库</string>
-    <string name="project_git_remote_message">当前仓库未配置远端地址，请输入后推送（如 https://github.com/user/repo.git）</string>
-    <string name="project_git_remote_label">远端地址</string>
+    <string name="project_menu_git_manage">Git 源代码管理</string>
+    <string name="project_git_remote_title">配置远程仓库</string>
+    <string name="project_git_remote_message">当前仓库未配置远程地址，请输入后推送（如 https://github.com/user/repo.git）</string>
+    <string name="project_git_remote_label">远程地址</string>
     <string name="project_git_remote_confirm">保存并推送</string>
-    <string name="project_git_remote_need_url">请输入远端地址</string>
+    <string name="project_git_remote_need_url">请输入远程地址</string>
     <string name="project_action_log">历史记录（git log）</string>
-    <string name="project_action_git_init">Git 初始化</string>
-    <string name="project_git_init_title">初始化 Git 仓库？</string>
+    <string name="project_action_git_init">初始化仓库</string>
+    <string name="project_git_init_title">初始化仓库？</string>
     <string name="project_git_init_message">将在「%1$s」目录执行 git init，创建 .git 仓库。</string>
     <string name="project_git_init">初始化</string>
-    <string name="project_git_init_started">正在初始化 Git 仓库…</string>
+    <string name="project_git_init_started">正在初始化仓库…</string>
     <string name="project_commit_empty">请先勾选文件</string>
     <string name="project_log_empty">暂无提交历史</string>
     <plurals name="git_time_seconds_ago">
@@ -82,7 +91,7 @@
     </plurals>
     <string name="project_log_detail_title">提交详情 %1$s</string>
     <string name="project_log_detail_empty">该提交没有可显示的差异</string>
-    <string name="project_commit_need_message">请输入提交信息</string>
+    <string name="project_commit_need_message">请输入提交消息</string>
     <string name="project_commit_running">正在提交…</string>
     <string name="git_missing_title">Git 未安装</string>
     <string name="git_missing_message">Git 操作需要先安装 Git。前往「设置 → 环境 → 常用工具」安装后重试。</string>

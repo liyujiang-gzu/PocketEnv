@@ -15,8 +15,10 @@ package cn.qqtheme.pocketenv.settings.ui
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
+import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.model.ToolboxMcp
 import cn.qqtheme.pocketenv.shared.model.dataPurgeCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
@@ -24,6 +26,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.label
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.ui.toolboxLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,12 +97,35 @@ private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String
         }
     }
 
-/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除；[onPlaywrightDownload] 供浏览器下载跳终端。 */
+/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除；[onPlaywrightDownload] 供浏览器下载跳终端，[onPlaywrightInstall] 供主包安装跳终端。 */
 fun SettingsViewModel.configureMcp(
     tool: Toolbox.Tool?,
     onPlaywrightDownload: (browser: String, mirrorUrl: String?) -> Unit = { _, _ -> },
+    onFfmpegInstall: () -> Unit = {},
+    onPlaywrightInstall: () -> Unit = {},
 ) {
     if (tool == null) return
+    if (tool.id() == "ffmpeg-skill") {
+        // 视频编辑：第一步设置视频存储路径（注入 FFMPEG_SKILL_ROOTS），第二步勾选智能体注册
+        viewModelScope.launch {
+            val initial =
+                prefs
+                    .string(prefs.ffmpegSkillRoots())
+                    .orEmpty()
+                    .ifBlank { ToolboxMcp.FFMPEG_SKILL_DEFAULT_ROOTS }
+            showFfmpegRootsForm(tool, initial, onFfmpegInstall = onFfmpegInstall) { roots ->
+                viewModelScope.launch {
+                    prefs.putString(prefs.ffmpegSkillRoots(), roots)
+                    runMcpConfigure(
+                        tool,
+                        env = ffmpegSkillEnv(roots),
+                        prepare = "mkdir -p " + Shell.quote(roots),
+                    )
+                }
+            }
+        }
+        return
+    }
     if (tool.id() == "ai-search-mcp") {
         // AI 搜索：先选区域（决定是否注入 SEARCH_REGION），再勾选智能体注册
         viewModelScope.launch {
@@ -116,6 +142,7 @@ fun SettingsViewModel.configureMcp(
             showPlaywrightBrowserPicker(
                 tool,
                 onDownload = onPlaywrightDownload,
+                onInstall = onPlaywrightInstall,
             ) { key ->
                 viewModelScope.launch { runMcpConfigure(tool, prepare = playwrightPrepareScript(key)) }
             }
@@ -154,17 +181,19 @@ private fun playwrightPrepareScript(browser: String): String {
 }
 
 /**
- * 第一步：无头浏览器选择（仅三个浏览器，不带下载源）。
+ * 第一步：无头浏览器选择（仅三个浏览器，不带下载源），顶部展示 Playwright 主包安装状态。
  * 已安装浏览器可勾选，下一步跳过选源直接进入智能体注册；
  * 未安装浏览器点击行进入第二步选源，确认后在终端下载。
  */
 internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
     tool: Toolbox.Tool,
     onDownload: (browser: String, mirrorUrl: String?) -> Unit,
+    onInstall: () -> Unit = {},
     onConfirm: (String) -> Unit,
 ) {
     val saved = prefs.playwrightBrowserChoice().substringBefore('_')
     val installed = ui.playwrightBrowsers
+    val playwrightInstalled = isInstalled("playwright-mcp")
     val choices =
         playwrightBrowserChoices(ui, context).map {
             DialogState.Choice(
@@ -185,6 +214,13 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
             setOfNotNull(preselect),
             context.getString(R.string.settings_mcp_playwright_browser_next),
             itemSpacing = 10,
+            status =
+                DialogState.FormStatus(
+                    context.getString(R.string.tool_playwright_title),
+                    playwrightInstalled,
+                    context.getString(R.string.settings_mcp_playwright_installed),
+                    context.getString(R.string.settings_mcp_playwright_download),
+                ),
         ),
     ) { event ->
         when (event) {
@@ -206,6 +242,11 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
                 clearDialog()
                 viewModelScope.launch { showPlaywrightSourcePicker(browser, onDownload) }
             }
+            is DialogEvent.FormStatusPressed -> {
+                if (playwrightInstalled) return@showDialog
+                clearDialog()
+                onInstall()
+            }
             else -> {
                 // 其它事件类型仅在对应弹窗打开时产生
             }
@@ -213,27 +254,26 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
     }
 }
 
-/** 选择下载源后跳终端下载无头浏览器；下载完成返回设置页会随状态刷新更新安装标记。 */
+/** 第二步：选择下载源（单选）后跳终端下载无头浏览器；下载完成返回设置页会随状态刷新更新安装标记。 */
 private suspend fun SettingsViewModel.showPlaywrightSourcePicker(
     browser: String,
     onDownload: (browser: String, mirrorUrl: String?) -> Unit,
 ) {
     val mirrors = ToolSource.PLAYWRIGHT_MIRRORS
-    val choices = mirrors.map { DialogState.Choice(it.id, it.label(context)) }
+    val labels = mirrors.map { it.label(context) }
     showDialog(
-        DialogState.MultiSelect(
+        DialogState.Choose(
             context.getString(R.string.settings_playwright_source_title, context.getString(playwrightBrowserName(browser))),
-            context.getString(R.string.settings_playwright_source_message),
-            choices,
-            setOf(0),
+            labels,
+            0,
             context.getString(R.string.settings_playwright_source_confirm),
+            context.getString(R.string.settings_playwright_source_message),
         ),
     ) { event ->
-        if (event is DialogEvent.MultiSelectConfirmed) {
+        if (event is DialogEvent.Picked) {
             clearDialog()
-            val id = event.selectedIds.singleOrNull() ?: choices[0].id
-            val mirror = mirrors.firstOrNull { it.id == id }
-            onDownload(browser, mirror?.url?.ifBlank { null })
+            val mirror = mirrors.getOrNull(event.index) ?: mirrors.first()
+            onDownload(browser, mirror.url.ifBlank { null })
         }
     }
 }
@@ -244,6 +284,64 @@ internal const val AI_SEARCH_REGION_INTL = "intl"
 
 /** 按 [region] 生成注册 env：仅中国大陆注入 SEARCH_REGION=cn-zh。 */
 private fun aiSearchEnv(region: String): List<String> = if (region == AI_SEARCH_REGION_CN) listOf("SEARCH_REGION=cn-zh") else emptyList()
+
+/** 视频编辑第一步：设置视频存储路径；空输入原地报错，确认后回调规整后的 guest 绝对路径。 */
+internal fun SettingsViewModel.showFfmpegRootsForm(
+    tool: Toolbox.Tool,
+    initial: String,
+    error: String? = null,
+    onFfmpegInstall: () -> Unit = {},
+    onConfirm: (String) -> Unit,
+) {
+    showDialog(
+        DialogState.Form(
+            context.getString(R.string.settings_mcp_ffmpeg_roots_title, tool.title(context)),
+            context.getString(R.string.settings_mcp_ffmpeg_roots_message),
+            listOf(
+                DialogState.Field(
+                    context.getString(R.string.settings_mcp_ffmpeg_roots_label),
+                    initial,
+                ),
+            ),
+            context.getString(R.string.settings_mcp_ffmpeg_roots_next),
+            error,
+            emptyList(),
+            DialogState.FormStatus(
+                context.getString(R.string.settings_mcp_ffmpeg_status_label),
+                isInstalled("ffmpeg"),
+                context.getString(R.string.settings_mcp_ffmpeg_installed),
+                context.getString(R.string.settings_mcp_ffmpeg_download),
+            ),
+        ),
+    ) { event ->
+        when (event) {
+            is DialogEvent.FormConfirmed -> {
+                val raw =
+                    event.values
+                        .firstOrNull()
+                        .orEmpty()
+                        .trim()
+                if (raw.isEmpty()) {
+                    showFfmpegRootsForm(
+                        tool,
+                        raw,
+                        context.getString(R.string.settings_mcp_ffmpeg_roots_empty),
+                        onFfmpegInstall,
+                        onConfirm,
+                    )
+                } else {
+                    clearDialog()
+                    onConfirm(ToolboxMcp.normalizeFfmpegRoots(raw))
+                }
+            }
+            DialogEvent.FormStatusPressed -> onFfmpegInstall()
+            else -> Unit
+        }
+    }
+}
+
+/** 视频编辑注册 env：FFMPEG_SKILL_ROOTS 用 shell 单引号转义，避免路径空格被拆词。 */
+private fun ffmpegSkillEnv(roots: String): List<String> = listOf("FFMPEG_SKILL_ROOTS=" + Shell.quote(roots))
 
 /** 弹出 AI 搜索的区域选择（二选一，MultiSelect 无互斥能力，异常勾选兜底中国大陆）。 */
 internal suspend fun SettingsViewModel.showAiSearchRegionPicker(
@@ -287,7 +385,7 @@ internal suspend fun SettingsViewModel.showMcpAgentPicker(
     onConfirm: (List<String>) -> Unit,
 ) {
     val agents = ArrayList<Toolbox.Tool>()
-    for (agent in Toolbox.mcpAgents()) if (isInstalled(agent.id())) agents.add(agent)
+    for (agent in Toolbox.mcpAgents(context.toolboxLanguage())) if (isInstalled(agent.id())) agents.add(agent)
     if (agents.isEmpty()) {
         SnackbarManager.info(context.getString(R.string.settings_mcp_no_agents))
         return

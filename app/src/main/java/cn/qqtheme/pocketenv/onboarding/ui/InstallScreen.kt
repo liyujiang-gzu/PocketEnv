@@ -70,6 +70,7 @@ import cn.qqtheme.pocketenv.shared.ui.summary
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.ui.toolboxLanguage
 import cn.qqtheme.pocketenv.shared.util.ByteSize
 
 /** SHA-256 的十六进制形式：64 位，大小写均可。 */
@@ -594,7 +595,7 @@ private fun EnvBundleSetup(
         title = stringResource(R.string.project_setup_env_agent_title),
         modifier = Modifier.padding(top = 8.dp),
     )
-    Toolbox.projectAgents().forEach { agent ->
+    Toolbox.projectAgents(context.toolboxLanguage()).forEach { agent ->
         val selected = state.pickedAgent == agent.id()
         EnvAgentCard(
             agent = agent,

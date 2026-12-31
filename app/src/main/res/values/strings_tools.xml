@@ -50,6 +50,8 @@
     <string name="tool_python315_summary">官方预编译 CPython %1$s（含 pip/venv）；可与其他版本共存</string>
     <string name="tool_uv_title">uv</string>
     <string name="tool_uv_summary">Astral 出品的高速 Python 包管理器（替代 pip/venv），需先装 Python 3</string>
+    <string name="tool_pnpm_title">pnpm</string>
+    <string name="tool_pnpm_summary">npm 兼容的高速前端包管理器（独立版，无需另装 Node），随主包安装 pnpr 插件</string>
     <string name="tool_build_title">C/C++</string>
     <string name="tool_build_summary">gcc、g++ 与 libc6-dev；C/C++ 原生编译工具链</string>
     <string name="tool_jdk17_title">OpenJDK 17</string>
@@ -83,8 +85,8 @@
     <string name="tool_rust_summary">rustup 镜像脚本装最新稳定版，含 cargo</string>
     <string name="tool_make_title">GNU Make</string>
     <string name="tool_make_summary">GNU make 构建工具，按 Makefile 组织编译流程</string>
-    <string name="tool_just_title">Just</string>
-    <string name="tool_just_summary">跨语言任务运行器，用 justfile 统一入口并本地复现 CI；官方 arm64 预编译包</string>
+    <string name="tool_aster_title">Aster</string>
+    <string name="tool_aster_summary">多语言单仓库构建编排器，官方 arm64 预编译包</string>
     <!-- 数据库 -->
     <string name="tool_mysql_title">MySQL 8</string>
     <string name="tool_mysql_summary">传统关系型数据库；装完需初始化并启动服务</string>
@@ -119,7 +121,7 @@
     <string name="tool_rehearse_summary">部署演练与发布验证工具</string>
     <string name="tool_actrun_title">actrun</string>
     <string name="tool_actrun_summary">本地 CI 运行器，执行 Actions 工作流</string>
-    <string name="tool_ainovel_title">ainovel-cli</string>
+    <string name="tool_ainovel_title">AI Novel CLI</string>
     <string name="tool_ainovel_summary">voocel · 官方脚本安装（写长篇小说）</string>
     <string name="tool_gitea_title">Gitea</string>
     <string name="tool_gitea_summary">轻量级自托管 Git 服务；官方 linux-arm64 二进制包，数据目录首次运行时自选</string>
@@ -134,34 +136,36 @@
     <string name="tool_claude_summary">Anthropic · npm @anthropic-ai/claude-code</string>
     <string name="tool_codex_title">Codex CLI</string>
     <string name="tool_codex_summary">OpenAI · npm @openai/codex</string>
-    <string name="tool_gemini_title">Gemini CLI</string>
-    <string name="tool_gemini_summary">Google · npm @google/gemini-cli</string>
     <string name="tool_antigravity_title">Antigravity CLI</string>
     <string name="tool_antigravity_summary">Google · 官方脚本安装，个人版（接替 Gemini）</string>
     <string name="tool_copilot_title">Copilot CLI</string>
     <string name="tool_copilot_summary">GitHub · npm @github/copilot</string>
     <string name="tool_pi_title">Pi</string>
-    <string name="tool_pi_summary">pi.dev · 官方脚本安装（pi 命令）</string>
+    <string name="tool_pi_summary">Earendil · 官方脚本安装</string>
     <string name="tool_kilo_title">Kilo Code</string>
-    <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli</string>
+    <string name="tool_kilo_summary">Anaconda · npm @kilocode/cli（opencode 系）</string>
+    <string name="tool_kiro_title">Kiro CLI</string>
+    <string name="tool_kiro_summary">Amazon · 官方安装脚本</string>
+    <string name="tool_grok_title">Grok Build</string>
+    <string name="tool_grok_summary">SpaceXAI · 官方安装脚本（接替 Cursor）</string>
     <string name="tool_codebuddy_title">CodeBuddy</string>
     <string name="tool_codebuddy_summary">Tencent · npm @tencent-ai/codebuddy-code</string>
     <string name="tool_open_code_review_title">Open Code Review</string>
-    <string name="tool_open_code_review_summary">Alibaba · 官方脚本安装（ocr 命令审查代码）</string>
-    <string name="tool_qodercn_title">Qoder CLI（中文版）</string>
-    <string name="tool_qodercn_summary">Qoder · 官方脚本安装（qoderclicn 命令，数据在 ~/.qoder-cn）</string>
+    <string name="tool_open_code_review_summary">Alibaba · 官方脚本安装（审查代码）</string>
+    <string name="tool_qodercn_title">Qoder CLI</string>
+    <string name="tool_qodercn_summary">Qoder · 官方脚本安装（中文版）</string>
     <string name="tool_qodercli_title">Qoder CLI</string>
-    <string name="tool_qodercli_summary">Qoder · 官方脚本安装（qodercli 命令，数据在 ~/.qoder、~/.qodersec）</string>
+    <string name="tool_qodercli_summary">Qoder · 官方脚本安装（国际版）</string>
     <string name="tool_trae_title">Trae CLI</string>
-    <string name="tool_trae_summary">字节跳动 · 官方脚本安装（traecli 命令，数据在 ~/.trae）</string>
+    <string name="tool_trae_summary">字节跳动 · 官方脚本安装</string>
     <string name="tool_qwen_title">QwenCode</string>
     <string name="tool_qwen_summary">Alibaba · 官方脚本安装（融合了 Qoder 运行底座）</string>
     <string name="tool_mimo_title">MiMoCode</string>
-    <string name="tool_mimo_summary">Xiaomi · 官方脚本安装（mimo 命令，opencode 系）</string>
+    <string name="tool_mimo_summary">Xiaomi · 官方脚本安装（opencode 系）</string>
     <string name="tool_codewhale_title">CodeWhale</string>
-    <string name="tool_codewhale_summary">CodeWhale · 官方脚本安装（codewhale 命令，数据在 ~/.codewhale）</string>
+    <string name="tool_codewhale_summary">CodeWhale · 官方脚本安装</string>
     <string name="tool_dsh_title">DeepSeek Harness</string>
-    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh（dsh 命令）</string>
+    <string name="tool_dsh_summary">DeepSeek · npm @deepseek-ai/dsh</string>
     <!-- MCP 连接器 -->
     <string name="tool_gen_image_title">图像生成</string>
     <string name="tool_gen_image_summary">gen-image · OpenAI 兼容生图，文生图/改图（模型可配）</string>
@@ -169,4 +173,6 @@
     <string name="tool_sculta_3d_summary">sculta-3d · 类似 Blender 的纯 Rust 无头建模引擎</string>
     <string name="tool_ai_search_mcp_title">搜索引擎</string>
     <string name="tool_ai_search_mcp_summary">ai-search-mcp · 免费多引擎上网搜索（Bing/360/百度/搜狗等，无需 API Key）</string>
+    <string name="tool_ffmpeg_skill_title">视频编辑</string>
+    <string name="tool_ffmpeg_skill_summary">ffmpeg-skill · 本地 FFmpeg 视频剪辑/字幕/转码（无需 API Key）</string>
 </resources>

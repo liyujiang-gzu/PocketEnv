@@ -74,7 +74,12 @@ class EditorFilesTest {
         // .editorconfig 为 INI 风格配置，按 TOML-like 识别
         assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf(".editorconfig"))
         assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf(".gitignore"))
-        assertEquals(EditorLanguage.TEXT, EditorFiles.languageOf("Makefile"))
+        // Makefile / justfile 无扩展名，按 TOML-like 语法识别
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("Makefile"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("GNUmakefile"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf("justfile"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf(".justfile"))
+        assertEquals(EditorLanguage.TOML_LIKE, EditorFiles.languageOf(".just"))
         // 扩展名大小写不敏感
         assertEquals(EditorLanguage.KOTLIN, EditorFiles.languageOf("MAIN.KT"))
     }
