@@ -16,7 +16,7 @@ plugins {
 // Spotless：自动维护 Mulan PSL 版权文件头与 Kotlin 代码风格
 //
 // - licenseHeaderFile：校验/补齐所有 .kt 文件的 Mulan PSL v2 版权声明
-//   （模板单点维护在 gradle/license-header.kt）
+//   （模板单点维护在根目录 COPYRIGHT，site 侧 ESLint 复用同一模板）
 // - ktlint：官方代码风格（ktlint_official，4 空格、import 重排、行宽 120），
 //   参数在 .editorconfig 与下方 editorConfigOverride 中配置
 // - 排除：assets（许可文件）、jniLibs（二进制）
@@ -30,7 +30,7 @@ spotless {
         target("src/**/*.kt")
         targetExclude("**/assets/**", "**/jniLibs/**")
         // 分隔符 "package "：文件头后紧跟 package 声明处插入
-        licenseHeaderFile(rootProject.file("gradle/license-header.kt"), "package ")
+        licenseHeaderFile(rootProject.file("COPYRIGHT"), "package ")
         // 豁免项（确有冲突）：
         //  - filename：多顶层定义文件（LicenseModels.kt 等）是常见 Kotlin 模式
         //  - max-line-length：stringResource 资源引用与 KDoc 长行，强制换行收益低

@@ -225,7 +225,7 @@ app/build/reports/lint-results-debug.txt
 ./gradlew spotlessApply
 ```
 
-- 覆盖 `app/src/**/*.kt`（排除 assets 与 jniLibs）：ktlint 1.5.0 官方风格 + MulanPSL-2.0 版权头（模板 `gradle/license-header.kt`）。
+- 覆盖 `app/src/**/*.kt`（排除 assets 与 jniLibs）：ktlint 1.5.0 官方风格 + MulanPSL-2.0 版权头（模板根目录 `COPYRIGHT`，与 site ESLint 共用）。
 - 风格配置在 `.editorconfig`（4 空格、行宽 120）；`filename`、`max-line-length` 规则按需关闭，测试目录豁免 `function-naming`。
 - 源码全部为 Kotlin，无 Java 源文件；Spotless 目标 `src/**/*.kt` 已覆盖全部。
 - **CI 现状**：`.github/workflows/build.yml`（与 `.gitea/workflows/build.yml` 同内容）执行 `:app:lintDebug`、`:app:testDebugUnitTest`、`:app:assembleDebug`（并因依赖锁定自动拦截漂移）。构建 debug 时 `assembleDebug` 已强制触发 EVALS 门禁（`evalGate` 任务），门禁内含 `spotlessCheck` 与 `verifyLicenseReport`，故 CI 不再单独执行这两项；门禁失败即中断构建。本地仍需 `./gradlew check` 覆盖完整风格/许可护栏。
