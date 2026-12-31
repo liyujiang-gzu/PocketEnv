@@ -114,11 +114,7 @@ PocketEnv 的取舍是：**系统要完整，安装要轻量，智能体不绑�
 > 合规注意事项：本项目用了 GPL 协议的 proot 动态链接库，主程序没有使用进程隔离手段，可能有被认定为“衍生作品”而非“聚合体”的风险。由于 GPL 协议的传染性，即使你只用其二进制库、一行代码都没抄，只要对外分发，就得提供完整的源代码才没有法律风险。
 
 - **本项目自有代码**：采用国内通行的 [MulanPSL-2.0](LICENSE) 许可（见 `LICENSE`），木兰宽松许可证的法律条款以中文为准。
-- **ubuntu-box 基线代码**：原仓库声明沿用 DSHA 的 MIT 许可（见 `assets/licenses/DSHA-LICENSE.txt`）。
-- **libproot.so / libprootloader.so / libprootloader32.so**：Termux 分支的 [proot](https://github.com/proot-me/proot)（`v5.1.107.105`），GPL-2.0（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时需要按 GPL 提供[对应源码](https://github.com/termux/proot/archive/refs/tags/v5.1.107.105.zip)。
-- **libtalloc.so**：来源同 DSHA，原仓库标注“LGPL family; exact binary revision unverified”，已核实为 LGPL-3.0。
-- **libandroidshmem.so**：来源同 DSHA，原仓库标注“unknown origin/license for this original binary”，已核实为 BSD 3-Clause。
-- **Termux terminal-view 及 libtermux.so**：来源同 DSHA，Apache 2.0（见 `assets/licenses/Termux-terminal-Apache-2.0.txt`），直接用的官方原版 v0.118.0，未做任何修改。
+- **libproot.so / libprootloader.so / libprootloader32.so**：通过 `scripts/setup-proot.sh` 提取自 Termux 分支的 [proot](https://github.com/proot-me/proot)（`v5.1.107.105`）二进制包，未做任何修改，GPL-2.0（见 `assets/licenses/proot-COPYING.txt`），对外分发 APK 时需要按 GPL 提供[对应源码](https://github.com/termux/proot/archive/refs/tags/v5.1.107.105.zip)。
 - **随包的其他第三方组件**：分别遵循其许可，不因 APK 顶层许可变成 MulanPSL-2.0 许可。
 
 完整清单由 Gradle 任务 `generateLicenseReport` 自动枚举打包进 APK 的全部依赖（含传递依赖）与原生库生成，运行 `./gradlew generateLicenseReport` 后输出到仓库根目录的 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，也可在应用内「设置 → 第三方开源许可」查看。
