@@ -16,7 +16,7 @@
     <string name="model_providers_intro">自动适配各种智能体：在一处完成供应商配置，所有已装智能体直接复用。</string>
     <string name="model_providers_pro_row">OpenAI 兼容端点</string>
     <string name="model_providers_pro_note">兼容 OpenAI API 格式的模型服务</string>
-    <string name="settings_workflow_hint">分阶段、需中途决策：把多个步骤按确定性规则串起来，管「先做什么、后做什么、卡在哪停」</string>
+    <string name="settings_workflow_hint">把多个步骤按确定性规则串起来，管「先做什么、后做什么、卡在哪停」</string>
     <string name="settings_skill_hint">把某类任务的做法、步骤、判断口径、模板、脚本打包，管「按什么方法做」</string>
     <string name="settings_section_collapsed">已收起</string>
     <string name="settings_section_expanded">已展开</string>
@@ -195,7 +195,7 @@
     <string name="settings_keep_awake">保持唤醒</string>
     <string name="settings_keep_awake_desc">熄屏后保持 CPU 与网络唤醒，终端任务与连接不中断</string>
     <string name="settings_row_runtime_engine">底层引擎</string>
-    <string name="settings_runtime_engine_desc">当前底层运行时引擎为 proot，可切换至性能接近原生的 tawcroot</string>
+    <string name="settings_runtime_engine_desc">当前底层运行时引擎为 proot，可切换至性能更强劲的其他引擎</string>
     <string name="settings_section_data">数据管理</string>
     <string name="settings_ubuntu_desc">开启后第三方应用可通过文件管理器访问 Ubuntu 文件，实现 Ubuntu 数据共享；关闭即隐藏</string>
     <string name="settings_notification_desc">允许应用在通知栏显示通知，包括会话状态、SSH 连接、下载进度等重要提醒；关闭即禁止弹出</string>
