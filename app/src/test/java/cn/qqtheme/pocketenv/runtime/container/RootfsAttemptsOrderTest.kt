@@ -19,7 +19,7 @@ import org.junit.Test
 /** attempts() 对测速顺序做去重与越界过滤，不重复尝试同一镜像。 */
 class RootfsAttemptsOrderTest {
     @Test
-    fun 测速顺序重复与越界下标会被去重过滤() {
+    fun `Given 测速顺序含重复与越界下标 When 生成尝试链 Then 去重过滤且保留首选`() {
         val attempts =
             RootfsDownloader.attempts(
                 preferredSource = 2,
@@ -29,11 +29,10 @@ class RootfsAttemptsOrderTest {
             )
         val urls = attempts.map { it.url }
         assertEquals("同一镜像不应重复出现在兜底链里", urls.distinct().size, urls.size)
-        assertEquals(RootfsDownloader.SOURCES.size, urls.size)
-        // 首选在前，其后按测速顺序
-        assertEquals(RootfsDownloader.SOURCES[2].url, urls[0])
-        assertEquals(RootfsDownloader.SOURCES[1].url, urls[1])
-        assertEquals(RootfsDownloader.SOURCES[4].url, urls[2])
-        assertTrue(urls.contains(RootfsDownloader.SOURCES[0].url))
+        assertEquals("尝试链应覆盖全部内置源", RootfsDownloader.SOURCES.size, urls.size)
+        assertEquals("首选源应排在最前", RootfsDownloader.SOURCES[2].url, urls[0])
+        assertEquals("其后应按测速顺序补齐", RootfsDownloader.SOURCES[1].url, urls[1])
+        assertEquals("其后应按测速顺序补齐", RootfsDownloader.SOURCES[4].url, urls[2])
+        assertTrue("未出现在测速顺序的源仍应兜底", urls.contains(RootfsDownloader.SOURCES[0].url))
     }
 }

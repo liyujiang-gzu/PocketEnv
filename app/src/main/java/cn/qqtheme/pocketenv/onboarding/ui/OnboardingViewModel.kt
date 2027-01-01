@@ -20,8 +20,10 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.api.InstallFlowApi
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.onboarding.repository.OnboardingRepository
+import cn.qqtheme.pocketenv.runtime.container.DefaultSpeedProbe
 import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
 import cn.qqtheme.pocketenv.runtime.container.RootfsDownloader
+import cn.qqtheme.pocketenv.runtime.container.SpeedProbe
 import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
@@ -81,7 +83,7 @@ class OnboardingViewModel(
 
     /** 测速探针：输入镜像 URL，返回估算吞吐（字节/秒）或 null；可替换以便测试注入 fake。 */
     @JvmField
-    var speedProbe: (String) -> Long? = { url -> RootfsDownloader.measureSpeed(url) }
+    var speedProbe: SpeedProbe = DefaultSpeedProbe()
 
     /** 自动测速/自动安装协程；用户手动选源或取消时终止。 */
     private var autoStartJob: Job? = null
@@ -106,10 +108,10 @@ class OnboardingViewModel(
         cancelAutoStart()
         autoStartHandled = true
         mutate {
-            it.speedTesting = false
-            it.sourceOrder = emptyList()
-            it.sourceName = sourceNameFor(sourceIndex)
-            it.quickStart = false
+            it.speedTestState.speedTesting = false
+            it.speedTestState.sourceOrder = emptyList()
+            it.speedTestState.sourceName = sourceNameFor(sourceIndex)
+            it.speedTestState.quickStart = false
         }
         onSourceSelected(sourceIndex, customUrl, customSha256)
     }
@@ -125,84 +127,108 @@ class OnboardingViewModel(
     }
 
     private suspend fun autoStart() {
-        val local = withContext(Dispatchers.IO) { RootfsArchive(app).locate() }
+        val local = detectLocalArchive()
         if (!viewModelScope.isActive) return
         if (local != null && local.isFile) {
             mutate {
                 it.localArchive = LocalArchiveInfo(local.name, local.length())
-                it.speedTesting = false
-                it.speedTestResults = emptyMap()
-                it.sourceOrder = emptyList()
-                it.sourceName = ""
-                it.quickStart = false
+                it.speedTestState.speedTesting = false
+                it.speedTestState.speedTestResults = emptyMap()
+                it.speedTestState.sourceOrder = emptyList()
+                it.speedTestState.sourceName = ""
+                it.speedTestState.quickStart = false
             }
-            onSourceSelected(RootfsDownloader.LOCAL, "", "")
+            launchDownload(RootfsDownloader.LOCAL)
             return
         }
         val sources = RootfsDownloader.SOURCES
         val domesticIndices = sources.indices.filter { sources[it].nameRes != R.string.source_official }
-        mutate {
-            it.speedTesting = true
-            it.speedTestResults =
-                domesticIndices.associateWith { SpeedTestResult(SpeedTestStatus.WAITING) }
-            it.sourceOrder = emptyList()
-            it.sourceName = ""
-            it.status = app.getString(R.string.install_speed_testing)
-        }
-        val speeds =
-            coroutineScope {
-                domesticIndices
-                    .map { index ->
-                        async(Dispatchers.IO) {
-                            withContext(Dispatchers.Main) {
-                                updateSpeedResult(index, SpeedTestResult(SpeedTestStatus.TESTING))
-                            }
-                            val speed =
-                                try {
-                                    speedProbe(sources[index].url)
-                                } catch (cancel: CancellationException) {
-                                    throw cancel
-                                } catch (error: Exception) {
-                                    // 单个源探针异常只标记该源不可用，不弄挂整轮测速
-                                    null
-                                }
-                            withContext(Dispatchers.Main) {
-                                updateSpeedResult(
-                                    index,
-                                    if (speed != null && speed > 0) {
-                                        SpeedTestResult(SpeedTestStatus.DONE, speed)
-                                    } else {
-                                        SpeedTestResult(SpeedTestStatus.FAILED)
-                                    },
-                                )
-                            }
-                            speed
-                        }
-                    }.awaitAll()
-            }
+        initializeSpeedTest(domesticIndices)
+        val speeds = runSpeedTests(sources, domesticIndices)
         if (!viewModelScope.isActive) {
-            mutate { it.speedTesting = false }
+            mutate { it.speedTestState.speedTesting = false }
             return
         }
+        val preferred = rankAndSelectMirror(speeds, sources, domesticIndices)
+        launchDownload(preferred)
+    }
+
+    private suspend fun detectLocalArchive(): File? = withContext(Dispatchers.IO) { RootfsArchive(app).locate() }
+
+    private fun initializeSpeedTest(domesticIndices: List<Int>) {
+        mutate {
+            it.speedTestState.speedTesting = true
+            it.speedTestState.speedTestResults =
+                domesticIndices.associateWith { SpeedTestResult(SpeedTestStatus.WAITING) }
+            it.speedTestState.sourceOrder = emptyList()
+            it.speedTestState.sourceName = ""
+            it.status = app.getString(R.string.install_speed_testing)
+        }
+    }
+
+    private suspend fun runSpeedTests(
+        sources: Array<RootfsDownloader.Source>,
+        domesticIndices: List<Int>,
+    ): List<Long?> =
+        coroutineScope {
+            domesticIndices
+                .map { index ->
+                    async(Dispatchers.IO) {
+                        withContext(Dispatchers.Main) {
+                            updateSpeedResult(index, SpeedTestResult(SpeedTestStatus.TESTING))
+                        }
+                        val speed =
+                            try {
+                                speedProbe(sources[index].url)
+                            } catch (cancel: CancellationException) {
+                                throw cancel
+                            } catch (error: Exception) {
+                                // 单个源探针异常只标记该源不可用，不弄挂整轮测速
+                                null
+                            }
+                        withContext(Dispatchers.Main) {
+                            updateSpeedResult(
+                                index,
+                                if (speed != null && speed > 0) {
+                                    SpeedTestResult(SpeedTestStatus.DONE, speed)
+                                } else {
+                                    SpeedTestResult(SpeedTestStatus.FAILED)
+                                },
+                            )
+                        }
+                        speed
+                    }
+                }.awaitAll()
+        }
+
+    private fun rankAndSelectMirror(
+        speeds: List<Long?>,
+        sources: Array<RootfsDownloader.Source>,
+        domesticIndices: List<Int>,
+    ): Int {
         val order = RootfsDownloader.rankMirrors(speeds, domesticIndices.size).map { domesticIndices[it] }
         val official = sources.indexOfFirst { it.nameRes == R.string.source_official }
         val preferred = order.firstOrNull() ?: official.coerceAtLeast(0)
         val fullOrder = order.filter { it != official } + listOfNotNull(official.takeIf { it >= 0 })
         val name = sourceNameFor(preferred)
         mutate {
-            it.speedTesting = false
-            it.sourceOrder = fullOrder
-            it.sourceName = name
+            it.speedTestState.speedTesting = false
+            it.speedTestState.sourceOrder = fullOrder
+            it.speedTestState.sourceName = name
             it.status = app.getString(R.string.install_speed_test_choosing, name)
         }
-        onSourceSelected(preferred, "", "")
+        return preferred
+    }
+
+    private fun launchDownload(sourceIndex: Int) {
+        onSourceSelected(sourceIndex, "", "")
     }
 
     private fun updateSpeedResult(
         index: Int,
         result: SpeedTestResult,
     ) {
-        mutate { it.speedTestResults = it.speedTestResults + (index to result) }
+        mutate { it.speedTestState.speedTestResults = it.speedTestState.speedTestResults + (index to result) }
     }
 
     private fun cancelAutoStart() {
@@ -223,7 +249,7 @@ class OnboardingViewModel(
         if (legacy.isDirectory) {
             mutate {
                 it.phase = InstallPhase.BACKUP
-                it.speedTesting = false
+                it.speedTestState.speedTesting = false
             }
             intent = DialogIntent.BackupConfirm(sourceIndex, customUrl, customSha256)
             mutate {
@@ -252,7 +278,7 @@ class OnboardingViewModel(
         autoStartHandled = false
         intent = DialogIntent.CancelConfirm
         mutate {
-            it.speedTesting = false
+            it.speedTestState.speedTesting = false
             it.dialog = AppExit.confirmDialog(app)
         }
     }
@@ -279,11 +305,11 @@ class OnboardingViewModel(
             it.indeterminate = false
             it.progress = 0f
             it.status = ""
-            it.speedTesting = false
-            it.speedTestResults = emptyMap()
-            it.sourceOrder = emptyList()
-            it.sourceName = ""
-            it.quickStart = backToSource
+            it.speedTestState.speedTesting = false
+            it.speedTestState.speedTestResults = emptyMap()
+            it.speedTestState.sourceOrder = emptyList()
+            it.speedTestState.sourceName = ""
+            it.speedTestState.quickStart = backToSource
         }
         // 回退到选源阶段时允许快捷开始的“开始”再次触发测速与下载
         if (backToSource) {

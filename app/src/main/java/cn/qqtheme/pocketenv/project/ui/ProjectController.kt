@@ -263,7 +263,7 @@ class ProjectController(
     private fun showInstall() {
         hubVisible = false
         installUi.phase = InstallPhase.SOURCE
-        installUi.quickStart = true
+        installUi.speedTestState.quickStart = true
     }
 
     /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
