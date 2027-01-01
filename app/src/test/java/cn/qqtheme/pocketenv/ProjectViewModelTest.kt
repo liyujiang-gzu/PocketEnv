@@ -543,6 +543,39 @@ class ProjectViewModelTest {
         await { SnackbarManager.loadingState.value == null }
     }
 
+    @Test
+    fun `refreshAgents 收集已安装的基底编程与业务智能体`() {
+        viewModel.repository =
+            FakeProjectRepository(app).apply {
+                agentsStatusResult = "opencode=1\nclaude=1\ndsh=1\npi=1\nopen-code-review=1\nainovel-cli=1\n"
+            }
+        viewModel.refreshAgents()
+        await { viewModel.ui.agentState == AgentLoadState.DONE }
+        for (id in listOf("opencode", "claude", "dsh", "pi", "open-code-review", "ainovel-cli")) {
+            assertTrue("应收集已安装智能体 $id", viewModel.installedAgents.containsKey(id))
+            assertTrue("UI 状态应包含 $id", viewModel.ui.installedAgents.any { it.id() == id })
+        }
+    }
+
+    @Test
+    fun `openProjectMenu 非编程智能体不进入打开方式且按无编程智能体提示`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        for (id in listOf("dsh", "pi", "open-code-review", "ainovel-cli")) {
+            viewModel.installedAgents[id] = Toolbox.require(id)
+        }
+        viewModel.workspace = "~/work"
+        viewModel.openProjectMenu(Projects.Project("doc", "Doc · 其他")) { _, _ -> }
+
+        val menu = viewModel.ui.projectMenu!!
+        assertFalse("非编程智能体不应出现在项目打开方式", menu.items.any { it.key == ProjectMenuKeys.OPEN_WITH })
+        assertTrue("submenu 应为空", menu.submenuItems.isEmpty())
+        assertTrue(
+            "仅安装非编程智能体仍应按无编程智能体引导去设置",
+            menu.items.any { it.key == ProjectMenuKeys.SETTINGS },
+        )
+    }
+
     // ---------------- 版本更新（启动检查 + 详情弹窗） ----------------
 
     /** 构造返回固定 update.json 的 fake repository，避免真实网络；仅用于版本检查用例，勿在调用其他 repository 方法的测试中复用。 */

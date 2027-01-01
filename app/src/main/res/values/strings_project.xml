@@ -24,7 +24,7 @@
     <string name="pade_dispatch_running">派活中…</string>
     <string name="pade_dispatch_error">派活失败：%1$s</string>
     <string name="pade_dispatch_no_projects">还没有项目，请先在项目页新建或克隆</string>
-    <string name="pade_dispatch_no_agents">未安装支持 ACP 的智能体（opencode / dsh）</string>
+    <string name="pade_dispatch_no_agents">暂无可派活的智能体（目前支持 opencode / dsh）</string>
     <string name="pade_dispatch_reasoning">思考：%1$s</string>
     <string name="pade_dispatch_tool">工具：%1$s</string>
     <string name="pade_dispatch_finished">完成</string>

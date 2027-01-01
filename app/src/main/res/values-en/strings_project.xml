@@ -24,7 +24,7 @@
     <string name="pade_dispatch_running">Dispatching…</string>
     <string name="pade_dispatch_error">Dispatch failed: %1$s</string>
     <string name="pade_dispatch_no_projects">No projects yet; create or clone one on the Projects tab</string>
-    <string name="pade_dispatch_no_agents">No ACP-capable agent installed (opencode / dsh)</string>
+    <string name="pade_dispatch_no_agents">No dispatchable agent available (currently supports opencode / dsh)</string>
     <string name="pade_dispatch_reasoning">Thought: %1$s</string>
     <string name="pade_dispatch_tool">Tool: %1$s</string>
     <string name="pade_dispatch_finished">Finished</string>

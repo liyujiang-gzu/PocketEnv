@@ -59,6 +59,20 @@ class ProjectRepositoryTest {
     }
 
     @Test
+    fun `agentsStatus 检测全部智能体分组`() {
+        val api = RecordingScriptApi()
+        val repository = ProjectRepository(context, api)
+
+        repository.agentsStatus()
+
+        val script = api.lastScript.orEmpty()
+        assertTrue("应检测智能体基底 dsh", script.contains("echo dsh=1"))
+        assertTrue("应检测编程智能体 opencode", script.contains("echo opencode=1"))
+        assertTrue("应检测业务智能体 open-code-review", script.contains("echo open-code-review=1"))
+        assertEquals(30_000L, api.lastTimeoutMs)
+    }
+
+    @Test
     fun `工作区目录脚本只取一级子目录并按名排序`() {
         val api = RecordingScriptApi()
         val repository = ProjectRepository(context, api)

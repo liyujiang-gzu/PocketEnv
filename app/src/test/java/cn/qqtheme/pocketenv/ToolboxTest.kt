@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.ToolboxMcp
+import cn.qqtheme.pocketenv.shared.model.acpLaunchCommand
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.installIfMissingCommand
 import cn.qqtheme.pocketenv.shared.model.launchCommand
@@ -34,6 +35,13 @@ class ToolboxTest {
     private fun tool(id: String): Toolbox.Tool = Toolbox.find(id) ?: throw IllegalArgumentException("无此工具: $id")
 
     private fun sectionOf(id: String): Toolbox.Section = Toolbox.SECTIONS.first { section -> section.tools().any { it.id() == id } }
+
+    @Test
+    fun `ACP 智能体清单包含 opencode 与 dsh 且启动命令正确`() {
+        assertEquals(setOf("opencode", "dsh"), Toolbox.acpAgents().map { it.id() }.toSet())
+        assertEquals("\"\$HOME/.opencode/bin/opencode\" acp", tool("opencode").acpLaunchCommand())
+        assertEquals("dsh --profile acp", tool("dsh").acpLaunchCommand())
+    }
 
     private fun assertStatusContract(
         tool: Toolbox.Tool,

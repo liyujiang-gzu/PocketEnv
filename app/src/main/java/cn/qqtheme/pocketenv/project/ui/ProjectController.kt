@@ -336,7 +336,7 @@ class ProjectController(
         val dispatch = ui.dispatch
         val project = ui.projects.firstOrNull { it.name() == dispatch.projectName } ?: ui.projects.firstOrNull() ?: return
         val tool =
-            ui.installedAgents.firstOrNull { it.id() == dispatch.agentId }
+            ui.installedAgents.firstOrNull { it.id() == dispatch.agentId && it.acpLaunchCommand() != null }
                 ?: ui.installedAgents.firstOrNull { it.acpLaunchCommand() != null }
                 ?: return
         val command = tool.acpLaunchCommand() ?: return

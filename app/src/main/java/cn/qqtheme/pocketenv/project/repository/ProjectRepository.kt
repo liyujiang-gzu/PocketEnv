@@ -62,10 +62,10 @@ open class ProjectRepository(
             15,
         )
 
-    /** 汇总已安装编程智能体的检测输出（项目页只使用编程智能体分组）。 */
+    /** 汇总全部 AI 智能体（智能体基底 + 编程智能体 + 业务智能体）的检测输出。 */
     open fun agentsStatus(): String {
         val script = StringBuilder()
-        for (tool in Toolbox.projectAgents()) script.append(tool.statusCheck()).append('\n')
+        for (tool in Toolbox.aiAgents()) script.append(tool.statusCheck()).append('\n')
         return runScript(script.toString(), 30)
     }
 
