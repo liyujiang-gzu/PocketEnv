@@ -914,7 +914,7 @@ class TerminalScreenTest {
     }
 
     @Test
-    fun Git暂存删除与同名未跟踪合并后提供取消暂存放弃与重命名删除() {
+    fun Git删除状态文件长按菜单不提供删除而保留重命名() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -923,8 +923,8 @@ class TerminalScreenTest {
                 repoStatusKnown = true,
                 repoFiles =
                     statusTree(
-                        listOf("gone.txt", "both.txt"),
-                        "D  gone.txt\u0000D  both.txt\u0000?? both.txt\u0000",
+                        listOf("gone.txt", "both.txt", "unstaged-gone.txt"),
+                        "D  gone.txt\u0000D  both.txt\u0000?? both.txt\u0000 D unstaged-gone.txt\u0000",
                     ),
             )
         render(state, callbacks)
@@ -943,6 +943,8 @@ class TerminalScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("git_menu_unstage_gone.txt").assertExists()
         compose.onNodeWithTag("git_menu_discard_gone.txt").assertExists()
+        compose.onNodeWithTag("git_menu_rename_gone.txt").assertExists()
+        compose.onNodeWithTag("git_menu_delete_gone.txt").assertDoesNotExist()
         compose.onNodeWithTag("git_menu_unstage_gone.txt").performClick()
         compose.waitForIdle()
         assertEquals("gone.txt", callbacks.unstaged)
@@ -953,14 +955,21 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_menu_discard_both.txt").assertExists()
         compose.onNodeWithTag("git_menu_stage_both.txt").assertDoesNotExist()
         compose.onNodeWithTag("git_menu_rename_both.txt").assertExists()
-        compose.onNodeWithTag("git_menu_delete_both.txt").assertExists()
+        compose.onNodeWithTag("git_menu_delete_both.txt").assertDoesNotExist()
         compose.onNodeWithTag("git_menu_discard_both.txt").performClick()
         compose.waitForIdle()
         assertEquals("both.txt" to GitChangeKind.STAGED, callbacks.discarded)
+
+        compose.onNodeWithTag("git_file_unstaged-gone.txt").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_menu_stage_unstaged-gone.txt").assertExists()
+        compose.onNodeWithTag("git_menu_discard_unstaged-gone.txt").assertExists()
+        compose.onNodeWithTag("git_menu_rename_unstaged-gone.txt").assertExists()
+        compose.onNodeWithTag("git_menu_delete_unstaged-gone.txt").assertDoesNotExist()
     }
 
     @Test
-    fun Git暂存删除与同名忽略合并后仍提供重命名删除() {
+    fun Git暂存删除与同名忽略合并后仍提供重命名() {
         val callbacks = RecordingCallbacks()
         val state =
             TerminalUiState(
@@ -984,7 +993,7 @@ class TerminalScreenTest {
         compose.onNodeWithTag("git_menu_discard_build/out.log").assertExists()
         compose.onNodeWithTag("git_menu_stage_build/out.log").assertDoesNotExist()
         compose.onNodeWithTag("git_menu_rename_build/out.log").assertExists()
-        compose.onNodeWithTag("git_menu_delete_build/out.log").assertExists()
+        compose.onNodeWithTag("git_menu_delete_build/out.log").assertDoesNotExist()
         compose.onNodeWithTag("git_menu_unstage_build/out.log").performClick()
         compose.waitForIdle()
         assertEquals("build/out.log", callbacks.unstaged)
