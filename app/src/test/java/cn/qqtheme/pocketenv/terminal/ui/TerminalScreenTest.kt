@@ -562,6 +562,41 @@ class TerminalScreenTest {
     }
 
     @Test
+    fun Git文件树压缩单子项目录链且唯一子项为文件时不压缩() {
+        val state =
+            TerminalUiState(
+                drawerOpen = true,
+                repoRoot = "/root/work/demo-compact",
+                repoFiles =
+                    statusTree(
+                        listOf(
+                            "src/main/java/com/example/A.kt",
+                            "src/main/java/com/example/B.kt",
+                            "lib/Only.kt",
+                        ),
+                        " M src/main/java/com/example/A.kt\u0000",
+                    ),
+            )
+        render(state, RecordingCallbacks())
+        compose.waitForIdle()
+
+        // 目录链压缩为一行，标签与状态圆点沿用最深目录路径
+        compose.onNodeWithTag("git_file_src").assertDoesNotExist()
+        compose.onNodeWithTag("git_file_src/main/java/com/example").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_dir_status_dot_src/main/java/com/example", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("git_file_src/main/java/com/example/A.kt").assertIsDisplayed()
+        compose.onNodeWithTag("git_file_src/main/java/com/example/B.kt").assertIsDisplayed()
+
+        // 唯一子项是文件：保留目录行，文件默认折叠
+        compose.onNodeWithTag("git_file_lib").assertIsDisplayed()
+        compose.onNodeWithTag("git_file_lib/Only.kt").assertDoesNotExist()
+        compose.onNodeWithTag("git_file_lib").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("git_file_lib/Only.kt").assertIsDisplayed()
+    }
+
+    @Test
     fun Git抽屉提供专业版审查台入口并弹了解专业版引导() {
         val app = RuntimeEnvironment.getApplication()
         val callbacks = RecordingCallbacks()
